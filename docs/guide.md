@@ -396,7 +396,8 @@ public sealed class KillCounter : UnitComponent
   caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
   dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
-  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries)).
+  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
+  and `OnUnitPetChanged` ([Pets](#pets)).
   `OnUnitCreated` runs once for each unit, when it comes into the game (one that came in before anything wanted it
   runs none); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
@@ -1318,6 +1319,29 @@ public sealed class Howl : GameComponent
 - `OnSummon(Unit summonedUnit)` runs on the summoner's class, then its components, then `OnUnitSummoned(summoningUnit,
   summonedUnit)` on the game's components and the summoner's player's, for a summon by code or by the game. The summon's
   own `OnCreated` and `OnUnitCreated` run first, while its `Summoner` is still null.
+
+### Pets
+
+`hero.Pet = wolf` marks any unit as another's pet, summoned or not, and `wolf.Master` is then the hero. It only links the
+two: the pet's orders, owner and life are the map's. Kit's `PetFrame` shows it ([HUD parts](#hud-parts)).
+
+```csharp
+hero.Pet = hero.Summon<SpiritWolf>(hero.X, hero.Y, 0f, this);
+
+public sealed class PetCard : UnitComponent
+{
+    public override void OnPetChanged(Unit? before) => Unit.Owner.Print(Unit.Pet == null ? "Your pet is gone." : "A new pet!");
+}
+```
+
+- A unit has one pet and one master: a new pet replaces the old one, which lives on with no master, and a pet given to
+  another master leaves the first. `hero.Pet = null` lets it go.
+- `Pet` is null again once the pet dies, after the death's reactions, or leaves the game. A master that dies keeps its
+  pet, for a hero that is revived; one that leaves the game frees it, with no reaction.
+- `OnPetChanged(Unit? before)` runs on the master's class, then its components, then `OnUnitPetChanged(unit, before)` on
+  the game's components and the master's player's, once for each change, with `Pet` already the new one. When a pet
+  moves from one master to another, the old master's run first.
+- A unit as its own pet, a pet that is dead or gone and a master that has left the game throw a `MoonwellException`.
 
 ## Special effects
 
@@ -3672,8 +3696,14 @@ cast.Channel("Drain Life", 5f);                 // drains over 5 s
 cast.Stop();                                    // hidden, no interrupted look
 cast.Interrupt();                               // red, "Interrupted", faded out
 
-var party = Screen.Add(new SelectionList { Anchor = FramePoint.Left }, this, shownTo: player);
-party.Follow(player);
+var selected = Screen.Add(new SelectionList { Anchor = FramePoint.Left }, this, shownTo: player);
+selected.Follow(player);
+
+var pet = Screen.Add(new PetFrame { Anchor = FramePoint.Left }, this, shownTo: player);
+pet.Follow(hero);                               // hero.Pet, whichever it is; hidden while there is none
+
+var party = Screen.Add(new UnitList { Anchor = FramePoint.TopLeft, Most = 4 }, this, shownTo: player);
+party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != hero && unit != hero.Pet);
 ```
 
 - `StatusBar` is a `Backing`, a `Bar`, an `OverlayBar` and a `Label` over both. A texture the map gives one of them,
@@ -3703,6 +3733,25 @@ party.Follow(player);
   until `Show(unit)`, and `Show(null)` hides it again. The portrait is the unit's icon, each machine its own as the graphics mode can give
   another, so its `Texture` reads empty; the name is each machine's own, as `ShowNameOf` gives it. To put the game's
   moving portrait in it, `player.GameUi().Portrait.Fill(frame.Portrait)`.
+- `RoundPortrait = true` draws the icon's round copy, for a ring around it. The build makes the copies a `.looks.csv`
+  asks for, and one row asks for every icon the object data names ([Assets](#assets)); an icon with no copy stays square.
+- `Clickable = true` makes a click anywhere on the frame select its unit alone, for the player who clicked. The click
+  lies over the frame's pieces, and not over the buffs and stats below it.
+- A map's own class of `UnitFrame` overrides `OnShown(Unit shownUnit)`, which runs each time the frame has shown a unit,
+  once its pieces show it, whoever called `Show`; `Show(null)` runs none. A list's entry can be shown the same unit again.
+
+  ```csharp
+  public sealed class HeroCard : UnitFrame
+  {
+      public HeroCard() => RoundPortrait = true;
+
+      protected override void OnShown(Unit shownUnit) => Art.Texture = shownUnit is Hero ? Looks.Wow.Elite : Looks.Wow.Plain;
+  }
+  ```
+
+- `PetFrame.Follow(unit)` shows the unit's `Pet` ([Pets](#pets)) and the next one when it changes, read 20 times a
+  second, and hides while there is none. It is a `UnitFrame` laid out by `Compact()` and `Clickable`, which a map may
+  change. `Follow(null)` follows no one, and `Followed` reads the unit.
 - `ActionButton` is an icon button with `Hotkey` (the key's text in the top right corner; it only shows the key, see
   below), `Count` (a number in the bottom right, `null` for none) and `Cooldown(seconds)`, which darkens the icon and
   uncovers it clockwise from the top until the time is up; `Cooldown(0)` ends it and `CooldownLeft` reads what is left.
@@ -3764,6 +3813,14 @@ party.Follow(player);
   (icon, name and two thin bars, 0.14 by 0.036), for an entry that adds a backing or textures to the default. Kit's own
   entries take the list's `Theme`, the one of the moment the list was made. The game's active subgroup (Tab) is not shown: no native
   reads it.
+- `UnitList` shows units whether selected or not, as a party's frames, with `SelectionList`'s entries, click, `Entry`,
+  `Theme` and `Columns`, and at most `Most` of them (24 unless set).
+  - `Follow(player, filter)` shows the player's living units the filter takes. They are read four times a second, so a
+    new unit, or one the filter now takes, shows within a quarter second, after those there, which keep their places.
+    One that dies leaves at once. The filter runs on every machine, so it may not read this machine's own state.
+  - `Follow(units)` shows a list the map keeps (a `List<Unit>` or `List<Hero>`), in its order, read 20 times a second:
+    add to it and remove from it. A dead unit stays, with no life, until the map takes it out, as a hero waiting to be
+    revived; one that has left the game is not shown. `Follow(null)` empties it.
 
 ## Boards and dialogs
 
@@ -4725,8 +4782,28 @@ names in it is warned of as missing, as for a file the map does not have.
   - A `.looks.csv` at one of the game's icons copies the game's own, from its Classic files:
     `assets\ReplaceableTextures\CommandButtons\BTNFootman.looks.csv`. `Looks.Round(path)` gives the round copy of a
     listed icon, else the path as it is, for an icon read while the game runs, as a selected hero's.
-  - A column the table does not have, a share outside 0 to 1, or a colour that is not six hex digits stops the build,
-    naming the line. The table itself is not packed, and its texture is not listed as unused.
+  - `Of` asks for a round copy of many icons in one row, with no texture beside the table, so it can have any name, as
+    `assets\Icons.looks.csv`. Its row has a `Name`, `Of` and `Round` only:
+
+    ```
+    Name,Of,Round
+    Round,objects,yes
+    Round,war3mapImported\Wolves,yes
+    ```
+
+    `objects` is every icon of the map's object data: of the units, items, abilities, buffs and upgrades declared or
+    made in World Editor, and of the standard ones its code names or that are placed on the map. Many standard units
+    have another icon in each graphics mode, and each gets its copy. It reads the game's files, so it needs the game
+    installed. A folder is one in `assets/`, with those inside it. A standard unit only the game brings in, as one
+    trained by a standard building, is in neither: name its class in code or give its icon a table of its own.
+    A command button's icon (its name starts with `BTN`) is cut inside its border, 4 pixels of 64, which would show at
+    the circle's four sides (seen); any other icon, as a `PASBTN` one, is cut whole. In an icon's own table, the sides
+    0.0625, 0.0625, 0.9375 and 0.9375 cut the border off.
+  - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
+    takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
+    map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
+  - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
+    names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
   graphics: the unit keeps its shadow, life bar and icon and has no body, and neither the build nor the game says so
   (seen). A Classic model shows in both. An HD model is told by its textures, a diffuse, a normal and an ORM map for
