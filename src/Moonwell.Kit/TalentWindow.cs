@@ -4,13 +4,13 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// A ready talent tree of the UI kit (decision 224), one hero's: talents as icons in a TreeView by row and column, with a line
-    /// from what each needs, each showing its rank, with a rich tooltip of its name, text, rank and needs, or the map's own
-    /// (TooltipFor). A click by the hero's owner learns one rank when the
-    /// hero has a point, the talent is below its most rank, enough points are spent for its row and the talent it needs is
-    /// at its rank. The map gives the points (Points += 1, as in OnLevelUp), shown under the grid; Ranks and Restore keep
-    /// the ranks in a save, and Reset gives every point back. Talents that name a Tree go on a tab of that name, the trees
-    /// sharing the points and each row opening by the points spent in its own tree.
+    /// A ready talent tree of the UI kit (decision 224), one hero's: talents as icons in a TreeView by row and column, with a
+    /// line from what each needs, each showing its rank, with a rich tooltip of its name, text, rank and needs, or the map's
+    /// own (TooltipFor). A click by the hero's owner learns one rank when the hero has a point, the talent is below its most
+    /// rank, enough points are spent for its row and the talent it needs is at its rank. The map gives the points (Points +=
+    /// 1, as in OnLevelUp), shown under the grid; Ranks and Restore keep the ranks in a save, and Reset gives every point
+    /// back. Talents that name a Tree go on a tab of that name, the trees sharing the points and each row opening by the
+    /// points spent in its own tree.
     /// </summary>
     public class TalentWindow : Window
     {
