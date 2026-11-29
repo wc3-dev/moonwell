@@ -1580,9 +1580,9 @@ after armor, the target's armor has cut it and only the amount can change. The l
 - Every hit made while a reaction runs belongs to the hit it reacted to, whether it comes from `source.Damage`, a native
   or an area. A chain ends at 8 hits, so two units that hit each other back never loop: a ninth `source.Damage`
   throws, which ends that reaction with its error, and a ninth hit from the game is set to 0 and reported.
-- A hit of 0 that the game starts and that is no attack, such as Storm Bolt's first and Fireball's extra two, runs no
-  reaction of the package; `OnDamaged` still sees it. An attack of 0, and a hit of 0 from `source.Damage`, are not
-  silenced.
+- A hit of 0 that the game starts and that is no attack, such as Storm Bolt's first, or Firebolt's before and after its
+  real one, runs no reaction of the package; `OnDamaged` still sees it. An attack of 0, and a hit of 0 from
+  `source.Damage`, are not silenced.
 - A reaction the package would never call is an error, MW0036, for the heal interfaces (`IHealSource`, `IHealTarget`,
   `IHealWatch`) and the physics interfaces (`IPushTarget`, `IMissileTarget`) as for these: one that is not public or takes another parameter, a
   public one a letter off a reaction's name, a name from before 0.3, a reaction in a unit or component without its
@@ -5095,8 +5095,10 @@ initializer is one, and so are some values the compiler keeps (`?.`, a switch ex
 `new Wave { ... }` to a list is too long. Split it into several methods.
 
 The build checks the objects the map declares. A tooltip placeholder that names no object (`<A0O1,DataA1>`; ids are
-case-sensitive) or a level its ability doesn't have (`<A001,DataA4>` of 3 levels) fails it, as the game shows 0
-there; the key itself is not checked. Two warnings point at mistakes that can be meant:
+case-sensitive) fails it, as the game shows 0 there, and so does a level its ability doesn't have (`<A001,DataA4>` of
+3 levels), where the game shows 0 or another level's number. The key itself is not checked: write it in World
+Editor's case, as a standard ability's in another case shows 0 (`<Aslo,dur1>`, seen). Two warnings point at mistakes
+that can be meant:
 
 - On a declared unit's command card, two buttons at one place or with one hotkey, or two abilities taking one order
   (two Storm Bolts: only one of them casts; a Channel's order is its Base Order ID). The card is the unit's abilities
