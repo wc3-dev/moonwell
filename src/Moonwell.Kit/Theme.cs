@@ -81,6 +81,10 @@ namespace Moonwell
         [LocalSafe]
         public string TreeLine { get; set; } = @"ReplaceableTextures\TeamColor\TeamColor08.blp";
 
+        /// <summary>The texture a MinimapCluster draws over the minimap, clear where the map shows: the square border the build writes for a map that uses the kit, unless set. A ring with solid corners makes the minimap look round.</summary>
+        [LocalSafe]
+        public string MinimapBorder { get; set; } = @"MoonwellKit\MinimapBorder.blp";
+
         /// <summary>The path in the map of a .ttf font in the map's assets for the parts' text (Label.Font); empty for the game's font unless set. Read when a part's labels are made.</summary>
         [LocalSafe]
         public string Font { get; set; } = "";

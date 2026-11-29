@@ -200,7 +200,7 @@ namespace Moonwell.Testing
                 parent = handles[under];
             }
 
-            var fake = new FakeFrame { Type = type, Template = template, Parent = under };
+            var fake = new FakeFrame { Type = type, Template = template, Parent = under, Wide = Wide(under) };
             if (TemplateSizes.TryGetValue(template, out var size))
             {
                 fake.Width = size.X;
@@ -507,7 +507,15 @@ namespace Moonwell.Testing
         /// <summary>Gives a frame another parent.</summary>
         public void ParentFrame(framehandle frame, framehandle parent)
         {
-            Asked(frame).Parent = Live(parent);
+            var fake = Asked(frame);
+            fake.Parent = Live(parent);
+            fake.Wide = Wide(fake.Parent);
+        }
+
+        /// <summary>Whether a frame made under another now draws past the 4:3 middle.</summary>
+        private static bool Wide(FakeFrame parent)
+        {
+            return parent.Under == "ConsoleUIBackdrop" || parent.Wide;
         }
 
         /// <summary>Makes the whole-width root under the console's backdrop.</summary>
