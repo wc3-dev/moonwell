@@ -567,6 +567,7 @@ quarter second before Moonwell notices a removal, a read that gives 0 on a remov
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
+| `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
 | `InventorySize`, `ItemIn(slot)`, `Give(item)`, `Give(item, slot)`, `Drop(item)` | the inventory, slots from 0; `Give` and `Drop` run the pick-up and drop reactions inside the call; `Give` answers false, with no reaction, for a full inventory; giving an item the unit holds runs a drop and then a pick-up, but giving it into a slot only moves it, swapping with the item there |
@@ -2151,6 +2152,7 @@ player.Blackboard().Set(Guard.Alarm, raider);                    // every guard 
   jammed at one place, it has done it, and only an idle stop elsewhere, an order that is no repeat or a new owner sends
   it again. An order the game refused is not kept, so the next is sent. The unit's own `Order`, `OrderAt` and
   `OrderOn` send every time.
+- `Build<T>(x, y)` and `Train<T>()` (or with a type id) build and train: see [below](#building-and-training).
 - Brains and blackboards are the same on every machine: think, read and write outside `Local.For`.
 
 ### Full control
@@ -2178,13 +2180,57 @@ protected override void OnAdded()
   order from code before the step drops it, and so does a reaction that refuses it. The unit's `OnOrdered` and the
   map's `OnUnitOrdered` still hear them. An item's use, a toggle or an autocast change nothing the unit does and get
   no answer.
-- An order from code always goes through: the brain's own, the unit's `Order`, `OrderAt` and `OrderOn`, and the stop
-  that `MoveTo` or a change of owner gives. On the brain's attack-move the unit fights what it meets, as an attack-move
+- An order from code always goes through: the brain's own, the unit's `Order`, `OrderAt`, `OrderOn`, `Build` and
+  `Train`, and the stop that `MoveTo` or a change of owner gives. The repair the game orders a human's worker to do on
+  the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move
   does. An order the unit already carries when control begins goes on until the brain orders it.
 - An enemy right beside the unit is still hit, as on hold position. The unit doesn't sleep at night.
 - The unit is under full control while any of its brains has it. Setting it false, or the last such brain ending,
   gives the unit back: it sleeps again if it could, and one left on Moonwell's hold gets a stop, so the game picks up
   at once. A hold from code is left as it is, and a dead or removed unit gets no stop.
+
+### Building and training
+
+A unit brain gives build and train orders by class or type id. They count as from code, so a worker or a hall under
+full control isn't put on hold for them:
+
+```csharp
+public sealed class Mason : UnitBrain
+{
+    public float SiteX, SiteY;                                    // from Paths.BuildSpots
+
+    protected override void OnAdded() { ThinkEvery = 0.5f; FullControl = true; }
+    protected override void Think() => Build<Human.Units.Farm>(SiteX, SiteY);  // builds it, and again if it is destroyed
+}
+
+public sealed class HallBrain : UnitBrain
+{
+    public int Wanted;
+
+    protected override void OnAdded() => ThinkEvery = 1f;
+
+    protected override void Think()
+    {
+        if (Wanted > 0 && Train<Human.Units.Peasant>())           // false with too little gold or a full queue
+        {
+            Wanted--;
+        }
+    }
+}
+```
+
+- `Build` can be called at every think. A repeat, the same type at a place within 32, sends nothing and gives true
+  while the worker goes there, while its building is raised, and once it is finished, until the building is cancelled
+  or destroyed. With nothing laid down the order is sent again, so a worker that had too little gold goes once there
+  is enough. The brain knows its building by its type, place and player, and by the worker that still carries the order.
+- A human's worker that left its unfinished building, put on hold or sent elsewhere, is sent back to it with
+  `Orders.Repair` at the next `Build`. The other races' buildings don't need it: an orc's or a night elf's worker is
+  inside its building, reading the building's id as its order, and an acolyte is free about a second after it starts.
+- A place the game refuses gives false, and leaves the worker on the order it had. Ask `Paths.CanBuild` or
+  `Paths.BuildSpots` for a place first; another worker may still take it on the way.
+- `Train` reaches the game at every call, as each is one more unit, so count what you ask for. `OnTrained` tells when
+  one is done.
+- In a tree, the `Build` node builds one building and ends with it ([behaviour trees](#ai-behaviour-trees)).
 
 The melee and campaign AI scripts are the game's natives: `Natives.StartMeleeAI(p, "human.ai")` runs from a Moonwell
 map, as do `StartCampaignAI`, `PauseCompAI` and `CommandAI`. A full-control brain on a unit of such a player undoes
@@ -2396,6 +2442,12 @@ public sealed class Guard : UnitBrain
     `road.Toward(place)`.
   - `UseItem(() => item)`, at a place or on a target, watches the use as `Cast` does, and a use of the item the unit
     still carries out is only watched. A potion leaves no order to watch, so it succeeds at once.
+  - `Nodes.Build<Human.Units.Farm>(() => x, () => y)`, or with a type id, reads the place at its start, runs while the
+    worker goes there and the building is raised, and succeeds once it is finished. It sends a human's worker back to
+    its unfinished building. It fails when the game refuses the place, when the unit is idle just after the order, as
+    with too little gold, when it is found idle a second time with nothing laid down, and when the building is cancelled
+    or destroyed. Write `Nodes.Build` in a brain's class, where `Build` alone is the brain's own order. A night elf's
+    ancient uses up its wisp, whose brain ends as the building is finished.
   - `MoveTo` and `FollowRoute` also fail when the unit is idle short of the place just after the order, as one jammed in
     a crowd after its one more try.
 - Utility AI: `Pick(Scored(() => score, child), ...)` runs the option with the best score, re-scored at each pass; 0 or
