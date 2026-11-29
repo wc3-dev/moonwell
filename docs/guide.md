@@ -4801,7 +4801,7 @@ names in it is warned of as missing, as for a file the map does not have.
     0.0625, 0.0625, 0.9375 and 0.9375 cut the border off.
   - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
-    map: about 16 KB for an icon of 64 by 64, 60 KB for one of 256 by 256, as some Reforged icons are.
+    map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
     names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
