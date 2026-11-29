@@ -15,11 +15,11 @@ namespace Moonwell.Testing
             Screen.Add(cluster, Game.Instance, Player.One);
             world.Advance(0.06f);
             Expect.Near(0.138f / 0.139375f, minimap.Scale, "scaled to fit the area");
-            Expect.Same(frames.FrameOf(cluster.MapArea.Handle!), minimap.Points[0].Other, "tied to the area");
+            Expect.Same(frames.FrameOf(cluster.MapArea.Handle!), Tied(minimap), "tied to the area");
             var border = frames.FrameOf(cluster.border!.Handle!);
             Expect.Same(minimap, border.Parent, "the border is the minimap's child, so it draws over the map");
             Expect.Equal(2, border.Points.Count, "stretched between two corners");
-            Expect.Same(minimap, border.Points[0].Other, "of the minimap");
+            Expect.Same(minimap, Tied(border), "of the minimap");
             Expect.Equal(@"MoonwellKit\MinimapBorder.blp", border.Texture, "the theme's border");
             cluster.Theme = new Theme { MinimapBorder = "Ring.blp" };
             Expect.Equal("Ring.blp", border.Texture, "another theme's");
@@ -109,6 +109,12 @@ namespace Moonwell.Testing
             cluster.Follow(Player.One);
             Expect.True(first.HasEnded && cluster.border != first, "a new border");
             Expect.Equal(1, minimap.Points.Count, "player one's minimap placed");
+        }
+
+        /// <summary>What a frame's first point is tied to; null at the machine where it has none.</summary>
+        private static FakeFrame? Tied(FakeFrame frame)
+        {
+            return frame.Points.Count > 0 ? frame.Points[0].Other : null;
         }
 
         private static string Texts(MinimapCluster cluster)
