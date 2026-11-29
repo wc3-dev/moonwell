@@ -7,7 +7,8 @@ namespace Moonwell.AI.Combat
     /// Units that stand and march together: <c>Stand</c> gives each its own spot around a place, and <c>March</c> also keeps
     /// them together on the way. On a march each member walks to its spot around a point ahead of the squad, which moves on
     /// by <c>Step</c> once the member farthest from its spot is within half of it: the fast wait in their spots, and the
-    /// slowest goes on without a stop. No move speed is changed. Once that farthest member has come no nearer for 3 s, as one
+    /// slowest goes on without a stop. The faster have the spots in front, so none waits in a slower one's way, and the spots
+    /// turn with the way. No move speed is changed. Once that farthest member has come no nearer for 3 s, as one
     /// jammed or in a fight, the point moves on all the same. A squad gives no orders by itself: call <c>Order</c> about every
     /// 0.25 s, or put <c>Lead</c> in the tree of a brain that orders them all, or <c>KeepPlace</c> in that of each member's
     /// own brain.
@@ -56,6 +57,12 @@ namespace Moonwell.AI.Combat
         /// <summary>Whether they march; false while they stand.</summary>
         private bool marching;
 
+        /// <summary>The way the march's last part goes, of length 1, which the spots around the place are laid out for.</summary>
+        private Vector2 heading;
+
+        /// <summary>The way the part of the path the point ahead is on goes, of length 1.</summary>
+        private Vector2 facing;
+
         /// <summary>The length of the path; 0 when they stand.</summary>
         private float length;
 
@@ -83,9 +90,9 @@ namespace Moonwell.AI.Combat
             }
         }
 
-        /// <summary>The distance between two spots side by side: 128, the default. It counts from the next Stand or March to another place.</summary>
+        /// <summary>The distance between two spots side by side: 176, the default, so a footman or a knight can walk between two that stand. It counts from the next Stand or March to another place.</summary>
         [LocalSafe]
-        public float Spacing { get; set; } = 128f;
+        public float Spacing { get; set; } = 176f;
 
         /// <summary>How far the point ahead of a march moves on at a time: 400, the default, so a member gets an order for each 400 of the way. A longer step gives fewer orders and lets the squad spread more. Below 128 counts as 128.</summary>
         [LocalSafe]
@@ -198,8 +205,8 @@ namespace Moonwell.AI.Combat
         }
 
         /// <summary>
-        /// Marches straight to a place, to spots around it as <c>Stand</c> gives them, each by where the member is in the
-        /// squad now. For a way round walls, give the route. Marching already to a place within 32 of it, it changes nothing,
+        /// Marches straight to a place, to spots around it: the faster members' in front, and among those of one speed each by
+        /// where the member is in the squad now. For a way round walls, give the route. Marching already to a place within 32 of it, it changes nothing,
         /// so it can be called at every think.
         /// </summary>
         public void March(float x, float y)
@@ -389,8 +396,9 @@ namespace Moonwell.AI.Combat
 
         /// <summary>
         /// Gives the spots around the place to the living members, and starts the way there. Standing, a member less than
-        /// half the spacing from a spot keeps it. Each spot left goes to the member nearest it with their centre put on the
-        /// place, and then two members swap where that shortens their ways, as squares, so no two cross.
+        /// half the spacing from a spot keeps it. On a march the slowest get the spots at the back, so one that is faster
+        /// never stands in a slower one's way. Among those of one speed, all when they stand, each spot goes to the member
+        /// nearest it with their centre put on the spots', and then two swap where that shortens their ways, as squares.
         /// </summary>
         private void GiveSpots()
         {
@@ -417,24 +425,102 @@ namespace Moonwell.AI.Combat
             {
                 KeepSpots(left, spots);
             }
-
-            var centre = CentreOf(left);
-            var given = new List<SquadMember>();
-            for (var i = 0; i < spots.Count; i++)
+            else
             {
-                var best = Nearest(left, new Vector2(spots[i].X + centre.X - place.X, spots[i].Y + centre.Y - place.Y));
-                Take(left[best], spots[i]);
-                given.Add(left[best]);
-                left.RemoveAt(best);
+                SortByWay(spots);
+                SortBySpeed(left);
             }
 
-            for (var i = 0; i < left.Count; i++)
+            var first = 0;
+            while (first < spots.Count)
+            {
+                var past = first + 1;
+                while (past < spots.Count && (!marching || SameSpeed(left[first], left[past])))
+                {
+                    past++;
+                }
+
+                GiveAmong(left.GetRange(first, past - first), spots.GetRange(first, past - first));
+                first = past;
+            }
+
+            for (var i = spots.Count; i < left.Count; i++)
             {
                 Take(left[i], place);
             }
 
-            Swap(given);
             MoveOn();
+        }
+
+        /// <summary>Gives as many members the spots, by where they are among them.</summary>
+        private void GiveAmong(List<SquadMember> some, List<Vector2> spots)
+        {
+            var from = CentreOf(some);
+            var sumX = 0f;
+            var sumY = 0f;
+            for (var i = 0; i < spots.Count; i++)
+            {
+                sumX += spots[i].X;
+                sumY += spots[i].Y;
+            }
+
+            var shiftX = from.X - sumX / spots.Count;
+            var shiftY = from.Y - sumY / spots.Count;
+            var given = new List<SquadMember>();
+            for (var i = 0; i < spots.Count; i++)
+            {
+                var best = Nearest(some, new Vector2(spots[i].X + shiftX, spots[i].Y + shiftY));
+                Take(some[best], spots[i]);
+                given.Add(some[best]);
+                some.RemoveAt(best);
+            }
+
+            Swap(given);
+        }
+
+        /// <summary>Sorts the spots along the way of the march's last part, the one at the back first; equals keep their order.</summary>
+        private void SortByWay(List<Vector2> spots)
+        {
+            for (var i = 1; i < spots.Count; i++)
+            {
+                var spot = spots[i];
+                var at = i;
+                while (at > 0 && spot.Dot(heading) < spots[at - 1].Dot(heading) - 1f)
+                {
+                    spots[at] = spots[at - 1];
+                    at--;
+                }
+
+                spots[at] = spot;
+            }
+        }
+
+        /// <summary>Reads the members' move speeds and sorts them, the slowest first; equals keep their order.</summary>
+        private static void SortBySpeed(List<SquadMember> some)
+        {
+            for (var i = 0; i < some.Count; i++)
+            {
+                some[i].Speed = Runtime.World.MoveSpeedOf(some[i].Unit.Handle);
+            }
+
+            for (var i = 1; i < some.Count; i++)
+            {
+                var member = some[i];
+                var at = i;
+                while (at > 0 && member.Speed < some[at - 1].Speed)
+                {
+                    some[at] = some[at - 1];
+                    at--;
+                }
+
+                some[at] = member;
+            }
+        }
+
+        /// <summary>Whether two members' move speeds are within 1 of each other.</summary>
+        private static bool SameSpeed(SquadMember one, SquadMember other)
+        {
+            return Math.Abs(one.Speed - other.Speed) < 1f;
         }
 
         /// <summary>The middle of the members' places; the squad's place for none.</summary>
@@ -530,6 +616,8 @@ namespace Moonwell.AI.Combat
             path.Add(centre);
             length = 0f;
             gone = 0f;
+            heading = new Vector2(1f, 0f);
+            facing = heading;
             if (!marching)
             {
                 return;
@@ -562,7 +650,12 @@ namespace Moonwell.AI.Combat
 
             for (var i = 1; i < path.Count; i++)
             {
-                length += path[i - 1].DistanceTo(path[i]);
+                var part = path[i - 1].DistanceTo(path[i]);
+                length += part;
+                if (part > 1f)
+                {
+                    heading = path[i - 1].DirectionTo(path[i]);
+                }
             }
         }
 
@@ -582,7 +675,7 @@ namespace Moonwell.AI.Combat
             }
         }
 
-        /// <summary>The point so far along the path.</summary>
+        /// <summary>The point so far along the path, with facing set to the way its part goes.</summary>
         private Vector2 Along(float distance)
         {
             var left = distance;
@@ -591,6 +684,7 @@ namespace Moonwell.AI.Combat
                 var part = path[i - 1].DistanceTo(path[i]);
                 if (left < part)
                 {
+                    facing = path[i - 1].DirectionTo(path[i]);
                     return Between(path[i - 1], path[i], left / part);
                 }
 
@@ -600,13 +694,21 @@ namespace Moonwell.AI.Combat
             return place;
         }
 
-        /// <summary>Sets where a member goes: its spot, or on the way its spot around the point ahead, moved in toward that point as far as all between fits.</summary>
+        /// <summary>Sets where a member goes: its spot, or on the way its spot around the point ahead, turned from the last part's way to this one's and moved in toward the point as far as all between fits.</summary>
         private void SetGoes(SquadMember member)
         {
             member.Stuck = false;
-            member.Goes = IsLast
-                ? member.Spot
-                : LastFit(ahead, new Vector2(ahead.X + member.Spot.X - place.X, ahead.Y + member.Spot.Y - place.Y), out _);
+            if (IsLast)
+            {
+                member.Goes = member.Spot;
+                return;
+            }
+
+            var cos = heading.Dot(facing);
+            var sin = heading.X * facing.Y - heading.Y * facing.X;
+            var x = member.Spot.X - place.X;
+            var y = member.Spot.Y - place.Y;
+            member.Goes = LastFit(ahead, new Vector2(ahead.X + x * cos - y * sin, ahead.Y + x * sin + y * cos), out _);
         }
 
         /// <summary>The farthest point on the line from one point to another up to which every point asked fits, the first itself not asked unless it is both; reached says whether it is the other.</summary>

@@ -103,7 +103,7 @@ namespace Moonwell.Tests
             Assert.True(march.Time < 23.0f, "at the slowest's pace: " + march.Time + " s");
         }
 
-        /// <summary>Units sent to one place each stand at a spot of their own, about 128 apart, with one order each, the one already there left standing with none; a Stand at the same place again changes nothing.</summary>
+        /// <summary>Units sent to one place each stand at a spot of their own, about 176 apart, with one order each, the one already there left standing with none; a Stand at the same place again changes nothing.</summary>
         [Fact]
         public void ASquadStandsInSpotsAroundAPlace()
         {
@@ -120,10 +120,10 @@ namespace Moonwell.Tests
             for (var i = 0; i < units.Length; i++)
             {
                 Assert.Equal("", units[i].CurrentOrder);
-                Assert.True(Distance(units[i], new Vector2(2000.0f, 0.0f)) < 2.0f * 128.0f + 1.0f, "in the first two rings");
+                Assert.True(Distance(units[i], new Vector2(2000.0f, 0.0f)) < 2.0f * 176.0f + 1.0f, "in the first two rings");
                 for (var j = 0; j < i; j++)
                 {
-                    Assert.True(Distance(units[i], new Vector2(units[j].X, units[j].Y)) > 117.0f, "units " + i + " and " + j + " apart");
+                    Assert.True(Distance(units[i], new Vector2(units[j].X, units[j].Y)) > 165.0f, "units " + i + " and " + j + " apart");
                 }
             }
 
@@ -236,6 +236,23 @@ namespace Moonwell.Tests
             Assert.False(squad.Arrived, "the new one is not there");
             Assert.True(sim.RunUntil(() => squad.Arrived, 10.0f), "it comes to a spot of its own");
             Assert.All(units.Skip(1).Take(4), unit => Assert.NotEqual(squad.SpotOf(unit), squad.SpotOf(late)));
+        }
+
+        /// <summary>On a march the faster have the spots in front and the slower those at the back, whichever way it goes.</summary>
+        [Fact]
+        public void TheFasterMarchInFront()
+        {
+            Start();
+            var units = Six();
+            var squad = new Squad(units);
+            foreach (var (x, y) in new[] { (4000.0f, 0.0f), (-4000.0f, 0.0f), (0.0f, 4000.0f), (3000.0f, -3000.0f) })
+            {
+                squad.March(x, y);
+                var way = new Vector2(128.0f, 64.0f).DirectionTo(new Vector2(x, y));
+                float Front(int unit) => squad.SpotOf(units[unit])!.Value.Dot(way);
+                Assert.True(Math.Min(Front(2), Front(3)) > Math.Max(Front(1), Front(4)) - 2.0f, "the fast in front of the middling, to " + x + ", " + y);
+                Assert.True(Math.Min(Front(1), Front(4)) > Math.Max(Front(0), Front(5)) - 2.0f, "the slow behind them, to " + x + ", " + y);
+            }
         }
 
         /// <summary>A member that never walks holds the squad up no more than 3 s at each step, and it is no longer waited for once taken out.</summary>

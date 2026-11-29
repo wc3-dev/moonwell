@@ -2633,9 +2633,11 @@ if (squad.Arrived) { /* all in their spots */ }
 - A squad gives no orders by itself. Use one of three: call `squad.Order()` about every 0.25 s, put `Lead(squad)` in
   the tree of a brain that commands them all, or put `KeepPlace(squad)` in the tree of each member's own brain. A
   member whose own brain orders it takes `KeepPlace`, so that the two don't order it by turns.
-- The spots are the place itself, then rings around it, `Spacing` apart (128, the default). Standing, a member less than
+- The spots are the place itself, then rings around it, `Spacing` apart (176, the default). Standing, a member less than
   half of that from a spot keeps it, so one at the place stays there. The others get theirs by where they are among
   each other, so their ways don't cross. `squad.SpotOf(unit)` gives a member's.
+- On a march the faster members have the spots in front, so none stands waiting in a slower one's way, and the spots
+  turn with the way. Move speeds are read as the march is given its place, and those within 1 count as the same.
 - `Fits` says where a unit can walk. It is asked at most each 32 from the place to each spot, so no spot is beyond a
   wall or a cliff. On a march, a member's spot on the way is moved in toward the route where it doesn't fit, as in a
   narrow pass. With none, every spot is taken. Members with no spot left, past 16 rings, get the place itself.

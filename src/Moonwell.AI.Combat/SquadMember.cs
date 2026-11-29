@@ -15,6 +15,9 @@ namespace Moonwell.AI.Combat
         /// <summary>Where it goes now: its spot, or on the way its spot around the point ahead.</summary>
         internal Vector2 Goes;
 
+        /// <summary>Its move speed as the spots of a march were last given.</summary>
+        internal float Speed;
+
         /// <summary>Whether it is as near where it goes as it gets, short of it, so no one waits for it.</summary>
         internal bool Stuck;
 
