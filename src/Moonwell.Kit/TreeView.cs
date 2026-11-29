@@ -5,13 +5,13 @@ namespace Moonwell
 {
     /// <summary>
     /// A tree of items in tiers and columns, with a line to each item from what it needs, for a research screen, a tech tree
-    /// or a TalentWindow. Add a TreeItem for each; the tree places them, draws the lines under them and sizes itself to them.
+    /// or a TalentWindow. Add a TreeItem for each; the tree places them, draws the lines round them and sizes itself to them.
     /// It knows nothing of what the items do: their clicks, marks, greying and tooltips are the map's. Draws nothing else.
     /// </summary>
     public class TreeView : Panel
     {
-        /// <summary>An item's side, the gap between items and a line's width, unless set.</summary>
-        internal const float DefaultItemSize = 0.04f, DefaultGap = 0.012f, DefaultLineWidth = 0.002f;
+        /// <summary>An item's side, the gaps between columns and between tiers, and a line's width, unless set.</summary>
+        internal const float DefaultItemSize = 0.04f, DefaultColumnGap = 0.03f, DefaultTierGap = 0.024f, DefaultLineWidth = 0.002f;
 
         /// <summary>Holds the lines, made first so they lie under the items.</summary>
         internal readonly Panel lineLayer;
@@ -25,9 +25,9 @@ namespace Moonwell
 
         internal float itemSize = DefaultItemSize;
 
-        internal float columnGap = DefaultGap;
+        internal float columnGap = DefaultColumnGap;
 
-        internal float tierGap = DefaultGap;
+        internal float tierGap = DefaultTierGap;
 
         internal float foot;
 
@@ -78,7 +78,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The space between two columns; 0.012 unless set.</summary>
+        /// <summary>The space between two columns; 0.03 unless set.</summary>
         [LocalSafe]
         public float ColumnGap
         {
@@ -90,7 +90,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The space between two tiers, below the Foot, where the lines run across; 0.012 unless set.</summary>
+        /// <summary>The space between two tiers, below the Foot, where the lines run across; 0.024 unless set.</summary>
         [LocalSafe]
         public float TierGap
         {
@@ -184,7 +184,7 @@ namespace Moonwell
             DrawLines();
         }
 
-        /// <summary>Draws a line to each item from each item it needs that is in this tree, and hides the images left over.</summary>
+        /// <summary>Draws a line to each item from each item it needs that is in this tree, those with a texture of their own last, so they show where lines share a way; the images left over are hidden.</summary>
         internal void DrawLines()
         {
             if (HasEnded)
@@ -193,16 +193,10 @@ namespace Moonwell
             }
 
             lineCount = 0;
-            for (var i = 0; i < items.Count && lineWidth > 0.0f; i++)
+            if (lineWidth > 0.0f)
             {
-                var item = items[i];
-                for (var j = 0; j < item.needs.Count; j++)
-                {
-                    if (items.Contains(item.needs[j]))
-                    {
-                        Connect(item.needs[j], item, item.lineTexture.Length > 0 ? item.lineTexture : theme.TreeLine);
-                    }
-                }
+                ConnectAll(false);
+                ConnectAll(true);
             }
 
             for (var i = lineCount; i < lines.Count; i++)
@@ -211,34 +205,112 @@ namespace Moonwell
             }
         }
 
-        // Across between the sides of two items of one tier; else down from the upper one's foot, across above the lower one when it is in another column, and down to it.
+        // The lines to the items with a texture of their own, or to those without.
+        private void ConnectAll(bool own)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                for (var j = 0; j < item.needs.Count && item.lineTexture.Length > 0 == own; j++)
+                {
+                    if (items.Contains(item.needs[j]))
+                    {
+                        Connect(item.needs[j], item, own ? item.lineTexture : theme.TreeLine);
+                    }
+                }
+            }
+        }
+
+        // Round the items between and what is under them: down the needed item's column when it is free, else down the other's,
+        // else between two columns. Across happens only between tiers, or side to side of two items with none between them.
+        // shortcut: a way round in the last tier, or beside the only column, runs half a gap outside the tree; give it a Padding then.
         private void Connect(TreeItem needed, TreeItem item, string texture)
         {
             var half = itemSize / 2.0f;
-            if (needed.tier == item.tier)
-            {
-                var from = Math.Min(LeftOf(needed), LeftOf(item)) + itemSize;
-                var to = Math.Max(LeftOf(needed), LeftOf(item));
-                Line(from, TopOf(item) + half - lineWidth / 2.0f, to - from, lineWidth, texture);
-                return;
-            }
-
-            var upper = needed.tier < item.tier ? needed : item;
-            var lower = needed.tier < item.tier ? item : needed;
+            var upper = needed.tier <= item.tier ? needed : item;
+            var lower = needed.tier <= item.tier ? item : needed;
             var upperX = LeftOf(upper) + half;
             var lowerX = LeftOf(lower) + half;
             var start = TopOf(upper) + itemSize + foot;
-            var end = TopOf(lower);
-            if (upper.column == lower.column)
+            var under = start + tierGap / 2.0f;
+            if (upper.tier == lower.tier)
             {
-                Line(upperX - lineWidth / 2.0f, start, lineWidth, end - start, texture);
+                if (RowIsFree(upper, lower))
+                {
+                    var from = Math.Min(upperX, lowerX) + half;
+                    Line(from, TopOf(upper) + half - lineWidth / 2.0f, Math.Max(upperX, lowerX) - half - from, lineWidth, texture);
+                    return;
+                }
+
+                Down(upperX, start, under, texture);
+                Down(lowerX, start, under, texture);
+                Across(upperX, lowerX, under, texture);
                 return;
             }
 
-            var turn = end - tierGap / 2.0f;
-            Line(upperX - lineWidth / 2.0f, start, lineWidth, turn - start, texture);
-            Line(Math.Min(upperX, lowerX) - lineWidth / 2.0f, turn - lineWidth / 2.0f, Math.Abs(upperX - lowerX) + lineWidth, lineWidth, texture);
-            Line(lowerX - lineWidth / 2.0f, turn, lineWidth, end - turn, texture);
+            var end = TopOf(lower);
+            var over = end - tierGap / 2.0f;
+            var right = lower.column > upper.column || (lower.column == upper.column && upper.column == 0);
+            var way = ColumnIsFree(upper.column, upper, lower) ? upperX
+                : ColumnIsFree(lower.column, upper, lower) ? lowerX
+                : upperX + (right ? 1.0f : -1.0f) * (itemSize + columnGap) / 2.0f;
+            var top = start;
+            var bottom = end;
+            if (way != upperX)
+            {
+                Down(upperX, start, under, texture);
+                Across(upperX, way, under, texture);
+                top = under;
+            }
+
+            if (way != lowerX)
+            {
+                Down(lowerX, over, end, texture);
+                Across(way, lowerX, over, texture);
+                bottom = over;
+            }
+
+            Down(way, top, bottom, texture);
+        }
+
+        // Whether a column has no item in the tiers between two items.
+        private bool ColumnIsFree(int column, TreeItem upper, TreeItem lower)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i].column == column && items[i].tier > upper.tier && items[i].tier < lower.tier)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Whether two items of one tier have no item between them.
+        private bool RowIsFree(TreeItem one, TreeItem other)
+        {
+            var left = Math.Min(one.column, other.column);
+            var right = Math.Max(one.column, other.column);
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i].tier == one.tier && items[i].column > left && items[i].column < right)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void Down(float x, float from, float to, string texture)
+        {
+            Line(x - lineWidth / 2.0f, from, lineWidth, to - from, texture);
+        }
+
+        private void Across(float from, float to, float y, string texture)
+        {
+            Line(Math.Min(from, to) - lineWidth / 2.0f, y - lineWidth / 2.0f, Math.Abs(to - from) + lineWidth, lineWidth, texture);
         }
 
         // One straight line, from the tree's top left, y down; one of no length is not drawn.
@@ -276,7 +348,7 @@ namespace Moonwell
 
     /// <summary>
     /// An item of a TreeView: an icon button the tree places by its Tier and Column and sizes, with a line to it from each
-    /// item it Needs. Its Clicked, Tooltip and Enabled are the map's to use, and a label added to it moves with it, as a
+    /// item it Needs. Its Clicked, Tooltip and look are the map's (Enabled = false greys it, with no tooltip), and a label added to it moves with it, as a
     /// rank on it or a cost under it. Inherit it to carry what it stands for, as a research.
     /// </summary>
     public class TreeItem : IconButton

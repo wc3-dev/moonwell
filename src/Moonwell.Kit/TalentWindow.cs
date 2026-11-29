@@ -14,6 +14,9 @@ namespace Moonwell
     /// </summary>
     public class TalentWindow : Window
     {
+        /// <summary>The space between the talents and the points' line.</summary>
+        internal const float PointsGap = 0.012f;
+
         internal readonly List<Func<Talent>> makers = new List<Func<Talent>>();
 
         /// <summary>What each talent is, made once to be read; never added to the hero.</summary>
@@ -46,9 +49,13 @@ namespace Moonwell
 
         internal Func<Talent, int, Tooltip>? tooltipFor;
 
-        internal Vector2 topLeftInset = new Vector2(Inset, Scoreboard.Top);
+        internal Vector2 topLeftInset = new Vector2(0.05f, 0.05f);
 
-        internal Vector2 bottomRightInset = new Vector2(Inset, Inset);
+        internal Vector2 bottomRightInset = new Vector2(0.05f, 0.035f);
+
+        internal float columnGap = TreeView.DefaultColumnGap;
+
+        internal float tierGap = TreeView.DefaultTierGap;
 
         internal int points;
 
@@ -118,7 +125,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How far the talents, or their tabs, sit in from the window's top left corner, across and down; 0.025 and 0.044, inside the game's border and below the title, unless set. The window is sized from it.</summary>
+        /// <summary>How far the talents, or their tabs, sit in from the window's top left corner, across and down; 0.05 and 0.05, clear of the game's border and title, unless set. The window is sized from it.</summary>
         [LocalSafe]
         public Vector2 TopLeftInset
         {
@@ -130,7 +137,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The space right of the talents, and under the points' line, to the window's bottom right corner; 0.025 and 0.025 unless set. The window is sized from it.</summary>
+        /// <summary>The space right of the talents, and under the points' line, to the window's bottom right corner; 0.05 and 0.035 unless set. The window is sized from it.</summary>
         [LocalSafe]
         public Vector2 BottomRightInset
         {
@@ -138,6 +145,30 @@ namespace Moonwell
             set
             {
                 bottomRightInset = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>The space between two columns of talents; 0.03 unless set. The window is sized from it.</summary>
+        [LocalSafe]
+        public float ColumnGap
+        {
+            get { return columnGap; }
+            set
+            {
+                columnGap = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>The space between two rows of talents, where the lines run across; 0.024 unless set, less for a tree of many rows. The window is sized from it.</summary>
+        [LocalSafe]
+        public float RowGap
+        {
+            get { return tierGap; }
+            set
+            {
+                tierGap = value;
                 Refresh();
             }
         }
@@ -422,6 +453,13 @@ namespace Moonwell
             var high = TreeView.DefaultItemSize;
             for (var i = 0; i < views.Count; i++)
             {
+                if (views[i].columnGap != columnGap || views[i].tierGap != tierGap)
+                {
+                    views[i].columnGap = columnGap;
+                    views[i].tierGap = tierGap;
+                    views[i].Lay();
+                }
+
                 wide = Math.Max(wide, views[i].Width);
                 high = Math.Max(high, views[i].Height);
             }
@@ -441,7 +479,7 @@ namespace Moonwell
             }
 
             Width = topLeftInset.X + wide + bottomRightInset.X;
-            Height = topLeftInset.Y + high + TreeView.DefaultGap + Scoreboard.RowHeight + bottomRightInset.Y;
+            Height = topLeftInset.Y + high + PointsGap + Scoreboard.RowHeight + bottomRightInset.Y;
         }
 
         // Writes the window's own tooltip of a talent, or has TooltipFor make the map's when what it shows may have changed.

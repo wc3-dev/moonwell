@@ -3614,13 +3614,16 @@ heroes.Picked += (who, hero) => who.Select(hero);
   ```
 - `TreeView` is a tree of items in tiers and columns, as a research screen: add a `TreeItem` for each with its `Tier`,
   `Column` and `Needs`, and the tree places them, draws a line to each from what it needs and sizes itself to them. A
-  `TreeItem` is an icon button, and everything it does is the map's: its `Clicked`, its `Tooltip`, greying it with
-  `Enabled = false`, and a label added to it (a rank, a cost), which moves with it. Inherit it to carry what it stands
-  for. `Foot` is the height kept under each item for such labels, which the lines start below; `ItemSize` (0.04 unless
-  set), `ColumnGap` and `TierGap` (0.012), `Padding` (0) and `LineWidth` (0.002, 0 draws none) are the rest of the
-  layout. The lines are in the tree's `Theme.TreeLine` texture, and an item's `LineTexture` draws the lines to it in
-  another, as once what it needs is done. `Needs` may name an item added later; a line is drawn only between items of
-  the same tree, and one that skips a tier passes under the items between. Set `Needs` again after changing its list.
+  `TreeItem` is an icon button, and everything it does is the map's: its `Clicked`, its `Tooltip`, its look, and a label
+  added to it (a rank, a cost), which moves with it. Inherit it to carry what it stands for. `Enabled = false` greys an
+  item and stops its clicks, but the game then shows no tooltip on it (seen); to grey one that still says what it needs,
+  give it the game's grey copy as its `Icon` (`ReplaceableTextures\CommandButtonsDisabled\DISBTNSteelMelee.blp`) and
+  check the need in `Clicked`. `Foot` is the height kept under each item for its labels, which the lines stay clear of;
+  `ItemSize` (0.04 unless set), `ColumnGap` (0.03), `TierGap` (0.024), `Padding` (0) and `LineWidth` (0.002, 0 draws
+  none) are the rest of the layout. The lines are in the tree's `Theme.TreeLine` texture, and an item's `LineTexture`
+  draws the lines to it in another, over the rest, as once what it needs is done. `Needs` may name an item added later;
+  a line is drawn only between items of the same tree, and goes round the items between. Set `Needs` again after
+  changing its list.
 
   ```csharp
   public sealed class Research : TreeItem
@@ -3658,9 +3661,9 @@ heroes.Picked += (who, hero) => who.Select(hero);
   It runs when it is set, when a talent is added, when its rank changes, when its row opens or shuts, when what it needs
   is met or lost, and when the window's `Theme` is set: give a new tooltip each time, as the one before ends. The window's
   own tooltips take its `Theme`; give the map's the same one to match. `TopLeftInset` is how far the talents (or their
-  tabs) sit in from the window's top left corner, across and down (0.025, 0.044 unless set), and `BottomRightInset` the
-  space to the bottom right corner (0.025, 0.025), for a window in a look of the map's own; the window is sized from
-  both.
+  tabs) sit in from the window's top left corner, across and down (0.05, 0.05 unless set), `BottomRightInset` the
+  space to the bottom right corner (0.05, 0.035), and `ColumnGap` (0.03) and `RowGap` (0.024, less for a tree of many
+  rows) the space between talents; the window is sized from them.
 
   ```csharp
   public sealed class Cleave : Talent
@@ -3681,7 +3684,7 @@ heroes.Picked += (who, hero) => who.Select(hero);
 
   var tree = Screen.Add(new TalentWindow(hero), hero, shownTo: hero.Owner);
   tree.TooltipFor = (talent, rank) => new RichTooltip { Theme = tree.Theme, Title = talent.Name, Text = 5 * rank + "% more damage" };
-  tree.TopLeftInset = new Vector2(0.04f, 0.06f);
+  tree.TopLeftInset = new Vector2(0.06f, 0.08f);  // for a look with a wider border
   tree.Add(() => new Cleave());
   ```
 - Events run as frames' do: synced, with the player, and not inside `Local.For`.

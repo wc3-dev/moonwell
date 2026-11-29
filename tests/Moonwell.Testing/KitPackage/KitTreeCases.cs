@@ -80,11 +80,11 @@ namespace Moonwell.Testing
             var b = tree.Add(new TreeItem { Icon = "b.blp", Tier = 2, Column = -1 });
             Expect.Equal(0, b.Column, "a column is never less than 0");
             Expect.Equal(2, tree.Items.Count, "two items");
-            At(0.052f, 0.0f, a, "the first");
-            At(0.0f, 0.104f, b, "the second");
+            At(0.07f, 0.0f, a, "the first");
+            At(0.0f, 0.128f, b, "the second");
             Expect.Near(0.04f, frames.FrameOf(a.Handle!).Width, "the tree sizes its items");
-            Expect.Near(0.092f, tree.Width, "two columns wide");
-            Expect.Near(0.144f, tree.Height, "three tiers high, the empty one kept");
+            Expect.Near(0.11f, tree.Width, "two columns wide");
+            Expect.Near(0.168f, tree.Height, "three tiers high, the empty one kept");
             tree.ItemSize = 0.03f;
             tree.ColumnGap = 0.05f;
             tree.TierGap = 0.01f;
@@ -107,7 +107,7 @@ namespace Moonwell.Testing
         public static void Lines(FakeWorld world)
         {
             var frames = FrameCases.Installed();
-            var tree = Screen.Add(new TreeView { Foot = 0.02f }, Game.Instance);
+            var tree = Screen.Add(new TreeView { ColumnGap = 0.012f, TierGap = 0.012f, Foot = 0.02f }, Game.Instance);
             var other = Screen.Add(new TreeView(), Game.Instance);
             var top = new TreeItem();
             var below = tree.Add(new TreeItem { Tier = 1, Needs = new List<TreeItem> { top } });
@@ -117,9 +117,9 @@ namespace Moonwell.Testing
             Place(0.019f, 0.06f, 0.002f, 0.012f, tree.lines[0], "straight down, from under the foot");
             below.Column = 1;
             Expect.Equal(3, tree.lineCount, "three lines to another column");
-            Place(0.019f, 0.06f, 0.002f, 0.006f, tree.lines[0], "down");
+            Place(0.019f, 0.06f, 0.002f, 0.006f, tree.lines[2], "down");
             Place(0.019f, 0.065f, 0.054f, 0.002f, tree.lines[1], "across");
-            Place(0.071f, 0.066f, 0.002f, 0.006f, tree.lines[2], "and down");
+            Place(0.071f, 0.066f, 0.002f, 0.006f, tree.lines[0], "and down");
             below.Tier = 0;
             Expect.Equal(1, tree.lineCount, "one line to the item beside it");
             Place(0.04f, 0.019f, 0.012f, 0.002f, tree.lines[0], "across");
@@ -134,6 +134,43 @@ namespace Moonwell.Testing
             var parent = frames.FrameOf(tree.lineLayer.Handle!);
             Expect.True(frames.FrameOf(tree.lines[0].Handle!).Parent == parent, "the lines on their layer");
             Expect.True(frames.FrameOf(tree.Handle!).Children.IndexOf(parent) < frames.FrameOf(tree.Handle!).Children.IndexOf(frames.FrameOf(below.Handle!)), "which is made before the items, so it lies under them");
+        }
+
+        /// <summary>A line that skips a tier goes round the items between and what is under them: down the column needed from when it is free, else down the other's, else between two columns. One between two items of a tier goes under an item between them. Lines with a texture of their own are drawn last.</summary>
+        public static void LinesGoRound(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var tree = Screen.Add(new TreeView { ColumnGap = 0.02f, TierGap = 0.01f, Foot = 0.01f }, Game.Instance);
+            var top = tree.Add(new TreeItem { Column = 1 });
+            var low = tree.Add(new TreeItem { Tier = 2, Column = 2, Needs = new List<TreeItem> { top } });
+            Place(0.079f, 0.05f, 0.002f, 0.065f, tree.lines[2], "down the free column needed from");
+            Place(0.079f, 0.114f, 0.062f, 0.002f, tree.lines[1], "across above the item");
+            var middle = tree.Add(new TreeItem { Tier = 1, Column = 1 });
+            Expect.Equal(3, tree.lineCount, "three lines still");
+            Place(0.079f, 0.05f, 0.002f, 0.005f, tree.lines[0], "an item in the way: a short way down");
+            Place(0.079f, 0.054f, 0.062f, 0.002f, tree.lines[1], "across under the foot");
+            Place(0.139f, 0.055f, 0.002f, 0.065f, tree.lines[2], "and down the item's own column");
+            var right = tree.Add(new TreeItem { Tier = 1, Column = 2 });
+            Expect.Equal(5, tree.lineCount, "both columns taken");
+            Place(0.109f, 0.055f, 0.002f, 0.06f, tree.lines[4], "down between the two");
+            low.Column = 1;
+            Place(0.049f, 0.055f, 0.002f, 0.06f, tree.lines[4], "down to its left for one in the same column");
+            low.Column = 0;
+            middle.Needs = new List<TreeItem> { top };
+            low.Needs = new List<TreeItem>();
+            right.LineTexture = "done.blp";
+            right.Needs = new List<TreeItem> { top };
+            middle.LineTexture = "";
+            Expect.Equal("done.blp", tree.lines[tree.lineCount - 1].Texture, "a line of its own texture last");
+            middle.Needs = new List<TreeItem>();
+            right.Needs = new List<TreeItem>();
+            var left = tree.Add(new TreeItem { Tier = 1 });
+            right.Needs = new List<TreeItem> { left };
+            Expect.Equal(3, tree.lineCount, "down, down and across in a tier with an item between");
+            Place(0.019f, 0.114f, 0.122f, 0.002f, tree.lines[2], "across under its foot");
+            middle.End();
+            Expect.Equal(1, tree.lineCount, "straight across once it has ended");
+            Place(0.04f, 0.079f, 0.08f, 0.002f, tree.lines[0], "side to side");
         }
 
         /// <summary>A tree's lines take its theme's texture, an item's lines its own when it has one, and a width of 0 draws none; the clicks, the greying and what is on an item are the map's.</summary>
@@ -152,7 +189,7 @@ namespace Moonwell.Testing
             tree.LineWidth = 0.0f;
             Expect.True(!tree.lines[0].Visible, "no width, no line");
             tree.LineWidth = 0.004f;
-            Place(0.018f, 0.04f, 0.004f, 0.012f, tree.lines[0], "a wider line");
+            Place(0.018f, 0.04f, 0.004f, 0.024f, tree.lines[0], "a wider line");
             var picked = 0;
             below.Clicked += who => picked++;
             ClickOn(frames, below);
@@ -174,8 +211,8 @@ namespace Moonwell.Testing
             window.Add(() => new Root());
             Expect.Equal(3, window.views[0].lineCount, "down, across and down");
             Expect.Same(window.buttons[1], window.buttons[0].Needs[0], "from Root");
-            At(0.0f, 0.052f, window.buttons[0], "Branch at row 1");
-            At(0.052f, 0.0f, window.buttons[1], "Root at column 1");
+            At(0.0f, 0.064f, window.buttons[0], "Branch at row 1");
+            At(0.07f, 0.0f, window.buttons[1], "Root at column 1");
             var wow = new Theme { TreeLine = "wow-line.blp" };
             window.Theme = wow;
             Expect.Equal("wow-line.blp", window.views[0].lines[0].Texture, "the lines in the window's theme");
@@ -227,7 +264,7 @@ namespace Moonwell.Testing
             Expect.Equal("Other", own.Template, "in the window's theme");
         }
 
-        /// <summary>A talent window is sized to its talents and its insets: the game's window's unless set, the points' line and the tabs in from them too.</summary>
+        /// <summary>A talent window is sized to its talents, its gaps and its insets: clear of the game's border unless set, the points' line and the tabs in from them too.</summary>
         public static void TalentInsets(FakeWorld world)
         {
             FrameCases.Installed();
@@ -235,16 +272,21 @@ namespace Moonwell.Testing
             var window = Screen.Add(new TalentWindow(hero), Game.Instance, shownTo: Player.One);
             window.Add(() => new Root());
             window.Add(() => new Branch());
-            Expect.Near(0.142f, window.Width, "two columns and the game's insets, as before");
-            Expect.Near(0.191f, window.Height, "two rows, the gap, the points' line and the insets, as before");
-            Expect.Near(0.025f, window.views[0].Offset.X, "the talents in from the left");
-            Expect.Near(-0.044f, window.views[0].Offset.Y, "and below the title");
+            Expect.Near(0.21f, window.Width, "two columns and the insets");
+            Expect.Near(0.219f, window.Height, "two rows, the gap, the points' line and the insets");
+            Expect.Near(0.05f, window.views[0].Offset.X, "the talents clear of the border");
+            Expect.Near(-0.05f, window.views[0].Offset.Y, "and of the title");
             window.TopLeftInset = new Vector2(0.06f, 0.08f);
             window.BottomRightInset = new Vector2(0.01f, 0.02f);
             Expect.Near(0.06f, window.views[0].Offset.X, "the map's inset");
             Expect.Near(-0.08f, window.views[0].Offset.Y, "and down");
-            Expect.Near(0.162f, window.Width, "the width from them");
-            Expect.Near(0.222f, window.Height, "and the height");
+            Expect.Near(0.18f, window.Width, "the width from them");
+            Expect.Near(0.234f, window.Height, "and the height");
+            window.ColumnGap = 0.012f;
+            window.RowGap = 0.014f;
+            At(0.0f, 0.054f, window.buttons[1], "the talents closer");
+            Expect.Near(0.162f, window.Width, "and the window with them");
+            Expect.Near(0.224f, window.Height, "in height too");
             Expect.Near(0.06f, window.pointsLabel.Offset.X, "the points under the talents");
             Expect.Near(0.02f, window.pointsLabel.Offset.Y, "above the bottom inset");
             var tabbed = Screen.Add(new TalentWindow(hero) { TopLeftInset = new Vector2(0.06f, 0.08f) }, Game.Instance, shownTo: Player.One);
@@ -253,8 +295,8 @@ namespace Moonwell.Testing
             Expect.Near(0.06f, tabbed.tabs!.Offset.X, "the tabs in from the left");
             Expect.Near(-0.08f, tabbed.tabs.Offset.Y, "and down");
             Expect.Near(0.164f, tabbed.tabs.Width, "as wide as the two tab buttons");
-            Expect.Near(0.249f, tabbed.Width, "and the window from them");
-            Expect.Near(0.313f, tabbed.Height, "three rows under the tab buttons");
+            Expect.Near(0.274f, tabbed.Width, "and the window from them");
+            Expect.Near(0.347f, tabbed.Height, "three rows under the tab buttons");
         }
     }
 }

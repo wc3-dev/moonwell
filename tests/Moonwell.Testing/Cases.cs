@@ -2044,6 +2044,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "kit.tree-lays", Run = KitTreeCases.Lays });
             list.Add(new Case { Name = "kit.tree-lines", Run = KitTreeCases.Lines });
+            list.Add(new Case { Name = "kit.tree-lines-go-round", Run = KitTreeCases.LinesGoRound });
             list.Add(new Case { Name = "kit.tree-marks", Run = KitTreeCases.Marks });
             list.Add(new Case { Name = "kit.talent-lines", Run = KitTreeCases.TalentLines });
             list.Add(new Case { Name = "kit.talent-tooltips", Run = KitTreeCases.TalentTooltips });
