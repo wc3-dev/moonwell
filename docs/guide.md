@@ -5078,8 +5078,10 @@ initializer is one, and so are some values the compiler keeps (`?.`, a switch ex
 `new Wave { ... }` to a list is too long. Split it into several methods.
 
 The build checks the objects the map declares. A tooltip placeholder that names no object (`<A0O1,DataA1>`; ids are
-case-sensitive) or a level its ability doesn't have (`<A001,DataA4>` of 3 levels) fails it, as the game shows 0
-there; the key itself is not checked. Two warnings point at mistakes that can be meant:
+case-sensitive) fails it, as the game shows 0 there, and so does a level its ability doesn't have (`<A001,DataA4>` of
+3 levels), where the game shows 0 or another level's number. The key itself is not checked: write it in World
+Editor's case, as a standard ability's in another case shows 0 (`<Aslo,dur1>`, seen). Two warnings point at mistakes
+that can be meant:
 
 - On a declared unit's command card, two buttons at one place or with one hotkey, or two abilities taking one order
   (two Storm Bolts: only one of them casts; a Channel's order is its Base Order ID). The card is the unit's abilities

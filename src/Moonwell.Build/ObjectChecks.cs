@@ -8,10 +8,11 @@ namespace Moonwell.Build
 {
     /// <summary>
     /// The checks on what a map declares (decision 260): a tooltip placeholder that names no object, or a level its ability
-    /// doesn't have, fails the build, as the game shows 0 there; two buttons in one place of a declared unit's command card
-    /// or build menu (its abilities and what it trains, researches, upgrades to, sells and builds), with one hotkey or one
-    /// order, more buttons than places, and a declared object nothing uses, are warnings. <c>[AllowClash]</c> on the unit and
-    /// <c>[AllowUnused]</c> on the object keep them quiet.
+    /// doesn't have, fails the build, as the game shows 0 there, or another level's number for a level (Holy Light's, seen
+    /// 11-29); two buttons in one place of a declared unit's command card or build menu (its abilities and what it trains,
+    /// researches, upgrades to, sells and builds), with one hotkey or one order, more buttons than places, and a declared
+    /// object nothing uses, are warnings. <c>[AllowClash]</c> on the unit and <c>[AllowUnused]</c> on the object keep them
+    /// quiet.
     /// </summary>
     public static class ObjectChecks
     {
@@ -96,7 +97,7 @@ namespace Moonwell.Build
                         var levels = objects.LevelCount(id);
                         if (level.Success && levels > 0 && int.Parse(level.Value, CultureInfo.InvariantCulture) > levels)
                         {
-                            throw new BuildException($"{where}, a level past the {Count(levels, "level")} of {id}, and the game shows 0 there");
+                            throw new BuildException($"{where}, a level past the {Count(levels, "level")} of {id}, and the game shows 0 or another level's number there");
                         }
                     }
                 }
