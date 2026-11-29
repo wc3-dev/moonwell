@@ -2481,7 +2481,8 @@ public sealed class Chop : Node
 ## AI: combat
 
 Add the `Moonwell.AI.Combat` package, on `Moonwell.AI`, for units that walk a lane and fight what they meet: a ready
-`LaneWalker` brain, and the fighter and tree nodes it is built of, for a map's own brain.
+`LaneWalker` brain, and the fighter and tree nodes it is built of, for a map's own brain. It also has
+[squads](#squads), units that stand and march together.
 
 ```csharp
 using Moonwell.AI.Combat;
@@ -2614,6 +2615,54 @@ public sealed class CampGuard : UnitBrain
 - In a fast simulation a walker meets, walks, fights, casts and pulls back. A cast is held as any order, then its
   cooldown starts and its mana is spent, and the walker attacks again; what the spell does stays the game's (see
   [Fast simulation](#fast-simulation)).
+
+### Squads
+
+A `Squad` is units that stand and march together: each gets a spot of its own around a place, and on a march they keep
+together on the way.
+
+```csharp
+var squad = new Squad(footman, knight, priest) { Fits = Terrain.IsWalkable };   // Moonwell.Terrain
+squad.Stand(x, y);                        // each straight to its own spot around (x, y)
+squad.March(x, y);                        // together, straight there
+squad.March(knight.FindPath(x, y));       // together, along a route (Moonwell.Pathing, or a procgen road)
+Every(0.25f, () => squad.Order());        // gives the orders that are due; Order(Orders.Attack) attack-moves
+if (squad.Arrived) { /* all in their spots */ }
+```
+
+- A squad gives no orders by itself. Use one of three: call `squad.Order()` about every 0.25 s, put `Lead(squad)` in
+  the tree of a brain that commands them all, or put `KeepPlace(squad)` in the tree of each member's own brain. A
+  member whose own brain orders it takes `KeepPlace`, so that the two don't order it by turns.
+- The spots are the place itself, then rings around it, `Spacing` apart (128, the default). Standing, a member less than
+  half of that from a spot keeps it, so one at the place stays there. The others get theirs by where they are among
+  each other, so their ways don't cross. `squad.SpotOf(unit)` gives a member's.
+- `Fits` says where a unit can walk. It is asked at most each 32 from the place to each spot, so no spot is beyond a
+  wall or a cliff. On a march, a member's spot on the way is moved in toward the route where it doesn't fit, as in a
+  narrow pass. With none, every spot is taken. Members with no spot left, past 16 rings, get the place itself.
+- On a march each member walks to its spot around a point ahead of the squad. The point moves on by `Step` (400, the
+  default) once the member farthest from its spot is within half of it, so the fast wait for the slow. Move speeds are
+  not changed. A longer step gives fewer orders and lets the squad spread more.
+- A squad never waits for good: once the farthest member has come no nearer for 3 s, as one jammed or in a fight, the
+  point moves on all the same. `Remove(unit)` leaves one behind at once. The dead, and those in a transport, are not
+  waited for. `Add(unit)` gives a new member the first free spot.
+- A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs.
+- `Stand` and `March` to a place within 32 of the one they have change nothing, nor does `March` along the same route,
+  so a brain can call them at every think.
+
+In a tree, `Lead` works in any brain's, a player's too, and `KeepPlace` in a member's own:
+
+```csharp
+// A commander: a player brain whose members have no brains of their own.
+tree = new Tree(this, Lead(squad, Orders.Attack));   // Running on the way, Succeeded once the squad has arrived
+
+// A soldier: each member's own brain, with a fighter; it fights what it meets, else keeps its place.
+tree = new Tree(this, Select(When(fighter.Meets, Fight(fighter)), KeepPlace(squad)));
+```
+
+- `Lead` fails with no place, or with no living member outside a transport. `KeepPlace` succeeds at the member's spot
+  around the squad's place, and fails for a unit that is no member and one that can't get nearer, as `MoveTo` does. Put
+  it in every member's brain: one that doesn't walk holds the march up, 3 s at each step.
+- A fast simulation shows the spots, the pace and the orders, but not crowding, as its units have no collision.
 
 ## AI: tools
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Combat for Moonwell maps' brains, on Moonwell.AI: a lane walker that walks a route and fights what it meets, target choice by scored rules, casting by condition, and pulling back, each a node a map's own tree can use.</Description>
+    <Description>Combat for Moonwell maps' brains, on Moonwell.AI: a lane walker that walks a route and fights what it meets, target choice by scored rules, casting by condition, pulling back, and squads that stand and march together, each a node a map's own tree can use.</Description>
   </PropertyGroup>
 
   <ItemGroup>
