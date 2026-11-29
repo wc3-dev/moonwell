@@ -88,6 +88,9 @@ namespace Moonwell.Build
             }
         }
 
+        /// <summary>Whether the game reads a skin id after each placed thing's scale: beside a <c>war3map.w3i</c> that names game 1.32 or later (J139).</summary>
+        internal static bool ReadsSkins(MapInfo info) => info.GameVersion is { } version && version >= new Version(1, 32);
+
         /// <summary>
         /// Stops the build at placed doodads or units in a layout the game reads wrongly with the map's <c>war3map.w3i</c>: one naming
         /// game 1.32 or later makes it read a skin id after each one's scale, an older one none (J139). A file holding none passes.
@@ -95,7 +98,7 @@ namespace Moonwell.Build
         /// <exception cref="BuildException"><c>war3map.doo</c> or <c>war3mapUnits.doo</c> is in the other layout.</exception>
         internal static void CheckLayouts(War3Net.Build.Map map, MapInfo info, string mapName)
         {
-            var skins = info.GameVersion is { } version && version >= new Version(1, 32);
+            var skins = ReadsSkins(info);
             var game = info.GameVersion is { } named ? $"names game {named.Major}.{named.Minor}" : $"names no game version (format {(int)info.FormatVersion})";
             Check(map.Doodads is { Doodads.Count: > 0 } doodads ? doodads.UseNewFormat : null, MapDoodads.FileName, "doodads");
             Check(map.Units is { Units.Count: > 0 } units ? units.UseNewFormat : null, MapUnits.FileName, "units");

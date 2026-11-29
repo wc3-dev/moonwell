@@ -12,6 +12,7 @@ namespace Moonwell.Tool
             ("watch", "Build the map again after every change", Array.Empty<string>()),
             ("new", "Make a new map project", new[] { "Name of the map" }),
             ("import", "Make a map project from an old map", new[] { "The map to import (.w3x or .w3m)", "Name of the project" }),
+            ("import --terrain", "Show what another map's ground would replace in this map", new[] { "The map whose ground to take (.w3x or .w3m)" }),
             ("clean", @"Delete build\", Array.Empty<string>()),
             ("objects", "List the objects the map declares", Array.Empty<string>()),
             ("mdx", "Show the files a model uses", new[] { "The model (.mdx), a file or a game path" }),
@@ -34,7 +35,7 @@ namespace Moonwell.Tool
             var picked = console.Prompt(new SelectionPrompt<(string Name, string Text, string[] Asks)>()
                 .Title("What should moonwell do?")
                 .PageSize(Commands.Length)
-                .UseConverter(command => $"[bold]{command.Name,-13}[/][dim]{command.Text.EscapeMarkup()}[/]")
+                .UseConverter(command => $"[bold]{command.Name,-17}[/][dim]{command.Text.EscapeMarkup()}[/]")
                 .AddChoices(Commands));
             say.Line($"[dim]moonwell[/] [bold]{picked.Name}[/]");
             return picked.Name.Split(' ')
