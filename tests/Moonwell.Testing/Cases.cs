@@ -2020,6 +2020,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.buff-row-shows", Run = KitHudCases.BuffRowShows });
             list.Add(new Case { Name = "kit.selection-list-follows", Run = KitHudCases.SelectionListFollows });
             list.Add(new Case { Name = "kit.selection-list-entry", Run = KitHudCases.SelectionListEntry });
+            list.Add(new Case { Name = "kit.round-portrait", Run = KitPartyCases.RoundPortrait });
+            list.Add(new Case { Name = "kit.on-shown", Run = KitPartyCases.OnShown });
+            list.Add(new Case { Name = "kit.clickable", Run = KitPartyCases.Clickable });
+            list.Add(new Case { Name = "kit.pet-frame-follows", Run = KitPartyCases.PetFrameFollows });
+            list.Add(new Case { Name = "kit.unit-list-follows-list", Run = KitPartyCases.UnitListFollowsList });
+            list.Add(new Case { Name = "kit.unit-list-follows-player", Run = KitPartyCases.UnitListFollowsPlayer });
             list.Add(new Case { Name = "fdf.child-found", Run = FdfCases.ChildFound });
             list.Add(new Case { Name = "fdf.found-not-pooled", Run = FdfCases.FoundNotPooled });
             list.Add(new Case { Name = "fdf.child-refused", Run = FdfCases.ChildRefused });
@@ -2305,6 +2311,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "summons.game-summon-links", Run = SummonCases.GameSummonLinks });
             list.Add(new Case { Name = "summons.game-summon-of-no-unit", Run = SummonCases.GameSummonOfNoUnit });
             list.Add(new Case { Name = "summons.ended-scope-dies-at-once", Run = SummonCases.EndedScopeDiesAtOnce });
+            list.Add(new Case { Name = "pets.linked", Run = PetCases.Linked });
+            list.Add(new Case { Name = "pets.let-go", Run = PetCases.LetGo });
+            list.Add(new Case { Name = "pets.reactions", Run = PetCases.Reactions });
+            list.Add(new Case { Name = "pets.refused", Run = PetCases.Refused });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>
