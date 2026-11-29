@@ -2671,6 +2671,11 @@ if (squad.Arrived) { /* all in their spots */ }
 - A squad never waits for good: once the farthest member has come no nearer for 3 s, as one jammed or in a fight, the
   point moves on all the same. `Remove(unit)` leaves one behind at once. The dead, and those in a transport, are not
   waited for. `Add(unit)` gives a new member the first free spot.
+- In the game (3.0.1.24371), squads of footmen and knights, every third unit slowed to 200, marched about 3,100. Ten
+  came to their spots within 1.3 s of each other, the last after 16 to 18 s, and thirty within 2.4 s, the last after
+  21 s, with 7 to 8 orders each. Round a wall with a gap 256 wide, 3,500 along the route, thirty came within 2.7 s, the
+  last after 38 to 41 s, up to 1,900 apart on the way. Ten sent by one plain `move` each to the same place came
+  within 400 of it 6.3 s apart.
 - A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs.
 - `Stand` and `March` to a place within 32 of the one they have change nothing, nor does `March` along the same route,
   so a brain can call them at every think.
