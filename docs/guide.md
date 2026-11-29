@@ -4625,6 +4625,41 @@ To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` funct
 `InitCustomTriggers` from `old_map.lua`. A protected map, whose script is obfuscated or hidden, cannot be taken apart;
 `import` says so. A map's own `Blizzard.j` or `common.j` does nothing in a Lua map.
 
+### Only another map's terrain
+
+`moonwell import <map> --terrain`, in a project's folder (or with the folder after the options), tells what taking
+another map's ground would replace in `map.w3x/`. It changes nothing until you close World Editor and run it again with
+`--write`. A protected map works too, as its script is not read. `--doodads` takes its doodads and destructables as
+well, in place of the project's.
+
+| File in `map.w3x/` | What it holds | Taken |
+|---|---|---|
+| `war3map.w3e` | The ground: its size in tiles and where its corner is, its tileset and tiles, heights, cliffs and water | Always |
+| `war3map.wpm` | Where units can walk, fly and build, with what the placed doodads and bridges change | Always |
+| `war3map.shd` | The shadows, the doodads' among them; the game refuses one of another size than the ground | Always; removed when the other map has none that fits |
+| `war3mapMap.blp` or `.tga` | The minimap image; the game cannot start a map without one | Always; kept when the other map has none |
+| `war3map.w3i` | The playable size and margins, the camera bounds and the tileset, beside the players, forces and settings | Only those four |
+| `war3map.doo` | The doodads and destructables, trees among them | With `--doodads` |
+
+- The other map's fog, weather, light and water colour stay behind: they are settings in `war3map.w3i` too, and the
+  project keeps its own.
+- What World Editor placed in the project stays, in its file and at its place: units, items, start locations, regions
+  and cameras, and the doodads unless `--doodads` replaces them. The command counts them, and names those the new
+  playable area leaves outside, for you to move in World Editor. Positions in code (`Slot.Start`, a `Vector2`) are not
+  checked. The project's own doodads replaced by `--doodads` take their `Placed.Destructables` members with them, so
+  code that names one stops the build.
+- Without `--doodads`, the other map's doodads still mark its pathing and shadows. World Editor makes the pathing and
+  the minimap image anew when it saves the map, and the shadows when you have it calculate them.
+- Doodads saved before 1.32 are written in the layout the project's `war3map.w3i` makes the game read. A destructable
+  that drops from one of the other map's item tables drops nothing from it, as the tables stay behind; the command
+  names each.
+- The doodads' object data and imported files do not come along. The command names what the project lacks: each new or
+  changed doodad, destructable and dropped item, each whose id the project already uses for something else, and the
+  models and textures they name. It also names files that replace the game's own, for doodads and, with or without
+  `--doodads`, for the ground (a tile's texture in `TerrainArt\`). Import the whole map into a scratch folder
+  (`moonwell import <map> Scratch`) to get them: files go into `assets/` at the same paths, and objects are declared
+  with the same ids. A protected map may hide a file's name, so one it gives no name may be missing from the list.
+
 ## C# the game's Lua cannot run
 
 Moonwell turns your C# into Lua with CSharp.lua, and the game runs the Lua. A few C# forms stop the compiler, write
@@ -4780,6 +4815,8 @@ ends with 2.
 | Command | What it does |
 |---|---|
 | `moonwell new <name>` | Makes a map project in a new folder of that name, the name being its namespace too, and prints the folder's full path |
+| `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
+| `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
 | `moonwell watch --run` | The same, starting the game with the map after each build, and closing the game it started before the next |
 | `moonwell clean` | Deletes `build/` |
@@ -4789,10 +4826,10 @@ ends with 2.
 | `moonwell game extract <path>` | Writes the game's file into the current folder, under the name the game stores it by; `--out` names the file or the folder instead. A folder, or a path with `*`, writes every file there at its game path, so `--out assets` puts each where the map would replace it |
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`) |
 
-Each takes the project's folder after the command, as `build` does; `new` takes the name. The `game` commands and
-`mdx` need no project. They take `--mode sd`, `hd` or `de` for the graphics the file is looked up in (Classic when not
-given; HD for `mdx`), and `--game <folder>` for an install that is not in its usual place. They end with 1 when the
-game has no such file.
+Each takes the project's folder after the command, as `build` does; `new` takes the name, and `import` the map first.
+The `game` commands and `mdx` need no project. They take `--mode sd`, `hd` or `de` for the graphics the file is looked
+up in (Classic when not given; HD for `mdx`), and `--game <folder>` for an install that is not in its usual place. They
+end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and
