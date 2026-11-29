@@ -53,6 +53,7 @@ namespace Moonwell
             ObjectTypes.Reset();
             Dummies.Reset();
             HeroTable.Reset();
+            RoundIcons.Reset();
             DayConstants.Reset();
             DayChange.Reset();
             FloatingTexts.Reset();
@@ -127,6 +128,21 @@ namespace Moonwell
         public static void InstallHeroExperience(int[] experience)
         {
             HeroTable.Install(experience);
+        }
+
+        /// <summary>Gives the game the icons a looks row has a round copy of; the map's Main calls it, in the register step, for each name of such rows.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void InstallRoundIcons(string name, string[] icons)
+        {
+            RoundIcons.Install(name, icons);
+        }
+
+        /// <summary>The round copy of an icon, else its path as it is: the map's Looks.Round calls it.</summary>
+        [LocalSafe]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static string RoundIcon(string path)
+        {
+            return RoundIcons.Of(path);
         }
 
         /// <summary>Listens for every unit's orders from the start, so that LastOrder and Reissue have them: the map's Main calls it, in the register step, when the map's code reads them.</summary>
