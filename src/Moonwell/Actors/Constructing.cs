@@ -22,6 +22,7 @@ namespace Moonwell
                 return;
             }
 
+            Events.ConstructionListener?.Invoke(building, kind);
             var slot = building.Owner.Slot;
             if ((building.Mask2 & Hook2.OnConstruction) != 0)
             {
