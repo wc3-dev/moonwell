@@ -200,6 +200,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.orders.idle-just-after", Run = BrainOrderCases.IdleJustAfter });
             list.Add(new Case { Name = "ai.orders.second-try", Run = BrainOrderCases.SecondTry });
             list.Add(new Case { Name = "ai.orders.held-while-boarding", Run = BrainOrderCases.HeldWhileBoarding });
+            list.Add(new Case { Name = "ai.build.unit-calls", Run = BuilderCases.UnitCalls });
+            list.Add(new Case { Name = "ai.build.brain-build", Run = BuilderCases.BrainBuild });
+            list.Add(new Case { Name = "ai.build.refused-keeps-site", Run = BuilderCases.RefusedKeepsSite });
+            list.Add(new Case { Name = "ai.build.sent-back", Run = BuilderCases.SentBack });
+            list.Add(new Case { Name = "ai.build.whose-building", Run = BuilderCases.WhoseBuilding });
+            list.Add(new Case { Name = "ai.build.brain-train", Run = BuilderCases.BrainTrain });
+            list.Add(new Case { Name = "ai.build.full-control", Run = BuilderCases.FullControl });
+            list.Add(new Case { Name = "ai.build.refused-keeps-mark", Run = BuilderCases.RefusedKeepsMark });
+            list.Add(new Case { Name = "ai.build.node", Run = BuilderCases.Node });
+            list.Add(new Case { Name = "ai.build.node-fails", Run = BuilderCases.NodeFails });
             list.Add(new Case { Name = "ai.full-control.acquire", Run = FullControlCases.Acquire });
             list.Add(new Case { Name = "ai.full-control.foreign-order", Run = FullControlCases.ForeignOrder });
             list.Add(new Case { Name = "ai.full-control.one-answer", Run = FullControlCases.OneAnswer });

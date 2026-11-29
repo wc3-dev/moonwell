@@ -638,6 +638,12 @@ namespace Moonwell.Hosting
         /// <summary>Gives a unit an order on a widget (a unit, an item or a destructable); the game's answer.</summary>
         bool OrderUnitOn(unit unit, string order, widget target);
 
+        /// <summary>Orders a worker to build a building of a type at a place; the game's answer.</summary>
+        bool OrderBuild(unit unit, int typeId, float x, float y);
+
+        /// <summary>Gives a unit an order by its id, with no place and no target: a type's id trains it at a building; the game's answer.</summary>
+        bool OrderById(unit unit, int id);
+
         /// <summary>Has a unit use an item it carries, with no place and no target; the game's answer.</summary>
         bool UseItem(unit unit, item item);
 

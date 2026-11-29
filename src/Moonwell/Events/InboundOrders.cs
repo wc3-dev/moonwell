@@ -17,6 +17,9 @@ namespace Moonwell
         /// <summary>Load, a transport's order to take a unit in, which the game gives the transport after a cargo's board.</summary>
         private const int LoadOrder = 852046;
 
+        /// <summary>Repair, which the game gives a human's builder on the building it just laid down, outside the call that gave the build (seen 11-28 and 11-29).</summary>
+        internal const int RepairOrder = 852024;
+
         /// <summary>Order reactions nested deeper than this are reported and run nothing.</summary>
         private const int MaxOrderDepth = 16;
 
@@ -77,6 +80,14 @@ namespace Moonwell
                 ordered.boarding = null;
             }
 
+            var raises = false;
+            if (ordered.buildType != 0 && !IsInstant(id) && !(id == ordered.buildType && CodeOrders > 0))
+            {
+                // The game's order to raise the building counts as Build's; that and any other order end it (J54).
+                raises = RaisesBuilding(ordered, id, targetUnit);
+                ordered.buildType = 0;
+            }
+
             if (orderDepth >= MaxOrderDepth)
             {
                 Errors.Warn("Moonwell.Orders", new MoonwellException("orders given inside order reactions nested more than " + MaxOrderDepth + " deep, at " + Names.NameOf(ordered) + "; that order runs no reaction"));
@@ -110,7 +121,7 @@ namespace Moonwell
                 listener = null;
             }
 
-            listener?.Invoke(ordered, id, CodeOrders > 0 || LoadsBoarding(ordered, id, targetUnit));
+            listener?.Invoke(ordered, id, CodeOrders > 0 || raises || LoadsBoarding(ordered, id, targetUnit));
             var order = new Order(ordered, id, Orders.NameOf(id), kind, x, y, target, queue > 1);
             order.Previous = repeats ? last!.Previous : last;
             var carried = ordered.Carried;
@@ -178,6 +189,14 @@ namespace Moonwell
 
             var cargo = KnownUnits.Find(targetUnit);
             return cargo != null && cargo.boarding == transport;
+        }
+
+        /// <summary>Whether an order is the game's to raise the building the unit's Build laid down: repair on a unit of that type less than 64 each way from the place asked, as far as the grid moves a building. Another building of the type can't stand so near (game facts, 11-28).</summary>
+        private static bool RaisesBuilding(Unit builder, int id, unit? targetUnit)
+        {
+            return id == RepairOrder && targetUnit != null && Runtime.World.UnitTypeId(targetUnit) == builder.buildType
+                && Math.Abs(Runtime.World.UnitX(targetUnit) - builder.buildX) < 64f
+                && Math.Abs(Runtime.World.UnitY(targetUnit) - builder.buildY) < 64f;
         }
 
         /// <summary>Whether an order is instant: using or moving an item in a slot, or a toggle or autocast, which leave what the unit does as it was.</summary>
