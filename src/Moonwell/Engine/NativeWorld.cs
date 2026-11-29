@@ -1924,6 +1924,18 @@ namespace Moonwell.Engine
             return Natives.IssueTargetOrder(unit, order, target);
         }
 
+        /// <summary>Orders a worker to build at a place: IssueBuildOrderById.</summary>
+        public bool OrderBuild(unit unit, int typeId, float x, float y)
+        {
+            return Natives.IssueBuildOrderById(unit, typeId, x, y);
+        }
+
+        /// <summary>Gives a unit an order by its id: IssueImmediateOrderById.</summary>
+        public bool OrderById(unit unit, int id)
+        {
+            return Natives.IssueImmediateOrderById(unit, id);
+        }
+
         /// <summary>Has a unit use an item with no place and no target: UnitUseItem.</summary>
         public bool UseItem(unit unit, item item)
         {
