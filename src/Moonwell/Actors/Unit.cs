@@ -1198,6 +1198,62 @@ namespace Moonwell
             return taken;
         }
 
+        /// <summary>Orders the unit, a worker, to build a building of a class at a place, and returns the game's answer, which it gives at once: false where the building can't stand (<c>Paths.CanBuild</c> asks without ordering), for a type the unit can't build and for a paused unit, the unit staying on the order it had, and, with no call to the game, once the unit is gone. With too little gold the game answers true, but the worker doesn't go: its <c>CurrentOrder</c> reads "" just after (seen 11-29). The building stands on its grid, as <c>Paths.BuildPlace</c> gives. The order the game gives a human's worker to raise the building it laid down counts as from code too.</summary>
+        public bool Build<T>(float x, float y)
+            where T : Unit
+        {
+            return Build(ObjectTypes.IdOf<T>(), x, y);
+        }
+
+        /// <summary>Orders the unit, a worker, to build a building of a type, by its id, at a place; as <c>Build&lt;T&gt;</c>.</summary>
+        public bool Build(int typeId, float x, float y)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            // Marked first, as the order's event comes inside the call; a refused one leaves the unit on the order it had.
+            var type = buildType;
+            var wasX = buildX;
+            var wasY = buildY;
+            buildType = typeId;
+            buildX = x;
+            buildY = y;
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderBuild(Handle, typeId, x, y);
+            Inbound.CodeOrders--;
+            if (!taken)
+            {
+                buildType = type;
+                buildX = wasX;
+                buildY = wasY;
+            }
+
+            return taken;
+        }
+
+        /// <summary>Has the unit, a building, train a unit of a class, and returns the game's answer. Each order the game takes is one more unit in its queue, seven at most (seen 11-29). False with too little gold, a full queue or a type the building doesn't train, and, with no call to the game, once the building is gone. The building's <c>CurrentOrder</c> stays "" while it trains.</summary>
+        public bool Train<T>()
+            where T : Unit
+        {
+            return Train(ObjectTypes.IdOf<T>());
+        }
+
+        /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
+        public bool Train(int typeId)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderById(Handle, typeId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
         /// <summary>Has the unit use an item it carries, with no place and no target, as a click on the item does, and returns the game's answer. False, and no call to the game, once the unit or the item is gone.</summary>
         public bool UseItem(Item item)
         {
@@ -1382,6 +1438,12 @@ namespace Moonwell
 
         /// <summary>Whether the unit still boards the transport Load sent it to: the mark is set, it is not aboard, and its order is still board.</summary>
         internal bool IsBoarding => boarding != null && !IsGone && transport == null && Runtime.World.CurrentOrderOf(Handle) == Inbound.BoardOrder;
+
+        /// <summary>The building's type of the Build the unit was given, until it is given another order or the game has it raise the building; 0 for none. The order to raise it counts as code's (J54).</summary>
+        internal int buildType;
+
+        /// <summary>The place Build asked for; read only while buildType is set.</summary>
+        internal float buildX, buildY;
 
         /// <summary>Whether the unit let its cargo out as it ended: the game still has it aboard until RemoveUnit returns, so the pool must not keep this unit.</summary>
         internal bool droppedCargo;
@@ -1774,7 +1836,7 @@ namespace Moonwell
         /// <summary>Adds a flat amount to a stat while a scope holds it (decision 221), and returns the modifier, whose End takes it off sooner: Modify(Stat.Armor, 5, heldBy: Item.Carry). A holder that has ended adds nothing, reported in development builds. A group names what it stacks with: modifiers of one group on one stat of this unit stack by the stacking rule (with a group and no rule, Strongest: only the one farthest from no change counts, and when it ends the next does; Refresh: a new one ends the older ones; PerSource: as Refresh among those with the same source; Separate: all add up), and with no group all add up. A rule with no group is reported in development builds and ignored.</summary>
         public Modifier Modify(Stat stat, float amount, Scope heldBy, object? group = null, Stacking? stacking = null, Unit? source = null) => Stats.Add(stat, amount, 0.0f, 1.0f, 0.0f, heldBy, group, stacking, source, "Unit.Modify");
 
-        /// <summary>Adds percents, multipliers and a late flat amount to a stat while a scope holds it (decision 385), and returns the modifier: Modify(Stat.Damage, percent: 20, heldBy: this). The stages are (base + flat) × (1 + the percents added up / 100) × each multiplier + the late flats added up, held to the stat's least and most. Group, stacking and source are as for the flat Modify.</summary>
+        /// <summary>Adds percents, multipliers and a late flat amount to a stat while a scope holds it (decision 385), and returns the modifier: Modify(Stat.Damage, percent: 20, heldBy: this). The stages are (base + flat) * (1 + the percents added up / 100) * each multiplier + the late flats added up, held to the stat's least and most. Group, stacking and source are as for the flat Modify.</summary>
         public Modifier Modify(Stat stat, Scope heldBy, float percent = 0.0f, float times = 1.0f, float late = 0.0f, object? group = null, Stacking? stacking = null, Unit? source = null) => Stats.Add(stat, 0.0f, percent, times, late, heldBy, group, stacking, source, "Unit.Modify");
 
         /// <summary>A stat's value now, by the four stages and held to the stat's limits. A game stat Moonwell owns (a base was set for the unit or its type) is Moonwell's total. Another game stat reads what the game shows, less what its items and the game's own bonuses add to damage and attack speed: its percents cover the base as it was at the stat's last change, so what the game added since (strength's life) adds unscaled until the stat next changes; a hero's level-up works it out again; 0 once the unit is gone. Reading makes nothing: a unit that never had a stat set keeps no sheet of them and nothing is made for the read, so it may be done inside Local.For.</summary>
