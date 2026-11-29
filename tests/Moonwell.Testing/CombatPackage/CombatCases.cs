@@ -731,8 +731,9 @@ namespace Moonwell.Testing
 
         /// <summary>
         /// A squad gives its members spots 128 apart around a place, the one standing there the place itself; Order sends each
-        /// to its own once, tries one idle short of it once more, then counts it as there; on a march one more than 200 ahead
-        /// of the last is stopped and goes on within 100 of it; a route with no points throws.
+        /// to its own once, tries one idle short of it once more, then counts it as there; on a march they go to their spots
+        /// around a point a step of 400 ahead, which moves on once the farthest is within 200 of its spot, or no nearer for
+        /// 3 s; a route with no points throws.
         /// </summary>
         public static void Squads(FakeWorld world)
         {
@@ -764,23 +765,35 @@ namespace Moonwell.Testing
 
             world.PlaceUnit(second.Handle, -500f, 0f);
             world.Orders.Clear();
+            world.OrderPoints.Clear();
             squad.March(5000f, 0f);
             Expect.Near(5000f, squad.SpotOf(first)!.Value.X, "the one behind gets the place");
             Expect.Near(5128f, squad.SpotOf(second)!.Value.X, "the one ahead the spot ahead");
             squad.Order();
-            Expect.Equal("immediate stop, point move", Given(world), "6,000 left against 5,628: the one 372 ahead is stopped");
-            world.PlaceUnit(first.Handle, -850f, 0f);
+            Expect.Equal("point move, point move", Given(world), "both go on");
+            Expect.Near(-222f, world.OrderPoints[0], "the one ahead to its spot around the point 400 ahead of their centre");
+            Expect.Near(-350f, world.OrderPoints[2], "the one behind to that point");
+            Expect.True(!squad.Arrived, "on the way");
+            world.PlaceUnit(second.Handle, -222f, 0f);
+            world.SetCurrentOrder(second.Handle, 0);
+            world.PlaceUnit(first.Handle, -600f, 0f);
             BrainCases.Steps(world, 10);
             squad.Order();
-            Expect.Equal("immediate stop, point move", Given(world), "222 ahead, it still waits");
-            world.PlaceUnit(first.Handle, -750f, 0f);
+            Expect.Equal("point move, point move", Given(world), "in its spot it waits for the other, 250 short of its own");
+            world.PlaceUnit(first.Handle, -540f, 0f);
             BrainCases.Steps(world, 10);
             squad.Order();
-            Expect.Equal("immediate stop, point move", Given(world), "122 ahead, under 200 but over 100, it still waits");
-            world.PlaceUnit(first.Handle, -700f, 0f);
+            Expect.Equal("point move, point move, point move, point move", Given(world), "190 short, both go on, the other before it has to stop");
+            Expect.Near(50f, world.OrderPoints[6], "to the point another 400 on");
+
             BrainCases.Steps(world, 10);
             squad.Order();
-            Expect.Equal("immediate stop, point move, point move", Given(world), "72 ahead, it goes on");
+            BrainCases.Steps(world, 125);
+            squad.Order();
+            Expect.Equal(4, world.Orders.Count, "the farthest 2.5 s without coming nearer: they wait still");
+            BrainCases.Steps(world, 50);
+            squad.Order();
+            Expect.Equal(6, world.Orders.Count, "after 3 s they go on without it");
             Expect.Throws<ArgumentException>(() => squad.March(Through()), "a route with no points");
         }
     }

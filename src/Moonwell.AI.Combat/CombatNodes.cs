@@ -51,11 +51,12 @@ namespace Moonwell.AI.Combat
         }
 
         /// <summary>
-        /// Walks the unit with a squad it is a member of, in the tree of its own brain: straight to its spot when the squad
-        /// stands; when it marches, on toward it, stopping while it waits for those behind. Succeeded, with no order, once
-        /// within 64 of its spot, and Running until then. Failed for a unit that is dead, removed or no member, a squad with
-        /// no place, a refused order, or a unit idle short of where it goes just after the order, as <c>MoveTo</c>, which the
-        /// squad then doesn't wait for. Every member needs a brain with it, as the others wait for one that doesn't walk.
+        /// Walks the unit with a squad it is a member of, in the tree of its own brain: to its spot when the squad stands, and
+        /// when it marches from spot to spot, waiting in each for those behind. Succeeded, with no order, once within 64 of
+        /// its spot around the squad's place, and Running until then. Failed for a unit that is dead, removed or no member, a
+        /// squad with no place, a refused order, or a unit idle short of where it goes just after the order, as
+        /// <c>MoveTo</c>, which the squad then doesn't wait for. Every member's brain needs it: one that doesn't walk holds
+        /// the march up.
         /// </summary>
         /// <param name="squad">The squad, whose <c>Stand</c> or <c>March</c> gives the place.</param>
         /// <param name="order">The order on the way: <c>Orders.Attack</c> is an attack-move.</param>

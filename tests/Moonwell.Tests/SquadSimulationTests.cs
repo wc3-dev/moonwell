@@ -94,13 +94,13 @@ namespace Moonwell.Tests
             return (float)Math.Sqrt(to.DistanceSquaredTo(new Vector2(unit.X, unit.Y)));
         }
 
-        /// <summary>Checks that the units kept together at the slowest's pace: the block is 256 wide, its spots as much, and a member is at most 200 and a think's way ahead.</summary>
+        /// <summary>Checks that the units kept together at the slowest's pace: the block is 256 wide, and a member's spot is at most 600, a step and a half, ahead of it.</summary>
         private static void Together((float Spread, float Between, float Time) march)
         {
-            Assert.True(march.Spread < 700.0f, "together on the way: " + march.Spread);
-            Assert.True(march.Between < 2.0f, "and at the end: " + march.Between + " s");
-            // About 4,000 at 200 a second, the first order's 0.16 s and a think or two: nothing holds up the slowest.
-            Assert.True(march.Time < 22.5f, "at the slowest's pace: " + march.Time + " s");
+            Assert.True(march.Spread < 900.0f, "together on the way: " + march.Spread);
+            Assert.True(march.Between < 3.0f, "and at the end: " + march.Between + " s");
+            // About 4,000 at 200 a second, and 0.16 s for each of 10 orders: nothing else holds up the slowest.
+            Assert.True(march.Time < 23.0f, "at the slowest's pace: " + march.Time + " s");
         }
 
         /// <summary>Units sent to one place each stand at a spot of their own, about 128 apart, with one order each, the one already there left standing with none; a Stand at the same place again changes nothing.</summary>
@@ -134,17 +134,17 @@ namespace Moonwell.Tests
             Assert.All(units.Take(12), unit => Assert.Equal(1, sim.OrdersOf(unit)));
         }
 
-        /// <summary>With no pacing the fast arrive seconds before the slow; a squad marching the same way keeps together and arrives together at the slowest's pace.</summary>
+        /// <summary>Sent straight to their spots the fast arrive seconds before the slow; a squad marching the same way keeps together and arrives together at the slowest's pace.</summary>
         [Fact]
         public void ASquadMarchesAtItsSlowestsPace()
         {
             var sim = Start();
             var units = Six();
-            var loose = new Squad(units) { Ahead = 0.0f };
-            loose.March(4000.0f, 0.0f);
+            var loose = new Squad(units);
+            loose.Stand(4000.0f, 0.0f);
             Game.Instance.Every(0.25f, () => loose.Order());
             var apart = Arrive(sim, loose, units);
-            Assert.True(apart.Between > 8.0f, "with no pacing they arrive one by one: " + apart.Between + " s");
+            Assert.True(apart.Between > 8.0f, "straight to their spots they arrive one by one: " + apart.Between + " s");
 
             sim = Start();
             units = Six();
@@ -189,7 +189,7 @@ namespace Moonwell.Tests
             Assert.Equal(Status.Succeeded, commander.Last);
         }
 
-        /// <summary>Along a route that turns back beside itself, the ways left are counted along it, so the squad keeps together round its turns.</summary>
+        /// <summary>Along a route that turns back beside itself, the squad keeps together round its turns.</summary>
         [Fact]
         public void ASquadKeepsTogetherAlongARoute()
         {
@@ -211,7 +211,7 @@ namespace Moonwell.Tests
 
                 return squad.Arrived;
             }, 90.0f), "the squad arrives");
-            Assert.True(widest < 900.0f, "together round the turns: " + widest);
+            Assert.True(widest < 1000.0f, "together round the turns: " + widest);
             Assert.All(units, unit => Assert.True(unit.Y > 1200.0f && unit.X < 400.0f, "at the route's end"));
         }
 
@@ -228,7 +228,7 @@ namespace Moonwell.Tests
             units[0].Kill();
             Assert.True(squad.Remove(units[5]), "a member is taken out");
             Assert.False(squad.Remove(units[5]), "once");
-            Assert.True(sim.RunUntil(() => squad.Arrived, 14.5f), "the rest go on at 270 a second");
+            Assert.True(sim.RunUntil(() => squad.Arrived, 16.0f), "the rest go on at 270 a second");
             Assert.Equal(5, squad.Count);
 
             var late = Unit.Create(Fast, Player.One, 3000.0f, 0.0f, Game.Instance);
@@ -238,7 +238,23 @@ namespace Moonwell.Tests
             Assert.All(units.Skip(1).Take(4), unit => Assert.NotEqual(squad.SpotOf(unit), squad.SpotOf(late)));
         }
 
-        /// <summary>Fits leaves spots out, and members with no spot that fits get the place itself.</summary>
+        /// <summary>A member that never walks holds the squad up no more than 3 s at each step, and it is no longer waited for once taken out.</summary>
+        [Fact]
+        public void ASquadGoesOnWithoutOneThatDoesNotMove()
+        {
+            var sim = Start();
+            var units = Six();
+            var squad = new Squad(units);
+            units[0].IsPaused = true;
+            squad.March(1200.0f, 0.0f);
+            Game.Instance.Every(0.25f, () => squad.Order());
+            Assert.True(sim.RunUntil(() => units.Skip(1).All(unit => Distance(unit, squad.SpotOf(unit)!.Value) <= 64.0f), 20.0f), "the rest come to their spots");
+            Assert.False(squad.Arrived, "but the squad has not arrived");
+            squad.Remove(units[0]);
+            Assert.True(squad.Arrived, "until the one left behind is taken out");
+        }
+
+        /// <summary>Fits leaves spots out, those beyond ones that do not fit too, and members with no spot that fits get the place itself.</summary>
         [Fact]
         public void SpotsThatDoNotFitAreLeftOut()
         {
@@ -248,6 +264,11 @@ namespace Moonwell.Tests
             squad.Stand(1000.0f, 0.0f);
             Assert.All(units, unit => Assert.True(squad.SpotOf(unit)!.Value.X >= 1000.0f, "east of the line"));
             Assert.Equal(6, units.Select(unit => squad.SpotOf(unit)!.Value).Distinct().Count());
+
+            // A thin wall, with ground that fits beyond it.
+            squad.Fits = spot => spot.X < 1980.0f || spot.X > 2020.0f;
+            squad.Stand(1900.0f, 0.0f);
+            Assert.All(units, unit => Assert.True(squad.SpotOf(unit)!.Value.X < 1980.0f, "none beyond the wall"));
 
             squad.Fits = spot => false;
             squad.Stand(3000.0f, 0.0f);

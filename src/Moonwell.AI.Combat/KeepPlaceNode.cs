@@ -2,7 +2,7 @@ namespace Moonwell.AI.Combat
 {
     /// <summary>
     /// Takes a member of a squad where the squad has it go, through its own brain: Succeeded once within 64 of its spot;
-    /// Running on the way, while it waits for those behind, and while it boards or is in a transport. Failed for a unit that
+    /// Running on the way, while it waits in a spot on it for those behind, and while it boards or is in a transport. Failed for a unit that
     /// is dead, removed or no member, a squad with no place, a refused order, or a unit idle short of where it goes just
     /// after the order, which the squad then doesn't wait for.
     /// </summary>
@@ -21,7 +21,7 @@ namespace Moonwell.AI.Combat
             this.order = order;
         }
 
-        /// <summary>Orders the unit on, or to stop while it waits; the brain drops what it repeats.</summary>
+        /// <summary>Orders the unit to where it goes, which the brain drops while the unit carries it.</summary>
         protected override Status Run()
         {
             var unit = Unit;
@@ -30,7 +30,7 @@ namespace Moonwell.AI.Combat
                 return Status.Failed;
             }
 
-            squad.CountWays();
+            squad.Check();
             var member = squad.Of(unit);
             if (member == null || !squad.HasPlace)
             {
@@ -43,14 +43,9 @@ namespace Moonwell.AI.Combat
                 return Status.Running;
             }
 
-            if (Squad.IsThere(member))
+            if (Squad.IsAt(member))
             {
-                return Status.Succeeded;
-            }
-
-            if (member.Waits)
-            {
-                return Order(Orders.Stop) ? Status.Running : Status.Failed;
+                return squad.IsLast ? Status.Succeeded : Status.Running;
             }
 
             // The brain drops a jammed unit's repeats, so its last order is forgotten for one more try.
@@ -59,7 +54,7 @@ namespace Moonwell.AI.Combat
                 tree!.unitBrain!.sentOrder = null;
             }
 
-            var to = squad.Heading(member);
+            var to = member.Goes;
             if (!OrderAt(order, to.X, to.Y) || unit.CurrentOrder == "")
             {
                 Squad.SetStuck(member);

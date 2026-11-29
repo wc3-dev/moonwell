@@ -12,14 +12,8 @@ namespace Moonwell.AI.Combat
         /// <summary>Its spot around the squad's place.</summary>
         internal Vector2 Spot;
 
-        /// <summary>The point of the squad's route it heads for; at the last, its spot.</summary>
-        internal int Next;
-
-        /// <summary>How far it has left, as last counted.</summary>
-        internal float Left;
-
-        /// <summary>Whether it waits for those behind.</summary>
-        internal bool Waits;
+        /// <summary>Where it goes now: its spot, or on the way its spot around the point ahead.</summary>
+        internal Vector2 Goes;
 
         /// <summary>Whether it is as near where it goes as it gets, short of it, so no one waits for it.</summary>
         internal bool Stuck;
@@ -52,9 +46,6 @@ namespace Moonwell.AI.Combat
         internal void Clear()
         {
             HasSpot = false;
-            Next = 0;
-            Left = 0f;
-            Waits = false;
             Stuck = false;
             Sent = null;
             Retried = false;
