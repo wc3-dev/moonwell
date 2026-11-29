@@ -139,11 +139,11 @@ namespace Moonwell.Build.Tests
                 Chunk("PREM", Emitter(16, @"SharedModels\Lightning2.MDL")),
                 Chunk("CORN", Emitter(32, @"Abilities\Spells\Bolt.pkfx")));
 
-            var (paths, replaceable) = ModelView.Read(model);
+            var (paths, replaceable) = Tool.ModelView.Read(model);
 
             Assert.Equal(new[] { @"Textures\Zap1.blp", @"SharedModels\Lightning2.MDL", @"Abilities\Spells\Bolt.pkfx" }, paths);
             Assert.Equal(new[] { 1 }, replaceable);
-            Assert.Empty(ModelView.Read(Encoding.ASCII.GetBytes("MDLVersion 800")).Paths);
+            Assert.Empty(Tool.ModelView.Read(Encoding.ASCII.GetBytes("MDLVersion 800")).Paths);
         }
 
         [InstallFact]
