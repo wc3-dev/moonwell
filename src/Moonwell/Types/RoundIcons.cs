@@ -35,8 +35,14 @@ namespace Moonwell
                 return path;
             }
 
-            var dot = path.LastIndexOf('.');
-            var stem = dot > path.LastIndexOf('\\') ? path.Substring(0, dot) : path;
+            // A loop, as CSharp.lua's LastIndexOf throws on an empty text, which a type with no icon gives.
+            var dot = path.Length - 1;
+            while (dot >= 0 && path[dot] != '.' && path[dot] != '\\')
+            {
+                dot--;
+            }
+
+            var stem = dot >= 0 && path[dot] == '.' ? path.Substring(0, dot) : path;
             return names.TryGetValue(stem.ToLowerInvariant(), out var name) ? stem + "." + name + ".blp" : path;
         }
     }

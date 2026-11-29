@@ -82,6 +82,14 @@ namespace Moonwell.Build
             text.Append("        /// <summary>The round copy of an icon the .looks.csv files ask for one of: its own table's first row cut round, else the first row with Of that takes it; any other path as it is.</summary>\n");
             text.Append("        /// <param name=\"path\">The icon's path as the game gives it, in any case.</param>\n");
             text.Append("        public static string Round(string path)\n        {\n");
+            text.Append("            return global::Moonwell.Generated.RoundLooks.Of(path);\n        }\n    }\n}\n\n");
+
+            // Runtime.RoundIcon is for the build's code only (MW0045), which is what is in this namespace.
+            text.Append("namespace Moonwell.Generated\n{\n");
+            text.Append("    /// <summary>What Looks.Round calls.</summary>\n");
+            text.Append("    public static class RoundLooks\n    {\n");
+            text.Append("        /// <summary>The round copy of an icon, else its path.</summary>\n");
+            text.Append("        public static string Of(string path)\n        {\n");
             text.Append("            return global::Moonwell.Runtime.RoundIcon(path);\n        }\n    }\n}\n");
             return text.ToString();
         }

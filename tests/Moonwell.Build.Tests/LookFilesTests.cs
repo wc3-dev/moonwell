@@ -26,6 +26,7 @@ namespace Moonwell.Build.Tests
             Assert.Contains("        public static class UITargetingFrame\n", written);
             Assert.Contains("            public const string PlayerFrame = \"war3mapImported\\\\UI-TargetingFrame.PlayerFrame.blp\";\n", written);
             Assert.Contains("            public const string Green = \"war3mapImported\\\\UI-TargetingFrame.Green.Bar.blp\";\n", written);
+            Assert.Contains("            return global::Moonwell.Generated.RoundLooks.Of(path);\n", written);
             Assert.Contains("            return global::Moonwell.Runtime.RoundIcon(path);\n", written);
             Assert.Equal(new Region(0.855, 0.0625, 0.102, 0.664), frame.Rows[0].Region);
             Assert.Equal(new Rgb(0, 255, 0), frame.Rows[1].Color);
@@ -242,10 +243,14 @@ namespace Moonwell.Build.Tests
             File.WriteAllText(Path.Combine(copy, "Wolves.cs"), """
                 namespace Sample
                 {
+                    [Moonwell.Objects.ObjectId("h0P1")]
+                    [Moonwell.Objects.AllowUnused]
                     public class Priestess : Moonwell.Objects.Human.Units.Priest
                     {
                     }
 
+                    [Moonwell.Objects.ObjectId("h0P2")]
+                    [Moonwell.Objects.AllowUnused]
                     public class Wolf : Moonwell.Objects.Human.Units.Footman
                     {
                         public Wolf()

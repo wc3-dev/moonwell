@@ -396,7 +396,8 @@ public sealed class KillCounter : UnitComponent
   caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
   dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
-  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries)).
+  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
+  and `OnUnitPetChanged` ([Pets](#pets)).
   `OnUnitCreated` runs once for each unit, when it comes into the game (one that came in before anything wanted it
   runs none); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
@@ -4745,7 +4746,7 @@ names in it is warned of as missing, as for a file the map does not have.
     trained by a standard building, is in neither: name its class in code or give its icon a table of its own.
   - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
-    map, each about as much as its icon.
+    map: about 16 KB for an icon of 64 by 64, 60 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
     names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
