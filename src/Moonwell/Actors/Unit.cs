@@ -17,7 +17,7 @@ namespace Moonwell
             {
                 if (unitHooks == null)
                 {
-                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered });
+                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged });
                 }
 
                 return unitHooks;
@@ -55,6 +55,9 @@ namespace Moonwell
 
         /// <summary>Whether this summon dies when its summoner dies or leaves the game.</summary>
         internal bool diesWithSummoner;
+
+        /// <summary>The unit's pet (J71); null when none.</summary>
+        internal Unit? pet;
 
         /// <summary>The ability objects of the unit, one per ability id, in the order they were first asked for.</summary>
         internal readonly OrderedMap<int, Ability> abilities = new OrderedMap<int, Ability>();
@@ -1579,6 +1582,18 @@ namespace Moonwell
         [LocalSafe]
         public IReadOnlyList<Unit> Summons => Summoning.LivingOf(this);
 
+        /// <summary>The unit's pet, any unit the map marks as one, summoned or not; null for none, as at first (J71). Its Master is then this unit, and no other's: it stops being its old master's pet. It is null again, with the reactions, once the pet dies or leaves the game; a master that dies keeps its pet. A set that changes it runs OnPetChanged and OnUnitPetChanged. Throws a MoonwellException for the unit itself, a dead or gone pet, and a master that has left the game. It does nothing in the game by itself.</summary>
+        [LocalSafe]
+        public Unit? Pet
+        {
+            get { return pet; }
+            set { Pets.Set(this, value); }
+        }
+
+        /// <summary>The unit this one is the Pet of; null when none, and once this unit dies or either leaves the game.</summary>
+        [LocalSafe]
+        public Unit? Master { get; internal set; }
+
         /// <summary>The ability of the unit with an id: one object per id, made by the registered maker or as a plain Ability, in the unit's scope.</summary>
         public Ability AbilityOf(int abilityId)
         {
@@ -1981,6 +1996,12 @@ namespace Moonwell
         {
         }
 
+        /// <summary>Runs when this unit's Pet changes, by code or as the pet died or left the game, before its components see it; Pet already reads the new one. Not for a master that has left the game itself.</summary>
+        /// <param name="before">Its pet until the change, which may be dead or gone; null when it had none.</param>
+        public virtual void OnPetChanged(Unit? before)
+        {
+        }
+
         /// <summary>Runs when this building starts a research, inside the order that starts it, before its components see it (decision 213).</summary>
         /// <param name="upgrade">The upgrade researched: its class's object, or a plain Upgrade of its id.</param>
         public virtual void OnResearchStarted(Upgrade upgrade)
@@ -2258,6 +2279,7 @@ namespace Moonwell
                 IsGone = true;
             }
 
+            Pets.Left(this);
             if (transport != null || cargo != null)
             {
                 Inbound.TransportLeft(this);

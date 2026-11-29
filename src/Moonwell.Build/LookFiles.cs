@@ -9,7 +9,8 @@ namespace Moonwell.Build
     /// The copies a map lists in a <c>.looks.csv</c> beside a texture in its assets (decisions 320 to 324): a piece of the
     /// texture (mirrored when left is greater than right), multiplied by a colour, cut round, and for a bar 64 step copies of
     /// its left part; with no texture of its name, in the assets or the game, each row is a flat colour. The game tints and cuts
-    /// only in simple frames, a layer of their own, so the build makes these as files of their own (decision 320). Before the
+    /// only in simple frames, a layer of their own, so the build makes these as files of their own (decision 320). A row with
+    /// <c>Of</c> asks for a round copy of many icons at once: a folder's of the assets, or every one the object data names (J65). Before the
     /// compile it writes <c>Looks.g.cs</c>, a class per file with each copy's path (<c>Looks.UITargetingFrame.PlayerFrame</c>).
     /// </summary>
     public static class LookFiles
@@ -23,10 +24,16 @@ namespace Moonwell.Build
         /// <summary>How many step copies a bar's look has; a ProgressBar shows the one nearest its share (decision 322).</summary>
         public const int BarSteps = 64;
 
+        // What a row's Of says for the icons the object data names.
+        private const string ObjectsWord = "objects";
+
+        // The textures a row with Of looks for; it copies the first two kinds.
+        private static readonly string[] IconExtensions = { ".png", ".blp", ".tga", ".dds" };
+
         // A flat colour's file is this many pixels on a side.
         private const int FlatSide = 8;
 
-        private static readonly string[] Columns = { "Name", "Left", "Top", "Right", "Bottom", "Color", "Round", "Bar" };
+        private static readonly string[] Columns = { "Name", "Left", "Top", "Right", "Bottom", "Color", "Round", "Bar", "Of" };
 
         /// <summary>Writes <c>Looks.g.cs</c> into the generated folder, or deletes one left from an earlier build when the assets hold no looks table.</summary>
         /// <param name="project">The map project.</param>
@@ -59,11 +66,11 @@ namespace Moonwell.Build
             text.Append("namespace Moonwell\n{\n");
             text.Append("    /// <summary>The copies the .looks.csv files in the assets list, a class for each file and each copy's path in the map.</summary>\n");
             text.Append("    public static class Looks\n    {\n");
-            foreach (var table in tables)
+            foreach (var table in tables.Where(table => table.Rows.Any(row => row.Of == null)))
             {
                 text.Append($"        /// <summary>The copies of assets\\{table.File}.</summary>\n");
                 text.Append($"        public static class {table.ClassName}\n        {{\n");
-                foreach (var row in table.Rows)
+                foreach (var row in table.Rows.Where(row => row.Of == null))
                 {
                     text.Append($"            /// <summary>The copy {row.Name}.</summary>\n");
                     text.Append($"            public const string {row.Member} = {Literal(CopyPath(table, row))};\n");
@@ -72,22 +79,156 @@ namespace Moonwell.Build
                 text.Append("        }\n\n");
             }
 
-            text.Append("        /// <summary>The round copy of an icon whose .looks.csv has a row cut round, the first such row; any other path as it is.</summary>\n");
+            text.Append("        /// <summary>The round copy of an icon the .looks.csv files ask for one of: its own table's first row cut round, else the first row with Of that takes it; any other path as it is.</summary>\n");
             text.Append("        /// <param name=\"path\">The icon's path as the game gives it, in any case.</param>\n");
             text.Append("        public static string Round(string path)\n        {\n");
-            var rounds = tables.Select(table => (Table: table, Row: table.Rows.FirstOrDefault(row => row.Round))).Where(pair => pair.Row != null).ToList();
-            if (rounds.Count > 0)
+            text.Append("            return global::Moonwell.Runtime.RoundIcon(path);\n        }\n    }\n}\n");
+            return text.ToString();
+        }
+
+        /// <summary>
+        /// The round copies the tables ask for, one for each icon, its own table's first; a row with <c>Of</c> then takes each
+        /// icon left that the assets, the source map or the game has, already cut here, so an icon that cannot be read is left
+        /// out of the copies and of the game's list of them alike.
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="objectIcons">Gives the icons the object data names, asked only for a row of <c>objects</c>.</param>
+        /// <param name="log">Where warnings go.</param>
+        /// <returns>The copies, in the order of the tables.</returns>
+        /// <exception cref="BuildException">A row's folder does not exist, or the game's files are needed and cannot be read.</exception>
+        public static List<RoundCopy> Rounds(MapProject project, Func<GameFiles, IReadOnlyList<string>> objectIcons, TextWriter log)
+        {
+            var tables = Read(project);
+            var rounds = new List<RoundCopy>();
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var table in tables)
             {
-                text.Append("            var key = path.ToLowerInvariant();\n");
-                foreach (var (table, row) in rounds)
+                var row = table.Rows.FirstOrDefault(row => row.Round && row.Of == null);
+                if (row != null && taken.Add(table.Base))
                 {
-                    text.Append($"            if (key == {Literal((table.Base + ".blp").ToLowerInvariant())})\n            {{\n");
-                    text.Append($"                return {table.ClassName}.{row!.Member};\n            }}\n\n");
+                    rounds.Add(new RoundCopy(table.Base, row.Member + (row.Bar ? ".Bar" : string.Empty), null));
                 }
             }
 
-            text.Append("            return path;\n        }\n    }\n}\n");
-            return text.ToString();
+            GameFiles? game = null;
+            try
+            {
+                foreach (var table in tables)
+                {
+                    foreach (var row in table.Rows.Where(row => row.Of != null))
+                    {
+                        var where = $@"assets\{table.File}:{row.Line}";
+                        IReadOnlyList<string> icons;
+                        if (string.Equals(row.Of, ObjectsWord, StringComparison.OrdinalIgnoreCase))
+                        {
+                            OpenGame(ref game, $"{where}: the icons the object data names are read from the game's files too, which cannot be read");
+                            icons = objectIcons(game!);
+                        }
+                        else
+                        {
+                            icons = InFolder(project, row.Of!, where);
+                        }
+
+                        foreach (var path in icons)
+                        {
+                            var icon = Path.ChangeExtension(path, null);
+                            if (!taken.Add(icon))
+                            {
+                                continue;
+                            }
+
+                            try
+                            {
+                                if (Icon(project, icon, game) is { } source)
+                                {
+                                    rounds.Add(new RoundCopy(icon, row.Member, Look(source, row)));
+                                }
+                            }
+                            catch (BuildException failure)
+                            {
+                                log.WriteLine($"warning: {where}: no round copy of {path}, so it stays square: {failure.Message}");
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                game?.Dispose();
+            }
+
+            return rounds;
+        }
+
+        /// <summary>The lines of the map's generated Main that give the game the icons with a round copy: one for each name of their rows.</summary>
+        public static IEnumerable<string> Installs(IReadOnlyList<RoundCopy> rounds)
+        {
+            return rounds.GroupBy(round => round.Name, StringComparer.Ordinal)
+                .Select(group => "global::Moonwell.Runtime.InstallRoundIcons(" + Literal(group.Key) + ", new string[] { "
+                    + string.Join(", ", group.Select(round => Literal(round.Icon.ToLowerInvariant()))) + " });");
+        }
+
+        // The assets' textures in a folder and the folders inside it.
+        private static List<string> InFolder(MapProject project, string folder, string where)
+        {
+            if (!Directory.Exists(Path.Combine(project.AssetsFolder, folder)))
+            {
+                throw new BuildException($@"{where}: Of is {ObjectsWord} or a folder in assets, and there is no assets\{folder}");
+            }
+
+            return AssetFiles.Find(project.AssetsFolder)
+                .Where(file => file.StartsWith(folder + @"\", StringComparison.OrdinalIgnoreCase) && IconExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        // An icon of a row with Of, its path without extension: the assets' own, the source map's, else the game's; null when none has it.
+        private static Picture? Icon(MapProject project, string icon, GameFiles? game)
+        {
+            foreach (var (folder, name) in new[] { (project.AssetsFolder, "assets"), (project.MapFolder, project.MapName) })
+            {
+                foreach (var extension in IconExtensions)
+                {
+                    var file = Path.Combine(folder, icon + extension);
+                    if (!File.Exists(file))
+                    {
+                        continue;
+                    }
+
+                    if (extension is ".tga" or ".dds")
+                    {
+                        throw new BuildException("the build copies PNG and BLP textures only");
+                    }
+
+                    var (width, height, pixels) = Images.Read(file, $@"{name}\{icon}{extension}");
+                    return new Picture(width, height, pixels);
+                }
+            }
+
+            return game == null ? null : InGame(game, icon);
+        }
+
+        private static Picture? InGame(GameFiles game, string icon)
+        {
+            var bytes = game.Read(icon + ".blp", "sd");
+            if (bytes == null)
+            {
+                return null;
+            }
+
+            var (width, height, pixels) = Images.ReadGame(bytes, $"the game's {icon}.blp");
+            return new Picture(width, height, pixels);
+        }
+
+        private static void OpenGame(ref GameFiles? game, string refusal)
+        {
+            try
+            {
+                game ??= GameFiles.Open(GameInstall.Require(null));
+            }
+            catch (Exception failure) when (failure is IOException or InvalidDataException)
+            {
+                throw new BuildException($"{refusal} ({failure.Message})");
+            }
         }
 
         /// <summary>A copy's path in the map: the texture's path and the row's name, <c>.Bar</c> before the extension for a bar's look, which a ProgressBar cuts.</summary>
@@ -190,7 +331,8 @@ namespace Moonwell.Build
 
                 var name = Cell("Name");
                 var member = DataWriter.Name(name, where, "the name");
-                if (!members.Add(member))
+                var of = Cell("Of").Replace('/', '\\').Trim('\\');
+                if (of.Length == 0 && !members.Add(member))
                 {
                     throw new BuildException($"{where}: two rows make the name {member}");
                 }
@@ -213,7 +355,13 @@ namespace Moonwell.Build
                     region = new Region(values[0], values[1], values[2], values[3]);
                 }
 
-                table.Rows.Add(new Row(name, member, line, region, Colour(Cell("Color"), where), YesNo(Cell("Round"), "Round", where), YesNo(Cell("Bar"), "Bar", where)));
+                var row = new Row(name, member, line, region, Colour(Cell("Color"), where), YesNo(Cell("Round"), "Round", where), YesNo(Cell("Bar"), "Bar", where), of.Length == 0 ? null : of);
+                if (row.Of != null && (!row.Round || row.Region != null || row.Color != null || row.Bar))
+                {
+                    throw new BuildException($"{where}: a row with Of makes round copies, with a Name, Of and Round set to yes only");
+                }
+
+                table.Rows.Add(row);
             }
 
             return table;
@@ -221,10 +369,11 @@ namespace Moonwell.Build
 
         /// <summary>Writes every table's copies into the staged map, from the texture in the assets, else the game's own (Classic) at that path, else as flat colours.</summary>
         /// <param name="project">The map project, its assets staged.</param>
+        /// <param name="rounds">The round copies, as <see cref="Rounds"/> gives them: those of rows with <c>Of</c> are written too.</param>
         /// <param name="log">Where notes go.</param>
         /// <returns>The copies' paths in the map, for the import list.</returns>
         /// <exception cref="BuildException">A texture cannot be read, a row does not fit a flat colour, or a copy would replace a file of the map.</exception>
-        public static List<string> Make(MapProject project, TextWriter log)
+        public static List<string> Make(MapProject project, IReadOnlyList<RoundCopy> rounds, TextWriter log)
         {
             var made = new List<string>();
             var tables = Read(project);
@@ -233,8 +382,9 @@ namespace Moonwell.Build
             {
                 foreach (var table in tables)
                 {
-                    var source = Source(project, table, ref game);
-                    foreach (var row in table.Rows)
+                    var rows = table.Rows.Where(row => row.Of == null).ToList();
+                    var source = rows.Count == 0 ? null : Source(project, table, ref game);
+                    foreach (var row in rows)
                     {
                         var look = source == null ? Flat(table, row) : Look(source.Value, row);
                         Write(project, CopyPath(table, row), look, made);
@@ -251,6 +401,14 @@ namespace Moonwell.Build
             finally
             {
                 game?.Dispose();
+            }
+
+            foreach (var round in rounds)
+            {
+                if (round.Look is { } look)
+                {
+                    Write(project, round.Icon + "." + round.Name + ".blp", look, made);
+                }
             }
 
             if (made.Count > 0)
@@ -280,23 +438,8 @@ namespace Moonwell.Build
                 throw new BuildException($"{shown}: the build copies PNG and BLP textures only");
             }
 
-            try
-            {
-                game ??= GameFiles.Open(GameInstall.Require(null));
-            }
-            catch (Exception failure) when (failure is IOException or InvalidDataException)
-            {
-                throw new BuildException($"{shown}: assets has no {table.Base}.png or .blp, and the game's files cannot be read to look for one ({failure.Message})");
-            }
-
-            var bytes = game.Read(table.Base + ".blp", "sd");
-            if (bytes == null)
-            {
-                return null;
-            }
-
-            var (w, h, p) = Images.ReadGame(bytes, $"the game's {table.Base}.blp");
-            return new Picture(w, h, p);
+            OpenGame(ref game, $"{shown}: assets has no {table.Base}.png or .blp, and the game's files cannot be read to look for one");
+            return InGame(game!, table.Base);
         }
 
         // A flat colour: an 8 by 8 square of the row's colour.
@@ -483,8 +626,11 @@ namespace Moonwell.Build
             public List<Row> Rows { get; } = new List<Row>();
         }
 
-        /// <summary>A row of a looks table: one copy.</summary>
-        public sealed record Row(string Name, string Member, int Line, Region? Region, Rgb? Color, bool Round, bool Bar);
+        /// <summary>A row of a looks table: one copy, or with <paramref name="Of"/> a round copy of each icon it names: a folder of the assets, or <c>objects</c>.</summary>
+        public sealed record Row(string Name, string Member, int Line, Region? Region, Rgb? Color, bool Round, bool Bar, string? Of = null);
+
+        /// <summary>An icon with a round copy: its path without extension, the name that ends the copy's path, and the copy when a row with <c>Of</c> made it (null for its own table's, which is made with the table).</summary>
+        public sealed record RoundCopy(string Icon, string Name, Picture? Look);
 
         /// <summary>A piece of a texture, each side a share of it from 0 to 1, as WoW's TexCoords.</summary>
         public sealed record Region(double Left, double Top, double Right, double Bottom);

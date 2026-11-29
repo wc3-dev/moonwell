@@ -359,7 +359,7 @@ namespace Moonwell.Testing
             Expect.Same(second, list.Entries[0].Unit, "the second, first now");
             Expect.Equal(false, frames.FrameOf(list.entries[1].Handle!).Shown, "the other entry hidden");
             world.SelectionCalls.Clear();
-            frames.Fire(frames.FrameOf(list.clicks[0].MouseHandle!), Click, 0);
+            frames.Fire(frames.FrameOf(list.entries[0].click!.MouseHandle!), Click, 0);
             Expect.Equal("0 clear, 0 select", string.Join(", ", world.SelectionCalls.ToArray()), "the click selects that unit alone");
             second.Kill();
             world.Advance(0.06f);

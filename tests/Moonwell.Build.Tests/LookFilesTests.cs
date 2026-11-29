@@ -16,7 +16,7 @@ namespace Moonwell.Build.Tests
         });
 
         [Fact]
-        public void a_table_gives_a_class_of_paths_and_round_finds_a_listed_icon()
+        public void a_table_gives_a_class_of_paths_and_round_asks_the_runtime()
         {
             var frame = Parse(@"war3mapImported\UI-TargetingFrame.looks.csv", "Name,Left,Top,Right,Bottom,Color,Round,Bar\nPlayer Frame,0.855,0.0625,0.102,0.664,,,\nGreen,,,,,00ff00,,yes\n");
             var icon = Parse(@"ReplaceableTextures\CommandButtons\BTNFootman.looks.csv", "Name,Round\nRound,yes\n");
@@ -26,10 +26,36 @@ namespace Moonwell.Build.Tests
             Assert.Contains("        public static class UITargetingFrame\n", written);
             Assert.Contains("            public const string PlayerFrame = \"war3mapImported\\\\UI-TargetingFrame.PlayerFrame.blp\";\n", written);
             Assert.Contains("            public const string Green = \"war3mapImported\\\\UI-TargetingFrame.Green.Bar.blp\";\n", written);
-            Assert.Contains("            if (key == \"replaceabletextures\\\\commandbuttons\\\\btnfootman.blp\")\n            {\n                return BTNFootman.Round;\n", written);
+            Assert.Contains("            return global::Moonwell.Runtime.RoundIcon(path);\n", written);
             Assert.Equal(new Region(0.855, 0.0625, 0.102, 0.664), frame.Rows[0].Region);
             Assert.Equal(new Rgb(0, 255, 0), frame.Rows[1].Color);
             Assert.Equal(@"war3mapImported\UI-TargetingFrame.Green.Bar12.blp", StepPath(frame, frame.Rows[1], 12));
+        }
+
+        [Fact]
+        public void a_row_of_many_icons_gives_no_path_of_its_own()
+        {
+            var many = Parse("Icons.looks.csv", "Name,Of,Round\nRound,objects,yes\nRound,war3mapImported/Wolves/,yes\n");
+
+            var written = Names(new[] { many });
+
+            Assert.Equal(new[] { "objects", @"war3mapImported\Wolves" }, many.Rows.Select(row => row.Of));
+            Assert.DoesNotContain("class Icons", written);
+            Assert.Contains("RoundIcon(path)", written);
+        }
+
+        [Fact]
+        public void the_runtime_is_given_each_names_icons_in_lower_case()
+        {
+            var lines = Installs(new[] { new RoundCopy(@"Icons\BTNa", "Round", null), new RoundCopy(@"Icons\B", "Ring", null), new RoundCopy("C", "Round", null) });
+
+            Assert.Equal(
+                new[]
+                {
+                    "global::Moonwell.Runtime.InstallRoundIcons(\"Round\", new string[] { \"icons\\\\btna\", \"c\" });",
+                    "global::Moonwell.Runtime.InstallRoundIcons(\"Ring\", new string[] { \"icons\\\\b\" });",
+                },
+                lines);
         }
 
         [Fact]
@@ -75,11 +101,13 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar")]
+        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of")]
         [InlineData("Name,Left,Top\nA,0,0\n", @"assets\a.looks.csv:2: a piece needs all of Left, Top, Right and Bottom")]
         [InlineData("Name,Left,Top,Right,Bottom\nA,0,0,1.5,1\n", @"assets\a.looks.csv:2: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords")]
         [InlineData("Name,Color\nA,green\n", @"assets\a.looks.csv:2: the colour green is not six hex digits, red, green and blue, as 00ff00")]
         [InlineData("Name,Round\nA,maybe\n", @"assets\a.looks.csv:2: Round is yes, no or empty, not maybe")]
+        [InlineData("Name,Of\nA,objects\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
+        [InlineData("Name,Of,Round,Color\nA,Icons,yes,00ff00\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
         [InlineData("Name\nA\na\n", @"assets\a.looks.csv:3: two rows make the name A")]
         public void a_wrong_table_is_refused_naming_its_line(string text, string message)
         {
@@ -161,7 +189,85 @@ namespace Moonwell.Build.Tests
             Assert.True(File.Exists(Path.Combine(staged, @"war3mapImported\Bar.Ring.blp")));
             var lua = File.ReadAllText(Path.Combine(staged, "war3map.lua"));
             Assert.Contains(@"war3mapImported\\Bar.Half.blp", lua);
-            Assert.Contains(@"war3mapimported\\bar.blp", lua);
+            Assert.Contains(@"""war3mapimported\\bar""", lua);
+        }
+
+        [Fact]
+        public void a_folders_icons_each_get_a_round_copy_but_one_with_its_own()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var assets = Path.Combine(copy, "assets");
+            var wolves = Path.Combine(assets, "Wolves");
+            Directory.CreateDirectory(Path.Combine(wolves, "Grey"));
+            Directory.CreateDirectory(Path.Combine(wolves, "unpacked"));
+            var red = Path.Combine(TestFolders.Fixture("Images"), "red-64x32.png");
+            File.Copy(red, Path.Combine(wolves, "BTNOne.png"));
+            File.Copy(red, Path.Combine(wolves, "Grey", "Two.png"));
+            File.Copy(red, Path.Combine(wolves, "Own.png"));
+            File.Copy(red, Path.Combine(wolves, "unpacked", "Kept.png"));
+            File.WriteAllText(Path.Combine(wolves, "Three.tga"), "not read");
+            File.WriteAllText(Path.Combine(wolves, "Own.looks.csv"), "Name,Round\nRing,yes\n");
+            File.WriteAllText(Path.Combine(assets, "Icons.looks.csv"), "Name,Of,Round\nRound,Wolves,yes\n");
+            var log = new StringWriter();
+
+            MapBuild.Run(copy, new BuildOptions(), log);
+
+            var staged = Path.Combine(copy, "build", "Sample");
+            Assert.True(File.Exists(Path.Combine(staged, @"Wolves\BTNOne.Round.blp")));
+            Assert.True(File.Exists(Path.Combine(staged, @"Wolves\Grey\Two.Round.blp")));
+            Assert.True(File.Exists(Path.Combine(staged, @"Wolves\Own.Ring.blp")));
+            Assert.False(File.Exists(Path.Combine(staged, @"Wolves\Own.Round.blp")));
+            Assert.False(File.Exists(Path.Combine(staged, @"Wolves\unpacked\Kept.Round.blp")));
+            Assert.Contains(@"warning: assets\Icons.looks.csv:2: no round copy of Wolves\Three.tga, so it stays square: the build copies PNG and BLP textures only", log.ToString());
+            var entry = File.ReadAllText(Path.Combine(copy, "build", "generated", "MapMain.g.cs"));
+            Assert.Contains("InstallRoundIcons(\"Round\", new string[] { \"wolves\\\\btnone\", \"wolves\\\\grey\\\\two\" });", entry);
+            Assert.Contains("InstallRoundIcons(\"Ring\", new string[] { \"wolves\\\\own\" });", entry);
+        }
+
+        [Fact]
+        public void a_folder_that_is_not_there_stops_the_build()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "assets", "Icons.looks.csv"), "Name,Of,Round\nRound,Wolfs,yes\n");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal(@"assets\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs", error.Message);
+        }
+
+        [InstallFact]
+        public void every_icon_the_object_data_names_gets_a_round_copy_in_every_graphics_mode()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "Wolves.cs"), """
+                namespace Sample
+                {
+                    public class Priestess : Moonwell.Objects.Human.Units.Priest
+                    {
+                    }
+
+                    public class Wolf : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public Wolf()
+                        {
+                            Icon = @"war3mapImported\Wolf.blp";
+                        }
+                    }
+                }
+                """);
+            Directory.CreateDirectory(Path.Combine(copy, "assets", "war3mapImported"));
+            File.Copy(Path.Combine(TestFolders.Fixture("Images"), "red-64x32.png"), Path.Combine(copy, "assets", "war3mapImported", "Wolf.png"));
+            File.WriteAllText(Path.Combine(copy, "assets", "Icons.looks.csv"), "Name,Of,Round\nRound,objects,yes\n");
+
+            MapBuild.Run(copy, new BuildOptions(), TextWriter.Null);
+
+            var staged = Path.Combine(copy, "build", "Sample");
+            Assert.True(File.Exists(Path.Combine(staged, @"war3mapImported\Wolf.Round.blp")));
+
+            // The Priest's icon differs by graphics mode: BTNPriest in Classic, BTNPriestV1 in Reforged.
+            Assert.True(File.Exists(Path.Combine(staged, @"ReplaceableTextures\CommandButtons\BTNPriest.Round.blp")));
+            Assert.True(File.Exists(Path.Combine(staged, @"ReplaceableTextures\CommandButtons\BTNPriestV1.Round.blp")));
+            Assert.Contains(@"""replaceabletextures\\commandbuttons\\btnpriestv1""", File.ReadAllText(Path.Combine(staged, "war3map.lua")));
         }
     }
 }
