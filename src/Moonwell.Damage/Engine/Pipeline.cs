@@ -162,8 +162,8 @@ namespace Moonwell
                 // Damage the game makes while a reaction runs (a raw native, an area hit) belongs to that reaction's hit too.
                 hit.Chain = Reactions.NextChain();
 
-                // The game's 0-damage hits that are no attack (Storm Bolt's first, Fireball's extra two) are not hits a map
-                // reacts to; an attack of 0 is one, as a map may set its amount before armor.
+                // The game's 0-damage hits that are no attack (Storm Bolt's first, Firebolt's before and after its real
+                // one) are not hits a map reacts to; an attack of 0 is one, as a map may set its amount before armor.
                 hit.Quiet = hit.Original == 0.0f && !hit.IsAttack;
             }
 
