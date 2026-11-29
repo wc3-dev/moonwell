@@ -47,6 +47,7 @@ namespace Moonwell.Testing
             AddFrames(list);
             AddKitStats(list);
             AddKitTheme(list);
+            AddKitTree(list);
             AddKeys(list);
             AddOrders(list);
             AddSelection(list);
@@ -2042,6 +2043,18 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.theme-close-button", Run = KitThemeCases.CloseButton });
             list.Add(new Case { Name = "kit.theme-list-when-made", Run = KitThemeCases.ListThemeWhenMade });
             list.Add(new Case { Name = "kit.theme-talent-tips", Run = KitThemeCases.TalentTipsTakeWindowTheme });
+        }
+
+        /// <summary>Adds the kit's tree cases (J89, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
+        private static void AddKitTree(List<Case> list)
+        {
+            list.Add(new Case { Name = "kit.tree-lays", Run = KitTreeCases.Lays });
+            list.Add(new Case { Name = "kit.tree-lines", Run = KitTreeCases.Lines });
+            list.Add(new Case { Name = "kit.tree-lines-go-round", Run = KitTreeCases.LinesGoRound });
+            list.Add(new Case { Name = "kit.tree-marks", Run = KitTreeCases.Marks });
+            list.Add(new Case { Name = "kit.talent-lines", Run = KitTreeCases.TalentLines });
+            list.Add(new Case { Name = "kit.talent-tooltips", Run = KitTreeCases.TalentTooltips });
+            list.Add(new Case { Name = "kit.talent-insets", Run = KitTreeCases.TalentInsets });
         }
 
         /// <summary>Adds the kit's stat cases, apart from AddFrames, which is near Lua's limit of 200 locals.</summary>

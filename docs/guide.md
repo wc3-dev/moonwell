@@ -3636,16 +3636,58 @@ heroes.Picked += (who, hero) => who.Select(hero);
   board.Column(Kills);
   board.Column("Gold", player => player.Gold);
   ```
-- `TalentWindow` is a ready talent tree, one hero's. A talent is a class inheriting `Talent`, whose constructor sets
-  `Name`, `Icon`, `Text`, `MaxRank`, `Tree`, `Row`, `Column` and `Needs<OtherTalent>(rank)`. The window adds it to the
-  hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each rank with
-  `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's owner learns
-  a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5 unless set) are
-  spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points (`tree.Points += 1`, as
-  in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that name: the trees share the
-  points, and a row opens by the points spent in its own tree; every talent of a window names a tree, or none does.
-  `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it back, running each talent
-  once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives the points back.
+- `TreeView` is a tree of items in tiers and columns, as a research screen: add a `TreeItem` for each with its `Tier`,
+  `Column` and `Needs`, and the tree places them, draws a line to each from what it needs and sizes itself to them. A
+  `TreeItem` is an icon button, and everything it does is the map's: its `Clicked`, its `Tooltip`, its look, and a label
+  added to it (a rank, a cost), which moves with it. Inherit it to carry what it stands for. `Enabled = false` greys an
+  item and stops its clicks, but the game then shows no tooltip on it (seen); to grey one that still says what it needs,
+  give it the game's grey copy as its `Icon` (`ReplaceableTextures\CommandButtonsDisabled\DISBTNSteelMelee.blp`) and
+  check the need in `Clicked`. `Foot` is the height kept under each item for its labels, which the lines stay clear of;
+  `ItemSize` (0.04 unless set), `ColumnGap` (0.03), `TierGap` (0.024), `Padding` (0) and `LineWidth` (0.002, 0 draws
+  none) are the rest of the layout. The lines are in the tree's `Theme.TreeLine` texture, and an item's `LineTexture`
+  draws the lines to it in another, over the rest, as once what it needs is done. `Needs` may name an item added later;
+  a line is drawn only between items of the same tree, and goes round the items between. Set `Needs` again after
+  changing its list.
+
+  ```csharp
+  public sealed class Research : TreeItem
+  {
+      public int Gold, Lumber;
+      public float Seconds;
+  }
+
+  var tree = new TreeView { ColumnGap = 0.06f, TierGap = 0.02f, Foot = 0.015f, Anchor = FramePoint.TopLeft, Offset = new Vector2(0.04f, -0.05f) };
+  var steel = tree.Add(new Research { Icon = @"ReplaceableTextures\CommandButtons\BTNSteelMelee.blp", Gold = 100, Seconds = 30f });
+  var mithril = tree.Add(new Research
+  {
+      Icon = @"ReplaceableTextures\CommandButtons\BTNThoriumMelee.blp", Tier = 1, Column = 1, Gold = 250, Lumber = 100, Seconds = 60f,
+      Needs = new[] { steel },
+  });
+  var cost = mithril.Add(new Label { Text = "250 gold", Alignment = FramePoint.Top, Width = 0.09f, Height = 0.012f });
+  cost.Attach(FramePoint.Top, mithril, FramePoint.Bottom, 0f, -0.002f);
+  mithril.Clicked += who => Start(who, mithril);  // synced: the map checks the need, takes the cost and runs the time
+  var screen = Screen.Add(new Window { Title = "Research", Width = tree.Width + 0.08f, Height = tree.Height + 0.08f }, this, shownTo: player);
+  screen.Add(tree);
+  ```
+- `TalentWindow` is a ready talent tree built on `TreeView`, one hero's. A talent is a class inheriting `Talent`, whose
+  constructor sets `Name`, `Icon`, `Text`, `MaxRank`, `Tree`, `Row`, `Column` and `Needs<OtherTalent>(rank)`. The window
+  adds it to the hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each
+  rank with `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's
+  owner learns a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5
+  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points
+  (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that
+  name: the trees share the points, and a row opens by the points spent in its own tree; every talent of a window names
+  a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it
+  back, running each talent once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives
+  the points back. A line runs to each talent from the one it needs on the same tab.
+
+  `TooltipFor` gives each talent a tooltip of the map's own in place of the window's, made from the talent and its rank.
+  It runs when it is set, when a talent is added, when its rank changes, when its row opens or shuts, when what it needs
+  is met or lost, and when the window's `Theme` is set: give a new tooltip each time, as the one before ends. The window's
+  own tooltips take its `Theme`; give the map's the same one to match. `TopLeftInset` is how far the talents (or their
+  tabs) sit in from the window's top left corner, across and down (0.05, 0.05 unless set), `BottomRightInset` the
+  space to the bottom right corner (0.05, 0.035), and `ColumnGap` (0.03) and `RowGap` (0.024, less for a tree of many
+  rows) the space between talents; the window is sized from them.
 
   ```csharp
   public sealed class Cleave : Talent
@@ -3665,6 +3707,8 @@ heroes.Picked += (who, hero) => who.Select(hero);
   }
 
   var tree = Screen.Add(new TalentWindow(hero), hero, shownTo: hero.Owner);
+  tree.TooltipFor = (talent, rank) => new RichTooltip { Theme = tree.Theme, Title = talent.Name, Text = 5 * rank + "% more damage" };
+  tree.TopLeftInset = new Vector2(0.06f, 0.08f);  // for a look with a wider border
   tree.Add(() => new Cleave());
   ```
 - Events run as frames' do: synced, with the player, and not inside `Local.For`.
