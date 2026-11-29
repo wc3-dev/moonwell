@@ -35,7 +35,7 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 | `Start.cs` | The game's start: makes the Champion and the footmen |
 | `Heroes/` | One feature: the Champion, its spell and its kill counter |
 | `map.w3x/` | The World Editor map, saved as a folder |
-| `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](#assets)) |
+| `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` or `.models.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](#assets)) |
 | `buildtime/` | Code that runs while the map builds and reads the map's files; make it when you need it ([Code that runs while the map builds](#code-that-runs-while-the-map-builds)) |
 | `build/` | What the build writes: the staged map and `MyMap.w3x`; do not commit it |
 
@@ -3389,6 +3389,19 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   around it: a label lets clicks through by being turned off, and the game draws a turned-off label's text colour grey
   (seen). Codes in the text draw over it, and its alpha is not drawn, so fade a label with `Alpha`. A label's `Effect`
   moves its colours by itself ([Colours and text](#colours-and-text)).
+- `ModelView` shows a model, such as a unit in a window:
+
+  ```csharp
+  Screen.Add(new ModelView { Model = Models.Portraits.Footman, Width = 0.12f, Height = 0.15f }, scope);
+  ```
+
+  The model stands on the middle of the view's bottom edge, as high as the view's `Height`, or as the frame it covers
+  with `Fill`. The view does not cut it, so a weapon or a wing can reach past the sides. Set `Model` again to show
+  another, or to `""` for none. A frame added to the view draws over the model (seen). It shows the
+  copies the build makes of the models a `.models.csv` lists ([Assets](#assets)), not just any model: the game draws
+  one straight from its files seen from above, in Reforged graphics black, and some of them over the whole screen
+  (seen). No call turns a model in a frame or gives it another team colour; list another copy. Which animation plays
+  cannot be chosen.
 - `frame.Tooltip = new Tooltip { Text = "..." }` shows a bordered box with the text above the frame while a player's
   mouse rests on it, on that machine alone and with no event sent; the frame takes the mouse for it. It is made for the
   frame's player, on the frame's layer (beneath the HUD for a frame added with `Screen.Add`, over it for one added with
@@ -4948,6 +4961,33 @@ names in it is warned of as missing, as for a file the map does not have.
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
     names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
+- A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
+  them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
+  `Looks` is:
+
+  ```
+  assets\Portraits.models.csv
+  Name,Model,Facing,Color
+  Footman,Units\Human\Footman\Footman.mdx,30,Blue
+  ```
+
+  `Models.Portraits.Footman` is that copy.
+
+  - `Model` is the path of one of the game's Classic models (`moonwell game find Units\Human\Footman` lists a unit's
+    files). The build reads it from the game, so it needs the game installed. It copies the game's own models
+    only: a path where the map has a model of its own, an HD model, or a model with no Stand animation stops the
+    build, naming the line.
+  - `Facing` is how many degrees the model turns from facing the player, to the right of the screen; a negative number
+    turns it to the left, 180 shows its back, and 0 is the default.
+  - `Color` is the team colour, a name of `PlayerColor`; red unless set. For another colour or facing, add a row.
+  - The copy is the Classic model in Classic and Reforged graphics alike, with no light on it. Its particles, ribbons,
+    lights, sounds and footprints are taken out, and a hero's glow is not drawn. Its height is measured as its first
+    Stand animation starts, without the glow, so what it carries counts: the Blademaster's banner makes him look
+    smaller.
+  - The Footman, Paladin, Knight, Grunt, Blademaster, Archmage and Frost Wyrm show well in both graphics modes. The
+    Town Hall shows only a low part of its walls and the Wisp only a faint glow (seen), so look at a building, or a
+    unit made mostly of effects, in the game before you rely on it.
+  - A copy is about as large as its model, 30 to 310 KB for those before the map is packed.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
   graphics: the unit keeps its shadow, life bar and icon and has no body, and neither the build nor the game says so
   (seen). A Classic model shows in both. An HD model is told by its textures, a diffuse, a normal and an ORM map for

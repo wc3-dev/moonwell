@@ -1590,6 +1590,18 @@ namespace Moonwell
             Resized();
         }
 
+        /// <summary>The frame whose size is this one's: itself, or the frame it covers, or the one that one covers. A kind that draws by its size reads it here, as the game reads a frame's size only some time after it is placed (seen 11-05).</summary>
+        internal Frame SizedBy()
+        {
+            var size = this;
+            while (!size.sized && size.filled != null)
+            {
+                size = size.filled;
+            }
+
+            return size;
+        }
+
         /// <summary>Gives the game the frame's size, a side left at 0 as its template made it.</summary>
         private void GiveSize()
         {
