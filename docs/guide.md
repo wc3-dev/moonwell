@@ -3399,7 +3399,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   with `Fill`. The view does not cut it, so a weapon or a wing can reach past the sides. Set `Model` again to show
   another, or to `""` for none. A frame added to the view draws over the model, but words on a model are hard to read,
   so put a name below it. The model fades with the window it is in, takes the window's `Scale`, lets clicks through to
-  the units under it, and comes back after a load (seen in classic graphics, but for the scale). It shows the
+  the units under it, and comes back after a load (seen in classic graphics). It shows the
   copies the build makes of the models a `.models.csv` lists ([Assets](#assets)), not just any model: the game draws
   one straight from its files seen from above, in Reforged graphics black, and some of them over the whole screen
   (seen). No call turns a model in a frame or gives it another team colour; list another copy. The model plays its
@@ -4983,12 +4983,13 @@ names in it is warned of as missing, as for a file the map does not have.
     turns it to the left, 180 shows its back, and 0 is the default.
   - `Color` is the team colour, a name of `PlayerColor`; red unless set. For another colour or facing, add a row.
   - The copy is the Classic model in Classic and Reforged graphics alike, with no light on it. Its particles, ribbons,
-    lights, sounds and footprints are taken out, and a hero's glow is not drawn. Its height is measured as its first
-    Stand animation starts, without the glow, so what it carries counts: the Blademaster's banner makes him look
-    smaller.
-  - The Footman, Paladin, Knight, Grunt, Blademaster, Archmage and Frost Wyrm show well in both graphics modes. The
-    Town Hall shows only a low part of its walls and the Wisp only a faint glow (seen), so look at a building, or a
-    unit made mostly of effects, in the game before you rely on it.
+    lights, sounds and footprints are taken out, and a hero's glow is not drawn. Its Stand is put first, as a frame
+    plays a model's first animation, which for some models is a walk (seen). Its height is measured as that Stand
+    starts, without the glow, so what it carries counts: the Blademaster's banner makes him look smaller.
+  - The Footman, Paladin, Knight, Grunt, Blademaster, Archmage and Frost Wyrm stand or fly whole in classic graphics.
+    The Town Hall shows whole but looks squished. In Reforged graphics only earlier copies were seen, before the Stand
+    was put first: those seven showed well there. The Wisp, seen only in those copies, is a faint glow in both. So
+    look at a building, or a unit made mostly of effects, in the game before you rely on it.
   - A copy is about as large as its model, 30 to 310 KB for those before the map is packed.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
   graphics: the unit keeps its shadow, life bar and icon and has no body, and neither the build nor the game says so
