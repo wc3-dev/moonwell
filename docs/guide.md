@@ -3771,10 +3771,10 @@ heroes.Picked += (who, hero) => who.Select(hero);
 
 ### HUD parts
 
-The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs and a list of the
-units selected. Each is laid out in the theme (`Kit.Theme.Hud` for the border, `LifeBar`, `ManaBar`, `CastBar`,
-`Interrupted` and `Backing` for the bars), and each of its pieces is a frame of its own, which a map may place again,
-size or give another texture.
+The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs, a list of the
+units selected and the minimap with the player's resources. Each is laid out in the theme (`Kit.Theme.Hud` for the
+border, `LifeBar`, `ManaBar`, `CastBar`, `Interrupted` and `Backing` for the bars), and each of its pieces is a frame of
+its own, which a map may place again, size or give another texture.
 
 ```csharp
 var frame = Screen.Add(new UnitFrame { Anchor = FramePoint.Left }, this, shownTo: player);  // clear of the HUD
@@ -3804,6 +3804,9 @@ pet.Follow(hero);                               // hero.Pet, whichever it is; hi
 
 var party = Screen.Add(new UnitList { Anchor = FramePoint.TopLeft, Most = 4 }, this, shownTo: player);
 party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != hero && unit != hero.Pet);
+
+var cluster = Screen.Add(new MinimapCluster { Anchor = FramePoint.Right }, this, shownTo: player);
+cluster.Follow(player);                         // their minimap in a border, with their gold, lumber and food
 ```
 
 - `StatusBar` is a `Backing`, a `Bar`, an `OverlayBar` and a `Label` over both. A texture the map gives one of them,
@@ -3921,6 +3924,20 @@ party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != he
   - `Follow(units)` shows a list the map keeps (a `List<Unit>` or `List<Hero>`), in its order, read 20 times a second:
     add to it and remove from it. A dead unit stays, with no life, until the map takes it out, as a hero waiting to be
     revived; one that has left the game is not shown. `Follow(null)` empties it.
+- `MinimapCluster.Follow(player)` puts the player's own minimap on `MapArea`, scaled to fit, draws a border over it and
+  shows the player's gold, lumber and food below (`GoldLabel`, `LumberLabel` and `FoodLabel`, each with an icon), read
+  20 times a second. Add it for that player only (`shownTo`). While it follows a player, the minimap shows and hides
+  with it, also while the HUD is hidden (`player.GameUi().Visible = false`), and it sets the minimap's `Visible`
+  itself, so hide the cluster instead. `Follow(null)` empties the texts, and the minimap stays where it is, as it
+  does once the cluster ends. To size the minimap, size `MapArea`: the minimap keeps its shape and fits inside it
+  within a second.
+  - The border is the theme's `MinimapBorder`, a square one the build writes into a map that uses the kit, or the
+    cluster's own `BorderTexture`. It reaches a little past the minimap's sides, so a map's own texture must be clear
+    where the map shows.
+  - The game cannot cut the whole minimap round. `Natives.BlzChangeMinimapTerrainTex` with a picture that is clear
+    outside a circle cuts only the ground: unit dots, icons and pings still draw in the corners, and the fog of war
+    fills them (seen). A border texture of a ring with solid corners round a clear circle makes it look round, and
+    hides the ground, dots, icons and fog in the corners; a ping's ring can still show past it (seen).
 
 ## Boards and dialogs
 
