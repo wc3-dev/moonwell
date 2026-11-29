@@ -127,7 +127,7 @@ namespace Moonwell.Build.Tests
             return (picture.At(x, y, 2), picture.At(x, y, 1), picture.At(x, y, 0));
         }
 
-        private static Picture Make(int width, int height, Func<int, int, (int R, int G, int B, int A)> colour)
+        internal static Picture Make(int width, int height, Func<int, int, (int R, int G, int B, int A)> colour)
         {
             var pixels = new byte[width * height * 4];
             for (var y = 0; y < height; y++)
@@ -152,6 +152,8 @@ namespace Moonwell.Build.Tests
     public sealed class LookFilesBuildTests : IDisposable
     {
         private readonly TestFolders folders;
+
+        private static Picture Make(int width, int height, Func<int, int, (int R, int G, int B, int A)> colour) => LookFilesTests.Make(width, height, colour);
 
         public LookFilesBuildTests(ITestOutputHelper output)
         {
@@ -205,6 +207,11 @@ namespace Moonwell.Build.Tests
             File.Copy(red, Path.Combine(wolves, "BTNOne.png"));
             File.Copy(red, Path.Combine(wolves, "Grey", "Two.png"));
             File.Copy(red, Path.Combine(wolves, "Own.png"));
+
+            // White, with a black border of 4 pixels: cut off for a command button's icon only.
+            var bordered = Make(64, 64, (x, y) => x < 4 || y < 4 || x >= 60 || y >= 60 ? (0, 0, 0, 255) : (255, 255, 255, 255));
+            Images.Write(Path.Combine(wolves, "BTNEdge.blp"), 64, 64, bordered.Pixels);
+            Images.Write(Path.Combine(wolves, "PASBTNEdge.blp"), 64, 64, bordered.Pixels);
             File.Copy(red, Path.Combine(wolves, "unpacked", "Kept.png"));
             File.WriteAllText(Path.Combine(wolves, "Three.tga"), "not read");
             File.WriteAllText(Path.Combine(wolves, "Own.looks.csv"), "Name,Round\nRing,yes\n");
@@ -219,10 +226,18 @@ namespace Moonwell.Build.Tests
             Assert.True(File.Exists(Path.Combine(staged, @"Wolves\Own.Ring.blp")));
             Assert.False(File.Exists(Path.Combine(staged, @"Wolves\Own.Round.blp")));
             Assert.False(File.Exists(Path.Combine(staged, @"Wolves\unpacked\Kept.Round.blp")));
+            Assert.InRange(MiddleOfLeftSide("BTNEdge"), 200, 255);
+            Assert.InRange(MiddleOfLeftSide("PASBTNEdge"), 0, 60);
             Assert.Contains(@"warning: assets\Icons.looks.csv:2: no round copy of Wolves\Three.tga, so it stays square: the build copies PNG and BLP textures only", log.ToString());
             var entry = File.ReadAllText(Path.Combine(copy, "build", "generated", "MapMain.g.cs"));
-            Assert.Contains("InstallRoundIcons(\"Round\", new string[] { \"wolves\\\\btnone\", \"wolves\\\\grey\\\\two\" });", entry);
+            Assert.Contains("InstallRoundIcons(\"Round\", new string[] { \"wolves\\\\btnedge\", \"wolves\\\\btnone\", \"wolves\\\\grey\\\\two\", \"wolves\\\\pasbtnedge\" });", entry);
             Assert.Contains("InstallRoundIcons(\"Ring\", new string[] { \"wolves\\\\own\" });", entry);
+
+            int MiddleOfLeftSide(string icon)
+            {
+                var (width, _, pixels) = Images.Read(Path.Combine(staged, "Wolves", icon + ".Round.blp"), icon);
+                return pixels[((32 * width) + 2) * 4];
+            }
         }
 
         [Fact]

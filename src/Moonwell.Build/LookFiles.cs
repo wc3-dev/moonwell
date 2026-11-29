@@ -149,7 +149,7 @@ namespace Moonwell.Build
                             {
                                 if (Icon(project, icon, game) is { } source)
                                 {
-                                    rounds.Add(new RoundCopy(icon, row.Member, Look(source, row)));
+                                    rounds.Add(new RoundCopy(icon, row.Member, Look(source, row with { Region = InsideBorder(icon) })));
                                 }
                             }
                             catch (BuildException failure)
@@ -174,6 +174,14 @@ namespace Moonwell.Build
             return rounds.GroupBy(round => round.Name, StringComparer.Ordinal)
                 .Select(group => "global::Moonwell.Runtime.InstallRoundIcons(" + Literal(group.Key) + ", new string[] { "
                     + string.Join(", ", group.Select(round => Literal(round.Icon.ToLowerInvariant()))) + " });");
+        }
+
+        // A command button's icon (BTN) has a border of 4 of its 64 pixels, in every graphics mode and at 256 by 256 too, which a
+        // circle to the edges shows at its four sides (seen 11-29); a passive's (PASBTN) has none. Null for the whole icon.
+        private static Region? InsideBorder(string icon)
+        {
+            const double Border = 4.0 / 64;
+            return Path.GetFileName(icon).StartsWith("BTN", StringComparison.OrdinalIgnoreCase) ? new Region(Border, Border, 1 - Border, 1 - Border) : null;
         }
 
         // The assets' textures in a folder and the folders inside it.

@@ -4744,6 +4744,9 @@ names in it is warned of as missing, as for a file the map does not have.
     have another icon in each graphics mode, and each gets its copy. It reads the game's files, so it needs the game
     installed. A folder is one in `assets/`, with those inside it. A standard unit only the game brings in, as one
     trained by a standard building, is in neither: name its class in code or give its icon a table of its own.
+    A command button's icon (its name starts with `BTN`) is cut inside its border, 4 pixels of 64, which would show at
+    the circle's four sides (seen); any other icon, as a `PASBTN` one, is cut whole. In an icon's own table, the sides
+    0.0625, 0.0625, 0.9375 and 0.9375 cut the border off.
   - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
     map: about 16 KB for an icon of 64 by 64, 60 KB for one of 256 by 256, as some Reforged icons are.
