@@ -3957,7 +3957,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   within a second.
   - The border is the theme's `MinimapBorder`, a square one the build writes into a map that uses the kit, or the
     cluster's own `BorderTexture`. It reaches a little past the minimap's sides, so a map's own texture must be clear
-    where the map shows.
+    where the map shows, and the minimap takes clicks there as usual (seen). It draws whole at the window's sides too,
+    in a 4:3, a 16:9 and a wider window (seen in classic graphics).
   - The game cannot cut the whole minimap round. `Natives.BlzChangeMinimapTerrainTex` with a picture that is clear
     outside a circle cuts only the ground: unit dots, icons and pings still draw in the corners, and the fog of war
     fills them (seen). A border texture of a ring with solid corners round a clear circle makes it look round, and
