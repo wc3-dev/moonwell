@@ -3397,11 +3397,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
 
   The model stands on the middle of the view's bottom edge, as high as the view's `Height`, or as the frame it covers
   with `Fill`. The view does not cut it, so a weapon or a wing can reach past the sides. Set `Model` again to show
-  another, or to `""` for none. A frame added to the view draws over the model (seen). It shows the
+  another, or to `""` for none. A frame added to the view draws over the model, but words on a model are hard to read,
+  so put a name below it. The model fades with the window it is in, takes the window's `Scale`, lets clicks through to
+  the units under it, and comes back after a load (seen in classic graphics, but for the scale). It shows the
   copies the build makes of the models a `.models.csv` lists ([Assets](#assets)), not just any model: the game draws
   one straight from its files seen from above, in Reforged graphics black, and some of them over the whole screen
-  (seen). No call turns a model in a frame or gives it another team colour; list another copy. Which animation plays
-  cannot be chosen.
+  (seen). No call turns a model in a frame or gives it another team colour; list another copy. The model plays its
+  Stand, and no other animation can be chosen.
 - `frame.Tooltip = new Tooltip { Text = "..." }` shows a bordered box with the text above the frame while a player's
   mouse rests on it, on that machine alone and with no event sent; the frame takes the mouse for it. It is made for the
   frame's player, on the frame's layer (beneath the HUD for a frame added with `Screen.Add`, over it for one added with

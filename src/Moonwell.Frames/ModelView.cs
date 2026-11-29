@@ -7,7 +7,8 @@ namespace Moonwell
     /// over the whole screen (seen 11-29). The copies are the game's Classic models, with no light on them, in Classic and
     /// Reforged graphics alike, and which way one faces and its team colour are set in the table. The frames added to the
     /// model view draw over the model, and clicks go through it to what is under it. Its height is the map's: the view's
-    /// Height, or that of the frame it covers with Fill.
+    /// Height, or that of the frame it covers with Fill, at that frame's scale and that of the frames it is in. The model
+    /// plays its Stand, and fades with the frames it is in (seen 11-29).
     /// </summary>
     public class ModelView : Frame
     {
@@ -85,7 +86,14 @@ namespace Moonwell
             base.Resized();
         }
 
-        /// <summary>Scales the model to the view's height, as the build's copies are 1 high; hidden when there is no height.</summary>
+        /// <summary>The model follows a new scale, the view's own or that of a frame it is in or covers.</summary>
+        internal override void Rescaled()
+        {
+            Fit();
+            base.Rescaled();
+        }
+
+        /// <summary>Scales the model to the view's height on the screen, as the build's copies are 1 high and a model does not follow the scale of the frames it is in (seen 11-29); hidden when there is no height.</summary>
         private void Fit()
         {
             if (sprite == null)
@@ -93,7 +101,8 @@ namespace Moonwell
                 return;
             }
 
-            var tall = SizedBy().height;
+            var size = SizedBy();
+            var tall = size.height * size.DrawnScale();
             FramesSystem.World.ShowFrame(sprite, tall > 0.0f);
             if (tall > 0.0f)
             {

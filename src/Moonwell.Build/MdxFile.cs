@@ -19,6 +19,9 @@ namespace Moonwell.Build
         /// <summary>Where a node's id is, from its start; its parent's id is 4 after, its flags 8 after.</summary>
         public const int IdAt = 4 + NameLength;
 
+        /// <summary>The size of a box: a radius, the least x, y and z and the greatest.</summary>
+        public const int BoxSize = 28;
+
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("MDLX");
 
         private readonly List<(string Tag, byte[] Data)> chunks = new List<(string Tag, byte[] Data)>();
@@ -190,11 +193,11 @@ namespace Moonwell.Build
                 var boxes = new List<(float Bottom, float Top)>();
                 for (var i = 0; i < count; i++)
                 {
-                    var box = field + 128 + (28 * i);
+                    var box = field + 128 + (BoxSize * i);
                     boxes.Add((F32(data, box + 12), F32(data, box + 24)));
                 }
 
-                geosets.Add(new Geoset(material, bones, boneCount, boxes));
+                geosets.Add(new Geoset(material, bones, boneCount, field + 128, boxes));
             }
 
             return geosets;
@@ -247,7 +250,7 @@ namespace Moonwell.Build
             };
         }
 
-        /// <summary>A part of a model: its material, where the ids of the bones that move it are in GEOS and how many, and its lowest and highest point in each sequence.</summary>
-        public sealed record Geoset(int Material, int BonesAt, int BoneCount, IReadOnlyList<(float Bottom, float Top)> Boxes);
+        /// <summary>A part of a model: its material, where the ids of the bones that move it are in GEOS and how many, where its boxes are there, one of <see cref="BoxSize"/> bytes for each sequence, and its lowest and highest point in each.</summary>
+        public sealed record Geoset(int Material, int BonesAt, int BoneCount, int BoxesAt, IReadOnlyList<(float Bottom, float Top)> Boxes);
     }
 }

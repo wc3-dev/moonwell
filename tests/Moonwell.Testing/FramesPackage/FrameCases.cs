@@ -1067,6 +1067,21 @@ namespace Moonwell.Testing
             Expect.Near(0.3f, inside.Scale, "as high as the frame it covers");
             panel.Height = 0.25f;
             Expect.Near(0.25f, inside.Scale, "and as that frame's new height");
+            panel.Scale = 0.5f;
+            Expect.Near(0.125f, inside.Scale, "and at that frame's scale, which a model does not follow by itself (seen 11-29)");
+            var window = Screen.Add(new Panel { Scale = 0.5f }, Game.Instance);
+            var nested = window.Add(new Panel()).Add(new ModelView { Model = "Portraits.Footman.mdx", Height = 0.2f });
+            var within = frames.FrameOf(nested.Handle!).Children[0];
+            Expect.Near(0.1f, within.Scale, "made in a scaled window, through a panel");
+            window.Scale = 1.0f;
+            Expect.Near(0.2f, within.Scale, "and as the window is scaled");
+            nested.Scale = 2.0f;
+            Expect.Near(0.4f, within.Scale, "its own scale too");
+            var cover = Screen.Add(new ModelView { Model = "Portraits.Footman.mdx" }, Game.Instance);
+            cover.Fill(window);
+            window.Height = 0.3f;
+            window.Scale = 0.5f;
+            Expect.Near(0.15f, frames.FrameOf(cover.Handle!).Children[0].Scale, "one covering a frame it is not in, at that frame's scale");
             var label = filling.Add(new Label { Text = "Uther" });
             Expect.Same(frames.FrameOf(filling.Handle!), frames.FrameOf(label.Handle!).Parent, "a frame added to it is its own child, made after the model's");
 

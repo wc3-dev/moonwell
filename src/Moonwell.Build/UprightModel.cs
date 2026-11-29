@@ -6,7 +6,8 @@ namespace Moonwell.Build
     /// <summary>
     /// The copy of a Classic model that a frame can draw (decision 399). A frame draws a model from straight above, its
     /// particles over the whole screen, its team glow as a white square, and in Reforged graphics as a black shape (seen
-    /// 11-29). The copy stands upright, turned, with no light on it, with nothing that emits, and fits a height of 1, its
+    /// 11-29). The copy stands upright, turned, its Stand first, as a frame plays a model's first sequence (seen 11-29), with
+    /// no light on it and nothing that emits, and fits a height of 1, its
     /// lowest point at 0, so the frame's scale is its height (seen in Classic and Reforged graphics 11-29).
     /// </summary>
     public static class UprightModel
@@ -69,7 +70,9 @@ namespace Moonwell.Build
 
             var glows = Textures(model, colour);
             var materials = model.Materials();
-            var (bottom, top) = Standing(model, materials, glows);
+            var stand = Stand(model);
+            var (bottom, top) = Standing(model, stand, materials, glows);
+            PlayFirst(model, stand);
             Unshade(model, materials, glows);
             StopEmitters(model);
             MakeRoom(model);
@@ -125,25 +128,46 @@ namespace Moonwell.Build
             }
         }
 
-        // The lowest and highest point of the parts shown as the first Stand sequence starts, its glow left out: a hero's glow
-        // makes the model's own box about half as high again (read in the game's files).
-        private static (float Bottom, float Top) Standing(MdxFile model, IReadOnlyList<IReadOnlyList<int>> materials, HashSet<uint> glows)
+        // The model's Stand: the first named just that or numbered ("Stand", "Stand - 1"), else the first whose name starts with
+        // it ("Stand Ready").
+        private static int Stand(MdxFile model)
         {
             var sequences = model.Get("SEQS")!;
-            var stand = -1;
-            for (var i = 0; i < sequences.Length / SequenceSize && stand < 0; i++)
+            var names = Enumerable.Range(0, sequences.Length / SequenceSize)
+                .Select(i => Encoding.ASCII.GetString(sequences, i * SequenceSize, NameLength).Split('\0')[0].Trim())
+                .ToList();
+            var starts = names.FindIndex(name => name.StartsWith("Stand", StringComparison.OrdinalIgnoreCase));
+            var plain = names.FindIndex(name => name.StartsWith("Stand", StringComparison.OrdinalIgnoreCase) && name[5..].All(letter => letter is ' ' or '-' || char.IsAsciiDigit(letter)));
+            return plain >= 0 ? plain : starts >= 0 ? starts : throw new InvalidDataException("it has no Stand animation");
+        }
+
+        // Swaps a sequence with the model's first, with each part's box for it, as a frame plays the first: the Walk or the
+        // Birth of the models that have one there (seen 11-29).
+        private static void PlayFirst(MdxFile model, int sequence)
+        {
+            Swap(model.Get("SEQS")!, 0, sequence * SequenceSize, SequenceSize);
+            var geosets = model.Get("GEOS")!;
+            foreach (var geoset in model.Geosets())
             {
-                if (Encoding.ASCII.GetString(sequences, i * SequenceSize, 5).Equals("stand", StringComparison.OrdinalIgnoreCase))
+                if (sequence < geoset.Boxes.Count)
                 {
-                    stand = i;
+                    Swap(geosets, geoset.BoxesAt, geoset.BoxesAt + (sequence * BoxSize), BoxSize);
                 }
             }
+        }
 
-            if (stand < 0)
-            {
-                throw new InvalidDataException("it has no Stand animation");
-            }
+        private static void Swap(byte[] data, int first, int second, int size)
+        {
+            var kept = data[first..(first + size)];
+            Array.Copy(data, second, data, first, size);
+            kept.CopyTo(data, second);
+        }
 
+        // The lowest and highest point of the parts shown as the Stand sequence starts, its glow left out: a hero's glow
+        // makes the model's own box about half as high again (read in the game's files).
+        private static (float Bottom, float Top) Standing(MdxFile model, int stand, IReadOnlyList<IReadOnlyList<int>> materials, HashSet<uint> glows)
+        {
+            var sequences = model.Get("SEQS")!;
             var start = (int)U32(sequences, (stand * SequenceSize) + 80);
             var end = (int)U32(sequences, (stand * SequenceSize) + 84);
             var layers = model.Get("MTLS")!;

@@ -67,12 +67,23 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_plain_Stand_comes_first_with_its_boxes_as_a_frame_plays_the_first_sequence()
+        {
+            var copy = MdxFile.Read(UprightModel.Make(Model(), 0, 0));
+
+            var sequences = copy.Get("SEQS")!;
+            Assert.Equal(new[] { "Stand - 1", "Stand Ready", "Walk" }, Enumerable.Range(0, 3).Select(i => Text(sequences, i * 132, 80)));
+            Assert.Equal(new[] { 100u, 400u, 300u }, Enumerable.Range(0, 3).Select(i => MdxFile.U32(sequences, (i * 132) + 80)));
+            Assert.Equal(new[] { (-10.0f, 90.0f), (0.0f, 70.0f), (0.0f, 50.0f) }, copy.Geosets()[0].Boxes);
+        }
+
+        [Fact]
         public void a_model_that_cannot_be_copied_says_why()
         {
             Assert.Contains("not an MDX model", Refusal(Encoding.ASCII.GetBytes("no model at all")));
             Assert.Contains("version 800", Refusal(Model(version: 800)));
             Assert.Contains("an HD model", Refusal(Model(hd: true)));
-            Assert.Contains("no Stand animation", Refusal(Model(sequence: "Walk")));
+            Assert.Contains("no Stand animation", Refusal(Model(stands: false)));
             Assert.Contains("numbered in a row", Refusal(Model(pivots: 4)));
             Assert.Contains("cut short", Refusal(Model()[..^4]));
         }
@@ -116,8 +127,9 @@ namespace Moonwell.Build.Tests
         }
 
         // A body, a glow and a part hidden as it stands, moved by the bone Body (0); a helper Arm (1) that faces the camera
-        // hangs on it, and a particle emitter Smoke (2) on that. It has a global sequence of its own.
-        private static byte[] Model(uint version = 1800, bool hd = false, string sequence = "Stand - 1", int pivots = 3)
+        // hangs on it, and a particle emitter Smoke (2) on that. It has a global sequence of its own, and its Walk and Stand
+        // Ready come before its Stand - 1.
+        private static byte[] Model(uint version = 1800, bool hd = false, bool stands = true, int pivots = 3)
         {
             return Bytes(file =>
             {
@@ -125,10 +137,13 @@ namespace Moonwell.Build.Tests
                 Chunk(file, "VERS", data => data.Write(version));
                 Chunk(file, "SEQS", data =>
                 {
-                    Write(data, sequence, 80);
-                    data.Write(100);
-                    data.Write(200);
-                    data.Write(new byte[132 - 88]);
+                    foreach (var (name, start) in new[] { ("Walk", 300), (stands ? "Stand Ready" : "Walk - 2", 400), (stands ? "Stand - 1" : "Walk - 3", 100) })
+                    {
+                        Write(data, name, 80);
+                        data.Write(start);
+                        data.Write(start + 100);
+                        data.Write(new byte[132 - 88]);
+                    }
                 });
                 Chunk(file, "GLBS", data => data.Write(500));
                 Chunk(file, "MTLS", data =>
@@ -216,10 +231,14 @@ namespace Moonwell.Build.Tests
 
                 data.Write(material);
                 data.Write(new byte[12 + 80 + 28]);
-                data.Write(1);
-                foreach (var number in new[] { 0.0f, 0.0f, 0.0f, bottom, 0.0f, 0.0f, top })
+                var boxes = new[] { (0.0f, 50.0f), (0.0f, 70.0f), (bottom, top) };
+                data.Write(boxes.Length);
+                foreach (var (low, high) in boxes)
                 {
-                    data.Write(number);
+                    foreach (var number in new[] { 0.0f, 0.0f, 0.0f, low, 0.0f, 0.0f, high })
+                    {
+                        data.Write(number);
+                    }
                 }
             });
             file.Write(body.Length + 4);
