@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// A ready talent tree of the UI kit (decision 224), one hero's: talents as icons on a grid by row and column, each showing
-    /// its rank, with a rich tooltip of its name, text, rank and needs. A click by the hero's owner learns one rank when the
+    /// A ready talent tree of the UI kit (decision 224), one hero's: talents as icons in a TreeView by row and column, with a line
+    /// from what each needs, each showing its rank, with a rich tooltip of its name, text, rank and needs, or the map's own
+    /// (TooltipFor). A click by the hero's owner learns one rank when the
     /// hero has a point, the talent is below its most rank, enough points are spent for its row and the talent it needs is
     /// at its rank. The map gives the points (Points += 1, as in OnLevelUp), shown under the grid; Ranks and Restore keep
     /// the ranks in a save, and Reset gives every point back. Talents that name a Tree go on a tab of that name, the trees
@@ -13,9 +14,6 @@ namespace Moonwell
     /// </summary>
     public class TalentWindow : Window
     {
-        /// <summary>A talent's side and the gap between talents.</summary>
-        internal const float TalentSize = 0.04f, TalentGap = 0.012f;
-
         internal readonly List<Func<Talent>> makers = new List<Func<Talent>>();
 
         /// <summary>What each talent is, made once to be read; never added to the hero.</summary>
@@ -24,7 +22,14 @@ namespace Moonwell
         /// <summary>The component each talent is on the hero; null while not learned.</summary>
         internal readonly List<Talent?> learned = new List<Talent?>();
 
-        internal readonly List<IconButton> buttons = new List<IconButton>();
+        /// <summary>The talents' items, each in its tree's view.</summary>
+        internal readonly List<TreeItem> buttons = new List<TreeItem>();
+
+        /// <summary>The window's own tooltip on each talent; null for one with the map's.</summary>
+        internal readonly List<RichTooltip?> tips = new List<RichTooltip?>();
+
+        /// <summary>What each talent's tooltip from TooltipFor was made for (its rank, whether its row is open and its need met); -1 before one is.</summary>
+        internal readonly List<int> tipStates = new List<int>();
 
         internal readonly List<Label> rankLabels = new List<Label>();
 
@@ -35,6 +40,15 @@ namespace Moonwell
         internal Tabs? tabs;
 
         internal readonly List<string> trees = new List<string>();
+
+        /// <summary>Each tree's view, in the order of trees; a window of one tree has one, of no name.</summary>
+        internal readonly List<TreeView> views = new List<TreeView>();
+
+        internal Func<Talent, int, Tooltip>? tooltipFor;
+
+        internal Vector2 topLeftInset = new Vector2(Inset, Scoreboard.Top);
+
+        internal Vector2 bottomRightInset = new Vector2(Inset, Inset);
 
         internal int points;
 
@@ -47,7 +61,7 @@ namespace Moonwell
         {
             Hero = hero;
             Title = "Talents";
-            pointsLabel = Add(new Label { Anchor = FramePoint.BottomLeft, Offset = new Vector2(Inset, Inset) });
+            pointsLabel = Add(new Label { Anchor = FramePoint.BottomLeft });
             theme.Style(pointsLabel, theme.TextSize);
             Refresh();
         }
@@ -76,6 +90,54 @@ namespace Moonwell
             set
             {
                 pointsPerRow = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>
+        /// Makes a talent's tooltip in place of the window's own, from the talent (one made to be read, never the hero's) and
+        /// its rank on the hero; null, unless set, for the window's. It runs when it is set, when a talent is added, when its
+        /// rank changes, when its row opens or shuts or what it needs is met or lost, and when the window's Theme is set. Give
+        /// a new tooltip each time, as the one before ends. The map's tooltip keeps its own theme: give it this window's Theme
+        /// to match.
+        /// </summary>
+        [LocalSafe]
+        public Func<Talent, int, Tooltip>? TooltipFor
+        {
+            get { return tooltipFor; }
+            set
+            {
+                tooltipFor = value;
+                for (var i = 0; i < tips.Count; i++)
+                {
+                    tips[i] = null;
+                    tipStates[i] = -1;
+                }
+
+                Refresh();
+            }
+        }
+
+        /// <summary>How far the talents, or their tabs, sit in from the window's top left corner, across and down; 0.025 and 0.044, inside the game's border and below the title, unless set. The window is sized from it.</summary>
+        [LocalSafe]
+        public Vector2 TopLeftInset
+        {
+            get { return topLeftInset; }
+            set
+            {
+                topLeftInset = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>The space right of the talents, and under the points' line, to the window's bottom right corner; 0.025 and 0.025 unless set. The window is sized from it.</summary>
+        [LocalSafe]
+        public Vector2 BottomRightInset
+        {
+            get { return bottomRightInset; }
+            set
+            {
+                bottomRightInset = value;
                 Refresh();
             }
         }
@@ -129,26 +191,16 @@ namespace Moonwell
             makers.Add(make);
             kinds.Add(kind);
             learned.Add(null);
-            Panel parent = this;
-            var x = kind.Column * (TalentSize + TalentGap);
-            var y = -kind.Row * (TalentSize + TalentGap);
-            if (kind.Tree.Length > 0)
-            {
-                parent = Page(kind.Tree);
-            }
-            else
-            {
-                x += Inset;
-                y -= Scoreboard.Top;
-            }
-
-            var button = parent.Add(new IconButton { Icon = kind.Icon, Width = TalentSize, Height = TalentSize, Anchor = FramePoint.TopLeft, Offset = new Vector2(x, y) });
-            button.Tooltip = new RichTooltip { Theme = theme, Icon = kind.Icon, Title = kind.Name };
-            button.Clicked += who => Clicked(who, at);
-            buttons.Add(button);
-            var rank = new Label { Anchor = FramePoint.TopLeft, Offset = new Vector2(x + TalentSize - 0.012f, y - TalentSize + 0.008f) };
+            var item = new TreeItem { Icon = kind.Icon, Tier = kind.Row, Column = kind.Column };
+            item.Clicked += who => Clicked(who, at);
+            buttons.Add(item);
+            tips.Add(null);
+            tipStates.Add(-1);
+            var rank = new Label { Anchor = FramePoint.TopLeft, Offset = new Vector2(TreeView.DefaultItemSize - 0.012f, -TreeView.DefaultItemSize + 0.008f) };
             theme.Style(rank, theme.TextSize);
-            rankLabels.Add(parent.Add(rank));
+            rankLabels.Add(item.Add(rank));
+            View(kind.Tree).Add(item);
+            Connect();
             Refresh();
         }
 
@@ -159,8 +211,19 @@ namespace Moonwell
             theme.Style(pointsLabel, theme.TextSize);
             for (var i = 0; i < buttons.Count; i++)
             {
-                ((RichTooltip)buttons[i].Tooltip!).Theme = theme;
+                var tip = tips[i];
+                if (tip != null)
+                {
+                    tip.Theme = theme;
+                }
+
+                tipStates[i] = -1;
                 theme.Style(rankLabels[i], theme.TextSize);
+            }
+
+            for (var i = 0; i < views.Count; i++)
+            {
+                views[i].Theme = theme;
             }
 
             Refresh();
@@ -207,7 +270,7 @@ namespace Moonwell
         {
             var kind = kinds[at];
             var rank = learned[at]?.Rank ?? 0;
-            return points > 0 && rank < kind.MaxRank && SpentIn(kind.Tree) >= kind.Row * pointsPerRow && Met(kind);
+            return points > 0 && rank < kind.MaxRank && RowOpen(kind) && Met(kind);
         }
 
         private int SpentIn(string tree)
@@ -221,18 +284,59 @@ namespace Moonwell
             return spent;
         }
 
-        // The tree's page, with its tab made the first time; the tabs cover the body.
-        private Panel Page(string tree)
+        // The tree's view, made the first time: on a tab of its name, or on the window for a window of one tree.
+        private TreeView View(string tree)
         {
-            tabs ??= Add(new Tabs());
             var at = trees.IndexOf(tree);
-            if (at < 0)
+            if (at >= 0)
             {
-                trees.Add(tree);
-                return tabs.Page(tree);
+                return views[at];
             }
 
-            return tabs.pages[at];
+            Panel parent = this;
+            if (tree.Length > 0)
+            {
+                // Placed and sized by Refresh, which follows.
+                tabs ??= Add(new Tabs { Anchor = FramePoint.TopLeft, Width = TreeView.DefaultItemSize, Height = TreeView.DefaultItemSize });
+                parent = tabs.Page(tree);
+            }
+
+            var view = parent.Add(new TreeView { Theme = theme, Anchor = FramePoint.TopLeft });
+            trees.Add(tree);
+            views.Add(view);
+            return view;
+        }
+
+        // Gives each item what its talent needs, for its line, whichever was added first; the view leaves out one of another tree.
+        private void Connect()
+        {
+            for (var i = 0; i < kinds.Count; i++)
+            {
+                var needed = NeededBy(kinds[i]);
+                if (needed >= 0 && buttons[i].needs.Count == 0)
+                {
+                    buttons[i].Needs = new List<TreeItem> { buttons[needed] };
+                }
+            }
+        }
+
+        // The number of the talent a talent needs; -1 when it needs none or the window has none of that class.
+        private int NeededBy(Talent kind)
+        {
+            for (var i = 0; i < kinds.Count && kind.needs != null; i++)
+            {
+                if (kinds[i].GetType() == kind.needs)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private bool RowOpen(Talent kind)
+        {
+            return SpentIn(kind.Tree) >= kind.Row * pointsPerRow;
         }
 
         private bool Met(Talent kind)
@@ -242,15 +346,8 @@ namespace Moonwell
                 return true;
             }
 
-            for (var i = 0; i < kinds.Count; i++)
-            {
-                if (kinds[i].GetType() == kind.needs)
-                {
-                    return (learned[i]?.Rank ?? 0) >= kind.needsRank;
-                }
-            }
-
-            return false;
+            var needed = NeededBy(kind);
+            return needed >= 0 && (learned[needed]?.Rank ?? 0) >= kind.needsRank;
         }
 
         private void Clicked(Player who, int at)
@@ -301,7 +398,7 @@ namespace Moonwell
             }
         }
 
-        // Writes each talent's rank and tooltip and the points, and sizes the window to the grid, the tabs and the points' line.
+        // Writes each talent's rank and tooltip and the points, and sizes the window to the trees, the tabs, the points' line and its insets.
         private void Refresh()
         {
             if (HasEnded)
@@ -309,45 +406,91 @@ namespace Moonwell
                 return;
             }
 
-            var columns = 1;
-            var rows = 1;
             for (var i = 0; i < kinds.Count; i++)
             {
                 var kind = kinds[i];
                 var rank = learned[i]?.Rank ?? 0;
-                columns = Math.Max(columns, kind.Column + 1);
-                rows = Math.Max(rows, kind.Row + 1);
                 rankLabels[i].Text = rank + "/" + kind.MaxRank;
                 rankLabels[i].Color = CanLearn(i) ? theme.Title : theme.Text;
-                var tip = (RichTooltip)buttons[i].Tooltip!;
-                tip.Text = TipText(kind, rank);
+                ShowTip(i, rank);
             }
 
             pointsLabel.Text = "Points: " + points;
             pointsLabel.Color = theme.Title;
-            var grid = columns * TalentSize + (columns - 1) * TalentGap;
-            var bar = tabs == null ? 0.0f : trees.Count * tabs.TabWidth + (trees.Count - 1) * Tabs.Gap;
-            Width = 2.0f * Inset + Math.Max(grid, bar);
-            Height = Scoreboard.Top + (tabs == null ? 0.0f : Tabs.TabHeight + Tabs.Gap) + rows * TalentSize + (rows - 1) * TalentGap + TalentGap + Scoreboard.RowHeight + Inset;
+            pointsLabel.Offset = new Vector2(topLeftInset.X, bottomRightInset.Y);
+            var wide = TreeView.DefaultItemSize;
+            var high = TreeView.DefaultItemSize;
+            for (var i = 0; i < views.Count; i++)
+            {
+                wide = Math.Max(wide, views[i].Width);
+                high = Math.Max(high, views[i].Height);
+            }
+
+            var corner = new Vector2(topLeftInset.X, -topLeftInset.Y);
+            if (tabs != null)
+            {
+                wide = Math.Max(wide, trees.Count * tabs.TabWidth + (trees.Count - 1) * Tabs.Gap);
+                high += Tabs.TabHeight + Tabs.Gap;
+                tabs.Offset = corner;
+                tabs.Width = wide;
+                tabs.Height = high;
+            }
+            else if (views.Count > 0)
+            {
+                views[0].Offset = corner;
+            }
+
+            Width = topLeftInset.X + wide + bottomRightInset.X;
+            Height = topLeftInset.Y + high + TreeView.DefaultGap + Scoreboard.RowHeight + bottomRightInset.Y;
+        }
+
+        // Writes the window's own tooltip of a talent, or has TooltipFor make the map's when what it shows may have changed.
+        private void ShowTip(int at, int rank)
+        {
+            var kind = kinds[at];
+            if (tooltipFor == null)
+            {
+                var tip = tips[at];
+                if (tip == null)
+                {
+                    tip = new RichTooltip { Theme = theme, Icon = kind.Icon, Title = kind.Name };
+                    tips[at] = tip;
+                    buttons[at].Tooltip = tip;
+                }
+
+                tip.Text = TipText(kind, rank);
+                return;
+            }
+
+            var state = rank * 4 + (RowOpen(kind) ? 2 : 0) + (Met(kind) ? 1 : 0);
+            if (state == tipStates[at])
+            {
+                return;
+            }
+
+            tipStates[at] = state;
+            try
+            {
+                buttons[at].Tooltip = tooltipFor(kind, rank);
+            }
+            catch (Exception error)
+            {
+                Errors.Report(this, ".TooltipFor", error);
+            }
         }
 
         private string TipText(Talent kind, int rank)
         {
             var text = kind.Text + "\n\nRank " + rank + "/" + kind.MaxRank;
-            if (kind.Row > 0 && SpentIn(kind.Tree) < kind.Row * pointsPerRow)
+            if (!RowOpen(kind))
             {
                 text += "\nNeeds " + kind.Row * pointsPerRow + " points in the tree";
             }
 
-            if (kind.needs != null && !Met(kind))
+            var needed = NeededBy(kind);
+            if (needed >= 0 && !Met(kind))
             {
-                for (var i = 0; i < kinds.Count; i++)
-                {
-                    if (kinds[i].GetType() == kind.needs)
-                    {
-                        text += "\nNeeds " + kinds[i].Name + " " + kind.needsRank;
-                    }
-                }
+                text += "\nNeeds " + kinds[needed].Name + " " + kind.needsRank;
             }
 
             return text;
