@@ -2031,6 +2031,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.unit-list-follows-list", Run = KitPartyCases.UnitListFollowsList });
             list.Add(new Case { Name = "kit.unit-list-follows-player", Run = KitPartyCases.UnitListFollowsPlayer });
             list.Add(new Case { Name = "kit.cluster-places-minimap", Run = KitClusterCases.PlacesMinimap });
+            list.Add(new Case { Name = "kit.cluster-after-load", Run = KitClusterCases.AfterLoad });
             list.Add(new Case { Name = "kit.cluster-follows-resources", Run = KitClusterCases.FollowsResources });
             list.Add(new Case { Name = "kit.cluster-shows-minimap", Run = KitClusterCases.ShowsMinimap });
             list.Add(new Case { Name = "kit.cluster-other-player", Run = KitClusterCases.OtherPlayer });

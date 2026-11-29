@@ -18,6 +18,7 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(cluster.MapArea.Handle!), Tied(minimap), "tied to the area");
             var border = frames.FrameOf(cluster.border!.Handle!);
             Expect.Same(minimap, border.Parent, "the border is the minimap's child, so it draws over the map");
+            Expect.Equal(true, border.Wide, "given its parent once the minimap was moved, so it draws past the 4:3 middle");
             Expect.Equal(2, border.Points.Count, "stretched between two corners");
             Expect.Same(minimap, Tied(border), "of the minimap");
             Expect.Equal(@"MoonwellKit\MinimapBorder.blp", border.Texture, "the theme's border");
@@ -29,6 +30,26 @@ namespace Moonwell.Testing
             cluster.MapArea.Width = 0.069f;
             world.Advance(1.05f);
             Expect.Near(0.069f / 0.139375f, minimap.Scale, "fits the area's new size within a second");
+        }
+
+        /// <summary>After a saved game's load, which makes the border again before the minimap is moved, the border is given its parent and its points again, so it is not squashed at the 4:3 edge.</summary>
+        public static void AfterLoad(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var cluster = Screen.Add(new MinimapCluster(), Game.Instance, Player.One);
+            cluster.Follow(Player.One);
+            var before = cluster.border!.Handle;
+            frames.Load();
+            Inbound.GameLoaded();
+            world.Advance(0.06f);
+            Expect.True(cluster.border.Handle != null && cluster.border.Handle != before, "the border made again");
+            var minimap = frames.GameFrames["MiniMapFrame"];
+            var border = frames.FrameOf(cluster.border.Handle!);
+            Expect.Same(minimap, border.Parent, "under the minimap");
+            Expect.Equal(true, border.Wide, "given its parent after the minimap was moved");
+            Expect.Equal(2, border.Points.Count, "tied again, two corners");
+            Expect.Same(frames.FrameOf(cluster.MapArea.Handle!), Tied(minimap), "the minimap on the area again");
         }
 
         /// <summary>The texts follow the player's gold, lumber and food by themselves, and are empty when no one is followed.</summary>
