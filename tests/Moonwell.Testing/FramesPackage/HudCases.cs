@@ -165,6 +165,49 @@ namespace Moonwell.Testing
             Expect.Near(0.43f, First(portrait)?.X ?? 0.0f, "and the portrait stays");
         }
 
+        /// <summary>The portrait's picture is hidden by a scale of nothing with the portrait still shown, which keeps the unit's voice (heard 11-29), set again every second and back at 1; a portrait whose picture was never hidden keeps the game's scale; another player's is not touched here.</summary>
+        public static void PortraitPicture(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var portrait = frames.GameFrames["origin 16 0"];
+            var piece = Player.One.GameUi().Portrait;
+            Player.Two.GameUi().Portrait.PictureVisible = false;
+            Expect.Near(1.0f, portrait.Scale, "another player's portrait: nothing changes here");
+            Expect.Equal(false, Player.Two.GameUi().Portrait.PictureVisible, "reads what was set");
+            portrait.Scale = 0.5f;
+            piece.PictureVisible = true;
+            Expect.Near(0.5f, portrait.Scale, "a picture never hidden is left as the game has it");
+            piece.PictureVisible = false;
+            Expect.Near(0.00001f, portrait.Scale, "scaled to nothing");
+            Expect.Equal(true, portrait.Shown, "still shown, for the voice");
+            Expect.Equal(true, piece.Visible, "and Visible as it was");
+            portrait.Scale = 1.0f;
+            world.Advance(1.05f);
+            Expect.Near(0.00001f, portrait.Scale, "set again every second");
+            piece.PictureVisible = true;
+            Expect.Near(1.0f, portrait.Scale, "back");
+        }
+
+        /// <summary>With the whole HUD hidden, the portrait set Visible shows over it with its picture hidden, as the voice needs (heard 11-29), and so it does after the HUD comes back.</summary>
+        public static void PortraitPictureHiddenHud(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var portrait = frames.GameFrames["origin 16 0"];
+            var ui = Player.One.GameUi();
+            portrait.Shown = false;
+            ui.Visible = false;
+            ui.Portrait.PictureVisible = false;
+            ui.Portrait.Visible = true;
+            Expect.Equal(true, frames.HudHidden, "the HUD hidden");
+            Expect.Equal(true, portrait.Shown, "the portrait shown over it");
+            Expect.Near(0.00001f, portrait.Scale, "with no picture");
+            ui.Visible = true;
+            Expect.Equal(false, frames.HudHidden, "the HUD back");
+            Expect.Near(0.00001f, portrait.Scale, "the picture still hidden");
+        }
+
         /// <summary>AddTo makes a frame the child of a game frame that keeps one, as the F10 menu's panel does; under a simple frame, where the game would give it another parent, the frame goes over the HUD and shows and hides with the game frame on each machine, checked every 0.03 s (seen 11-13).</summary>
         public static void AddToGameFrame(FakeWorld world)
         {
