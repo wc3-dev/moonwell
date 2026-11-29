@@ -3450,7 +3450,16 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   places the portrait across the whole window's width, not the 4:3 middle, so Moonwell works out where the frame is
   from how the map placed it and squeezes it for the window's shape, again every second and when the window changes
   (seen in classic and Reforged graphics). A frame tied to a piece of the HUD, or with no size, is refused, as its
-  place cannot be known; the game has one portrait, so it shows in one frame at a time. In a
+  place cannot be known; the game has one portrait, so it shows in one frame at a time. The portrait draws over the
+  frames beneath the HUD (`Screen.Add`) and under those over it (`Screen.AddOver`), so put the frame it fills beneath
+  the HUD. A frame added to the portrait itself, `Screen.AddTo(frame, player.GameUi().Portrait, scope)`, draws over it
+  (seen in classic and Reforged graphics).
+  The game plays a unit's voice, when it is selected or ordered, only while the portrait shows. With
+  `Portrait.Visible = false`, or the whole HUD hidden, the unit says nothing. `Portrait.PictureVisible = false` hides
+  the picture and keeps the voice. With the whole HUD hidden, set `Portrait.Visible = true` as well:
+  `ui.Visible = false; ui.Portrait.PictureVisible = false; ui.Portrait.Visible = true;`. A portrait filled into a frame
+  off the screen keeps the voice too, but there is no call that puts it back in its own place (heard, classic
+  graphics). In a
   development build, `-frames` writes the game's frame tree to `CustomMapData\Moonwell\frames.txt`:
   each frame's index under its parent, name, size, whether it shows and how many children it has.
 - `Screen.AddTo(frame, gameFrame, scope)` adds a frame that shows only while one of the game's HUD frames shows, named

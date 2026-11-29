@@ -24,7 +24,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Whether the portrait's picture draws on its player's screen; true unless set. False leaves the portrait shown, at a scale of nothing, and it comes back as it was when set true.</summary>
+        /// <summary>Whether the portrait's picture draws on its player's screen; true unless set. The game plays a unit's voice, when it is selected or ordered, only while the portrait shows: hidden with Visible or with the whole HUD, the unit is silent. Set false, the picture goes and the voice stays, as the portrait still shows, at a scale of nothing (heard and seen 11-29). With the whole HUD hidden, set Visible true as well. Set true, the picture comes back.</summary>
         [LocalSafe]
         public bool PictureVisible
         {

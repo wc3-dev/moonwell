@@ -150,6 +150,7 @@ namespace Moonwell.Testing
             var ui = Player.One.GameUi();
             ui.Visible = false;
             ui.Portrait.Visible = false;
+            ui.Portrait.PictureVisible = false;
             ui.CommandButtons[3].Scale = 1.5f;
             ui.ItemButtons[0].Attach(FramePoint.TopLeft, panel, FramePoint.TopLeft, 0.01f, -0.01f);
             var label = Screen.Add(new Label { Text = "map" }, Game.Instance);
@@ -160,6 +161,7 @@ namespace Moonwell.Testing
 
             Expect.Equal(true, frames.HudHidden, "the HUD hidden again");
             Expect.Equal(false, frames.GameFrames["origin 16 0"].Shown, "the portrait hidden again");
+            Expect.Near(0.00001f, frames.GameFrames["origin 16 0"].Scale, "and its picture scaled to nothing");
             Expect.Near(1.5f, frames.GameFrames["origin 1 3"].Scale, "a command button's scale");
             var item = frames.GameFrames["origin 7 0"];
             Expect.Equal(1, item.Points.Count, "the item button tied again");

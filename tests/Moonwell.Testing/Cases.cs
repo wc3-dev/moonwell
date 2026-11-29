@@ -1954,6 +1954,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.whole-hud", Run = HudCases.WholeHud });
             list.Add(new Case { Name = "hud.move-piece", Run = HudCases.MovePiece });
             list.Add(new Case { Name = "hud.portrait-fill", Run = HudCases.PortraitFill });
+            list.Add(new Case { Name = "hud.portrait-picture", Run = HudCases.PortraitPicture });
+            list.Add(new Case { Name = "hud.portrait-picture-hidden-hud", Run = HudCases.PortraitPictureHiddenHud });
             list.Add(new Case { Name = "hud.fill-piece", Run = HudCases.FillPiece });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });
