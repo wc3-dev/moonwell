@@ -60,8 +60,8 @@ namespace Moonwell.Engine
         /// <summary>
         /// A saved game was loaded: Moonwell's lists are as they were when the save was written, with the craters stopped,
         /// so they are made again; a crater made at the load stays. The game shows the map's own tiles again, so every tile
-        /// change held paints its corners again. Pathing set by code lasts through a load. The first raise or tile change
-        /// asks for the load to be heard, so a map with neither hears none for this.
+        /// change held paints its corners again. Pathing, blight and the water's tint set by code last through a load. The
+        /// first raise or tile change asks for the load to be heard, so a map with neither hears none for this.
         /// </summary>
         internal static void Loaded()
         {

@@ -1740,8 +1740,8 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   shakes are only for the look.
 - A saved game keeps neither the game's own craters nor its painted tiles rightly. Moonwell takes its raises out of the
   game while a save is written and makes them again after it and at a load, and paints its tiles again at a load,
-  before `OnGameLoaded`, so the ground comes back as it was; pathing lasts by itself. Craters and tiles a map makes
-  with natives are not looked after.
+  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves.
+  Craters and tiles a map makes with natives are not looked after.
 - Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
@@ -1758,6 +1758,9 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   their cost nor their memory at once: with 85,000 made and all ended, a new one still cost 110 µs.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
+- Near blight the game changes some corners' tiles itself, in a new game and again after a load, at other corners each
+  time. So `Tile` there can read another tile than the one painted. With blights of radius 256 on Lordaeron Summer it
+  read rough dirt up to 572 from a blight's centre, at corners that are not blighted too (3.0.1.24371).
 - The water can't be made, moved or raised at runtime. `WaterTint` multiplies its colour: white leaves it.
 - `Terrain.Spread(radius, speed, (r, scope) => ..., scope)` grows a change from nothing to a radius; `Terrain.Trail(unit,
   seconds, (x, y, scope) => ..., scope)` lays one behind a moving unit, each piece ending after its seconds.
