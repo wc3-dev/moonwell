@@ -367,6 +367,12 @@ namespace Moonwell.Testing
             return frames[frame].Height;
         }
 
+        /// <summary>Gives a frame its model.</summary>
+        public void ShowModel(framehandle frame, string model)
+        {
+            Asked(frame).Model = model;
+        }
+
         /// <summary>Scales a frame.</summary>
         public void ScaleFrame(framehandle frame, float scale)
         {

@@ -1939,6 +1939,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.turned-off-then-listened", Run = FrameCases.TurnedOffThenListened });
             list.Add(new Case { Name = "frames.one-side-keeps-template", Run = FrameCases.OneSideKeepsTemplate });
             list.Add(new Case { Name = "frames.progress-bar-follows-resize", Run = FrameCases.ProgressBarFollowsResize });
+            list.Add(new Case { Name = "frames.model-view", Run = FrameCases.ModelView });
             list.Add(new Case { Name = "frames.progress-bar-cuts-a-bar-look", Run = FrameCases.ProgressBarCutsABarLook });
             list.Add(new Case { Name = "frames.fill-loop-refused", Run = FrameCases.FillLoopRefused });
             list.Add(new Case { Name = "frames.tied-inside-ended", Run = FrameCases.TiedInsideEnded });
@@ -1954,6 +1955,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.whole-hud", Run = HudCases.WholeHud });
             list.Add(new Case { Name = "hud.move-piece", Run = HudCases.MovePiece });
             list.Add(new Case { Name = "hud.portrait-fill", Run = HudCases.PortraitFill });
+            list.Add(new Case { Name = "hud.portrait-picture", Run = HudCases.PortraitPicture });
+            list.Add(new Case { Name = "hud.portrait-picture-hidden-hud", Run = HudCases.PortraitPictureHiddenHud });
             list.Add(new Case { Name = "hud.fill-piece", Run = HudCases.FillPiece });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });

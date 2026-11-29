@@ -83,9 +83,10 @@ namespace Moonwell.Build
             // The map's own build code runs before its game code compiles: what it gives is written into Data with the files in data\.
             BuildTimeCode.Run(project, options, log);
 
-            // Data and the looks' names are written before the compile too, from the CSV and JSON files in data\ and the .looks.csv files in assets\.
+            // Data and the looks' and models' names are written before the compile too, from the CSV and JSON files in data\ and the .looks.csv and .models.csv files in assets\.
             DataWriter.Write(project);
             LookFiles.WriteNames(project);
+            ModelFiles.WriteNames(project);
             LuaLibraries.WriteBindings(project);
 
             options.Step?.Invoke("Compile C#");

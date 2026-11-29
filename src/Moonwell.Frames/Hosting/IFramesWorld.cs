@@ -95,6 +95,9 @@ namespace Moonwell.Hosting
         /// <summary>Paints a frame with a texture.</summary>
         void PaintFrame(framehandle frame, string texture);
 
+        /// <summary>Gives a frame the model it draws, from straight above; none when the path is empty.</summary>
+        void ShowModel(framehandle frame, string model);
+
         /// <summary>Sets where a frame's corners sit on the screen: its bottom left at left, bottom and its top right at right, top.</summary>
         void SpanFrame(framehandle frame, float left, float bottom, float right, float top);
 
