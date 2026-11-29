@@ -289,6 +289,13 @@ namespace Moonwell.Testing
             toX = 500f;
             Is(Status.Succeeded, tree.Run(), "run again there, it stands");
             Expect.Equal(2, world.Orders.Count, "with no order");
+
+            toX = 900f;
+            Is(Status.Running, tree.Run(), "another place");
+            var second = Lay(world, 896f, 448f);
+            Constructing.FromGame(second.Handle, Constructing.Finished);
+            unit.Kill();
+            Is(Status.Succeeded, tree.Run(), "finished as its worker was used up, as a wisp by its ancient");
         }
 
         /// <summary>The Build node fails for a refused order, a unit idle just after it, one idle with nothing laid down a second time, a building cancelled, a dead unit, and on a game brain's tree, where it is reported.</summary>

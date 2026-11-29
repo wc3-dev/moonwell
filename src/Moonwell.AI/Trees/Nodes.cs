@@ -220,8 +220,8 @@ namespace Moonwell.AI
         /// that leaves it being sent back, and Succeeded once the building is finished, at once when the brain's last
         /// <c>Build</c> was of this type at this place and its building is finished and stands. Failed for a refused order,
         /// a unit idle just after the order, as with too little gold, one found idle with nothing laid down a second time,
-        /// a building cancelled or destroyed, and a dead or removed unit. A wisp is used up by the ancient it builds, and its
-        /// brain ends with it. Inside a brain's class, write <c>Nodes.Build</c>: the brain's own <c>Build</c> hides it.
+        /// a building cancelled or destroyed, and a unit dead or removed before its building was finished: an ancient uses up
+        /// its wisp as it is finished, and the wisp's brain ends soon after. Inside a brain's class, write <c>Nodes.Build</c>: the brain's own <c>Build</c> hides it.
         /// </summary>
         public static Node Build<T>(Func<float> x, Func<float> y)
             where T : Unit

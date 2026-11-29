@@ -2447,7 +2447,7 @@ public sealed class Guard : UnitBrain
     its unfinished building. It fails when the game refuses the place, when the unit is idle just after the order, as
     with too little gold, when it is found idle a second time with nothing laid down, and when the building is cancelled
     or destroyed. Write `Nodes.Build` in a brain's class, where `Build` alone is the brain's own order. A night elf's
-    ancient uses up its wisp, whose brain ends as the building is finished.
+    ancient uses up its wisp as it is finished, and the wisp's brain ends soon after.
   - `MoveTo` and `FollowRoute` also fail when the unit is idle short of the place just after the order, as one jammed in
     a crowd after its one more try.
 - Utility AI: `Pick(Scored(() => score, child), ...)` runs the option with the best score, re-scored at each pass; 0 or

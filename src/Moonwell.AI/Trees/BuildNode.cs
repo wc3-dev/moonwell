@@ -54,6 +54,12 @@ namespace Moonwell.AI
         protected override Status Run()
         {
             var unit = Unit;
+            if (site != null && site.Done)
+            {
+                // Before the unit is asked: an ancient's wisp is used up as its building is finished (seen 11-29).
+                return Status.Succeeded;
+            }
+
             if (unit == null || !unit.IsAlive)
             {
                 return Status.Failed;
@@ -68,11 +74,6 @@ namespace Moonwell.AI
 
             if (site != null)
             {
-                if (site.Done)
-                {
-                    return Status.Succeeded;
-                }
-
                 if (site.Lost || (retried && IsIdleWithNothing(unit)))
                 {
                     return Status.Failed;
