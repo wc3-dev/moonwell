@@ -276,7 +276,7 @@ namespace Moonwell.Testing
             Expect.True(!Paths.FindPath(8f, 0f, -200f, 0f, 200f).Reaches, "the same slant across the area has no gap");
         }
 
-        /// <summary>A target closed in a box far across a large area is found cut off by the flood from it, without the search going over the whole area, and the route ends outside the box (decision 248).</summary>
+        /// <summary>A target closed in a box far across a large area is found cut off by the walk from it (J206), without the search going over the whole area, and the route ends outside the box.</summary>
         public static void CutOffIsQuick(FakeWorld world)
         {
             var terrain = new FakeTerrainWorld { AreaMinX = -2048f, AreaMinY = -2048f, AreaMaxX = 2048f, AreaMaxY = 2048f };
