@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Moonwell.Testing;
@@ -10,10 +11,10 @@ namespace Moonwell.Lua.Tests;
 
 /// <summary>
 /// Times the path search on PathMeasure's long routes (backlog J173), in Lua as a development build runs it and in .NET,
-/// and checks both give the routes the search gave before it was made faster, and where its routes on a big map end
-/// (J206). Each route is found once on cells not yet asked (cold, as a map's first search, with the cells it asks the
-/// game about counted) and then Warm times more, the fastest kept (warm, as every later one, and the least moved by other
-/// work on the machine). The times are written to the test's output (dotnet test --logger "console;verbosity=detailed").
+/// and checks both give the routes the search gave before it was made faster, and where its routes on a big map end and
+/// how long they are (J206). Each route is found once on cells not yet asked (cold, as a map's first search, with the
+/// cells it asks the game about counted) and then Warm times more, the fastest kept (warm, as every later one, and the
+/// least moved by other work on the machine). The times are written to the test's output (dotnet test --logger "console;verbosity=detailed").
 /// NLua's Lua 5.4 on a desktop is not the game's Lua, so the times compare one search with another, not with the game's
 /// 84 ms.
 /// </summary>
@@ -32,18 +33,18 @@ public class PathSpeedTests
         "reaches -2500,-2600 2500,-2600",
     };
 
-    /// <summary>Where the big ground's routes end (J206): at an open target, beside a hall or a closed box, or at the wall that cuts the target off.</summary>
-    private static readonly string[] BigExpected =
+    /// <summary>Where the big ground's routes end (J206): at an open target, beside a hall or a closed box, or at the wall that cuts the target off; and how long each is, the shorter of .NET's and Lua's.</summary>
+    private static readonly (string End, double Length)[] BigExpected =
     {
-        "reaches 6000,400",
-        "short 6000,-144",
-        "reaches 6000,8400",
-        "short 6000,7856",
-        "short 6000,-144",
-        "short 6000,-4176",
-        "short 6000,-7888",
-        "short 3920,-10000",
-        "short 16,13040",
+        ("reaches 6000,400", 12000.0),
+        ("short 6000,-144", 12000.8),
+        ("reaches 6000,8400", 10706.7),
+        ("short 6000,7856", 10754.4),
+        ("short 6000,-144", 620.1),
+        ("short 6000,-4176", 12001.2),
+        ("short 6000,-7888", 10274.6),
+        ("short 3920,-10000", 7920.0),
+        ("short 16,13040", 1040.1),
     };
 
     private readonly ITestOutputHelper output;
@@ -56,17 +57,42 @@ public class PathSpeedTests
     [Fact]
     public void Long_routes_are_timed_in_Lua_and_in_NET_and_keep_their_points()
     {
-        Measure("Setup", "Route", PathMeasure.Count, PathMeasure.Setup, PathMeasure.Route, PathMeasure.Name, Expected);
+        Measure("Setup", "Route", PathMeasure.Count, PathMeasure.Setup, PathMeasure.Route, PathMeasure.Name, (net, lua) =>
+        {
+            Assert.Equal(net, lua);
+            Assert.Equal(Expected, net);
+        });
     }
 
     [Fact]
     public void Routes_on_a_big_map_are_timed_and_end_at_their_targets_or_nearest_them()
     {
-        Measure("SetupBig", "BigRoute", PathMeasure.BigCount, PathMeasure.SetupBig, PathMeasure.BigRoute, PathMeasure.BigName, BigExpected);
+        Measure("SetupBig", "BigRoute", PathMeasure.BigCount, PathMeasure.SetupBig, PathMeasure.BigRoute, PathMeasure.BigName, (net, lua) =>
+        {
+            // Looser than J173's routes: each route's end and whether it reaches, exactly, and its length within 1%, but not
+            // its turns. J210: round the wall to the hall, .NET turns at (3728, 6672) and desktop Lua at (368, 6064), so
+            // .NET's route is 10820.7 long and Lua's 10754.4 (0.6%, a real difference, not rounding; the other eight are
+            // equally long in both). The search before J206 gives both the same two turns for an open target where that
+            // route ends. Both paths cost 11587.8 on the grid, so the difference comes when they are cut to their turns. Why
+            // the two choose different paths isn't known; single floats in .NET against desktop Lua's doubles is a guess,
+            // and which turn the game's own Lua takes hasn't been tested.
+            Assert.Equal(BigExpected.Length, net.Count);
+            Assert.Equal(BigExpected.Length, lua.Count);
+            for (var i = 0; i < BigExpected.Length; i++)
+            {
+                foreach (var route in new[] { net[i], lua[i] })
+                {
+                    var space = route.LastIndexOf(' ');
+                    var length = int.Parse(route.Substring(space + 1), CultureInfo.InvariantCulture) / 10.0;
+                    Assert.Equal(BigExpected[i].End, route.Substring(0, space));
+                    Assert.InRange(length, BigExpected[i].Length * 0.99, BigExpected[i].Length * 1.01);
+                }
+            }
+        });
     }
 
-    // Times each route in .NET and in Lua, and checks both give the routes expected.
-    private void Measure(string setupName, string routeName, int count, Action setup, Func<int, string> find, Func<int, string> name, string[] expected)
+    // Times each route in .NET and in Lua, and checks what each gave.
+    private void Measure(string setupName, string routeName, int count, Action setup, Func<int, string> find, Func<int, string> name, Action<List<string>, List<string>> check)
     {
         var net = new List<string>();
         setup();
@@ -130,10 +156,9 @@ public class PathSpeedTests
 
         for (var i = 0; i < count; i++)
         {
-            output.WriteLine($"route {i}: {net[i]}");
+            output.WriteLine($"route {i}: .NET {net[i]}, Lua {lua[i]}");
         }
 
-        Assert.Equal(net, lua);
-        Assert.Equal(expected, net);
+        check(net, lua);
     }
 }

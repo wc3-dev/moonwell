@@ -126,14 +126,14 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// Finds a route on the big ground and gives whether it reaches and its last point, as Route does. The turns between
-        /// are left out: on a long way round a wall, .NET and desktop Lua can turn at different places, as they also did with
-        /// the search before J206.
+        /// Finds a route on the big ground and gives whether it reaches and its last point, as Route does, and its length in
+        /// tenths as a whole number. The turns between are left out (J210, see PathSpeedTests).
         /// </summary>
         public static string BigRoute(int route)
         {
-            var text = Text(BigRoutes[route]);
-            return text.Substring(0, text.IndexOf(' ') + 1) + text.Substring(text.LastIndexOf(' ') + 1);
+            var path = Find(BigRoutes[route]);
+            var end = path.Points[path.Points.Count - 1];
+            return (path.Reaches ? "reaches " : "short ") + (int)end.X + "," + (int)end.Y + " " + (int)(path.Length * 10f);
         }
 
         /// <summary>Installs a fresh world with the ground; the cells' item answers start empty, as at a map's first search.</summary>
@@ -161,12 +161,7 @@ namespace Moonwell.Testing
         /// <summary>Finds a route and gives its points as whole numbers, "x,y" with spaces between, and whether it reaches.</summary>
         public static string Route(int route)
         {
-            return Text(Routes[route]);
-        }
-
-        private static string Text(float[] r)
-        {
-            var path = Paths.FindPath(r[0], r[1], r[2], r[3], r[4]);
+            var path = Find(Routes[route]);
             var text = new StringBuilder(path.Reaches ? "reaches" : "short");
             foreach (var point in path.Points)
             {
@@ -174,6 +169,11 @@ namespace Moonwell.Testing
             }
 
             return text.ToString();
+        }
+
+        private static Moonwell.Route Find(float[] r)
+        {
+            return Paths.FindPath(r[0], r[1], r[2], r[3], r[4]);
         }
     }
 }
