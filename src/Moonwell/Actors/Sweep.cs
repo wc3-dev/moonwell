@@ -8,10 +8,11 @@ namespace Moonwell
         /// <summary>How many destructables a run checks; past this many they take turns. Each is a native call, so a run over all of 18,596 stopped the game for 12 ms, four times a second, and at this limit it takes 2.3 ms (game facts, 10-31 and 11-01).</summary>
         internal const int MostDestructables = 2000;
 
-        /// <summary>Ends each live unit and item, and each destructable it comes to, whose type id reads 0, which means the game has removed it, keeps the type id of each unit that stays, and forgets the handles of the units the runtime removed once theirs reads 0.</summary>
+        /// <summary>Ends each live unit and item, and each destructable it comes to, whose type id reads 0, which means the game has removed it, keeps the type id of each unit that stays, and forgets the handles of the units the runtime removed once theirs reads 0, and the paid builds whose builders are gone.</summary>
         internal static void Run()
         {
             KnownUnits.ForgetRemoved();
+            Spending.ForgetGone();
             var units = KnownUnits.Live.Snapshot();
             for (var i = 0; i < units.Count; i++)
             {

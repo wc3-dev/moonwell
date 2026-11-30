@@ -161,6 +161,7 @@ namespace Moonwell.Build.Tests
             lua.DoString("print = function() end");
             lua.DoString("GetPlayerName = function() return 'Local Player' end");
             lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
+            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
             lua.DoString(File.ReadAllText(scriptPath));
             lua.DoString("main()");
             lua.DoString("Moonwell.Generated.SaveData.Register()");
