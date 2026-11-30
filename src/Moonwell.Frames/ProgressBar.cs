@@ -163,12 +163,7 @@ namespace Moonwell
                 return;
             }
 
-            // The game reads a frame's size only some time after it is placed (seen 11-05), so the size is the map's: the bar's own, or that of the frame it covers, or of the one that one covers.
-            Frame size = this;
-            while (!size.sized && size.filled != null)
-            {
-                size = size.filled;
-            }
+            var size = SizedBy();
 
             // An empty bar's fill is hidden and shrunk, never sized 0.
             var width = size.width * Share();

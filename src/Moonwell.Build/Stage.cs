@@ -105,8 +105,8 @@ namespace Moonwell.Build
                 var imported = new List<string>();
                 foreach (var file in assets)
                 {
-                    // A looks table is read by the build, not packed (decision 321).
-                    if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase))
+                    // A looks or models table is read by the build, not packed (decisions 321 and 399).
+                    if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -141,7 +141,7 @@ namespace Moonwell.Build
                     }
                 }
 
-                ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)));
+                ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
             }
         }
 

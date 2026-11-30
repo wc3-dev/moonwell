@@ -1036,6 +1036,63 @@ namespace Moonwell.Testing
             Expect.Near(0.2f, fill.Width, "at its share");
         }
 
+        /// <summary>A model view stands its model on the middle of its bottom edge in a frame of its own, scaled to the view's height or that of the frame it covers, as the build's copies are 1 high (seen 11-29); with no height it is hidden, and an ended view's frames go to the next.</summary>
+        public static void ModelView(FakeWorld world)
+        {
+            var frames = Installed();
+            var view = Screen.Add(new ModelView { Model = "Portraits.Footman.mdx", Width = 0.12f, Height = 0.15f }, Game.Instance);
+            var own = frames.FrameOf(view.Handle!);
+            Expect.Equal(Moonwell.Image.Blank, own.Texture, "the view itself draws nothing");
+            Expect.Equal(1, own.Children.Count, "one frame for the model");
+            var sprite = own.Children[0];
+            Expect.Equal("SPRITE", sprite.Type, "a sprite, which draws a model");
+            Expect.Equal("Portraits.Footman.mdx", sprite.Model, "the model");
+            Expect.Equal(1, sprite.Points.Count, "placed by one point");
+            Expect.True(sprite.Points[0].Other == own && sprite.Points[0].Point == (int)FramePoint.BottomLeft && sprite.Points[0].OtherPoint == (int)FramePoint.Bottom, "on the middle of the view's bottom edge");
+            Expect.Near(0.15f, sprite.Scale, "as high as the view");
+            view.Height = 0.2f;
+            Expect.Near(0.2f, sprite.Scale, "a new height");
+            view.Model = "Portraits.Paladin.mdx";
+            Expect.Equal("Portraits.Paladin.mdx", sprite.Model, "another model");
+            Expect.Near(0.2f, sprite.Scale, "at the same height");
+            view.Model = "";
+            Expect.Equal("", sprite.Model, "no model");
+
+            var panel = Screen.Add(new Panel { Width = 0.1f, Height = 0.3f }, Game.Instance);
+            var filling = panel.Add(new ModelView { Model = "Portraits.Footman.mdx" });
+            var inside = frames.FrameOf(filling.Handle!).Children[0];
+            Expect.Equal(false, inside.Shown, "hidden with no height");
+            filling.Fill(panel);
+            Expect.Equal(true, inside.Shown, "shown once it has one");
+            Expect.Near(0.3f, inside.Scale, "as high as the frame it covers");
+            panel.Height = 0.25f;
+            Expect.Near(0.25f, inside.Scale, "and as that frame's new height");
+            panel.Scale = 0.5f;
+            Expect.Near(0.125f, inside.Scale, "and at that frame's scale, which a model does not follow by itself (seen 11-29)");
+            var window = Screen.Add(new Panel { Scale = 0.5f }, Game.Instance);
+            var nested = window.Add(new Panel()).Add(new ModelView { Model = "Portraits.Footman.mdx", Height = 0.2f });
+            var within = frames.FrameOf(nested.Handle!).Children[0];
+            Expect.Near(0.1f, within.Scale, "made in a scaled window, through a panel");
+            window.Scale = 1.0f;
+            Expect.Near(0.2f, within.Scale, "and as the window is scaled");
+            nested.Scale = 2.0f;
+            Expect.Near(0.4f, within.Scale, "its own scale too");
+            var cover = Screen.Add(new ModelView { Model = "Portraits.Footman.mdx" }, Game.Instance);
+            cover.Fill(window);
+            window.Height = 0.3f;
+            window.Scale = 0.5f;
+            Expect.Near(0.15f, frames.FrameOf(cover.Handle!).Children[0].Scale, "one covering a frame it is not in, at that frame's scale");
+            var label = filling.Add(new Label { Text = "Uther" });
+            Expect.Same(frames.FrameOf(filling.Handle!), frames.FrameOf(label.Handle!).Parent, "a frame added to it is its own child, made after the model's");
+
+            view.End();
+            var next = Screen.Add(new ModelView { Model = "Portraits.Grunt.mdx", Height = 0.1f }, Game.Instance);
+            Expect.Same(own, frames.FrameOf(next.Handle!), "an ended view's frame");
+            Expect.Equal(1, own.Children.Count, "and its model's frame");
+            Expect.Equal("Portraits.Grunt.mdx", sprite.Model, "with the new model");
+            Expect.Near(0.1f, sprite.Scale, "at the new height");
+        }
+
         /// <summary>A bar's look (its path ends in .Bar.blp) is cut: the fill shows the build's step copy nearest its share in 64ths, the look itself when full and nothing when empty, painted again only when the step changes (decision 322); any other texture is squashed whole.</summary>
         public static void ProgressBarCutsABarLook(FakeWorld world)
         {

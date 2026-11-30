@@ -14,9 +14,31 @@ namespace Moonwell
         /// <summary>Whether this machine has stopped the game placing its HUD again, as the portrait moved after it was not seen to vanish (seen 11-13).</summary>
         private bool moved;
 
+        private bool pictureVisible = true;
+
+        /// <summary>Whether this machine has the picture scaled to nothing.</summary>
+        private bool pictureOff;
+
         internal PortraitPiece(Player player, framehandle frame)
             : base(player, new[] { frame })
         {
+        }
+
+        /// <summary>Whether the portrait's picture draws on its player's screen; true unless set. The game plays a unit's voice, when it is selected or ordered, only while the portrait shows: hidden with Visible or with the whole HUD, the unit is silent. Set false, the picture goes and the voice stays, as the portrait still shows, at a scale of nothing (heard and seen 11-29). With the whole HUD hidden, set Visible true as well. Set true, the picture comes back.</summary>
+        [LocalSafe]
+        public bool PictureVisible
+        {
+            get { return pictureVisible; }
+            set
+            {
+                pictureVisible = value;
+                if (Here())
+                {
+                    ShowPicture();
+                }
+
+                FramesSystem.GameUiOf(player).Held();
+            }
         }
 
         /// <summary>Puts the portrait on a map's frame at its place and size, on its player's screen, and again every second, when the window changes size and after a load. Moonwell works out where the frame is from how the map placed it (Anchor and Offset, Add, Fill, Attach to other map frames, sizes); refused for a frame not added yet, or whose place cannot be known: one tied to a piece of the HUD, under one of the game's frames, or with no size. The game has one portrait, so it shows in one frame at a time.</summary>
@@ -74,17 +96,32 @@ namespace Moonwell
             world.SizeFrame(frames[0], (right - left) * squeeze, top - bottom);
         }
 
-        /// <summary>Places the portrait again after a load, as the load may give it back as the game starts it.</summary>
+        /// <summary>Scales the picture to nothing on this machine, or back to its own scale once it was.</summary>
+        private void ShowPicture()
+        {
+            if (pictureVisible && !pictureOff)
+            {
+                return;
+            }
+
+            pictureOff = !pictureVisible;
+            FramesSystem.World.ScaleFrame(frames[0], pictureVisible ? 1.0f : 0.00001f);
+        }
+
+        /// <summary>Places the portrait and hides its picture again after a load, as the load may give it back as the game starts it.</summary>
         internal override void Restore()
         {
             base.Restore();
             moved = false;
+            pictureOff = false;
+            ShowPicture();
             Place();
         }
 
-        /// <summary>Places the portrait again, as the game puts it back after a cinematic and when its HUD is placed again.</summary>
+        /// <summary>Places the portrait and hides its picture again, as the game puts it back after a cinematic and when its HUD is placed again.</summary>
         internal override void Hold(GameUi ui)
         {
+            ShowPicture();
             Place();
         }
     }

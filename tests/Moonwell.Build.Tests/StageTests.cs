@@ -320,6 +320,33 @@ namespace Moonwell.Build.Tests
             Assert.Equal(255, icon[(((side / 2 * side) + (side / 2)) * 4) + 3]);
         }
 
+        [InstallFact]
+        public void a_models_table_makes_its_copies_from_the_games_models_and_is_not_packed()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            var table = Path.Combine(project.AssetsFolder, "Portraits.models.csv");
+            File.WriteAllText(table, "Name,Model,Facing\nFootman,Units\\Human\\Footman\\Footman.mdx,30\n");
+            var log = new StringWriter();
+
+            Stage.WriteWithoutObjects(project, map, log);
+
+            Assert.False(File.Exists(Path.Combine(project.StagedFolder, "Portraits.models.csv")));
+            Assert.Contains("BONE", MdxFile.Read(File.ReadAllBytes(Path.Combine(project.StagedFolder, "Portraits.Footman.mdx"))).Tags);
+            Assert.Contains("Portraits.Footman.mdx", ImportList.Paths(Path.Combine(project.StagedFolder, "war3map.imp")));
+            Assert.Contains("moonwell: made 1 model copy from 1 models table", log.ToString());
+
+            File.WriteAllText(table, "Name,Model\nNone,Units\\Human\\Nobody\\Nobody.mdx\n");
+            var missing = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null));
+            Assert.StartsWith(@"assets\Portraits.models.csv:2: the game has no Classic model Units\Human\Nobody\Nobody.mdx", missing.Message);
+
+            Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Units"));
+            File.WriteAllText(Path.Combine(project.AssetsFolder, @"Units\Mine.mdx"), "a model of the map's");
+            File.WriteAllText(table, "Name,Model\nMine,Units\\Mine.mdx\n");
+            var imported = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null));
+            Assert.Contains("the build copies the game's own models only", imported.Message);
+        }
+
         [Fact]
         public void the_import_list_names_each_asset_and_made_copy_but_no_file_of_the_map()
         {

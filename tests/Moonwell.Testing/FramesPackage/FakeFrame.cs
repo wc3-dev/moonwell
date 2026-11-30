@@ -77,6 +77,9 @@ namespace Moonwell.Testing
         /// <summary>How many times the keyboard was given back from it: turned off and on, on this machine.</summary>
         public int KeyboardReleases;
 
+        /// <summary>The model it draws; empty until set.</summary>
+        public string Model = "";
+
         /// <summary>Its texture; empty until set.</summary>
         public string Texture = "";
 
