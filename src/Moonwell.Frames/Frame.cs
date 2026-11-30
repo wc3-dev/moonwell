@@ -484,6 +484,24 @@ namespace Moonwell
             tip.parentHandle = slot;
             tip.over = over;
             tip.PlacePoints();
+            tip.FadeAgain();
+        }
+
+        /// <summary>Gives the game the opacity of the frame and of the frames in it again, as a new parent sets them all to 255 (read 11-30): each before the frames in it, as setting one sets those too.</summary>
+        internal virtual void FadeAgain()
+        {
+            if (alpha != 255)
+            {
+                FramesSystem.World.FadeFrame(handle!, alpha);
+            }
+
+            for (var item = Oldest(); item != null; item = item.after)
+            {
+                if (item is Frame frame && !frame.HasEnded && frame.handle != null && frame.parentHandle == handle)
+                {
+                    frame.FadeAgain();
+                }
+            }
         }
 
         // The ties and cover to one frame, made to another.

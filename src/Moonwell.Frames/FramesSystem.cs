@@ -28,6 +28,9 @@ namespace Moonwell
 
         private static HudFrames? hud;
 
+        /// <summary>Whether this machine has given the minimap its parent since the start or the last load. It may differ between machines, as a move gives it on the piece's player's only.</summary>
+        private static bool minimapWide;
+
         /// <summary>The frames added to the screen that have not ended, in the order added: the trees made again when a saved game loads.</summary>
         private static List<Frame> roots = new List<Frame>();
 
@@ -91,6 +94,7 @@ namespace Moonwell
             host.LoadToc(TocFile);
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
+            minimapWide = false;
             holding = false;
             followers.Clear();
             followingStarted = false;
@@ -131,6 +135,7 @@ namespace Moonwell
             host.LoadToc(TocFile);
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
+            minimapWide = false;
             foreach (var ui in gameUis.Values)
             {
                 ui.Rebind(hud);
@@ -184,6 +189,11 @@ namespace Moonwell
                 return frame.over ? OverRoot : ScreenRoot;
             }
 
+            if (game == hud!.Minimap)
+            {
+                WidenMinimap();
+            }
+
             if (KeepsChildren(game))
             {
                 return game;
@@ -193,6 +203,21 @@ namespace Moonwell
             frame.gameShown = World.FrameShown(game);
             Follow(frame);
             return OverRoot;
+        }
+
+        /// <summary>
+        /// Gives the minimap the console's backdrop as its parent on this machine, once: where it draws over the console's art
+        /// when moved (seen 11-03). Whether a frame over the minimap can draw past the 4:3 middle is settled when the frame is
+        /// made, so this comes before the first one, and before a load makes them again; one made earlier is squashed there
+        /// once the minimap moves (seen 11-29 and 30). Not moved, the minimap looks the same under it (seen 11-30).
+        /// </summary>
+        internal static void WidenMinimap()
+        {
+            if (!minimapWide)
+            {
+                minimapWide = true;
+                World.ParentFrame(hud!.Minimap, hud.ConsoleBackdrop);
+            }
         }
 
         /// <summary>Whether a map's frame made under a game frame keeps it as its parent: found once, by a hidden frame made under it, on every machine, as the game's frames are one set everywhere.</summary>

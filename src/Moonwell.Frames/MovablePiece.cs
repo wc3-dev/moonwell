@@ -8,8 +8,8 @@ namespace Moonwell
         /// <summary>A command button's hiding: Visible false on one does not hold past the next selection, a scale of nothing does (seen 11-03).</summary>
         private readonly bool hiddenByScale;
 
-        /// <summary>The parent the piece is given when first moved: the console's backdrop for the minimap, which draws there over the console's art (seen 11-03); null to keep its own.</summary>
-        private framehandle? movedUnder;
+        /// <summary>Whether the piece is the minimap, which is moved under another parent (FramesSystem.WidenMinimap).</summary>
+        private readonly bool minimap;
 
         /// <summary>The game's SIMPLEBUTTON the piece sits in, CommandButton_N or InventoryButton_N: moving the piece leaves it behind taking clicks, so it is put off the screen with the first move, and again every second (seen 11-13); null for the others.</summary>
         private framehandle? holder;
@@ -37,13 +37,13 @@ namespace Moonwell
         /// <summary>Whether the piece has been moved on this machine; written on its player's machine only, and again after a load.</summary>
         private bool moved;
 
-        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, framehandle? movedUnder, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
+        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
             : base(player, new[] { frame })
         {
             this.drawnWidth = drawnWidth;
             this.drawnHeight = drawnHeight;
             this.hiddenByScale = hiddenByScale;
-            this.movedUnder = movedUnder;
+            this.minimap = minimap;
             this.holder = holder;
             this.atNoSize = atNoSize;
         }
@@ -158,9 +158,9 @@ namespace Moonwell
             {
                 moved = true;
                 world.AutoPlaceHud(false);
-                if (movedUnder != null)
+                if (minimap)
                 {
-                    world.ParentFrame(frames[0], movedUnder);
+                    FramesSystem.WidenMinimap();
                 }
 
                 if (holder != null)
@@ -190,11 +190,10 @@ namespace Moonwell
             TieAll();
         }
 
-        /// <summary>Takes the piece's game frame and the parent it is moved under, looked up again.</summary>
+        /// <summary>Takes the piece's game frame and its holder, looked up again.</summary>
         internal override void Rebind(GamePiece fresh)
         {
             base.Rebind(fresh);
-            movedUnder = ((MovablePiece)fresh).movedUnder;
             holder = ((MovablePiece)fresh).holder;
         }
 
