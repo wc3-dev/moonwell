@@ -359,7 +359,7 @@ namespace Moonwell
         /// portrait, and those in them, its own opacity, whatever was set, and leaves 255 (read 11-30), so each is given its
         /// own again. Those over the portrait are from the first step: they read hidden with it until just after the
         /// game's last one. Those over the minimap, which the game shows in its fade, stay hidden until it is over, get
-        /// their own, and only then show (Sven, 11-30). Both go on to the last step, in case the game's comes later.
+        /// their own, and only then show (decision 405). Both go on to the last step, in case the game's comes later.
         /// </summary>
         private static void FadeBack(int step)
         {

@@ -654,7 +654,7 @@ namespace Moonwell.Testing
             Expect.Equal(true, frames.ReadsShown(portrait) && frames.ReadsShown(over), "a step later");
         }
 
-        /// <summary>Frames over the minimap stay hidden while the HUD fades back after a letterbox, and then show, each with its own opacity from the first instant, whether the game's last step comes early or late (Sven, 11-30). One the map hid, and another player's, stay hidden.</summary>
+        /// <summary>Frames over the minimap stay hidden while the HUD fades back after a letterbox, and then show, each with its own opacity from the first instant, whether the game's last step comes early or late (decision 405). One the map hid, and another player's, stay hidden.</summary>
         public static void MinimapFramesWaitForFade(FakeWorld world)
         {
             world.SetSlot(1, SlotState.Playing, Controller.User);
