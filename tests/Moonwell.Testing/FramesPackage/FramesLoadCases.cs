@@ -230,6 +230,32 @@ namespace Moonwell.Testing
             Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
         }
 
+        /// <summary>A view of the HUD first used inside Local.For: a load, heard only where one is listened for, looks up the HUD's frames again on every machine.</summary>
+        public static void FirstUsedInLocalFor(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            Local.For(Player.One, () =>
+            {
+                var shown = Player.One.GameUi().Visible;
+            });
+            if (world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded))
+            {
+                Load(world, frames);
+            }
+
+            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+        }
+
+        /// <summary>With no frame and no view of the HUD used, the install listens for a load, so it is the same on every machine, and a load looks up the HUD's frames again and makes none.</summary>
+        public static void NothingUsed(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "a load listened for from the install");
+            Load(world, frames);
+            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+            Expect.Equal(0, frames.Frames.Count, "no frame made");
+        }
+
         /// <summary>A load while the HUD fades back makes the frames over the minimap again hidden, and they show with their own opacity once the time of the fade is over. What the game does to its fade in a load is not seen: the fake lets it go.</summary>
         public static void InFadeBack(FakeWorld world)
         {

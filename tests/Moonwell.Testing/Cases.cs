@@ -2057,9 +2057,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
         }
 
-        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), and of a view of the HUD first used inside Local.For (J218), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
         private static void AddLetterbox(List<Case> list)
         {
+            list.Add(new Case { Name = "hud.first-used-in-local-for", Run = HudCases.FirstUsedInLocalFor });
+            list.Add(new Case { Name = "hud.first-used-in-another-order", Run = HudCases.FirstUsedInAnotherOrder });
+            list.Add(new Case { Name = "frames.load-first-used-in-local-for", Run = FramesLoadCases.FirstUsedInLocalFor });
+            list.Add(new Case { Name = "frames.load-nothing-used", Run = FramesLoadCases.NothingUsed });
             list.Add(new Case { Name = "hud.cinematic-one-player-in-step", Run = HudCases.CinematicForOnePlayerInStep });
             list.Add(new Case { Name = "hud.cinematic-other-player-in-step", Run = HudCases.CinematicForOtherPlayerInStep });
             list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });
