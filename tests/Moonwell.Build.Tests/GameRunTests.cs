@@ -163,6 +163,179 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("RESUMED", new GameRunResult(RunOutcome.Over, lines, none, "", "3.0.1.24371").Verdict);
         }
 
+        // The rules of the command line: a stall of 60 s, resumed after 10 s when the game may have started paused.
+        private static readonly RunRules Focused = Rules with { Stall = TimeSpan.FromSeconds(60) };
+
+        private static readonly string[] Started = { "started" };
+
+        private static GameFocus Focus(char focus) => focus switch
+        {
+            'G' => GameFocus.Game,
+            'A' => GameFocus.Another,
+            _ => GameFocus.NotKnown,
+        };
+
+        // A look each second from 1 s with no file and the focus of each letter, then the look at 20 s that finds the game started.
+        private static RunWatch StartedAfter(string focusBefore, char atStart, RunRules? rules = null)
+        {
+            var watch = new RunWatch(rules ?? Focused);
+            for (var i = 0; i < focusBefore.Length; i++)
+            {
+                Assert.Equal(RunAction.Wait, watch.Look(At(i + 1), null, true, false, Focus(focusBefore[i])));
+            }
+
+            Assert.Equal(RunAction.Wait, watch.Look(At(20), Started, true, false, Focus(atStart)));
+            Assert.Equal(At(20), watch.StartedAt);
+            return watch;
+        }
+
+        private static void ResumesAt(RunWatch watch, double seconds, bool early, char focus = 'A', string[]? lines = null)
+        {
+            Assert.Equal(RunAction.Wait, watch.Look(At(seconds - 0.25), lines ?? Started, true, false, Focus(focus)));
+            Assert.Equal(RunAction.Resume, watch.Look(At(seconds), lines ?? Started, true, false, Focus(focus)));
+            Assert.Equal(early, watch.ResumedEarly);
+        }
+
+        [Theory]
+        [InlineData("AGA", 3)]
+        [InlineData("GNA", 3)] // not known in between does not matter
+        [InlineData("GAGA", 4)] // lost again after it came back
+        public void a_game_that_lost_the_focus_before_its_start_and_stops_there_is_resumed_after_ten_seconds(string before, int lostAt)
+        {
+            var watch = StartedAfter(before, 'A');
+
+            Assert.Equal(At(lostAt), watch.FocusLostAt);
+            Assert.Null(watch.FocusBackAt);
+            ResumesAt(watch, 30, early: true);
+
+            // Given up after the normal stall time from the resume, not ten seconds.
+            Assert.Equal(RunAction.Wait, watch.Look(At(89.75), Started, true, false));
+            Assert.Equal(RunAction.Stop, watch.Look(At(90), Started, true, false));
+            Assert.Equal(RunOutcome.Stalled, watch.Outcome);
+        }
+
+        [Theory]
+        [InlineData("", 'A', 'A')] // nothing read before the start
+        [InlineData("A", 'A', 'A')] // never seen in front
+        [InlineData("AG", 'G', 'G')] // kept to the start
+        [InlineData("GAG", 'G', 'G')] // lost, and back before the start
+        [InlineData("GAN", 'A', 'A')] // not known on the last look before the start
+        [InlineData("N", 'N', 'N')] // never known
+        [InlineData("G", 'A', 'A')] // seen to change on the look that finds the start
+        [InlineData("G", 'G', 'A')] // lost after the start
+        public void the_normal_stall_time_counts_when_no_other_window_was_seen_to_take_the_focus_and_hold_it_to_the_start(string before, char atStart, char after)
+        {
+            var watch = StartedAfter(before, atStart);
+
+            Assert.Equal(RunAction.Wait, watch.Look(At(30), Started, true, false, Focus(after)));
+            ResumesAt(watch, 80, early: false, after);
+        }
+
+        [Fact]
+        public void a_focus_lost_and_back_before_the_start_is_reported_as_both()
+        {
+            var watch = StartedAfter("GAG", 'G');
+
+            Assert.Equal(At(2), watch.FocusLostAt);
+            Assert.Equal(At(3), watch.FocusBackAt);
+            Assert.Equal(new[] { GameFocus.Game, GameFocus.Another, GameFocus.Game }, watch.FocusBeforeStart.Select(change => change.Focus));
+        }
+
+        [Theory]
+        [InlineData(2, 32, true)]
+        [InlineData(2.25, 82.25, false)]
+        public void a_file_that_changed_over_two_seconds_after_the_start_has_the_normal_stall_time(double changedAfter, double resumedAt, bool early)
+        {
+            var watch = StartedAfter("GA", 'A');
+            var lines = new[] { "started", "more" };
+            Assert.Equal(RunAction.Wait, watch.Look(At(20 + changedAfter), lines, true, false, GameFocus.Another));
+
+            ResumesAt(watch, resumedAt, early, lines: lines);
+        }
+
+        [Theory]
+        [InlineData(5, 10, 25, false)] // a shorter --stall counts
+        [InlineData(60, 0, 80, false)] // 0 turns the early resume off
+        [InlineData(60, 30, 50, true)]
+        public void the_shorter_of_the_stall_times_counts_and_zero_turns_the_early_resume_off(int stall, int focusStall, int resumedAt, bool early)
+        {
+            var watch = StartedAfter("GA", 'A', Focused with { Stall = At(stall), FocusStall = At(focusStall) });
+
+            ResumesAt(watch, resumedAt, early);
+        }
+
+        [Fact]
+        public void a_map_that_is_meant_to_be_quiet_is_resumed_early_too_when_the_focus_was_lost()
+        {
+            // The limit of the rule: this map would write again 15 s after its start. A file looks the same when the game
+            // is paused, so it is resumed, and its run fails, though it may have lost nothing.
+            var watch = StartedAfter("GA", 'A');
+
+            ResumesAt(watch, 30, early: true);
+            Assert.Equal(RunAction.Stop, watch.Look(At(35), new[] { "started", "measured", "-- run over" }, true, false));
+            var result = new GameRunResult(watch.Outcome, watch.Lines, Array.Empty<string>(), "", "3.0.1.24371", true, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt);
+            Assert.False(result.Passed);
+            Assert.StartsWith("FAIL: the run is over; 3 line(s), none failing; RESUMED: ", result.Verdict);
+        }
+
+        [Fact]
+        public void a_map_that_writes_nothing_or_only_its_loading_line_is_not_resumed_early()
+        {
+            var nothing = new RunWatch(Focused);
+            Assert.Equal(RunAction.Wait, nothing.Look(At(1), null, true, false, GameFocus.Game));
+            Assert.Equal(RunAction.Wait, nothing.Look(At(2), null, true, false, GameFocus.Another));
+            Assert.Equal(RunAction.Wait, nothing.Look(At(119.75), null, true, false, GameFocus.Another));
+            Assert.Equal(RunAction.Stop, nothing.Look(At(120), null, true, false, GameFocus.Another));
+            Assert.Equal(RunOutcome.NoFile, nothing.Outcome);
+            Assert.Null(nothing.ResumedAt);
+
+            var loading = new RunWatch(Focused);
+            var line = new[] { "-- loading" };
+            loading.Look(At(1), null, true, false, GameFocus.Game);
+            Assert.Equal(RunAction.PostSpace, loading.Look(At(20), line, true, false, GameFocus.Another));
+            Assert.Equal(At(20), loading.FocusLostAt);
+            Assert.Equal(RunAction.PostSpace, loading.Look(At(79), line, true, false, GameFocus.Another));
+            Assert.Equal(RunAction.Resume, loading.Look(At(80), line, true, false, GameFocus.Another));
+            Assert.False(loading.ResumedEarly);
+        }
+
+        [Fact]
+        public void the_verdict_of_a_resumed_run_says_what_was_seen_of_the_focus_and_not_that_it_was_the_cause()
+        {
+            var lines = new[] { "started", "-- run over" };
+            string Verdict(TimeSpan? resumedAt, bool early, TimeSpan? lost, TimeSpan? back) =>
+                new GameRunResult(RunOutcome.Over, lines, Array.Empty<string>(), "", "3.0.1.24371", true, resumedAt, 1, early, lost, back).Verdict;
+
+            var early = Verdict(At(30), true, At(5.125), null);
+            Assert.StartsWith("FAIL: ", early);
+            Assert.Contains("(with a longer --focus-stall, or 0 to turn it off, if the map is quiet that long)", early);
+            Assert.Contains("the game lost the focus (5.1 s in). Losing it before the start can start the game paused; game 3", early);
+
+            var back = Verdict(At(80), false, At(5), At(7));
+            Assert.Contains("(with a longer --stall if the map is quiet that long)", back);
+            Assert.Contains("lost the focus (5.0 s in) and had it again (7.0 s in)", back);
+            Assert.Contains("what happens when it comes back is not known", back);
+            foreach (var verdict in new[] { early, back })
+            {
+                Assert.DoesNotContain("cause", verdict, StringComparison.OrdinalIgnoreCase);
+            }
+
+            Assert.DoesNotContain("focus", Verdict(At(80), false, null, null));
+            Assert.DoesNotContain("focus", Verdict(null, false, At(5), null));
+        }
+
+        [Fact]
+        public void the_detail_lists_the_focus_before_the_start_without_naming_a_window()
+        {
+            Assert.Equal("focus before the start not read", GameRunner.FocusText(Array.Empty<FocusChange>()));
+            Assert.Equal(
+                "focus before the start was seen: not known at 0.1 s, the game at 2.0 s, another window at 5.1 s",
+                GameRunner.FocusText(new[] { new FocusChange(At(0.125), GameFocus.NotKnown), new FocusChange(At(2), GameFocus.Game), new FocusChange(At(5.125), GameFocus.Another) }));
+
+            var many = Enumerable.Range(0, 10).Select(i => new FocusChange(At(i), i % 2 == 0 ? GameFocus.Game : GameFocus.Another)).ToList();
+            Assert.EndsWith("another window at 7.0 s, and 2 more change(s)", GameRunner.FocusText(many));
+        }
+
         [Fact]
         public void a_run_waits_for_no_other_game_or_run_unless_asked_to()
         {

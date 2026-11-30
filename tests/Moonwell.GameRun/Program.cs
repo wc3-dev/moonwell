@@ -8,7 +8,8 @@ using Moonwell.GameRun;
 Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]...
-                            [--limit <s>] [--load-limit <s>] [--stall <s>] [--wait-free <s>] [--game <exe>] [--docs <folder>]
+                            [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
+                            [--wait-free <s>] [--game <exe>] [--docs <folder>]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
@@ -16,6 +17,9 @@ const string Usage = """
       --limit       seconds the whole run may take (default 300)
       --load-limit  seconds the file may take to come (default 120)
       --stall       seconds the file may stay the same before the game is resumed once (default 60)
+      --focus-stall seconds the file may stay the same, when shorter than --stall, if it last changed at most 2 s after
+                    the game was seen to start and the game had lost the focus before that and not got it back
+                    (default 10; 0 uses --stall). Give a map that writes nothing from its start a longer one, or 0
       --wait-free   seconds to wait for another Warcraft III, or another run of this runner, to end first (default 0:
                     give up at once, as a run that waits takes over the screen the moment a person quits their game)
     """;
@@ -45,6 +49,7 @@ for (var i = 0; i < args.Length; i++)
             case "--limit": rules = rules with { Limit = SecondsValue() }; break;
             case "--load-limit": rules = rules with { LoadLimit = SecondsValue() }; break;
             case "--stall": rules = rules with { Stall = SecondsValue() }; break;
+            case "--focus-stall": rules = rules with { FocusStall = SecondsValue(orNone: true) }; break;
             case "--wait-free": waitFree = SecondsValue(orNone: true); break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;

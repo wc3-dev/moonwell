@@ -16,6 +16,22 @@ public enum RunAction
     Stop,
 }
 
+/// <summary>Which window had the focus (was the foreground window) when the runner looked.</summary>
+public enum GameFocus
+{
+    /// <summary>Not known: there was no foreground window, or reading it failed.</summary>
+    NotKnown,
+
+    /// <summary>The game's own.</summary>
+    Game,
+
+    /// <summary>Another window; which one is not kept.</summary>
+    Another,
+}
+
+/// <summary>A change of the focus, and when it was first seen, from the game's start.</summary>
+public readonly record struct FocusChange(TimeSpan At, GameFocus Focus);
+
 /// <summary>How a run ended.</summary>
 public enum RunOutcome
 {
@@ -71,6 +87,22 @@ public sealed record RunRules
     /// <summary>How long the file may stay the same before the game is taken as paused; resumed once, then given up.</summary>
     public TimeSpan Stall { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How long the file may stay the same when the game was seen to lose the focus before it was seen to start, still
+    /// without it, and the file last changed within <see cref="FocusStallWithin"/> of that; only when it is shorter than
+    /// <see cref="Stall"/>, and zero turns it off. Losing the focus before the start can start the game paused (game
+    /// facts, 3.0.1.24371), so such a run is resumed sooner; it still never passes. The file cannot tell a paused game
+    /// from a map that is meant to write nothing from its start for that long: give such a map a longer time, or zero.
+    /// </summary>
+    public TimeSpan FocusStall { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long after the start was seen the file may have last changed for <see cref="FocusStall"/> to count: in the
+    /// stalls with file times, the file last changed 0 to 0.3 s after it. 2 s leaves room for slow looks and a few lines
+    /// written from zero-second timers; it is chosen, not a measured limit.
+    /// </summary>
+    public TimeSpan FocusStallWithin { get; init; } = TimeSpan.FromSeconds(2);
+
     /// <summary>How often space is posted while the loading screen waits.</summary>
     public TimeSpan SpaceEvery { get; init; } = TimeSpan.FromSeconds(2);
 
@@ -91,6 +123,8 @@ public sealed class RunWatch
     private TimeSpan changedAt;
     private TimeSpan? spacedAt;
     private TimeSpan? resumedAt;
+    private readonly List<FocusChange> focusChanges = new();
+    private GameFocus lastKnownFocus = GameFocus.NotKnown;
 
     /// <summary>A watch by the rules.</summary>
     public RunWatch(RunRules rules)
@@ -125,12 +159,32 @@ public sealed class RunWatch
     /// <summary>How many lines the file held when the game was resumed; 0 while it has not been.</summary>
     public int LinesAtResume { get; private set; }
 
+    /// <summary>Whether the game was resumed after <see cref="RunRules.FocusStall"/>, not <see cref="RunRules.Stall"/>.</summary>
+    public bool ResumedEarly { get; private set; }
+
+    /// <summary>
+    /// What had the focus on each look before the one that found the game started (the file holds more than its loading
+    /// line): the first reading and each change. The runner waits 250 ms between looks, so shorter changes can be missed,
+    /// and a map that writes its first line late lets changes after the game's real start in.
+    /// </summary>
+    public IReadOnlyList<FocusChange> FocusBeforeStart => focusChanges;
+
+    /// <summary>
+    /// When the game was last seen to lose the focus before its start was seen: another window had it after the game did
+    /// (looks that did not know in between do not matter). Null when it was not seen to, or never had the focus.
+    /// </summary>
+    public TimeSpan? FocusLostAt { get; private set; }
+
+    /// <summary>When the game was seen with the focus again after <see cref="FocusLostAt"/>, before its start was seen; null when it was not.</summary>
+    public TimeSpan? FocusBackAt { get; private set; }
+
     /// <summary>Looks at the game and its file, and says what to do.</summary>
     /// <param name="elapsed">The time since the game was started.</param>
     /// <param name="lines">The file's lines, or null when no file written since the start is there.</param>
     /// <param name="gameRuns">Whether the game's process still runs.</param>
     /// <param name="mapOpen">Whether the game holds the map open (it has opened it).</param>
-    public RunAction Look(TimeSpan elapsed, IReadOnlyList<string>? lines, bool gameRuns, bool mapOpen)
+    /// <param name="focus">What had the focus, read before the file.</param>
+    public RunAction Look(TimeSpan elapsed, IReadOnlyList<string>? lines, bool gameRuns, bool mapOpen, GameFocus focus = GameFocus.NotKnown)
     {
         if (Outcome != RunOutcome.None)
         {
@@ -154,6 +208,12 @@ public sealed class RunWatch
         if (last != null && !loading)
         {
             StartedAt ??= elapsed;
+        }
+
+        // Not on the look that finds the game started: what it read may have changed after the start.
+        if (!StartedAt.HasValue)
+        {
+            SeeFocus(elapsed, focus);
         }
 
         if (last != null && last.Contains(rules.OverLine))
@@ -181,11 +241,13 @@ public sealed class RunWatch
             return MapOpenedAt is { } opened && elapsed - opened >= rules.SpaceAfterOpen ? Space(elapsed) : RunAction.Wait;
         }
 
-        if (elapsed - changedAt >= rules.Stall && (!resumedAt.HasValue || elapsed - resumedAt.Value >= rules.Stall))
+        var early = !resumedAt.HasValue && MayStartPaused();
+        if (elapsed - changedAt >= (early ? rules.FocusStall : rules.Stall) && (!resumedAt.HasValue || elapsed - resumedAt.Value >= rules.Stall))
         {
             if (!resumedAt.HasValue)
             {
                 resumedAt = elapsed;
+                ResumedEarly = early;
                 LinesAtResume = last.Count;
                 return RunAction.Resume;
             }
@@ -203,6 +265,39 @@ public sealed class RunWatch
         {
             Outcome = outcome;
         }
+    }
+
+    private void SeeFocus(TimeSpan elapsed, GameFocus focus)
+    {
+        if (focusChanges.Count == 0 || focusChanges[focusChanges.Count - 1].Focus != focus)
+        {
+            focusChanges.Add(new FocusChange(elapsed, focus));
+        }
+
+        if (focus == GameFocus.Another && lastKnownFocus == GameFocus.Game)
+        {
+            FocusLostAt = elapsed;
+            FocusBackAt = null;
+        }
+        else if (focus == GameFocus.Game && lastKnownFocus == GameFocus.Another && FocusLostAt.HasValue)
+        {
+            FocusBackAt = elapsed;
+        }
+
+        if (focus != GameFocus.NotKnown)
+        {
+            lastKnownFocus = focus;
+        }
+    }
+
+    // Whether the file stopped right after the start of a game that had lost the focus, and on the last look before the
+    // start another window still had it. When the focus came back, or was not known then, the normal stall time counts:
+    // what the game does then is not known.
+    private bool MayStartPaused()
+    {
+        return rules.FocusStall > TimeSpan.Zero && rules.FocusStall < rules.Stall
+            && StartedAt is { } started && changedAt - started <= rules.FocusStallWithin
+            && FocusLostAt.HasValue && focusChanges[focusChanges.Count - 1].Focus == GameFocus.Another;
     }
 
     // Space, when the last was SpaceEvery ago or more.
