@@ -129,6 +129,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.cast-ends", Run = CombatCases.CastEnds });
             list.Add(new Case { Name = "ai.combat.refused", Run = CombatCases.Refused });
             list.Add(new Case { Name = "ai.combat.pull-back", Run = CombatCases.PullingBack });
+            list.Add(new Case { Name = "ai.combat.take-up-by-stretch", Run = CombatCases.TakeUpByStretch });
             list.Add(new Case { Name = "ai.combat.leash", Run = CombatCases.Leash });
             list.Add(new Case { Name = "ai.combat.set-aside", Run = CombatCases.SetAside });
             list.Add(new Case { Name = "ai.combat.after-a-kill", Run = CombatCases.AfterAKill });
@@ -269,6 +270,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.trees.attack", Run = TreeUnitCases.Attack });
             list.Add(new Case { Name = "ai.trees.cast", Run = TreeUnitCases.Cast });
             list.Add(new Case { Name = "ai.trees.follow-route", Run = TreeUnitCases.FollowRoute });
+            list.Add(new Case { Name = "ai.trees.nearest-stretch", Run = TreeUnitCases.NearestStretch });
             list.Add(new Case { Name = "ai.trees.use-item", Run = TreeUnitCases.UseItem });
         }
 

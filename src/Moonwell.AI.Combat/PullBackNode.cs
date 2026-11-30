@@ -4,7 +4,7 @@ namespace Moonwell.AI.Combat
 {
     /// <summary>
     /// Pulls the fighter back with move orders, which never fight on the way: to its PullBack's place when it has one, else
-    /// back along its route, from the point before the one nearest the unit to the start, else to where its fight started.
+    /// back along its route, from the start of the stretch nearest the unit to the route's, else to where its fight started.
     /// Within 64 of where it goes, as near as it gets when the brain finds its last move done short of it, or with nowhere
     /// to go, it stands on hold position. Running while the unit lives; Failed for a dead or removed unit and a refused
     /// order.
@@ -60,11 +60,7 @@ namespace Moonwell.AI.Combat
                 if (route != walked)
                 {
                     walked = route;
-                    back = Nearest(points, x, y) - 1;
-                    if (back < 0)
-                    {
-                        back = 0;
-                    }
+                    back = Stretches.Nearest(points, x, y, false);
                 }
 
                 while (back >= 0 && Squared(points[back].X - x, points[back].Y - y) <= Fighter.Reached)
@@ -115,24 +111,6 @@ namespace Moonwell.AI.Combat
         private Status Stand()
         {
             return Order(Orders.HoldPosition) ? Status.Running : Status.Failed;
-        }
-
-        /// <summary>The index of the point nearest a place, the first among equals.</summary>
-        private static int Nearest(IReadOnlyList<Vector2> points, float x, float y)
-        {
-            var nearest = 0;
-            var best = float.MaxValue;
-            for (var i = 0; i < points.Count; i++)
-            {
-                var distance = Squared(points[i].X - x, points[i].Y - y);
-                if (distance < best)
-                {
-                    best = distance;
-                    nearest = i;
-                }
-            }
-
-            return nearest;
         }
 
         private static float Squared(float dx, float dy)
