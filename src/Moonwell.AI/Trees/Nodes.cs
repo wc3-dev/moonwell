@@ -238,10 +238,10 @@ namespace Moonwell.AI
         /// <summary>
         /// Walks the route the function gives point by point with an order to each, <c>Orders.Move</c> unless given:
         /// <c>Orders.Attack</c> is an attack-move. A route new to the node, at its start or when the function gives another
-        /// one, is taken up at the point after the one nearest the unit, or at the last when that is the nearest. Each pass
-        /// skips the points within 64 of the unit, giving Succeeded past the last, and orders the unit to the next. Failed for
-        /// a null route or one with no points, a dead or removed unit, a refused order, or a unit idle short of the point just
-        /// after the order, as <c>MoveTo</c>.
+        /// one, is taken up at the end of the stretch between two points nearest the unit, the later of two equally near. Each
+        /// pass skips the points within 64 of the unit, giving Succeeded past the last, and orders the unit to the next.
+        /// Failed for a null route or one with no points, a dead or removed unit, a refused order, or a unit idle short of the
+        /// point just after the order, as <c>MoveTo</c>.
         /// </summary>
         public static Node FollowRoute(Func<Route?> route, string order = Orders.Move)
         {
