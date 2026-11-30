@@ -625,6 +625,93 @@ namespace Moonwell.Testing
             Expect.Equal(120, AlphaOf(frames, image), "the frame as set");
         }
 
+        // Shows and skips this machine's player's letterbox once it is in, runs what comes right after, and answers how many of the 300 steps of 0.01 s it runs the frame takes to have its opacity again; -1 for none. It runs them all, as a second machine (TwinTests) must take the same time.
+        private static int StepsToAlpha(FakeWorld world, FakeFramesWorld frames, Frame frame, System.Action<int> after)
+        {
+            var cine = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            world.Advance(1.2f);
+            Expect.Equal(0, AlphaOf(frames, frame), "gone with the minimap");
+            cine.Skip();
+            var back = -1;
+            for (var step = 1; step <= 300; step++)
+            {
+                after(step);
+                world.Advance(0.01f);
+                if (back < 0 && AlphaOf(frames, frame) == frame.Alpha)
+                {
+                    back = step;
+                }
+            }
+
+            return back;
+        }
+
+        /// <summary>Another player's letterbox that comes and goes while this machine's HUD fades back does not delay the opacity of the frames over the minimap, as no letterbox of this machine's went.</summary>
+        public static void OtherLetterboxDelaysNoMinimapAlpha(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var image = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance);
+            var alone = StepsToAlpha(world, frames, image, step => { });
+            Expect.True(alone > 0, "back with no other letterbox");
+            Cinematic? theirs = null;
+            var other = StepsToAlpha(world, frames, image, step =>
+            {
+                if (step == 20)
+                {
+                    theirs = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+                }
+                else if (step == 40)
+                {
+                    theirs!.Skip();
+                }
+            });
+            Expect.Equal(alone, other, "steps until it is back, as with no other letterbox");
+        }
+
+        /// <summary>However many changes of a letterbox come in a second, each with its own timer (J216), the frames over the minimap are given their opacity, and a button there its picture, as often as after one letterbox.</summary>
+        public static void MinimapAlphaOnceAStep(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var inside = outer.Add(new Image { Alpha = 60 });
+            var button = outer.Add(new IconButton { Icon = "rune.blp", Enabled = false });
+            Screen.AddTo(outer, Player.One.GameUi().Minimap, Game.Instance);
+
+            // Not the outer one's calls, as each change shows or hides that too.
+            var fake = frames.FrameOf(inside.Handle!);
+            var picture = frames.FrameOf(button.Handle!).Children[0];
+            System.Func<System.Action, string> calls = after =>
+            {
+                var cine = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+                world.Advance(1.2f);
+                var was = fake.Calls;
+                var painted = picture.Calls;
+                cine.Skip();
+                world.Advance(0.2f);
+                after();
+                world.Advance(2.5f);
+                Expect.Equal("60 " + Moonwell.IconButton.DisabledAlpha, fake.Alpha + " " + picture.Alpha, "both as set");
+                return (fake.Calls - was) + " for the image inside, " + (picture.Calls - painted) + " for the button's picture";
+            };
+            var alone = calls(() => { });
+            Expect.Equal(alone, calls(() =>
+            {
+                Cinematic.Play(c => Short(), Game.Instance, Player.Two).Skip();
+                Cinematic.Play(c => Short(), Game.Instance, Player.Two).Skip();
+            }), "calls to the game, with another player's that came and went twice");
+            Expect.Equal(alone, calls(() =>
+            {
+                Cinematic.Play(c => Short(), Game.Instance, Player.One).Skip();
+                Cinematic.Play(c => Short(), Game.Instance, Player.One).Skip();
+            }), "with this machine's that came and went twice more");
+        }
+
         /// <summary>Frames for one player and for everyone over the minimap have their own opacity after everyone's letterbox; another player's letterbox changes none of them here.</summary>
         public static void CinematicKeepsMinimapAlphaForOnePlayer(FakeWorld world)
         {

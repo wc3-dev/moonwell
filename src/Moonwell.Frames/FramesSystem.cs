@@ -31,8 +31,10 @@ namespace Moonwell
         /// <summary>Whether this machine has given the minimap its parent since the start or the last load. It may differ between machines, as a move gives it on the piece's player's only.</summary>
         private static bool minimapWide;
 
-        /// <summary>When this machine's screen last changed to no letterbox, in game time; it may differ between machines, as a cinematic can be one player's.</summary>
-        private static float letterboxWentAt;
+        /// <summary>Whether this machine's screen had a letterbox at the last change of one, and how many have gone from it. Both may differ between machines, as a cinematic can be one player's, so they decide only what this machine draws.</summary>
+        private static bool hadLetterbox;
+
+        private static int letterboxesGone;
 
         /// <summary>The frames added to the screen that have not ended, in the order added: the trees made again when a saved game loads.</summary>
         private static List<Frame> roots = new List<Frame>();
@@ -98,7 +100,8 @@ namespace Moonwell
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
             minimapWide = false;
-            letterboxWentAt = 0.0f;
+            hadLetterbox = false;
+            letterboxesGone = 0;
             holding = false;
             followers.Clear();
             followingStarted = false;
@@ -292,11 +295,19 @@ namespace Moonwell
             // The letterbox's end brings back the portrait and the selection panel the map hid, by the end of its fade (seen
             // 11-13), so each player's HUD is set again now and every 0.03 s through the fade and past it: set once after the
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
+            var gone = 0;
             if (Cinematic.LetterboxHere() == null)
             {
-                letterboxWentAt = Game.Time;
+                if (hadLetterbox)
+                {
+                    letterboxesGone++;
+                    gone = letterboxesGone;
+                }
+
                 RestoreHuds();
             }
+
+            hadLetterbox = Cinematic.LetterboxHere() != null;
 
             // Made on every machine, whoever the letterbox is for: a timer made on some machines only puts all their timers
             // out of step (J216). Each change makes one, and each step sets the HUD only on a machine with no letterbox.
@@ -312,7 +323,9 @@ namespace Moonwell
                 if (Cinematic.LetterboxHere() == null)
                 {
                     RestoreHuds();
-                    if (Game.Time - letterboxWentAt > Cinematic.LetterboxFade)
+
+                    // Only the timer of the letterbox that last went from this screen, so however many run, once a step.
+                    if (gone > 0 && gone == letterboxesGone && (AfterLetterboxSteps - left) * AfterLetterboxEvery > Cinematic.LetterboxFade)
                     {
                         FadeOverMinimap();
                     }

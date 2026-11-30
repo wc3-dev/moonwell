@@ -2068,6 +2068,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
             list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
             list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha-one-player", Run = HudCases.CinematicKeepsMinimapAlphaForOnePlayer });
+            list.Add(new Case { Name = "hud.other-letterbox-delays-no-minimap-alpha", Run = HudCases.OtherLetterboxDelaysNoMinimapAlpha });
+            list.Add(new Case { Name = "hud.minimap-alpha-once-a-step", Run = HudCases.MinimapAlphaOnceAStep });
             list.Add(new Case { Name = "frames.load-in-letterbox", Run = FramesLoadCases.InLetterbox });
             list.Add(new Case { Name = "kit.cluster-after-letterbox", Run = KitClusterCases.AfterLetterbox });
         }
