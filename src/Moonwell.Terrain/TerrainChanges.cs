@@ -183,7 +183,7 @@ namespace Moonwell
             return OverGrid(TerrainChange.Tiles, x, y, columns, null, values, scope, "Terrain.SetTile");
         }
 
-        /// <summary>The tile at the corner nearest a point, one of <c>Tile</c>'s.</summary>
+        /// <summary>The tile at the corner nearest a point, one of <c>Tile</c>'s. Near blight it can be another than the one painted.</summary>
         [LocalSafe]
         public static int Tile(float x, float y)
         {
@@ -248,7 +248,7 @@ namespace Moonwell
 
         /// <summary>
         /// Tints the map's water by a colour for as long as the scope holds it: the game multiplies its own water colour by
-        /// it, so white leaves it and red turns blue water dark. The newest tint held shows, and white when none is.
+        /// it, so white leaves it. The newest tint held shows, and white when none is.
         /// </summary>
         [ChangesState]
         public static TerrainChange WaterTint(Color color, Scope scope)

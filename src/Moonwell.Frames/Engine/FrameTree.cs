@@ -26,8 +26,9 @@ namespace Moonwell.Engine
             Root(world, lines, "game UI", world.OriginFrame(0, 0));
             Root(world, lines, "world frame", world.OriginFrame(17, 0));
 
-            // The game gave nil for the simple UI's parent by its origin, and ConsoleUI's parent counted no children (seen 11-13),
-            // so the HUD's simple frames are walked from ConsoleUI.
+            // The HUD's simple frames are walked from ConsoleUI, whose parent counted no children. The game gave nil for the
+            // simple UI's parent by its origin then (both seen 11-13), but has since given a frame with 8 children (seen 11-29,
+            // Reforged and classic graphics).
             Root(world, lines, "ConsoleUI", world.GameFrame("ConsoleUI"));
             var count = lines.Count - 3;
             DebugSession.WriteFile(FilePath, lines);
