@@ -41,25 +41,35 @@ public class PathSpeedTests
     [Fact]
     public void Long_routes_are_timed_in_Lua_and_in_NET_and_keep_their_points()
     {
-        var count = PathMeasure.Count;
+        Measure("Setup", "Route", PathMeasure.Count, PathMeasure.Setup, PathMeasure.Route, PathMeasure.Name, Expected);
+    }
+
+    [Fact]
+    public void Routes_on_a_big_map_are_timed_in_Lua_and_in_NET()
+    {
+        Measure("SetupBig", "BigRoute", PathMeasure.BigCount, PathMeasure.SetupBig, PathMeasure.BigRoute, PathMeasure.BigName, null);
+    }
+
+    private void Measure(string setupName, string routeName, int count, Action setup, Func<int, string> find, Func<int, string> name, string[] expected)
+    {
         var net = new List<string>();
-        PathMeasure.Setup();
+        setup();
         for (var i = 0; i < count; i++)
         {
             var asked = PathMeasure.Asked;
             var watch = Stopwatch.StartNew();
-            var route = PathMeasure.Route(i);
+            var route = find(i);
             var cold = watch.Elapsed.TotalMilliseconds;
             asked = PathMeasure.Asked - asked;
             var warm = double.MaxValue;
-            for (var k = 0; k < Warm; k++)
+            for (var k = 0; k < (cold > 1000 ? 1 : Warm); k++)
             {
                 watch.Restart();
-                PathMeasure.Route(i);
+                find(i);
                 warm = Math.Min(warm, watch.Elapsed.TotalMilliseconds);
             }
             net.Add(route);
-            output.WriteLine($".NET {i} ({PathMeasure.Name(i)}): cold {cold:0.0} ms ({asked} cells asked), warm {warm:0.0} ms");
+            output.WriteLine($".NET {i} ({name(i)}): cold {cold:0.0} ms ({asked} cells asked), warm {warm:0.0} ms");
         }
 
         var project = Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Moonwell.Testing.csproj");
@@ -73,15 +83,15 @@ public class PathSpeedTests
             Assert.Contains(entry, script);
             var measure = $$"""
                 local M = Moonwell.Testing.PathMeasure
-                M.Setup()
+                M.{{setupName}}()
                 for i = 0, {{count - 1}} do
                   local t = os.clock()
-                  local route = M.Route(i)
+                  local route = M.{{routeName}}(i)
                   local cold = os.clock() - t
                   local warm = math.huge
-                  for k = 1, {{Warm}} do
+                  for k = 1, (cold > 1 and 1 or {{Warm}}) do
                     t = os.clock()
-                    M.Route(i)
+                    M.{{routeName}}(i)
                     warm = math.min(warm, os.clock() - t)
                   end
                   print(string.format("TIME %d %.1f %.1f", i, cold * 1000, warm * 1000))
@@ -99,7 +109,7 @@ public class PathSpeedTests
         foreach (var line in lines.Where(line => line.StartsWith("TIME ", StringComparison.Ordinal)))
         {
             var parts = line.Split(' ');
-            output.WriteLine($"Lua {parts[1]} ({PathMeasure.Name(int.Parse(parts[1]))}): cold {parts[2]} ms, warm {parts[3]} ms");
+            output.WriteLine($"Lua {parts[1]} ({name(int.Parse(parts[1]))}): cold {parts[2]} ms, warm {parts[3]} ms");
         }
 
         for (var i = 0; i < count; i++)
@@ -108,6 +118,9 @@ public class PathSpeedTests
         }
 
         Assert.Equal(net, lua);
-        Assert.Equal(Expected, net);
+        if (expected != null)
+        {
+            Assert.Equal(expected, net);
+        }
     }
 }
