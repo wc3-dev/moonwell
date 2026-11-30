@@ -73,6 +73,9 @@ public sealed record GameRunOptions
 /// <param name="MapOpened">Whether the game opened the map (it logged in and loaded it).</param>
 /// <param name="ResumedAt">When the game was resumed (F10, then Escape), from its start; null when it was not.</param>
 /// <param name="LinesAtResume">How many lines the file held when the game was resumed.</param>
+/// <param name="ResumedEarly">Whether it was resumed after <see cref="RunRules.FocusStall"/>, as it had lost the focus before its start.</param>
+/// <param name="FocusLostAt">When the game was seen to lose the focus before its start was seen (<see cref="RunWatch.FocusLostAt"/>).</param>
+/// <param name="FocusBackAt">When it was seen with the focus again before that (<see cref="RunWatch.FocusBackAt"/>).</param>
 public sealed record GameRunResult(
     RunOutcome Outcome,
     IReadOnlyList<string> Lines,
@@ -81,7 +84,10 @@ public sealed record GameRunResult(
     string? GameVersion,
     bool MapOpened = true,
     TimeSpan? ResumedAt = null,
-    int LinesAtResume = 0)
+    int LinesAtResume = 0,
+    bool ResumedEarly = false,
+    TimeSpan? FocusLostAt = null,
+    TimeSpan? FocusBackAt = null)
 {
     /// <summary>
     /// Whether the run passed: it is over, no line fails, and the game was not resumed. What a map measures after a
@@ -107,10 +113,28 @@ public sealed record GameRunResult(
                 RunOutcome.AnotherGame => "another Warcraft III ran during this run, so this run tells nothing; it was not ended: run again when no other program starts the game",
                 _ => "not run",
             };
+            var quiet = ResumedEarly ? "--focus-stall, or 0 to turn it off," : "--stall";
             var resumed = ResumedAt is { } at
-                ? string.Create(CultureInfo.InvariantCulture, $"; RESUMED: the file had stopped changing, so F10 and Escape were pressed {at.TotalSeconds:0.0} s in, after line {LinesAtResume}, and readings after that may be off: run it again (with a longer --stall if the map is quiet that long)")
+                ? string.Create(CultureInfo.InvariantCulture, $"; RESUMED: the file had stopped changing, so F10 and Escape were pressed {at.TotalSeconds:0.0} s in, after line {LinesAtResume}, and readings after that may be off: run it again (with a longer {quiet} if the map is quiet that long){LostFocus}")
                 : "";
             return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}; game {GameVersion ?? "?"}";
+        }
+    }
+
+    // What the verdict of a resumed run says of the focus: what was seen and what it can do, never that it did.
+    private string LostFocus
+    {
+        get
+        {
+            if (FocusLostAt is not { } lost)
+            {
+                return "";
+            }
+
+            var seen = string.Create(CultureInfo.InvariantCulture, $". Before its start was seen, the game lost the focus ({lost.TotalSeconds:0.0} s in)");
+            return FocusBackAt is { } back
+                ? seen + string.Create(CultureInfo.InvariantCulture, $" and had it again ({back.TotalSeconds:0.0} s in). Losing it before the start can start the game paused; what happens when it comes back is not known")
+                : seen + ". Losing it before the start can start the game paused";
         }
     }
 }
@@ -191,6 +215,21 @@ public static class GameRunner
         return lines.Where(line => starts.Any(start => line.StartsWith(start, StringComparison.Ordinal))).ToList();
     }
 
+    /// <summary>The focus before the start was seen, for the detail line: the first 8 readings that differ from the one before, then how many more.</summary>
+    public static string FocusText(IReadOnlyList<FocusChange> changes)
+    {
+        const int Shown = 8;
+        if (changes.Count == 0)
+        {
+            return "focus before the start not read";
+        }
+
+        var text = string.Join(", ", changes.Take(Shown).Select(change => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{(change.Focus switch { GameFocus.Game => "the game", GameFocus.Another => "another window", _ => "not known" })} at {change.At.TotalSeconds:0.0} s")));
+        return "focus before the start was seen: " + text + (changes.Count > Shown ? $", and {changes.Count - Shown} more change(s)" : "");
+    }
+
     private static GameRunResult Play(GameRunOptions options, string map, Action<string> say)
     {
         var watch = new RunWatch(options.Rules);
@@ -205,7 +244,10 @@ public static class GameRunner
             while (true)
             {
                 var elapsed = clock.Elapsed;
-                var action = watch.Look(elapsed, RunFile.ReadIfWrittenSince(path, started), !game.HasExited, watch.MapOpenedAt.HasValue || HeldOpen(map));
+
+                // Read before the file: a focus read after it may be from after the start the file does not show yet.
+                var focus = game.Focus;
+                var action = watch.Look(elapsed, RunFile.ReadIfWrittenSince(path, started), !game.HasExited, watch.MapOpenedAt.HasValue || HeldOpen(map), focus);
                 if (watch.Changed)
                 {
                     say($"{elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s: the file holds {watch.Lines.Count} line(s), the last \"{watch.Lines.LastOrDefault()}\"");
@@ -222,7 +264,8 @@ public static class GameRunner
                 }
                 else if (action == RunAction.Resume)
                 {
-                    say($"the run's file has not changed for {options.Rules.Stall.TotalSeconds:0} s: resuming the game (F10, then Escape)");
+                    var limit = watch.ResumedEarly ? options.Rules.FocusStall : options.Rules.Stall;
+                    say(string.Create(CultureInfo.InvariantCulture, $"the run's file has not changed for {limit.TotalSeconds:0.#} s{(watch.ResumedEarly ? " (--focus-stall: the game was seen to lose the focus before its start)" : "")}: resuming the game (F10, then Escape)"));
                     game.PostKey(GameKey.F10);
                     Thread.Sleep(1000);
                     game.PostKey(GameKey.Escape);
@@ -251,8 +294,9 @@ public static class GameRunner
             $"game started {Seconds(watch.StartedAt)}",
             $"{watch.Spaces} space(s) posted",
             watch.ResumedAt.HasValue ? $"resumed once, {Seconds(watch.ResumedAt)}" : "not resumed",
+            FocusText(watch.FocusBeforeStart),
             $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s");
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume);
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt);
     }
 
     // Whether another process holds the file open: the game holds the map from the moment it opens it (once it has logged in).
