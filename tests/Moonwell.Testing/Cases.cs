@@ -2063,6 +2063,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.first-used-in-local-for", Run = HudCases.FirstUsedInLocalFor });
             list.Add(new Case { Name = "hud.first-used-in-another-order", Run = HudCases.FirstUsedInAnotherOrder });
             list.Add(new Case { Name = "frames.load-first-used-in-local-for", Run = FramesLoadCases.FirstUsedInLocalFor });
+            list.Add(new Case { Name = "frames.load-nothing-used", Run = FramesLoadCases.NothingUsed });
             list.Add(new Case { Name = "hud.cinematic-one-player-in-step", Run = HudCases.CinematicForOnePlayerInStep });
             list.Add(new Case { Name = "hud.cinematic-other-player-in-step", Run = HudCases.CinematicForOtherPlayerInStep });
             list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });

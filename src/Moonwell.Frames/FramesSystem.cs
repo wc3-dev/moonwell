@@ -110,6 +110,10 @@ namespace Moonwell
             followers.Clear();
             followingStarted = false;
             Moonwell.Events.LoadListener = Loaded;
+
+            // Here, in the game's first instant on every machine, and not at a GameUi's or root's first use: GameUi() may first
+            // be called inside Local.For, and the listener's trigger and what a load does must be the same on every machine.
+            Moonwell.Events.Listen(GameEvent.Loaded);
             Cinematic.ScreenChanged = CinematicChanged;
 #if DEBUG
             DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player));
@@ -423,7 +427,6 @@ namespace Moonwell
         {
             if (!gameUis.TryGetValue(player.Slot, out var ui))
             {
-                Moonwell.Events.Listen(GameEvent.Loaded);
                 ui = new GameUi(player, hud!);
                 gameUis[player.Slot] = ui;
             }
@@ -492,7 +495,6 @@ namespace Moonwell
             {
                 if (screenRoot == null)
                 {
-                    Moonwell.Events.Listen(GameEvent.Loaded);
                     screenRoot = World.ScreenRoot();
                     windowWidth = 0;
                     windowHeight = 0;
@@ -566,7 +568,6 @@ namespace Moonwell
             {
                 if (overRoot == null)
                 {
-                    Moonwell.Events.Listen(GameEvent.Loaded);
                     overRoot = World.OverRoot();
                 }
 
