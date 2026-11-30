@@ -592,6 +592,25 @@ namespace Moonwell.Testing
             Expect.Equal("120 120", AlphaOf(frames, beneath) + " " + AlphaOf(frames, over), "beneath and over the HUD, as set");
         }
 
+        /// <summary>The fade gives the frames over the portrait its opacity too (read 11-30). After it, each has its own again, as those over the minimap do, also one made during it and for another player.</summary>
+        public static void CinematicKeepsPortraitAlpha(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var own = outer.Add(new Image { Alpha = 60 });
+            Screen.AddTo(outer, Player.One.GameUi().Portrait, Game.Instance);
+            var theirs = Screen.AddTo(new Image { Alpha = 70 }, Player.Two.GameUi().Portrait, Game.Instance, Player.Two);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal("0 0 0", AlphaOf(frames, outer) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, theirs), "gone with the portrait in the letterbox");
+            var late = Screen.AddTo(new Image { Alpha = 90 }, Player.One.GameUi().Portrait, Game.Instance);
+            world.Advance(0.6f + WellAfter);
+            Expect.Equal(255, frames.GameFrames["origin 16 0"].Alpha, "the portrait back");
+            Expect.Equal("120 60 70 90", AlphaOf(frames, outer) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, theirs) + " " + AlphaOf(frames, late), "each as set again");
+        }
+
         /// <summary>A frame added over the minimap during the letterbox, one added to a frame there, and an opacity set then have their own opacity after it.</summary>
         public static void CinematicKeepsAlphaSetDuring(FakeWorld world)
         {

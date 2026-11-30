@@ -52,41 +52,57 @@ namespace Moonwell.Testing
             named.Clear();
             GameFrames = new Dictionary<string, FakeFrame>();
             HudHidden = false;
-            fadeTo = -1;
+            fadeSteps = 0;
         }
 
-        /// <summary>When the letterbox's fade gives the minimap its opacity, and the opacity; -1 for none. What a load in a fade does to it is not known: it is let go.</summary>
-        private float fadeAt;
+        /// <summary>When the letterbox's fade began, how many steps it takes and has taken, and whether it fades out; no steps while there is none. What a load in a fade does to it is not known: it is let go.</summary>
+        private float fadeFrom;
 
-        private int fadeTo = -1;
+        private int fadeSteps;
+
+        private int fadeStep;
+
+        private bool fadeOut;
 
         /// <summary>
-        /// Follows a world's letterbox on this machine. Read on 11-30: 1.5 s after it came, the minimap and every frame under
-        /// it had opacity 0, whatever was set, and 255 some seconds after it went; frames under the screen's roots kept
-        /// theirs. That it comes from the fade, and that it is set at the fade's end and not through it, is inferred. What
-        /// it does to frames under the portrait or the F10 menu's panel is not read, so nothing is done to those.
+        /// Follows a world's letterbox on this machine, whose fade steps about every 1/16 s (read 11-30, in Classic and
+        /// Reforged graphics alike): each step gives the minimap, the portrait and every frame under them the same opacity,
+        /// whatever was set, down to 0 as it comes and up to 255 as it goes, and nothing changes after the last. Over 0.5 s
+        /// the last step was first read 0.47 to 0.57 s after the fade began; here it is at 0.5625 s, near the latest, so
+        /// what comes too soon is found. Frames under the screen's roots keep theirs. What it does to frames under the F10
+        /// menu's panel is not read, so nothing is done to those.
         /// </summary>
         public void Follow(FakeWorld game)
         {
             game.LetterboxSet = (on, seconds) =>
             {
-                fadeAt = game.Time + seconds;
-                fadeTo = on ? 0 : 255;
+                fadeFrom = game.Time;
+                fadeSteps = (int)(seconds * 16.0f + 0.5f);
+                fadeStep = 0;
+                fadeOut = on;
             };
             game.Stepped = () =>
             {
-                if (fadeTo < 0 || game.Time + 0.001f < fadeAt)
+                while (fadeSteps > 0 && game.Time + 0.001f >= fadeFrom + (fadeStep + 2) / 16.0f)
                 {
-                    return;
+                    fadeStep++;
+                    var gone = fadeOut ? fadeSteps - fadeStep : fadeStep;
+                    FadePiece("MiniMapFrame", 255 * gone / fadeSteps);
+                    FadePiece("origin 16 0", 255 * gone / fadeSteps);
+                    if (fadeStep == fadeSteps)
+                    {
+                        fadeSteps = 0;
+                    }
                 }
-
-                if (GameFrames.TryGetValue("MiniMapFrame", out var minimap))
-                {
-                    Fade(minimap, fadeTo);
-                }
-
-                fadeTo = -1;
             };
+        }
+
+        private void FadePiece(string name, int alpha)
+        {
+            if (GameFrames.TryGetValue(name, out var piece))
+            {
+                Fade(piece, alpha);
+            }
         }
 
         /// <summary>The fake behind a frame handle the package was given.</summary>

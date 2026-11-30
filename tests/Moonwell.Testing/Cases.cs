@@ -2065,6 +2065,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.cinematics-overlap-in-step", Run = HudCases.CinematicsOverlapInStep });
             list.Add(new Case { Name = "hud.cinematic-change-timers", Run = HudCases.CinematicChangeTimers });
             list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha", Run = HudCases.CinematicKeepsMinimapAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-portrait-alpha", Run = HudCases.CinematicKeepsPortraitAlpha });
             list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
             list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
             list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha-one-player", Run = HudCases.CinematicKeepsMinimapAlphaForOnePlayer });
