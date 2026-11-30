@@ -1580,9 +1580,9 @@ after armor, the target's armor has cut it and only the amount can change. The l
 - Every hit made while a reaction runs belongs to the hit it reacted to, whether it comes from `source.Damage`, a native
   or an area. A chain ends at 8 hits, so two units that hit each other back never loop: a ninth `source.Damage`
   throws, which ends that reaction with its error, and a ninth hit from the game is set to 0 and reported.
-- A hit of 0 that the game starts and that is no attack, such as Storm Bolt's first and Fireball's extra two, runs no
-  reaction of the package; `OnDamaged` still sees it. An attack of 0, and a hit of 0 from `source.Damage`, are not
-  silenced.
+- A hit of 0 that the game starts and that is no attack, such as Storm Bolt's first, or Firebolt's before and after its
+  real one, runs no reaction of the package; `OnDamaged` still sees it. An attack of 0, and a hit of 0 from
+  `source.Damage`, are not silenced.
 - A reaction the package would never call is an error, MW0036, for the heal interfaces (`IHealSource`, `IHealTarget`,
   `IHealWatch`) and the physics interfaces (`IPushTarget`, `IMissileTarget`) as for these: one that is not public or takes another parameter, a
   public one a letter off a reaction's name, a name from before 0.3, a reaction in a unit or component without its
@@ -1740,8 +1740,8 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   shakes are only for the look.
 - A saved game keeps neither the game's own craters nor its painted tiles rightly. Moonwell takes its raises out of the
   game while a save is written and makes them again after it and at a load, and paints its tiles again at a load,
-  before `OnGameLoaded`, so the ground comes back as it was; pathing lasts by itself. Craters and tiles a map makes
-  with natives are not looked after.
+  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves
+  (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked after.
 - Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
@@ -1758,6 +1758,12 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   their cost nor their memory at once: with 85,000 made and all ended, a new one still cost 110 µs.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
+- Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
+  load, so don't rely on it there. Seen with two blights of radius 256 on Lordaeron Summer, before a save and after
+  each of three loads: rough dirt, at most 572 from a blight's centre, which is what that run saw and not a known
+  limit (3.0.1.24371, classic graphics; Reforged not tested). That the game changes these tiles is a conclusion: none
+  differed at the load, just after Moonwell painted its tiles again, and some did within half a second, when Moonwell
+  painted none.
 - The water can't be made, moved or raised at runtime. `WaterTint` multiplies its colour: white leaves it.
 - `Terrain.Spread(radius, speed, (r, scope) => ..., scope)` grows a change from nothing to a radius; `Terrain.Trail(unit,
   seconds, (x, y, scope) => ..., scope)` lays one behind a moving unit, each piece ending after its seconds.
@@ -5178,8 +5184,10 @@ initializer is one, and so are some values the compiler keeps (`?.`, a switch ex
 `new Wave { ... }` to a list is too long. Split it into several methods.
 
 The build checks the objects the map declares. A tooltip placeholder that names no object (`<A0O1,DataA1>`; ids are
-case-sensitive) or a level its ability doesn't have (`<A001,DataA4>` of 3 levels) fails it, as the game shows 0
-there; the key itself is not checked. Two warnings point at mistakes that can be meant:
+case-sensitive) fails it, as the game shows 0 there, and so does a level its ability doesn't have (`<A001,DataA4>` of
+3 levels), where the game shows 0 or another level's number. The key itself is not checked: write it in World
+Editor's case, as a standard ability's in another case shows 0 (`<Aslo,dur1>`, seen). Two warnings point at mistakes
+that can be meant:
 
 - On a declared unit's command card, two buttons at one place or with one hotkey, or two abilities taking one order
   (two Storm Bolts: only one of them casts; a Channel's order is its Base Order ID). The card is the unit's abilities
