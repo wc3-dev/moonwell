@@ -47,6 +47,7 @@ namespace Moonwell.Testing
             AddFrames(list);
             AddKitStats(list);
             AddKitTheme(list);
+            AddKitTree(list);
             AddKeys(list);
             AddOrders(list);
             AddSelection(list);
@@ -2023,9 +2024,22 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
             list.Add(new Case { Name = "kit.action-button-cooldown", Run = KitHudCases.ActionButtonCooldown });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
+            list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
+            list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
             list.Add(new Case { Name = "kit.buff-row-shows", Run = KitHudCases.BuffRowShows });
             list.Add(new Case { Name = "kit.selection-list-follows", Run = KitHudCases.SelectionListFollows });
             list.Add(new Case { Name = "kit.selection-list-entry", Run = KitHudCases.SelectionListEntry });
+            list.Add(new Case { Name = "kit.round-portrait", Run = KitPartyCases.RoundPortrait });
+            list.Add(new Case { Name = "kit.on-shown", Run = KitPartyCases.OnShown });
+            list.Add(new Case { Name = "kit.clickable", Run = KitPartyCases.Clickable });
+            list.Add(new Case { Name = "kit.pet-frame-follows", Run = KitPartyCases.PetFrameFollows });
+            list.Add(new Case { Name = "kit.unit-list-follows-list", Run = KitPartyCases.UnitListFollowsList });
+            list.Add(new Case { Name = "kit.unit-list-follows-player", Run = KitPartyCases.UnitListFollowsPlayer });
+            list.Add(new Case { Name = "kit.cluster-places-minimap", Run = KitClusterCases.PlacesMinimap });
+            list.Add(new Case { Name = "kit.cluster-after-load", Run = KitClusterCases.AfterLoad });
+            list.Add(new Case { Name = "kit.cluster-follows-resources", Run = KitClusterCases.FollowsResources });
+            list.Add(new Case { Name = "kit.cluster-shows-minimap", Run = KitClusterCases.ShowsMinimap });
+            list.Add(new Case { Name = "kit.cluster-other-player", Run = KitClusterCases.OtherPlayer });
             list.Add(new Case { Name = "fdf.child-found", Run = FdfCases.ChildFound });
             list.Add(new Case { Name = "fdf.found-not-pooled", Run = FdfCases.FoundNotPooled });
             list.Add(new Case { Name = "fdf.child-refused", Run = FdfCases.ChildRefused });
@@ -2043,6 +2057,18 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.theme-close-button", Run = KitThemeCases.CloseButton });
             list.Add(new Case { Name = "kit.theme-list-when-made", Run = KitThemeCases.ListThemeWhenMade });
             list.Add(new Case { Name = "kit.theme-talent-tips", Run = KitThemeCases.TalentTipsTakeWindowTheme });
+        }
+
+        /// <summary>Adds the kit's tree cases (J89, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
+        private static void AddKitTree(List<Case> list)
+        {
+            list.Add(new Case { Name = "kit.tree-lays", Run = KitTreeCases.Lays });
+            list.Add(new Case { Name = "kit.tree-lines", Run = KitTreeCases.Lines });
+            list.Add(new Case { Name = "kit.tree-lines-go-round", Run = KitTreeCases.LinesGoRound });
+            list.Add(new Case { Name = "kit.tree-marks", Run = KitTreeCases.Marks });
+            list.Add(new Case { Name = "kit.talent-lines", Run = KitTreeCases.TalentLines });
+            list.Add(new Case { Name = "kit.talent-tooltips", Run = KitTreeCases.TalentTooltips });
+            list.Add(new Case { Name = "kit.talent-insets", Run = KitTreeCases.TalentInsets });
         }
 
         /// <summary>Adds the kit's stat cases, apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
@@ -2186,6 +2212,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spells.stopped-before-effect", Run = SpellCases.StoppedBeforeEffect });
             list.Add(new Case { Name = "spells.finished-before-end", Run = SpellCases.FinishedBeforeEnd });
             list.Add(new Case { Name = "spells.stopped-is-not-finished", Run = SpellCases.StoppedIsNotFinished });
+            list.Add(new Case { Name = "spells.cast-says-how-it-ended", Run = SpellCases.CastSaysHowItEnded });
+            list.Add(new Case { Name = "spells.cast-and-channel-seconds", Run = SpellCases.CastAndChannelSeconds });
             list.Add(new Case { Name = "spells.finished-listens", Run = SpellCases.FinishedListens });
             list.Add(new Case { Name = "spells.cooldown-and-mana", Run = SpellCases.CooldownAndMana });
             list.Add(new Case { Name = "spells.cooldown-of-missing-ability", Run = SpellCases.CooldownOfMissingAbility });
@@ -2312,6 +2340,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "summons.game-summon-links", Run = SummonCases.GameSummonLinks });
             list.Add(new Case { Name = "summons.game-summon-of-no-unit", Run = SummonCases.GameSummonOfNoUnit });
             list.Add(new Case { Name = "summons.ended-scope-dies-at-once", Run = SummonCases.EndedScopeDiesAtOnce });
+            list.Add(new Case { Name = "pets.linked", Run = PetCases.Linked });
+            list.Add(new Case { Name = "pets.let-go", Run = PetCases.LetGo });
+            list.Add(new Case { Name = "pets.reactions", Run = PetCases.Reactions });
+            list.Add(new Case { Name = "pets.refused", Run = PetCases.Refused });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>

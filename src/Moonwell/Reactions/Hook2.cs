@@ -17,5 +17,8 @@ namespace Moonwell
 
         /// <summary>A worker brings in gold or lumber: the building's, its components' and the map components' OnDelivered (J109).</summary>
         internal const int OnDelivered = 16;
+
+        /// <summary>A unit's pet changes: one bit for the unit's and its components' OnPetChanged and the map components' OnUnitPetChanged (J71).</summary>
+        internal const int OnPetChanged = 32;
     }
 }
