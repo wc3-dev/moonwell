@@ -216,8 +216,9 @@ namespace Moonwell.AI.Combat
 
         /// <summary>
         /// Marches along a route, <c>unit.FindPath(x, y)</c> or a procgen road, to spots around its end, taking it up at the
-        /// point after the one nearest the squad's centre. With <c>Fits</c> set, a spot on the way that can't be walked to
-        /// straight from the route is moved in toward it, as in a narrow pass. Marching it already, it changes nothing.
+        /// end of the stretch between two points nearest the squad's centre, the later of two equally near. With <c>Fits</c>
+        /// set, a spot on the way that can't be walked to straight from the route is moved in toward it, as in a narrow pass.
+        /// Marching it already, it changes nothing.
         /// </summary>
         /// <exception cref="ArgumentException">The route has no points.</exception>
         public void March(Route route)
@@ -609,7 +610,7 @@ namespace Moonwell.AI.Combat
             }
         }
 
-        /// <summary>Lays the way: none for a squad that stands; on a march from the squad's centre straight to the place, or along the route from the point after the one nearest the centre.</summary>
+        /// <summary>Lays the way: none for a squad that stands; on a march from the squad's centre straight to the place, or along the route from the end of the stretch nearest the centre.</summary>
         private void LayPath(Vector2 centre)
         {
             path.Clear();
@@ -630,18 +631,7 @@ namespace Moonwell.AI.Combat
             else
             {
                 var points = route.Points;
-                var next = 0;
-                var best = float.MaxValue;
-                for (var i = 0; i < points.Count; i++)
-                {
-                    var distance = points[i].DistanceSquaredTo(centre);
-                    if (distance < best)
-                    {
-                        best = distance;
-                        next = Math.Min(i + 1, points.Count - 1);
-                    }
-                }
-
+                var next = Math.Min(Stretches.Nearest(points, centre.X, centre.Y, true) + 1, points.Count - 1);
                 for (var i = next; i < points.Count; i++)
                 {
                     path.Add(points[i]);

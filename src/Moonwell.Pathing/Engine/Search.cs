@@ -6,19 +6,15 @@ namespace Moonwell.Engine
     /// The path search: A* over the game's 32 cells for a square of some cells, eight ways, never between two cells that
     /// touch only at a corner (the game's walkers don't, probe 11-09). Units are not in it (decision 244). The cell path is
     /// then cut to its turns: a turn is kept only where the straight line past it is not clear for the square. A target that
-    /// cannot be reached gives the path to the reachable cell nearest it.
+    /// cannot be reached gives the path to the reachable cell nearest it, however far off it is (J206).
     /// </summary>
     internal sealed class Search
     {
         private const float Straight = 32f;
         private const float Diagonal = 45.254834f;
 
-        /// <summary>The most cells the A* takes after the goal is found cut off, looking for the nearest spot.</summary>
-        // shortcut: a cut-off area of more than FloodCap cells (about 1,000 by 1,000) is found only when the A* has gone over all the ground it can reach, as a map split by a river; a reach map per square size would answer at once.
-        private const int NearestCap = 2048;
-
-        /// <summary>The most cells the flood from the goal takes: a closed-in area bigger than this is not found cut off early.</summary>
-        private const int FloodCap = 1024;
+        /// <summary>How far from a target the square cannot stand on Around looks for a cell it can, in cells.</summary>
+        private const int AroundRings = 16;
 
         private readonly Dictionary<int, bool> fits = new Dictionary<int, bool>();
         private readonly Dictionary<int, bool> open = new Dictionary<int, bool>();
@@ -207,27 +203,135 @@ namespace Moonwell.Engine
             return true;
         }
 
-        private readonly Dictionary<int, int> came = new Dictionary<int, int>();
+        /// <summary>The cell each cell the A* has seen was best reached from.</summary>
+        private Dictionary<int, int> came = new Dictionary<int, int>();
 
-        // A* from the start, with a flood from the goal a step for every two of its steps (decision 248): when the flood runs
-        // out before the two meet, the goal is cut off, and the A* goes on only to NearestCap cells for the nearest spot it
-        // finds. The flood stops at FloodCap cells, so a reachable goal costs the A* at most that much more (probe 3 in the
-        // game: a step for each step made a route round a long wall 0.47 s where it had been 0.15 s).
+        // The cell the path ends in. The A* goes to the target's cell, or, when the square cannot stand there, to the cells
+        // nearest the target where it can. While it goes, a walk from its goal toward the start finds out whether the two are
+        // cut off from each other. When they are, or no cell near the target fits, a walk from the start gives the reachable
+        // cells nearest the target, and the A* goes to those. So a target that cannot be reached costs the edges the walks go
+        // along and a path to the ground nearest it, not all the ground there is (J206).
         private int Run(int goal, float toX, float toY, out bool reached)
         {
+            reached = false;
+            var goals = new List<int>();
+            if (Fits(goal))
+            {
+                goals.Add(goal);
+            }
+            else
+            {
+                Around(goal, toX, toY, goals);
+            }
+
+            if (goals.Count > 0)
+            {
+                var end = Star(goals, new EdgeWalk(this, goals[0], startKey));
+                if (end >= 0)
+                {
+                    reached = end == goal;
+                    return end;
+                }
+            }
+
+            var walk = new EdgeWalk(this, startKey, goal);
+            while (!walk.Step())
+            {
+            }
+
+            // The walk is back where it met the wall between the two. The reachable cell nearest the target is beside that
+            // wall, so one more time round gives it.
+            goals.Clear();
+            var best = float.MaxValue;
+            do
+            {
+                walk.Follow();
+                best = Nearer(walk.Key, toX, toY, best, goals);
+            }
+            while (!walk.IsRound);
+
+            // No cell is near a target that is no number or infinitely far.
+            return goals.Count == 0 ? startKey : Star(goals, null);
+        }
+
+        /// <summary>Gives the cells nearest a target where the square fits, all that are equally near: none when there is none within AroundRings cells.</summary>
+        private void Around(int goal, float toX, float toY, List<int> nearest)
+        {
+            var col = Cells.ColOf(goal);
+            var row = Cells.RowOf(goal);
+            var best = float.MaxValue;
+            for (var ring = 1; ring <= AroundRings || nearest.Count > 0; ring++)
+            {
+                // A ring's cells are at least this far from the target, so a ring farther than the nearest found has none as near.
+                var least = ring * Cells.Size - Cells.Size / 2f;
+                if (nearest.Count > 0 && least * least > best)
+                {
+                    return;
+                }
+
+                for (var i = -ring; i <= ring; i++)
+                {
+                    var step = i == -ring || i == ring ? 1 : ring * 2;
+                    for (var j = -ring; j <= ring; j += step)
+                    {
+                        var key = Cells.Key(col + i, row + j);
+                        if (Fits(key))
+                        {
+                            best = Nearer(key, toX, toY, best, nearest);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Keeps a cell in a list of the cells nearest a target when it is as near as those in it, and it alone when it is
+        // nearer. Gives the square of the nearest's distance. A distance that is no number is never near.
+        private static float Nearer(int key, float toX, float toY, float best, List<int> nearest)
+        {
+            var dx = Cells.Middle(Cells.ColOf(key)) - toX;
+            var dy = Cells.Middle(Cells.RowOf(key)) - toY;
+            var distance = dx * dx + dy * dy;
+            if (distance < best)
+            {
+                nearest.Clear();
+                nearest.Add(key);
+                return distance;
+            }
+
+            if (distance == best && !IsIn(key, nearest))
+            {
+                nearest.Add(key);
+            }
+
+            return best;
+        }
+
+        // Whether a cell is in a short list.
+        private static bool IsIn(int key, List<int> keys)
+        {
+            for (var i = 0; i < keys.Count; i++)
+            {
+                if (keys[i] == key)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// A* from the start to some cells: the one it comes to first, or -1 when none can be reached. A walk from the first
+        /// of them toward the start takes a step for each cell the A* takes, until it is on a cell the A* has taken, so both
+        /// are on the same ground, or finds them cut off from each other, which ends the A* with -1.
+        /// </summary>
+        private int Star(List<int> goals, EdgeWalk? walk)
+        {
+            came = new Dictionary<int, int>();
             var cost = new Dictionary<int, float> { [startKey] = 0f };
             var closed = new HashSet<int>();
             var heap = new Heap();
-            heap.Push(startKey, Estimate(startKey, goal));
-            var best = startKey;
-            var bestDistance = float.MaxValue;
-            reached = false;
-            var flooded = new HashSet<int> { goal };
-            var flood = new List<int> { goal };
-            var floodNext = 0;
-            var cutOff = !Fits(goal);
-            var settled = cutOff;
-            var afterCutOff = 0;
+            heap.Push(startKey, Estimate(startKey, goals));
             while (heap.Count > 0)
             {
                 var key = heap.Pop();
@@ -236,52 +340,25 @@ namespace Moonwell.Engine
                     continue;
                 }
 
-                if (key == goal)
+                if (IsIn(key, goals))
                 {
-                    reached = true;
                     return key;
                 }
 
-                if (!settled && closed.Count % 2 == 0)
+                if (walk != null)
                 {
-                    if (flooded.Contains(key) || floodNext >= FloodCap)
+                    if (closed.Contains(walk.Key))
                     {
-                        settled = true;
+                        walk = null;
                     }
-                    else if (floodNext < flood.Count)
+                    else if (walk.Step())
                     {
-                        var floodKey = flood[floodNext++];
-                        if (closed.Contains(floodKey))
-                        {
-                            settled = true;
-                        }
-                        else
-                        {
-                            Spread(floodKey, flooded, flood);
-                        }
+                        return -1;
                     }
-                    else
-                    {
-                        settled = true;
-                        cutOff = true;
-                    }
-                }
-
-                if (cutOff && ++afterCutOff > NearestCap)
-                {
-                    break;
                 }
 
                 var col = Cells.ColOf(key);
                 var row = Cells.RowOf(key);
-                var dx = Cells.Middle(col) - toX;
-                var dy = Cells.Middle(row) - toY;
-                var distance = dx * dx + dy * dy;
-                if (distance < bestDistance && (key != startKey || Fits(key)))
-                {
-                    bestDistance = distance;
-                    best = key;
-                }
 
                 // The cells beside it, asked once: a step across a corner needs the two of them it passes (J173).
                 var here = cost[key];
@@ -318,39 +395,13 @@ namespace Moonwell.Engine
                         {
                             cost[next] = g;
                             came[next] = key;
-                            heap.Push(next, g + Estimate(next, goal));
+                            heap.Push(next, g + Estimate(next, goals));
                         }
                     }
                 }
             }
 
-            return best;
-        }
-
-        // Adds the cells a square can step to from a cell, by the same rules as the A*, to the flood.
-        private void Spread(int key, HashSet<int> flooded, List<int> flood)
-        {
-            var col = Cells.ColOf(key);
-            var row = Cells.RowOf(key);
-            for (var i = -1; i <= 1; i++)
-            {
-                for (var j = -1; j <= 1; j++)
-                {
-                    var next = Cells.Key(col + i, row + j);
-                    if ((i == 0 && j == 0) || flooded.Contains(next) || !Fits(next))
-                    {
-                        continue;
-                    }
-
-                    if (i != 0 && j != 0 && (!Fits(Cells.Key(col + i, row)) || !Fits(Cells.Key(col, row + j))))
-                    {
-                        continue;
-                    }
-
-                    flooded.Add(next);
-                    flood.Add(next);
-                }
-            }
+            return -1;
         }
 
         /// <summary>Whether the square fits with its centre in a cell; the start's cell always does, as the unit is there.</summary>
@@ -435,9 +486,182 @@ namespace Moonwell.Engine
             return low * Diagonal + (high - low) * Straight;
         }
 
+        /// <summary>The least Estimate to any of some cells, which never overestimates the cost to the nearest.</summary>
+        private static float Estimate(int from, List<int> to)
+        {
+            var least = Estimate(from, to[0]);
+            for (var i = 1; i < to.Count; i++)
+            {
+                var estimate = Estimate(from, to[i]);
+                if (estimate < least)
+                {
+                    least = estimate;
+                }
+            }
+
+            return least;
+        }
+
         private static Vector2 Middle(int key)
         {
             return new Vector2(Cells.Middle(Cells.ColOf(key)), Cells.Middle(Cells.RowOf(key)));
+        }
+
+        /// <summary>
+        /// A walk from a cell toward another, a step at a time, that finds out whether the square can get there (Lumelsky and
+        /// Stepanov's Bug1, on cells). It goes toward it while it can. Where something is in its way, it goes all the way round
+        /// its edge, keeping it on its right, and on from the edge's cell nearest the target, unless the same thing is in the
+        /// way there. Then that thing is between the two: a way past it would come to a cell of its edge nearer still.
+        /// Distances are counted in cells, so a step toward the target is always nearer. It steps through cells' sides only,
+        /// which gets to the same cells as the A*, whose steps across a corner need both cells beside them. It asks only the
+        /// cells along its way and the edges it meets, and goes round each at most once.
+        /// </summary>
+        private sealed class EdgeWalk
+        {
+            private readonly Search search;
+            private readonly int toCol;
+            private readonly int toRow;
+            private int col;
+            private int row;
+
+            /// <summary>The way it faces along an edge, one cell along the columns or the rows; 0 and 0 while it is on none.</summary>
+            private int wayCol;
+            private int wayRow;
+
+            /// <summary>Where it met the edge, and the way it faced.</summary>
+            private int metCol;
+            private int metRow;
+            private int metWayCol;
+            private int metWayRow;
+
+            /// <summary>The edge's cell nearest the target so far, the square of its distance in cells, and whether what it goes round is in the way there.</summary>
+            private int nearCol;
+            private int nearRow;
+            private int near;
+            private bool nearBlocked;
+
+            internal EdgeWalk(Search search, int from, int to)
+            {
+                this.search = search;
+                col = Cells.ColOf(from);
+                row = Cells.RowOf(from);
+                toCol = Cells.ColOf(to);
+                toRow = Cells.RowOf(to);
+            }
+
+            /// <summary>The cell it is at.</summary>
+            internal int Key => Cells.Key(col, row);
+
+            /// <summary>Whether it is back where it met the edge, facing as it did.</summary>
+            internal bool IsRound => col == metCol && row == metRow && wayCol == metWayCol && wayRow == metWayRow;
+
+            /// <summary>Takes a step, or a turn along an edge: true when that shows the target cut off, and it is then back where it met what is between. Not for a walk already at its target.</summary>
+            internal bool Step()
+            {
+                if (wayCol == 0 && wayRow == 0)
+                {
+                    Head();
+                    return false;
+                }
+
+                Follow();
+                Note();
+                if (!IsRound)
+                {
+                    return false;
+                }
+
+                if (nearBlocked)
+                {
+                    return true;
+                }
+
+                col = nearCol;
+                row = nearRow;
+                wayCol = 0;
+                wayRow = 0;
+                return false;
+            }
+
+            /// <summary>Goes one on along the edge: round an outer corner, straight on, or at an inner corner a turn left where it is.</summary>
+            internal void Follow()
+            {
+                var rightCol = wayRow;
+                var rightRow = -wayCol;
+                if (!search.Fits(Cells.Key(col + wayCol, row + wayRow)))
+                {
+                    wayCol = -rightCol;
+                    wayRow = -rightRow;
+                    return;
+                }
+
+                col += wayCol;
+                row += wayRow;
+                if (search.Fits(Cells.Key(col + rightCol, row + rightRow)))
+                {
+                    col += rightCol;
+                    row += rightRow;
+                    wayCol = rightCol;
+                    wayRow = rightRow;
+                }
+            }
+
+            // A step toward the target, along the longer way first, or the start of an edge when neither is free.
+            private void Head()
+            {
+                var cols = toCol - col;
+                var rows = toRow - row;
+                var stepCol = cols > 0 ? 1 : cols < 0 ? -1 : 0;
+                var stepRow = rows > 0 ? 1 : rows < 0 ? -1 : 0;
+                var across = System.Math.Abs(cols) >= System.Math.Abs(rows);
+                if (Go(across ? stepCol : 0, across ? 0 : stepRow) || Go(across ? 0 : stepCol, across ? stepRow : 0))
+                {
+                    return;
+                }
+
+                // It faces left of the cell in its way, which is then on its right.
+                wayCol = across ? 0 : -stepRow;
+                wayRow = across ? stepCol : 0;
+                metCol = col;
+                metRow = row;
+                metWayCol = wayCol;
+                metWayRow = wayRow;
+                near = int.MaxValue;
+                Note();
+            }
+
+            // Steps to the next cell some way, when the way is not 0 and the square fits there.
+            private bool Go(int stepCol, int stepRow)
+            {
+                if ((stepCol == 0 && stepRow == 0) || !search.Fits(Cells.Key(col + stepCol, row + stepRow)))
+                {
+                    return false;
+                }
+
+                col += stepCol;
+                row += stepRow;
+                return true;
+            }
+
+            // Keeps the edge's cell nearest the target, and whether what is on its right there is toward the target.
+            private void Note()
+            {
+                var cols = toCol - col;
+                var rows = toRow - row;
+                var distance = cols * cols + rows * rows;
+                var blocked = wayRow * cols - wayCol * rows > 0;
+                if (distance < near)
+                {
+                    near = distance;
+                    nearCol = col;
+                    nearRow = row;
+                    nearBlocked = blocked;
+                }
+                else if (blocked && col == nearCol && row == nearRow)
+                {
+                    nearBlocked = true;
+                }
+            }
         }
 
         /// <summary>
