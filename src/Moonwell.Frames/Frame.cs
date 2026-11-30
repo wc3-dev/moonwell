@@ -487,7 +487,7 @@ namespace Moonwell
             tip.FadeAgain();
         }
 
-        /// <summary>Gives the game the opacity of the frame and of the frames in it again, as a new parent sets them all to 255 (read 11-30): each before the frames in it, as setting one sets those too.</summary>
+        /// <summary>Gives the game the opacity of the frame and of the frames in it again, as a new parent sets them all to 255, and a letterbox those over the minimap (read 11-30): each before the frames in it, as setting one sets those too.</summary>
         internal virtual void FadeAgain()
         {
             if (alpha != 255)

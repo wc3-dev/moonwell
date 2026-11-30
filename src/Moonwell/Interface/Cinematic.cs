@@ -14,7 +14,7 @@ namespace Moonwell
     public sealed class Cinematic : Scope
     {
         /// <summary>The seconds the letterbox takes to come and go, as Blizzard.j's.</summary>
-        private const float LetterboxFade = 0.5f;
+        internal const float LetterboxFade = 0.5f;
 
         /// <summary>When a line's portrait can show, from Play: the HUD's fade and a little. A line said in the fade shows its words and no portrait (probe, 11-07).</summary>
         private const float PortraitAfter = LetterboxFade + 0.1f;

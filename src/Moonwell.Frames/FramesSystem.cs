@@ -31,6 +31,9 @@ namespace Moonwell
         /// <summary>Whether this machine has given the minimap its parent since the start or the last load. It may differ between machines, as a move gives it on the piece's player's only.</summary>
         private static bool minimapWide;
 
+        /// <summary>When this machine's screen last changed to no letterbox, in game time; it may differ between machines, as a cinematic can be one player's.</summary>
+        private static float letterboxWentAt;
+
         /// <summary>The frames added to the screen that have not ended, in the order added: the trees made again when a saved game loads.</summary>
         private static List<Frame> roots = new List<Frame>();
 
@@ -95,6 +98,7 @@ namespace Moonwell
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
             minimapWide = false;
+            letterboxWentAt = 0.0f;
             holding = false;
             followers.Clear();
             followingStarted = false;
@@ -285,15 +289,16 @@ namespace Moonwell
                 }
             }
 
-            if (Cinematic.LetterboxHere() != null)
-            {
-                return;
-            }
-
             // The letterbox's end brings back the portrait and the selection panel the map hid, by the end of its fade (seen
             // 11-13), so each player's HUD is set again now and every 0.03 s through the fade and past it: set once after the
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
-            RestoreHuds();
+            if (Cinematic.LetterboxHere() == null)
+            {
+                letterboxWentAt = Game.Time;
+                RestoreHuds();
+            }
+
+            // Made on every machine, letterbox or not, so a cinematic for one player keeps their timers in step.
             var left = AfterLetterboxSteps;
             Timer? again = null;
             again = Game.Instance.OwnEvery(AfterLetterboxEvery, () =>
@@ -306,6 +311,10 @@ namespace Moonwell
                 if (Cinematic.LetterboxHere() == null)
                 {
                     RestoreHuds();
+                    if (Game.Time - letterboxWentAt > Cinematic.LetterboxFade)
+                    {
+                        FadeOverMinimap();
+                    }
                 }
             });
         }
@@ -315,6 +324,22 @@ namespace Moonwell
 
         /// <summary>How many times each player's HUD is set again after a cinematic's end: for a second, past the letterbox's fade of 0.5 s.</summary>
         internal const int AfterLetterboxSteps = 34;
+
+        /// <summary>
+        /// Gives the frames over the minimap, and those in them, their own opacity again on this machine: after a letterbox
+        /// they read 255 (read 11-30). Only once the fade back is over, as they could show before the minimap does (not
+        /// seen), and at each step after it, as when the game sets them last is not known (both inferred).
+        /// </summary>
+        private static void FadeOverMinimap()
+        {
+            for (var i = 0; i < roots.Count; i++)
+            {
+                if (roots[i].handle != null && roots[i].parentHandle == hud!.Minimap)
+                {
+                    roots[i].FadeAgain();
+                }
+            }
+        }
 
         private static void RestoreHuds()
         {

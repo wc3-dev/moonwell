@@ -456,6 +456,22 @@ namespace Moonwell.Testing
             yield return Wait.Seconds(2f);
         }
 
+        /// <summary>A letterbox for one player sets that player's HUD again after it and changes nothing in step between the machines: run as two, the timers made must be the same (TwinTests).</summary>
+        public static void CinematicForOnePlayerInStep(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 1;
+            var frames = FrameCases.Installed();
+            Player.Two.GameUi().Portrait.Visible = false;
+            var cine = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+            world.Advance(2.1f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            frames.GameFrames["origin 16 0"].Shown = true;
+            world.Advance(0.1f);
+            Expect.Equal(false, frames.GameFrames["origin 16 0"].Shown, "the portrait that player hid, hidden again");
+            world.Advance(WellAfter);
+        }
+
         // Past the letterbox's fade and the second in which the HUD is set again.
         private const float WellAfter = 1.6f;
 
