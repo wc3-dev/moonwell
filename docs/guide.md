@@ -3482,8 +3482,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   up and right from its bottom left corner (seen in Classic and Reforged graphics). A moved button leaves nothing
   behind taking clicks, and the first move stops the game placing its HUD again when the window changes, but for a
   letterbox on that player's screen, which needs it for its portrait (see Cinematics). Once the window has changed
-  shape, the HUD's own portrait can be beside its box: it was with the minimap moved, and was in it again after the next
-  letterbox (seen once in Classic graphics). The selection icons move at
+  shape, the HUD's own portrait can be beside its box: it was with the minimap moved (seen twice), and was in it again
+  after the next letterbox (seen once), all in Classic graphics. The selection icons move at
   no size, so they take no clicks: a group's icons draw up and left of the point, one unit's name hangs from it. The
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
   moved, with them. A map's frame
