@@ -186,10 +186,16 @@ namespace Moonwell.Build
         /// <summary>Where the game's storage has a path, under its own extension or one the game swaps for it; null when it has none.</summary>
         internal static string? FindInGame(GameFiles game, string path, string mode)
         {
+            return Swapped(path).Select(other => game.Find(other, mode)).FirstOrDefault(found => found != null);
+        }
+
+        /// <summary>A path under each extension the game swaps for its own, its own among them; alone when the game swaps none.</summary>
+        internal static IEnumerable<string> Swapped(string path)
+        {
             var extension = Path.GetExtension(path);
             var kind = Kinds.FirstOrDefault(members => members.Contains(extension, StringComparer.OrdinalIgnoreCase)) ?? new[] { extension };
             var stem = path[..^extension.Length];
-            return kind.Select(other => game.Find(stem + other, mode)).FirstOrDefault(found => found != null);
+            return kind.Select(other => stem + other);
         }
 
         // The textures, models and sounds of the assets whose path no other file of the built map has, that replace no file of
