@@ -47,6 +47,9 @@ namespace Moonwell.Testing
         /// <summary>When it was last scaled, and last sized or tied, in game time; -1 until it is.</summary>
         public float ScaledAt = -1.0f, LaidAt = -1.0f;
 
+        /// <summary>Whether auto position was on or off when it was last tied or put at a place: "auto position on" or "auto position off"; empty until it is.</summary>
+        public string Placed = "";
+
         /// <summary>Whether it takes the mouse; true until set.</summary>
         public bool Enabled = true;
 

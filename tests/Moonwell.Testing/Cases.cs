@@ -46,6 +46,7 @@ namespace Moonwell.Testing
             AddInput(list);
             AddFrames(list);
             AddLetterbox(list);
+            AddAutoPosition(list);
             AddScaledMinimap(list);
             AddKitStats(list);
             AddKitTheme(list);
@@ -2055,6 +2056,35 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.child-makes-its-own", Run = FdfCases.ChildMakesItsOwn });
             list.Add(new Case { Name = "fdf.found-label-lets-clicks-through", Run = FdfCases.FoundLabelLetsClicksThrough });
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
+        }
+
+        /// <summary>Adds the cases of auto position with moved HUD pieces and letterboxes (J215), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        private static void AddAutoPosition(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.auto-position-minimap", Run = AutoPositionCases.Minimap });
+            list.Add(new Case { Name = "hud.auto-position-cluster", Run = AutoPositionCases.Cluster });
+            list.Add(new Case { Name = "hud.auto-position-command-button", Run = AutoPositionCases.CommandButton });
+            list.Add(new Case { Name = "hud.auto-position-item-button", Run = AutoPositionCases.ItemButton });
+            list.Add(new Case { Name = "hud.auto-position-selection-icons", Run = AutoPositionCases.SelectionIcons });
+            list.Add(new Case { Name = "hud.auto-position-portrait", Run = AutoPositionCases.Portrait });
+            list.Add(new Case { Name = "hud.auto-position-portrait-and-minimap", Run = AutoPositionCases.PortraitAndMinimap });
+            list.Add(new Case { Name = "hud.auto-position-first-moved-in-letterbox", Run = AutoPositionCases.FirstMovedInLetterbox });
+            list.Add(new Case { Name = "hud.auto-position-portrait-first-filled-in-letterbox", Run = AutoPositionCases.PortraitFirstFilledInLetterbox });
+            list.Add(new Case { Name = "hud.auto-position-nothing-moved", Run = AutoPositionCases.NothingMoved });
+            list.Add(new Case { Name = "hud.auto-position-scaled-minimap-and-moved-button", Run = AutoPositionCases.ScaledMinimapAndMovedButton });
+            list.Add(new Case { Name = "hud.auto-position-no-letterbox-here", Run = AutoPositionCases.NoLetterboxHere });
+            list.Add(new Case { Name = "hud.auto-position-other-letterbox-in-this", Run = AutoPositionCases.OtherLetterboxInThis });
+            list.Add(new Case { Name = "hud.auto-position-two-in-a-row", Run = AutoPositionCases.TwoInARow });
+            list.Add(new Case { Name = "hud.auto-position-replaced", Run = AutoPositionCases.Replaced });
+            list.Add(new Case { Name = "hud.auto-position-skipped-at-once", Run = AutoPositionCases.SkippedAtOnce });
+            list.Add(new Case { Name = "hud.auto-position-frame-ended", Run = AutoPositionCases.FrameEnded });
+            list.Add(new Case { Name = "frames.load-auto-position-in-letterbox", Run = AutoPositionCases.LoadInLetterbox });
+            list.Add(new Case { Name = "frames.load-auto-position-in-letterbox-portrait", Run = AutoPositionCases.LoadInLetterboxWithPortrait });
+            list.Add(new Case { Name = "frames.load-auto-position-in-fade-back", Run = AutoPositionCases.LoadInFadeBack });
+            list.Add(new Case { Name = "frames.load-auto-position-after-letterbox", Run = AutoPositionCases.LoadAfterLetterbox });
+            list.Add(new Case { Name = "frames.load-auto-position-frame-ended", Run = AutoPositionCases.LoadWithFrameEnded });
+            list.Add(new Case { Name = "frames.load-auto-position-then-cinematic", Run = AutoPositionCases.CinematicAfterLoad });
+            list.Add(new Case { Name = "hud.auto-position-installed-again", Run = AutoPositionCases.InstalledAgain });
         }
 
         /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), and of a view of the HUD first used inside Local.For (J218), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
