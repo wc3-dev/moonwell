@@ -387,6 +387,7 @@ namespace Moonwell
 
             Buff.EndOnDeath(buffs, applied);
             Summoning.SummonerEnds(dead);
+            Pets.Died(dead);
         }
 
         /// <summary>A unit's spell takes effect: its previous cast ends, the ability and the caster see the new cast, then the map's and the caster's player's reactions run. A dummy's cast runs none (decision 171); only the spell-buff watch sees it, as the cast of the unit it casts for.</summary>
@@ -496,7 +497,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit's spell runs to its end (the game's finish event): the ability's OnFinished, when the cast it is making is live, has taken effect and is for this ability.</summary>
+        /// <summary>A unit's spell runs to its end (the game's finish event): the cast ran to its end, and the ability's OnFinished runs, when the cast it is making is live, has taken effect and is for this ability.</summary>
         private static void HandleSpellFinished(unit caster, int abilityId)
         {
             var by = KnownUnits.Find(caster);
@@ -506,6 +507,7 @@ namespace Moonwell
                 return;
             }
 
+            cast.RanToEnd = true;
             var ability = cast.Ability;
             if (ability.HasEnded || (ability.Mask & Hook.OnCast) == 0)
             {

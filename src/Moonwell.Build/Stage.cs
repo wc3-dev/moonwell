@@ -19,8 +19,9 @@ namespace Moonwell.Build
         /// <param name="project">The map project.</param>
         /// <param name="map">The opened source map, with the script set.</param>
         /// <param name="log">Where notes for the modder go.</param>
+        /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null)
         {
             Write(
                 project,
@@ -35,7 +36,8 @@ namespace Moonwell.Build
                         }
                     }
                 },
-                log);
+                log,
+                rounds);
         }
 
         /// <summary>Deletes the staged folder and writes it anew from the map's files, the info file, the script, the object files and the assets.</summary>
@@ -46,6 +48,7 @@ namespace Moonwell.Build
         /// <param name="standardClassIds">The standard id of each standard class a declared list or reference names.</param>
         /// <param name="standard">The standard data.</param>
         /// <param name="log">Where notes and warnings for the modder go.</param>
+        /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -54,12 +57,13 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> ids,
             IReadOnlyDictionary<string, string> standardClassIds,
             StandardData standard,
-            TextWriter log)
+            TextWriter log,
+            IReadOnlyList<LookFiles.RoundCopy>? rounds = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -137,7 +141,7 @@ namespace Moonwell.Build
                     }
                 }
 
-                ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, log)));
+                ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)));
             }
         }
 

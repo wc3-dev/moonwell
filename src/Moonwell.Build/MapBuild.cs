@@ -174,6 +174,9 @@ namespace Moonwell.Build
                 }
             }
 
+            var named = PlacedIds(map).Concat(declarations.StandardClassIds.Values).Concat(declarations.Used.Select(used => used.StandardId).OfType<string>());
+            var rounds = Rounds(project, declarations.Objects, named, log);
+            installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, true, installs, Loading(targetPath));
 
             // A map whose code casts with a dummy gets the dummy's type in its object files, kept free of its own ids; one whose
@@ -222,20 +225,35 @@ namespace Moonwell.Build
                 writtenIds = withBonuses;
             }
 
-            // A map whose code asks an ability's targets gets each list, which the natives cannot read.
+            // A map whose code asks an ability's targets gets each list, which the natives cannot read; the source map's
+            // abilities are read for every map, as its copies of Channel are registered whether or not it casts.
             var targeting = AbilityTargets.UsedBy(targetPath);
-            var mapAbilities = casts || targeting ? DummyType.MapAbilities(project.MapFolder) : null;
+            var mapAbilities = DummyType.MapAbilities(project.MapFolder);
             var watch = BuffWatch.Lines(declarations.Objects, ids, declarations.StandardClassIds, BuffWatch.StandardLists(standard, data.ValueSet, declarations.Objects))
                 .Concat(BuffWatch.IconLines(declarations.Objects, standard, data.ValueSet))
                 .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
+                .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
                 .ToList();
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath));
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log));
+            StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds));
             return declarations.Objects;
+        }
+
+        // The icons' round copies the looks tables ask for; the game's tables are read only for a row of every object's icons.
+        private static List<LookFiles.RoundCopy> Rounds(MapProject project, IReadOnlyList<DeclaredObject> declared, IEnumerable<string> named, TextWriter log)
+        {
+            return LookFiles.Rounds(
+                project,
+                game =>
+                {
+                    using var tables = Moonwell.GameData.GameTables.OpenInstall(game);
+                    return ObjectIcons.Of(tables, project.MapFolder, declared, named);
+                },
+                log);
         }
 
         // Whether the map reads the table of tree types: its code calls Destructable.IsTree, or it references the interactions
@@ -285,11 +303,14 @@ namespace Moonwell.Build
             // Without the standard data the map's own constants still count, over the standard ones the runtime has.
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), HeroExperience.Standard);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
-            EntryWriter.Write(project, settings, false, Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, log), Loading(targetPath));
+            var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, log);
+            var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
+            installs.AddRange(LookFiles.Installs(rounds));
+            EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release);
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log));
+            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds));
         }
 
         // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for

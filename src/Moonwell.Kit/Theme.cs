@@ -1,7 +1,7 @@
 namespace Moonwell
 {
     /// <summary>
-    /// The UI kit's look (decision 212): the template its windows and rich tooltips are made from, its text colours, sizes and font (read when a part's labels are made, decision 305), a window's close button, and its HUD parts' border and bar textures (decision 334). Every part takes Kit.Theme when it is made unless given its own Theme, which it passes down to its pieces. The
+    /// The UI kit's look (decision 212): the template its windows and rich tooltips are made from, its text colours, sizes and font (read when a part's labels are made, decision 305), a window's close button, a TreeView's lines, and its HUD parts' border and bar textures (decision 334). Every part takes Kit.Theme when it is made unless given its own Theme, which it passes down to its pieces. The
     /// four races' looks are the game's art; PlayersRace is the game's own window, which draws each player's race on their
     /// screen. A map's own theme names a template of its own .fdf.
     /// </summary>
@@ -76,6 +76,14 @@ namespace Moonwell
         /// <summary>A cast bar's fill once interrupted: the game's red team colour unless set.</summary>
         [LocalSafe]
         public string Interrupted { get; set; } = @"ReplaceableTextures\TeamColor\TeamColor00.blp";
+
+        /// <summary>A TreeView's lines: the game's grey team colour unless set.</summary>
+        [LocalSafe]
+        public string TreeLine { get; set; } = @"ReplaceableTextures\TeamColor\TeamColor08.blp";
+
+        /// <summary>The texture a MinimapCluster draws over the minimap, clear where the map shows: the square border the build writes for a map that uses the kit, unless set. A ring with solid corners makes the minimap look round.</summary>
+        [LocalSafe]
+        public string MinimapBorder { get; set; } = @"MoonwellKit\MinimapBorder.blp";
 
         /// <summary>The path in the map of a .ttf font in the map's assets for the parts' text (Label.Font); empty for the game's font unless set. Read when a part's labels are made.</summary>
         [LocalSafe]
