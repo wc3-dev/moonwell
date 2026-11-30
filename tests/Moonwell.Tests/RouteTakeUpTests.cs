@@ -191,11 +191,15 @@ namespace Moonwell.Tests
             Assert.True(!ahead || nearest <= 176.0f, "its centre came within " + nearest + " of the corner");
         }
 
-        /// <summary>A walker on a procgen road, whose points are about 256 apart, passes each in order, with no fight and after one beside the road before and past half way between two of them.</summary>
+        /// <summary>
+        /// A walker on a procgen road, whose points are about 256 apart, passes each in order, with no fight and after one that
+        /// ends before or past half way between two of them. By the rule before it did too: past half way, 132 from the point
+        /// ahead, it then passed 36 from that point, where it now passes 11 from it. On this road the rule matters little.
+        /// </summary>
         [Theory]
         [InlineData(0.0f)]
         [InlineData(0.3f)]
-        [InlineData(0.7f)]
+        [InlineData(0.9f)]
         public void AWalkerPassesEachPointOfAProcgenRoad(float share)
         {
             var sim = Start();
@@ -209,7 +213,7 @@ namespace Moonwell.Tests
             Unit? foe = null;
             if (share > 0.0f)
             {
-                // Beside the road, so the fight is about that share of the way from the sixth point to the seventh.
+                // Beside the road that share of the way from the sixth point to the seventh; the walker fights it from 40 to 90 before.
                 var a = points[5];
                 var b = points[6];
                 var x = a.X + (b.X - a.X) * share;
