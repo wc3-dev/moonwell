@@ -215,6 +215,27 @@ namespace Moonwell.AI
         }
 
         /// <summary>
+        /// Has the unit, a worker, build a building of a class at the place the functions give, read at the node's start,
+        /// through its brain's <c>Build</c>: Running while it goes there and while the building is raised, a human's worker
+        /// that leaves it being sent back, and Succeeded once the building is finished, at once when the brain's last
+        /// <c>Build</c> was of this type at this place and its building is finished and stands. Failed for a refused order,
+        /// a unit idle just after the order, as with too little gold, one found idle with nothing laid down a second time,
+        /// a building cancelled or destroyed, and a unit dead or removed before its building was finished: an ancient uses up
+        /// its wisp as it is finished, and the wisp's brain ends soon after. Inside a brain's class, write <c>Nodes.Build</c>: the brain's own <c>Build</c> hides it.
+        /// </summary>
+        public static Node Build<T>(Func<float> x, Func<float> y)
+            where T : Unit
+        {
+            return new BuildNode(ObjectTypes.IdOf<T>(), x, y);
+        }
+
+        /// <summary>Has the unit build a building of a type, by its id; as <c>Build&lt;T&gt;</c>.</summary>
+        public static Node Build(int typeId, Func<float> x, Func<float> y)
+        {
+            return new BuildNode(typeId, x, y);
+        }
+
+        /// <summary>
         /// Walks the route the function gives point by point with an order to each, <c>Orders.Move</c> unless given:
         /// <c>Orders.Attack</c> is an attack-move. A route new to the node, at its start or when the function gives another
         /// one, is taken up at the point after the one nearest the unit, or at the last when that is the nearest. Each pass
