@@ -195,6 +195,32 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "the minimap tied again");
         }
 
+        /// <summary>A view of the HUD first used inside Local.For: a load, heard only where one is listened for, looks up the HUD's frames again on every machine.</summary>
+        public static void FirstUsedInLocalFor(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            Local.For(Player.One, () =>
+            {
+                var shown = Player.One.GameUi().Visible;
+            });
+            if (world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded))
+            {
+                Load(world, frames);
+            }
+
+            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+        }
+
+        /// <summary>With no frame and no view of the HUD used, the install listens for a load, so it is the same on every machine, and a load looks up the HUD's frames again and makes none.</summary>
+        public static void NothingUsed(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "a load listened for from the install");
+            Load(world, frames);
+            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+            Expect.Equal(0, frames.Frames.Count, "no frame made");
+        }
+
         /// <summary>The game components' OnGameLoaded runs once after the frames are made again, and a component that has it listens for the load though the map has no frame.</summary>
         public static void Reaction(FakeWorld world)
         {
