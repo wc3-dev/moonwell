@@ -194,6 +194,8 @@ namespace Moonwell
                     {
                         Replace();
                     }
+
+                    Rescaled();
                 }
             }
         }
@@ -1463,7 +1465,7 @@ namespace Moonwell
         }
 
         /// <summary>The scale the game draws the frame at: its own times its parents' frames'.</summary>
-        private float DrawnScale()
+        internal float DrawnScale()
         {
             var drawn = scale;
             for (var up = Parent as Frame; up != null; up = up.Parent as Frame)
@@ -1590,10 +1592,48 @@ namespace Moonwell
             Resized();
         }
 
+        /// <summary>The frame whose size is this one's: itself, or the frame it covers, or the one that one covers. A kind that draws by its size reads it here, as the game reads a frame's size only some time after it is placed (seen 11-05).</summary>
+        internal Frame SizedBy()
+        {
+            var size = this;
+            while (!size.sized && size.filled != null)
+            {
+                size = size.filled;
+            }
+
+            return size;
+        }
+
         /// <summary>Gives the game the frame's size, a side left at 0 as its template made it.</summary>
         private void GiveSize()
         {
             FramesSystem.World.SizeFrame(handle!, (width != 0.0f ? width : madeWidth) / PlaceScale, (height != 0.0f ? height : madeHeight) / PlaceScale);
+        }
+
+        /// <summary>Runs when the map gives the frame, one it is in or one it covers a new scale: a model view, whose model does not follow the scale of the frames it is in, scales it here. The frames in this one follow, and those covering it that set no size of their own.</summary>
+        internal virtual void Rescaled()
+        {
+            for (var item = Oldest(); item != null; item = item.after)
+            {
+                if (item is Frame frame && !frame.HasEnded)
+                {
+                    frame.Rescaled();
+                }
+            }
+
+            if (tiedHere == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < tiedHere.Count; i++)
+            {
+                var frame = tiedHere[i];
+                if (frame.filled == this && !frame.sized && !frame.HasEnded && frame.Parent != this)
+                {
+                    frame.Rescaled();
+                }
+            }
         }
 
         /// <summary>Runs when the map gives the frame a new size, or the frame it covers one: a progress bar refills here, and the frames covering this one that set no size of their own follow.</summary>

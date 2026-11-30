@@ -147,6 +147,12 @@ namespace Moonwell.Engine
             return Natives.BlzFrameGetHeight(frame);
         }
 
+        /// <summary>Gives a frame its model, with no camera of the model's: BlzFrameSetModel.</summary>
+        public void ShowModel(framehandle frame, string model)
+        {
+            Natives.BlzFrameSetModel(frame, model, -1);
+        }
+
         /// <summary>Scales a frame: BlzFrameSetScale.</summary>
         public void ScaleFrame(framehandle frame, float scale)
         {

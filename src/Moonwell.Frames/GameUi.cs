@@ -118,7 +118,7 @@ namespace Moonwell
         [LocalSafe]
         public IReadOnlyList<GamePiece> MinimapButtons { get; }
 
-        /// <summary>The portrait of the first unit selected, which can be put in a map's frame with Fill.</summary>
+        /// <summary>The portrait of the first unit selected, which can be put in a map's frame with Fill. Hidden with Visible or with the whole HUD, it takes the unit's voice with it; PictureVisible hides its picture alone (heard 11-29).</summary>
         [LocalSafe]
         public PortraitPiece Portrait { get; }
 
