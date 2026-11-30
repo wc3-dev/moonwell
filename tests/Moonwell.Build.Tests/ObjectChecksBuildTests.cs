@@ -206,8 +206,8 @@ namespace Moonwell.Build.Tests
 
         [Theory]
         [InlineData("Deals <A0O1,DataA1> damage.", "Sample.Bolt: arut has the placeholder <A0O1,DataA1>, which names no object, and the game shows 0 there (ids are case-sensitive)")]
-        [InlineData("Deals <AHtb,DataA1> and <A001,DataA4> damage.", "Sample.Bolt: arut has the placeholder <A001,DataA4>, a level past the 3 levels of A001, and the game shows 0 there")]
-        public void a_placeholder_the_game_shows_as_0_fails_the_build(string text, string expected)
+        [InlineData("Deals <AHtb,DataA1> and <A001,DataA4> damage.", "Sample.Bolt: arut has the placeholder <A001,DataA4>, a level past the 3 levels of A001, and the game shows 0 or another level's number there")]
+        public void a_placeholder_of_no_object_or_level_fails_the_build(string text, string expected)
         {
             var copy = folders.TemporaryCopyOfSample();
             File.WriteAllText(Path.Combine(copy, "Objects.cs"), $$"""

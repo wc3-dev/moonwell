@@ -299,8 +299,8 @@ public sealed class GameTables : IDisposable
     /// <summary>
     /// The ids of the kind's objects that exist in the game under the balance set: an object whose row every table
     /// the set replaces holds. A set's tables are whole tables and an object one of them leaves out does not exist
-    /// (the game gives it 0 hit points), so it is not here even when the base tables hold it. An id the set's tables
-    /// hold and the base tables do not is here.
+    /// (seen: CreateUnit of fapo, which custom_v1 leaves out, gives nil), so it is not here even when the base tables
+    /// hold it. An id the set's tables hold and the base tables do not is here.
     /// </summary>
     public IReadOnlySet<string> Present(Kind kind, string set)
     {
