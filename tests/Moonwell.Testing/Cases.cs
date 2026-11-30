@@ -2268,7 +2268,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "research.plain-upgrade", Run = ResearchCases.PlainUpgrade });
         }
 
-        /// <summary>Adds the cases for construction and training (J55) and deliveries (J109).</summary>
+        /// <summary>Adds the cases for construction and training (J55), deliveries (J109) and what a player spent (J86).</summary>
         private static void AddConstruction(List<Case> list)
         {
             list.Add(new Case { Name = "construction.reaction-order", Run = ConstructionCases.ReactionOrder });
@@ -2280,6 +2280,21 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "delivery.untaken-is-let-go", Run = DeliveryCases.UntakenIsLetGo });
             list.Add(new Case { Name = "delivery.nearest-building-and-own-player", Run = DeliveryCases.NearestBuildingAndOwnPlayer });
             list.Add(new Case { Name = "delivery.right-click-on-own-building", Run = DeliveryCases.RightClickOnOwnBuilding });
+            list.Add(new Case { Name = "spending.falls-count", Run = SpendingCases.FallsCount });
+            list.Add(new Case { Name = "spending.code-is-not-spending", Run = SpendingCases.CodeIsNotSpending });
+            list.Add(new Case { Name = "spending.refund-after-the-event", Run = SpendingCases.RefundAfterTheEvent });
+            list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
+            list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
+            list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
+            list.Add(new Case { Name = "spending.another-build-keeps-only-its-cost", Run = SpendingCases.AnotherBuildKeepsOnlyItsCost });
+            list.Add(new Case { Name = "spending.started-build-is-spent", Run = SpendingCases.StartedBuildIsSpent });
+            list.Add(new Case { Name = "spending.only-what-was-paid-waits", Run = SpendingCases.OnlyWhatWasPaidWaits });
+            list.Add(new Case { Name = "spending.income-before-a-refund", Run = SpendingCases.IncomeBeforeARefund });
+            list.Add(new Case { Name = "spending.same-cost-two-builders", Run = SpendingCases.SameCostTwoBuilders });
+            list.Add(new Case { Name = "spending.several-orders-in-a-row", Run = SpendingCases.SeveralOrdersInARow });
+            list.Add(new Case { Name = "spending.gone-builder-is-forgotten", Run = SpendingCases.GoneBuilderIsForgotten });
+            list.Add(new Case { Name = "spending.income-is-no-refund", Run = SpendingCases.IncomeIsNoRefund });
+            list.Add(new Case { Name = "spending.gathered-is-no-refund", Run = SpendingCases.GatheredIsNoRefund });
         }
 
         /// <summary>The summons' cases (decision 227).</summary>

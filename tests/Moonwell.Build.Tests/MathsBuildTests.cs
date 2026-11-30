@@ -35,6 +35,7 @@ namespace Moonwell.Build.Tests
             lua.DoString("print = function() end");
             lua.DoString("called = {}");
             lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
+            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
             lua.DoString(script);
             lua.DoString("main()");
             // The script loads with the package's types in it and main runs; the game check covers the rest.
