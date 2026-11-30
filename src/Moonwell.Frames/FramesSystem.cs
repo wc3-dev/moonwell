@@ -99,6 +99,10 @@ namespace Moonwell
             followers.Clear();
             followingStarted = false;
             Moonwell.Events.LoadListener = Loaded;
+
+            // Here, in the game's first instant on every machine, and not at a GameUi's or root's first use: GameUi() may first
+            // be called inside Local.For, and the listener's trigger and what a load does must be the same on every machine.
+            Moonwell.Events.Listen(GameEvent.Loaded);
             Cinematic.ScreenChanged = CinematicChanged;
 #if DEBUG
             DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player));
@@ -285,15 +289,16 @@ namespace Moonwell
                 }
             }
 
-            if (Cinematic.LetterboxHere() != null)
-            {
-                return;
-            }
-
             // The letterbox's end brings back the portrait and the selection panel the map hid, by the end of its fade (seen
             // 11-13), so each player's HUD is set again now and every 0.03 s through the fade and past it: set once after the
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
-            RestoreHuds();
+            if (Cinematic.LetterboxHere() == null)
+            {
+                RestoreHuds();
+            }
+
+            // Made on every machine, whoever the letterbox is for: a timer made on some machines only puts all their timers
+            // out of step (J216). Each change makes one, and each step sets the HUD only on a machine with no letterbox.
             var left = AfterLetterboxSteps;
             Timer? again = null;
             again = Game.Instance.OwnEvery(AfterLetterboxEvery, () =>
@@ -342,7 +347,6 @@ namespace Moonwell
         {
             if (!gameUis.TryGetValue(player.Slot, out var ui))
             {
-                Moonwell.Events.Listen(GameEvent.Loaded);
                 ui = new GameUi(player, hud!);
                 gameUis[player.Slot] = ui;
             }
@@ -411,7 +415,6 @@ namespace Moonwell
             {
                 if (screenRoot == null)
                 {
-                    Moonwell.Events.Listen(GameEvent.Loaded);
                     screenRoot = World.ScreenRoot();
                     windowWidth = 0;
                     windowHeight = 0;
@@ -485,7 +488,6 @@ namespace Moonwell
             {
                 if (overRoot == null)
                 {
-                    Moonwell.Events.Listen(GameEvent.Loaded);
                     overRoot = World.OverRoot();
                 }
 
