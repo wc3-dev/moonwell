@@ -37,9 +37,6 @@ namespace Moonwell
         /// <summary>The border texture the map set; null for the theme's.</summary>
         internal string? borderTexture;
 
-        /// <summary>The border's game frame last given the minimap as its parent; null before the first.</summary>
-        internal framehandle? parented;
-
         /// <summary>The player whose minimap the cluster last placed; null before the first.</summary>
         internal Player? placed;
 
@@ -248,21 +245,12 @@ namespace Moonwell
                 placed = player;
                 minimap.Fill(mapArea);
                 border?.End();
-                parented = null;
 
                 // As the minimap's child it draws over the map, its dots and its fog, and scales with it (seen 11-29).
                 border = new Image { Texture = BorderTexture };
                 border.Attach(FramePoint.TopLeft, minimap, FramePoint.TopLeft, -Reach, Reach);
                 border.Attach(FramePoint.BottomRight, minimap, FramePoint.BottomRight, Reach, -Reach);
                 Screen.AddTo(border, minimap, this, player);
-            }
-
-            // A border made before the minimap is moved, as a load makes it, draws squashed at the 4:3 edge until it is given the minimap as its parent and tied again (seen 11-29).
-            if (border!.handle != null && border.handle != parented)
-            {
-                parented = border.handle;
-                FramesSystem.World.ParentFrame(border.handle, minimap.Handle);
-                border.Place();
             }
 
             // Hiding the whole HUD hides the minimap until it is set Visible again.

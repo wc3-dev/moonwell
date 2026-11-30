@@ -174,6 +174,27 @@ namespace Moonwell.Testing
             Expect.Equal(true, frames.GameFrames["MiniMapFrame"].Shown, "another player's minimap: nothing set here");
         }
 
+        /// <summary>A frame over the moved minimap, and the one in it, are made again once the minimap has its parent back, so they are not squashed at the 4:3 edge (seen 11-30), and the minimap is tied again.</summary>
+        public static void OverMinimap(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var holder = Screen.Add(new Panel(), Game.Instance);
+            var ui = Player.One.GameUi();
+            ui.Minimap.Attach(FramePoint.Center, holder, FramePoint.Center);
+            var over = new Image();
+            var inside = over.Add(new Image());
+            Screen.AddTo(over, ui.Minimap, Game.Instance);
+
+            Load(world, frames);
+
+            var minimap = frames.GameFrames["MiniMapFrame"];
+            Expect.Same(frames.GameFrames["ConsoleUIBackdrop"], minimap.Parent, "the minimap under its parent again");
+            Expect.Same(minimap, frames.FrameOf(over.Handle!).Parent, "the frame under it");
+            Expect.True(frames.FrameOf(over.Handle!).Wide && frames.FrameOf(inside.Handle!).Wide, "both draw past the 4:3 middle");
+            Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "the minimap tied again");
+        }
+
         /// <summary>The game components' OnGameLoaded runs once after the frames are made again, and a component that has it listens for the load though the map has no frame.</summary>
         public static void Reaction(FakeWorld world)
         {

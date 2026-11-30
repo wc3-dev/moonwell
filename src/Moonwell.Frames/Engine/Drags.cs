@@ -7,10 +7,29 @@ namespace Moonwell.Engine
     /// Drag and drop (decision 210): a click picks up a draggable frame, and a click on a frame listened to for Dropped drops
     /// it there. Right-click, Esc or a left click on anything else puts it back. A frame gives no mouse down or up (seen
     /// 11-07), so a drag is two clicks. The picks, drops and put-backs come from synced events, the same on every machine;
-    /// the icon that follows the cursor is made on every machine, shown and moved on the dragger's alone.
+    /// the icon that follows the cursor is made on every machine, shown and moved on the dragger's alone. It is two game
+    /// frames, of which one shows at a time: one over the HUD, where a frame is squashed or not drawn past the 4:3 middle, and
+    /// one on the whole width, which draws whole there, but beneath the HUD (J81, seen 11-30).
     /// </summary>
     internal sealed class Drags
     {
+        /// <summary>A player's icon: its two game frames, and which shows on this machine.</summary>
+        private sealed class Icon
+        {
+            internal readonly framehandle Over;
+
+            internal readonly framehandle Wide;
+
+            /// <summary>The one that shows on this machine; null when neither does, as on every machine but the dragger's.</summary>
+            internal framehandle? Shown;
+
+            internal Icon(framehandle over, framehandle wide)
+            {
+                Over = over;
+                Wide = wide;
+            }
+        }
+
         /// <summary>How often the icon follows the cursor, in seconds.</summary>
         internal const float FollowEvery = 1.0f / 32.0f;
 
@@ -24,7 +43,7 @@ namespace Moonwell.Engine
         private readonly Dictionary<int, Frame> held = new Dictionary<int, Frame>();
 
         /// <summary>Each player's icon, by slot, made at their first pick.</summary>
-        private Dictionary<int, framehandle> icons = new Dictionary<int, framehandle>();
+        private Dictionary<int, Icon> icons = new Dictionary<int, Icon>();
 
         /// <summary>The slots whose left release waits for a click.</summary>
         private readonly HashSet<int> released = new HashSet<int>();
@@ -102,7 +121,7 @@ namespace Moonwell.Engine
         {
             held.Clear();
             released.Clear();
-            icons = new Dictionary<int, framehandle>();
+            icons = new Dictionary<int, Icon>();
             follow?.End();
             follow = null;
         }
@@ -111,15 +130,14 @@ namespace Moonwell.Engine
         {
             var world = FramesSystem.World;
             var icon = IconOf(who);
-            world.PaintFrame(icon, frame.DragTexture());
+            world.PaintFrame(icon.Over, frame.DragTexture());
+            world.PaintFrame(icon.Wide, frame.DragTexture());
             held[who.Slot] = frame;
-            var here = Runtime.World.IsLocal(who.Handle);
-            if (here)
+            if (Runtime.World.IsLocal(who.Handle))
             {
                 Place(icon, frame);
             }
 
-            world.ShowFrame(icon, here);
             follow ??= Game.Instance.Every(FollowEvery, Follow);
         }
 
@@ -131,7 +149,7 @@ namespace Moonwell.Engine
                 return;
             }
 
-            FramesSystem.World.ShowFrame(icons[who.Slot], false);
+            Show(icons[who.Slot], null);
             if (held.Count == 0)
             {
                 follow?.End();
@@ -139,23 +157,52 @@ namespace Moonwell.Engine
             }
         }
 
-        /// <summary>A player's icon: a blank BACKDROP over the HUD, which lets clicks through (seen 11-03), made on every machine at that player's first pick, a synced event, so the handles stay in step.</summary>
-        private framehandle IconOf(Player who)
+        /// <summary>A player's icon, made on every machine at that player's first pick, a synced event, so the handles stay in step.</summary>
+        private Icon IconOf(Player who)
         {
             if (icons.TryGetValue(who.Slot, out var icon))
             {
                 return icon;
             }
 
-            var world = FramesSystem.World;
-            icon = world.MakeFrame("BACKDROP", "", FramesSystem.OverRoot)!;
-            world.LevelFrame(icon, 100);
+            icon = new Icon(Made(FramesSystem.OverRoot), Made(FramesSystem.ScreenRoot));
             icons[who.Slot] = icon;
             return icon;
         }
 
-        /// <summary>Puts the icon under this machine's cursor.</summary>
-        private static void Place(framehandle icon, Frame frame)
+        /// <summary>One of an icon's frames, hidden: a BACKDROP, which lets clicks through (seen 11-03), above the other frames of its layer.</summary>
+        private static framehandle Made(framehandle root)
+        {
+            var world = FramesSystem.World;
+            var made = world.MakeFrame("BACKDROP", "", root)!;
+            world.LevelFrame(made, 100);
+            world.ShowFrame(made, false);
+            return made;
+        }
+
+        /// <summary>Shows one of an icon's frames on this machine in place of the other, or neither.</summary>
+        private static void Show(Icon icon, framehandle? shown)
+        {
+            if (icon.Shown == shown)
+            {
+                return;
+            }
+
+            if (shown != null)
+            {
+                FramesSystem.World.ShowFrame(shown, true);
+            }
+
+            if (icon.Shown != null)
+            {
+                FramesSystem.World.ShowFrame(icon.Shown, false);
+            }
+
+            icon.Shown = shown;
+        }
+
+        /// <summary>Puts the icon under this machine's cursor: the frame over the HUD while all of it is within the 4:3 middle (x 0 to 0.8), else the one on the whole width. Where the cursor is not known, as in a minimised window, it stays as it was.</summary>
+        private static void Place(Icon icon, Frame frame)
         {
             if (!FramesSystem.CursorAt(out var cursor))
             {
@@ -166,7 +213,9 @@ namespace Moonwell.Engine
             var y = cursor.Y;
             var halfWidth = (frame.width > 0.0f ? frame.width : IconSize) / 2.0f;
             var halfHeight = (frame.height > 0.0f ? frame.height : IconSize) / 2.0f;
-            FramesSystem.World.SpanFrame(icon, x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+            var shown = x - halfWidth < 0.0f || x + halfWidth > 0.8f ? icon.Wide : icon.Over;
+            FramesSystem.World.SpanFrame(shown, x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+            Show(icon, shown);
         }
 
         /// <summary>On every machine: puts back what a player holds once it has ended, and moves this machine's player's icon.</summary>

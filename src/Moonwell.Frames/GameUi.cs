@@ -31,7 +31,7 @@ namespace Moonwell
             this.player = player;
             this.hud = hud;
             glowsOff = new bool[hud.Glows.Length];
-            Minimap = Keep(new MovablePiece(player, hud.Minimap, false, hud.ConsoleBackdrop, null, false, 0.139375f, 0.138125f));
+            Minimap = Keep(new MovablePiece(player, hud.Minimap, false, true, null, false, 0.139375f, 0.138125f));
             MinimapButtons = Plain(hud.MinimapButtons);
             Portrait = Keep(new PortraitPiece(player, hud.Portrait));
             HeroBar = Keep(new GamePiece(player, new[] { hud.HeroBar }));
@@ -39,7 +39,7 @@ namespace Moonwell
             TopBar = Keep(new GamePiece(player, hud.TopBar));
             CommandButtons = Movable(hud.CommandButtons, hud.CommandHolders, true);
             ItemButtons = Movable(hud.ItemButtons, hud.ItemHolders, false);
-            SelectionIcons = Keep(new MovablePiece(player, hud.SelectionPanel, false, null, null, true));
+            SelectionIcons = Keep(new MovablePiece(player, hud.SelectionPanel, false, false, null, true));
             UnitDetails = Keep(new HeldPiece(player, hud.UnitDetailParts, HeldPiece.Way.Scale, null));
             UnitName = Keep(new HeldPiece(player, new[] { hud.UnitName, hud.BuildingName }, HeldPiece.Way.Points, new[] { hud.UnitDetail, hud.BuildingDetail }));
             InventoryText = Keep(new HeldPiece(player, new[] { hud.InventoryText }, HeldPiece.Way.Alpha, null));
@@ -319,7 +319,7 @@ namespace Moonwell
             var list = new List<MovablePiece>();
             for (var i = 0; i < frames.Length; i++)
             {
-                list.Add(Keep(new MovablePiece(player, frames[i], hiddenByScale, null, holders[i])));
+                list.Add(Keep(new MovablePiece(player, frames[i], hiddenByScale, false, holders[i])));
             }
 
             return list;
