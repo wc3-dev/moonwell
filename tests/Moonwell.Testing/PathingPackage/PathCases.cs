@@ -293,6 +293,35 @@ namespace Moonwell.Testing
             Expect.True(Paths.FindPath(31f, -1900f, -1900f, 1900f, 1900f).Reaches, "a target outside the box is reached");
         }
 
+        // An area 4,096 across whose only ground is a lane 640 wide: down the west side from the top, round the corner, and
+        // east along the bottom, about 6,700 from its start at (-1728, 1900) to the hall's middle at (1664, -1728). The hall
+        // takes 8 by 8 cells, columns 48 to 55 and rows -58 to -51.
+        private static FakeTerrainWorld LaneToHall()
+        {
+            var terrain = new FakeTerrainWorld { AreaMinX = -2048f, AreaMinY = -2048f, AreaMaxX = 2048f, AreaMaxY = 2048f };
+            Setup(terrain, 33, -2048f);
+            Wall(terrain, -44, -44, -44, 63, FakeTerrainWorld.NoWalk);
+            Wall(terrain, -44, 63, -44, -44, FakeTerrainWorld.NoWalk);
+            terrain.Occupied = (x, y) => x >= 1536f && x < 1792f && y >= -1856f && y < -1600f;
+            return terrain;
+        }
+
+        /// <summary>A target nothing can stand on, such as a hall, far down a lane with a corner, gives the route to the ground beside it, as an open target there gives one to it, for each square (J206).</summary>
+        public static void FarBlocked(FakeWorld world)
+        {
+            LaneToHall();
+            var hall = new Vector2(1664f, -1728f);
+            for (var cells = 1; cells <= 4; cells++)
+            {
+                var size = cells * 16f - 8f;
+                Expect.True(Paths.FindPath(size, -1728f, 1900f, 1400f, -1728f).Reaches, "open ground before the hall, size " + size);
+                var route = Paths.FindPath(size, -1728f, 1900f, hall.X, hall.Y);
+                Expect.True(!route.Reaches, "nothing stands on the hall, size " + size);
+                var end = route.Points[route.Points.Count - 1];
+                Expect.True(end.DistanceTo(hall) < 180f, "it ends beside the hall, size " + size + ": " + end);
+            }
+        }
+
         /// <summary>A unit's own calls go by its collision size and place.</summary>
         public static void UnitCalls(FakeWorld world)
         {
