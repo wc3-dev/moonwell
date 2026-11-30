@@ -412,6 +412,24 @@ namespace Moonwell.Testing
             Expect.True(last.Points[1] == north && last.Points[last.Points.Count - 1].DistanceTo(hall) < 180f, "ends beside it");
             var there = Paths.FindPath(8f, new[] { stop, hall });
             Expect.True(!there.Reaches && there.Points.Count == 1, "from that spot there is nowhere nearer to go");
+            var back = Paths.FindPath(8f, new[] { west, hall, west });
+            Expect.True(!back.Reaches, "there and back, the hall between isn't reached");
+            Expect.True(back.Points[beside.Points.Count - 1] == stop && back.Points[back.Points.Count - 1] == west, "to the ground beside the hall and back");
+            Expect.Near(beside.Length + stop.DistanceTo(west), back.Length, "both ways count");
+        }
+
+        /// <summary>Places that are all the same give a route of that one point, which reaches even where nothing can stand, as a route's start isn't checked (J207).</summary>
+        public static void ThroughOnePlace(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var open = new Vector2(-400f, 0f);
+            var route = Paths.FindPath(8f, new[] { open, open, open });
+            Expect.True(route.Reaches && route.Points.Count == 1 && route.Points[0] == open && route.Length == 0f, "one point, reached, 0 long");
+            var hall = new Vector2(0f, 0f);
+            var blocked = Paths.FindPath(8f, new[] { hall, hall });
+            Expect.True(blocked.Reaches && blocked.Points.Count == 1 && blocked.Points[0] == hall, "on the hall too");
         }
 
         /// <summary>A unit's own calls go by its collision size and place.</summary>

@@ -1802,9 +1802,15 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
   each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
   goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
-  reached, so it is always false for a lane that ends at a hall. Fewer than two places throw an `ArgumentException`, and
-  each place after the first costs a search. A `LaneWalker` and `squad.March` walk the route as any other. They take a
-  route up at the point after the one nearest them, so on one that comes back near itself they can skip a part.
+  reached. A place whose route stops beside it doesn't count as reached, so a hall among the places makes it false,
+  whether it is last or in the middle. The first place is where the route starts, and whether a unit can stand there
+  isn't checked. A place listed twice in a row becomes one point. Fewer than two places throw an `ArgumentException`, and
+  each place after the first costs a search.
+- A `LaneWalker` and `squad.March` walk a route through places as any other, and take it up at the point after the one
+  nearest them. A `LaneWalker` does so again after each fight, so after one past halfway to a corner it can skip that
+  corner and go straight for the next point. On a route that comes back near itself it can skip more. A lane whose
+  walkers must pass each corner needs a route for each stretch, with the brain's `Route` set to the next one when its
+  unit is within 64 of the end.
 - `Paths.FindPathFor(typeId, ...)`, `Paths.CollisionOf(typeId)` and `Paths.MovementOf(typeId)` read a unit type's
   collision size and movement from the map's object data (the standard unit, the map's own change of it in World
   Editor, or its declared class), so no unit of the type has to be made to ask. The build writes the table only into a
