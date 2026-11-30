@@ -80,6 +80,9 @@ namespace Moonwell
         /// <summary>Called by the frames package when a watcher's screen changes, so it hides or shows the frames over the HUD.</summary>
         internal static Action? ScreenChanged { get; set; }
 
+        /// <summary>Called by the frames package on a watcher's machine just before its letterbox comes.</summary>
+        internal static Action? LetterboxComing { get; set; }
+
         /// <summary>Whether a player watches it: the one it was given to, or everyone. The same on every machine.</summary>
         [LocalSafe]
         public bool IsShownTo(Player player)
@@ -206,6 +209,7 @@ namespace Moonwell
             listening = false;
             fades = 0;
             ScreenChanged = null;
+            LetterboxComing = null;
         }
 
         /// <summary>Puts the watchers' screens back, the frames over the HUD too, and runs Ended.</summary>
@@ -284,6 +288,7 @@ namespace Moonwell
                 Runtime.World.ClearMessages();
                 if (letterbox)
                 {
+                    LetterboxComing?.Invoke();
                     Runtime.World.Letterbox(true, LetterboxFade);
                 }
 

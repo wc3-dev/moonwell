@@ -52,6 +52,135 @@ namespace Moonwell.Testing
             named.Clear();
             GameFrames = new Dictionary<string, FakeFrame>();
             HudHidden = false;
+            fadeSteps = 0;
+            portraitBack = -1.0f;
+            AutoPlace |= AutoPlaceAtLoad;
+        }
+
+        /// <summary>When the letterbox's fade began, how many steps it takes and has taken, and whether it fades out; no steps while there is none. What a load in a fade does to it is not known: it is let go.</summary>
+        private float fadeFrom;
+
+        private int fadeSteps;
+
+        private int fadeStep;
+
+        private bool fadeOut;
+
+        /// <summary>When a fade's first step comes, in seconds after it begins; the rest come every 1/16 s. Over 0.5 s the last step was first read 0.47 to 0.57 s after the fade began (11-30): 0.125 puts it at 0.5625, near the latest, so what comes too soon is found, and 0.03 at about the earliest.</summary>
+        public float FirstFadeStep = 0.125f;
+
+        /// <summary>
+        /// Follows a world's letterbox on this machine, whose fade steps about every 1/16 s (read 11-30, in Classic and
+        /// Reforged graphics alike): each step gives the minimap, the portrait and every frame under them the same opacity,
+        /// whatever was set, down to 0 as it comes and up to 255 as it goes, and nothing changes after the last. As it comes
+        /// both read hidden; as it goes the minimap reads shown at once, and the portrait about 1/16 s after the last step
+        /// (read). Reading shown is not being drawn: in a fade of 4 s the minimap was not drawn, though the frames over it
+        /// were, and when it is in one of 0.5 s is not known. Frames under the screen's roots keep theirs. What it does to
+        /// frames under the F10 menu's panel is not read, so nothing is done to those. That the steps are evenly apart is
+        /// inferred: they were read every 0.03 s.
+        /// </summary>
+        public void Follow(FakeWorld game)
+        {
+            followed = game;
+            game.LetterboxSet = (on, seconds) =>
+            {
+                fadeFrom = game.Time;
+                fadeSteps = (int)(seconds * 16.0f + 0.5f);
+                fadeStep = 0;
+                fadeOut = on;
+                portraitBack = -1.0f;
+                HidePiece("MiniMapFrame", on);
+                if (on)
+                {
+                    if (AutoPlace)
+                    {
+                        portraitWindow = WindowWidth + " by " + WindowHeight;
+                    }
+
+                    LetterboxPortrait = portraitWindow.Length == 0 ? "huge" : portraitWindow == WindowWidth + " by " + WindowHeight ? "in its box" : "too narrow";
+                    HidePiece("origin 16 0", true);
+                }
+            };
+            game.Stepped = () =>
+            {
+                while (fadeSteps > 0 && game.Time + 0.001f >= fadeFrom + FirstFadeStep + fadeStep / 16.0f)
+                {
+                    fadeStep++;
+                    var gone = fadeOut ? fadeSteps - fadeStep : fadeStep;
+                    FadePiece("MiniMapFrame", 255 * gone / fadeSteps);
+                    FadePiece("origin 16 0", 255 * gone / fadeSteps);
+                    if (fadeStep == fadeSteps)
+                    {
+                        portraitBack = fadeOut ? -1.0f : fadeFrom + FirstFadeStep + fadeStep / 16.0f;
+                        fadeSteps = 0;
+                    }
+                }
+
+                if (portraitBack >= 0.0f && game.Time + 0.001f >= portraitBack)
+                {
+                    portraitBack = -1.0f;
+                    HidePiece("origin 16 0", false);
+                }
+            };
+        }
+
+        /// <summary>
+        /// How the last letterbox on this machine showed its portrait, in Classic graphics (seen 11-30): huge, if auto
+        /// position was off at the first; in its box, if it was on; and too narrow, in a window of another size, if it was
+        /// on only at an earlier one. That the game places the portrait as a letterbox comes while it is on, and keeps that
+        /// place, is inferred. Empty before the first.
+        /// </summary>
+        public string LetterboxPortrait = "";
+
+        private string portraitWindow = "";
+
+        /// <summary>When the portrait reads shown again; below 0 for never.</summary>
+        private float portraitBack = -1.0f;
+
+        private FakeWorld? followed;
+
+        private float Now => followed?.Time ?? 0.0f;
+
+        /// <summary>
+        /// Whether the minimap is drawn: scaled, it is not until it is sized or tied in a later instant (read and seen
+        /// 11-13, 14 and 30: its size 0.03 s or 0.1 s later draws it, in the same instant not). That giving it the scale
+        /// it has already undraws it too is not seen, but taken so, so a scale given again where it is not needed is
+        /// found. A window's new size also draws it, which is not faked.
+        /// </summary>
+        public bool MinimapDrawn()
+        {
+            var minimap = GameFrames["MiniMapFrame"];
+            return minimap.ScaledAt < 0.0f || minimap.LaidAt > minimap.ScaledAt + 0.001f;
+        }
+
+        private void HidePiece(string name, bool off)
+        {
+            if (GameFrames.TryGetValue(name, out var piece))
+            {
+                piece.OffInFade = off;
+            }
+        }
+
+        /// <summary>Whether a frame reads shown: it and every frame it is in are, and no letterbox or fade hides one of them.</summary>
+        public bool ReadsShown(FakeFrame fake)
+        {
+            for (FakeFrame? at = fake; at != null; at = at.Parent)
+            {
+                if (!at.Shown || at.OffInFade)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void FadePiece(string name, int alpha)
+        {
+            if (GameFrames.TryGetValue(name, out var piece))
+            {
+                Fade(piece, alpha);
+            }
         }
 
         /// <summary>The fake behind a frame handle the package was given.</summary>
@@ -283,16 +412,25 @@ namespace Moonwell.Testing
         /// <summary>Puts a point of a frame at a place on the screen: a point with no other frame.</summary>
         public void PinFrame(framehandle frame, int point, float x, float y)
         {
-            Asked(frame).Points.Add(new FakePoint { Point = point, Other = null!, X = x, Y = y });
+            var fake = Asked(frame);
+            fake.Placed = AutoPlace ? "auto position on" : "auto position off";
+            fake.Points.Add(new FakePoint { Point = point, Other = null!, X = x, Y = y });
         }
 
         /// <summary>Whether the game places its HUD's frames again when the window changes; true unless turned off.</summary>
         public bool AutoPlace = true;
 
+        /// <summary>Each call that turned it on (true) or off, in order.</summary>
+        public List<bool> AutoPlaceCalls = new List<bool>();
+
+        /// <summary>Whether a load turns auto position on, as the game starts; what a load does to it is not seen. False keeps it as it was.</summary>
+        public bool AutoPlaceAtLoad;
+
         /// <summary>Lets the game place its HUD's frames again, or stops it.</summary>
         public void AutoPlaceHud(bool on)
         {
             AutoPlace = on;
+            AutoPlaceCalls.Add(on);
         }
 
         /// <summary>A frame's name.</summary>
@@ -330,7 +468,10 @@ namespace Moonwell.Testing
         /// <summary>Ties a point of a frame to a point of another.</summary>
         public void PlaceFrame(framehandle frame, int point, framehandle other, int otherPoint, float x, float y)
         {
-            Asked(frame).Points.Add(new FakePoint { Point = point, Other = Live(other), OtherPoint = otherPoint, X = x, Y = y });
+            var fake = Asked(frame);
+            fake.LaidAt = Now;
+            fake.Placed = AutoPlace ? "auto position on" : "auto position off";
+            fake.Points.Add(new FakePoint { Point = point, Other = Live(other), OtherPoint = otherPoint, X = x, Y = y });
         }
 
         /// <summary>Clears a frame's points, and what it covered.</summary>
@@ -353,6 +494,7 @@ namespace Moonwell.Testing
             var fake = Asked(frame);
             fake.Width = width;
             fake.Height = height;
+            fake.LaidAt = Now;
         }
 
         /// <summary>A frame's width, as last sized or as its template made it.</summary>
@@ -376,7 +518,9 @@ namespace Moonwell.Testing
         /// <summary>Scales a frame.</summary>
         public void ScaleFrame(framehandle frame, float scale)
         {
-            Asked(frame).Scale = scale;
+            var fake = Asked(frame);
+            fake.Scale = scale;
+            fake.ScaledAt = Now;
         }
 
         /// <summary>Lets a frame take the mouse, or not.</summary>
@@ -445,7 +589,16 @@ namespace Moonwell.Testing
         /// <summary>Whether a frame is shown, as the test set it.</summary>
         public bool FrameShown(framehandle frame)
         {
-            return Asked(frame).Shown;
+            var fake = Asked(frame);
+            for (FakeFrame? at = fake; at != null; at = at.Parent)
+            {
+                if (at.OffInFade)
+                {
+                    return false;
+                }
+            }
+
+            return fake.Shown;
         }
 
         /// <summary>Sets a frame's drawing level.</summary>

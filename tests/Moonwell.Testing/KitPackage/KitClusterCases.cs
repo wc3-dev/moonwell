@@ -52,6 +52,33 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(cluster.MapArea.Handle!), Tied(minimap), "the minimap on the area again");
         }
 
+        /// <summary>After a letterbox, the border over the minimap has its own opacity, here one no map can set, and the cluster's other frames, under the screen's root, kept theirs through it.</summary>
+        public static void AfterLetterbox(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var cluster = Screen.Add(new MinimapCluster { Alpha = 200 }, Game.Instance, Player.One);
+            cluster.Follow(Player.One);
+            cluster.border!.Alpha = 90;
+            var cine = Cinematic.Play(c => Scene(), Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal(0, frames.FrameOf(cluster.border.Handle!).Alpha, "the border gone with the minimap");
+            Expect.Equal(200, frames.FrameOf(cluster.Handle!).Alpha, "not the cluster");
+            world.Advance(0.6f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            world.Advance(0.2f);
+            Expect.Equal(false, frames.FrameOf(cluster.border.Handle!).Shown, "the border hidden while the HUD fades back");
+            Expect.Equal(true, frames.FrameOf(cluster.Handle!).Shown, "not the cluster");
+            world.Advance(1.4f);
+            Expect.Equal(90, frames.FrameOf(cluster.border.Handle!).Alpha, "the border as set");
+            Expect.Equal(true, frames.ReadsShown(frames.FrameOf(cluster.border.Handle!)), "and shown again");
+        }
+
+        private static System.Collections.Generic.IEnumerable<Wait> Scene()
+        {
+            yield return Wait.Seconds(2f);
+        }
+
         /// <summary>The texts follow the player's gold, lumber and food by themselves, and are empty when no one is followed.</summary>
         public static void FollowsResources(FakeWorld world)
         {

@@ -161,6 +161,102 @@ namespace Moonwell.Testing
             Expect.True(world.Logged.Exists(line => line.Contains("no size")), "the selection icons refused: " + string.Join(" | ", world.Logged));
         }
 
+        /// <summary>The minimap scaled in its own place, with no Fill or Attach, is drawn again a moment after each scale, back at 1 too and with another scale in between, as its size is given again then (seen 11-30). Another player's is left alone here.</summary>
+        public static void MinimapScaledInPlace(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            Player.Two.GameUi().Minimap.Scale = 0.7f;
+            world.Advance(1.2f);
+            Expect.Equal("1 0 True", fake.Scale + " " + fake.Width + " " + frames.MinimapDrawn(), "another player's: nothing here");
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Scale = 0.8f;
+            Expect.Near(0.8f, fake.Scale, "scaled at once");
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn a moment later");
+            Expect.Near(0.139375f, fake.Width, "given its own width, not a scaled one");
+            Expect.Near(0.138125f, fake.Height, "and height");
+            Expect.Equal(0, fake.Points.Count, "and not moved");
+            minimap.Scale = 1.0f;
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "back at 1 too");
+            minimap.Scale = 0.6f;
+            world.Advance(0.06f);
+            minimap.Scale = 0.9f;
+            world.Advance(0.15f);
+            Expect.Near(0.9f, fake.Scale, "the last scale");
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn after two scales close together");
+        }
+
+        /// <summary>Hidden, scaled and shown, the minimap in its own place is drawn; a size given too soon, as in a busy instant (seen with a tie 11-18), comes again within a second.</summary>
+        public static void MinimapScaledHiddenAndBusy(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Visible = false;
+            minimap.Scale = 0.8f;
+            world.Advance(0.5f);
+            minimap.Visible = true;
+            Expect.Equal(true, fake.Shown && frames.MinimapDrawn(), "shown and drawn");
+            fake.ScaledAt = world.Time;
+            world.Advance(1.05f);
+            Expect.Equal(true, frames.MinimapDrawn(), "its size given again within a second");
+        }
+
+        /// <summary>The end of a cinematic, which sets the HUD again every 0.03 s for a second, leaves the minimap scaled in its own place drawn at every instant of it and after, in the player's own cinematic and everyone's.</summary>
+        public static void MinimapScaledThroughCinematic(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            Player.One.GameUi().Minimap.Scale = 0.8f;
+            Player.Two.GameUi().Minimap.Scale = 0.8f;
+            world.Advance(1.2f);
+            for (var round = 0; round < 3; round++)
+            {
+                // Player one's, player two's, which sets this HUD again as it comes and goes, and everyone's.
+                var shownTo = round == 0 ? Player.One : round == 1 ? Player.Two : null;
+                var cine = Cinematic.Play(c => Short(), Game.Instance, shownTo);
+                var undrawn = 0;
+                for (var step = 0; step < 250; step++)
+                {
+                    if (step == 120)
+                    {
+                        cine.Skip();
+                    }
+
+                    world.Advance(0.01f);
+                    undrawn += frames.MinimapDrawn() ? 0 : 1;
+                }
+
+                Expect.Equal(0, undrawn, "steps of 0.01 s it was undrawn, cinematic " + round);
+                Expect.Near(0.8f, frames.GameFrames["MiniMapFrame"].Scale, "still at its scale");
+            }
+        }
+
+        /// <summary>The minimap scaled in its own place and then moved is tied, and tied again, as one moved at once: its size is no longer given.</summary>
+        public static void MinimapScaledThenMoved(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Scale = 0.8f;
+            world.Advance(0.15f);
+            var spot = Screen.Add(new Panel { Width = 0.1f, Height = 0.1f }, Game.Instance);
+            minimap.Attach(FramePoint.Center, spot, FramePoint.Center);
+            fake.Width = 0.0f;
+            minimap.Scale = 0.7f;
+            world.Advance(1.2f);
+            Expect.Near(0.0f, fake.Width, "never sized once moved");
+            Expect.Equal(1, fake.Points.Count, "tied, one point");
+            Expect.Equal(true, frames.MinimapDrawn(), "and drawn, by its tie");
+        }
+
         /// <summary>The portrait fills a map's frame where Moonwell works it out to be, its x and width squeezed by 0.8 over the window's width (seen 11-13 and 14), and again when the window changes; a frame tied to a HUD piece is refused; another player's portrait is not touched here.</summary>
         public static void PortraitFill(FakeWorld world)
         {
@@ -583,6 +679,376 @@ namespace Moonwell.Testing
             Expect.Equal(4, Runtime.Scheduler.Count - before, "two that came and went");
             world.Advance(1.1f);
             Expect.Equal(0, Runtime.Scheduler.Count - before, "all over a second later");
+        }
+
+        // Past the letterbox's fade and the second in which the HUD is set again.
+        private const float WellAfter = 1.6f;
+
+        private static int AlphaOf(FakeFramesWorld frames, Frame frame)
+        {
+            return frames.FrameOf(frame.Handle!).Alpha;
+        }
+
+        /// <summary>A letterbox takes the minimap and the frames over it to opacity 0 and then 255 (read 11-30). After it, each has its own again: the outer one, a frame in it that takes the outer one's, one with its own, one in that, and a turned-off button's faded picture. Frames under the screen's roots kept theirs.</summary>
+        public static void CinematicKeepsMinimapAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var plain = outer.Add(new Image());
+            var own = outer.Add(new Image { Alpha = 60 });
+            var deep = own.Add(new Image { Alpha = 200 });
+            var button = outer.Add(new IconButton { Icon = "rune.blp", Enabled = false });
+            Screen.AddTo(outer, Player.One.GameUi().Minimap, Game.Instance);
+            var beneath = Screen.Add(new Image { Alpha = 120 }, Game.Instance);
+            var over = Screen.AddOver(new Image { Alpha = 120 }, Game.Instance);
+            var picture = frames.FrameOf(button.Handle!).Children[0];
+            System.Func<string> read = () => AlphaOf(frames, outer) + " " + AlphaOf(frames, plain) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, deep) + " " + picture.Alpha;
+            var set = "120 120 60 200 " + Moonwell.IconButton.DisabledAlpha;
+            Expect.Equal(set, read(), "as set");
+            var cine = Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal("0 0 0 0 0", read(), "gone with the minimap in the letterbox");
+            world.Advance(0.6f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            world.Advance(WellAfter);
+            Expect.Equal(255, frames.GameFrames["MiniMapFrame"].Alpha, "the minimap back");
+            Expect.Equal(set, read(), "each as set again");
+            Expect.Equal("120 120", AlphaOf(frames, beneath) + " " + AlphaOf(frames, over), "beneath and over the HUD, as set");
+        }
+
+        // Runs 130 steps of 0.01 s and answers the one in which the frame first reads shown, -1 for none. It must never read shown with an opacity other than its own.
+        private static int FirstShown(FakeWorld world, FakeFramesWorld frames, Frame frame, string what, System.Action<int>? before = null)
+        {
+            var first = -1;
+            for (var step = 1; step <= 130; step++)
+            {
+                before?.Invoke(step);
+                world.Advance(0.01f);
+                var fake = frames.FrameOf(frame.Handle!);
+                if (frames.ReadsShown(fake))
+                {
+                    first = first < 0 ? step : first;
+                    Expect.Equal(frame.Alpha, fake.Alpha, what + ", shown at step " + step + ": its opacity");
+                }
+            }
+
+            return first;
+        }
+
+        // Everyone's letterbox, skipped once it is in.
+        private static void LetterboxCame(FakeWorld world, Player? shownTo = null)
+        {
+            var cine = Cinematic.Play(c => Short(), Game.Instance, shownTo);
+            world.Advance(1.2f);
+            cine.Skip();
+        }
+
+        /// <summary>The game's fade as read on 11-30: both pieces' and their frames' opacity in eight steps over 0.5 s, and when each reads shown. A check of the fake.</summary>
+        public static void FadeAsRead(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var minimap = frames.GameFrames["MiniMapFrame"];
+            var portrait = frames.GameFrames["origin 16 0"];
+            var over = frames.FrameOf(Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Portrait, Game.Instance).Handle!);
+            var read = "";
+            System.Action<string> note = now => read += read.EndsWith(now) ? "" : " " + now;
+            var cine = Cinematic.Play(c => Short(), Game.Instance);
+            for (var step = 0; step < 70; step++)
+            {
+                world.Advance(0.01f);
+                note(minimap.Alpha + "");
+            }
+
+            Expect.Equal(" 255 223 191 159 127 95 63 31 0", read, "down, as it comes");
+            Expect.Equal(false, frames.ReadsShown(minimap) || frames.ReadsShown(portrait), "both read hidden");
+            cine.Skip();
+            Expect.Equal("True False", frames.ReadsShown(minimap) + " " + frames.ReadsShown(portrait), "as it goes, only the minimap reads shown");
+            read = "";
+            for (var step = 0; step < 60; step++)
+            {
+                world.Advance(0.01f);
+                note(minimap.Alpha + "");
+                Expect.Equal(minimap.Alpha, portrait.Alpha, "the portrait's opacity, the minimap's");
+            }
+
+            Expect.Equal(" 0 31 63 95 127 159 191 223 255", read, "and back up");
+            Expect.Equal(false, frames.ReadsShown(portrait), "the portrait not yet");
+            world.Advance(0.05f);
+            Expect.Equal(true, frames.ReadsShown(portrait) && frames.ReadsShown(over), "a step later");
+        }
+
+        /// <summary>Frames over the minimap stay hidden while the HUD fades back after a letterbox, and then show, each with its own opacity from the first instant, whether the game's last step comes early or late (decision 405). One the map hid, and another player's, stay hidden.</summary>
+        public static void MinimapFramesWaitForFade(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var ui = Player.One.GameUi();
+            var outer = new Image { Alpha = 120 };
+            var inside = outer.Add(new Image { Alpha = 60 });
+            Screen.AddTo(outer, ui.Minimap, Game.Instance);
+            var solid = Screen.AddTo(new Image(), ui.Minimap, Game.Instance);
+            var hidden = Screen.AddTo(new Image { Alpha = 90, Visible = false }, ui.Minimap, Game.Instance);
+            var theirs = Screen.AddTo(new Image { Alpha = 70 }, Player.Two.GameUi().Minimap, Game.Instance, Player.Two);
+            for (var late = 0; late < 2; late++)
+            {
+                frames.FirstFadeStep = late == 0 ? 0.03f : 0.125f;
+                var when = late == 0 ? "an early last step" : "a late last step";
+                LetterboxCame(world);
+                Expect.Equal(false, frames.ReadsShown(frames.FrameOf(outer.Handle!)) || frames.ReadsShown(frames.FrameOf(solid.Handle!)), when + ": both hidden as it goes");
+                var first = FirstShown(world, frames, outer, when, step =>
+                {
+                    if (step == 45)
+                    {
+                        Expect.Equal(false, frames.ReadsShown(frames.FrameOf(solid.Handle!)), when + ": a solid one waits too");
+                    }
+                });
+                Expect.True(first > 57 && first < 100, when + ": the outer one shows soon after the fade, at step " + first);
+                Expect.Equal("120 60 255", AlphaOf(frames, outer) + " " + AlphaOf(frames, inside) + " " + AlphaOf(frames, solid), when + ": each with its own opacity");
+                Expect.Equal(true, frames.ReadsShown(frames.FrameOf(inside.Handle!)) && frames.ReadsShown(frames.FrameOf(solid.Handle!)), when + ": the rest show too");
+                Expect.Equal(false, frames.FrameOf(hidden.Handle!).Shown || frames.FrameOf(theirs.Handle!).Shown, when + ": not one the map hid, or another player's");
+                world.Advance(1.0f);
+            }
+        }
+
+        /// <summary>Frames over the portrait, which the game hides with it through the fade, show with it and with their own opacity from the first instant, whether its last step comes early or late.</summary>
+        public static void PortraitFramesShowWithOwnAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var over = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Portrait, Game.Instance);
+            for (var late = 0; late < 2; late++)
+            {
+                frames.FirstFadeStep = late == 0 ? 0.03f : 0.125f;
+                var when = late == 0 ? "an early last step" : "a late last step";
+                LetterboxCame(world);
+                var first = FirstShown(world, frames, over, when);
+                Expect.True(first > 0, when + ": it shows");
+                Expect.Equal(true, frames.ReadsShown(frames.GameFrames["origin 16 0"]), when + ": with the portrait");
+                world.Advance(1.0f);
+            }
+        }
+
+        /// <summary>A frame added or shown over the minimap while the HUD fades back waits for its end and then shows with its own opacity; one hidden meanwhile stays hidden, and an opacity set is the one it has.</summary>
+        public static void MinimapFramesChangedInFade(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var minimap = Player.One.GameUi().Minimap;
+            var shown = Screen.AddTo(new Image { Alpha = 80, Visible = false }, minimap, Game.Instance);
+            var hidden = Screen.AddTo(new Image { Alpha = 90 }, minimap, Game.Instance);
+            var faded = Screen.AddTo(new Image { Alpha = 100 }, minimap, Game.Instance);
+            Image? added = null;
+            LetterboxCame(world);
+            world.Advance(0.2f);
+            added = Screen.AddTo(new Image { Alpha = 70 }, minimap, Game.Instance);
+            shown.Visible = true;
+            hidden.Visible = false;
+            faded.Alpha = 110;
+            var before = frames.ReadsShown(frames.FrameOf(added.Handle!)) || frames.ReadsShown(frames.FrameOf(shown.Handle!)) || frames.ReadsShown(frames.FrameOf(faded.Handle!));
+            Expect.Equal(false, before, "none shows in the fade");
+            Expect.True(FirstShown(world, frames, added, "added in it") > 37, "shown after the fade");
+            Expect.Equal("70 80 110", AlphaOf(frames, added) + " " + AlphaOf(frames, shown) + " " + AlphaOf(frames, faded), "each with its own opacity");
+            Expect.Equal(true, frames.FrameOf(shown.Handle!).Shown && frames.FrameOf(faded.Handle!).Shown, "the one shown in it, and the other");
+            Expect.Equal(false, frames.FrameOf(hidden.Handle!).Shown, "the one hidden in it");
+        }
+
+        /// <summary>A letterbox of this machine's that comes while the HUD fades back keeps the frames over the minimap hidden until its own fade back is over; another player's that comes and goes then changes nothing here.</summary>
+        public static void LetterboxInFade(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var image = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance);
+            LetterboxCame(world, Player.One);
+            var alone = FirstShown(world, frames, image, "alone");
+            Expect.True(alone > 0, "shown after a fade");
+            world.Advance(1.0f);
+            LetterboxCame(world, Player.One);
+            Cinematic? theirs = null;
+            Expect.Equal(alone, FirstShown(world, frames, image, "with another player's", step =>
+            {
+                if (step == 20)
+                {
+                    theirs = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+                }
+                else if (step == 40)
+                {
+                    theirs!.Skip();
+                }
+            }), "the step it shows at, as alone");
+            world.Advance(1.0f);
+            LetterboxCame(world, Player.One);
+            world.Advance(0.2f);
+            var again = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            Expect.Equal(-1, FirstShown(world, frames, image, "in the second", null), "hidden through the second, past the first's fade");
+            again.Skip();
+            Expect.Equal(alone, FirstShown(world, frames, image, "after the second"), "the step it shows at after the second, as alone");
+        }
+
+        /// <summary>The fade gives the frames over the portrait its opacity too (read 11-30). After it, each has its own again, as those over the minimap do, also one made during it and for another player.</summary>
+        public static void CinematicKeepsPortraitAlpha(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var own = outer.Add(new Image { Alpha = 60 });
+            Screen.AddTo(outer, Player.One.GameUi().Portrait, Game.Instance);
+            var theirs = Screen.AddTo(new Image { Alpha = 70 }, Player.Two.GameUi().Portrait, Game.Instance, Player.Two);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal("0 0 0", AlphaOf(frames, outer) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, theirs), "gone with the portrait in the letterbox");
+            var late = Screen.AddTo(new Image { Alpha = 90 }, Player.One.GameUi().Portrait, Game.Instance);
+            world.Advance(0.6f + WellAfter);
+            Expect.Equal(255, frames.GameFrames["origin 16 0"].Alpha, "the portrait back");
+            Expect.Equal("120 60 70 90", AlphaOf(frames, outer) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, theirs) + " " + AlphaOf(frames, late), "each as set again");
+        }
+
+        /// <summary>A frame added over the minimap during the letterbox, one added to a frame there, and an opacity set then have their own opacity after it.</summary>
+        public static void CinematicKeepsAlphaSetDuring(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var minimap = Player.One.GameUi().Minimap;
+            var first = Screen.AddTo(new Image { Alpha = 120 }, minimap, Game.Instance);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.0f);
+            var late = Screen.AddTo(new Image { Alpha = 90 }, minimap, Game.Instance);
+            var inside = first.Add(new Image { Alpha = 70 });
+            first.Alpha = 150;
+            inside.Alpha = 80;
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("150 80 90", AlphaOf(frames, first) + " " + AlphaOf(frames, inside) + " " + AlphaOf(frames, late), "each as last set");
+        }
+
+        /// <summary>A second letterbox soon after the first, before the HUD is done being set again, leaves the frames over the minimap with their own opacity after it too.</summary>
+        public static void CinematicsInARowKeepMinimapAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var image = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(2.4f);
+            var second = Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(0.2f);
+            second.Skip();
+            world.Advance(WellAfter);
+            Expect.Equal(255, frames.GameFrames["MiniMapFrame"].Alpha, "the minimap back");
+            Expect.Equal(120, AlphaOf(frames, image), "the frame as set");
+        }
+
+        // Shows and skips this machine's player's letterbox once it is in, runs what comes right after, and answers how many of the 300 steps of 0.01 s it runs the frame takes to have its opacity again; -1 for none. It runs them all, as a second machine (TwinTests) must take the same time.
+        private static int StepsToAlpha(FakeWorld world, FakeFramesWorld frames, Frame frame, System.Action<int> after)
+        {
+            var cine = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            world.Advance(1.2f);
+            Expect.Equal(0, AlphaOf(frames, frame), "gone with the minimap");
+            cine.Skip();
+            var back = -1;
+            for (var step = 1; step <= 300; step++)
+            {
+                after(step);
+                world.Advance(0.01f);
+                if (back < 0 && AlphaOf(frames, frame) == frame.Alpha)
+                {
+                    back = step;
+                }
+            }
+
+            return back;
+        }
+
+        /// <summary>Another player's letterbox that comes and goes while this machine's HUD fades back does not delay the opacity of the frames over the minimap, as no letterbox of this machine's went.</summary>
+        public static void OtherLetterboxDelaysNoMinimapAlpha(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var image = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance);
+            var alone = StepsToAlpha(world, frames, image, step => { });
+            Expect.True(alone > 0, "back with no other letterbox");
+            Cinematic? theirs = null;
+            var other = StepsToAlpha(world, frames, image, step =>
+            {
+                if (step == 20)
+                {
+                    theirs = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+                }
+                else if (step == 40)
+                {
+                    theirs!.Skip();
+                }
+            });
+            Expect.Equal(alone, other, "steps until it is back, as with no other letterbox");
+        }
+
+        /// <summary>However many changes of a letterbox come in a second, each with its own timer (J216), the frames over the minimap are given their opacity, and a button there its picture, as often as after one letterbox.</summary>
+        public static void MinimapAlphaOnceAStep(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var inside = outer.Add(new Image { Alpha = 60 });
+            var button = outer.Add(new IconButton { Icon = "rune.blp", Enabled = false });
+            Screen.AddTo(outer, Player.One.GameUi().Minimap, Game.Instance);
+
+            // Not the outer one's calls, as each change shows or hides that too.
+            var fake = frames.FrameOf(inside.Handle!);
+            var picture = frames.FrameOf(button.Handle!).Children[0];
+            System.Func<System.Action, string> calls = after =>
+            {
+                var cine = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+                world.Advance(1.2f);
+                var was = fake.Calls;
+                var painted = picture.Calls;
+                cine.Skip();
+                world.Advance(0.2f);
+                after();
+                world.Advance(2.5f);
+                Expect.Equal("60 " + Moonwell.IconButton.DisabledAlpha, fake.Alpha + " " + picture.Alpha, "both as set");
+                return (fake.Calls - was) + " for the image inside, " + (picture.Calls - painted) + " for the button's picture";
+            };
+            var alone = calls(() => { });
+            Expect.Equal(alone, calls(() =>
+            {
+                Cinematic.Play(c => Short(), Game.Instance, Player.Two).Skip();
+                Cinematic.Play(c => Short(), Game.Instance, Player.Two).Skip();
+            }), "calls to the game, with another player's that came and went twice");
+            Expect.Equal(alone, calls(() =>
+            {
+                Cinematic.Play(c => Short(), Game.Instance, Player.One).Skip();
+                Cinematic.Play(c => Short(), Game.Instance, Player.One).Skip();
+            }), "with this machine's that came and went twice more");
+        }
+
+        /// <summary>Frames for one player and for everyone over the minimap have their own opacity after everyone's letterbox; another player's letterbox changes none of them here.</summary>
+        public static void CinematicKeepsMinimapAlphaForOnePlayer(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var mine = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance, Player.One);
+            var theirs = Screen.AddTo(new Image { Alpha = 90 }, Player.Two.GameUi().Minimap, Game.Instance, Player.Two);
+            var all = Screen.AddTo(new Image { Alpha = 60 }, "MiniMapFrame", Game.Instance);
+            System.Func<string> read = () => AlphaOf(frames, mine) + " " + AlphaOf(frames, theirs) + " " + AlphaOf(frames, all);
+            Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+            world.Advance(1.0f);
+            Expect.Equal("120 90 60", read(), "no letterbox here: left alone");
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("120 90 60", read(), "and after it");
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.0f);
+            Expect.Equal("0 0 0", read(), "gone in everyone's");
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("120 90 60", read(), "each as set, another player's hidden frame too");
+            Expect.Equal(false, frames.FrameOf(theirs.Handle!).Shown, "still hidden here");
         }
 
 #if DEBUG

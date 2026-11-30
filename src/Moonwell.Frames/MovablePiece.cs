@@ -34,6 +34,9 @@ namespace Moonwell
 
         internal float scale = 1.0f;
 
+        /// <summary>The scale this machine last gave the minimap in its own place; 0 for none, and after a load. Given its size at scale 1 in a later instant, it draws at its scale: scaled, it is not drawn until then (seen 11-30).</summary>
+        private float scaledInPlace;
+
         /// <summary>Whether the piece has been moved on this machine; written on its player's machine only, and again after a load.</summary>
         private bool moved;
 
@@ -58,13 +61,24 @@ namespace Moonwell
                 scale = value;
                 if (Here() && (visible || !hiddenByScale))
                 {
-                    FramesSystem.World.ScaleFrame(frames[0], value);
+                    GiveScale();
                 }
 
                 if (drawnWidth > 0.0f)
                 {
                     Game.Instance.After(RetieAfter, Retie);
+                    FramesSystem.HoldHud();
                 }
+            }
+        }
+
+        /// <summary>Gives the game the piece's scale on this machine, and notes it for the minimap in its own place.</summary>
+        private void GiveScale()
+        {
+            FramesSystem.World.ScaleFrame(frames[0], scale);
+            if (drawnWidth > 0.0f && ties == null)
+            {
+                scaledInPlace = scale;
             }
         }
 
@@ -157,7 +171,7 @@ namespace Moonwell
             if (!moved)
             {
                 moved = true;
-                world.AutoPlaceHud(false);
+                FramesSystem.StopAutoPosition();
                 if (minimap)
                 {
                     FramesSystem.WidenMinimap();
@@ -178,9 +192,19 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Ties a moved minimap again on its player's machine, while a frame it is tied to lasts: from a timer made on every machine after a scale set or Fill, and from the hold every second, as how late a tie must come to draw it is not known (seen 11-18).</summary>
+        /// <summary>Draws the minimap again on its player's machine, from a timer made on every machine after a scale set, Fill or a load, and from the hold every second, as how late it must come is not known (seen with a tie 11-18): ties a moved one again, while a frame it is tied to lasts, and gives one scaled in its own place its size at scale 1, which does not move it.</summary>
         private void Retie()
         {
+            if (ties == null)
+            {
+                if (scaledInPlace > 0.0f && Here())
+                {
+                    FramesSystem.World.SizeFrame(frames[0], drawnWidth, drawnHeight);
+                }
+
+                return;
+            }
+
             if (!moved || !Here() || ties == null || !ties.Exists(tie => !tie.Other!.HasEnded && tie.Other.handle != null))
             {
                 return;
@@ -195,15 +219,23 @@ namespace Moonwell
         {
             base.Rebind(fresh);
             holder = ((MovablePiece)fresh).holder;
+            scaledInPlace = 0.0f;
+            if (drawnWidth > 0.0f && scale != 1.0f)
+            {
+                // Here, as this runs on every machine and Restore on one: the timer must be on all.
+                Game.Instance.After(RetieAfter, Retie);
+            }
         }
 
         /// <summary>Sets the piece's look again, and ties it again to the map frames it was tied to that have not ended, made again by now.</summary>
         internal override void Restore()
         {
             base.Restore();
-            if (scale != 1.0f && (visible || !hiddenByScale))
+            // This also runs every 0.03 s after a letterbox. The minimap in its own place is scaled again only when this machine
+            // has not given it this scale since a load, as a scale given again may undraw it (not seen).
+            if (scale != 1.0f && (visible || !hiddenByScale) && (ties != null || scaledInPlace != scale))
             {
-                FramesSystem.World.ScaleFrame(frames[0], scale);
+                GiveScale();
             }
 
             moved = false;

@@ -195,6 +195,41 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "the minimap tied again");
         }
 
+        /// <summary>A minimap scaled in its own place is scaled again by a load, on its player's machine, and drawn a moment later: its size is given then, from a timer made on every machine.</summary>
+        public static void ScaledMinimap(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            Player.One.GameUi().Minimap.Scale = 0.8f;
+            Player.Two.GameUi().Minimap.Scale = 0.6f;
+            world.Advance(0.5f);
+
+            Load(world, frames);
+
+            Expect.Near(0.8f, frames.GameFrames["MiniMapFrame"].Scale, "scaled again, this player's scale");
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn a moment later");
+        }
+
+        /// <summary>A load during a letterbox makes the frames over the minimap again, and after the cinematic they have their own opacity. What the game's letterbox does to them in and after a load is not seen: the fake takes them to 255 as it goes, as with no load.</summary>
+        public static void InLetterbox(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var over = new Image { Alpha = 120 };
+            var inside = over.Add(new Image { Alpha = 60 });
+            Screen.AddTo(over, Player.One.GameUi().Minimap, Game.Instance);
+            var cine = Cinematic.Play(c => Scene(), Game.Instance);
+            world.Advance(1.0f);
+
+            Load(world, frames);
+
+            world.Advance(1.1f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            world.Advance(1.6f);
+            Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
+        }
+
         /// <summary>A view of the HUD first used inside Local.For: a load, heard only where one is listened for, looks up the HUD's frames again on every machine.</summary>
         public static void FirstUsedInLocalFor(FakeWorld world)
         {
@@ -219,6 +254,32 @@ namespace Moonwell.Testing
             Load(world, frames);
             Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
             Expect.Equal(0, frames.Frames.Count, "no frame made");
+        }
+
+        /// <summary>A load while the HUD fades back makes the frames over the minimap again hidden, and they show with their own opacity once the time of the fade is over. What the game does to its fade in a load is not seen: the fake lets it go.</summary>
+        public static void InFadeBack(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var over = new Image { Alpha = 120 };
+            var inside = over.Add(new Image { Alpha = 60 });
+            Screen.AddTo(over, Player.One.GameUi().Minimap, Game.Instance);
+            var cine = Cinematic.Play(c => Scene(), Game.Instance);
+            world.Advance(1.0f);
+            cine.Skip();
+            world.Advance(0.2f);
+
+            Load(world, frames);
+
+            Expect.Equal(false, frames.FrameOf(over.Handle!).Shown, "made again hidden");
+            world.Advance(1.0f);
+            Expect.Equal(true, frames.FrameOf(over.Handle!).Shown, "shown after the fade");
+            Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
+        }
+
+        private static System.Collections.Generic.IEnumerable<Wait> Scene()
+        {
+            yield return Wait.Seconds(2f);
         }
 
         /// <summary>The game components' OnGameLoaded runs once after the frames are made again, and a component that has it listens for the load though the map has no frame.</summary>
