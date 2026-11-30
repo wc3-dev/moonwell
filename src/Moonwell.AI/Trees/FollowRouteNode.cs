@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Moonwell.AI
 {
-    /// <summary>Walks a route's points in turn with an order to a place, through the unit's brain: Succeeded once past the last, Failed for a null or empty route, a dead or removed unit, a refused order, or a unit idle short of its point just after the order. A route new to the node is taken up after the point nearest the unit.</summary>
+    /// <summary>Walks a route's points in turn with an order to a place, through the unit's brain: Succeeded once past the last, Failed for a null or empty route, a dead or removed unit, a refused order, or a unit idle short of its point just after the order. A route new to the node is taken up at the end of the stretch nearest the unit.</summary>
     internal sealed class FollowRouteNode : Node
     {
         /// <summary>Gives the route, read at every pass.</summary>
@@ -51,11 +51,7 @@ namespace Moonwell.AI
             if (now != walked)
             {
                 walked = now;
-                next = Nearest(points, at) + 1;
-                if (next == points.Count)
-                {
-                    next = points.Count - 1;
-                }
+                next = Math.Min(Stretches.Nearest(points, at.X, at.Y, true) + 1, points.Count - 1);
             }
 
             while (next < points.Count && at.DistanceSquaredTo(points[next]) <= UnitBrain.Reached)
@@ -75,24 +71,6 @@ namespace Moonwell.AI
             }
 
             return Status.Running;
-        }
-
-        /// <summary>The index of the point nearest a place, the first among equals.</summary>
-        private static int Nearest(IReadOnlyList<Vector2> points, Vector2 at)
-        {
-            var nearest = 0;
-            var best = float.MaxValue;
-            for (var i = 0; i < points.Count; i++)
-            {
-                var distance = at.DistanceSquaredTo(points[i]);
-                if (distance < best)
-                {
-                    best = distance;
-                    nearest = i;
-                }
-            }
-
-            return nearest;
         }
     }
 }

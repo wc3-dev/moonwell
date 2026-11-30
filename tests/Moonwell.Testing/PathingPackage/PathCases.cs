@@ -276,7 +276,7 @@ namespace Moonwell.Testing
             Expect.True(!Paths.FindPath(8f, 0f, -200f, 0f, 200f).Reaches, "the same slant across the area has no gap");
         }
 
-        /// <summary>A target closed in a box far across a large area is found cut off by the flood from it, without the search going over the whole area, and the route ends outside the box (decision 248).</summary>
+        /// <summary>A target closed in a box far across a large area is found cut off by the walk from it (J206), without the search going over the whole area, and the route ends outside the box.</summary>
         public static void CutOffIsQuick(FakeWorld world)
         {
             var terrain = new FakeTerrainWorld { AreaMinX = -2048f, AreaMinY = -2048f, AreaMaxX = 2048f, AreaMaxY = 2048f };
@@ -291,6 +291,145 @@ namespace Moonwell.Testing
             var end = route.Points[route.Points.Count - 1];
             Expect.True(end.DistanceTo(new Vector2(1424f, 1424f)) < 300f, "it ends by the box: " + end);
             Expect.True(Paths.FindPath(31f, -1900f, -1900f, 1900f, 1900f).Reaches, "a target outside the box is reached");
+        }
+
+        // An area 4,096 across whose only ground is a lane 640 wide: down the west side from the top, round the corner, and
+        // east along the bottom, about 6,700 from its start at (-1728, 1900) to the hall's middle at (1664, -1728). The hall
+        // takes 8 by 8 cells, columns 48 to 55 and rows -58 to -51.
+        private static FakeTerrainWorld LaneToHall()
+        {
+            var terrain = new FakeTerrainWorld { AreaMinX = -2048f, AreaMinY = -2048f, AreaMaxX = 2048f, AreaMaxY = 2048f };
+            Setup(terrain, 33, -2048f);
+            Wall(terrain, -44, -44, -44, 63, FakeTerrainWorld.NoWalk);
+            Wall(terrain, -44, 63, -44, -44, FakeTerrainWorld.NoWalk);
+            terrain.Occupied = (x, y) => x >= 1536f && x < 1792f && y >= -1856f && y < -1600f;
+            return terrain;
+        }
+
+        /// <summary>A target nothing can stand on, such as a hall, far down a lane with a corner, gives the route to the ground beside it, as an open target there gives one to it, for each square (J206).</summary>
+        public static void FarBlocked(FakeWorld world)
+        {
+            LaneToHall();
+            var hall = new Vector2(1664f, -1728f);
+            for (var cells = 1; cells <= 4; cells++)
+            {
+                var size = cells * 16f - 8f;
+                Expect.True(Paths.FindPath(size, -1728f, 1900f, 1400f, -1728f).Reaches, "open ground before the hall, size " + size);
+                var route = Paths.FindPath(size, -1728f, 1900f, hall.X, hall.Y);
+                Expect.True(!route.Reaches, "nothing stands on the hall, size " + size);
+                var end = route.Points[route.Points.Count - 1];
+                Expect.True(end.DistanceTo(hall) < 180f, "it ends beside the hall, size " + size + ": " + end);
+            }
+        }
+
+        /// <summary>A target nothing can stand on close by, such as a hall, gives the route to the ground nearest it, on the side it comes from when several sides are as near, with few cells asked (J206).</summary>
+        public static void NearBlocked(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var west = Paths.FindPath(8f, -400f, 0f, 0f, 0f);
+            var end = west.Points[west.Points.Count - 1];
+            Expect.True(!west.Reaches && end.X == -144f && Math.Abs(end.Y) == 16f, "from the west it ends on the west side: " + end);
+            Expect.True(terrain.PlaceCalls < 400, "few cells asked: " + terrain.PlaceCalls);
+            var east = Paths.FindPath(8f, 400f, 0f, 0f, 0f);
+            end = east.Points[east.Points.Count - 1];
+            Expect.True(end.X == 144f && Math.Abs(end.Y) == 16f, "from the east on the east side: " + end);
+            Expect.True(Paths.FindPath(8f, 400f, 0f, 150f, 0f).Reaches, "the ground beside it is reached");
+        }
+
+        /// <summary>A target far off and cut off gives the route to the reachable ground nearest it: one in a small closed box, and one in an area too big to go over cell by cell, for which only the edges and the way there are asked (J206).</summary>
+        public static void FarCutOff(FakeWorld world)
+        {
+            var terrain = LaneToHall();
+            Wall(terrain, 40, 45, -56, -56, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 40, 45, -51, -51, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 40, 40, -55, -52, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 45, 45, -55, -52, FakeTerrainWorld.NoWalk);
+            var box = new Vector2(1376f, -1712f);
+            var route = Paths.FindPath(8f, -1728f, 1900f, box.X, box.Y);
+            Expect.True(!route.Reaches, "the box is closed");
+            var end = route.Points[route.Points.Count - 1];
+            Expect.True(end.DistanceTo(box) < 140f, "it ends beside the box: " + end);
+
+            terrain = LaneToHall();
+            var inner = Paths.FindPath(8f, -1728f, 1900f, 0f, 1000f);
+            Expect.True(!inner.Reaches, "the lane's wall is closed");
+            end = inner.Points[inner.Points.Count - 1];
+            Expect.True(end.X == -1424f && Math.Abs(end.Y - 1000f) < 32f, "it ends by the wall, straight across from the target: " + end);
+            Expect.True(terrain.PlaceCalls < 4000, "far fewer cells asked than the area's 16,384: " + terrain.PlaceCalls);
+        }
+
+        /// <summary>A path through places goes through each in order, with no point twice in a row, and is as long as its stretches; fewer than two places fail (J207).</summary>
+        public static void ThroughPlaces(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            Wall(terrain, 0, 1, -8, 3, FakeTerrainWorld.NoWalk);
+            var places = new List<Vector2> { new Vector2(-400f, -200f), new Vector2(-400f, 100f), new Vector2(-400f, 100f), new Vector2(200f, -200f), new Vector2(400f, 200f) };
+            var route = Paths.FindPath(31f, places);
+            Expect.True(route.Reaches, "every place is reached");
+            Expect.True(route.Points[0] == places[0] && route.Points[1] == places[1], "straight to the first corner");
+            Expect.True(route.Points[route.Points.Count - 1] == places[4], "it ends at the last place");
+            var corners = 0;
+            for (var i = 1; i < route.Points.Count; i++)
+            {
+                Expect.True(route.Points[i] != route.Points[i - 1], "no point twice in a row: " + route.Points[i]);
+                corners += route.Points[i] == places[3] ? 1 : 0;
+            }
+
+            Expect.Equal(1, corners, "through the place past the wall, once");
+            var round = Paths.FindPath(31f, -400f, 100f, 200f, -200f);
+            Expect.True(round.Points.Count > 2, "it goes round the wall");
+            Expect.Near(300f + round.Length + places[3].DistanceTo(places[4]), route.Length, "as long as its stretches");
+
+            Paths.UnitTypes("hfoog31,hgryy31");
+            var footman = Paths.FindPathFor(Footman, places);
+            Expect.True(footman.Reaches && footman.Points.Count == route.Points.Count && footman.Length == route.Length, "a footman's is a 31's");
+            Expect.Equal(4, Paths.FindPathFor(ObjectTypes.FourCC("hgry"), places).Points.Count, "a flier goes straight from place to place");
+            Expect.Throws<ArgumentException>(() => Paths.FindPath(31f, new List<Vector2> { places[0] }), "one place");
+            Expect.Throws<ArgumentException>(() => Paths.FindPathFor(ObjectTypes.FourCC("hkni"), places), "a type not in the table");
+        }
+
+        /// <summary>Where a place can't be reached, the path goes to the reachable spot nearest it and on from there, and Reaches is false, whether the place is the last or not (J207).</summary>
+        public static void ThroughBlocked(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var west = new Vector2(-400f, 0f);
+            var hall = new Vector2(0f, 0f);
+            var north = new Vector2(-400f, 200f);
+            var beside = Paths.FindPath(8f, west.X, west.Y, hall.X, hall.Y);
+            var stop = beside.Points[beside.Points.Count - 1];
+            var route = Paths.FindPath(8f, new[] { west, hall, north });
+            Expect.True(!route.Reaches, "a place between isn't reached");
+            Expect.True(stop.X == -144f && route.Points[beside.Points.Count - 1] == stop, "through the ground beside the hall: " + stop);
+            Expect.True(route.Points[route.Points.Count - 1] == north, "and on to the last place");
+            Expect.Near(beside.Length + stop.DistanceTo(north), route.Length, "straight from there");
+            var last = Paths.FindPath(8f, new[] { west, north, hall });
+            Expect.True(!last.Reaches, "a lane that ends at a hall");
+            Expect.True(last.Points[1] == north && last.Points[last.Points.Count - 1].DistanceTo(hall) < 180f, "ends beside it");
+            var there = Paths.FindPath(8f, new[] { stop, hall });
+            Expect.True(!there.Reaches && there.Points.Count == 1, "from that spot there is nowhere nearer to go");
+            var back = Paths.FindPath(8f, new[] { west, hall, west });
+            Expect.True(!back.Reaches, "there and back, the hall between isn't reached");
+            Expect.True(back.Points[beside.Points.Count - 1] == stop && back.Points[back.Points.Count - 1] == west, "to the ground beside the hall and back");
+            Expect.Near(beside.Length + stop.DistanceTo(west), back.Length, "both ways count");
+        }
+
+        /// <summary>Places that are all the same give a route of that one point, which reaches even where nothing can stand, as a route's start isn't checked (J207).</summary>
+        public static void ThroughOnePlace(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var open = new Vector2(-400f, 0f);
+            var route = Paths.FindPath(8f, new[] { open, open, open });
+            Expect.True(route.Reaches && route.Points.Count == 1 && route.Points[0] == open && route.Length == 0f, "one point, reached, 0 long");
+            var hall = new Vector2(0f, 0f);
+            var blocked = Paths.FindPath(8f, new[] { hall, hall });
+            Expect.True(blocked.Reaches && blocked.Points.Count == 1 && blocked.Points[0] == hall, "on the hall too");
         }
 
         /// <summary>A unit's own calls go by its collision size and place.</summary>

@@ -128,6 +128,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.cast-ends", Run = CombatCases.CastEnds });
             list.Add(new Case { Name = "ai.combat.refused", Run = CombatCases.Refused });
             list.Add(new Case { Name = "ai.combat.pull-back", Run = CombatCases.PullingBack });
+            list.Add(new Case { Name = "ai.combat.take-up-by-stretch", Run = CombatCases.TakeUpByStretch });
             list.Add(new Case { Name = "ai.combat.leash", Run = CombatCases.Leash });
             list.Add(new Case { Name = "ai.combat.set-aside", Run = CombatCases.SetAside });
             list.Add(new Case { Name = "ai.combat.after-a-kill", Run = CombatCases.AfterAKill });
@@ -268,6 +269,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.trees.attack", Run = TreeUnitCases.Attack });
             list.Add(new Case { Name = "ai.trees.cast", Run = TreeUnitCases.Cast });
             list.Add(new Case { Name = "ai.trees.follow-route", Run = TreeUnitCases.FollowRoute });
+            list.Add(new Case { Name = "ai.trees.nearest-stretch", Run = TreeUnitCases.NearestStretch });
             list.Add(new Case { Name = "ai.trees.use-item", Run = TreeUnitCases.UseItem });
         }
 
@@ -1508,6 +1510,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pathing.moonwell-changes", Run = PathCases.MoonwellChanges });
             list.Add(new Case { Name = "pathing.walls", Run = PathCases.Walls });
             list.Add(new Case { Name = "pathing.cut-off-is-quick", Run = PathCases.CutOffIsQuick });
+            list.Add(new Case { Name = "pathing.far-blocked", Run = PathCases.FarBlocked });
+            list.Add(new Case { Name = "pathing.near-blocked", Run = PathCases.NearBlocked });
+            list.Add(new Case { Name = "pathing.far-cut-off", Run = PathCases.FarCutOff });
+            list.Add(new Case { Name = "pathing.through-places", Run = PathCases.ThroughPlaces });
+            list.Add(new Case { Name = "pathing.through-blocked", Run = PathCases.ThroughBlocked });
+            list.Add(new Case { Name = "pathing.through-one-place", Run = PathCases.ThroughOnePlace });
             list.Add(new Case { Name = "pathing.build.place", Run = BuildCases.Place });
             list.Add(new Case { Name = "pathing.build.buildings", Run = BuildCases.Buildings });
             list.Add(new Case { Name = "pathing.build.ground", Run = BuildCases.Ground });

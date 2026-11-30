@@ -7,6 +7,9 @@ namespace Moonwell.Testing
     /// game). A host installs the world once with Setup, then times Route; the route comes back as its points, so a change
     /// to the search can be checked to give the same routes. The ground is a flat 6,144 square from (-3072, -3072), playable
     /// from -3000 to 3000, with a wall two cells thick at x 0 to 64 from y -512 to the top edge, which only the third route meets.
+    /// The big ground (SetupBig) is 32,768 across, playable from -16000 to 16000 (J206): a hall of 8 by 8 cells at (6000, 0),
+    /// another at (6000, 8000) behind a wall at x 0 to 64 from y 6016 to 9984, a closed box 10 cells wide round (6000, -4000),
+    /// a closed area 128 cells wide round (6000, -10000) with a hall in its middle, and a wall across the whole area at y 13056.
     /// Not a case: PathSpeedTests in Moonwell.Lua.Tests times it in Lua and in .NET.
     /// </summary>
     public static class PathMeasure
@@ -18,6 +21,20 @@ namespace Moonwell.Testing
             new[] { 31f, -2500f, -2500f, 2500f, 500f },
             new[] { 31f, -2500f, 0f, 2500f, 0f },
             new[] { 48f, -2500f, -2600f, 2500f, -2600f },
+        };
+
+        /// <summary>The routes measured on the big ground, as Routes.</summary>
+        private static readonly float[][] BigRoutes =
+        {
+            new[] { 31f, -6000f, 400f, 6000f, 400f },
+            new[] { 31f, -6000f, 0f, 6000f, 0f },
+            new[] { 31f, -4000f, 8000f, 6000f, 8400f },
+            new[] { 31f, -4000f, 8000f, 6000f, 8000f },
+            new[] { 31f, 5400f, 0f, 6000f, 0f },
+            new[] { 31f, -6000f, -4000f, 6000f, -4000f },
+            new[] { 31f, -4000f, -10000f, 6000f, -9000f },
+            new[] { 31f, -4000f, -10000f, 6000f, -10000f },
+            new[] { 31f, 0f, 12000f, 0f, 15000f },
         };
 
         private static FakeTerrainWorld? terrain;
@@ -38,6 +55,85 @@ namespace Moonwell.Testing
                 2 => "5,000 round the end of a wall 3,500 long, size 31",
                 _ => "straight 5,000 across open ground, size 48",
             };
+        }
+
+        /// <summary>How many routes there are on the big ground.</summary>
+        public static int BigCount => BigRoutes.Length;
+
+        /// <summary>What each route on the big ground is, for the report.</summary>
+        public static string BigName(int route)
+        {
+            return route switch
+            {
+                0 => "open target 12,000 away",
+                1 => "hall 12,000 away",
+                2 => "open target 10,000 away, round a wall 4,000 long",
+                3 => "hall 10,000 away, round a wall 4,000 long",
+                4 => "hall 600 away",
+                5 => "cut off in a closed box 10 cells wide, 12,000 away",
+                6 => "cut off in a closed area 128 cells wide, 10,000 away",
+                7 => "hall cut off in a closed area 128 cells wide, 10,000 away",
+                _ => "cut off by a wall across the whole map, 3,000 away",
+            };
+        }
+
+        /// <summary>Installs a fresh world with the big ground.</summary>
+        public static void SetupBig()
+        {
+            FakeWorld.Install();
+            terrain = new FakeTerrainWorld { AreaMinX = -16000f, AreaMinY = -16000f, AreaMaxX = 16000f, AreaMaxY = 16000f };
+            const int corners = 257;
+            var text = new StringBuilder();
+            for (var k = 0; k < corners * corners; k++)
+            {
+                text.Append(GridText.Corner(0f, 2));
+            }
+
+            Terrain.Install(terrain, corners, corners, -16384f, -16384f, text.ToString());
+            terrain.Occupied = (x, y) => x >= 5872f && x < 6128f && (Near(y, 0f) || Near(y, 8000f) || Near(y, -10000f));
+            for (var row = 188; row < 312; row++)
+            {
+                terrain.Block(16f, row * 32f + 16f, FakeTerrainWorld.NoWalk);
+                terrain.Block(48f, row * 32f + 16f, FakeTerrainWorld.NoWalk);
+            }
+
+            Box(187, -125, 5);
+            Box(187, -313, 64);
+            for (var col = -501; col <= 500; col++)
+            {
+                terrain.Block(col * 32f + 16f, 13072f, FakeTerrainWorld.NoWalk);
+            }
+
+            Paths.Install(new FakePathingWorld(terrain));
+        }
+
+        // Whether a y is within a hall's half of its middle.
+        private static bool Near(float y, float middle)
+        {
+            return y >= middle - 128f && y < middle + 128f;
+        }
+
+        // Blocks a closed square of cells a distance from a middle one.
+        private static void Box(int col, int row, int half)
+        {
+            for (var k = -half; k <= half; k++)
+            {
+                terrain!.Block((col + k) * 32f + 16f, (row - half) * 32f + 16f, FakeTerrainWorld.NoWalk);
+                terrain!.Block((col + k) * 32f + 16f, (row + half) * 32f + 16f, FakeTerrainWorld.NoWalk);
+                terrain!.Block((col - half) * 32f + 16f, (row + k) * 32f + 16f, FakeTerrainWorld.NoWalk);
+                terrain!.Block((col + half) * 32f + 16f, (row + k) * 32f + 16f, FakeTerrainWorld.NoWalk);
+            }
+        }
+
+        /// <summary>
+        /// Finds a route on the big ground and gives whether it reaches and its last point, as Route does, and its length in
+        /// tenths as a whole number. The turns between are left out (J210, see PathSpeedTests).
+        /// </summary>
+        public static string BigRoute(int route)
+        {
+            var path = Find(BigRoutes[route]);
+            var end = path.Points[path.Points.Count - 1];
+            return (path.Reaches ? "reaches " : "short ") + (int)end.X + "," + (int)end.Y + " " + (int)(path.Length * 10f);
         }
 
         /// <summary>Installs a fresh world with the ground; the cells' item answers start empty, as at a map's first search.</summary>
@@ -65,8 +161,7 @@ namespace Moonwell.Testing
         /// <summary>Finds a route and gives its points as whole numbers, "x,y" with spaces between, and whether it reaches.</summary>
         public static string Route(int route)
         {
-            var r = Routes[route];
-            var path = Paths.FindPath(r[0], r[1], r[2], r[3], r[4]);
+            var path = Find(Routes[route]);
             var text = new StringBuilder(path.Reaches ? "reaches" : "short");
             foreach (var point in path.Points)
             {
@@ -74,6 +169,11 @@ namespace Moonwell.Testing
             }
 
             return text.ToString();
+        }
+
+        private static Moonwell.Route Find(float[] r)
+        {
+            return Paths.FindPath(r[0], r[1], r[2], r[3], r[4]);
         }
     }
 }
