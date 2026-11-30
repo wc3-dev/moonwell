@@ -3477,9 +3477,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
   or an item button (0.031) takes the size, and the minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
-  the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn,
-  also back at scale 1; resizing the window drew it again (seen in Classic graphics). A moved button leaves nothing behind taking
-  clicks, and the first move stops the game placing its HUD again when the window changes. The selection icons move at
+  the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
+  it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws
+  up and right from its bottom left corner (seen in Classic and Reforged graphics). A moved button leaves nothing
+  behind taking clicks, and the first move stops the game placing its HUD again when the window changes. The selection icons move at
   no size, so they take no clicks: a group's icons draw up and left of the point, one unit's name hangs from it. The
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
   moved, with them. A map's frame
