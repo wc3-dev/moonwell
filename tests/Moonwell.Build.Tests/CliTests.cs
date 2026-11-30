@@ -103,7 +103,7 @@ namespace Moonwell.Build.Tests
             var error = new StringWriter();
 
             var exitCode = Cli.Run(
-                new[] { "run", TestFolders.Fixture("Sample"), "--game", game },
+                new[] { "run", folders.TemporaryCopyOfSampleForTheGame(), "--game", game },
                 output,
                 error,
                 (_, _) => throw new InvalidOperationException("starter failed"));
@@ -213,7 +213,7 @@ namespace Moonwell.Build.Tests
             var game = Path.Combine(Path.GetTempPath(), "moonwell-game-" + Guid.NewGuid().ToString("N") + ".exe");
             File.WriteAllText(game, string.Empty);
             temporaryFiles.Add(game);
-            var sample = TestFolders.Fixture("Sample");
+            var sample = folders.TemporaryCopyOfSampleForTheGame();
 
             var (exitCode, _, _, started) = Run("run", sample, "--game", game);
 
@@ -418,27 +418,39 @@ namespace Moonwell.Build.Tests
         [Fact]
         public async Task watch_builds_again_after_a_change_and_starts_the_game_again()
         {
-            var folder = folders.TemporaryCopyOfSample();
+            var folder = folders.TemporaryCopyOfSampleForTheGame();
             var game = Path.Combine(Path.GetTempPath(), "moonwell-game-" + Guid.NewGuid().ToString("N") + ".exe");
             File.WriteAllText(game, string.Empty);
             temporaryFiles.Add(game);
             using var started = new SemaphoreSlim(0);
             var stopped = 0;
             using var cancel = new CancellationTokenSource();
-            var error = TextWriter.Synchronized(new StringWriter());
+            var error = new StringWriter();
 
             var watching = Task.Run(() => Cli.Run(
                 new[] { "watch", folder, "--run", "--game", game },
                 TextWriter.Synchronized(new StringWriter()),
-                error,
+                TextWriter.Synchronized(error),
                 (_, _) => started.Release(),
                 () => Interlocked.Increment(ref stopped),
                 cancel.Token));
 
-            Assert.True(await started.WaitAsync(TimeSpan.FromMinutes(5)), "the first build started no game: " + error);
+            // A watch that ends, as one that refuses to start does, starts no game: the wait ends with it.
+            async Task GameStarts(string otherwise)
+            {
+                var start = started.WaitAsync(TimeSpan.FromMinutes(5));
+                if (await Task.WhenAny(start, watching) == watching)
+                {
+                    Assert.Fail($"{otherwise}, the watch ended with {await watching}: {error}");
+                }
+
+                Assert.True(await start, $"{otherwise}: {error}");
+            }
+
+            await GameStarts("the first build started no game");
             Assert.Equal(0, Volatile.Read(ref stopped));
             File.AppendAllText(Path.Combine(folder, "Hello.cs"), "\n// changed\n");
-            Assert.True(await started.WaitAsync(TimeSpan.FromMinutes(5)), "the change built nothing: " + error);
+            await GameStarts("the change built nothing");
             Assert.Equal(1, Volatile.Read(ref stopped));
 
             // The build writes only where the watch does not look, so nothing more is built while nothing changes.
