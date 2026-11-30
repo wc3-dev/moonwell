@@ -4147,6 +4147,10 @@ weighs them against `GoldGathered` and `LumberGathered`; they are only read:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
+- The cost of a build that never starts is forgotten when its refund comes, but not when the refund comes after a cancel
+  event of the player's in the same instant. The refund is taken off then too, but the cost stays until something else
+  removes it, such as the builder's death. Until then, later income of exactly that gold and lumber may be taken for a
+  refund, and the start of a build with the same cost may remove that cost instead of its own.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -4154,7 +4158,10 @@ weighs them against `GoldGathered` and `LumberGathered`; they are only read:
 - Each total starts at 0 as the map loads, and never goes below 0.
 - The totals are not checked in the game for upkeep, Pillage, items from the player's own Arcane Vault, a second builder
   helping, `hero.Revive` while an altar revives the hero, gold sent to an ally, builds queued with Shift, builds ordered
-  on a target instead of a place, a builder that changes owner or whose player leaves, or Reforged graphics.
+  on a target instead of a place, a builder that changes owner or whose player leaves, buildings killed in combat (the
+  check killed them by code), buildings killed with a hero in training or several kinds of work queued, other income
+  that matches a refund or comes in the same instant as one, a build's refund that comes after a cancel event in the
+  same instant, or Reforged graphics.
 
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.

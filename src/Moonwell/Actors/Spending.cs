@@ -10,7 +10,8 @@ namespace Moonwell
     /// before the death of one of its buildings, in its instant: what comes after the death is income (Unsummon's last
     /// payment). And one of exactly what a build order cost, before its construction starts: the game takes the cost at
     /// the order, and gives it back with no event when the builder never builds (probe check-spending, 11-29). A rise is
-    /// held for the instant until one of these tells it.
+    /// held for the instant until one of these tells it. After a cancel event it is taken off at once, with no look at
+    /// what the build orders cost (see unstarted).
     /// </summary>
     internal static class Spending
     {
@@ -28,7 +29,7 @@ namespace Moonwell
         /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
         private static bool[] refunding = new bool[Player.MaxSlots];
 
-        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. Revisit if the game ever tells whose refund it is.</summary>
+        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. And a refund that comes after a cancel event of the player's in the same instant is taken off without taking its build off this list: until something else does, such as the sweep once the builder is gone, later income of exactly that gold and lumber may be taken for a refund, and a start of a build of the same cost may take this one off instead of its own. Revisit if the game ever tells whose refund it is, or if either is seen to matter.</summary>
         private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
 
         /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
