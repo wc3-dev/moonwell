@@ -4,7 +4,8 @@ namespace Moonwell.AI.Combat
 {
     /// <summary>
     /// The combat nodes a lane walker's tree is built of, for a map's own tree too: <c>using static
-    /// Moonwell.AI.Combat.CombatNodes;</c>. Each makes a new node of a fighter, which the fighter's own brain runs.
+    /// Moonwell.AI.Combat.CombatNodes;</c>. <c>Fight</c>, <c>PullBack</c> and <c>WalkLane</c> each make a new node of a
+    /// fighter, which the fighter's own brain runs; <c>KeepPlace</c> and <c>Lead</c> each make one of a squad.
     /// </summary>
     public static class CombatNodes
     {
@@ -47,6 +48,33 @@ namespace Moonwell.AI.Combat
             return Select(
                 When(fighter.ReturnsToSpot, MoveTo(() => fighter.spotX, () => fighter.spotY)),
                 FollowRoute(() => fighter.Route));
+        }
+
+        /// <summary>
+        /// Walks the unit with a squad it is a member of, in the tree of its own brain: to its spot when the squad stands, and
+        /// when it marches from spot to spot, waiting in each for those behind. Succeeded, with no order, once within 64 of
+        /// its spot around the squad's place, and Running until then. Failed for a unit that is dead, removed or no member, a
+        /// squad with no place, a refused order, or a unit idle short of where it goes just after the order, as
+        /// <c>MoveTo</c>, which the squad then doesn't wait for. Every member's brain needs it: one that doesn't walk holds
+        /// the march up.
+        /// </summary>
+        /// <param name="squad">The squad, whose <c>Stand</c> or <c>March</c> gives the place.</param>
+        /// <param name="order">The order on the way: <c>Orders.Attack</c> is an attack-move.</param>
+        public static Node KeepPlace(Squad squad, string order = Orders.Move)
+        {
+            return new KeepPlaceNode(squad, order);
+        }
+
+        /// <summary>
+        /// Orders all of a squad's members at each pass, as its <c>Order</c> does, in the tree of any brain, a player's or the
+        /// game's too: Running until the squad has arrived, then Succeeded. Failed with no place, or no living member outside
+        /// a transport. It is for members with no brain of their own that orders them.
+        /// </summary>
+        /// <param name="squad">The squad, whose <c>Stand</c> or <c>March</c> gives the place.</param>
+        /// <param name="order">The order on the way: <c>Orders.Attack</c> is an attack-move.</param>
+        public static Node Lead(Squad squad, string order = Orders.Move)
+        {
+            return new LeadNode(squad, order);
         }
     }
 }

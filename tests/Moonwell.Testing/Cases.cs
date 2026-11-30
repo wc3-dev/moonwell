@@ -135,6 +135,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.unseen", Run = CombatCases.Unseen });
             list.Add(new Case { Name = "ai.combat.meet-range", Run = CombatCases.MeetRange });
             list.Add(new Case { Name = "ai.combat.lane-walker", Run = CombatCases.LaneWalkerSettings });
+            list.Add(new Case { Name = "ai.combat.squad", Run = CombatCases.Squads });
         }
 
         /// <summary>Adds the cases for the fast simulation: its steps, the hold, walking, fighting, acquiring, seeds, the read-outs, the order names and casts.</summary>
