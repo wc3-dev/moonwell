@@ -43,6 +43,22 @@ namespace Moonwell.Build.Tests
             return folder;
         }
 
+        /// <summary>
+        /// Copies the Sample into the system's temporary folder, with its references to Moonwell's projects and the build files
+        /// it has beside the other fixtures. Its map's path is short enough for the game however long the checkout's is.
+        /// </summary>
+        public string TemporaryCopyOfSampleForTheGame()
+        {
+            var fixtures = Fixture(".");
+            var repository = Path.GetFullPath(Path.Combine(fixtures, "..", "..", ".."));
+            var folder = TemporaryCopyOfSampleOutsideRepository();
+            var project = Path.Combine(folder, "Sample.csproj");
+            File.WriteAllText(project, File.ReadAllText(project).Replace(@"..\..\..\..\", repository + @"\", StringComparison.Ordinal));
+            File.WriteAllText(Path.Combine(folder, "Directory.Build.props"), $"<Project><Import Project=\"{Path.Combine(repository, "Directory.Build.props")}\" /></Project>");
+            File.WriteAllText(Path.Combine(folder, "Directory.Build.targets"), $"<Project><Import Project=\"{Path.Combine(fixtures, "Directory.Build.targets")}\" /></Project>");
+            return folder;
+        }
+
         /// <summary>An empty folder in the system's temporary folder, outside the repository.</summary>
         public string TemporaryFolderOutsideRepository()
         {
