@@ -456,6 +456,106 @@ namespace Moonwell.Testing
             yield return Wait.Seconds(2f);
         }
 
+        // Two people, player one at this machine (player two at the second of two, TwinTests), each with the portrait hidden.
+        private static FakeFramesWorld TwoHidePortraits(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            Player.One.GameUi().Portrait.Visible = false;
+            Player.Two.GameUi().Portrait.Visible = false;
+            return frames;
+        }
+
+        // The game brings the portrait back; 0.1 s on, this machine has hidden it again, or left it alone.
+        private static void PortraitBack(FakeWorld world, FakeFramesWorld frames, bool hiddenAgain, string when)
+        {
+            frames.GameFrames["origin 16 0"].Shown = true;
+            world.Advance(0.1f);
+            Expect.Equal(!hiddenAgain, frames.GameFrames["origin 16 0"].Shown, "the portrait shown, " + when);
+        }
+
+        /// <summary>A letterbox for this machine's player: the HUD is left alone in it and set again for a second after it. Run as two machines, the other player's makes the same timers (J216).</summary>
+        public static void CinematicForOnePlayerInStep(FakeWorld world)
+        {
+            var frames = TwoHidePortraits(world);
+            var cine = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            PortraitBack(world, frames, false, "as it comes");
+            world.Advance(0.5f);
+            PortraitBack(world, frames, false, "in the letterbox");
+            world.Advance(1.4f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            PortraitBack(world, frames, true, "just after it");
+            world.Advance(0.5f);
+            PortraitBack(world, frames, true, "through the fade");
+            world.Advance(0.5f);
+            PortraitBack(world, frames, false, "after the second");
+        }
+
+        /// <summary>Another player's letterbox sets this machine's HUD again for a second as it comes and as it goes. Run as two machines, that player's makes the same timers (J216).</summary>
+        public static void CinematicForOtherPlayerInStep(FakeWorld world)
+        {
+            var frames = TwoHidePortraits(world);
+            var cine = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+            PortraitBack(world, frames, true, "as it comes");
+            world.Advance(1.0f);
+            PortraitBack(world, frames, false, "a second on");
+            world.Advance(0.9f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            PortraitBack(world, frames, true, "just after it");
+            world.Advance(1.0f);
+            PortraitBack(world, frames, false, "after the second");
+        }
+
+        /// <summary>Everyone's letterbox leaves every HUD alone in it and sets it again for a second after it, with the same timers on two machines.</summary>
+        public static void CinematicForEveryoneInStep(FakeWorld world)
+        {
+            var frames = TwoHidePortraits(world);
+            var cine = Cinematic.Play(c => Short(), Game.Instance);
+            PortraitBack(world, frames, false, "as it comes");
+            world.Advance(2.0f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            PortraitBack(world, frames, true, "just after it");
+            world.Advance(1.0f);
+            PortraitBack(world, frames, false, "after the second");
+        }
+
+        /// <summary>Letterboxes that come and go while the timers of earlier ones run: the machines' timers stay in step, and none sets the HUD of a player in a letterbox (J216).</summary>
+        public static void CinematicsOverlapInStep(FakeWorld world)
+        {
+            var frames = TwoHidePortraits(world);
+            var first = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            world.Advance(2.1f);
+            Expect.Equal(true, first.HasEnded, "the first over");
+            var theirs = Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+            world.Advance(0.2f);
+            var second = Cinematic.Play(c => Short(), Game.Instance, Player.One);
+            PortraitBack(world, frames, false, "in the second, with the timers of the two before it running");
+            second.Skip();
+            PortraitBack(world, frames, true, "as it is skipped, with the other's still playing");
+            world.Advance(1.2f);
+            PortraitBack(world, frames, false, "a second after the skip");
+            world.Advance(0.4f);
+            Expect.Equal(true, theirs.HasEnded, "the other over");
+            PortraitBack(world, frames, true, "as the other's goes");
+            world.Advance(1.2f);
+            PortraitBack(world, frames, false, "a second after the last");
+        }
+
+        /// <summary>Each change of a letterbox, its coming or its going and whoever it is for, makes one timer of about a second, so as many run at once as there were changes in the last second, and all of them end (J216).</summary>
+        public static void CinematicChangeTimers(FakeWorld world)
+        {
+            TwoHidePortraits(world);
+            var before = Runtime.Scheduler.Count;
+            Cinematic.Play(c => Short(), Game.Instance, Player.One).Skip();
+            Cinematic.Play(c => Short(), Game.Instance, Player.Two).Skip();
+            world.Advance(0.1f);
+            Expect.Equal(4, Runtime.Scheduler.Count - before, "two that came and went");
+            world.Advance(1.1f);
+            Expect.Equal(0, Runtime.Scheduler.Count - before, "all over a second later");
+        }
+
 #if DEBUG
         /// <summary>The -frames command writes the game's frame tree to its own file, as the log keeps too few lines: each frame's index, name, size, whether it shows and its children; the typer is told where.</summary>
         public static void FrameTreeCommand(FakeWorld world)
