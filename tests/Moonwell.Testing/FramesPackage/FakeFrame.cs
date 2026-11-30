@@ -17,6 +17,9 @@ namespace Moonwell.Testing
         /// <summary>The frame it was made under; null for the two roots.</summary>
         public FakeFrame? Parent;
 
+        /// <summary>Whether it was made or last given a parent under the console's backdrop, so it draws past the 4:3 middle; a parent moved there later does not change it (seen 11-29).</summary>
+        public bool Wide;
+
         /// <summary>Its name, as a template's .fdf gives it; empty for one made by the package.</summary>
         public string Name = "";
 

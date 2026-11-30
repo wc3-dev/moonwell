@@ -183,7 +183,7 @@ namespace Moonwell
             return OverGrid(TerrainChange.Tiles, x, y, columns, null, values, scope, "Terrain.SetTile");
         }
 
-        /// <summary>The tile at the corner nearest a point, one of <c>Tile</c>'s. Near blight the game changes some corners' tiles itself, so it can be another than the one painted.</summary>
+        /// <summary>The tile at the corner nearest a point, one of <c>Tile</c>'s. Near blight it can be another than the one painted.</summary>
         [LocalSafe]
         public static int Tile(float x, float y)
         {

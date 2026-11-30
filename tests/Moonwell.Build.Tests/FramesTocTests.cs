@@ -47,6 +47,11 @@ namespace Moonwell.Build.Tests
                 Assert.Equal(KitSweep.Steps, Directory.GetFiles(Path.Combine(root, "MoonwellKit"), "Sweep*.blp").Length);
                 Assert.True(File.Exists(Path.Combine(root, @"MoonwellKit\Sweep64.blp")));
 
+                Assert.True(File.Exists(Path.Combine(root, KitBorder.FileName)));
+                var border = KitBorder.Pixels();
+                Assert.Equal(255, border[3]);
+                Assert.Equal(0, border[(((KitBorder.Side / 2 * KitBorder.Side) + KitBorder.Edge) * 4) + 3]);
+
                 var bare = Path.Combine(root, "bare");
                 Directory.CreateDirectory(bare);
                 FramesToc.Write(bare, Path.Combine(root, "no-assets"), kit: false);

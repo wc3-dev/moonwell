@@ -1740,8 +1740,8 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   shakes are only for the look.
 - A saved game keeps neither the game's own craters nor its painted tiles rightly. Moonwell takes its raises out of the
   game while a save is written and makes them again after it and at a load, and paints its tiles again at a load,
-  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves.
-  Craters and tiles a map makes with natives are not looked after.
+  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves
+  (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked after.
 - Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
@@ -1758,9 +1758,12 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   their cost nor their memory at once: with 85,000 made and all ended, a new one still cost 110 µs.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
-- Near blight the game changes some corners' tiles itself, in a new game and again after a load, at other corners each
-  time. So `Tile` there can read another tile than the one painted. With blights of radius 256 on Lordaeron Summer it
-  read rough dirt up to 572 from a blight's centre, at corners that are not blighted too (3.0.1.24371).
+- Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
+  load, so don't rely on it there. Seen with two blights of radius 256 on Lordaeron Summer, before a save and after
+  each of three loads: rough dirt, at most 572 from a blight's centre, which is what that run saw and not a known
+  limit (3.0.1.24371, classic graphics; Reforged not tested). That the game changes these tiles is a conclusion: none
+  differed at the load, just after Moonwell painted its tiles again, and some did within half a second, when Moonwell
+  painted none.
 - The water can't be made, moved or raised at runtime. `WaterTint` multiplies its colour: white leaves it.
 - `Terrain.Spread(radius, speed, (r, scope) => ..., scope)` grows a change from nothing to a radius; `Terrain.Trail(unit,
   seconds, (x, y, scope) => ..., scope)` lays one behind a moving unit, each piece ending after its seconds.
@@ -3798,10 +3801,10 @@ heroes.Picked += (who, hero) => who.Select(hero);
 
 ### HUD parts
 
-The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs and a list of the
-units selected. Each is laid out in the theme (`Kit.Theme.Hud` for the border, `LifeBar`, `ManaBar`, `CastBar`,
-`Interrupted` and `Backing` for the bars), and each of its pieces is a frame of its own, which a map may place again,
-size or give another texture.
+The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs, a list of the
+units selected and the minimap with the player's resources. Each is laid out in the theme (`Kit.Theme.Hud` for the
+border, `LifeBar`, `ManaBar`, `CastBar`, `Interrupted` and `Backing` for the bars), and each of its pieces is a frame of
+its own, which a map may place again, size or give another texture.
 
 ```csharp
 var frame = Screen.Add(new UnitFrame { Anchor = FramePoint.Left }, this, shownTo: player);  // clear of the HUD
@@ -3831,6 +3834,9 @@ pet.Follow(hero);                               // hero.Pet, whichever it is; hi
 
 var party = Screen.Add(new UnitList { Anchor = FramePoint.TopLeft, Most = 4 }, this, shownTo: player);
 party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != hero && unit != hero.Pet);
+
+var cluster = Screen.Add(new MinimapCluster { Anchor = FramePoint.Right }, this, shownTo: player);
+cluster.Follow(player);                         // their minimap in a border, with their gold, lumber and food
 ```
 
 - `StatusBar` is a `Backing`, a `Bar`, an `OverlayBar` and a `Label` over both. A texture the map gives one of them,
@@ -3948,6 +3954,21 @@ party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != he
   - `Follow(units)` shows a list the map keeps (a `List<Unit>` or `List<Hero>`), in its order, read 20 times a second:
     add to it and remove from it. A dead unit stays, with no life, until the map takes it out, as a hero waiting to be
     revived; one that has left the game is not shown. `Follow(null)` empties it.
+- `MinimapCluster.Follow(player)` puts the player's own minimap on `MapArea`, scaled to fit, draws a border over it and
+  shows the player's gold, lumber and food below (`GoldLabel`, `LumberLabel` and `FoodLabel`, each with an icon), read
+  20 times a second. Add it for that player only (`shownTo`). While it follows a player, the minimap shows and hides
+  with it, also while the HUD is hidden (`player.GameUi().Visible = false`), and it sets the minimap's `Visible`
+  itself, so hide the cluster instead. `Follow(null)` empties the texts, and the minimap stays where it is, as it
+  does once the cluster ends. To size the minimap, size `MapArea`: the minimap keeps its shape and fits inside it
+  within a second.
+  - The border is the theme's `MinimapBorder`, a square one the build writes into a map that uses the kit, or the
+    cluster's own `BorderTexture`. It reaches a little past the minimap's sides, so a map's own texture must be clear
+    where the map shows, and the minimap takes clicks there as usual (seen). It draws whole at the window's sides too,
+    in a 4:3, a 16:9 and a wider window (seen in classic graphics).
+  - The game cannot cut the whole minimap round. `Natives.BlzChangeMinimapTerrainTex` with a picture that is clear
+    outside a circle cuts only the ground: unit dots, icons and pings still draw in the corners, and the fog of war
+    fills them (seen). A border texture of a ring with solid corners round a clear circle makes it look round, and
+    hides the ground, dots, icons and fog in the corners; a ping's ring can still show past it (seen).
 
 ## Boards and dialogs
 
