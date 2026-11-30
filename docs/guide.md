@@ -3612,6 +3612,16 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   `Screen.AddOver(new Label { Text = "Esc to skip" }, cine)`. `letterbox: false` keeps the HUD for a scene in play, its
   controls still off. Fog, the game's speed, the day and the random numbers are left as they are, unlike World Editor's
   cinematic mode: stop the day (`Game.DayStopped`) or show the place (`Reveal`) yourself.
+- After the letterbox the game fades the HUD back in over 0.5 s. As it fades, the game gives the frames a map added to the
+  minimap or the portrait (`Screen.AddTo`) the opacity the HUD has (read in Classic and Reforged graphics). So Moonwell
+  keeps those over the minimap, `MinimapCluster`'s border too, hidden on the watchers' screens until 0.6 s after the
+  cinematic ends. It then gives each its own `Alpha` and shows them all at once. One the map adds or shows before then
+  waits too, and one it hides stays hidden; `Visible` reads what the map set throughout. A cinematic with a letterbox that
+  starts before then keeps them hidden until 0.6 s after its own end. For a frame that must show right as the cinematic
+  ends, use `Screen.Add` or `Screen.AddOver`. Frames over the portrait, which the game hides through the fade, get their
+  own `Alpha` back too (seen in Classic and Reforged graphics). In the game the minimap itself is drawn near the end
+  of the fade, at the same time as the frames over it or up to 0.15 s before them (seen). Frames on the F10 menu's
+  panel, and a saved game loaded during a cinematic or the fade, are not tested in the game.
 - Esc skips it once every person watching has pressed it (one press in single player). `skippable: false` turns that
   off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also with
   the controls off (seen); a map that names `Keyboard` hears it too, as `Key.Escape`.
@@ -3992,7 +4002,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   - The border is the theme's `MinimapBorder`, a square one the build writes into a map that uses the kit, or the
     cluster's own `BorderTexture`. It reaches a little past the minimap's sides, so a map's own texture must be clear
     where the map shows, and the minimap takes clicks there as usual (seen). It draws whole at the window's sides too,
-    in a 4:3, a 16:9 and a wider window (seen in classic graphics).
+    in a 4:3, a 16:9 and a wider window (seen in classic graphics). After a cinematic with a letterbox it shows again once
+    the HUD has faded back in, as every frame over the minimap does.
   - The game cannot cut the whole minimap round. `Natives.BlzChangeMinimapTerrainTex` with a picture that is clear
     outside a circle cuts only the ground: unit dots, icons and pings still draw in the corners, and the fog of war
     fills them (seen). A border texture of a ring with solid corners round a clear circle makes it look round, and

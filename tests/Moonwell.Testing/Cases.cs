@@ -2056,7 +2056,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
         }
 
-        /// <summary>Adds the cases of the HUD through a letterbox (J216), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
         private static void AddLetterbox(List<Case> list)
         {
             list.Add(new Case { Name = "hud.cinematic-one-player-in-step", Run = HudCases.CinematicForOnePlayerInStep });
@@ -2064,6 +2064,21 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });
             list.Add(new Case { Name = "hud.cinematics-overlap-in-step", Run = HudCases.CinematicsOverlapInStep });
             list.Add(new Case { Name = "hud.cinematic-change-timers", Run = HudCases.CinematicChangeTimers });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha", Run = HudCases.CinematicKeepsMinimapAlpha });
+            list.Add(new Case { Name = "hud.fake-letterbox-fade", Run = HudCases.FadeAsRead });
+            list.Add(new Case { Name = "hud.minimap-frames-wait-for-fade", Run = HudCases.MinimapFramesWaitForFade });
+            list.Add(new Case { Name = "hud.portrait-frames-show-with-own-alpha", Run = HudCases.PortraitFramesShowWithOwnAlpha });
+            list.Add(new Case { Name = "hud.minimap-frames-changed-in-fade", Run = HudCases.MinimapFramesChangedInFade });
+            list.Add(new Case { Name = "hud.letterbox-in-fade", Run = HudCases.LetterboxInFade });
+            list.Add(new Case { Name = "frames.load-in-fade-back", Run = FramesLoadCases.InFadeBack });
+            list.Add(new Case { Name = "hud.cinematic-keeps-portrait-alpha", Run = HudCases.CinematicKeepsPortraitAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
+            list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha-one-player", Run = HudCases.CinematicKeepsMinimapAlphaForOnePlayer });
+            list.Add(new Case { Name = "hud.other-letterbox-delays-no-minimap-alpha", Run = HudCases.OtherLetterboxDelaysNoMinimapAlpha });
+            list.Add(new Case { Name = "hud.minimap-alpha-once-a-step", Run = HudCases.MinimapAlphaOnceAStep });
+            list.Add(new Case { Name = "frames.load-in-letterbox", Run = FramesLoadCases.InLetterbox });
+            list.Add(new Case { Name = "kit.cluster-after-letterbox", Run = KitClusterCases.AfterLetterbox });
         }
 
         /// <summary>Adds the cases of a theme on every kit part (J64, J84, J63, J70, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
