@@ -285,15 +285,16 @@ namespace Moonwell
                 }
             }
 
-            if (Cinematic.LetterboxHere() != null)
-            {
-                return;
-            }
-
             // The letterbox's end brings back the portrait and the selection panel the map hid, by the end of its fade (seen
             // 11-13), so each player's HUD is set again now and every 0.03 s through the fade and past it: set once after the
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
-            RestoreHuds();
+            if (Cinematic.LetterboxHere() == null)
+            {
+                RestoreHuds();
+            }
+
+            // Made on every machine, whoever the letterbox is for: a timer made on some machines only puts all their timers
+            // out of step (J216). Each change makes one, and each step sets the HUD only on a machine with no letterbox.
             var left = AfterLetterboxSteps;
             Timer? again = null;
             again = Game.Instance.OwnEvery(AfterLetterboxEvery, () =>
