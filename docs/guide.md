@@ -396,7 +396,8 @@ public sealed class KillCounter : UnitComponent
   caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
   dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
-  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries)).
+  and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
+  and `OnUnitPetChanged` ([Pets](#pets)).
   `OnUnitCreated` runs once for each unit, when it comes into the game (one that came in before anything wanted it
   runs none); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
@@ -1186,6 +1187,16 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - A cast stopped before it takes effect ends with no `OnCast`. `OnFinished` runs before the cast ends, when a channel
   ran its whole time or another spell its casting animation; one stopped early, by a stun, an order or a death, ends
   without it.
+- A cast says how it went: `cast.Ended += c => ...` runs once as it ends, with the cast, at the spell's end, at the
+  caster's next cast, at a refusal or when the caster leaves. There `TookEffect` is false for a cast stopped before its
+  effect, which spent nothing, and `RanToEnd` is true for one that reached its finish, as `OnFinished` did. A spell
+  with no finish, as Mirror Image, ends with `RanToEnd` false.
+- `cast.CastSeconds` is the spell's casting time at the cast's level, the seconds the caster goes on casting after the
+  effect before it finishes (Flame Strike's 1.33), and `cast.ChannelSeconds` how long it channels: the follow through
+  time of a spell based on Channel (`ANcl`), declared or from World Editor; any other spell reads 0, as the game's
+  own channels, Blizzard and Starfall, have no such time (the game's field reads another spell's first number: Flame
+  Strike's damage). Both are read from the game, so a field a map changes counts; `ability.LiveCastTime` reads the casting time at
+  the ability's level now, beside the declared `CastTime`.
 - These run on the ability class only, not on the caster's components or the game's, and a dummy's cast runs none.
 - Cooldown and mana, per unit: `CooldownLeft` reads what is left; `StartCooldown(seconds)` starts it at any length,
   shown on the button, and 0 makes the spell ready, as `ResetCooldown()` does. `LiveCooldown` and `LiveManaCost` read
@@ -1308,6 +1319,29 @@ public sealed class Howl : GameComponent
 - `OnSummon(Unit summonedUnit)` runs on the summoner's class, then its components, then `OnUnitSummoned(summoningUnit,
   summonedUnit)` on the game's components and the summoner's player's, for a summon by code or by the game. The summon's
   own `OnCreated` and `OnUnitCreated` run first, while its `Summoner` is still null.
+
+### Pets
+
+`hero.Pet = wolf` marks any unit as another's pet, summoned or not, and `wolf.Master` is then the hero. It only links the
+two: the pet's orders, owner and life are the map's. Kit's `PetFrame` shows it ([HUD parts](#hud-parts)).
+
+```csharp
+hero.Pet = hero.Summon<SpiritWolf>(hero.X, hero.Y, 0f, this);
+
+public sealed class PetCard : UnitComponent
+{
+    public override void OnPetChanged(Unit? before) => Unit.Owner.Print(Unit.Pet == null ? "Your pet is gone." : "A new pet!");
+}
+```
+
+- A unit has one pet and one master: a new pet replaces the old one, which lives on with no master, and a pet given to
+  another master leaves the first. `hero.Pet = null` lets it go.
+- `Pet` is null again once the pet dies, after the death's reactions, or leaves the game. A master that dies keeps its
+  pet, for a hero that is revived; one that leaves the game frees it, with no reaction.
+- `OnPetChanged(Unit? before)` runs on the master's class, then its components, then `OnUnitPetChanged(unit, before)` on
+  the game's components and the master's player's, once for each change, with `Pet` already the new one. When a pet
+  moves from one master to another, the old master's run first.
+- A unit as its own pet, a pet that is dead or gone and a master that has left the game throw a `MoonwellException`.
 
 ## Special effects
 
@@ -3676,16 +3710,58 @@ heroes.Picked += (who, hero) => who.Select(hero);
   board.Column(Kills);
   board.Column("Gold", player => player.Gold);
   ```
-- `TalentWindow` is a ready talent tree, one hero's. A talent is a class inheriting `Talent`, whose constructor sets
-  `Name`, `Icon`, `Text`, `MaxRank`, `Tree`, `Row`, `Column` and `Needs<OtherTalent>(rank)`. The window adds it to the
-  hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each rank with
-  `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's owner learns
-  a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5 unless set) are
-  spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points (`tree.Points += 1`, as
-  in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that name: the trees share the
-  points, and a row opens by the points spent in its own tree; every talent of a window names a tree, or none does.
-  `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it back, running each talent
-  once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives the points back.
+- `TreeView` is a tree of items in tiers and columns, as a research screen: add a `TreeItem` for each with its `Tier`,
+  `Column` and `Needs`, and the tree places them, draws a line to each from what it needs and sizes itself to them. A
+  `TreeItem` is an icon button, and everything it does is the map's: its `Clicked`, its `Tooltip`, its look, and a label
+  added to it (a rank, a cost), which moves with it. Inherit it to carry what it stands for. `Enabled = false` greys an
+  item and stops its clicks, but the game then shows no tooltip on it (seen); to grey one that still says what it needs,
+  give it the game's grey copy as its `Icon` (`ReplaceableTextures\CommandButtonsDisabled\DISBTNSteelMelee.blp`) and
+  check the need in `Clicked`. `Foot` is the height kept under each item for its labels, which the lines stay clear of;
+  `ItemSize` (0.04 unless set), `ColumnGap` (0.03), `TierGap` (0.024), `Padding` (0) and `LineWidth` (0.002, 0 draws
+  none) are the rest of the layout. The lines are in the tree's `Theme.TreeLine` texture, and an item's `LineTexture`
+  draws the lines to it in another, over the rest, as once what it needs is done. `Needs` may name an item added later;
+  a line is drawn only between items of the same tree, and goes round the items between. Set `Needs` again after
+  changing its list.
+
+  ```csharp
+  public sealed class Research : TreeItem
+  {
+      public int Gold, Lumber;
+      public float Seconds;
+  }
+
+  var tree = new TreeView { ColumnGap = 0.06f, TierGap = 0.02f, Foot = 0.015f, Anchor = FramePoint.TopLeft, Offset = new Vector2(0.04f, -0.05f) };
+  var steel = tree.Add(new Research { Icon = @"ReplaceableTextures\CommandButtons\BTNSteelMelee.blp", Gold = 100, Seconds = 30f });
+  var mithril = tree.Add(new Research
+  {
+      Icon = @"ReplaceableTextures\CommandButtons\BTNThoriumMelee.blp", Tier = 1, Column = 1, Gold = 250, Lumber = 100, Seconds = 60f,
+      Needs = new[] { steel },
+  });
+  var cost = mithril.Add(new Label { Text = "250 gold", Alignment = FramePoint.Top, Width = 0.09f, Height = 0.012f });
+  cost.Attach(FramePoint.Top, mithril, FramePoint.Bottom, 0f, -0.002f);
+  mithril.Clicked += who => Start(who, mithril);  // synced: the map checks the need, takes the cost and runs the time
+  var screen = Screen.Add(new Window { Title = "Research", Width = tree.Width + 0.08f, Height = tree.Height + 0.08f }, this, shownTo: player);
+  screen.Add(tree);
+  ```
+- `TalentWindow` is a ready talent tree built on `TreeView`, one hero's. A talent is a class inheriting `Talent`, whose
+  constructor sets `Name`, `Icon`, `Text`, `MaxRank`, `Tree`, `Row`, `Column` and `Needs<OtherTalent>(rank)`. The window
+  adds it to the hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each
+  rank with `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's
+  owner learns a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5
+  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points
+  (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that
+  name: the trees share the points, and a row opens by the points spent in its own tree; every talent of a window names
+  a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it
+  back, running each talent once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives
+  the points back. A line runs to each talent from the one it needs on the same tab.
+
+  `TooltipFor` gives each talent a tooltip of the map's own in place of the window's, made from the talent and its rank.
+  It runs when it is set, when a talent is added, when its rank changes, when its row opens or shuts, when what it needs
+  is met or lost, and when the window's `Theme` is set: give a new tooltip each time, as the one before ends. The window's
+  own tooltips take its `Theme`; give the map's the same one to match. `TopLeftInset` is how far the talents (or their
+  tabs) sit in from the window's top left corner, across and down (0.05, 0.05 unless set), `BottomRightInset` the
+  space to the bottom right corner (0.05, 0.035), and `ColumnGap` (0.03) and `RowGap` (0.024, less for a tree of many
+  rows) the space between talents; the window is sized from them.
 
   ```csharp
   public sealed class Cleave : Talent
@@ -3705,16 +3781,18 @@ heroes.Picked += (who, hero) => who.Select(hero);
   }
 
   var tree = Screen.Add(new TalentWindow(hero), hero, shownTo: hero.Owner);
+  tree.TooltipFor = (talent, rank) => new RichTooltip { Theme = tree.Theme, Title = talent.Name, Text = 5 * rank + "% more damage" };
+  tree.TopLeftInset = new Vector2(0.06f, 0.08f);  // for a look with a wider border
   tree.Add(() => new Cleave());
   ```
 - Events run as frames' do: synced, with the player, and not inside `Local.For`.
 
 ### HUD parts
 
-The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs and a list of the
-units selected. Each is laid out in the theme (`Kit.Theme.Hud` for the border, `LifeBar`, `ManaBar`, `CastBar`,
-`Interrupted` and `Backing` for the bars), and each of its pieces is a frame of its own, which a map may place again,
-size or give another texture.
+The kit's HUD parts are frames for a unit's frame, its bars, action buttons, a cast bar, a row of buffs, a list of the
+units selected and the minimap with the player's resources. Each is laid out in the theme (`Kit.Theme.Hud` for the
+border, `LifeBar`, `ManaBar`, `CastBar`, `Interrupted` and `Backing` for the bars), and each of its pieces is a frame of
+its own, which a map may place again, size or give another texture.
 
 ```csharp
 var frame = Screen.Add(new UnitFrame { Anchor = FramePoint.Left }, this, shownTo: player);  // clear of the HUD
@@ -3730,11 +3808,23 @@ fire.Cooldown(8f);                              // dark, then uncovered clockwis
 fire.Count = 3;
 
 var cast = Screen.Add(new CastBar(), this, shownTo: player);
-cast.Start("Fireball", 2.5f, @"ReplaceableTextures\CommandButtons\BTNFireBolt.blp");
+cast.Follow(hero);                              // the hero's casts and channels, as the game runs them
+cast.Start("Fireball", 2.5f, @"ReplaceableTextures\CommandButtons\BTNFireBolt.blp");  // or driven by the map
+cast.Channel("Drain Life", 5f);                 // drains over 5 s
+cast.Stop();                                    // hidden, no interrupted look
 cast.Interrupt();                               // red, "Interrupted", faded out
 
-var party = Screen.Add(new SelectionList { Anchor = FramePoint.Left }, this, shownTo: player);
-party.Follow(player);
+var selected = Screen.Add(new SelectionList { Anchor = FramePoint.Left }, this, shownTo: player);
+selected.Follow(player);
+
+var pet = Screen.Add(new PetFrame { Anchor = FramePoint.Left }, this, shownTo: player);
+pet.Follow(hero);                               // hero.Pet, whichever it is; hidden while there is none
+
+var party = Screen.Add(new UnitList { Anchor = FramePoint.TopLeft, Most = 4 }, this, shownTo: player);
+party.Follow(player, unit => !unit.IsStructure && !unit.IsIllusion && unit != hero && unit != hero.Pet);
+
+var cluster = Screen.Add(new MinimapCluster { Anchor = FramePoint.Right }, this, shownTo: player);
+cluster.Follow(player);                         // their minimap in a border, with their gold, lumber and food
 ```
 
 - `StatusBar` is a `Backing`, a `Bar`, an `OverlayBar` and a `Label` over both. A texture the map gives one of them,
@@ -3764,6 +3854,25 @@ party.Follow(player);
   until `Show(unit)`, and `Show(null)` hides it again. The portrait is the unit's icon, each machine its own as the graphics mode can give
   another, so its `Texture` reads empty; the name is each machine's own, as `ShowNameOf` gives it. To put the game's
   moving portrait in it, `player.GameUi().Portrait.Fill(frame.Portrait)`.
+- `RoundPortrait = true` draws the icon's round copy, for a ring around it. The build makes the copies a `.looks.csv`
+  asks for, and one row asks for every icon the object data names ([Assets](#assets)); an icon with no copy stays square.
+- `Clickable = true` makes a click anywhere on the frame select its unit alone, for the player who clicked. The click
+  lies over the frame's pieces, and not over the buffs and stats below it.
+- A map's own class of `UnitFrame` overrides `OnShown(Unit shownUnit)`, which runs each time the frame has shown a unit,
+  once its pieces show it, whoever called `Show`; `Show(null)` runs none. A list's entry can be shown the same unit again.
+
+  ```csharp
+  public sealed class HeroCard : UnitFrame
+  {
+      public HeroCard() => RoundPortrait = true;
+
+      protected override void OnShown(Unit shownUnit) => Art.Texture = shownUnit is Hero ? Looks.Wow.Elite : Looks.Wow.Plain;
+  }
+  ```
+
+- `PetFrame.Follow(unit)` shows the unit's `Pet` ([Pets](#pets)) and the next one when it changes, read 20 times a
+  second, and hides while there is none. It is a `UnitFrame` laid out by `Compact()` and `Clickable`, which a map may
+  change. `Follow(null)` follows no one, and `Followed` reads the unit.
 - `ActionButton` is an icon button with `Hotkey` (the key's text in the top right corner; it only shows the key, see
   below), `Count` (a number in the bottom right, `null` for none) and `Cooldown(seconds)`, which darkens the icon and
   uncovers it clockwise from the top until the time is up; `Cooldown(0)` ends it and `CooldownLeft` reads what is left.
@@ -3782,10 +3891,21 @@ party.Follow(player);
   }
   ```
 
-- `CastBar` is driven by the map: `Start(name, seconds, icon)` shows it and fills it over the seconds, then hides it;
-  `Interrupt()` fills it in the theme's `Interrupted` texture, says `InterruptedText` and fades it out over half a
-  second. A `Start` replaces a cast running or fading. It does not follow a unit's own game casts. Its bar starts at
-  the icon's edge and runs to inside the theme's `Hud` border, or, in a theme with none (`Hud = ""`), across the rest.
+- `CastBar.Follow(unit)` shows the unit's casts as the game runs them, from each spell's effect: a casting time
+  (`cast.CastSeconds`, as Flame Strike's) fills the bar, and a channel (`cast.ChannelSeconds`, a spell based on
+  Channel) drains it; a spell with both shows its casting time, and an instant spell shows nothing. The game's own
+  channels have no channel time to drain: Blizzard fills over its casting time (1 s) and stays full until it ends. The spell's name and icon are the game's, each machine its own, as the
+  name is in each player's language (`label.ShowNameOf(ability)` shows it; reading it yourself is MW0002 outside
+  `Local.For`), so `Label.Text` reads empty. The bar then waits, full or empty, for the spell's end: one that ran to its
+  end hides it, and one stopped early, by a stun, an order, a death or the unit's next cast, shows `Interrupted`.
+  `Follow(null)` follows none, and following another unit hides a followed cast on the bar. `Followed` reads the unit.
+- The map can drive it too: `Start(name, seconds, icon)` shows it and fills it over the seconds, then hides it;
+  `Channel(name, seconds, icon)` starts it full and drains it the same way; `Stop()` hides it at once with no
+  interrupted look; `Interrupt()` fills it in the theme's `Interrupted` texture, says `InterruptedText` and fades it
+  out over half a second. A `Start` or `Channel` replaces a cast running or fading, a followed one too, until the
+  unit's next cast. `Casting` reads whether a cast or channel is on the bar, `Channeling` whether it drains. Its bar
+  starts at the icon's edge and runs to inside the theme's `Hud` border, or, in a theme with none (`Hud = ""`), across
+  the rest.
 - `BuffRow.Show(unit)` shows the unit's buffs that have an icon, in the order they came on, with the seconds left under
   each (`2m` from a minute on, nothing for a buff with no expiry). `Show(unit, harmful: true)` shows only the buffs
   marked `IsHarmful` (crowd control reads harmful too) and `harmful: false` only the others, for a row of buffs and
@@ -3814,6 +3934,29 @@ party.Follow(player);
   (icon, name and two thin bars, 0.14 by 0.036), for an entry that adds a backing or textures to the default. Kit's own
   entries take the list's `Theme`, the one of the moment the list was made. The game's active subgroup (Tab) is not shown: no native
   reads it.
+- `UnitList` shows units whether selected or not, as a party's frames, with `SelectionList`'s entries, click, `Entry`,
+  `Theme` and `Columns`, and at most `Most` of them (24 unless set).
+  - `Follow(player, filter)` shows the player's living units the filter takes. They are read four times a second, so a
+    new unit, or one the filter now takes, shows within a quarter second, after those there, which keep their places.
+    One that dies leaves at once. The filter runs on every machine, so it may not read this machine's own state.
+  - `Follow(units)` shows a list the map keeps (a `List<Unit>` or `List<Hero>`), in its order, read 20 times a second:
+    add to it and remove from it. A dead unit stays, with no life, until the map takes it out, as a hero waiting to be
+    revived; one that has left the game is not shown. `Follow(null)` empties it.
+- `MinimapCluster.Follow(player)` puts the player's own minimap on `MapArea`, scaled to fit, draws a border over it and
+  shows the player's gold, lumber and food below (`GoldLabel`, `LumberLabel` and `FoodLabel`, each with an icon), read
+  20 times a second. Add it for that player only (`shownTo`). While it follows a player, the minimap shows and hides
+  with it, also while the HUD is hidden (`player.GameUi().Visible = false`), and it sets the minimap's `Visible`
+  itself, so hide the cluster instead. `Follow(null)` empties the texts, and the minimap stays where it is, as it
+  does once the cluster ends. To size the minimap, size `MapArea`: the minimap keeps its shape and fits inside it
+  within a second.
+  - The border is the theme's `MinimapBorder`, a square one the build writes into a map that uses the kit, or the
+    cluster's own `BorderTexture`. It reaches a little past the minimap's sides, so a map's own texture must be clear
+    where the map shows, and the minimap takes clicks there as usual (seen). It draws whole at the window's sides too,
+    in a 4:3, a 16:9 and a wider window (seen in classic graphics).
+  - The game cannot cut the whole minimap round. `Natives.BlzChangeMinimapTerrainTex` with a picture that is clear
+    outside a circle cuts only the ground: unit dots, icons and pings still draw in the corners, and the fog of war
+    fills them (seen). A border texture of a ring with solid corners round a clear circle makes it look round, and
+    hides the ground, dots, icons and fog in the corners; a ping's ring can still show past it (seen).
 
 ## Boards and dialogs
 
@@ -4846,8 +4989,28 @@ names in it is warned of as missing, as for a file the map does not have.
   - A `.looks.csv` at one of the game's icons copies the game's own, from its Classic files:
     `assets\ReplaceableTextures\CommandButtons\BTNFootman.looks.csv`. `Looks.Round(path)` gives the round copy of a
     listed icon, else the path as it is, for an icon read while the game runs, as a selected hero's.
-  - A column the table does not have, a share outside 0 to 1, or a colour that is not six hex digits stops the build,
-    naming the line. The table itself is not packed, and its texture is not listed as unused.
+  - `Of` asks for a round copy of many icons in one row, with no texture beside the table, so it can have any name, as
+    `assets\Icons.looks.csv`. Its row has a `Name`, `Of` and `Round` only:
+
+    ```
+    Name,Of,Round
+    Round,objects,yes
+    Round,war3mapImported\Wolves,yes
+    ```
+
+    `objects` is every icon of the map's object data: of the units, items, abilities, buffs and upgrades declared or
+    made in World Editor, and of the standard ones its code names or that are placed on the map. Many standard units
+    have another icon in each graphics mode, and each gets its copy. It reads the game's files, so it needs the game
+    installed. A folder is one in `assets/`, with those inside it. A standard unit only the game brings in, as one
+    trained by a standard building, is in neither: name its class in code or give its icon a table of its own.
+    A command button's icon (its name starts with `BTN`) is cut inside its border, 4 pixels of 64, which would show at
+    the circle's four sides (seen); any other icon, as a `PASBTN` one, is cut whole. In an icon's own table, the sides
+    0.0625, 0.0625, 0.9375 and 0.9375 cut the border off.
+  - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
+    takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
+    map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
+  - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
+    names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
 - A model has to be made for the graphics the map is played in. An HD (Reforged) model draws nothing in Classic
   graphics: the unit keeps its shadow, life bar and icon and has no body, and neither the build nor the game says so
   (seen). A Classic model shows in both. An HD model is told by its textures, a diffuse, a normal and an ORM map for

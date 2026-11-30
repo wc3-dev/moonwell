@@ -371,7 +371,7 @@ namespace Moonwell.Testing
             tree.Add(() => new Guard());
             Expect.Equal("Arms Guard", string.Join(" ", tree.trees), "a tab a tree, in the order named");
             Expect.Equal(2, tree.tabs!.Count, "two pages");
-            Expect.True(frames.FrameOf(tree.buttons[2].Handle!).Parent == frames.FrameOf(tree.tabs.pages[1].Handle!), "a talent on its tree's page");
+            Expect.True(frames.FrameOf(tree.buttons[2].Handle!).Parent!.Parent == frames.FrameOf(tree.tabs.pages[1].Handle!), "a talent in its tree's view, on its page");
             Expect.True(tree.Width >= 2.0f * Window.Inset + 2 * tree.tabs.TabWidth, "wide enough for the tabs");
             tree.Points = 3;
             ClickOn(frames, tree.buttons[2], 0);
