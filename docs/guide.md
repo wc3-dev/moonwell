@@ -3478,7 +3478,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   or an item button (0.031) takes the size, and the minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn,
-  also back at scale 1; resizing the window drew it again (seen). A moved button leaves nothing behind taking
+  also back at scale 1; resizing the window drew it again (seen in Classic graphics). A moved button leaves nothing behind taking
   clicks, and the first move stops the game placing its HUD again when the window changes. The selection icons move at
   no size, so they take no clicks: a group's icons draw up and left of the point, one unit's name hangs from it. The
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
@@ -3513,9 +3513,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `AddOver` places it, and shows and hides it with the game frame, checked every 0.03 s on each player's machine. A
   String or Texture by name is error MW0057, as reading whether it shows crashes the game. A frame on the minimap draws
   whole past the 4:3 middle, added before the minimap is moved or after it, and after a load (seen at both sides of
-  the window, and after a load at the right, in Classic graphics). For that, the first frame added there, whoever it is
-  for, gives the minimap another parent on every player's screen, the one it moves under; left in its own place, the
-  minimap looks the same and takes clicks and pings (seen, Classic graphics).
+  the window, in Classic and Reforged graphics, and after a load at the right, in Classic). For that, the first frame
+  added there, whoever it is for, gives the minimap another parent on every player's screen, the one it moves under;
+  left in its own place, the minimap looks the same (seen in both) and takes clicks and pings (seen in Classic).
 - A window from the map's own `.fdf` comes whole: put the `.fdf` files in `assets/`, and the build lists them in a TOC
   the package loads after the game's. `new Panel { Template = "ShopWindow" }` makes one, and any kind takes a template
   of the map's, as a label with the font and size its `.fdf` gives. `window.Child<Label>("ShopTitle")` finds a part of
@@ -3623,7 +3623,8 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   `seconds:` sets it. The portrait stays 1.5 s more, unless the next line comes. The unit flashes red and the minimap is
   pinged at it, as the game's transmissions do. The subtitles show whatever the player's setting. A line starts once
   the letterbox is in, 0.6 s after `Play`: said while the HUD fades, the game shows its words and no portrait (seen).
-  With the minimap moved by `player.GameUi()`, the portrait filled most of the screen and not its box (seen).
+  With the minimap moved by `player.GameUi()`, the portrait filled most of the screen and not its box (seen in
+  Classic graphics).
 - Esc that starts a cinematic, heard by a trigger of the map's own, does not also skip it: a press in the instant the
   cinematic starts is not counted.
 - `Transmission.Play(unit, text, voice)` says a line with no cinematic: the portrait shows in the HUD's portrait place
