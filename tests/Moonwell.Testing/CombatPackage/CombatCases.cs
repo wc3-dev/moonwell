@@ -438,25 +438,28 @@ namespace Moonwell.Testing
             var tree = new Tree(back, CombatNodes.PullBack(back.Fighter));
             Is(Status.Running, tree.Run(), "it walks back");
             Expect.Equal("point move", Given(world), "with a move");
-            Expect.Near(500f, world.OrderPoints[0], "to the point before the one nearest it, 1000");
+            Expect.Near(1000f, world.OrderPoints[0], "to the start of the stretch nearest it, from 1000 to 1500");
             tree.Run();
             Expect.Equal(1, world.Orders.Count, "the repeat dropped while it walks");
+            world.PlaceUnit(back.Unit.Handle, 1020f, 5000f);
+            tree.Run();
+            Expect.Near(500f, world.OrderPoints[2], "within 64 of it: on to the point before");
             world.PlaceUnit(back.Unit.Handle, 520f, 5000f);
             tree.Run();
-            Expect.Near(0f, world.OrderPoints[2], "within 64 of it: on to the start");
+            Expect.Near(0f, world.OrderPoints[4], "within 64 of that: on to the start");
             world.PlaceUnit(back.Unit.Handle, 10f, 5000f);
             Is(Status.Running, tree.Run(), "at the start");
-            Expect.Equal("immediate holdposition", world.Orders[2], "it stands on hold position");
+            Expect.Equal("immediate holdposition", world.Orders[3], "it stands on hold position");
             tree.Run();
-            Expect.Equal(3, world.Orders.Count, "the hold's repeat dropped");
+            Expect.Equal(4, world.Orders.Count, "the hold's repeat dropped");
             back.Fighter.PullBack.To = new Vector2(-500f, 5000f);
             tree.Run();
-            Expect.Equal("point move", world.Orders[3], "To set: it goes there");
-            Expect.Near(-500f, world.OrderPoints[4], "x");
+            Expect.Equal("point move", world.Orders[4], "To set: it goes there");
+            Expect.Near(-500f, world.OrderPoints[6], "x");
             back.Fighter.PullBack.To = null;
             back.Fighter.Route = null;
             tree.Run();
-            Expect.Equal("immediate holdposition", world.Orders[4], "no route, no To and no fight: it stands where it is");
+            Expect.Equal("immediate holdposition", world.Orders[5], "no route, no To and no fight: it stands where it is");
 
             var crowded = Brain(world, 3000f, 5000f, 600f);
             crowded.Fighter.PullBack.To = new Vector2(3500f, 5000f);
@@ -681,6 +684,27 @@ namespace Moonwell.Testing
             Expect.True(Check(world, fighter) == null, "500 away is beyond it");
             world.SetAcquireRange(brain.Unit.Handle, 600f);
             Expect.Same(outside, Check(world, fighter), "read at each check");
+        }
+
+        /// <summary>A pull-back and a march take their route up by the stretch nearest them (J211): just past a corner the pull-back goes to it, and past half way to it the march does.</summary>
+        public static void TakeUpByStretch(FakeWorld world)
+        {
+            var route = Through(0f, 0f, 1500f, 0f, 1500f, 1500f);
+            var back = Brain(world, 1558f, 309f, 600f);
+            back.Fighter.Route = route;
+            Is(Status.Running, new Tree(back, CombatNodes.PullBack(back.Fighter)).Run(), "it walks back");
+            Expect.Equal("point move", Given(world), "with a move");
+            Expect.Near(1500f, world.OrderPoints[0], "to the corner, x");
+            Expect.Near(0f, world.OrderPoints[1], "and y");
+
+            var unit = At(world, 0, 1100f, 0f);
+            var squad = new Squad(unit);
+            world.Orders.Clear();
+            world.OrderPoints.Clear();
+            squad.March(route);
+            squad.Order();
+            Expect.Near(1500f, world.OrderPoints[0], "the march's first step of 400 is to the corner, x");
+            Expect.Near(0f, world.OrderPoints[1], "and y");
         }
 
         /// <summary>A lane walker's settings are its fighter's, set in braces, with the defaults kept; it thinks every 0.25 s with full control; at its first think it walks its route; a map's own Root is its tree.</summary>

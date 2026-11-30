@@ -1806,11 +1806,12 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
   whether it is last or in the middle. The first place is where the route starts, and whether a unit can stand there
   isn't checked. A place listed twice in a row becomes one point. Fewer than two places throw an `ArgumentException`, and
   each place after the first costs a search.
-- A `LaneWalker` and `squad.March` walk a route through places as any other, and take it up at the point after the one
-  nearest them. A `LaneWalker` does so again after each fight, so after one past halfway to a corner it can skip that
-  corner and go straight for the next point. On a route that comes back near itself it can skip more. A lane whose
-  walkers must pass each corner needs a route for each stretch, with the brain's `Route` set to the next one when its
-  unit is within 64 of the end.
+- A `LaneWalker` and `squad.March` walk a route through places as any other. They take it up at the end of the stretch
+  (the straight line between two points) nearest them, the later of two equally near, and a `LaneWalker` does so again
+  after each fight. So after a fight beside its stretch it still goes to the corner ahead. It can skip the corner when
+  the fight ends inside it, nearer the stretch after it or as near, or past it, and it can skip more where the route
+  comes back near itself. A lane whose walkers must pass each corner needs a route for each stretch, with the brain's
+  `Route` set to the next one when its unit is within 64 of the end.
 - `Paths.FindPathFor(typeId, ...)`, `Paths.CollisionOf(typeId)` and `Paths.MovementOf(typeId)` read a unit type's
   collision size and movement from the map's object data (the standard unit, the map's own change of it in World
   Editor, or its declared class), so no unit of the type has to be made to ask. The build writes the table only into a
@@ -2481,9 +2482,9 @@ public sealed class Guard : UnitBrain
   - `Cast(order)`, at a place or on a target, runs while the unit carries the order out and succeeds once it stops: a
     stun reads the same as a spell that went off. A second cast of the same spell is sent, and so is one on another
     target; a cast the unit still carries out as its brain last gave it is only watched.
-  - `FollowRoute(() => route)` walks a `Route`'s points from the one after the nearest;
-    `FollowRoute(() => route, Orders.Attack)` attack-moves. A route has no loop, so a patrol is a way out and a way
-    back, repeated. A map gets a `Route` from `unit.FindPath(x, y)` (Moonwell.Pathing) or a procgen road's
+  - `FollowRoute(() => route)` walks a `Route`'s points from the end of the stretch between two points nearest the
+    unit; `FollowRoute(() => route, Orders.Attack)` attack-moves. A route has no loop, so a patrol is a way out and a
+    way back, repeated. A map gets a `Route` from `unit.FindPath(x, y)` (Moonwell.Pathing) or a procgen road's
     `road.Toward(place)`.
   - `UseItem(() => item)`, at a place or on a target, watches the use as `Cast` does, and a use of the item the unit
     still carries out is only watched. A potion leaves no order to watch, so it succeeds at once.
@@ -2567,9 +2568,9 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   so an arena's walkers leave out units of the same players outside their battle. The default leaves out Neutral
   Passive's units (a gold mine, critters, a shop), which count as enemies; a map's own filter replaces it, so one that
   should still leave them out says so (`u => u.Owner != Player.NeutralPassive && ...`). Set to null, every unit.
-- It walks its route with `move`, which never fights on the way, taking it up at the point after the one nearest it, as
-  `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and fights where it is,
-  and walks back to where its fight started.
+- It walks its route with `move`, which never fights on the way, taking it up at the end of the stretch between two
+  points nearest it, as `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and
+  fights where it is, and walks back to where its fight started.
 
 The target is picked by rules, each scoring every enemy met from 0 to 1 against the others met at the same think, so
 the best of them scores 1 and none scores 0:
@@ -2606,12 +2607,13 @@ the best of them scores 1 and none scores 0:
   most, and the others always cast when ready.
 - Pulling back: below 30% of its life (`Below`), or outnumbered, with at least 2 (`Outnumbered`) enemies in its meet
   range to each allied unit there, its own counted, structures on neither side and attackers beyond its meet range not
-  counted. It walks back with `move` along its route to the start, from the point before the one nearest it, or to
-  `To`, and stands there on hold position, or as near as it gets in a crowd. Only there does it judge again, and it
-  comes back when its own reason is gone: pulled back hurt, at or above 70% of its life (`ComeBackAt`); outnumbered,
-  once no longer outnumbered in its meet range where it stands, at any life. Then it is judged afresh. A `Below` and an
-  `Outnumbered` of 0 never pull back. The settings are read at each think, so a `Below` set to 0 while it walks back
-  for its life, or an `Outnumbered` set to 0 while it walks back outnumbered, lets it go at once, wherever it is.
+  counted. It walks back with `move` along its route to the start, from the start of the stretch between two points
+  nearest it (the earlier of two equally near), or to `To`, and stands there on hold position, or as near as it gets in
+  a crowd. Only there does it judge again, and it comes back when its own reason is gone: pulled back hurt, at or above
+  70% of its life (`ComeBackAt`); outnumbered, once no longer outnumbered in its meet range where it stands, at any
+  life. Then it is judged afresh. A `Below` and an `Outnumbered` of 0 never pull back. The settings are read at each
+  think, so a `Below` set to 0 while it walks back for its life, or an `Outnumbered` set to 0 while it walks back
+  outnumbered, lets it go at once, wherever it is.
 
 A map's own brain makes a `Fighter` and builds a tree of its own from the same nodes:
 
@@ -2697,7 +2699,8 @@ if (squad.Arrived) { /* all in their spots */ }
   21 s, with 7 to 8 orders each. Round a wall with a gap 256 wide, 3,500 along the route, thirty came within 2.7 s, the
   last after 38 to 41 s, up to 1,900 apart on the way. Ten sent by one plain `move` each to the same place came
   within 400 of it 6.3 s apart.
-- A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs.
+- A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs. A
+  march along a route goes first to the end of the stretch between two points nearest the squad's centre.
 - `Stand` and `March` to a place within 32 of the one they have change nothing, nor does `March` along the same route,
   so a brain can call them at every think.
 
@@ -4129,6 +4132,42 @@ every machine. `player.ClearMessages()` clears the player's screen. A team has `
 `GoldUpkeepRate` and `LumberUpkeepRate` are the player's own: `player.Gold += 25`. `HeroTokens` (the free heroes an
 altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player.NoLimit` unless set) are read and set
 too.
+
+`player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
+weighs them against `GoldGathered` and `LumberGathered`; they are only read:
+
+- The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
+  build is ordered, before the builder walks there), training (a queued unit too), research, upgrades, a hero's
+  revival, hired units, bought items, and repairs, also a second builder's. A fall made by setting `player.Gold` or
+  `player.Lumber` does not count. One made by the natives or `AdjustPlayerStateBJ` does, and gold sent to an ally would
+  too.
+- Refunds are taken off: those of a cancelled building, upgrade, training, research or altar revival, and those of the
+  training, research or revival in a building that dies. The game gives no reason for these rises either: Moonwell
+  takes a rise for a refund when it comes in the same instant as a cancel event of the player's, or before the death of
+  one of its buildings in the same instant. Until that instant ends a total may still hold what was refunded, and a
+  bounty or other income that comes then may be taken for one. What workers gather is not.
+- A build that never starts is refunded in full, with no event: its builder is stopped, sent elsewhere, given another
+  build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
+  starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
+  0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
+  amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
+  wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
+  a build and spends in the same instant may have that spending taken for the build's cost.
+- The cost of a build that never starts is forgotten when its refund comes, but not when the refund comes after a cancel
+  event of the player's in the same instant. The refund is taken off then too, but the cost stays until something else
+  removes it, such as the builder's death. Until then, later income of exactly that gold and lumber may be taken for a
+  refund, and the start of a build with the same cost may remove that cost instead of its own.
+- Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
+  its queue, and of a hero that `hero.Revive` revives while an altar does.
+- Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
+  spending: the gold it takes never reaches the player, and `GoldGathered` leaves it out too.
+- Each total starts at 0 as the map loads, and never goes below 0.
+- The totals are not checked in the game for upkeep, Pillage, items from the player's own Arcane Vault, a second builder
+  helping, `hero.Revive` while an altar revives the hero, gold sent to an ally, builds queued with Shift, builds ordered
+  on a target instead of a place, a builder that changes owner or whose player leaves, buildings killed in combat (the
+  check killed them by code), buildings killed with a hero in training or several kinds of work queued, other income
+  that matches a refund or comes in the same instant as one, a build's refund that comes after a cancel event in the
+  same instant, or Reforged graphics.
 
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.

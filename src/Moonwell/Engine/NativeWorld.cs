@@ -3131,6 +3131,85 @@ namespace Moonwell.Engine
             }
         }
 
+        /// <summary>Tells Spending every change of a player's gold and lumber, and what makes a rise a refund: the cancel events, the death of a building, and the build orders and their starts (seen 11-29). Kept apart from Listen, as every map has it.</summary>
+        internal static void WatchSpending()
+        {
+            for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)
+            {
+                WatchResource(slot, true);
+                WatchResource(slot, false);
+            }
+
+            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_DEATH, () =>
+            {
+                if (Natives.IsUnitType(Natives.GetTriggerUnit(), Natives.UNIT_TYPE_STRUCTURE))
+                {
+                    SpendingAction(Spending.BuildingDied);
+                }
+            });
+            Register(Natives.EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, () =>
+            {
+                // A build order's id is its building's type id; the game's own order ids are all below a million.
+                var id = Natives.GetIssuedOrderId();
+                if (id >= 1000000)
+                {
+                    var builder = Natives.GetTriggerUnit();
+                    SpendingAction(slot => Spending.BuildOrdered(slot, id, builder));
+                }
+            });
+            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_START, () =>
+            {
+                var id = Natives.GetUnitTypeId(Natives.GetTriggerUnit());
+                SpendingAction(slot => Spending.BuildStarted(slot, id));
+            });
+        }
+
+        /// <summary>Hands each change of a player's gold or lumber to Spending, with what the player has gathered.</summary>
+        private static void WatchResource(int slot, bool isGold)
+        {
+            var player = Natives.Player(slot);
+            var state = isGold ? Natives.PLAYER_STATE_RESOURCE_GOLD : Natives.PLAYER_STATE_RESOURCE_LUMBER;
+            var income = isGold ? Natives.PLAYER_STATE_GOLD_GATHERED : Natives.PLAYER_STATE_LUMBER_GATHERED;
+            Spending.Begin(slot, isGold, Natives.GetPlayerState(player, state), Natives.GetPlayerState(player, income));
+            var watch = Natives.CreateTrigger();
+            Natives.TriggerRegisterPlayerStateEvent(watch, player, state, Natives.GREATER_THAN_OR_EQUAL, 0.0f);
+            Natives.TriggerAddAction(watch, () =>
+            {
+                try
+                {
+                    Spending.Changed(slot, isGold, Natives.GetPlayerState(player, state), Natives.GetPlayerState(player, income));
+                }
+                catch (Exception error)
+                {
+                    Errors.Report("Moonwell.Spending", error);
+                }
+            });
+        }
+
+        /// <summary>The trigger unit's owner gets back what it paid.</summary>
+        private static void RefundAction()
+        {
+            SpendingAction(Spending.Refunded);
+        }
+
+        /// <summary>Tells Spending the slot of the trigger unit's owner.</summary>
+        private static void SpendingAction(Action<int> tell)
+        {
+            try
+            {
+                tell(Natives.GetPlayerId(Natives.GetOwningPlayer(Natives.GetTriggerUnit())));
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Spending", error);
+            }
+        }
+
         /// <summary>Hands a summon to Inbound.</summary>
         private static void SummonAction()
         {

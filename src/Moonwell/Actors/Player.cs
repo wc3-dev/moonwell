@@ -326,7 +326,7 @@ namespace Moonwell
         public int Gold
         {
             get { return Runtime.World.StateOf(Handle, PlayerState.Gold); }
-            set { Runtime.World.SetState(Handle, PlayerState.Gold, value); }
+            set { Spending.Set(this, true, value); }
         }
 
         /// <summary>The lumber the player has.</summary>
@@ -334,7 +334,7 @@ namespace Moonwell
         public int Lumber
         {
             get { return Runtime.World.StateOf(Handle, PlayerState.Lumber); }
-            set { Runtime.World.SetState(Handle, PlayerState.Lumber, value); }
+            set { Spending.Set(this, false, value); }
         }
 
         /// <summary>The food the player's units use.</summary>
@@ -366,7 +366,11 @@ namespace Moonwell
         public int GoldGathered
         {
             get { return Runtime.World.StateOf(Handle, PlayerState.GoldGathered); }
-            set { Runtime.World.SetState(Handle, PlayerState.GoldGathered, value); }
+            set
+            {
+                Spending.SetGathered(Slot, true, value);
+                Runtime.World.SetState(Handle, PlayerState.GoldGathered, value);
+            }
         }
 
         /// <summary>The lumber the player has gathered in the game.</summary>
@@ -374,7 +378,25 @@ namespace Moonwell
         public int LumberGathered
         {
             get { return Runtime.World.StateOf(Handle, PlayerState.LumberGathered); }
-            set { Runtime.World.SetState(Handle, PlayerState.LumberGathered, value); }
+            set
+            {
+                Spending.SetGathered(Slot, false, value);
+                Runtime.World.SetState(Handle, PlayerState.LumberGathered, value);
+            }
+        }
+
+        /// <summary>The gold the player spent in the game, refunds taken off: every fall of its gold but those Gold made. Within the instant of a refund it may not be taken off yet.</summary>
+        [LocalSafe]
+        public int GoldSpent
+        {
+            get { return Spending.Of(Slot, true); }
+        }
+
+        /// <summary>The lumber the player spent in the game, refunds taken off: every fall of its lumber but those Lumber made. Within the instant of a refund it may not be taken off yet.</summary>
+        [LocalSafe]
+        public int LumberSpent
+        {
+            get { return Spending.Of(Slot, false); }
         }
 
         /// <summary>The percent of gathered gold the player loses to upkeep.</summary>
