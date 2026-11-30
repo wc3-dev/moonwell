@@ -10,11 +10,12 @@ namespace Moonwell.Lua.Tests;
 
 /// <summary>
 /// Times the path search on PathMeasure's long routes (backlog J173), in Lua as a development build runs it and in .NET,
-/// and checks both give the routes the search gave before it was made faster. Each route is found once on cells not yet
-/// asked (cold, as a map's first search, with the cells it asks the game about counted) and then Warm times more, the
-/// fastest kept (warm, as every later one, and the least moved by other work on the machine). The times are written to
-/// the test's output (dotnet test --logger "console;verbosity=detailed"). NLua's Lua 5.4 on a desktop is not the game's
-/// Lua, so the times compare one search with another, not with the game's 84 ms.
+/// and checks both give the routes the search gave before it was made faster, and where its routes on a big map end
+/// (J206). Each route is found once on cells not yet asked (cold, as a map's first search, with the cells it asks the
+/// game about counted) and then Warm times more, the fastest kept (warm, as every later one, and the least moved by other
+/// work on the machine). The times are written to the test's output (dotnet test --logger "console;verbosity=detailed").
+/// NLua's Lua 5.4 on a desktop is not the game's Lua, so the times compare one search with another, not with the game's
+/// 84 ms.
 /// </summary>
 // One at a time with LuaRuntimeTests: LuaScript keeps a run's printed lines, and the compiled script's copy, in one place.
 [Collection("LuaScript")]
@@ -31,6 +32,20 @@ public class PathSpeedTests
         "reaches -2500,-2600 2500,-2600",
     };
 
+    /// <summary>Where the big ground's routes end (J206): at an open target, beside a hall or a closed box, or at the wall that cuts the target off.</summary>
+    private static readonly string[] BigExpected =
+    {
+        "reaches 6000,400",
+        "short 6000,-144",
+        "reaches 6000,8400",
+        "short 6000,7856",
+        "short 6000,-144",
+        "short 6000,-4176",
+        "short 6000,-7888",
+        "short 3920,-10000",
+        "short 16,13040",
+    };
+
     private readonly ITestOutputHelper output;
 
     public PathSpeedTests(ITestOutputHelper output)
@@ -45,11 +60,12 @@ public class PathSpeedTests
     }
 
     [Fact]
-    public void Routes_on_a_big_map_are_timed_in_Lua_and_in_NET()
+    public void Routes_on_a_big_map_are_timed_and_end_at_their_targets_or_nearest_them()
     {
-        Measure("SetupBig", "BigRoute", PathMeasure.BigCount, PathMeasure.SetupBig, PathMeasure.BigRoute, PathMeasure.BigName, null);
+        Measure("SetupBig", "BigRoute", PathMeasure.BigCount, PathMeasure.SetupBig, PathMeasure.BigRoute, PathMeasure.BigName, BigExpected);
     }
 
+    // Times each route in .NET and in Lua, and checks both give the routes expected.
     private void Measure(string setupName, string routeName, int count, Action setup, Func<int, string> find, Func<int, string> name, string[] expected)
     {
         var net = new List<string>();
@@ -62,7 +78,7 @@ public class PathSpeedTests
             var cold = watch.Elapsed.TotalMilliseconds;
             asked = PathMeasure.Asked - asked;
             var warm = double.MaxValue;
-            for (var k = 0; k < (cold > 1000 ? 1 : Warm); k++)
+            for (var k = 0; k < Warm; k++)
             {
                 watch.Restart();
                 find(i);
@@ -89,7 +105,7 @@ public class PathSpeedTests
                   local route = M.{{routeName}}(i)
                   local cold = os.clock() - t
                   local warm = math.huge
-                  for k = 1, (cold > 1 and 1 or {{Warm}}) do
+                  for k = 1, {{Warm}} do
                     t = os.clock()
                     M.{{routeName}}(i)
                     warm = math.min(warm, os.clock() - t)
@@ -118,9 +134,6 @@ public class PathSpeedTests
         }
 
         Assert.Equal(net, lua);
-        if (expected != null)
-        {
-            Assert.Equal(expected, net);
-        }
+        Assert.Equal(expected, net);
     }
 }

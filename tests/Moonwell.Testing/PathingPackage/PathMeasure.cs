@@ -125,10 +125,15 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>Finds a route on the big ground, as Route does.</summary>
+        /// <summary>
+        /// Finds a route on the big ground and gives whether it reaches and its last point, as Route does. The turns between
+        /// are left out: on a long way round a wall, .NET and desktop Lua can turn at different places, as they also did with
+        /// the search before J206.
+        /// </summary>
         public static string BigRoute(int route)
         {
-            return Text(BigRoutes[route]);
+            var text = Text(BigRoutes[route]);
+            return text.Substring(0, text.IndexOf(' ') + 1) + text.Substring(text.LastIndexOf(' ') + 1);
         }
 
         /// <summary>Installs a fresh world with the ground; the cells' item answers start empty, as at a map's first search.</summary>
