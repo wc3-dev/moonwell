@@ -29,6 +29,9 @@ namespace Moonwell.Testing
         /// <summary>Whether it is shown on this machine; true until hidden.</summary>
         public bool Shown = true;
 
+        /// <summary>Whether the letterbox and its fade hide it and the frames in it, whatever Shown says: only the minimap and the portrait.</summary>
+        public bool OffInFade;
+
         /// <summary>Its points, in the order given since they were last cleared.</summary>
         public System.Collections.Generic.List<FakePoint> Points = new System.Collections.Generic.List<FakePoint>();
 

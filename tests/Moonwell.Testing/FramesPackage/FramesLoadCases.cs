@@ -214,6 +214,27 @@ namespace Moonwell.Testing
             Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
         }
 
+        /// <summary>A load while the HUD fades back makes the frames over the minimap again hidden, and they show with their own opacity once the time of the fade is over. What the game does to its fade in a load is not seen: the fake lets it go.</summary>
+        public static void InFadeBack(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var over = new Image { Alpha = 120 };
+            var inside = over.Add(new Image { Alpha = 60 });
+            Screen.AddTo(over, Player.One.GameUi().Minimap, Game.Instance);
+            var cine = Cinematic.Play(c => Scene(), Game.Instance);
+            world.Advance(1.0f);
+            cine.Skip();
+            world.Advance(0.2f);
+
+            Load(world, frames);
+
+            Expect.Equal(false, frames.FrameOf(over.Handle!).Shown, "made again hidden");
+            world.Advance(1.0f);
+            Expect.Equal(true, frames.FrameOf(over.Handle!).Shown, "shown after the fade");
+            Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
+        }
+
         private static System.Collections.Generic.IEnumerable<Wait> Scene()
         {
             yield return Wait.Seconds(2f);

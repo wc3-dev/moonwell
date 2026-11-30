@@ -66,8 +66,12 @@ namespace Moonwell.Testing
             Expect.Equal(200, frames.FrameOf(cluster.Handle!).Alpha, "not the cluster");
             world.Advance(0.6f);
             Expect.Equal(true, cine.HasEnded, "the scene over");
-            world.Advance(1.6f);
+            world.Advance(0.2f);
+            Expect.Equal(false, frames.FrameOf(cluster.border.Handle!).Shown, "the border hidden while the HUD fades back");
+            Expect.Equal(true, frames.FrameOf(cluster.Handle!).Shown, "not the cluster");
+            world.Advance(1.4f);
             Expect.Equal(90, frames.FrameOf(cluster.border.Handle!).Alpha, "the border as set");
+            Expect.Equal(true, frames.ReadsShown(frames.FrameOf(cluster.border.Handle!)), "and shown again");
         }
 
         private static System.Collections.Generic.IEnumerable<Wait> Scene()
