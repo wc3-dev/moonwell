@@ -1681,7 +1681,7 @@ namespace Moonwell
         /// <summary>Whether the frame is to be shown on this machine: it is everyone's, or this machine's player's.</summary>
         internal bool ShownHere()
         {
-            return (player == null || Runtime.World.IsLocal(player.Handle)) && (gameFrameFollowed == null || gameShown) && !HiddenByCinematic();
+            return (player == null || Runtime.World.IsLocal(player.Handle)) && (gameFrameFollowed == null || gameShown) && !HiddenByCinematic() && !FramesSystem.HiddenByFade(this);
         }
 
         /// <summary>Shows or hides the game's frame again as it should be on this machine: after a cinematic's letterbox comes or goes.</summary>
