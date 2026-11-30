@@ -86,7 +86,7 @@ namespace Moonwell
             if (!moved)
             {
                 moved = true;
-                world.AutoPlaceHud(false);
+                FramesSystem.StopAutoPosition();
             }
 
             var across = 0.6f * width / height;

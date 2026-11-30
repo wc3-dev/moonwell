@@ -115,6 +115,8 @@ namespace Moonwell
             // be called inside Local.For, and the listener's trigger and what a load does must be the same on every machine.
             Moonwell.Events.Listen(GameEvent.Loaded);
             Cinematic.ScreenChanged = CinematicChanged;
+            Cinematic.LetterboxComing = LetterboxComing;
+            autoPositionStopped = false;
 #if DEBUG
             DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player));
 #endif
@@ -155,6 +157,10 @@ namespace Moonwell
             {
                 ui.Rebind(hud);
             }
+
+            // What a load does to auto position is not seen. Outside a letterbox it must be off before the pieces are put back;
+            // in one it was on at the save, and is on as a game starts, so it is left as the load has it.
+            StopAutoPositionAgain();
 
             slots = new Dictionary<framehandle, framehandle>();
             keepsChildren = new Dictionary<framehandle, bool>();
@@ -289,6 +295,39 @@ namespace Moonwell
             });
         }
 
+        /// <summary>
+        /// Whether a piece of the HUD has moved on this machine, so the game's auto position is off there but in its
+        /// letterbox (decision 406): off at the first letterbox, it left the portrait huge in Classic graphics, and off at a
+        /// later one in a window of a new size, too narrow (seen 11-30). It differs between machines, and decides only what
+        /// this one shows.
+        /// </summary>
+        private static bool autoPositionStopped;
+
+        /// <summary>A piece of the HUD moves on this machine: turns auto position off, or in this machine's letterbox leaves it on until that goes.</summary>
+        internal static void StopAutoPosition()
+        {
+            autoPositionStopped = true;
+            StopAutoPositionAgain();
+        }
+
+        /// <summary>Turns auto position off again on this machine, if a piece has moved and there is no letterbox here.</summary>
+        private static void StopAutoPositionAgain()
+        {
+            if (autoPositionStopped && Cinematic.LetterboxHere() == null)
+            {
+                World.AutoPlaceHud(false);
+            }
+        }
+
+        /// <summary>This machine's letterbox is about to come: turns auto position on for it, if a moved piece turned it off.</summary>
+        private static void LetterboxComing()
+        {
+            if (autoPositionStopped)
+            {
+                World.AutoPlaceHud(true);
+            }
+        }
+
         /// <summary>A cinematic's letterbox came or went on this machine: the frames over the HUD hide or show again.</summary>
         internal static void CinematicChanged()
         {
@@ -316,6 +355,8 @@ namespace Moonwell
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
             if (!here)
             {
+                // First, so the game does not place the pieces after they are put back.
+                StopAutoPositionAgain();
                 RestoreHuds();
             }
 
