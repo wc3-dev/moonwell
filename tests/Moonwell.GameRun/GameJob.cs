@@ -50,6 +50,21 @@ public sealed class GameJob : IDisposable
     /// <summary>Whether the game's own process has ended.</summary>
     public bool HasExited => process.IsClosed || WaitForSingleObject(process, 0) == 0;
 
+    /// <summary>
+    /// What has the focus now: the game's own process's window, another window, or not known (no foreground window, or
+    /// Windows does not say whose it is). It only reads: no window's title, program or process is kept.
+    /// </summary>
+    public GameFocus Focus
+    {
+        get
+        {
+            var window = GetForegroundWindow();
+            return window == 0 || GetWindowThreadProcessId(window, out var owner) == 0 ? GameFocus.NotKnown
+                : owner == ProcessId ? GameFocus.Game
+                : GameFocus.Another;
+        }
+    }
+
     /// <summary>The ids of the job's processes that run now: the game and what it started.</summary>
     public IReadOnlyList<int> ProcessIds
     {
@@ -262,6 +277,9 @@ public sealed class GameJob : IDisposable
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(WindowVisitor visitor, nint state);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(nint window, out int processId);
