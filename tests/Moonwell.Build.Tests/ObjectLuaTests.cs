@@ -961,7 +961,7 @@ namespace Moonwell.Build.Tests
                 lua.DoString("lines = {}; pending = {}");
                 lua.DoString("print = function(...) end");
                 lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-                lua.DoString("bj_MAX_PLAYER_SLOTS = 0");
+                lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
                 lua.DoString("TimerStart = function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
                 lua.DoString("DisplayTextToPlayer = function(p, x, y, text) lines[#lines + 1] = text end");
                 lua.DoString("DisplayTimedTextToPlayer = function(p, x, y, duration, text) lines[#lines + 1] = 'error: ' .. text end");
