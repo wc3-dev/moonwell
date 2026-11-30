@@ -43,6 +43,20 @@ public class FrameTests
     }
 
     [Fact]
+    public void setting_a_piece_of_the_hud_inside_local_for_is_mw0001_and_reading_one_is_allowed()
+    {
+        var found = MapCode.Check("""
+            Local.For(p, () => p.GameUi().Visible = false);
+            Local.For(p, () => p.GameUi().TopBar.Visible = false);
+            Local.For(p, () => p.GameUi().Minimap.Scale = 0.8f);
+            Local.For(p, () => p.GameUi().Portrait.PictureVisible = false);
+            Local.For(p, () => { var a = p.GameUi().Visible; var b = p.GameUi().TopBar.Visible; var c = p.GameUi().Minimap.Scale; var d = p.GameUi().Portrait.PictureVisible; });
+            """);
+
+        Assert.Equal(new[] { "MW0001: p.GameUi().Visible", "MW0001: p.GameUi().TopBar.Visible", "MW0001: p.GameUi().Minimap.Scale", "MW0001: p.GameUi().Portrait.PictureVisible" }, found);
+    }
+
+    [Fact]
     public void tweens_inside_local_for_are_refused()
     {
         var found = MapCode.Check("""
