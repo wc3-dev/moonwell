@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using Moonwell.GameData;
@@ -116,10 +117,11 @@ public sealed record GameRunResult(
 
 /// <summary>
 /// Plays a built map in the game with nobody at the keyboard. It takes the machine's turn and starts nothing while another
-/// Warcraft III runs (two games at once do not both report), unless it is asked to wait for it to end. It starts the game on the map in a job of its own, posts space from the moment
-/// the game opens the map until the run's file shows the game started (no file yet, or only the loading line), resumes a game
-/// whose file stops changing once, and ends
-/// the game and what it started as soon as the file holds the over line, the game ends, another game starts, or a limit is over.
+/// Warcraft III runs (two games at once do not both report), unless it is asked to wait for it to end. It starts the game
+/// on the map in a job of its own, posts space from the moment the game opens the map until the run's file shows the game
+/// started (no file yet, or only the loading line), resumes a game whose file stops changing once (such a run never
+/// passes), and ends the game and what it started as soon as the file holds the over line, the game ends, another game
+/// starts, or a limit is over.
 /// </summary>
 public static class GameRunner
 {
@@ -312,15 +314,26 @@ public static class GameRunner
         }
     }
 
+    // A game that has exited may still be listed for a moment, so it is not counted; one Windows does not say it of, is.
     private static bool AnyGameRuns()
     {
-        var games = Process.GetProcessesByName(ProcessName);
-        foreach (var game in games)
+        var any = false;
+        foreach (var game in Process.GetProcessesByName(ProcessName))
         {
-            game.Dispose();
+            using (game)
+            {
+                try
+                {
+                    any |= !game.HasExited;
+                }
+                catch (Win32Exception)
+                {
+                    any = true;
+                }
+            }
         }
 
-        return games.Length > 0;
+        return any;
     }
 
     private static string AfterWaiting(TimeSpan limit)
