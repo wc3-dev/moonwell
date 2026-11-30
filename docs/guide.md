@@ -3387,7 +3387,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   click on another draggable frame picks that one up instead. A click that picks up or drops runs nothing else. While a
   frame is held, its `DragIcon` (unless set, an icon button's `Icon` or an image's `Texture`), the frame's size or
   0.04 square, follows that player's cursor on their screen alone; a frame with none to draw, as an empty slot, is not
-  picked up, and its click is a click. A load puts every drag back.
+  picked up, and its click is a click. While all of it is in the 4:3 middle, the icon draws over the HUD and the frames
+  added with `AddOver`. While any of it is past either edge, it draws whole, but beneath them and beneath a moved
+  minimap, as a frame added with `Add` does, and above the frames on that layer whose `Level` is not set. A load puts
+  every drag back.
 
   ```csharp
   var sword = bag.Add(new IconButton { Icon = item.Icon, Draggable = true });
@@ -3504,7 +3507,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   the frame is the game frame's own child, placed from it. The rest of the HUD is simple frames, under which the game
   gives a map's frame another parent and it never draws (seen), so there Moonwell adds it over the HUD, placed as
   `AddOver` places it, and shows and hides it with the game frame, checked every 0.03 s on each player's machine. A
-  String or Texture by name is error MW0057, as reading whether it shows crashes the game.
+  String or Texture by name is error MW0057, as reading whether it shows crashes the game. A frame on the minimap draws
+  whole past the 4:3 middle wherever the minimap is moved, added before the move or after it, and after a load. For
+  that, the first frame added there, whoever it is for, gives the minimap another parent on every player's screen, the
+  one it moves under; left in its own place it looks the same (seen, Classic graphics).
 - A window from the map's own `.fdf` comes whole: put the `.fdf` files in `assets/`, and the build lists them in a TOC
   the package loads after the game's. `new Panel { Template = "ShopWindow" }` makes one, and any kind takes a template
   of the map's, as a label with the font and size its `.fdf` gives. `window.Child<Label>("ShopTitle")` finds a part of

@@ -1965,6 +1965,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.portrait-picture-hidden-hud", Run = HudCases.PortraitPictureHiddenHud });
             list.Add(new Case { Name = "hud.fill-piece", Run = HudCases.FillPiece });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
+            list.Add(new Case { Name = "hud.frame-over-minimap", Run = HudCases.FrameOverMinimap });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });
             list.Add(new Case { Name = "hud.moved-button-leaves-nothing", Run = HudCases.MovedButtonLeavesNothing });
             list.Add(new Case { Name = "hud.hidden-hud-hides-blocker", Run = HudCases.HiddenHudHidesBlocker });
@@ -1981,6 +1982,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.load-ended-stay-gone", Run = FramesLoadCases.EndedStayGone });
             list.Add(new Case { Name = "frames.load-template-parts", Run = FramesLoadCases.TemplateParts });
             list.Add(new Case { Name = "frames.load-hud", Run = FramesLoadCases.Hud });
+            list.Add(new Case { Name = "frames.load-over-minimap", Run = FramesLoadCases.OverMinimap });
             list.Add(new Case { Name = "frames.load-reaction", Run = FramesLoadCases.Reaction });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
@@ -1993,6 +1995,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.tween-after-load", Run = TweenCases.AfterLoad });
             list.Add(new Case { Name = "frames.drag-pick-and-drop", Run = DragCases.PickAndDrop });
             list.Add(new Case { Name = "frames.drag-follows-cursor", Run = DragCases.FollowsCursor });
+            list.Add(new Case { Name = "frames.drag-past-the-edge", Run = DragCases.PastTheEdge });
             list.Add(new Case { Name = "frames.drag-other-machine", Run = DragCases.OtherMachine });
             list.Add(new Case { Name = "frames.drag-put-back", Run = DragCases.PutBack });
             list.Add(new Case { Name = "frames.drag-other-frames", Run = DragCases.OtherFrames });
