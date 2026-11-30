@@ -327,7 +327,7 @@ namespace Moonwell
                     // Only the timer of the letterbox that last went from this screen, so however many run, once a step.
                     if (gone > 0 && gone == letterboxesGone && (AfterLetterboxSteps - left) * AfterLetterboxEvery > Cinematic.LetterboxFade)
                     {
-                        FadeOverMinimap();
+                        FadeOverHud();
                     }
                 }
             });
@@ -340,15 +340,16 @@ namespace Moonwell
         internal const int AfterLetterboxSteps = 34;
 
         /// <summary>
-        /// Gives the frames over the minimap, and those in them, their own opacity again on this machine: after a letterbox
-        /// they read 255 (read 11-30). Only once the fade back is over, as they could show before the minimap does (not
-        /// seen), and at each step after it, as when the game sets them last is not known (both inferred).
+        /// Gives the frames over the minimap and the portrait, and those in them, their own opacity again on this machine: a
+        /// letterbox's fade gives them that of the minimap and the portrait at each of its steps, and leaves 255 (read
+        /// 11-30). Given sooner, they show before the minimap does. The last step was read 0.47 to 0.57 s after the fade
+        /// began, so it may come after the first time this runs, at 0.51 s, and before the rest.
         /// </summary>
-        private static void FadeOverMinimap()
+        private static void FadeOverHud()
         {
             for (var i = 0; i < roots.Count; i++)
             {
-                if (roots[i].handle != null && roots[i].parentHandle == hud!.Minimap)
+                if (roots[i].handle != null && (roots[i].parentHandle == hud!.Minimap || roots[i].parentHandle == hud.Portrait))
                 {
                     roots[i].FadeAgain();
                 }
