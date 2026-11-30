@@ -1778,6 +1778,7 @@ if (!caster.CanStand(x, y)) { var landing = caster.NearestSpot(x, y); }
 var spots = Paths.Spots(31f, x, y, 5);           // five free spots, nearest first, not overlapping
 var route = unit.FindPath(x, y);                   // route.Points, route.Length, route.Reaches
 var lane = Paths.FindPathFor(kind, x1, y1, x2, y2); // the route a unit of a type would get, with no unit made
+var turns = Paths.FindPathFor(kind, new[] { start, corner, hall }); // one route through places, in order
 if (unit.CanReach(x, y)) { /* it can walk there and stand */ }
 Paths.Wall(x1, y1, x2, y2, cast);                  // walkers and ships can't cross it while the scope holds it
 if (Paths.CanBuild<Human.Units.Farm>(x, y, player)) { /* the game would take a Farm there */ }
@@ -1798,6 +1799,12 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
   game's walkers also go round units that stand in the way when they are ordered, and stop farther from a unit than its
   square needs.
 - A route never squeezes between two blocked cells that touch only at a corner, as the game's walkers don't.
+- `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
+  each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
+  goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
+  reached, so it is always false for a lane that ends at a hall. Fewer than two places throw an `ArgumentException`, and
+  each place after the first costs a search. A `LaneWalker` and `squad.March` walk the route as any other. They take a
+  route up at the point after the one nearest them, so on one that comes back near itself they can skip a part.
 - `Paths.FindPathFor(typeId, ...)`, `Paths.CollisionOf(typeId)` and `Paths.MovementOf(typeId)` read a unit type's
   collision size and movement from the map's object data (the standard unit, the map's own change of it in World
   Editor, or its declared class), so no unit of the type has to be made to ask. The build writes the table only into a

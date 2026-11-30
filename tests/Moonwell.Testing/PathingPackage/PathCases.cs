@@ -360,6 +360,60 @@ namespace Moonwell.Testing
             Expect.True(terrain.PlaceCalls < 4000, "far fewer cells asked than the area's 16,384: " + terrain.PlaceCalls);
         }
 
+        /// <summary>A path through places goes through each in order, with no point twice in a row, and is as long as its stretches; fewer than two places fail (J207).</summary>
+        public static void ThroughPlaces(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            Wall(terrain, 0, 1, -8, 3, FakeTerrainWorld.NoWalk);
+            var places = new List<Vector2> { new Vector2(-400f, -200f), new Vector2(-400f, 100f), new Vector2(-400f, 100f), new Vector2(200f, -200f), new Vector2(400f, 200f) };
+            var route = Paths.FindPath(31f, places);
+            Expect.True(route.Reaches, "every place is reached");
+            Expect.True(route.Points[0] == places[0] && route.Points[1] == places[1], "straight to the first corner");
+            Expect.True(route.Points[route.Points.Count - 1] == places[4], "it ends at the last place");
+            var corners = 0;
+            for (var i = 1; i < route.Points.Count; i++)
+            {
+                Expect.True(route.Points[i] != route.Points[i - 1], "no point twice in a row: " + route.Points[i]);
+                corners += route.Points[i] == places[3] ? 1 : 0;
+            }
+
+            Expect.Equal(1, corners, "through the place past the wall, once");
+            var round = Paths.FindPath(31f, -400f, 100f, 200f, -200f);
+            Expect.True(round.Points.Count > 2, "it goes round the wall");
+            Expect.Near(300f + round.Length + places[3].DistanceTo(places[4]), route.Length, "as long as its stretches");
+
+            Paths.UnitTypes("hfoog31,hgryy31");
+            var footman = Paths.FindPathFor(Footman, places);
+            Expect.True(footman.Reaches && footman.Points.Count == route.Points.Count && footman.Length == route.Length, "a footman's is a 31's");
+            Expect.Equal(4, Paths.FindPathFor(ObjectTypes.FourCC("hgry"), places).Points.Count, "a flier goes straight from place to place");
+            Expect.Throws<ArgumentException>(() => Paths.FindPath(31f, new List<Vector2> { places[0] }), "one place");
+            Expect.Throws<ArgumentException>(() => Paths.FindPathFor(ObjectTypes.FourCC("hkni"), places), "a type not in the table");
+        }
+
+        /// <summary>Where a place can't be reached, the path goes to the reachable spot nearest it and on from there, and Reaches is false, whether the place is the last or not (J207).</summary>
+        public static void ThroughBlocked(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var west = new Vector2(-400f, 0f);
+            var hall = new Vector2(0f, 0f);
+            var north = new Vector2(-400f, 200f);
+            var beside = Paths.FindPath(8f, west.X, west.Y, hall.X, hall.Y);
+            var stop = beside.Points[beside.Points.Count - 1];
+            var route = Paths.FindPath(8f, new[] { west, hall, north });
+            Expect.True(!route.Reaches, "a place between isn't reached");
+            Expect.True(stop.X == -144f && route.Points[beside.Points.Count - 1] == stop, "through the ground beside the hall: " + stop);
+            Expect.True(route.Points[route.Points.Count - 1] == north, "and on to the last place");
+            Expect.Near(beside.Length + stop.DistanceTo(north), route.Length, "straight from there");
+            var last = Paths.FindPath(8f, new[] { west, north, hall });
+            Expect.True(!last.Reaches, "a lane that ends at a hall");
+            Expect.True(last.Points[1] == north && last.Points[last.Points.Count - 1].DistanceTo(hall) < 180f, "ends beside it");
+            var there = Paths.FindPath(8f, new[] { stop, hall });
+            Expect.True(!there.Reaches && there.Points.Count == 1, "from that spot there is nowhere nearer to go");
+        }
+
         /// <summary>A unit's own calls go by its collision size and place.</summary>
         public static void UnitCalls(FakeWorld world)
         {
