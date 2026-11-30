@@ -4,7 +4,7 @@ using Moonwell.GameRun;
 
 // moonwell-gamerun <map.w3x> --file <run file> [options]: plays the map in the game with nobody at the keyboard, prints the
 // run's lines and then one verdict line, and exits 0 when it passed, 1 when it failed, 2 for arguments it does not
-// understand and 3 when it could not play (no game, no map, another game that did not end).
+// understand and 3 when it could not play (no game, no map, another game that runs).
 Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]...
@@ -16,7 +16,8 @@ const string Usage = """
       --limit       seconds the whole run may take (default 300)
       --load-limit  seconds the file may take to come (default 120)
       --stall       seconds the file may stay the same before the game is resumed once (default 60)
-      --wait-free   seconds to wait for another Warcraft III to end first (default 600)
+      --wait-free   seconds to wait for another Warcraft III, or another run of this runner, to end first (default 0:
+                    give up at once, as a run that waits takes over the screen the moment a person quits their game)
     """;
 
 string? map = null;
@@ -25,12 +26,12 @@ var rules = new RunRules { Stall = TimeSpan.FromSeconds(60) };
 var fail = new List<string>();
 var program = GameRunOptions.DefaultProgram;
 string? docs = null;
-var waitFree = TimeSpan.FromMinutes(10);
+var waitFree = TimeSpan.Zero;
 for (var i = 0; i < args.Length; i++)
 {
     var argument = args[i];
     string Value() => i + 1 < args.Length ? args[++i] : throw new ArgumentException(argument + " needs a value");
-    TimeSpan SecondsValue() => double.TryParse(Value(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s > 0
+    TimeSpan SecondsValue(bool orNone = false) => double.TryParse(Value(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && (s > 0 || (orNone && s == 0))
         ? TimeSpan.FromSeconds(s)
         : throw new ArgumentException(argument + " needs a number of seconds");
     try
@@ -44,7 +45,7 @@ for (var i = 0; i < args.Length; i++)
             case "--limit": rules = rules with { Limit = SecondsValue() }; break;
             case "--load-limit": rules = rules with { LoadLimit = SecondsValue() }; break;
             case "--stall": rules = rules with { Stall = SecondsValue() }; break;
-            case "--wait-free": waitFree = SecondsValue(); break;
+            case "--wait-free": waitFree = SecondsValue(orNone: true); break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
             default:
@@ -80,6 +81,7 @@ var options = new GameRunOptions
     Rules = rules,
     FailWhen = fail.Count > 0 ? fail : new[] { "ERROR", "FAIL" },
     WaitForFree = waitFree,
+    WaitForTurn = waitFree,
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
 if (docs != null)

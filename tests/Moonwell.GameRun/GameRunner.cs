@@ -25,8 +25,17 @@ public sealed record GameRunOptions
     /// <summary>The starts of a line that makes the run fail: the step runner's errors and the cases' failures by default.</summary>
     public IReadOnlyList<string> FailWhen { get; init; } = new[] { "ERROR", "FAIL" };
 
-    /// <summary>How long to wait for a game this runner did not start to end before giving up; nothing is ended.</summary>
-    public TimeSpan WaitForFree { get; init; } = TimeSpan.FromMinutes(10);
+    /// <summary>
+    /// How long to wait for a game this runner did not start to end before giving up; nothing is ended. None by default: a
+    /// run that waits starts its own game the moment a person quits theirs, and takes over their screen.
+    /// </summary>
+    public TimeSpan WaitForFree { get; init; } = TimeSpan.Zero;
+
+    /// <summary>
+    /// How long to wait for another run of this runner to end before giving up; none by default. Once it has, an open
+    /// game is still waited for only as long as <see cref="WaitForFree"/> says.
+    /// </summary>
+    public TimeSpan WaitForTurn { get; init; } = TimeSpan.Zero;
 
     /// <summary>Where the runner says what it does, as it does it; null for nowhere.</summary>
     public Action<string>? Progress { get; init; }
@@ -61,10 +70,23 @@ public sealed record GameRunOptions
 /// <param name="Detail">What the runner saw: when the file came, when the game started, how many keys were posted, how long it took.</param>
 /// <param name="GameVersion">The game program's file version.</param>
 /// <param name="MapOpened">Whether the game opened the map (it logged in and loaded it).</param>
-public sealed record GameRunResult(RunOutcome Outcome, IReadOnlyList<string> Lines, IReadOnlyList<string> Failing, string Detail, string? GameVersion, bool MapOpened = true)
+/// <param name="ResumedAt">When the game was resumed (F10, then Escape), from its start; null when it was not.</param>
+/// <param name="LinesAtResume">How many lines the file held when the game was resumed.</param>
+public sealed record GameRunResult(
+    RunOutcome Outcome,
+    IReadOnlyList<string> Lines,
+    IReadOnlyList<string> Failing,
+    string Detail,
+    string? GameVersion,
+    bool MapOpened = true,
+    TimeSpan? ResumedAt = null,
+    int LinesAtResume = 0)
 {
-    /// <summary>Whether the run passed: it is over and no line fails.</summary>
-    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0;
+    /// <summary>
+    /// Whether the run passed: it is over, no line fails, and the game was not resumed. What a map measures after a
+    /// resume may be off, and the runner cannot tell whether it is, so such a run never passes.
+    /// </summary>
+    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && ResumedAt == null;
 
     /// <summary>The one line a person reads: PASS or FAIL, why, and the game's version.</summary>
     public string Verdict
@@ -84,14 +106,17 @@ public sealed record GameRunResult(RunOutcome Outcome, IReadOnlyList<string> Lin
                 RunOutcome.AnotherGame => "another Warcraft III ran during this run, so this run tells nothing; it was not ended: run again when no other program starts the game",
                 _ => "not run",
             };
-            return $"{(Passed ? "PASS" : "FAIL")}: {why}; game {GameVersion ?? "?"}";
+            var resumed = ResumedAt is { } at
+                ? string.Create(CultureInfo.InvariantCulture, $"; RESUMED: the file had stopped changing, so F10 and Escape were pressed {at.TotalSeconds:0.0} s in, after line {LinesAtResume}, and readings after that may be off: run it again (with a longer --stall if the map is quiet that long)")
+                : "";
+            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}; game {GameVersion ?? "?"}";
         }
     }
 }
 
 /// <summary>
-/// Plays a built map in the game with nobody at the keyboard. It waits until no Warcraft III runs (two games at once do not
-/// both report) and takes the machine's turn, starts the game on the map in a job of its own, posts space from the moment
+/// Plays a built map in the game with nobody at the keyboard. It takes the machine's turn and starts nothing while another
+/// Warcraft III runs (two games at once do not both report), unless it is asked to wait for it to end. It starts the game on the map in a job of its own, posts space from the moment
 /// the game opens the map until the run's file shows the game started (no file yet, or only the loading line), resumes a game
 /// whose file stops changing once, and ends
 /// the game and what it started as soon as the file holds the over line, the game ends, another game starts, or a limit is over.
@@ -124,12 +149,11 @@ public static class GameRunner
 
         var say = options.Progress ?? (_ => { });
         using var turn = new Mutex(false, Turn);
-        var waited = Stopwatch.StartNew();
         try
         {
-            if (!turn.WaitOne(options.WaitForFree))
+            if (!turn.WaitOne(options.WaitForTurn))
             {
-                throw new InvalidOperationException($"another run of this runner still plays after {options.WaitForFree.TotalMinutes:0} minutes");
+                throw new InvalidOperationException($"another run of this runner plays{AfterWaiting(options.WaitForTurn)}; it was not ended. Run again when it has ended.");
             }
         }
         catch (AbandonedMutexException)
@@ -139,7 +163,7 @@ public static class GameRunner
 
         try
         {
-            WaitUntilFree(options.WaitForFree - waited.Elapsed, say);
+            WaitUntilFree(options.WaitForFree, say);
             var copy = map.Length > LongestMapPath ? ShortCopy(map) : null;
             try
             {
@@ -224,9 +248,9 @@ public static class GameRunner
             $"file {Seconds(watch.FileAt)}",
             $"game started {Seconds(watch.StartedAt)}",
             $"{watch.Spaces} space(s) posted",
-            watch.Resumed ? "resumed once" : "not resumed",
+            watch.ResumedAt.HasValue ? $"resumed once, {Seconds(watch.ResumedAt)}" : "not resumed",
             $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s");
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue);
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume);
     }
 
     // Whether another process holds the file open: the game holds the map from the moment it opens it (once it has logged in).
@@ -275,7 +299,7 @@ public static class GameRunner
         {
             if (waited.Elapsed >= limit)
             {
-                throw new InvalidOperationException($"a Warcraft III this runner did not start still runs after {Math.Max(0, limit.TotalMinutes):0} minutes of waiting; it was not ended. Run again when it has.");
+                throw new InvalidOperationException($"a Warcraft III this runner did not start runs{AfterWaiting(limit)}; it was not ended. Run again when it has ended.");
             }
 
             if (!said)
@@ -297,6 +321,11 @@ public static class GameRunner
         }
 
         return games.Length > 0;
+    }
+
+    private static string AfterWaiting(TimeSpan limit)
+    {
+        return limit > TimeSpan.Zero ? string.Create(CultureInfo.InvariantCulture, $" after {limit.TotalSeconds:0.#} s of waiting") : "";
     }
 
     // A copy of the map in a short folder of the runner's own, for a map whose path the game would never load.
