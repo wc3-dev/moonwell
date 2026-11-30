@@ -61,7 +61,6 @@ namespace Moonwell.Engine
             }
 
             listening = true;
-            Moonwell.Events.Listen(GameEvent.Loaded);
             FramesSystem.World.ListenMouseUp(MouseUp);
             FramesSystem.World.ListenEscape(Escape);
         }

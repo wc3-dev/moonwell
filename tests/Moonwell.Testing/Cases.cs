@@ -45,6 +45,7 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddLetterbox(list);
             AddKitStats(list);
             AddKitTheme(list);
             AddKitTree(list);
@@ -2053,6 +2054,20 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.child-makes-its-own", Run = FdfCases.ChildMakesItsOwn });
             list.Add(new Case { Name = "fdf.found-label-lets-clicks-through", Run = FdfCases.FoundLabelLetsClicksThrough });
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
+        }
+
+        /// <summary>Adds the cases of the HUD through a letterbox (J216), and of a view of the HUD first used inside Local.For (J218), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        private static void AddLetterbox(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.first-used-in-local-for", Run = HudCases.FirstUsedInLocalFor });
+            list.Add(new Case { Name = "hud.first-used-in-another-order", Run = HudCases.FirstUsedInAnotherOrder });
+            list.Add(new Case { Name = "frames.load-first-used-in-local-for", Run = FramesLoadCases.FirstUsedInLocalFor });
+            list.Add(new Case { Name = "frames.load-nothing-used", Run = FramesLoadCases.NothingUsed });
+            list.Add(new Case { Name = "hud.cinematic-one-player-in-step", Run = HudCases.CinematicForOnePlayerInStep });
+            list.Add(new Case { Name = "hud.cinematic-other-player-in-step", Run = HudCases.CinematicForOtherPlayerInStep });
+            list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });
+            list.Add(new Case { Name = "hud.cinematics-overlap-in-step", Run = HudCases.CinematicsOverlapInStep });
+            list.Add(new Case { Name = "hud.cinematic-change-timers", Run = HudCases.CinematicChangeTimers });
         }
 
         /// <summary>Adds the cases of a theme on every kit part (J64, J84, J63, J70, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
