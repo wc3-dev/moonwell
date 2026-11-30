@@ -1,3 +1,5 @@
+using System;
+
 namespace Moonwell
 {
     /// <summary>
@@ -33,6 +35,13 @@ namespace Moonwell
         internal int shownLevel = -1;
 
         internal bool ticking;
+
+        internal bool roundPortrait;
+
+        /// <summary>The button over the frame that selects its unit; null until Clickable is first set.</summary>
+        internal IconButton? click;
+
+        internal bool clickable;
 
         /// <summary>Makes a frame in Kit.Theme that shows no unit yet, to be added to the screen or to another frame.</summary>
         public UnitFrame()
@@ -88,6 +97,53 @@ namespace Moonwell
         [LocalSafe]
         public Image Portrait => portrait;
 
+        /// <summary>Whether the portrait is the icon's round copy, which the build makes as a .looks.csv asks (the guide's Assets section): one table asks for every icon the object data names, or a folder's. An icon with no round copy stays square. False unless set.</summary>
+        [LocalSafe]
+        public bool RoundPortrait
+        {
+            get { return roundPortrait; }
+            set
+            {
+                if (HasEnded)
+                {
+                    return;
+                }
+
+                roundPortrait = value;
+                DrawPortrait();
+            }
+        }
+
+        /// <summary>Whether a click on the frame selects its unit alone, for the player who clicked; false unless set. The click takes the whole frame, over its pieces, and not the buffs and stats below it.</summary>
+        [LocalSafe]
+        public bool Clickable
+        {
+            get { return clickable; }
+            set
+            {
+                if (HasEnded || clickable == value)
+                {
+                    return;
+                }
+
+                clickable = value;
+                if (click == null)
+                {
+                    click = Add(new IconButton());
+                    click.Fill(this);
+                    click.Clicked += who =>
+                    {
+                        if (unit != null)
+                        {
+                            who.Select(unit);
+                        }
+                    };
+                }
+
+                click.Visible = value;
+            }
+        }
+
         /// <summary>The unit's name, each machine's own (a hero's proper name), as ShowNameOf shows it, in the theme's Title colour.</summary>
         [LocalSafe]
         public Label NameLabel => nameLabel;
@@ -120,7 +176,7 @@ namespace Moonwell
         [LocalSafe]
         public Unit? Unit => unit;
 
-        /// <summary>Shows a unit from now on, and the frame with it: its icon, name, level, life, mana and buffs, followed until another is shown; null hides the frame and follows nothing.</summary>
+        /// <summary>Shows a unit from now on, and the frame with it: its icon, name, level, life, mana and buffs, followed until another is shown, then runs OnShown; null hides the frame and follows nothing.</summary>
         public void Show(Unit? shown)
         {
             if (HasEnded)
@@ -144,13 +200,38 @@ namespace Moonwell
                 return;
             }
 
-            portrait.ShowLocal("", Runtime.World.IconOf(shown.TypeId));
+            DrawPortrait();
             nameLabel.ShowNameOf(shown);
             Read();
             if (!ticking)
             {
                 ticking = true;
                 KitTicks.Join(Tick);
+            }
+
+            try
+            {
+                OnShown(shown);
+            }
+            catch (Exception error)
+            {
+                Errors.Report(this, ".OnShown", error);
+            }
+        }
+
+        /// <summary>Runs each time Show has shown a unit, once every piece shows it, however Show was called (a list's entries and a PetFrame call it themselves, and may show the same unit again): a class of the map's own changes its pieces here. Not for Show(null).</summary>
+        /// <param name="shownUnit">The unit shown, as Unit reads.</param>
+        protected virtual void OnShown(Unit shownUnit)
+        {
+        }
+
+        /// <summary>Draws the unit's icon, each machine its own, or the icon's round copy.</summary>
+        private void DrawPortrait()
+        {
+            if (unit != null)
+            {
+                var icon = Runtime.World.IconOf(unit.TypeId);
+                portrait.ShowLocal("", roundPortrait ? RoundIcons.Of(icon) : icon);
             }
         }
 
