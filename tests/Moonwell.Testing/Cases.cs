@@ -46,6 +46,7 @@ namespace Moonwell.Testing
             AddInput(list);
             AddFrames(list);
             AddLetterbox(list);
+            AddScaledMinimap(list);
             AddKitStats(list);
             AddKitTheme(list);
             AddKitTree(list);
@@ -2079,6 +2080,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.minimap-alpha-once-a-step", Run = HudCases.MinimapAlphaOnceAStep });
             list.Add(new Case { Name = "frames.load-in-letterbox", Run = FramesLoadCases.InLetterbox });
             list.Add(new Case { Name = "kit.cluster-after-letterbox", Run = KitClusterCases.AfterLetterbox });
+        }
+
+        /// <summary>Adds the cases of the minimap scaled in its own place (J213), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        private static void AddScaledMinimap(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.minimap-scaled-in-place", Run = HudCases.MinimapScaledInPlace });
+            list.Add(new Case { Name = "hud.minimap-scaled-hidden-and-busy", Run = HudCases.MinimapScaledHiddenAndBusy });
+            list.Add(new Case { Name = "hud.minimap-scaled-through-cinematic", Run = HudCases.MinimapScaledThroughCinematic });
+            list.Add(new Case { Name = "hud.minimap-scaled-then-moved", Run = HudCases.MinimapScaledThenMoved });
+            list.Add(new Case { Name = "frames.load-scaled-minimap", Run = FramesLoadCases.ScaledMinimap });
         }
 
         /// <summary>Adds the cases of a theme on every kit part (J64, J84, J63, J70, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
