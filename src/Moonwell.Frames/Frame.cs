@@ -487,7 +487,7 @@ namespace Moonwell
             tip.FadeAgain();
         }
 
-        /// <summary>Gives the game the opacity of the frame and of the frames in it again, as a new parent sets them all to 255 (read 11-30): each before the frames in it, as setting one sets those too.</summary>
+        /// <summary>Gives the game the opacity of the frame and of the frames in it again, as a new parent sets them all to 255, and a letterbox's fade those over the minimap and the portrait (read 11-30): each before the frames in it, as setting one sets those too.</summary>
         internal virtual void FadeAgain()
         {
             if (alpha != 255)
@@ -1681,7 +1681,7 @@ namespace Moonwell
         /// <summary>Whether the frame is to be shown on this machine: it is everyone's, or this machine's player's.</summary>
         internal bool ShownHere()
         {
-            return (player == null || Runtime.World.IsLocal(player.Handle)) && (gameFrameFollowed == null || gameShown) && !HiddenByCinematic();
+            return (player == null || Runtime.World.IsLocal(player.Handle)) && (gameFrameFollowed == null || gameShown) && !HiddenByCinematic() && !FramesSystem.HiddenByFade(this);
         }
 
         /// <summary>Shows or hides the game's frame again as it should be on this machine: after a cinematic's letterbox comes or goes.</summary>
