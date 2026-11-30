@@ -483,7 +483,7 @@ namespace Moonwell.AI.Combat
             var points = route.Points;
             for (var i = 0; i < points.Count; i++)
             {
-                if (SquaredToStretch(x, y, points[i], points[i + 1 < points.Count ? i + 1 : i]) <= Reached)
+                if (Stretches.Squared(x, y, points[i], points[i + 1 < points.Count ? i + 1 : i]) <= Reached)
                 {
                     return true;
                 }
@@ -666,16 +666,6 @@ namespace Moonwell.AI.Combat
         {
             var most = unit.MaxLife;
             return most > 0f ? unit.Life / most : 1f;
-        }
-
-        /// <summary>The distance squared from a place to the nearest place on the straight stretch between two points.</summary>
-        private static float SquaredToStretch(float x, float y, Vector2 from, Vector2 to)
-        {
-            var dx = to.X - from.X;
-            var dy = to.Y - from.Y;
-            var length = dx * dx + dy * dy;
-            var along = length > 0f ? Math.Clamp(((x - from.X) * dx + (y - from.Y) * dy) / length, 0f, 1f) : 0f;
-            return Squared(from.X + along * dx - x, from.Y + along * dy - y);
         }
 
         private static float Squared(float dx, float dy)

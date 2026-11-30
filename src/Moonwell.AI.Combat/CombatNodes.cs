@@ -25,10 +25,10 @@ namespace Moonwell.AI.Combat
 
         /// <summary>
         /// Pulls the fighter back with move orders, which never fight on the way: to its PullBack's <c>To</c>, else back
-        /// along its route point by point to the start, from the point before the one nearest the unit, else to where its
-        /// fight started. There, as near as it gets, or with nowhere to go, it stands on hold position. Running while the
-        /// unit lives; Failed for a dead or removed unit and a refused order. Put it under
-        /// <c>When(fighter.ShouldPullBack, ...)</c>, which holds until the unit is there.
+        /// along its route point by point to the start, from the start of the stretch between two points nearest the unit,
+        /// the earlier of two equally near, else to where its fight started. There, as near as it gets, or with nowhere to
+        /// go, it stands on hold position. Running while the unit lives; Failed for a dead or removed unit and a refused
+        /// order. Put it under <c>When(fighter.ShouldPullBack, ...)</c>, which holds until the unit is there.
         /// </summary>
         public static Node PullBack(Fighter fighter)
         {
@@ -36,11 +36,11 @@ namespace Moonwell.AI.Combat
         }
 
         /// <summary>
-        /// Walks the fighter's route as <c>FollowRoute</c> does, with move orders, taking it up at the point after the one
-        /// nearest the unit, so after a fight it goes on from where it is. With no route, it walks back to where its last
-        /// fight started, then fails, as there is nothing to walk. A fighter it is made for keeps the spot where its fight
-        /// started until it is back, on its route or at the spot; one in a tree with no WalkLane forgets it when the fight
-        /// is over.
+        /// Walks the fighter's route as <c>FollowRoute</c> does, with move orders, taking it up at the end of the stretch
+        /// between two points nearest the unit, so after a fight it goes on from where it is. With no route, it walks back to
+        /// where its last fight started, then fails, as there is nothing to walk. A fighter it is made for keeps the spot
+        /// where its fight started until it is back, on its route or at the spot; one in a tree with no WalkLane forgets it
+        /// when the fight is over.
         /// </summary>
         public static Node WalkLane(Fighter fighter)
         {
