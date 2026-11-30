@@ -171,7 +171,7 @@ namespace Moonwell
             if (!moved)
             {
                 moved = true;
-                world.AutoPlaceHud(false);
+                FramesSystem.StopAutoPosition();
                 if (minimap)
                 {
                     FramesSystem.WidenMinimap();

@@ -54,6 +54,7 @@ namespace Moonwell.Testing
             HudHidden = false;
             fadeSteps = 0;
             portraitBack = -1.0f;
+            AutoPlace |= AutoPlaceAtLoad;
         }
 
         /// <summary>When the letterbox's fade began, how many steps it takes and has taken, and whether it fades out; no steps while there is none. What a load in a fade does to it is not known: it is let go.</summary>
@@ -91,6 +92,12 @@ namespace Moonwell.Testing
                 HidePiece("MiniMapFrame", on);
                 if (on)
                 {
+                    if (AutoPlace)
+                    {
+                        portraitWindow = WindowWidth + " by " + WindowHeight;
+                    }
+
+                    LetterboxPortrait = portraitWindow.Length == 0 ? "huge" : portraitWindow == WindowWidth + " by " + WindowHeight ? "in its box" : "too narrow";
                     HidePiece("origin 16 0", true);
                 }
             };
@@ -116,6 +123,16 @@ namespace Moonwell.Testing
                 }
             };
         }
+
+        /// <summary>
+        /// How the last letterbox on this machine showed its portrait, in Classic graphics (seen 11-30): huge, if auto
+        /// position was off at the first; in its box, if it was on; and too narrow, in a window of another size, if it was
+        /// on only at an earlier one. That the game places the portrait as a letterbox comes while it is on, and keeps that
+        /// place, is inferred. Empty before the first.
+        /// </summary>
+        public string LetterboxPortrait = "";
+
+        private string portraitWindow = "";
 
         /// <summary>When the portrait reads shown again; below 0 for never.</summary>
         private float portraitBack = -1.0f;
@@ -395,16 +412,25 @@ namespace Moonwell.Testing
         /// <summary>Puts a point of a frame at a place on the screen: a point with no other frame.</summary>
         public void PinFrame(framehandle frame, int point, float x, float y)
         {
-            Asked(frame).Points.Add(new FakePoint { Point = point, Other = null!, X = x, Y = y });
+            var fake = Asked(frame);
+            fake.Placed = AutoPlace ? "auto position on" : "auto position off";
+            fake.Points.Add(new FakePoint { Point = point, Other = null!, X = x, Y = y });
         }
 
         /// <summary>Whether the game places its HUD's frames again when the window changes; true unless turned off.</summary>
         public bool AutoPlace = true;
 
+        /// <summary>Each call that turned it on (true) or off, in order.</summary>
+        public List<bool> AutoPlaceCalls = new List<bool>();
+
+        /// <summary>Whether a load turns auto position on, as the game starts; what a load does to it is not seen. False keeps it as it was.</summary>
+        public bool AutoPlaceAtLoad;
+
         /// <summary>Lets the game place its HUD's frames again, or stops it.</summary>
         public void AutoPlaceHud(bool on)
         {
             AutoPlace = on;
+            AutoPlaceCalls.Add(on);
         }
 
         /// <summary>A frame's name.</summary>
@@ -444,6 +470,7 @@ namespace Moonwell.Testing
         {
             var fake = Asked(frame);
             fake.LaidAt = Now;
+            fake.Placed = AutoPlace ? "auto position on" : "auto position off";
             fake.Points.Add(new FakePoint { Point = point, Other = Live(other), OtherPoint = otherPoint, X = x, Y = y });
         }
 

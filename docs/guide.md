@@ -3480,7 +3480,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
   it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws
   up and right from its bottom left corner (seen in Classic and Reforged graphics). A moved button leaves nothing
-  behind taking clicks, and the first move stops the game placing its HUD again when the window changes. The selection icons move at
+  behind taking clicks, and the first move stops the game placing its HUD again when the window changes, but for a
+  letterbox on that player's screen, which needs it for its portrait (see Cinematics). Once the window has changed
+  shape, the HUD's own portrait can be beside its box: it was with the minimap moved (seen twice), and was in it again
+  after the next letterbox (seen once), all in Classic graphics. The selection icons move at
   no size, so they take no clicks: a group's icons draw up and left of the point, one unit's name hangs from it. The
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
   moved, with them. A map's frame
@@ -3634,8 +3637,11 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   `seconds:` sets it. The portrait stays 1.5 s more, unless the next line comes. The unit flashes red and the minimap is
   pinged at it, as the game's transmissions do. The subtitles show whatever the player's setting. A line starts once
   the letterbox is in, 0.6 s after `Play`: said while the HUD fades, the game shows its words and no portrait (seen).
-  With the minimap moved by `player.GameUi()`, the portrait filled most of the screen and not its box (seen in
-  Classic graphics).
+  Once a piece of the HUD has moved (`player.GameUi()`), Moonwell lets the game place its HUD again while a letterbox
+  is on that player's screen, and stops it as the letterbox goes, before it puts the moved pieces back. Without that the
+  first letterbox's portrait filled most of the screen and not its box. With it the portrait was in its box with each
+  kind of piece moved; after the window changed shape too, tried with the minimap and the portrait (seen in Classic
+  graphics). Reforged graphics show no portrait in a letterbox, moved or not (seen).
 - Esc that starts a cinematic, heard by a trigger of the map's own, does not also skip it: a press in the instant the
   cinematic starts is not counted.
 - `Transmission.Play(unit, text, voice)` says a line with no cinematic: the portrait shows in the HUD's portrait place
