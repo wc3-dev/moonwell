@@ -2611,8 +2611,9 @@ the best of them scores 1 and none scores 0:
   nearest it (the earlier of two equally near), or to `To`, and stands there on hold position, or as near as it gets in
   a crowd. Only there does it judge again, and it comes back when its own reason is gone: pulled back hurt, at or above
   70% of its life (`ComeBackAt`); outnumbered, once no longer outnumbered in its meet range where it stands, at any
-  life. Then it is judged afresh. A `Below` and an `Outnumbered` of 0 never pull back. The settings are read at each think, so a `Below` set to 0 while it walks back
-  for its life, or an `Outnumbered` set to 0 while it walks back outnumbered, lets it go at once, wherever it is.
+  life. Then it is judged afresh. A `Below` and an `Outnumbered` of 0 never pull back. The settings are read at each
+  think, so a `Below` set to 0 while it walks back for its life, or an `Outnumbered` set to 0 while it walks back
+  outnumbered, lets it go at once, wherever it is.
 
 A map's own brain makes a `Fighter` and builds a tree of its own from the same nodes:
 
@@ -2698,8 +2699,8 @@ if (squad.Arrived) { /* all in their spots */ }
   21 s, with 7 to 8 orders each. Round a wall with a gap 256 wide, 3,500 along the route, thirty came within 2.7 s, the
   last after 38 to 41 s, up to 1,900 apart on the way. Ten sent by one plain `move` each to the same place came
   within 400 of it 6.3 s apart.
-- A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs. Its
-  march along one starts at the end of the stretch between two points nearest the squad's centre.
+- A straight march goes to its place as if nothing were in the way, so give it a route round walls and cliffs. A
+  march along a route goes first to the end of the stretch between two points nearest the squad's centre.
 - `Stand` and `March` to a place within 32 of the one they have change nothing, nor does `March` along the same route,
   so a brain can call them at every think.
 
