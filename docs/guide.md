@@ -4520,6 +4520,11 @@ MW0005; its floats have no NaN or infinity to rely on (MW0042), and a raw `MathF
 A file in `assets/` goes into the map at the same path: `assets\war3mapImported\Fire.mdx` is
 `war3mapImported\Fire.mdx` to object data and code. A file at one of the game's own paths replaces the game's.
 
+A folder named `unpacked`, anywhere in `assets/`, stays out of the map: the build does not pack it, name it in the import
+list or read it, so downloads and source art can sit beside the files made from them, as
+`assets\game\unpacked\FootArcher and Derivatives.zip`. Its files may have any name. A path that object data or code
+names in it is warned of as missing, as for a file the map does not have.
+
 - A PNG goes in as a BLP, the game's texture format, at the same path: code and object data name
   `war3mapImported\BTNFire.blp` for `assets\war3mapImported\BTNFire.png`. Each side must be a power of two (64 by 64
   for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused.
@@ -4618,7 +4623,7 @@ ends with 2.
 | `moonwell clean` | Deletes `build/` |
 | `moonwell objects` | Lists the map's classes of object data, a line each: its id, its kind, the class and the standard object it is based on |
 | `moonwell objects --to-map` | Builds, showing the checklist, then writes the built object files, the files from `assets/` and the list that names them into `map.w3x/`, so World Editor lists the objects declared in code and shows their models and icons; close World Editor first |
-| `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`) |
+| `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`). A texture named with a tileset's letter in front, as Hive models name a tileset's own textures (`ReplaceableTextures\Splats\N_HumanTownHallUberSplat.blp`), is found last in that tileset's files without the letter (`War3.w3mod:_tilesets/n.w3mod:ReplaceableTextures/Splats/HumanTownHallUberSplat.dds`); `moonwell mdx`, the build's texture warnings and Moonwell Editor's preview find it the same way |
 | `moonwell game extract <path>` | Writes the game's file into the current folder, under the name the game stores it by; `--out` names the file or the folder instead. A folder, or a path with `*`, writes every file there at its game path, so `--out assets` puts each where the map would replace it |
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`) |
 
