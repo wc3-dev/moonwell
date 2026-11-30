@@ -70,7 +70,7 @@ public class LuaInTheGameTests
 
         output.WriteLine(result.Verdict);
         output.WriteLine(result.Detail);
-        Assert.True(result.Outcome == RunOutcome.Over, result.Verdict);
+        Assert.True(result.Outcome == RunOutcome.Over && result.ResumedAt == null, result.Verdict);
         Assert.DoesNotContain(result.Lines, line => line.StartsWith("ERROR", StringComparison.Ordinal));
         Assert.Contains("DONE " + LuaRuntimeTests.CaseNames(build == "release").Count(), result.Lines);
     }
@@ -117,6 +117,7 @@ public class LuaInTheGameTests
             {
                 Map = archive,
                 File = RunFileName,
+                WaitForTurn = TimeSpan.FromMinutes(20),
                 Rules = new RunRules { Limit = TimeSpan.FromMinutes(8), Stall = TimeSpan.FromMinutes(4) },
             });
         }

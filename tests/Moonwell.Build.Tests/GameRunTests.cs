@@ -139,7 +139,37 @@ namespace Moonwell.Build.Tests
             Assert.Equal(RunAction.Wait, watch.Look(At(79), new[] { "started" }, true, true));
             Assert.Equal(RunAction.Stop, watch.Look(At(80), new[] { "started" }, true, true));
             Assert.Equal(RunOutcome.Stalled, watch.Outcome);
-            Assert.True(watch.Resumed);
+            Assert.Equal(At(50), watch.ResumedAt);
+            Assert.Equal(1, watch.LinesAtResume);
+        }
+
+        [Fact]
+        public void a_resumed_run_never_passes_and_its_verdict_says_where_readings_may_be_off()
+        {
+            var watch = new RunWatch(Rules);
+            watch.Look(At(20), new[] { "started", "at 0" }, true, true);
+            Assert.Null(watch.ResumedAt);
+            Assert.Equal(RunAction.Resume, watch.Look(At(50.25), new[] { "started", "at 0" }, true, true));
+            var lines = new[] { "started", "at 0", "at 1", "-- run over" };
+            Assert.Equal(RunAction.Stop, watch.Look(At(52), lines, true, true));
+            Assert.Equal(RunOutcome.Over, watch.Outcome);
+
+            var none = Array.Empty<string>();
+            var result = new GameRunResult(watch.Outcome, watch.Lines, none, "", "3.0.1.24371", true, watch.ResumedAt, watch.LinesAtResume);
+            Assert.False(result.Passed);
+            Assert.StartsWith("FAIL: the run is over; 4 line(s), none failing; RESUMED: ", result.Verdict);
+            Assert.Contains("F10 and Escape were pressed 50.3 s in, after line 2, and readings after that may be off", result.Verdict);
+
+            Assert.DoesNotContain("RESUMED", new GameRunResult(RunOutcome.Over, lines, none, "", "3.0.1.24371").Verdict);
+        }
+
+        [Fact]
+        public void a_run_waits_for_no_other_game_or_run_unless_asked_to()
+        {
+            var options = new GameRunOptions { Map = "map.w3x", File = "run.txt" };
+
+            Assert.Equal(TimeSpan.Zero, options.WaitForFree);
+            Assert.Equal(TimeSpan.Zero, options.WaitForTurn);
         }
 
         [Fact]
@@ -209,6 +239,7 @@ namespace Moonwell.Build.Tests
                 Map = Path.Combine(folder, "build", "InTheGame.w3x"),
                 File = "MoonwellTests\\InTheGame.txt",
                 Rules = Rules,
+                WaitForTurn = TimeSpan.FromMinutes(20),
                 Progress = output.WriteLine,
             });
 
