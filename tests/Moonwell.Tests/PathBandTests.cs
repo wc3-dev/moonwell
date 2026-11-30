@@ -49,8 +49,8 @@ public class PathBandTests
     }
 
     // A fresh world: a flat 2,048 square from (-1024, -1024), playable from -1000 to 1000, with some cells blocked at random and
-    // a few walls, straight or slanting, each a line of blocked cells.
-    private static void Maze(Random random)
+    // a few walls, straight or slanting, each a line of blocked cells. The share of cells blocked is at most one given.
+    internal static void Maze(Random random, double most = 0.14)
     {
         FakeWorld.Install();
         var terrain = new FakeTerrainWorld { AreaMinX = -1000f, AreaMinY = -1000f, AreaMaxX = 1000f, AreaMaxY = 1000f };
@@ -62,7 +62,7 @@ public class PathBandTests
         }
 
         Terrain.Install(terrain, corners, corners, -1024f, -1024f, text.ToString());
-        var density = 0.02 + random.NextDouble() * 0.12;
+        var density = 0.02 + random.NextDouble() * (most - 0.02);
         for (var col = -32; col < 32; col++)
         {
             for (var row = -32; row < 32; row++)
@@ -94,7 +94,7 @@ public class PathBandTests
     }
 
     // A point in the playable area, not on a cell's edge.
-    private static float Coordinate(Random random)
+    internal static float Coordinate(Random random)
     {
         return random.Next(-960, 960) + 0.5f;
     }

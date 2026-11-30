@@ -183,7 +183,7 @@ namespace Moonwell.Testing
             RefusedOnAGameBrain(world, Nodes.Cast("immolation"), "CastNode");
         }
 
-        /// <summary>FollowRoute walks the points in turn, skipping those within 64, and succeeds past the last; it takes up a new route after the point nearest the unit, the last when that is the nearest; Orders.Attack attack-moves; a null or empty route, a refused order and a unit idle just after fail.</summary>
+        /// <summary>FollowRoute walks the points in turn, skipping those within 64, and succeeds past the last; it takes up a new route at the end of the stretch nearest the unit; Orders.Attack attack-moves; a null or empty route, a refused order and a unit idle just after fail.</summary>
         public static void FollowRoute(FakeWorld world)
         {
             var brain = BrainAt(world, 0f, 0f);
@@ -195,7 +195,7 @@ namespace Moonwell.Testing
 
             Is(Status.Running, tree.Run(), "it walks");
             Is(Status.Running, tree.Run(), "and goes on");
-            Expect.Equal("point move", string.Join(", ", world.Orders), "once, to the point after the start, which is nearest");
+            Expect.Equal("point move", string.Join(", ", world.Orders), "once, to the end of the stretch it is on");
             Expect.Near(500f, world.OrderPoints[0], "x");
             world.PlaceUnit(unit.Handle, 470f, 0f);
             Is(Status.Running, tree.Run(), "within 64 of it");
@@ -207,7 +207,7 @@ namespace Moonwell.Testing
             world.PlaceUnit(unit.Handle, 10f, 480f);
             walked = north;
             Is(Status.Running, tree.Run(), "a new route");
-            Expect.Near(1000f, world.OrderPoints[5], "taken up after the point nearest the unit");
+            Expect.Near(1000f, world.OrderPoints[5], "taken up at the end of the stretch nearest the unit, 500, and within 64 of that, on");
             world.PlaceUnit(unit.Handle, 0f, 0f);
             walked = east;
             tree.Run();
@@ -215,7 +215,7 @@ namespace Moonwell.Testing
             world.PlaceUnit(unit.Handle, 1000f, 1400f);
             walked = north;
             tree.Run();
-            Expect.Near(1500f, world.OrderPoints[9], "the nearest is the last: it aims at the last");
+            Expect.Near(1500f, world.OrderPoints[9], "on the last stretch: it aims at the last");
 
             walked = null;
             Is(Status.Failed, tree.Run(), "a null route");
@@ -233,6 +233,39 @@ namespace Moonwell.Testing
             Is(Status.Failed, new Tree(brain, Nodes.FollowRoute(() => east, "nosuchorder")).Run(), "idle short of the point just after the order");
 
             RefusedOnAGameBrain(world, Nodes.FollowRoute(() => east), "FollowRouteNode");
+        }
+
+        /// <summary>The stretch of a route nearest a place, as a route is taken up by (J211): past half way to a corner the one that ends there, the later or the earlier of two equally near, at a corner and beyond its outside; with repeated points, and 0 for one point. FollowRoute goes to its end, or on when the unit is within 64 of it.</summary>
+        public static void NearestStretch(FakeWorld world)
+        {
+            var corner = new List<Vector2> { new Vector2(0f, 0f), new Vector2(1500f, 0f), new Vector2(1500f, 1500f) };
+            Expect.Equal(0, Stretches.Nearest(corner, 1010f, 57f, true), "past half way to the corner");
+            Expect.Equal(0, Stretches.Nearest(corner, -500f, 0f, true), "before the start");
+            Expect.Equal(1, Stretches.Nearest(corner, 1557f, 1010f, true), "on the last stretch");
+            Expect.Equal(1, Stretches.Nearest(corner, 1500f, 2000f, true), "past the end");
+            foreach (var at in new[] { new Vector2(1500f, 0f), new Vector2(1900f, 0f), new Vector2(1900f, -300f), new Vector2(2021f, 0f) })
+            {
+                Expect.Equal(1, Stretches.Nearest(corner, at.X, at.Y, true), "at the corner or beyond its outside, the later: " + at);
+            }
+
+            Expect.Equal(0, Stretches.Nearest(corner, 1500f, 0f, false), "at the corner, the earlier");
+            Expect.Equal(0, Stretches.Nearest(corner, 1900f, -300f, false), "beyond its outside too");
+            Expect.Equal(1, Stretches.Nearest(corner, 1558f, 309f, false), "just past the corner");
+            var slant = new List<Vector2> { new Vector2(-1003.7f, 517.3f), new Vector2(1499.9f, 333.1f), new Vector2(2100.3f, 1703.7f) };
+            Expect.Equal(1, Stretches.Nearest(slant, 1900.7f, -300.3f, true), "beyond the outside of a corner whose coordinates round");
+            var repeated = new List<Vector2> { new Vector2(0f, 0f), new Vector2(1500f, 0f), new Vector2(1500f, 0f), new Vector2(1500f, 1500f) };
+            Expect.Equal(0, Stretches.Nearest(repeated, 1100f, 0f, true), "before a repeated point");
+            Expect.Equal(2, Stretches.Nearest(repeated, 1500f, 0f, true), "at it, the stretch after");
+            Expect.Equal(0, Stretches.Nearest(new List<Vector2> { new Vector2(500f, 0f) }, 0f, 0f, true), "one point");
+
+            var brain = BrainAt(world, 1010f, 57f);
+            var route = new Route(corner, true);
+            Is(Status.Running, new Tree(brain, Nodes.FollowRoute(() => route)).Run(), "it walks");
+            Expect.Near(1500f, world.OrderPoints[0], "to the corner, x");
+            Expect.Near(0f, world.OrderPoints[1], "and y");
+            world.PlaceUnit(brain.Unit.Handle, 1470f, 0f);
+            Is(Status.Running, new Tree(brain, Nodes.FollowRoute(() => route)).Run(), "within 64 of the corner");
+            Expect.Near(1500f, world.OrderPoints[3], "on to the end, y");
         }
 
         /// <summary>UseItem uses the item through the unit's calls, then runs while the unit's order id is its slot's and succeeds once it differs; a use the unit still carries out is only watched; at a place and on a target too; a null or gone item, a null or removed target, an item the unit does not carry and a refused use fail.</summary>
