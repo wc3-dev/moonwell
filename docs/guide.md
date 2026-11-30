@@ -3619,8 +3619,9 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   waits too, and one it hides stays hidden; `Visible` reads what the map set throughout. A cinematic with a letterbox that
   starts before then keeps them hidden until 0.6 s after its own end. For a frame that must show right as the cinematic
   ends, use `Screen.Add` or `Screen.AddOver`. Frames over the portrait, which the game hides through the fade, get their
-  own `Alpha` back too. Frames on the F10 menu's panel, and a saved game loaded during the fade, are not tested in the
-  game.
+  own `Alpha` back too (seen in Classic and Reforged graphics). In the game the minimap itself is drawn near the end
+  of the fade, at the same time as the frames over it or up to 0.15 s before them (seen). Frames on the F10 menu's
+  panel, and a saved game loaded during a cinematic or the fade, are not tested in the game.
 - Esc skips it once every person watching has pressed it (one press in single player). `skippable: false` turns that
   off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also with
   the controls off (seen); a map that names `Keyboard` hears it too, as `Key.Escape`.
