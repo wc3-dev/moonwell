@@ -239,17 +239,21 @@ namespace Moonwell.Testing
             Expect.Equal("auto position off", minimap.Placed, "put back after it was turned off");
         }
 
-        /// <summary>A letterbox once the frame a piece was moved to has ended: auto position is on in it, and off after it, though there is no piece to put back.</summary>
+        /// <summary>A letterbox once the frame a piece was moved to has ended: auto position is on in it, and off after it, though there is no piece to put back, and before the unit's hidden name is moved off the screen again.</summary>
         public static void FrameEnded(FakeWorld world)
         {
             var frames = Start(world, out var spot);
             Player.One.GameUi().CommandButtons[0].Attach(FramePoint.Center, spot, FramePoint.Center);
             spot.End();
+            Player.One.GameUi().UnitName.Visible = false;
+            var name = frames.FrameOf(Player.One.GameUi().UnitName.Handle);
             var cine = Cinematic.Play(c => Scene(), Game.Instance);
             Expect.Equal(InBox, frames.LetterboxPortrait, "the letterbox's portrait");
             world.Advance(1.0f);
+            name.Placed = "";
             cine.Skip();
             Expect.Equal(false, frames.AutoPlace, "off as it goes");
+            Expect.Equal("auto position off", name.Placed, "the name moved after it was turned off");
             world.Advance(1.5f);
             Expect.Equal(false, frames.AutoPlace, "still off");
         }
@@ -278,15 +282,17 @@ namespace Moonwell.Testing
             LoadIn(world, 2.0f, true, true);
         }
 
-        /// <summary>A load once the frame a piece was moved to has ended: auto position is off again, as before the load, though there is no piece to put back.</summary>
+        /// <summary>A load once the frame a piece was moved to has ended: auto position is off again, as before the load, though there is no piece to put back, and before the unit's hidden name is moved off the screen again.</summary>
         public static void LoadWithFrameEnded(FakeWorld world)
         {
             var frames = Start(world, out var spot);
             Player.One.GameUi().CommandButtons[0].Attach(FramePoint.Center, spot, FramePoint.Center);
             spot.End();
+            Player.One.GameUi().UnitName.Visible = false;
             frames.AutoPlaceAtLoad = true;
             Load(world, frames);
             Expect.Equal(false, frames.AutoPlace, "off again after the load");
+            Expect.Equal("auto position off", frames.FrameOf(Player.One.GameUi().UnitName.Handle).Placed, "the name moved after it was turned off");
         }
 
         /// <summary>Cinematics after a load have auto position on, and off again, as before it.</summary>
