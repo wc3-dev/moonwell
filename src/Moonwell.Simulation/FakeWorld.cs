@@ -3175,6 +3175,40 @@ namespace Moonwell
             return answer;
         }
 
+        /// <summary>Records an order to build as "build hhou" (the type's id), its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is a place order with the type's id, which the unit reads while it walks (seen 11-28). Nothing is laid down.</summary>
+        public bool OrderBuild(unit unit, int typeId, float x, float y)
+        {
+            NoteGone(unit);
+            Orders.Add("build " + Names.IdText(typeId));
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, typeId, OrderKind.Place, x, y, null, null);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>Records an order by its id as "id hpea" (a type's id) and gives the answer set in OrderAnswer; one taken fires its event inside the call, where the unit reads it, and leaves the unit on the order it had, as a training building reads 0 (seen 11-29). Nothing is trained.</summary>
+        public bool OrderById(unit unit, int id)
+        {
+            NoteGone(unit);
+            Orders.Add("id " + Names.IdText(id));
+            if (OrderAnswer && Listening.Contains(GameEvent.Order))
+            {
+                var before = CurrentOrderOf(unit);
+                currentOrders[unit] = id;
+                Inbound.Ordered(unit, id, OrderKind.None, 0f, 0f, null, null, null, 1);
+                if (CurrentOrderOf(unit) == id)
+                {
+                    currentOrders[unit] = before;
+                }
+            }
+
+            return OrderAnswer;
+        }
+
         /// <summary>Records an item use as "useitem" and gives the answer set in OrderAnswer; see UsedItem.</summary>
         public bool UseItem(unit unit, item item)
         {

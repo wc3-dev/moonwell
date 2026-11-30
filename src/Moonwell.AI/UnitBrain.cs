@@ -20,6 +20,9 @@ namespace Moonwell.AI
         /// <summary>An order on a widget.</summary>
         internal const int OnWidget = 2;
 
+        /// <summary>An order to build at a place.</summary>
+        internal const int AtSite = 3;
+
         /// <summary>How near a place is the same place, squared: 32.</summary>
         private const float SamePlace = 32f * 32f;
 
@@ -32,7 +35,7 @@ namespace Moonwell.AI
         /// <summary>The order string last sent; null for none.</summary>
         internal string? sentOrder;
 
-        /// <summary>Whether the last order was plain, to a place or on a widget.</summary>
+        /// <summary>Whether the last order was plain, to a place, on a widget or to build.</summary>
         internal int sentKind;
 
         /// <summary>The place of the last order to a place.</summary>
@@ -58,6 +61,9 @@ namespace Moonwell.AI
 
         /// <summary>Where the unit stood when the last order to a place was sent again.</summary>
         internal float retryY;
+
+        /// <summary>What became of the last Build that was not refused; null for none.</summary>
+        internal Site? site;
 
         /// <summary>FullControl as set.</summary>
         internal bool fullControl;
@@ -181,6 +187,71 @@ namespace Moonwell.AI
             return Send(order, OnWidget, 0f, 0f, target);
         }
 
+        /// <summary>
+        /// Orders the unit, a worker, to build a building of a class at a place, as the unit's own <c>Build</c>, unless it
+        /// repeats the last one the brain gave: the same type at a place within 32 of it. A repeat is dropped, giving true,
+        /// while the unit goes there, and once its building is laid down, finished or not, until that building is cancelled
+        /// or destroyed; with nothing laid down it is sent again, so a worker that had too little gold goes once it has
+        /// enough. A human's worker that left its unfinished building is sent back to it with <c>Orders.Repair</c>; the
+        /// other races' buildings need none. Once the unit's owner has changed, it is sent again.
+        /// While the unit boards a transport that <c>Load</c> sent it to, no order reaches the game, and it gives true.
+        /// </summary>
+        public bool Build<T>(float x, float y)
+            where T : Unit
+        {
+            return Build(ObjectTypes.IdOf<T>(), x, y);
+        }
+
+        /// <summary>Orders the unit, a worker, to build a building of a type, by its id, at a place; as <c>Build&lt;T&gt;</c>.</summary>
+        public bool Build(int typeId, float x, float y)
+        {
+            if (Unit.IsBoarding)
+            {
+                return true;
+            }
+
+            var before = site;
+            if (before == null || !before.Is(typeId, x, y))
+            {
+                // Opened first: a worker at the place may lay the building down inside the call.
+                site = Site.Open(this, typeId, x, y);
+            }
+            else if (before.Building != null)
+            {
+                if (!before.Done)
+                {
+                    Raise(typeId, before.Building);
+                }
+
+                return true;
+            }
+
+            if (Send(Names.IdText(typeId), AtSite, x, y, null, typeId))
+            {
+                return true;
+            }
+
+            // Refused, the unit stays on the order it had.
+            site = before;
+            return false;
+        }
+
+        /// <summary>
+        /// Has the unit, a building, train a unit of a class, as the unit's own <c>Train</c>: each call is one more unit, so
+        /// none is dropped as a repeat, and the brain's other orders are remembered as they were.
+        /// </summary>
+        public bool Train<T>()
+            where T : Unit
+        {
+            return Unit.Train<T>();
+        }
+
+        /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
+        public bool Train(int typeId)
+        {
+            return Unit.Train(typeId);
+        }
+
         /// <summary>The brain's work, run at its tick and when woken. One that throws is reported, and the other brains still think.</summary>
         protected abstract void Think();
 
@@ -216,7 +287,7 @@ namespace Moonwell.AI
         /// of owner, forgets that spot. A unit still boarding the transport <c>Load</c> sent it to is sent nothing, giving true,
         /// so the brain's next think doesn't take it off its way in (J177).
         /// </summary>
-        private bool Send(string order, int kind, float x, float y, Widget? target)
+        private bool Send(string order, int kind, float x, float y, Widget? target, int typeId = 0)
         {
             var unit = Unit;
             if (unit.IsBoarding)
@@ -249,7 +320,7 @@ namespace Moonwell.AI
 
                         retry = true;
                     }
-                    else if (kind == Plain || Gone(target!))
+                    else if (kind == Plain || (kind == OnWidget && Gone(target!)))
                     {
                         return true;
                     }
@@ -264,6 +335,10 @@ namespace Moonwell.AI
             else if (kind == OnWidget)
             {
                 taken = unit.OrderOn(order, target!);
+            }
+            else if (kind == AtSite)
+            {
+                taken = unit.Build(typeId, x, y);
             }
             else
             {
@@ -298,11 +373,31 @@ namespace Moonwell.AI
             return true;
         }
 
+        /// <summary>
+        /// Sends the unit back to its unfinished building with repair, as a human's worker raises one, unless it carries out
+        /// the repair the game gave it there or still reads the build: inside the building (orc, night elf) or summoning it
+        /// (undead). The other races' builders refuse the repair, which changes nothing (probe 11-29).
+        /// </summary>
+        private void Raise(int typeId, Unit building)
+        {
+            var current = Runtime.World.CurrentOrderOf(Unit.Handle);
+            if (current != typeId && !(current == Inbound.RepairOrder && sentKind == AtSite && sentOrder != null))
+            {
+                OrderOn(Orders.Repair, building);
+            }
+        }
+
+        /// <summary>Whether two places are within 32 of each other.</summary>
+        internal static bool IsSamePlace(float x, float y, float otherX, float otherY)
+        {
+            return Squared(x - otherX, y - otherY) <= SamePlace;
+        }
+
         /// <summary>Whether an order repeats the last the brain sent: the same order of the same kind, on the same target or to a place within 32 of it, to the unit under the same owner.</summary>
         internal bool Repeats(string order, int kind, float x, float y, Widget? target)
         {
             return sentOrder == order && sentKind == kind && sentTarget == target
-                && (kind != AtPlace || Squared(x - sentX, y - sentY) <= SamePlace)
+                && ((kind != AtPlace && kind != AtSite) || IsSamePlace(x, y, sentX, sentY))
                 && Unit.Owner == sentOwner;
         }
 
