@@ -31,6 +31,14 @@ namespace Moonwell
         /// <summary>Whether this machine has given the minimap its parent since the start or the last load. It may differ between machines, as a move gives it on the piece's player's only.</summary>
         private static bool minimapWide;
 
+        /// <summary>Whether this machine's screen had a letterbox at the last change of one, and how many have gone from it. Both may differ between machines, as a cinematic can be one player's, so they decide only what this machine draws.</summary>
+        private static bool hadLetterbox;
+
+        private static int letterboxesGone;
+
+        /// <summary>Whether this machine's HUD fades back after its letterbox, so the frames over the minimap are hidden; it may differ between machines too.</summary>
+        private static bool hudFadesBack;
+
         /// <summary>The frames added to the screen that have not ended, in the order added: the trees made again when a saved game loads.</summary>
         private static List<Frame> roots = new List<Frame>();
 
@@ -95,6 +103,9 @@ namespace Moonwell
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
             minimapWide = false;
+            hadLetterbox = false;
+            letterboxesGone = 0;
+            hudFadesBack = false;
             holding = false;
             followers.Clear();
             followingStarted = false;
@@ -104,6 +115,8 @@ namespace Moonwell
             // be called inside Local.For, and the listener's trigger and what a load does must be the same on every machine.
             Moonwell.Events.Listen(GameEvent.Loaded);
             Cinematic.ScreenChanged = CinematicChanged;
+            Cinematic.LetterboxComing = LetterboxComing;
+            autoPositionStopped = false;
 #if DEBUG
             DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player));
 #endif
@@ -144,6 +157,10 @@ namespace Moonwell
             {
                 ui.Rebind(hud);
             }
+
+            // What a load does to auto position is not seen. Outside a letterbox it must be off before the pieces are put back;
+            // in one it was on at the save, and is on as a game starts, so it is left as the load has it.
+            StopAutoPositionAgain();
 
             slots = new Dictionary<framehandle, framehandle>();
             keepsChildren = new Dictionary<framehandle, bool>();
@@ -278,9 +295,53 @@ namespace Moonwell
             });
         }
 
+        /// <summary>
+        /// Whether a piece of the HUD has moved on this machine, so the game's auto position is off there but in its
+        /// letterbox (decision 406): off at the first letterbox, it left the portrait huge in Classic graphics, and off at a
+        /// later one in a window of a new size, too narrow (seen 11-30). It differs between machines, and decides only what
+        /// this one shows.
+        /// </summary>
+        private static bool autoPositionStopped;
+
+        /// <summary>A piece of the HUD moves on this machine: turns auto position off, or in this machine's letterbox leaves it on until that goes.</summary>
+        internal static void StopAutoPosition()
+        {
+            autoPositionStopped = true;
+            StopAutoPositionAgain();
+        }
+
+        /// <summary>Turns auto position off again on this machine, if a piece has moved and there is no letterbox here.</summary>
+        private static void StopAutoPositionAgain()
+        {
+            if (autoPositionStopped && Cinematic.LetterboxHere() == null)
+            {
+                World.AutoPlaceHud(false);
+            }
+        }
+
+        /// <summary>This machine's letterbox is about to come: turns auto position on for it, if a moved piece turned it off.</summary>
+        private static void LetterboxComing()
+        {
+            if (autoPositionStopped)
+            {
+                World.AutoPlaceHud(true);
+            }
+        }
+
         /// <summary>A cinematic's letterbox came or went on this machine: the frames over the HUD hide or show again.</summary>
         internal static void CinematicChanged()
         {
+            // First, as whether a frame over the minimap shows depends on them.
+            var here = Cinematic.LetterboxHere() != null;
+            var gone = 0;
+            if (!here && hadLetterbox)
+            {
+                letterboxesGone++;
+                gone = letterboxesGone;
+            }
+
+            hudFadesBack = !here && (hudFadesBack || hadLetterbox);
+            hadLetterbox = here;
             for (var i = 0; i < roots.Count; i++)
             {
                 if (roots[i].over)
@@ -292,8 +353,10 @@ namespace Moonwell
             // The letterbox's end brings back the portrait and the selection panel the map hid, by the end of its fade (seen
             // 11-13), so each player's HUD is set again now and every 0.03 s through the fade and past it: set once after the
             // fade the portrait flashed, and set every tenth of a second it still flashed, shorter (seen 11-13).
-            if (Cinematic.LetterboxHere() == null)
+            if (!here)
             {
+                // First, so the game does not place the pieces after they are put back.
+                StopAutoPositionAgain();
                 RestoreHuds();
             }
 
@@ -311,6 +374,12 @@ namespace Moonwell
                 if (Cinematic.LetterboxHere() == null)
                 {
                     RestoreHuds();
+
+                    // Only the timer of the letterbox that last went from this screen, so however many run, once a step.
+                    if (gone > 0 && gone == letterboxesGone)
+                    {
+                        FadeBack(AfterLetterboxSteps - left);
+                    }
                 }
             });
         }
@@ -320,6 +389,58 @@ namespace Moonwell
 
         /// <summary>How many times each player's HUD is set again after a cinematic's end: for a second, past the letterbox's fade of 0.5 s.</summary>
         internal const int AfterLetterboxSteps = 34;
+
+        /// <summary>The steps after a letterbox goes until the frames over the minimap show: 0.6 s, past the game's last step, first read 0.47 to 0.57 s after a fade of 0.5 s began (11-30).</summary>
+        internal const int FadeBackSteps = 20;
+
+        /// <summary>Whether a frame over the minimap is hidden on this machine, as its HUD fades back after its letterbox.</summary>
+        internal static bool HiddenByFade(Frame frame)
+        {
+            return hudFadesBack && frame.parentHandle == hud!.Minimap;
+        }
+
+        /// <summary>
+        /// A step, from 1, after this machine's letterbox last went. The fade gives the frames over the minimap and the
+        /// portrait, and those in them, its own opacity, whatever was set, and leaves 255 (read 11-30), so each is given its
+        /// own again. Those over the portrait are from the first step: they read hidden with it until just after the
+        /// game's last one. Those over the minimap, which the game shows in its fade, stay hidden until it is over, get
+        /// their own, and only then show (decision 405). Both go on to the last step, in case the game's comes later.
+        /// </summary>
+        private static void FadeBack(int step)
+        {
+            FadeOver(hud!.Portrait);
+            if (step < FadeBackSteps)
+            {
+                return;
+            }
+
+            FadeOver(hud.Minimap);
+            if (!hudFadesBack)
+            {
+                return;
+            }
+
+            hudFadesBack = false;
+            for (var i = 0; i < roots.Count; i++)
+            {
+                if (roots[i].parentHandle == hud.Minimap)
+                {
+                    roots[i].Reshow();
+                }
+            }
+        }
+
+        /// <summary>Gives the frames over a piece of the HUD, and those in them, their own opacity again on this machine.</summary>
+        private static void FadeOver(framehandle piece)
+        {
+            for (var i = 0; i < roots.Count; i++)
+            {
+                if (roots[i].handle != null && roots[i].parentHandle == piece)
+                {
+                    roots[i].FadeAgain();
+                }
+            }
+        }
 
         private static void RestoreHuds()
         {

@@ -9,6 +9,7 @@ namespace Moonwell.Testing
         public static FakeFramesWorld Installed()
         {
             var world = new FakeFramesWorld();
+            world.Follow(FakeWorld.Latest!);
             FramesSystem.Install(world);
             return world;
         }

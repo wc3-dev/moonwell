@@ -46,6 +46,8 @@ namespace Moonwell.Testing
             AddInput(list);
             AddFrames(list);
             AddLetterbox(list);
+            AddAutoPosition(list);
+            AddScaledMinimap(list);
             AddKitStats(list);
             AddKitTheme(list);
             AddKitTree(list);
@@ -2056,7 +2058,36 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
         }
 
-        /// <summary>Adds the cases of the HUD through a letterbox (J216), and of a view of the HUD first used inside Local.For (J218), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        /// <summary>Adds the cases of auto position with moved HUD pieces and letterboxes (J215), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        private static void AddAutoPosition(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.auto-position-minimap", Run = AutoPositionCases.Minimap });
+            list.Add(new Case { Name = "hud.auto-position-cluster", Run = AutoPositionCases.Cluster });
+            list.Add(new Case { Name = "hud.auto-position-command-button", Run = AutoPositionCases.CommandButton });
+            list.Add(new Case { Name = "hud.auto-position-item-button", Run = AutoPositionCases.ItemButton });
+            list.Add(new Case { Name = "hud.auto-position-selection-icons", Run = AutoPositionCases.SelectionIcons });
+            list.Add(new Case { Name = "hud.auto-position-portrait", Run = AutoPositionCases.Portrait });
+            list.Add(new Case { Name = "hud.auto-position-portrait-and-minimap", Run = AutoPositionCases.PortraitAndMinimap });
+            list.Add(new Case { Name = "hud.auto-position-first-moved-in-letterbox", Run = AutoPositionCases.FirstMovedInLetterbox });
+            list.Add(new Case { Name = "hud.auto-position-portrait-first-filled-in-letterbox", Run = AutoPositionCases.PortraitFirstFilledInLetterbox });
+            list.Add(new Case { Name = "hud.auto-position-nothing-moved", Run = AutoPositionCases.NothingMoved });
+            list.Add(new Case { Name = "hud.auto-position-scaled-minimap-and-moved-button", Run = AutoPositionCases.ScaledMinimapAndMovedButton });
+            list.Add(new Case { Name = "hud.auto-position-no-letterbox-here", Run = AutoPositionCases.NoLetterboxHere });
+            list.Add(new Case { Name = "hud.auto-position-other-letterbox-in-this", Run = AutoPositionCases.OtherLetterboxInThis });
+            list.Add(new Case { Name = "hud.auto-position-two-in-a-row", Run = AutoPositionCases.TwoInARow });
+            list.Add(new Case { Name = "hud.auto-position-replaced", Run = AutoPositionCases.Replaced });
+            list.Add(new Case { Name = "hud.auto-position-skipped-at-once", Run = AutoPositionCases.SkippedAtOnce });
+            list.Add(new Case { Name = "hud.auto-position-frame-ended", Run = AutoPositionCases.FrameEnded });
+            list.Add(new Case { Name = "frames.load-auto-position-in-letterbox", Run = AutoPositionCases.LoadInLetterbox });
+            list.Add(new Case { Name = "frames.load-auto-position-in-letterbox-portrait", Run = AutoPositionCases.LoadInLetterboxWithPortrait });
+            list.Add(new Case { Name = "frames.load-auto-position-in-fade-back", Run = AutoPositionCases.LoadInFadeBack });
+            list.Add(new Case { Name = "frames.load-auto-position-after-letterbox", Run = AutoPositionCases.LoadAfterLetterbox });
+            list.Add(new Case { Name = "frames.load-auto-position-frame-ended", Run = AutoPositionCases.LoadWithFrameEnded });
+            list.Add(new Case { Name = "frames.load-auto-position-then-cinematic", Run = AutoPositionCases.CinematicAfterLoad });
+            list.Add(new Case { Name = "hud.auto-position-installed-again", Run = AutoPositionCases.InstalledAgain });
+        }
+
+        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), and of a view of the HUD first used inside Local.For (J218), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
         private static void AddLetterbox(List<Case> list)
         {
             list.Add(new Case { Name = "hud.first-used-in-local-for", Run = HudCases.FirstUsedInLocalFor });
@@ -2068,6 +2099,31 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });
             list.Add(new Case { Name = "hud.cinematics-overlap-in-step", Run = HudCases.CinematicsOverlapInStep });
             list.Add(new Case { Name = "hud.cinematic-change-timers", Run = HudCases.CinematicChangeTimers });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha", Run = HudCases.CinematicKeepsMinimapAlpha });
+            list.Add(new Case { Name = "hud.fake-letterbox-fade", Run = HudCases.FadeAsRead });
+            list.Add(new Case { Name = "hud.minimap-frames-wait-for-fade", Run = HudCases.MinimapFramesWaitForFade });
+            list.Add(new Case { Name = "hud.portrait-frames-show-with-own-alpha", Run = HudCases.PortraitFramesShowWithOwnAlpha });
+            list.Add(new Case { Name = "hud.minimap-frames-changed-in-fade", Run = HudCases.MinimapFramesChangedInFade });
+            list.Add(new Case { Name = "hud.letterbox-in-fade", Run = HudCases.LetterboxInFade });
+            list.Add(new Case { Name = "frames.load-in-fade-back", Run = FramesLoadCases.InFadeBack });
+            list.Add(new Case { Name = "hud.cinematic-keeps-portrait-alpha", Run = HudCases.CinematicKeepsPortraitAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
+            list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha-one-player", Run = HudCases.CinematicKeepsMinimapAlphaForOnePlayer });
+            list.Add(new Case { Name = "hud.other-letterbox-delays-no-minimap-alpha", Run = HudCases.OtherLetterboxDelaysNoMinimapAlpha });
+            list.Add(new Case { Name = "hud.minimap-alpha-once-a-step", Run = HudCases.MinimapAlphaOnceAStep });
+            list.Add(new Case { Name = "frames.load-in-letterbox", Run = FramesLoadCases.InLetterbox });
+            list.Add(new Case { Name = "kit.cluster-after-letterbox", Run = KitClusterCases.AfterLetterbox });
+        }
+
+        /// <summary>Adds the cases of the minimap scaled in its own place (J213), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        private static void AddScaledMinimap(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.minimap-scaled-in-place", Run = HudCases.MinimapScaledInPlace });
+            list.Add(new Case { Name = "hud.minimap-scaled-hidden-and-busy", Run = HudCases.MinimapScaledHiddenAndBusy });
+            list.Add(new Case { Name = "hud.minimap-scaled-through-cinematic", Run = HudCases.MinimapScaledThroughCinematic });
+            list.Add(new Case { Name = "hud.minimap-scaled-then-moved", Run = HudCases.MinimapScaledThenMoved });
+            list.Add(new Case { Name = "frames.load-scaled-minimap", Run = FramesLoadCases.ScaledMinimap });
         }
 
         /// <summary>Adds the cases of a theme on every kit part (J64, J84, J63, J70, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
