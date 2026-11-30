@@ -16,6 +16,35 @@ namespace Moonwell.Testing
             Expect.Same(Player.One.GameUi(), Player.One.GameUi(), "one view per player");
         }
 
+        /// <summary>A player's view of the HUD, first used by a read inside Local.For with nothing listening for a load before, makes nothing on that machine only, so what is made before the view is first used on every machine comes in the same order on each.</summary>
+        public static void FirstUsedInLocalFor(FakeWorld world)
+        {
+            FrameCases.Installed();
+            Local.For(Player.One, () =>
+            {
+                var shown = Player.One.GameUi().Visible;
+            });
+            Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+            Player.Two.GameUi();
+        }
+
+        /// <summary>Views first used in another order on one machine, with a load listened for on all before: what the map sets, and a load, make the same calls on each.</summary>
+        public static void FirstUsedInAnotherOrder(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            Player.Three.GameUi();
+            Local.For(Player.Two, () =>
+            {
+                var shown = Player.Two.GameUi().Visible;
+            });
+            Player.One.GameUi().Minimap.Scale = 0.8f;
+            Player.Two.GameUi().Minimap.Scale = 0.9f;
+            world.Advance(2.0f);
+            frames.Load();
+            Inbound.GameLoaded();
+            world.Advance(2.0f);
+        }
+
         /// <summary>A piece set for one player changes that player's screen only, and reads what was set everywhere.</summary>
         public static void PieceForOnePlayer(FakeWorld world)
         {
