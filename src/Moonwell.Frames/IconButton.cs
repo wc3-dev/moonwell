@@ -89,6 +89,13 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Fades the icon of a turned-off button again too, before the rest, as Place does.</summary>
+        internal override void FadeAgain()
+        {
+            Paint();
+            base.FadeAgain();
+        }
+
         private void Paint()
         {
             var look = Look();
