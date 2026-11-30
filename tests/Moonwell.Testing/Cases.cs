@@ -1976,6 +1976,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.selection-icons-alone", Run = HudCases.SelectionIconsAlone });
             list.Add(new Case { Name = "hud.build-queue-alone", Run = HudCases.BuildQueueAlone });
             list.Add(new Case { Name = "hud.after-cinematic", Run = HudCases.AfterCinematic });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha", Run = HudCases.CinematicKeepsMinimapAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
+            list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
+            list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha-one-player", Run = HudCases.CinematicKeepsMinimapAlphaForOnePlayer });
 #if DEBUG
             list.Add(new Case { Name = "debug.hud.frame-tree", Run = HudCases.FrameTreeCommand });
 #endif
@@ -1985,6 +1989,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.load-template-parts", Run = FramesLoadCases.TemplateParts });
             list.Add(new Case { Name = "frames.load-hud", Run = FramesLoadCases.Hud });
             list.Add(new Case { Name = "frames.load-over-minimap", Run = FramesLoadCases.OverMinimap });
+            list.Add(new Case { Name = "frames.load-in-letterbox", Run = FramesLoadCases.InLetterbox });
             list.Add(new Case { Name = "frames.load-reaction", Run = FramesLoadCases.Reaction });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
@@ -2044,6 +2049,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.unit-list-follows-player", Run = KitPartyCases.UnitListFollowsPlayer });
             list.Add(new Case { Name = "kit.cluster-places-minimap", Run = KitClusterCases.PlacesMinimap });
             list.Add(new Case { Name = "kit.cluster-after-load", Run = KitClusterCases.AfterLoad });
+            list.Add(new Case { Name = "kit.cluster-after-letterbox", Run = KitClusterCases.AfterLetterbox });
             list.Add(new Case { Name = "kit.cluster-follows-resources", Run = KitClusterCases.FollowsResources });
             list.Add(new Case { Name = "kit.cluster-shows-minimap", Run = KitClusterCases.ShowsMinimap });
             list.Add(new Case { Name = "kit.cluster-other-player", Run = KitClusterCases.OtherPlayer });

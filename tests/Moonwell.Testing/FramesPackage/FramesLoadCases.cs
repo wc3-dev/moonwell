@@ -195,6 +195,30 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "the minimap tied again");
         }
 
+        /// <summary>A load during a letterbox makes the frames over the minimap again, and after the cinematic they have their own opacity. What the game's letterbox does to them in and after a load is not seen: the fake takes them to 255 as it goes, as with no load.</summary>
+        public static void InLetterbox(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var over = new Image { Alpha = 120 };
+            var inside = over.Add(new Image { Alpha = 60 });
+            Screen.AddTo(over, Player.One.GameUi().Minimap, Game.Instance);
+            var cine = Cinematic.Play(c => Scene(), Game.Instance);
+            world.Advance(1.0f);
+
+            Load(world, frames);
+
+            world.Advance(1.1f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            world.Advance(1.6f);
+            Expect.Equal("120 60", frames.FrameOf(over.Handle!).Alpha + " " + frames.FrameOf(inside.Handle!).Alpha, "each as set");
+        }
+
+        private static System.Collections.Generic.IEnumerable<Wait> Scene()
+        {
+            yield return Wait.Seconds(2f);
+        }
+
         /// <summary>The game components' OnGameLoaded runs once after the frames are made again, and a component that has it listens for the load though the map has no frame.</summary>
         public static void Reaction(FakeWorld world)
         {

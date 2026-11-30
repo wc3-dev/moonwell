@@ -52,6 +52,41 @@ namespace Moonwell.Testing
             named.Clear();
             GameFrames = new Dictionary<string, FakeFrame>();
             HudHidden = false;
+            fadeTo = -1;
+        }
+
+        /// <summary>When the letterbox's fade gives the minimap its opacity, and the opacity; -1 for none. What a load in a fade does to it is not known: it is let go.</summary>
+        private float fadeAt;
+
+        private int fadeTo = -1;
+
+        /// <summary>
+        /// Follows a world's letterbox on this machine. Read on 11-30: 1.5 s after it came, the minimap and every frame under
+        /// it had opacity 0, whatever was set, and 255 some seconds after it went; frames under the screen's roots kept
+        /// theirs. That it comes from the fade, and that it is set at the fade's end and not through it, is inferred. What
+        /// it does to frames under the portrait or the F10 menu's panel is not read, so nothing is done to those.
+        /// </summary>
+        public void Follow(FakeWorld game)
+        {
+            game.LetterboxSet = (on, seconds) =>
+            {
+                fadeAt = game.Time + seconds;
+                fadeTo = on ? 0 : 255;
+            };
+            game.Stepped = () =>
+            {
+                if (fadeTo < 0 || game.Time + 0.001f < fadeAt)
+                {
+                    return;
+                }
+
+                if (GameFrames.TryGetValue("MiniMapFrame", out var minimap))
+                {
+                    Fade(minimap, fadeTo);
+                }
+
+                fadeTo = -1;
+            };
         }
 
         /// <summary>The fake behind a frame handle the package was given.</summary>

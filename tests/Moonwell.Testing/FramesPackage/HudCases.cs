@@ -456,6 +456,98 @@ namespace Moonwell.Testing
             yield return Wait.Seconds(2f);
         }
 
+        // Past the letterbox's fade and the second in which the HUD is set again.
+        private const float WellAfter = 1.6f;
+
+        private static int AlphaOf(FakeFramesWorld frames, Frame frame)
+        {
+            return frames.FrameOf(frame.Handle!).Alpha;
+        }
+
+        /// <summary>A letterbox takes the minimap and the frames over it to opacity 0 and then 255 (read 11-30). After it, each has its own again: the outer one, a frame in it that takes the outer one's, one with its own, one in that, and a turned-off button's faded picture. Frames under the screen's roots kept theirs.</summary>
+        public static void CinematicKeepsMinimapAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var outer = new Image { Alpha = 120 };
+            var plain = outer.Add(new Image());
+            var own = outer.Add(new Image { Alpha = 60 });
+            var deep = own.Add(new Image { Alpha = 200 });
+            var button = outer.Add(new IconButton { Icon = "rune.blp", Enabled = false });
+            Screen.AddTo(outer, Player.One.GameUi().Minimap, Game.Instance);
+            var beneath = Screen.Add(new Image { Alpha = 120 }, Game.Instance);
+            var over = Screen.AddOver(new Image { Alpha = 120 }, Game.Instance);
+            var picture = frames.FrameOf(button.Handle!).Children[0];
+            System.Func<string> read = () => AlphaOf(frames, outer) + " " + AlphaOf(frames, plain) + " " + AlphaOf(frames, own) + " " + AlphaOf(frames, deep) + " " + picture.Alpha;
+            var set = "120 120 60 200 " + Moonwell.IconButton.DisabledAlpha;
+            Expect.Equal(set, read(), "as set");
+            var cine = Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal("0 0 0 0 0", read(), "gone with the minimap in the letterbox");
+            world.Advance(0.6f);
+            Expect.Equal(true, cine.HasEnded, "the scene over");
+            world.Advance(WellAfter);
+            Expect.Equal(255, frames.GameFrames["MiniMapFrame"].Alpha, "the minimap back");
+            Expect.Equal(set, read(), "each as set again");
+            Expect.Equal("120 120", AlphaOf(frames, beneath) + " " + AlphaOf(frames, over), "beneath and over the HUD, as set");
+        }
+
+        /// <summary>A frame added over the minimap during the letterbox, one added to a frame there, and an opacity set then have their own opacity after it.</summary>
+        public static void CinematicKeepsAlphaSetDuring(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var minimap = Player.One.GameUi().Minimap;
+            var first = Screen.AddTo(new Image { Alpha = 120 }, minimap, Game.Instance);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.0f);
+            var late = Screen.AddTo(new Image { Alpha = 90 }, minimap, Game.Instance);
+            var inside = first.Add(new Image { Alpha = 70 });
+            first.Alpha = 150;
+            inside.Alpha = 80;
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("150 80 90", AlphaOf(frames, first) + " " + AlphaOf(frames, inside) + " " + AlphaOf(frames, late), "each as last set");
+        }
+
+        /// <summary>A second letterbox soon after the first, before the HUD is done being set again, leaves the frames over the minimap with their own opacity after it too.</summary>
+        public static void CinematicsInARowKeepMinimapAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var image = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance);
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(2.4f);
+            var second = Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(0.2f);
+            second.Skip();
+            world.Advance(WellAfter);
+            Expect.Equal(255, frames.GameFrames["MiniMapFrame"].Alpha, "the minimap back");
+            Expect.Equal(120, AlphaOf(frames, image), "the frame as set");
+        }
+
+        /// <summary>Frames for one player and for everyone over the minimap have their own opacity after everyone's letterbox; another player's letterbox changes none of them here.</summary>
+        public static void CinematicKeepsMinimapAlphaForOnePlayer(FakeWorld world)
+        {
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var mine = Screen.AddTo(new Image { Alpha = 120 }, Player.One.GameUi().Minimap, Game.Instance, Player.One);
+            var theirs = Screen.AddTo(new Image { Alpha = 90 }, Player.Two.GameUi().Minimap, Game.Instance, Player.Two);
+            var all = Screen.AddTo(new Image { Alpha = 60 }, "MiniMapFrame", Game.Instance);
+            System.Func<string> read = () => AlphaOf(frames, mine) + " " + AlphaOf(frames, theirs) + " " + AlphaOf(frames, all);
+            Cinematic.Play(c => Short(), Game.Instance, Player.Two);
+            world.Advance(1.0f);
+            Expect.Equal("120 90 60", read(), "no letterbox here: left alone");
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("120 90 60", read(), "and after it");
+            Cinematic.Play(c => Short(), Game.Instance);
+            world.Advance(1.0f);
+            Expect.Equal("0 0 0", read(), "gone in everyone's");
+            world.Advance(1.1f + WellAfter);
+            Expect.Equal("120 90 60", read(), "each as set, another player's hidden frame too");
+            Expect.Equal(false, frames.FrameOf(theirs.Handle!).Shown, "still hidden here");
+        }
+
 #if DEBUG
         /// <summary>The -frames command writes the game's frame tree to its own file, as the log keeps too few lines: each frame's index, name, size, whether it shows and its children; the typer is told where.</summary>
         public static void FrameTreeCommand(FakeWorld world)
