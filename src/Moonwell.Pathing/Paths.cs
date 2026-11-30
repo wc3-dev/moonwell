@@ -182,6 +182,40 @@ namespace Moonwell
         }
 
         /// <summary>
+        /// One path a unit of a collision size can walk from the first of some places through each of the others in order.
+        /// Where a place can't be reached, it goes to the reachable spot nearest it and on from there. <c>Reaches</c> is true
+        /// only when every place after the first is reached. Each of those takes a search. Units are not in it; see Route.
+        /// </summary>
+        /// <exception cref="ArgumentException">There are fewer than two places.</exception>
+        [ChangesState]
+        public static Route FindPath(float size, IReadOnlyList<Vector2> places, Movement movement = Movement.Ground)
+        {
+            if (places.Count < 2)
+            {
+                throw new ArgumentException("a path needs at least two places, its start and its end", nameof(places));
+            }
+
+            var points = new List<Vector2> { places[0] };
+            var reaches = true;
+            for (var i = 1; i < places.Count; i++)
+            {
+                var from = points[points.Count - 1];
+                var stretch = FindPath(size, from.X, from.Y, places[i].X, places[i].Y, movement);
+                reaches = reaches && stretch.Reaches;
+                for (var k = 1; k < stretch.Points.Count; k++)
+                {
+                    // A stretch to where it starts gives that point twice.
+                    if (stretch.Points[k] != points[points.Count - 1])
+                    {
+                        points.Add(stretch.Points[k]);
+                    }
+                }
+            }
+
+            return new Route(points, reaches);
+        }
+
+        /// <summary>
         /// A path a unit of a type can walk from one point to another, by the type's collision size and movement as the map's
         /// object data gives them: the path a unit of it would get from <c>unit.FindPath</c>, with no unit made. Units are not
         /// in it; see Route.
@@ -191,6 +225,17 @@ namespace Moonwell
         public static Route FindPathFor(int unitTypeId, float fromX, float fromY, float toX, float toY)
         {
             return FindPath(CollisionOf(unitTypeId), fromX, fromY, toX, toY, MovementOf(unitTypeId));
+        }
+
+        /// <summary>
+        /// One path a unit of a type can walk from the first of some places through each of the others in order, such as a lane
+        /// that turns at chosen corners: <c>FindPath</c> through the places, by the type's collision size and movement.
+        /// </summary>
+        /// <exception cref="ArgumentException">There are fewer than two places, or the map's object data has no unit type of that id.</exception>
+        [ChangesState]
+        public static Route FindPathFor(int unitTypeId, IReadOnlyList<Vector2> places)
+        {
+            return FindPath(CollisionOf(unitTypeId), places, MovementOf(unitTypeId));
         }
 
         /// <summary>A unit type's collision size, as the map's object data gives it (the standard unit's, the map's own change of it, or the map's new type's), with no unit of it made. A unit's own collision can change in the game; this is its type's.</summary>
