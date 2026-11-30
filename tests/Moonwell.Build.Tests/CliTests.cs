@@ -16,6 +16,7 @@ namespace Moonwell.Build.Tests
             "moonwell watch         [folder] [--release] [--verbose] [--run] [--game <exe>]\n" +
             "moonwell new           <name>\n" +
             "moonwell import        <map> <name>\n" +
+            "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
             "moonwell clean         [folder]\n" +
             "moonwell objects       [folder] [--to-map]\n" +
             "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +
@@ -156,6 +157,11 @@ namespace Moonwell.Build.Tests
         [InlineData("import needs a map and a name", "import")]
         [InlineData("import needs a map and a name", "import", "old.w3x")]
         [InlineData("unexpected argument 'Two'", "import", "old.w3x", "One", "Two")]
+        [InlineData("import --terrain needs a map", "import", "--terrain")]
+        [InlineData("unexpected argument 'Two'", "import", "old.w3x", "--terrain", "One", "Two")]
+        [InlineData("--doodads needs --terrain", "import", "old.w3x", "One", "--doodads")]
+        [InlineData("--write needs --terrain", "import", "old.w3x", "One", "--write")]
+        [InlineData("unknown option '--terrain' for new", "new", "One", "--terrain")]
         [InlineData("unknown option '--release' for clean", "clean", "--release")]
         [InlineData("unknown option '--run' for objects", "objects", "--run")]
         [InlineData("unknown option '--to-map' for build", "build", "--to-map")]

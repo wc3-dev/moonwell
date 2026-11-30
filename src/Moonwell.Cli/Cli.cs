@@ -16,6 +16,7 @@ namespace Moonwell.Tool
             ("watch", "[folder] [--release] [--verbose] [--run] [--game <exe>]"),
             ("new", "<name>"),
             ("import", "<map> <name>"),
+            ("import", "<map> --terrain [folder] [--doodads] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
@@ -81,6 +82,9 @@ namespace Moonwell.Tool
                     case "new":
                         var folder = NewMap.Write(options.Name, ".", Version());
                         say.Result($"Made {folder}");
+                        break;
+                    case "import" when options.Terrain:
+                        Terrain(options, say);
                         break;
                     case "import":
                         var imported = NewMap.Write(options.Name, ".", Version());
@@ -332,6 +336,30 @@ namespace Moonwell.Tool
             say.Result(@"Deleted build\");
         }
 
+        // import --terrain: tells what another map's ground replaces, and replaces it with --write.
+        private static void Terrain(Options options, Say say)
+        {
+            IReadOnlyList<string> changed;
+            using (var log = say.Log())
+            {
+                changed = TerrainImport.Run(options.Source, options.Folder, options.Doodads, options.Write, log);
+            }
+
+            var mapName = MapProject.Find(options.Folder).MapName;
+            if (changed.Count == 0)
+            {
+                say.Message("note", $@"{mapName}\ already has this ground");
+            }
+            else if (options.Write)
+            {
+                say.Result($@"Wrote {string.Join(", ", changed)} in {mapName}\");
+            }
+            else
+            {
+                say.Message("note", $@"nothing is written yet; to change {mapName}\, close World Editor and run the command again with --write");
+            }
+        }
+
         private static void Objects(string folder, Say say)
         {
             var objects = MapObjects.List(folder, TextWriter.Null);
@@ -536,6 +564,18 @@ namespace Moonwell.Tool
                 {
                     options.ToMap = true;
                 }
+                else if (argument == "--terrain" && options.Command == "import")
+                {
+                    options.Terrain = true;
+                }
+                else if (argument == "--doodads" && options.Command == "import")
+                {
+                    options.Doodads = true;
+                }
+                else if (argument == "--write" && options.Command == "import")
+                {
+                    options.Write = true;
+                }
                 else if (argument == "--game" && options.Command is "run" or "watch" && i + 1 < args.Length)
                 {
                     options.Game = args[++i];
@@ -552,8 +592,13 @@ namespace Moonwell.Tool
                 }
             }
 
-            // import takes the map, then the name; the others take one folder or name.
-            if (options.Command == "import")
+            // import takes the map, then the name, or with --terrain the project's folder; the others take one folder or name.
+            if (options.Terrain)
+            {
+                options.Source = positionals.Count > 0 ? positionals[0] : string.Empty;
+                options.Folder = positionals.Count > 1 ? positionals[1] : ".";
+            }
+            else if (options.Command == "import")
             {
                 options.Source = positionals.Count == 2 ? positionals[0] : string.Empty;
                 options.Name = positionals.Count == 2 ? positionals[1] : string.Empty;
@@ -567,7 +612,10 @@ namespace Moonwell.Tool
             // A game is named only for a command that starts one; new needs its name, import its map and name.
             problem = gameGiven && !options.Launch ? "--game needs --run"
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
-                : options.Command == "import" && positionals.Count != 2 ? "import needs a map and a name"
+                : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
+                : options.Write && !options.Terrain ? "--write needs --terrain"
+                : options.Terrain && positionals.Count == 0 ? "import --terrain needs a map"
+                : options.Command == "import" && !options.Terrain && positionals.Count != 2 ? "import needs a map and a name"
                 : string.Empty;
             return problem.Length == 0;
         }
@@ -600,8 +648,17 @@ namespace Moonwell.Tool
 
             public string Name { get; set; } = string.Empty;
 
-            // import: the map the project is made from.
+            // import: the map the project is made from, or whose ground it takes.
             public string Source { get; set; } = string.Empty;
+
+            // import --terrain: take only the map's ground, into the project in Folder.
+            public bool Terrain { get; set; }
+
+            // import --terrain --doodads: its doodads and destructables too.
+            public bool Doodads { get; set; }
+
+            // import --terrain --write: change the map's files, not only tell what would change.
+            public bool Write { get; set; }
 
             public bool Release { get; set; }
 
