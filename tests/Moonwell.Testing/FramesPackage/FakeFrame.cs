@@ -29,6 +29,9 @@ namespace Moonwell.Testing
         /// <summary>Whether it is shown on this machine; true until hidden.</summary>
         public bool Shown = true;
 
+        /// <summary>Whether the letterbox and its fade hide it and the frames in it, whatever Shown says: only the minimap and the portrait.</summary>
+        public bool OffInFade;
+
         /// <summary>Its points, in the order given since they were last cleared.</summary>
         public System.Collections.Generic.List<FakePoint> Points = new System.Collections.Generic.List<FakePoint>();
 
@@ -40,6 +43,12 @@ namespace Moonwell.Testing
 
         /// <summary>Its scale; 1 until set.</summary>
         public float Scale = 1.0f;
+
+        /// <summary>When it was last scaled, and last sized or tied, in game time; -1 until it is.</summary>
+        public float ScaledAt = -1.0f, LaidAt = -1.0f;
+
+        /// <summary>Whether auto position was on or off when it was last tied or put at a place: "auto position on" or "auto position off"; empty until it is.</summary>
+        public string Placed = "";
 
         /// <summary>Whether it takes the mouse; true until set.</summary>
         public bool Enabled = true;

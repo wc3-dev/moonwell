@@ -365,10 +365,17 @@ namespace Moonwell
             Runtime.Reset(Around != null ? (IWorld)Around(this) : this);
         }
 
+        /// <summary>The world last installed, for a package's fake that follows it; null before the first.</summary>
+        internal static FakeWorld? Latest;
+
+        /// <summary>What a package's fake does as time moves, before the runtime's timers of that time; null for nothing.</summary>
+        internal Action? Stepped;
+
         /// <summary>Makes a fresh world for one case and makes it the runtime's world; as the runtime does at its start, it listens for pick-ups and drops.</summary>
         public static FakeWorld Install()
         {
             var world = new FakeWorld();
+            Latest = world;
             world.GameBuffs = new FakeGameBuffs(world);
             world.Dummies = new FakeDummies(world);
             world.Restart();
@@ -575,6 +582,7 @@ namespace Moonwell
                 Time = next;
                 WakeAt = null;
                 GameBuffs.Step(Time);
+                Stepped?.Invoke();
                 Runtime.Wake();
                 RunDamageZero();
             }
@@ -587,6 +595,7 @@ namespace Moonwell
             }
 
             GameBuffs.Step(Time);
+            Stepped?.Invoke();
         }
 
         /// <summary>

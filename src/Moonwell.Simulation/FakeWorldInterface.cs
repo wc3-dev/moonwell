@@ -108,10 +108,14 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Records the letterbox.</summary>
+        /// <summary>What a package's fake does when the letterbox comes (true) or goes on this machine, over the seconds given; null for nothing.</summary>
+        internal System.Action<bool, float>? LetterboxSet;
+
+        /// <summary>Records the letterbox, and tells the package's fake that follows it.</summary>
         public void Letterbox(bool on, float seconds)
         {
             ScreenCalls.Add("letterbox " + (on ? "on" : "off"));
+            LetterboxSet?.Invoke(on, seconds);
         }
 
         /// <summary>Records the controls.</summary>
