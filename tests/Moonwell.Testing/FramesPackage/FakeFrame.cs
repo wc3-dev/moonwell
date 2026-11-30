@@ -44,6 +44,9 @@ namespace Moonwell.Testing
         /// <summary>Its scale; 1 until set.</summary>
         public float Scale = 1.0f;
 
+        /// <summary>When it was last scaled, and last sized or tied, in game time; -1 until it is.</summary>
+        public float ScaledAt = -1.0f, LaidAt = -1.0f;
+
         /// <summary>Whether it takes the mouse; true until set.</summary>
         public bool Enabled = true;
 

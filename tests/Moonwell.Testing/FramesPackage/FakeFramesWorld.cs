@@ -80,6 +80,7 @@ namespace Moonwell.Testing
         /// </summary>
         public void Follow(FakeWorld game)
         {
+            followed = game;
             game.LetterboxSet = (on, seconds) =>
             {
                 fadeFrom = game.Time;
@@ -118,6 +119,22 @@ namespace Moonwell.Testing
 
         /// <summary>When the portrait reads shown again; below 0 for never.</summary>
         private float portraitBack = -1.0f;
+
+        private FakeWorld? followed;
+
+        private float Now => followed?.Time ?? 0.0f;
+
+        /// <summary>
+        /// Whether the minimap is drawn: scaled, it is not until it is sized or tied in a later instant (read and seen
+        /// 11-13, 14 and 30: its size 0.03 s or 0.1 s later draws it, in the same instant not). That giving it the scale
+        /// it has already undraws it too is not seen, but taken so, so a scale given again where it is not needed is
+        /// found. A window's new size also draws it, which is not faked.
+        /// </summary>
+        public bool MinimapDrawn()
+        {
+            var minimap = GameFrames["MiniMapFrame"];
+            return minimap.ScaledAt < 0.0f || minimap.LaidAt > minimap.ScaledAt + 0.001f;
+        }
 
         private void HidePiece(string name, bool off)
         {
@@ -425,7 +442,9 @@ namespace Moonwell.Testing
         /// <summary>Ties a point of a frame to a point of another.</summary>
         public void PlaceFrame(framehandle frame, int point, framehandle other, int otherPoint, float x, float y)
         {
-            Asked(frame).Points.Add(new FakePoint { Point = point, Other = Live(other), OtherPoint = otherPoint, X = x, Y = y });
+            var fake = Asked(frame);
+            fake.LaidAt = Now;
+            fake.Points.Add(new FakePoint { Point = point, Other = Live(other), OtherPoint = otherPoint, X = x, Y = y });
         }
 
         /// <summary>Clears a frame's points, and what it covered.</summary>
@@ -448,6 +467,7 @@ namespace Moonwell.Testing
             var fake = Asked(frame);
             fake.Width = width;
             fake.Height = height;
+            fake.LaidAt = Now;
         }
 
         /// <summary>A frame's width, as last sized or as its template made it.</summary>
@@ -471,7 +491,9 @@ namespace Moonwell.Testing
         /// <summary>Scales a frame.</summary>
         public void ScaleFrame(framehandle frame, float scale)
         {
-            Asked(frame).Scale = scale;
+            var fake = Asked(frame);
+            fake.Scale = scale;
+            fake.ScaledAt = Now;
         }
 
         /// <summary>Lets a frame take the mouse, or not.</summary>

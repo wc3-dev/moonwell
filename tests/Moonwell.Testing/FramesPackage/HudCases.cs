@@ -132,6 +132,102 @@ namespace Moonwell.Testing
             Expect.True(world.Logged.Exists(line => line.Contains("no size")), "the selection icons refused: " + string.Join(" | ", world.Logged));
         }
 
+        /// <summary>The minimap scaled in its own place, with no Fill or Attach, is drawn again a moment after each scale, back at 1 too and with another scale in between, as its size is given again then (seen 11-30). Another player's is left alone here.</summary>
+        public static void MinimapScaledInPlace(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            Player.Two.GameUi().Minimap.Scale = 0.7f;
+            world.Advance(1.2f);
+            Expect.Equal("1 0 True", fake.Scale + " " + fake.Width + " " + frames.MinimapDrawn(), "another player's: nothing here");
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Scale = 0.8f;
+            Expect.Near(0.8f, fake.Scale, "scaled at once");
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn a moment later");
+            Expect.Near(0.139375f, fake.Width, "given its own width, not a scaled one");
+            Expect.Near(0.138125f, fake.Height, "and height");
+            Expect.Equal(0, fake.Points.Count, "and not moved");
+            minimap.Scale = 1.0f;
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "back at 1 too");
+            minimap.Scale = 0.6f;
+            world.Advance(0.06f);
+            minimap.Scale = 0.9f;
+            world.Advance(0.15f);
+            Expect.Near(0.9f, fake.Scale, "the last scale");
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn after two scales close together");
+        }
+
+        /// <summary>Hidden, scaled and shown, the minimap in its own place is drawn; a size given too soon, as in a busy instant (seen with a tie 11-18), comes again within a second.</summary>
+        public static void MinimapScaledHiddenAndBusy(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Visible = false;
+            minimap.Scale = 0.8f;
+            world.Advance(0.5f);
+            minimap.Visible = true;
+            Expect.Equal(true, fake.Shown && frames.MinimapDrawn(), "shown and drawn");
+            fake.ScaledAt = world.Time;
+            world.Advance(1.05f);
+            Expect.Equal(true, frames.MinimapDrawn(), "its size given again within a second");
+        }
+
+        /// <summary>The end of a cinematic, which sets the HUD again every 0.03 s for a second, leaves the minimap scaled in its own place drawn at every instant of it and after, in the player's own cinematic and everyone's.</summary>
+        public static void MinimapScaledThroughCinematic(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            Player.One.GameUi().Minimap.Scale = 0.8f;
+            Player.Two.GameUi().Minimap.Scale = 0.8f;
+            world.Advance(1.2f);
+            for (var round = 0; round < 3; round++)
+            {
+                // Player one's, player two's, which sets this HUD again as it comes and goes, and everyone's.
+                var shownTo = round == 0 ? Player.One : round == 1 ? Player.Two : null;
+                var cine = Cinematic.Play(c => Short(), Game.Instance, shownTo);
+                var undrawn = 0;
+                for (var step = 0; step < 250; step++)
+                {
+                    if (step == 120)
+                    {
+                        cine.Skip();
+                    }
+
+                    world.Advance(0.01f);
+                    undrawn += frames.MinimapDrawn() ? 0 : 1;
+                }
+
+                Expect.Equal(0, undrawn, "steps of 0.01 s it was undrawn, cinematic " + round);
+                Expect.Near(0.8f, frames.GameFrames["MiniMapFrame"].Scale, "still at its scale");
+            }
+        }
+
+        /// <summary>The minimap scaled in its own place and then moved is tied, and tied again, as one moved at once: its size is no longer given.</summary>
+        public static void MinimapScaledThenMoved(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var fake = frames.GameFrames["MiniMapFrame"];
+            var minimap = Player.One.GameUi().Minimap;
+            minimap.Scale = 0.8f;
+            world.Advance(0.15f);
+            var spot = Screen.Add(new Panel { Width = 0.1f, Height = 0.1f }, Game.Instance);
+            minimap.Attach(FramePoint.Center, spot, FramePoint.Center);
+            fake.Width = 0.0f;
+            minimap.Scale = 0.7f;
+            world.Advance(1.2f);
+            Expect.Near(0.0f, fake.Width, "never sized once moved");
+            Expect.Equal(1, fake.Points.Count, "tied, one point");
+            Expect.Equal(true, frames.MinimapDrawn(), "and drawn, by its tie");
+        }
+
         /// <summary>The portrait fills a map's frame where Moonwell works it out to be, its x and width squeezed by 0.8 over the window's width (seen 11-13 and 14), and again when the window changes; a frame tied to a HUD piece is refused; another player's portrait is not touched here.</summary>
         public static void PortraitFill(FakeWorld world)
         {

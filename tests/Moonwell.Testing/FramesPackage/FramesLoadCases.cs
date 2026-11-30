@@ -195,6 +195,22 @@ namespace Moonwell.Testing
             Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "the minimap tied again");
         }
 
+        /// <summary>A minimap scaled in its own place is scaled again by a load, on its player's machine, and drawn a moment later: its size is given then, from a timer made on every machine.</summary>
+        public static void ScaledMinimap(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            Player.One.GameUi().Minimap.Scale = 0.8f;
+            Player.Two.GameUi().Minimap.Scale = 0.6f;
+            world.Advance(0.5f);
+
+            Load(world, frames);
+
+            Expect.Near(0.8f, frames.GameFrames["MiniMapFrame"].Scale, "scaled again, this player's scale");
+            world.Advance(0.15f);
+            Expect.Equal(true, frames.MinimapDrawn(), "drawn a moment later");
+        }
+
         /// <summary>A load during a letterbox makes the frames over the minimap again, and after the cinematic they have their own opacity. What the game's letterbox does to them in and after a load is not seen: the fake takes them to 255 as it goes, as with no load.</summary>
         public static void InLetterbox(FakeWorld world)
         {
