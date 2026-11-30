@@ -119,8 +119,11 @@ public sealed class RunWatch
     /// <summary>How many times space was posted.</summary>
     public int Spaces { get; private set; }
 
-    /// <summary>Whether the game was resumed (F10, then Escape).</summary>
-    public bool Resumed => resumedAt.HasValue;
+    /// <summary>When the game was resumed (F10, then Escape), from the game's start; null while it has not been.</summary>
+    public TimeSpan? ResumedAt => resumedAt;
+
+    /// <summary>How many lines the file held when the game was resumed; 0 while it has not been.</summary>
+    public int LinesAtResume { get; private set; }
 
     /// <summary>Looks at the game and its file, and says what to do.</summary>
     /// <param name="elapsed">The time since the game was started.</param>
@@ -183,6 +186,7 @@ public sealed class RunWatch
             if (!resumedAt.HasValue)
             {
                 resumedAt = elapsed;
+                LinesAtResume = last.Count;
                 return RunAction.Resume;
             }
 

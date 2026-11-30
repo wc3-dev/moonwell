@@ -298,7 +298,8 @@ namespace Moonwell
                 RestoreHuds();
             }
 
-            // Made on every machine, letterbox or not, so a cinematic for one player keeps their timers in step.
+            // Made on every machine, whoever the letterbox is for: a timer made on some machines only puts all their timers
+            // out of step (J216). Each change makes one, and each step sets the HUD only on a machine with no letterbox.
             var left = AfterLetterboxSteps;
             Timer? again = null;
             again = Game.Instance.OwnEvery(AfterLetterboxEvery, () =>

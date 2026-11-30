@@ -2056,10 +2056,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "fdf.ended-part-refused", Run = FdfCases.EndedPartRefused });
         }
 
-        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J214), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
+        /// <summary>Adds the cases of the HUD and the frames over the minimap through a letterbox (J216, J214), apart from AddFrames, which is near Lua's limit of 200 locals in a function.</summary>
         private static void AddLetterbox(List<Case> list)
         {
             list.Add(new Case { Name = "hud.cinematic-one-player-in-step", Run = HudCases.CinematicForOnePlayerInStep });
+            list.Add(new Case { Name = "hud.cinematic-other-player-in-step", Run = HudCases.CinematicForOtherPlayerInStep });
+            list.Add(new Case { Name = "hud.cinematic-everyone-in-step", Run = HudCases.CinematicForEveryoneInStep });
+            list.Add(new Case { Name = "hud.cinematics-overlap-in-step", Run = HudCases.CinematicsOverlapInStep });
+            list.Add(new Case { Name = "hud.cinematic-change-timers", Run = HudCases.CinematicChangeTimers });
             list.Add(new Case { Name = "hud.cinematic-keeps-minimap-alpha", Run = HudCases.CinematicKeepsMinimapAlpha });
             list.Add(new Case { Name = "hud.cinematic-keeps-alpha-set-during", Run = HudCases.CinematicKeepsAlphaSetDuring });
             list.Add(new Case { Name = "hud.cinematics-in-a-row-keep-minimap-alpha", Run = HudCases.CinematicsInARowKeepMinimapAlpha });
