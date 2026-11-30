@@ -1509,6 +1509,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pathing.moonwell-changes", Run = PathCases.MoonwellChanges });
             list.Add(new Case { Name = "pathing.walls", Run = PathCases.Walls });
             list.Add(new Case { Name = "pathing.cut-off-is-quick", Run = PathCases.CutOffIsQuick });
+            list.Add(new Case { Name = "pathing.far-blocked", Run = PathCases.FarBlocked });
+            list.Add(new Case { Name = "pathing.near-blocked", Run = PathCases.NearBlocked });
+            list.Add(new Case { Name = "pathing.far-cut-off", Run = PathCases.FarCutOff });
             list.Add(new Case { Name = "pathing.build.place", Run = BuildCases.Place });
             list.Add(new Case { Name = "pathing.build.buildings", Run = BuildCases.Buildings });
             list.Add(new Case { Name = "pathing.build.ground", Run = BuildCases.Ground });
