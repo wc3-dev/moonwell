@@ -37,11 +37,12 @@ namespace Moonwell.Testing
             label.Tooltip = new Tooltip { Text = "tip" };
             var image = panel.Add(new Image { Texture = "a.blp", Visible = false });
             var bar = panel.Add(new ProgressBar { Width = 0.2f, Height = 0.02f, Value = 0.5f });
+            var model = panel.Add(new ModelView { Model = "Portraits.Footman.mdx", Height = 0.15f });
             var mine = Screen.Add(new Panel { Template = "" }, Game.Instance, shownTo: Player.One);
             var slider = mine.Add(new Slider { Value = 40.0f });
             var check = mine.Add(new CheckBox { Checked = true });
             var over = Screen.AddOver(new Label { Text = "over" }, Game.Instance);
-            var before = new[] { panel.Handle, label.Handle, image.Handle, bar.Handle, slider.Handle, check.Handle, over.Handle };
+            var before = new[] { panel.Handle, label.Handle, image.Handle, bar.Handle, slider.Handle, check.Handle, over.Handle, model.Handle };
 
             Load(world, frames);
 
@@ -61,6 +62,9 @@ namespace Moonwell.Testing
             Expect.Equal(false, fakeImage.Shown, "still hidden");
             var fakeBar = Remade(frames, bar, before[3], "the bar");
             Expect.Near(0.1f, fakeBar.Children[0].Width, "its fill at half");
+            var fakeModel = Remade(frames, model, before[7], "the model view").Children[0];
+            Expect.Equal("Portraits.Footman.mdx", fakeModel.Model, "its model");
+            Expect.Near(0.15f, fakeModel.Scale, "at its height");
             Expect.Near(40.0f, Remade(frames, slider, before[4], "the slider").Value, "the slider's value");
             Expect.Equal(true, Remade(frames, check, before[5], "the check box").Children[1].Shown, "the check drawn");
             Expect.Equal("GameUI", Remade(frames, over, before[6], "the frame over the HUD").Parent!.Under, "under the over root");
@@ -150,6 +154,7 @@ namespace Moonwell.Testing
             var ui = Player.One.GameUi();
             ui.Visible = false;
             ui.Portrait.Visible = false;
+            ui.Portrait.PictureVisible = false;
             ui.CommandButtons[3].Scale = 1.5f;
             ui.ItemButtons[0].Attach(FramePoint.TopLeft, panel, FramePoint.TopLeft, 0.01f, -0.01f);
             var label = Screen.Add(new Label { Text = "map" }, Game.Instance);
@@ -160,6 +165,7 @@ namespace Moonwell.Testing
 
             Expect.Equal(true, frames.HudHidden, "the HUD hidden again");
             Expect.Equal(false, frames.GameFrames["origin 16 0"].Shown, "the portrait hidden again");
+            Expect.Near(0.00001f, frames.GameFrames["origin 16 0"].Scale, "and its picture scaled to nothing");
             Expect.Near(1.5f, frames.GameFrames["origin 1 3"].Scale, "a command button's scale");
             var item = frames.GameFrames["origin 7 0"];
             Expect.Equal(1, item.Points.Count, "the item button tied again");
