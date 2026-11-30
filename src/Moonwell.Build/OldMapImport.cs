@@ -270,16 +270,19 @@ namespace Moonwell.Build
             return script ?? throw new BuildException($"{source} has no war3map.j or war3map.lua");
         }
 
-        private static (string Name, string Text) CopyArchive(string source, string mapFolder)
+        /// <summary>Opens a map's archive with the names of its files: those it lists, the standard ones, and its imports'.</summary>
+        /// <exception cref="BuildException">There is no map there, or it cannot be read.</exception>
+        internal static MpqArchive OpenArchive(string source)
         {
             if (!File.Exists(source))
             {
                 throw new BuildException($"there is no map at {source}");
             }
 
+            MpqArchive? archive = null;
             try
             {
-                using var archive = MpqArchive.Open(source, loadListFile: true);
+                archive = MpqArchive.Open(source, loadListFile: true);
                 archive.AddFileNames(KnownNames);
                 foreach (var kind in Enum.GetValues<Kind>())
                 {
@@ -295,6 +298,20 @@ namespace Moonwell.Build
                     }
                 }
 
+                return archive;
+            }
+            catch (Exception failure)
+            {
+                archive?.Dispose();
+                throw new BuildException($"cannot read {source}: {failure.Message}");
+            }
+        }
+
+        private static (string Name, string Text) CopyArchive(string source, string mapFolder)
+        {
+            using var archive = OpenArchive(source);
+            try
+            {
                 // Every name is checked before a file is written, so a map naming one outside the map folder writes nothing (J188).
                 var names = Enumerable.Range(0, archive.Count)
                     .Select(i => archive[i].FileName)
