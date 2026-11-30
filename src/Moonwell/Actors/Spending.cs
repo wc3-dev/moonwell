@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+
+namespace Moonwell
+{
+    /// <summary>
+    /// What each player spent (J86). The game tells every change of a player's gold and lumber but not why (probe
+    /// probe-spending, 11-29), so every fall counts as spent, but for one Player.Gold or Player.Lumber made. Three kinds of
+    /// rise are refunds. One in the instant of a cancel event of the player's, which comes before the rise or after it. One
+    /// before the death of one of its buildings, in its instant: what comes after the death is income (Unsummon's last
+    /// payment). And one of exactly what a build order cost, before its construction starts: the game takes the cost at
+    /// the order, and gives it back with no event when the builder never builds (probe check-spending, 11-29). A rise is
+    /// held for the instant until one of these tells it.
+    /// </summary>
+    internal static class Spending
+    {
+        /// <summary>The gold (at slot * 2) and lumber (the next place) each player had when last read, and the same for what it had gathered.</summary>
+        private static int[] had = new int[Player.MaxSlots * 2];
+
+        private static int[] gathered = new int[Player.MaxSlots * 2];
+
+        /// <summary>What each player spent, refunds taken off.</summary>
+        private static int[] spent = new int[Player.MaxSlots * 2];
+
+        /// <summary>The rises of this instant that nothing has made a refund yet.</summary>
+        private static int[] held = new int[Player.MaxSlots * 2];
+
+        /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
+        private static bool[] refunding = new bool[Player.MaxSlots];
+
+        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. Revisit if the game ever tells whose refund it is.</summary>
+        private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
+
+        /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
+        private static Dictionary<string, Cost> costs = new Dictionary<string, Cost>();
+
+        /// <summary>The build order whose cost each player's next falls are, by slot; 0 for none. The game takes the gold, then the lumber, right after the order's event (seen 11-29).</summary>
+        private static int[] paying = new int[Player.MaxSlots];
+
+        /// <summary>The unit that was given that order, by slot.</summary>
+        private static unit?[] payingBuilder = new unit?[Player.MaxSlots];
+
+        /// <summary>The gold paid for that order; -1 before the gold's fall.</summary>
+        private static int[] payingGold = new int[Player.MaxSlots];
+
+        /// <summary>Each player's last change, when it was a held rise of its gold: the gold of a refund whose lumber may come next. 0 for none.</summary>
+        private static int[] goldBack = new int[Player.MaxSlots];
+
+        /// <summary>The place whose next change is one Moonwell is making; -1 for none.</summary>
+        private static int setting = -1;
+
+        /// <summary>The timer of 0 s that ends the instant.</summary>
+        private static Timer? clear;
+
+        /// <summary>Forgets the game before's totals.</summary>
+        internal static void Reset()
+        {
+            had = new int[Player.MaxSlots * 2];
+            gathered = new int[Player.MaxSlots * 2];
+            spent = new int[Player.MaxSlots * 2];
+            held = new int[Player.MaxSlots * 2];
+            refunding = new bool[Player.MaxSlots];
+            unstarted = new List<Cost>?[Player.MaxSlots];
+            costs = new Dictionary<string, Cost>();
+            paying = new int[Player.MaxSlots];
+            payingBuilder = new unit?[Player.MaxSlots];
+            payingGold = new int[Player.MaxSlots];
+            goldBack = new int[Player.MaxSlots];
+            setting = -1;
+            clear = null;
+        }
+
+        /// <summary>What a player spent of its gold, or of its lumber.</summary>
+        internal static int Of(int slot, bool isGold)
+        {
+            return spent[Place(slot, isGold)];
+        }
+
+        /// <summary>What a player has and had gathered when the changes start being told.</summary>
+        internal static void Begin(int slot, bool isGold, int now, int gatheredNow)
+        {
+            var place = Place(slot, isGold);
+            had[place] = now;
+            gathered[place] = gatheredNow;
+        }
+
+        /// <summary>A player's gold or lumber changed: a fall is spent, and a rise above what it gathered since may be a refund. The gathered total rises before the gold or lumber does (seen 11-28).</summary>
+        internal static void Changed(int slot, bool isGold, int now, int gatheredNow)
+        {
+            var place = Place(slot, isGold);
+            var by = now - had[place];
+            var income = Math.Max(gatheredNow - gathered[place], 0);
+            had[place] = now;
+            gathered[place] = gatheredNow;
+            if (setting == place)
+            {
+                // Only this change is Moonwell's: one made inside another reaction to it counts.
+                setting = -1;
+                return;
+            }
+
+            var back = goldBack[slot];
+            goldBack[slot] = 0;
+            if (by < 0)
+            {
+                spent[place] -= by;
+                Paid(slot, isGold, -by);
+                return;
+            }
+
+            EndPaying(slot);
+            var rise = by - income;
+            if (rise <= 0)
+            {
+                return;
+            }
+
+            if (refunding[slot])
+            {
+                TakeOff(place, rise);
+                return;
+            }
+
+            held[place] += rise;
+            clear ??= Game.Instance.OwnAfter(0.0f, Clear);
+            if (isGold)
+            {
+                if (!TakeBack(slot, rise, 0))
+                {
+                    goldBack[slot] = rise;
+                }
+            }
+            else
+            {
+                TakeBack(slot, back, rise);
+            }
+        }
+
+        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds.</summary>
+        internal static void Refunded(int slot)
+        {
+            if (slot < 0 || slot >= Player.MaxSlots)
+            {
+                return;
+            }
+
+            refunding[slot] = true;
+            TakeOffHeld(slot);
+            clear ??= Game.Instance.OwnAfter(0.0f, Clear);
+        }
+
+        /// <summary>One of a player's buildings died: its rises in this instant before the death are refunds.</summary>
+        internal static void BuildingDied(int slot)
+        {
+            if (slot >= 0 && slot < Player.MaxSlots)
+            {
+                TakeOffHeld(slot);
+            }
+        }
+
+        /// <summary>One of a player's units is ordered to build: the falls that come next are its cost, when the player can pay.</summary>
+        internal static void BuildOrdered(int slot, int typeId, unit builder)
+        {
+            if (slot < 0 || slot >= Player.MaxSlots)
+            {
+                return;
+            }
+
+            EndPaying(slot);
+            paying[slot] = typeId;
+            payingBuilder[slot] = builder;
+            payingGold[slot] = -1;
+            clear ??= Game.Instance.OwnAfter(0.0f, Clear);
+        }
+
+        /// <summary>A player's building starts: one build of its cost is no longer waiting.</summary>
+        internal static void BuildStarted(int slot, int typeId)
+        {
+            if (slot < 0 || slot >= Player.MaxSlots)
+            {
+                return;
+            }
+
+            EndPaying(slot);
+            if (costs.TryGetValue(Key(slot, typeId), out var cost))
+            {
+                Forget(slot, cost.Gold, cost.Lumber);
+            }
+        }
+
+        /// <summary>Forgets the builds whose builder is dead, removed or another player's, or whose player has left, so that no later income matches them: their refunds came in the instant that happened (seen 11-29 for a builder killed or removed). Sweep runs it every 0.25 seconds.</summary>
+        internal static void ForgetGone()
+        {
+            for (var slot = 0; slot < unstarted.Length; slot++)
+            {
+                var waiting = unstarted[slot];
+                if (waiting == null)
+                {
+                    continue;
+                }
+
+                for (var i = waiting.Count - 1; i >= 0; i--)
+                {
+                    if (IsGone(slot, waiting[i].Builder))
+                    {
+                        waiting.RemoveAt(i);
+                    }
+                }
+            }
+        }
+
+        private static bool IsGone(int slot, unit? builder)
+        {
+            if (builder == null || Runtime.World.UnitTypeId(builder) == 0 || !Runtime.World.IsAlive(builder))
+            {
+                return true;
+            }
+
+            var owner = Runtime.World.OwnerOf(builder);
+            return Runtime.World.SlotOf(owner) != slot || Runtime.World.SlotStateOf(owner) == (int)SlotState.Left;
+        }
+
+        /// <summary>Sets a player's gold or lumber for the map's code: the change is neither spent nor refunded.</summary>
+        internal static void Set(Player player, bool isGold, int value)
+        {
+            var before = setting;
+            setting = Place(player.Slot, isGold);
+            try
+            {
+                Runtime.World.SetState(player.Handle, isGold ? Hosting.PlayerState.Gold : Hosting.PlayerState.Lumber, value);
+            }
+            finally
+            {
+                setting = before;
+            }
+        }
+
+        /// <summary>The map's code set what a player has gathered: the next rise is not measured from the total before.</summary>
+        internal static void SetGathered(int slot, bool isGold, int value)
+        {
+            gathered[Place(slot, isGold)] = value;
+        }
+
+        private static int Place(int slot, bool isGold)
+        {
+            return slot * 2 + (isGold ? 0 : 1);
+        }
+
+        private static string Key(int slot, int typeId)
+        {
+            return slot + ":" + typeId;
+        }
+
+        /// <summary>A fall: the gold a build order costs comes first, then its lumber; any other change ends its payment.</summary>
+        private static void Paid(int slot, bool isGold, int amount)
+        {
+            if (paying[slot] == 0)
+            {
+                return;
+            }
+
+            if (!isGold)
+            {
+                var gold = Math.Max(payingGold[slot], 0);
+                var typeId = paying[slot];
+                paying[slot] = 0;
+                Wait(slot, typeId, gold, amount);
+                return;
+            }
+
+            if (payingGold[slot] >= 0)
+            {
+                EndPaying(slot);
+                return;
+            }
+
+            payingGold[slot] = amount;
+        }
+
+        /// <summary>Ends a build order's payment: one that took gold and no lumber waits for its start; one that took nothing was refused.</summary>
+        private static void EndPaying(int slot)
+        {
+            var typeId = paying[slot];
+            paying[slot] = 0;
+            if (typeId != 0 && payingGold[slot] > 0)
+            {
+                Wait(slot, typeId, payingGold[slot], 0);
+            }
+        }
+
+        /// <summary>A paid build waits for its construction's start.</summary>
+        private static void Wait(int slot, int typeId, int gold, int lumber)
+        {
+            var cost = new Cost(gold, lumber, payingBuilder[slot]);
+            costs[Key(slot, typeId)] = cost;
+            var waiting = unstarted[slot];
+            if (waiting == null)
+            {
+                waiting = new List<Cost>();
+                unstarted[slot] = waiting;
+            }
+
+            waiting.Add(cost);
+        }
+
+        /// <summary>Whether the rise just held, with the gold held right before it, is what an unstarted build cost; then it is taken off, and the build no longer waits.</summary>
+        private static bool TakeBack(int slot, int gold, int lumber)
+        {
+            if (!Forget(slot, gold, lumber))
+            {
+                return false;
+            }
+
+            Give(slot * 2, gold);
+            Give(slot * 2 + 1, lumber);
+            return true;
+        }
+
+        /// <summary>Takes a held amount off a total.</summary>
+        private static void Give(int place, int amount)
+        {
+            TakeOff(place, amount);
+            held[place] -= amount;
+        }
+
+        /// <summary>Takes one build of a cost off those waiting; false when none is.</summary>
+        private static bool Forget(int slot, int gold, int lumber)
+        {
+            var waiting = unstarted[slot];
+            if (waiting == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < waiting.Count; i++)
+            {
+                if (waiting[i].Gold == gold && waiting[i].Lumber == lumber)
+                {
+                    waiting.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Takes a player's held rises off its totals.</summary>
+        private static void TakeOffHeld(int slot)
+        {
+            goldBack[slot] = 0;
+            for (var place = slot * 2; place < slot * 2 + 2; place++)
+            {
+                TakeOff(place, held[place]);
+                held[place] = 0;
+            }
+        }
+
+        /// <summary>Takes a refund off a total, which stays 0 or more.</summary>
+        private static void TakeOff(int place, int amount)
+        {
+            spent[place] = Math.Max(spent[place] - amount, 0);
+        }
+
+        /// <summary>After the instant: a rise nothing made a refund is income.</summary>
+        private static void Clear()
+        {
+            clear = null;
+            for (var slot = 0; slot < refunding.Length; slot++)
+            {
+                EndPaying(slot);
+                refunding[slot] = false;
+                goldBack[slot] = 0;
+                held[slot * 2] = 0;
+                held[slot * 2 + 1] = 0;
+            }
+        }
+
+        /// <summary>What a build cost, and who was ordered to build it.</summary>
+        private sealed class Cost
+        {
+            internal readonly int Gold;
+            internal readonly int Lumber;
+            internal readonly unit? Builder;
+
+            internal Cost(int gold, int lumber, unit? builder)
+            {
+                Builder = builder;
+                Gold = gold;
+                Lumber = lumber;
+            }
+        }
+    }
+}

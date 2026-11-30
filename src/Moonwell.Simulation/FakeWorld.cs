@@ -907,10 +907,18 @@ namespace Moonwell
             return states.TryGetValue(SlotOf(player) * 16 + (int)state, out var value) ? value : 0;
         }
 
-        /// <summary>Sets a state of a player.</summary>
+        /// <summary>Sets a state of a player. A change of its gold or lumber is told, as by the game's state event.</summary>
         void IWorld.SetState(player player, PlayerState state, int value)
         {
-            states[SlotOf(player) * 16 + (int)state] = value;
+            var slot = SlotOf(player);
+            states.TryGetValue(slot * 16 + (int)state, out var before);
+            states[slot * 16 + (int)state] = value;
+            if (value != before && (state == PlayerState.Gold || state == PlayerState.Lumber))
+            {
+                var isGold = state == PlayerState.Gold;
+                states.TryGetValue(slot * 16 + (int)(isGold ? PlayerState.GoldGathered : PlayerState.LumberGathered), out var gathered);
+                Spending.Changed(slot, isGold, value, gathered);
+            }
         }
 
         /// <summary>Records a line printed to one player.</summary>
