@@ -60,6 +60,7 @@ namespace Moonwell
             MovingTexts.Reset();
             SelectionChanges.Reset();
             Delivering.Reset();
+            Spending.Reset();
             LastingLightning.Reset();
             Music.Reset();
             Cinematic.Reset();
@@ -105,6 +106,7 @@ namespace Moonwell
             }
 
             ReplayGuard.Start();
+            NativeWorld.WatchSpending();
 
             NativeWorld.Later(() => Begin(setup));
         }

@@ -4127,6 +4127,42 @@ every machine. `player.ClearMessages()` clears the player's screen. A team has `
 altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player.NoLimit` unless set) are read and set
 too.
 
+`player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
+weighs them against `GoldGathered` and `LumberGathered`; they are only read:
+
+- The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
+  build is ordered, before the builder walks there), training (a queued unit too), research, upgrades, a hero's
+  revival, hired units, bought items, and repairs, also a second builder's. A fall made by setting `player.Gold` or
+  `player.Lumber` does not count. One made by the natives or `AdjustPlayerStateBJ` does, and gold sent to an ally would
+  too.
+- Refunds are taken off: those of a cancelled building, upgrade, training, research or altar revival, and those of the
+  training, research or revival in a building that dies. The game gives no reason for these rises either: Moonwell
+  takes a rise for a refund when it comes in the same instant as a cancel event of the player's, or before the death of
+  one of its buildings in the same instant. Until that instant ends a total may still hold what was refunded, and a
+  bounty or other income that comes then may be taken for one. What workers gather is not.
+- A build that never starts is refunded in full, with no event: its builder is stopped, sent elsewhere, given another
+  build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
+  starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
+  0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
+  amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
+  wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
+  a build and spends in the same instant may have that spending taken for the build's cost.
+- The cost of a build that never starts is forgotten when its refund comes, but not when the refund comes after a cancel
+  event of the player's in the same instant. The refund is taken off then too, but the cost stays until something else
+  removes it, such as the builder's death. Until then, later income of exactly that gold and lumber may be taken for a
+  refund, and the start of a build with the same cost may remove that cost instead of its own.
+- Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
+  its queue, and of a hero that `hero.Revive` revives while an altar does.
+- Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
+  spending: the gold it takes never reaches the player, and `GoldGathered` leaves it out too.
+- Each total starts at 0 as the map loads, and never goes below 0.
+- The totals are not checked in the game for upkeep, Pillage, items from the player's own Arcane Vault, a second builder
+  helping, `hero.Revive` while an altar revives the hero, gold sent to an ally, builds queued with Shift, builds ordered
+  on a target instead of a place, a builder that changes owner or whose player leaves, buildings killed in combat (the
+  check killed them by code), buildings killed with a hero in training or several kinds of work queued, other income
+  that matches a refund or comes in the same instant as one, a build's refund that comes after a cancel event in the
+  same instant, or Reforged graphics.
+
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
