@@ -322,6 +322,44 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>A target nothing can stand on close by, such as a hall, gives the route to the ground nearest it, on the side it comes from when several sides are as near, with few cells asked (J206).</summary>
+        public static void NearBlocked(FakeWorld world)
+        {
+            var terrain = new FakeTerrainWorld();
+            Setup(terrain);
+            terrain.Occupied = (x, y) => x >= -128f && x < 128f && y >= -128f && y < 128f;
+            var west = Paths.FindPath(8f, -400f, 0f, 0f, 0f);
+            var end = west.Points[west.Points.Count - 1];
+            Expect.True(!west.Reaches && end.X == -144f && Math.Abs(end.Y) == 16f, "from the west it ends on the west side: " + end);
+            Expect.True(terrain.PlaceCalls < 400, "few cells asked: " + terrain.PlaceCalls);
+            var east = Paths.FindPath(8f, 400f, 0f, 0f, 0f);
+            end = east.Points[east.Points.Count - 1];
+            Expect.True(end.X == 144f && Math.Abs(end.Y) == 16f, "from the east on the east side: " + end);
+            Expect.True(Paths.FindPath(8f, 400f, 0f, 150f, 0f).Reaches, "the ground beside it is reached");
+        }
+
+        /// <summary>A target far off and cut off gives the route to the reachable ground nearest it: one in a small closed box, and one in an area too big to go over cell by cell, for which only the edges and the way there are asked (J206).</summary>
+        public static void FarCutOff(FakeWorld world)
+        {
+            var terrain = LaneToHall();
+            Wall(terrain, 40, 45, -56, -56, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 40, 45, -51, -51, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 40, 40, -55, -52, FakeTerrainWorld.NoWalk);
+            Wall(terrain, 45, 45, -55, -52, FakeTerrainWorld.NoWalk);
+            var box = new Vector2(1376f, -1712f);
+            var route = Paths.FindPath(8f, -1728f, 1900f, box.X, box.Y);
+            Expect.True(!route.Reaches, "the box is closed");
+            var end = route.Points[route.Points.Count - 1];
+            Expect.True(end.DistanceTo(box) < 140f, "it ends beside the box: " + end);
+
+            terrain = LaneToHall();
+            var inner = Paths.FindPath(8f, -1728f, 1900f, 0f, 1000f);
+            Expect.True(!inner.Reaches, "the lane's wall is closed");
+            end = inner.Points[inner.Points.Count - 1];
+            Expect.True(end.X == -1424f && Math.Abs(end.Y - 1000f) < 32f, "it ends by the wall, straight across from the target: " + end);
+            Expect.True(terrain.PlaceCalls < 4000, "far fewer cells asked than the area's 16,384: " + terrain.PlaceCalls);
+        }
+
         /// <summary>A unit's own calls go by its collision size and place.</summary>
         public static void UnitCalls(FakeWorld world)
         {

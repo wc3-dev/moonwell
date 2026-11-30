@@ -1793,8 +1793,10 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
   moment of the try, which fires no event and keeps its orders and selection.
 - `FindPath` and `CanReach` are Moonwell's own search on the same cells. They see terrain, destructables, buildings and
   pathing set by code, never units. A target that can't be reached gives the route to the reachable spot nearest it,
-  where the game's own walker would stop, with `Reaches` false. The game's walkers also go round units that stand in
-  the way when they are ordered, and stop farther from a unit than its square needs.
+  where the game's own walker would stop, with `Reaches` false, however far away the target is: a route to a hall ends
+  beside it. How far the route's last point is from the target tells a stop beside it from one across a river. The
+  game's walkers also go round units that stand in the way when they are ordered, and stop farther from a unit than its
+  square needs.
 - A route never squeezes between two blocked cells that touch only at a corner, as the game's walkers don't.
 - `Paths.FindPathFor(typeId, ...)`, `Paths.CollisionOf(typeId)` and `Paths.MovementOf(typeId)` read a unit type's
   collision size and movement from the map's object data (the standard unit, the map's own change of it in World
