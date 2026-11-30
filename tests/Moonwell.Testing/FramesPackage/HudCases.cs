@@ -208,6 +208,31 @@ namespace Moonwell.Testing
             Expect.Near(0.00001f, portrait.Scale, "the picture still hidden");
         }
 
+        /// <summary>A frame added over the minimap before it first moves, by its piece or its name and for any player, is made once the minimap is under the console's backdrop on every machine, as the frames in it are, so they draw past the 4:3 middle once it moves (seen 11-30); a minimap nothing is added over is left alone.</summary>
+        public static void FrameOverMinimap(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var minimap = frames.GameFrames["MiniMapFrame"];
+            Screen.AddTo(new Image(), Player.One.GameUi().Portrait, Game.Instance);
+            Expect.True(minimap.Parent == null, "no parent given while nothing is over it");
+            var first = new Image();
+            var inside = first.Add(new Image());
+            Screen.AddTo(first, Player.Two.GameUi().Minimap, Game.Instance, Player.Two);
+            Expect.Same(frames.GameFrames["ConsoleUIBackdrop"], minimap.Parent, "the minimap given its parent here too, for another player's frame");
+            Expect.Same(minimap, frames.FrameOf(first.Handle!).Parent, "the frame under the minimap");
+            Expect.True(frames.FrameOf(first.Handle!).Wide && frames.FrameOf(inside.Handle!).Wide, "it and the one in it draw past the 4:3 middle");
+            var named = Screen.AddTo(new Image(), "MiniMapFrame", Game.Instance);
+            Expect.Equal(true, frames.FrameOf(named.Handle!).Wide, "one added by the minimap's name too");
+            var calls = minimap.Calls;
+            Screen.AddTo(new Image(), Player.One.GameUi().Minimap, Game.Instance);
+            Expect.Equal(calls, minimap.Calls, "its parent given once");
+            var holder = Screen.Add(new Panel(), Game.Instance);
+            Player.One.GameUi().Minimap.Attach(FramePoint.Center, holder, FramePoint.Center);
+            Expect.Same(frames.GameFrames["ConsoleUIBackdrop"], minimap.Parent, "moved, under the same parent");
+            Expect.Same(frames.FrameOf(holder.Handle!), minimap.Points[0].Other, "tied");
+        }
+
         /// <summary>AddTo makes a frame the child of a game frame that keeps one, as the F10 menu's panel does; under a simple frame, where the game would give it another parent, the frame goes over the HUD and shows and hides with the game frame on each machine, checked every 0.03 s (seen 11-13).</summary>
         public static void AddToGameFrame(FakeWorld world)
         {

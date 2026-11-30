@@ -217,6 +217,31 @@ namespace Moonwell.Testing
             Expect.True(FrameCases.WindowOf(frames, five) == frames.FrameOf(shield.Handle!), "the shield's tooltip in slot 6's place");
         }
 
+        /// <summary>A tooltip swapped to another slot keeps the opacity the map set on it and on the frames in it, and a turned-off icon button in it stays faded, though the game sets them all to 255 as it takes its new parent (read 11-30).</summary>
+        public static void SwapWithKeepsAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var bag = Screen.Add(new SlotGrid { Columns = 4, Rows = 2 }, Game.Instance);
+            var sword = new RichTooltip { Title = "Sword", Icon = "sword.blp" };
+            bag[0].Icon = "sword.blp";
+            bag[0].Tooltip = sword;
+            sword.Alpha = 160;
+            sword.icon.Alpha = 120;
+            var rune = sword.Add(new IconButton { Icon = "rune.blp" });
+            rune.Enabled = false;
+            var picture = frames.FrameOf(rune.Handle!).Children[0];
+            var before = Alphas(frames, sword) + " " + picture.Alpha;
+            Expect.Equal("160 160 120 " + Moonwell.IconButton.DisabledAlpha, before, "the tooltip, its title, its icon and the button's picture");
+            bag[0].SwapWith(bag[5]);
+            Expect.Equal(before, Alphas(frames, sword) + " " + picture.Alpha, "all kept after the swap");
+        }
+
+        private static string Alphas(FakeFramesWorld frames, RichTooltip tip)
+        {
+            return frames.FrameOf(tip.Handle!).Alpha + " " + frames.FrameOf(tip.title.Handle!).Alpha + " " + frames.FrameOf(tip.icon.Handle!).Alpha;
+        }
+
         /// <summary>A rich tooltip lays its title beside its icon, or at the corner without one, and shows its cost.</summary>
         public static void RichTip(FakeWorld world)
         {

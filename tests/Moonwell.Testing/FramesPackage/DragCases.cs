@@ -12,13 +12,13 @@ namespace Moonwell.Testing
             frames.Fire(frames.FrameOf(frame.MouseHandle!), Click, slot);
         }
 
-        /// <summary>The icon that follows a player's cursor: the newest BACKDROP over the HUD painted with the texture.</summary>
-        private static FakeFrame? IconPainted(FakeFramesWorld frames, string texture)
+        /// <summary>The icon that follows a player's cursor: the newest BACKDROP painted with the texture right under the over root, or under the whole-width one.</summary>
+        private static FakeFrame? IconPainted(FakeFramesWorld frames, string texture, bool wide = false)
         {
             FakeFrame? found = null;
             foreach (var frame in frames.Frames)
             {
-                if (frame.Type == "BACKDROP" && frame.Texture == texture && frame.Parent != null && frame.Parent.Under == "GameUI")
+                if (frame.Type == "BACKDROP" && frame.Texture == texture && frame.Parent != null && frame.Parent.Under == (wide ? "ConsoleUIBackdrop" : "GameUI"))
                 {
                     found = frame;
                 }
@@ -52,10 +52,13 @@ namespace Moonwell.Testing
             world.LocalSlot = 0;
             var frames = FrameCases.Installed();
             var slots = Made();
+            frames.MouseX = 400;
+            frames.MouseY = 300;
             ClickOn(frames, slots.Bag, 0);
             var icon = IconPainted(frames, "sword.blp");
             Expect.True(icon != null, "the icon made, painted with the button's icon");
             Expect.Equal(true, icon!.Shown, "shown on the dragger's machine");
+            Expect.Equal(false, IconPainted(frames, "sword.blp", true)!.Shown, "not the one on the whole width, as the cursor is in the middle");
             Expect.Same(slots.Bag, FramesSystem.Drags.HeldBy(Player.Get(0)), "held");
             ClickOn(frames, slots.Hand, 0);
             Expect.Equal("dropped bag by 0", string.Join(", ", slots.Heard), "Dropped ran, and no Clicked");
@@ -87,6 +90,47 @@ namespace Moonwell.Testing
             Expect.Near(0.425f, icon.Bottom, "followed up");
         }
 
+        /// <summary>The icon over the HUD shows while all of it is in the 4:3 middle, and the one on the whole width, under the same cursor, while any of it is past either edge; only one shows, and none once dropped.</summary>
+        public static void PastTheEdge(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var slots = Made();
+
+            // 1600 by 900 spans x -0.1333 to 0.9333, 1500 pixels to a unit; the button is 0.05 wide.
+            frames.WindowWidth = 1600;
+            frames.WindowHeight = 900;
+            frames.MouseX = 800;
+            frames.MouseY = 450;
+            ClickOn(frames, slots.Bag, 0);
+            var over = IconPainted(frames, "sword.blp")!;
+            var wide = IconPainted(frames, "sword.blp", true)!;
+            Expect.Equal(100, wide.Level, "drawn above the other frames of its layer");
+            Expect.Equal("True False", over.Shown + " " + wide.Shown, "over the HUD in the middle");
+            frames.MouseX = 1385;
+            world.Advance(0.1f);
+            Expect.Equal("False True", over.Shown + " " + wide.Shown, "on the whole width across the right edge");
+            Expect.Near(0.765f, wide.Left, "under the cursor");
+            Expect.Near(0.815f, wide.Right, "at its own width");
+            frames.MouseX = 1505;
+            world.Advance(0.1f);
+            Expect.Equal("False True", over.Shown + " " + wide.Shown, "in the right margin");
+            frames.MouseX = 1200;
+            world.Advance(0.1f);
+            Expect.Equal("True False", over.Shown + " " + wide.Shown, "over the HUD again in the middle");
+            frames.MouseX = 210;
+            world.Advance(0.1f);
+            Expect.Equal("False True", over.Shown + " " + wide.Shown, "across the left edge");
+            ClickOn(frames, slots.Hand, 0);
+            Expect.Equal("False False", over.Shown + " " + wide.Shown, "neither once dropped");
+            Expect.Equal("dropped bag by 0", string.Join(", ", slots.Heard), "dropped");
+            world.Advance(0.1f);
+            Expect.Equal("False False", over.Shown + " " + wide.Shown, "nor a moment later");
+            frames.MouseX = 1505;
+            ClickOn(frames, slots.Bag, 0);
+            Expect.Equal("False True", over.Shown + " " + wide.Shown, "shown at once when picked up in the margin");
+        }
+
         /// <summary>Another machine makes the icon too, so handles stay in step, but neither shows nor moves it; the drop still runs Dropped there.</summary>
         public static void OtherMachine(FakeWorld world)
         {
@@ -98,6 +142,9 @@ namespace Moonwell.Testing
             Expect.True(icon != null, "made on every machine");
             Expect.Equal(false, icon!.Shown, "not shown here");
             Expect.Near(0.0f, icon.Left, "not moved here");
+            var wide = IconPainted(frames, "sword.blp", true);
+            Expect.True(wide != null, "the one on the whole width made here too");
+            Expect.Equal(false, wide!.Shown, "nor shown here");
             ClickOn(frames, slots.Hand, 0);
             Expect.Equal("dropped bag by 0", string.Join(", ", slots.Heard), "Dropped ran on this machine too");
         }
@@ -161,10 +208,13 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             var slots = Made();
             var second = Screen.Add(new IconButton { Icon = "axe.blp", Draggable = true }, Game.Instance);
+            frames.MouseX = 400;
+            frames.MouseY = 300;
             ClickOn(frames, slots.Bag, 0);
             ClickOn(frames, second, 1);
             Expect.Equal(true, IconPainted(frames, "sword.blp")!.Shown, "player 1's icon shown here");
             Expect.Equal(false, IconPainted(frames, "axe.blp")!.Shown, "player 2's icon not shown here");
+            Expect.Equal(false, IconPainted(frames, "axe.blp", true)!.Shown, "nor theirs on the whole width");
             ClickOn(frames, slots.Hand, 1);
             Expect.Equal("dropped other by 1", string.Join(", ", slots.Heard), "player 2 dropped theirs");
             Expect.Same(slots.Bag, FramesSystem.Drags.HeldBy(Player.Get(0)), "player 1 still holds theirs");
@@ -190,7 +240,8 @@ namespace Moonwell.Testing
             Expect.True(FramesSystem.Drags.HeldBy(Player.Get(0)) == null, "a load puts it back");
             var count = frames.Frames.Count;
             ClickOn(frames, axe, 0);
-            Expect.Equal(count + 1, frames.Frames.Count, "a new icon made at the next pick");
+            Expect.Equal(count + 2, frames.Frames.Count, "new icons made at the next pick, one on each layer");
+            Expect.Equal(false, IconPainted(frames, "axe.blp", true)!.Lost, "the one on the whole width is not one the load took");
             Expect.Equal(false, IconPainted(frames, "axe.blp")!.Lost, "the new icon is not one the load took");
             world.Advance(0.1f);
             Expect.Equal(printed, world.Printed.Count, "nothing reported after the load");

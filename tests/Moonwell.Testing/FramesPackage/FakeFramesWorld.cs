@@ -385,10 +385,19 @@ namespace Moonwell.Testing
             Asked(frame).Enabled = enabled;
         }
 
-        /// <summary>Sets a frame's opacity.</summary>
+        /// <summary>Sets a frame's opacity, and that of every frame under it, as the game does (read 11-30).</summary>
         public void FadeFrame(framehandle frame, int alpha)
         {
-            Asked(frame).Alpha = alpha;
+            Fade(Asked(frame), alpha);
+        }
+
+        private static void Fade(FakeFrame fake, int alpha)
+        {
+            fake.Alpha = alpha;
+            foreach (var child in fake.Children)
+            {
+                Fade(child, alpha);
+            }
         }
 
         /// <summary>Writes a frame's text.</summary>
@@ -504,12 +513,19 @@ namespace Moonwell.Testing
             HudHidden = hidden;
         }
 
-        /// <summary>Gives a frame another parent.</summary>
+        /// <summary>Gives a frame another parent, or the one it has again, which sets its opacity and that of the frames under it to 255 (read 11-30 on a map's frame; the minimap left the frames over it alone).</summary>
         public void ParentFrame(framehandle frame, framehandle parent)
         {
             var fake = Asked(frame);
-            fake.Parent = Live(parent);
-            fake.Wide = Wide(fake.Parent);
+            var under = Live(parent);
+            fake.Parent?.Children.Remove(fake);
+            under.Children.Add(fake);
+            fake.Parent = under;
+            fake.Wide = Wide(under);
+            if (!GameFrames.ContainsValue(fake))
+            {
+                Fade(fake, 255);
+            }
         }
 
         /// <summary>Whether a frame made under another now draws past the 4:3 middle.</summary>
