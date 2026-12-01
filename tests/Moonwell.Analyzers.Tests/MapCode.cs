@@ -210,6 +210,27 @@ internal static class MapCode
         return (tree, compilation);
     }
 
+    /// <summary>
+    /// The ids of every analyzer's diagnostics for a whole file, the id analyzer's among them, in source order, and the
+    /// compiler's errors, which are not asserted: for code that may not compile, as a line the guide rejects.
+    /// </summary>
+    public static (List<string> Ids, List<string> Errors) Diagnose(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "Map.cs");
+        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), new[] { tree }, References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
+        var every = typeof(Rules).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(DiagnosticAnalyzer).IsAssignableFrom(type))
+            .Select(type => (DiagnosticAnalyzer)Activator.CreateInstance(type)!)
+            .ToImmutableArray();
+        var ids = compilation.WithAnalyzers(every).GetAnalyzerDiagnosticsAsync().Result
+            .OrderBy(d => d.Location.SourceSpan.Start)
+            .Select(d => d.Id)
+            .ToList();
+        return (ids, errors);
+    }
+
     // Every analyzer but the id analyzer, unless the caller names them: the other tests' classes have no ids.
     private static (SyntaxTree Tree, ImmutableArray<Diagnostic> Diagnostics) Analyze(string source, bool broken = false, ImmutableArray<DiagnosticAnalyzer>? analyzers = null, string path = "", string library = "")
     {
