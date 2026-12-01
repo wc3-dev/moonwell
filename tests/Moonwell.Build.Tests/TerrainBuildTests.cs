@@ -7,6 +7,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the terrain package gets its grid written and installed; a map without it carries none of it.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class TerrainBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

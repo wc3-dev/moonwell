@@ -6,6 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class LuaCompilerTests : IDisposable
     {
         private readonly SampleBuilds builds;

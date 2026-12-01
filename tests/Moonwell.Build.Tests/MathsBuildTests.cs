@@ -5,6 +5,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the maths package builds and its script loads; the Sample, without it, carries none of it.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class MathsBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

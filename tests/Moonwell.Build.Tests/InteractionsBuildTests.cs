@@ -5,6 +5,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the interactions package or a call of IsTree builds, and gets the table of tree types in its script; the Sample, with neither, carries none of the package and no table.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class InteractionsBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

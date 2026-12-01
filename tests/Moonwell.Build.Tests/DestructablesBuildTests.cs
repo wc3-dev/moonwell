@@ -16,6 +16,7 @@ namespace Moonwell.Build.Tests
     /// bits, which it does for the ones its script makes (triggers name them, or they drop items). A built map makes each once.
     /// </summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class DestructablesBuildTests : IDisposable
     {
         private readonly TestFolders folders;

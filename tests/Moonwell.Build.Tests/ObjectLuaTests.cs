@@ -11,6 +11,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class ObjectLuaTests : IClassFixture<ObjectLuaTests.CompiledObjects>
     {
         private readonly CompiledObjects compiled;

@@ -5,6 +5,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the areas or input package gets its regions and cameras written and installed; a map without them carries none of it.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class AreasInputBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

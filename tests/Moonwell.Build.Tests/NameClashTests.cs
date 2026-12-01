@@ -6,6 +6,7 @@ namespace Moonwell.Build.Tests
     /// stops any of these, that part of the rule can go.
     /// </summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class NameClashTests : IDisposable
     {
         private const string Start = """
