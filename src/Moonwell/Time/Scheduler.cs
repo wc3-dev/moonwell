@@ -55,9 +55,15 @@ namespace Moonwell
             dead++;
         }
 
-        /// <summary>Puts a timer in the heap, and asks the world to wake when it is the next due.</summary>
+        /// <summary>Puts a timer in the heap, and asks the world to wake when it is the next due. In a development build, a timer started inside Local.For is reported (Local.Changed).</summary>
         internal void Add(Timer timer)
         {
+#if DEBUG
+            if (Local.Depth > 0)
+            {
+                Local.Changed("a timer was started");
+            }
+#endif
             if (dead > 64 && dead * 2 > heap.Count)
             {
                 Compact();

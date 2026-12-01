@@ -1,3 +1,5 @@
+using System;
+
 namespace Moonwell.Testing
 {
     /// <summary>Cases that check Local.For.</summary>
@@ -111,6 +113,116 @@ namespace Moonwell.Testing
             world.VanishUnit(unit.Handle);
             world.Advance(0.3f);
             Expect.Near(10.0f, unit.X, "the gone unit's x is the read after the throw");
+        }
+
+        /// <summary>The line a development build logs for a change of the game inside Local.For; a release build logs nothing.</summary>
+        internal static void ExpectChangeReported(FakeWorld world, string what)
+        {
+#if DEBUG
+            Expect.Equal(1, world.Logged.Count, "the lines logged");
+            Expect.Equal(
+                "Moonwell: Local.For failed: " + what + " inside Local.For, on one machine only; do it on every machine, outside the block, or the game desyncs",
+                world.Logged[0],
+                "the logged line");
+#else
+            Expect.Equal(0, world.Logged.Count, "the lines a release build logs");
+#endif
+        }
+
+        /// <summary>A timer started inside Local.For is reported in a development build, and still starts, as in a release build. Its action runs later, outside the block, so a timer it starts is not reported.</summary>
+        public static void TimerStartIsReported(FakeWorld world)
+        {
+            var ran = 0;
+            Local.For(Player.Get(0), () =>
+            {
+                Game.Instance.After(1.0f, () =>
+                {
+                    ran++;
+                    Game.Instance.After(1.0f, () => ran++);
+                });
+            });
+            ExpectChangeReported(world, "a timer was started");
+            world.Advance(2.1f);
+            Expect.Equal(2, ran, "the timer started inside the block runs, and the one its action started");
+            ExpectChangeReported(world, "a timer was started");
+        }
+
+        /// <summary>An event first listened for inside Local.For is reported in a development build, by its name, and still listened for.</summary>
+        public static void EventListenIsReported(FakeWorld world)
+        {
+            Local.For(Player.Get(0), () => Runtime.ListenForSummons());
+            ExpectChangeReported(world, "the game's Summon event was listened for");
+            Expect.True(Events.Listens(Hosting.GameEvent.Summon), "the event is listened for");
+
+            // Listened for already, it registers nothing more.
+            Local.For(Player.Get(0), () => Runtime.ListenForSummons());
+            Expect.Equal(
+#if DEBUG
+                1,
+#else
+                0,
+#endif
+                world.Logged.Count,
+                "the lines logged after the second block");
+        }
+
+        /// <summary>
+        /// A member that may be called inside Local.For, made on its first use, which listens for loads then: player.GameUi()
+        /// had this shape until the frames package listened at its install, and its first call inside a block gave one machine a
+        /// trigger the others lacked. The first use inside a block is reported; a later one registers nothing and is not.
+        /// </summary>
+        public static void FirstUseThatListensIsReported(FakeWorld world)
+        {
+            object? made = null;
+            Func<object> firstUse = () =>
+            {
+                if (made == null)
+                {
+                    made = new object();
+                    Events.Listen(Hosting.GameEvent.Loaded);
+                }
+
+                return made;
+            };
+            Local.For(Player.Get(0), () => firstUse());
+            ExpectChangeReported(world, "the game's Loaded event was listened for");
+            Local.For(Player.Get(0), () => firstUse());
+            Expect.Equal(
+#if DEBUG
+                1,
+#else
+                0,
+#endif
+                world.Logged.Count,
+                "the lines logged after a later use");
+        }
+
+        /// <summary>A block inside a block is the same block: a change after the inner one ends is still inside the outer one, and reported, once.</summary>
+        public static void NestedBlockIsOneBlock(FakeWorld world)
+        {
+            var read = 0;
+            Local.For(Player.Get(0), () =>
+            {
+                Local.For(Player.Get(0), () => read = Player.Get(0).Gold);
+                Game.Instance.After(1.0f, () => { });
+                Game.Instance.After(2.0f, () => { });
+            });
+            ExpectChangeReported(world, "a timer was started");
+        }
+
+        /// <summary>What may run on one machine is not reported: reads, a printed line, a player's file written, and a block for another player, which this machine skips.</summary>
+        public static void LocalThingsAreSilent(FakeWorld world)
+        {
+            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            var seen = 0.0f;
+            Local.For(Player.Get(0), () =>
+            {
+                seen = unit.X + unit.Life + Player.Get(0).Gold;
+                Player.Get(0).Print("only you see this");
+                PlayerFile.Write(Player.Get(0), "guard.txt", "kept");
+            });
+            Local.For(Player.Get(1), () => Game.Instance.After(1.0f, () => { }));
+            Expect.Equal(0, world.Logged.Count, "the lines logged");
         }
     }
 }

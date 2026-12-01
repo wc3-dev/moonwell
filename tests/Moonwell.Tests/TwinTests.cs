@@ -26,6 +26,11 @@ public class TwinTests
         ["sounds.music-play-once"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine's playlist clock never starts",
         ["transmissions.voice"] = "the voice's length is read at the first person's machine and shared; with no message from it, the line never starts at the second machine, and the case stops at a sound never made",
 
+        // On purpose: a change inside Local.For, for its report in a development build (Local.Changed).
+        ["local.guard.timer-start"] = "a timer is started inside Local.For, so only player 0's machine asks the world for a wake",
+        ["local.guard.event-listen"] = "an event is first listened for inside Local.For, so only player 0's machine registers it",
+        ["local.guard.first-use-listens"] = "a load is first listened for inside Local.For, so only player 0's machine registers it",
+
         // The case's own code cannot go on at the second machine, so its later calls are missing there.
         ["interactions.find.local-untracked"] = "the case reads a list its Local.For never filled at the second machine, and stops before the synced Find that starts the tracking",
         ["save.load-edited"] = "the case edits the file its save wrote, which only the saving player's machine writes, and stops at the second machine, where there is none",
