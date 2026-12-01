@@ -74,6 +74,7 @@ namespace Moonwell.Engine
         private readonly int lastTileRow;
 
         /// <summary>How many blocks have been unpacked; the cases read it to see that a read unpacks one block, once.</summary>
+        [InStep("only the test cases read it, to count unpacks; nothing in a map's game does")]
         internal int Unpacked { get; private set; }
 
         /// <summary>How many times a corner has been raised or lowered: a missile that kept a block's bounds reads them again when it changes.</summary>
@@ -430,6 +431,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Reads the corners of a block, whose first corner is at a column and a row, and the lowest and highest of them and of the next block's first column and row (Span's bounds).</summary>
+        [InStep("unpacks a block into this grid's own arrays from the heights the build wrote, the same on every machine, so a block unpacked first inside Local.For holds what the others unpack at their first read")]
         private void Fill(int block, int firstColumn, int firstRow)
         {
             var z = new float[Side * Side];

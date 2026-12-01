@@ -21,9 +21,11 @@ namespace Moonwell
         private bool visible = true;
 
         /// <summary>Whether this machine has the command card's click blocker hidden.</summary>
+        [MachineLocal]
         private bool blockerOff;
 
         /// <summary>Whether this machine has each hero button's glow off the screen.</summary>
+        [MachineLocal]
         private readonly bool[] glowsOff;
 
         internal GameUi(Player player, HudFrames hud)
@@ -191,6 +193,7 @@ namespace Moonwell
         }
 
         /// <summary>Clicks a top bar button on the player's machine alone.</summary>
+        [InStep("a click on a button of the game's own top bar opens its panel (the log, the menus) on that player's screen and sends nothing to the other machines")]
         private void Click(framehandle button)
         {
             if (Runtime.World.IsLocal(player.Handle))

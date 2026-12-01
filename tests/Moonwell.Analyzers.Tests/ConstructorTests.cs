@@ -447,4 +447,88 @@ public class ConstructorTests
             }
             """));
     }
+
+    [Fact]
+    public void making_a_brain_inside_local_for_is_mw0001_and_making_a_frame_is_allowed()
+    {
+        // A brain's blackboard is numbered from a count every machine keeps (Minds.NextBoard), so one made on one machine
+        // numbers every later blackboard apart there.
+        var found = MapCode.Check("""
+            Local.For(p, () => { var brain = new Wanderer(); });
+            Local.For(p, () => { var label = new Label(); });
+            """, """
+                private sealed class Wanderer : Moonwell.AI.UnitBrain
+                {
+                    protected override void Think()
+                    {
+                    }
+                }
+            """);
+
+        Assert.Equal(new[] { "MW0001: new Wanderer()" }, found);
+    }
+
+    [Fact]
+    public void a_first_default_inside_local_for_runs_the_classs_constructor_and_is_checked_as_a_new_is()
+    {
+        // The default object is made at the first read of Default<T>(), by the class's constructor, wherever that read is.
+        Assert.Equal(new[] { "MW0001: Unit.Default<Captain>()" }, MapCode.CheckFile("""
+            using Moonwell;
+            using Moonwell.Objects;
+
+            namespace Map
+            {
+                public class Captain : Human.Units.Footman
+                {
+                    public Captain()
+                    {
+                        Game.Instance.After(1.0f, () => { });
+                    }
+                }
+
+                public class Squire : Human.Units.Footman
+                {
+                    public Squire()
+                    {
+                        MaxLife = 300;
+                    }
+                }
+
+                public static class Code
+                {
+                    public static void Run(Player p)
+                    {
+                        Local.For(p, () => { var captain = Unit.Default<Captain>(); });
+                        Local.For(p, () => { var squire = Unit.Default<Squire>(); });
+                    }
+                }
+            }
+            """));
+    }
+
+    [Fact]
+    public void making_a_stat_inside_local_for_is_mw0001_and_reading_a_ready_made_one_there_is_allowed()
+    {
+        // A stat is kept by name and read on every unit and player; a ready-made one is the same object everywhere, made or not.
+        var found = MapCode.Check("""
+            Local.For(p, () => { var rage = new Stat("Rage"); });
+            Local.For(p, () => { var power = Stat.AttackPower; var fire = Stat.Resistance(DamageKind.Fire); var named = Stat.Named("Strength"); });
+            Stat.AttackPower.Formula(read => read(Stat.Strength) * 2.0f, Stat.Strength);
+            """);
+
+        Assert.Equal(new[] { "MW0001: new Stat(\"Rage\")" }, found);
+    }
+
+    [Fact]
+    public void making_a_slot_or_a_slot_grid_inside_local_for_is_mw0001_and_making_a_window_is_allowed()
+    {
+        // A slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc (Drags.Listen).
+        var found = MapCode.Check("""
+            Local.For(p, () => { var slot = new IconSlot(); });
+            Local.For(p, () => { var grid = new SlotGrid(); });
+            Local.For(p, () => { var window = new Window(); var bar = new StatusBar(); });
+            """);
+
+        Assert.Equal(new[] { "MW0001: new IconSlot()", "MW0001: new SlotGrid()" }, found);
+    }
 }

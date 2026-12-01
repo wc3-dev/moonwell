@@ -4528,7 +4528,9 @@ reset in a constructor needs no block. A local or an event cannot be marked.
 In a library project of your own, the marks also say what a map's `Local.For` may call. `[MachineLocal]` on a method
 works as above: its body is checked when the library is built. `[LocalSafe]` goes on a method, a constructor, a
 property (its getter only), a property's setter (`[LocalSafe] set { ... }`) or a class (every member), and says it only
-reads, or changes only what one player sees or hears. Nothing checks that: the analyzer takes the library's word, so a wrong `[LocalSafe]` desyncs with no error.
+reads, or changes only what one player sees or hears. The analyzer takes the library's word, so a wrong `[LocalSafe]` builds with no error.
+A development build reports at run time a handle made, the game's state changed, a timer started or a game event first
+listened for while a `Local.For` block runs, whoever's code did it, at the line inside the block; the change still happens, as in a release build, which has no check. A simulation reports the timers and events.
 A library you cannot mark, such as someone else's package, is called from a block marked `[SyncUnchecked]` (next).
 
 `[SyncUnchecked]` on a method turns the checks off in its own body, except `decimal`; `Local.For` still follows a method

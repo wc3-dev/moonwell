@@ -933,6 +933,7 @@ namespace Moonwell
         // the stat's own base, its type's, its formulas, its cap and its limits, as a sheet with nothing in it would, and with nothing made:
         // a read inside Local.For must leave nothing on one machine only, and the package reads about ten stats at each hit.
         // The holder whose formulas are being read; they are read by one function made once, so nothing is made for a read.
+        [InStep("set to the holder whose formulas are being read and put back before the read returns, so it is the same between reads on every machine")]
         private static Actor? bareActor;
 
         private static Func<Stat, float>? bareReader;

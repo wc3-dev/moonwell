@@ -56,6 +56,7 @@ namespace Moonwell.Engine
         private readonly int blocksAcross;
 
         /// <summary>The flags of each block, indexed by the block, eight cells to a number; null until it is read.</summary>
+        [InStep("a block is read from the game at its first read and dropped when the pathing changes, on every machine; one read first inside Local.For holds what the others read at their first read")]
         private readonly int[]?[] blocks;
 
         /// <summary>Makes a grid over the area of a height grid of this many corners (a tile is 4 cells), reading nothing yet.</summary>

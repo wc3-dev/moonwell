@@ -16,6 +16,7 @@ namespace Moonwell
         public const int NoLimit = int.MaxValue;
 
         /// <summary>The player object of each slot, made when the slot is first asked for; null until then. The array is made on first use, so that the class has no static initializer (see Unit.UnitHooks).</summary>
+        [InStep("a player object made first inside Local.For has nothing of the map's yet: components and reactions are added outside a block, which makes it on every machine, so where Existing finds it on one machine only its reactions run none")]
         private static Player?[]? bySlot;
 
         /// <summary>Makes the object of a slot, with the game's player for it.</summary>
