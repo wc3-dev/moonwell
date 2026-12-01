@@ -1975,9 +1975,10 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   20 at 20 ms a step (counted in .NET).
 - Every area is raised a crater a corner, each corner once, by its height rounded to the nearest quarter, so the plan's
   heights are the ground's exactly, the game's own too. Big areas are the same ground as the pieces they are made of.
-  On a whole 480 by 480 map of `SnowyForest` with a road, the heights ran into steps of a second and then stalled the
-  game at about 47% (some 120,000 craters made, 3.0.1.24371), so `Make` and `Apply` over an area that big are not to
-  be used until that is found and fixed; grow the world instead (`Grow`). Before
+  The game takes about 5,000 corner craters a second (see Terrain), so the heights go at that pace: a whole 480 by
+  480 map of `SnowyForest` with a road (219,961 corners) was made at 20 ms a step in 60 s of game time, 67 to 75 s of
+  real time, with the longest frame 150 ms in Reforged and 724 ms once in classic, and every corner the plan's height
+  in the game (3.0.1.24371). Before
   0.25, raises were single craters the game made slower the more it held, so an area past 20,000 corners was fitted
   with wide craters, smoother hills and 19 s for a whole 480 map; those are gone, and the same seed now gives a big
   area its hills exactly.
