@@ -3,6 +3,65 @@
 This guide describes Moonwell 0.24.0; the guide for 0.23.0 is at the
 [`v0.23.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.23.0/docs/guide.md).
 
+- [Start a map](#start-a-map)
+- [The project](#the-project)
+- [The map's settings](#the-maps-settings)
+- [Objects](#objects): [Turning](#turning), [Setup that classes share](#setup-that-classes-share),
+  [The default object and the name](#the-default-object-and-the-name)
+- [Components and reactions](#components-and-reactions)
+- [Units, heroes and items](#units-heroes-and-items)
+- [Placed things](#placed-things)
+- [Stats and scores](#stats-and-scores): [A stat and its formula](#a-stat-and-its-formula), [Bases](#bases),
+  [Modifiers and stacking](#modifiers-and-stacking), [Reading](#reading),
+  [Knowing when a stat changes](#knowing-when-a-stat-changes), [Stats from other stats](#stats-from-other-stats),
+  [The game's stats, and owning one](#the-games-stats-and-owning-one), [Saving](#saving), [Data](#data),
+  [Ready-made stats](#ready-made-stats), [Scores](#scores)
+- [Spells](#spells)
+- [Casting real spells](#casting-real-spells)
+- [Summons](#summons)
+- [Special effects](#special-effects)
+- [Floating text](#floating-text)
+- [Sound and music](#sound-and-music)
+- [Weather, lightning, vision and the minimap](#weather-lightning-vision-and-the-minimap)
+- [Damage](#damage)
+- [Maths](#maths)
+- [Terrain](#terrain)
+- [Pathing](#pathing)
+- [Procedural terrain](#procedural-terrain)
+- [AI: brains and blackboards](#ai-brains-and-blackboards)
+- [AI: choosing by scores](#ai-choosing-by-scores)
+- [AI: behaviour trees](#ai-behaviour-trees)
+- [AI: combat](#ai-combat)
+- [AI: tools](#ai-tools)
+- [Fast simulation](#fast-simulation)
+- [Interactions and finding](#interactions-and-finding)
+- [Physics and missiles](#physics-and-missiles)
+- [Spell templates](#spell-templates)
+- [Areas](#areas)
+- [Mouse, keyboard and camera](#mouse-keyboard-and-camera)
+- [Frames](#frames)
+- [Quests](#quests)
+- [Cinematics](#cinematics)
+- [The UI kit](#the-ui-kit): [HUD parts](#hud-parts)
+- [Boards and dialogs](#boards-and-dialogs)
+- [Colours and text](#colours-and-text)
+- [Random numbers](#random-numbers)
+- [Players](#players): [Research](#research), [Construction, training and deliveries](#construction-training-and-deliveries),
+  [The 3.0 bag and equipment slots](#the-30-bag-and-equipment-slots), [Shops](#shops)
+- [Multiplayer](#multiplayer)
+- [Files and sharing](#files-and-sharing)
+- [Saves](#saves)
+- [JSON](#json)
+- [Data files](#data-files)
+- [Code that runs while the map builds](#code-that-runs-while-the-map-builds)
+- [Lua libraries](#lua-libraries)
+- [Old maps](#old-maps)
+- [C# the game's Lua cannot run](#c-the-games-lua-cannot-run)
+- [Assets](#assets)
+- [The build](#the-build)
+- [Debug mode](#debug-mode)
+- [The analyzer's rules](#the-analyzers-rules)
+
 ## Start a map
 
 Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
@@ -2880,6 +2939,10 @@ public class GuardTests
 - `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
+- Each start is a fresh game. It puts the ready-made stats (`Stat.MaxLife` and the rest) back as they were made, without
+  the links, bases and limits given them before, and turns `StatsSystem.ShowTexts` back on. Set stats up in the map's
+  start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a test's
+  second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
@@ -3015,6 +3078,9 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   up) is found at its new place within `CellCheck` (0.1 s). A pair whose holder and other moved together stays paired.
 - From the first interaction or `Find` that asks for units, Moonwell takes in every unit in the game, and each one
   that comes in after, also those the game makes with no code of the map (trained, summoned, made by a native).
+  The first ask also starts the package. The take-in runs at once, inside that call, so on a map with many units it is
+  a pause at that moment; its time grows with the units and was not measured. To have it at the start instead of in
+  the middle of a fight, ask once in a game component's `OnGameStart`: `Find.InRange<Unit>(0f, 0f, 0f);`.
 - The first interaction or `Find` that asks for destructables takes in every destructable on the map at once: 0.3 s
   and 18 MB on a map of 18,600 (measured). Asking for items starts a look for new ground items once a second. `Actor`
   and `Widget` ask for every kind (`Find.InRange<Actor>`, `Interaction<Gizmo, Actor>`), so ask for `Unit` or a gizmo
@@ -3031,8 +3097,11 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   fills a list the map keeps (which makes none; use it every tick); `Closest` gives the nearest one, or the nearest few
   into a list.
 - `Interactions.CellSize` (128), `CellCheck` (0.1), `Slack` (64) and `Step` (1/32) are set in the map's constructor.
-- `Find` is fine inside `Local.For`: it reads and changes nothing there (a kind nothing outside has asked for yet is
-  searched through the objects Moonwell knows, slower).
+- `Find` is fine inside `Local.For`: it reads and changes nothing there, and starts nothing. A kind nothing outside has
+  asked for yet is searched through the objects Moonwell holds already, slower, and what it does not hold is not
+  found, with no message. Before a `Find` outside, that leaves out a unit of a standard type the game trained or
+  summoned, until Moonwell meets it (in an event, or through `Unit.Of`), unless a component has `OnUnitCreated`, which
+  has each unit that enters taken in. Ask once outside `Local.For` first, as above, and a `Find` inside finds them all.
 - `destructable.IsTree()` is core's, so a map needs no package for it: whether the type's "Targeted As" holds tree, read
   from a table the build writes for a map that calls it or references this package. It needs `Moonwell.Objects`, whose
   standard data makes the table; the build warns if it is missing.
@@ -3335,7 +3404,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   tied to one not added yet is placed when that one is added. `Attach` or `Fill` to a frame that has ended is refused
   and reported, as its game frame may go to the next frame of its kind, and so is a `Fill` of the frame itself or of
   one that covers it. `Width`, `Height`, `Scale`, `Visible`, `Alpha` (0 to 255) and `Level` (drawn above siblings of a
-  lower one) do as named. A side left at 0 keeps the size the frame's template gives, read once, when the frame is made
+  lower one) do as named. `Visible` set inside `Local.For` shows or hides the frame on that player's machine only,
+  and reads the value every machine shares still; set outside, it is every player's again (below). A side left at 0 keeps the size the frame's template gives, read once, when the frame is made
   (a template's size reads at once, seen), so a button given only a `Width` keeps its height; one made by its type, as
   a label is, has 0 there, and a label given only a `Width` is as tall as its lines.
 - `panel.Add(child, x, y, width, height)` places a child from the panel's top left, y down, with its size, so a layout
@@ -4440,6 +4510,10 @@ which is in each player's language. The build rejects, as compile errors:
 change one as you go, loop over `set.Snapshot()`, or over a map by index from the end. In the game each pair is a small
 table, so code that runs every tick over many keys loops by index with `KeyAt` and `ValueAt`, which makes none.
 
+Some of Moonwell's calls work differently inside `Local.For`. A frame's `Visible` set there shows or hides it on that
+machine only, and the value every machine shares stays ([Frames](#frames)). A `Find` there takes nothing in, so
+before any `Find` outside it finds only what Moonwell holds already ([Interactions and finding](#interactions-and-finding)).
+
 `[MachineLocal]` on a method of your own makes it code of one machine: its body is checked as a `Local.For` block, and
 calling it outside one is MW0002. Where the code runs on every machine anyway, on an override of Moonwell's
 (`OnGameStart`) or on a lambda given to a scope's `Every`, the attribute is MW0040.
@@ -4643,9 +4717,12 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - A JSON file is typed from its shape: an object is a class of its keys (`Data.Quests.Intro.Title`), the objects in a
   list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A list at
   the top of the file is `All`.
-- Names are made of the letters a to z, digits and `_`, starting with a letter: the build stops at a file, column,
-  key or row name it can't make one from, at two that make the same, and at a CSV line with more values than columns.
-  Only the files directly in `data` are read.
+- Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
+  build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
+  type doesn't take are mistakes. The build reads on past each one, then stops and names every mistake of every file,
+  a CSV's with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole number`. A file it can't
+  read at all, as a CSV with a quote that is not closed or a file that is not JSON, is one mistake, and the other files
+  are still read. It names at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
 
@@ -5071,8 +5148,10 @@ names in it is warned of as missing, as for a file the map does not have.
   - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
-  - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
-    names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
+  - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
+    for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
+    then stops. A folder `Of` names that is not there stops the build, naming the line. The table itself is not
+    packed, and its texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
   `Looks` is:
@@ -5313,3 +5392,58 @@ public override void OnTick(Pair pair) // in an interaction
 - Development builds only. A release build leaves the mode out: `IsOn` and `IsSelected` read false, `Selected` is
   null, and the compiler takes out the calls to `Select` and `Halt`. An error in a `ShowDebug` shows as
   `Class.ShowDebug` and the panel goes on.
+
+## The analyzer's rules
+
+Every rule, by number, with a line it rejects and what to write instead. Each title leads to the part of this guide
+that tells more. All are errors but the one marked warning. In the lines `p` is a player and `u` a unit, and a file has
+`using Moonwell;` and `using Moonwell.Objects;`. A test builds each line with the analyzer: the rejected one must get
+its rule, and the one to write instead, where it is code, must build and get no rule.
+
+| Rule | Title | Rejected | Write instead |
+|---|---|---|---|
+| MW0001 | [Changes the game inside Local.For](#multiplayer) | `Local.For(p, () => u.Kill());` | `u.Kill();`, outside the block |
+| MW0002 | [Machine-local value outside Local.For](#multiplayer) | `var me = Natives.GetLocalPlayer();` | `Local.For(p, () => Game.Print(u.Name));`, reading it inside the block |
+| MW0003 | [GetHandleId](#multiplayer) | `var id = Natives.GetHandleId(u.Handle);` | `var hits = new OrderedMap<Unit, int>();`, keyed by the object itself |
+| MW0004 | [Loop over a Dictionary or HashSet](#multiplayer) | `foreach (var pair in new Dictionary<Unit, int>()) { }` | `foreach (var pair in new OrderedMap<Unit, int>()) { }` |
+| MW0005 | [Number type the game cannot carry](#multiplayer) | `long total = 0;` | `int total = 0;` |
+| MW0006 | [Desyncs wherever it runs](#multiplayer) | `Natives.SelectGroupForPlayerBJ(Natives.CreateGroup(), p.Handle);` | `p.Select(u);` |
+| MW0008 | [using static Moonwell.Natives](#the-build) | `using static Moonwell.Natives;` | `var x = Natives.GetUnitX(u.Handle);` |
+| MW0009 | [Value World Editor does not allow](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 600000; } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 6000; } }` |
+| MW0010 | [Name of a Moonwell.Objects enum](#objects) | `var text = ArmorType.Metal.ToString();` | `var text = ((int)ArmorType.Metal).ToString();` |
+| MW0011 | [Choice enum moved to namespace Moonwell](#objects) | `var type = Moonwell.Objects.AttackType.Magic;` | `var type = AttackType.Magic;` |
+| MW0012 | [The game in a declared class's constructor](#objects) | `[ObjectId("H001")] public sealed class Champion : Human.Units.Paladin { public Champion() { Level = 5; } }` | `if (u is Hero hero) { hero.SetLevel(5); }`, in the game |
+| MW0013 | [A declared object without its id](#objects) | `public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }` |
+| MW0014 | [An object id the game cannot take](#objects) | `[ObjectId("H001")] public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }`: a hero's id starts with an upper-case letter, another unit's with a lower-case one |
+| MW0015 | [A unit's level set outside its declared class's constructor](#objects) | `u.Level = 5;` | `[ObjectId("h001")] public sealed class Veteran : Human.Units.Footman { public Veteran() { Level = 5; } }` |
+| MW0023 | [Declaration CSharp.lua writes wrong](#c-the-games-lua-cannot-run) | `public interface IKind { static abstract int Size { get; } }` | `public interface IKind { int Size { get; } }` |
+| MW0025 | [ref return, ref local of a call, or ref reassignment](#c-the-games-lua-cannot-run) | `int x = 1, y = 2; ref int r = ref x; r = ref y;` | `int x = 1, y = 2; ref int r = ref x; ref int s = ref y;`, a new ref local |
+| MW0028 | [char or enum turned into an object](#c-the-games-lua-cannot-run) | `object day = DayOfWeek.Monday;` | `string day = DayOfWeek.Monday.ToString();` |
+| MW0030 | [Library member the game's Lua does not have](#c-the-games-lua-cannot-run) | `var n = int.Clamp(5, 0, 3);` | `var n = Math.Clamp(5, 0, 3);` |
+| MW0032 | [Enum shown as text](#c-the-games-lua-cannot-run) | `var day = Enum.Parse(typeof(DayOfWeek), "Monday");` | `var day = Enum.Parse<DayOfWeek>("Monday");` |
+| MW0035 | [Type check of a handle](#c-the-games-lua-cannot-run) | `object data = u.Handle; var known = data is unit;` | `object data = u.Handle; var handle = (unit)data;` |
+| MW0036 | [Reaction a package never calls](#damage) | `public class Guard : Unit, IDamageTarget { void OnTaken(Hit hit) { } }` | `public class Guard : Unit, IDamageTarget { public void OnTaken(Hit hit) { } }` |
+| MW0037 | [Default\<T>() of a class of another kind](#the-default-object-and-the-name) | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Unit.Default<Sentry>(); } }` | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Item.Default<Sentry>(); } }` |
+| MW0038 | [Random without a seed](#random-numbers) | `var roll = new Random().Next(1, 7);` | `var roll = Game.Random.Int(1, 6);` |
+| MW0039 | [Code inside Local.For the analyzer cannot follow](#multiplayer) | `var draws = new List<Action>(); Local.For(p, draws[0]);` | `Local.For(p, () => Game.Print(u.Name));`, the lambda in place |
+| MW0040 | [Code of one machine where it runs on every machine](#multiplayer) | `public sealed class Hud : GameComponent { [MachineLocal] public override void OnGameStart() { } }` | `public sealed class Hud : GameComponent { public override void OnGameStart() { } }`, with the machine-local code in `Local.For` |
+| MW0041 | [Reaction that never runs](#components-and-reactions) | `public class Rules : GameComponent { public void OnGameStart() { } }` | `public class Rules : GameComponent { public override void OnGameStart() { } }` |
+| MW0042 | [NaN or infinity, which the game's Lua does not have](#c-the-games-lua-cannot-run) | `var limit = float.PositiveInfinity;` | `var limit = float.MaxValue;` |
+| MW0043 | [A player where a scope goes](#components-and-reactions) | `Screen.Add(new Panel(), p);` | `Screen.Add(new Panel(), Game.Instance, shownTo: p);` |
+| MW0044 | [A name the game's Lua takes for another](#c-the-games-lua-cannot-run) | `namespace Rect { public static class Code { } }` | `namespace MyMap.Rect { public static class Code { } }` |
+| MW0045 | [A member only the build's code calls](#the-build) | `DamageSystem.Install();` | nothing: the code the build writes makes these calls |
+| MW0046 | [new of a class whose objects the game has](#objects) | `var guard = new Unit();` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static Unit Run(Player p) => Unit.Create<Guard>(p, 0f, 0f, Game.Instance); }` |
+| MW0047 | [Reaction called by hand](#components-and-reactions) | `public sealed class Rules : GameComponent { public override void OnGameStart() { } public void Again() { OnGameStart(); } }` | `public sealed class Rules : GameComponent { public override void OnGameStart() { Begin(); } public void Again() { Begin(); } private void Begin() { } }` |
+| MW0048 | [Shared value changed inside Local.For](#multiplayer) | `var seen = new List<Unit>(); Local.For(p, () => seen.Add(u));` | `var seen = new List<Unit>(); seen.Add(u);`, outside the block |
+| MW0049 | [Set with a value its field does not hold](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 1.5f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 15); } }` |
+| MW0050 | [Damage without this in a unit class](#damage) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { Damage(target, 10f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { this.Damage(target, 10f); } }` |
+| MW0051 | [A buff a spell lists](#components-and-reactions) | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { public Frozen() { Duration = 5f; } }` | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { }` |
+| MW0052 | [A save the build cannot write](#saves) | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(1)] public int Level; }` | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(2)] public int Level; }` |
+| MW0054 | [A set on a default object](#the-default-object-and-the-name) | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static void Run() { Unit.Default<Guard>().MaxLife = 500; } }` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { public Guard() { MaxLife = 500; } }` |
+| MW0055 (warning) | [Remove\<T>() when an item is dropped](#components-and-reactions) | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste()); } public override void OnDropped(Unit carrierUnit) { carrierUnit.Remove<Haste>(); } }` | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste(), heldBy: Carry); } }` |
+| MW0056 | [A dictionary keyed by a class with static setup](#the-build) | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly Dictionary<Wave, int> Spawned = new(); }` | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly OrderedSet<Wave> Spawned = new(); }` |
+| MW0057 | [A native the game crashes on, given one of its Strings or Textures](#frames) | `Natives.BlzFrameSetVisible(Natives.BlzGetFrameByName("SimpleNameValue", 0), false);` | `var name = Natives.BlzGetFrameByName("SimpleNameValue", 0); Natives.BlzFrameClearAllPoints(name); Natives.BlzFrameSetAbsPoint(name, Natives.FRAMEPOINT_CENTER, -1f, -1f);`, moved off the screen |
+| MW0058 | [Build code and game code named across the line between them](#code-that-runs-while-the-map-builds) | `public static class Start { public static Moonwell.BuildTime.MapReader? Map; }` | a value build code gives with `Give("Trees", value)`, which game code reads as `Data.Trees` |
+| MW0059 | [A local named like a member of its class](#c-the-games-lua-cannot-run) | `public static class Case { static int count; public static void Set(int count) { Case.count = count; } }` | `public static class Case { static int count; public static void Set(int value) { count = value; } }` |
+| MW0060 | [A struct's value set where its field is declared, or its constructor without parameters](#c-the-games-lua-cannot-run) | `public struct Spot { public int X = 5; public Spot(int x) { X = x; } }` | `public struct Spot { public int X; public Spot(int x) { X = x; } }` |
+| MW0061 | [A char from 0x80 up](#c-the-games-lua-cannot-run) | `var parts = "a→b".Split('→');` | `var parts = "a→b".Split("→");` |

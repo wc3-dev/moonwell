@@ -32,8 +32,21 @@ namespace Moonwell.Build
 
         /// <summary>Writes <c>Data.g.cs</c> into the generated folder, or deletes one left from an earlier build when <c>data</c> holds no CSV or JSON file.</summary>
         /// <param name="project">The map project.</param>
-        /// <exception cref="BuildException">A file cannot be read or made into C#; the message names it and, for a CSV, its line.</exception>
+        /// <exception cref="BuildException">A file cannot be read or made into C#; the message names every mistake of every file, and for a CSV its line.</exception>
         public static void Write(MapProject project)
+        {
+            var mistakes = new DataMistakes();
+            Write(project, mistakes);
+            mistakes.ThrowIfAny();
+        }
+
+        /// <summary>
+        /// Writes <c>Data.g.cs</c> as <see cref="Write(MapProject)"/> does, keeping every mistake of the files in
+        /// <paramref name="mistakes"/> instead of stopping at the first; with one, nothing is written.
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="mistakes">Where the mistakes go.</param>
+        internal static void Write(MapProject project, DataMistakes mistakes)
         {
             var path = Path.Combine(project.GeneratedFolder, FileName);
             var files = Directory.Exists(project.DataFolder)
@@ -62,30 +75,48 @@ namespace Moonwell.Build
             text.Append("    public static class Data\n    {\n");
             var made = new Dictionary<string, string>(StringComparer.Ordinal);
             var first = true;
+            var before = mistakes.Count;
             foreach (var file in files.Concat(gives))
             {
                 var given = gives.Contains(file);
                 var shown = given ? $"the build code's Give(\"{Path.GetFileNameWithoutExtension(file)}\")" : "data\\" + Path.GetFileName(file);
-                var name = Name(Path.GetFileNameWithoutExtension(file), shown, given ? "its name" : "its file name");
-                if (made.TryGetValue(name, out var other))
+                var inFile = mistakes.Of(shown);
+
+                // A file whose name makes no class is still read for its own mistakes, under a name no other can make.
+                var name = inFile.Check(0, () => Name(Path.GetFileNameWithoutExtension(file), shown, given ? "its name" : "its file name"), string.Empty);
+                if (name.Length > 0 && made.TryGetValue(name, out var other))
                 {
-                    throw new BuildException($"{other} and {shown} both make Data.{name}; rename one");
+                    inFile.Add(0, $"{other} and {shown} both make Data.{name}; rename one");
+                }
+                else if (name.Length > 0)
+                {
+                    made[name] = shown;
                 }
 
-                made[name] = shown;
                 text.Append(first ? string.Empty : "\n");
                 first = false;
                 var lines = new Lines("        ");
+                var read = inFile.Check<string?>(0, () => ReadText(file, shown), null);
+                if (read == null)
+                {
+                    continue;
+                }
+
                 if (Path.GetExtension(file).Equals(".csv", StringComparison.OrdinalIgnoreCase))
                 {
-                    Csv(lines, name, shown, ReadText(file, shown));
+                    Csv(lines, name, shown, read, inFile);
                 }
                 else
                 {
-                    Json(lines, name, shown, ReadText(file, shown), given);
+                    Json(lines, name, shown, read, given, inFile);
                 }
 
                 text.Append(lines);
+            }
+
+            if (mistakes.Count > before)
+            {
+                return;
             }
 
             text.Append("    }\n}\n");
@@ -106,12 +137,20 @@ namespace Moonwell.Build
         }
 
         // A CSV table: a static class with the Row class, a member for each named row and All.
-        private static void Csv(Lines lines, string name, string shown, string text)
+        // A wrong type, column name or value is kept and the next one read; a file that cannot be split into lines and cells, or
+        // has none, ends there.
+        private static void Csv(Lines lines, string name, string shown, string text, DataMistakes.InFile mistakes)
         {
-            var table = CsvTable.Parse(text, shown);
+            var table = mistakes.Check<List<(int Line, List<string> Cells)>?>(0, () => CsvTable.Parse(text, shown), null);
+            if (table == null)
+            {
+                return;
+            }
+
             if (table.Count == 0)
             {
-                throw new BuildException($"{shown} has no header line");
+                mistakes.Add(0, $"{shown} has no header line");
+                return;
             }
 
             var header = table[0];
@@ -124,25 +163,34 @@ namespace Moonwell.Build
                 var forced = colon < 0 ? null : cell.Substring(colon + 1).Trim();
                 if (forced is not (null or "int" or "float" or "text"))
                 {
-                    throw new BuildException($"{shown}:{header.Line}: the column {cell} asks for the type {forced}; use int, float or text");
+                    // Reported once here: its values are then typed as an unmarked column's.
+                    mistakes.Add(header.Line, $"{shown}:{header.Line}: the column {cell} asks for the type {forced}; use int, float or text");
+                    forced = null;
                 }
 
-                var field = Name(title, $"{shown}:{header.Line}", "the column " + cell);
-                if (!names.Add(field))
+                // A column that makes no name is still typed and read, named by its title in what is said of it.
+                var field = mistakes.Check<string?>(header.Line, () => Name(title, $"{shown}:{header.Line}", "the column " + cell), null);
+                if (field != null && !names.Add(field))
                 {
-                    throw new BuildException($"{shown}:{header.Line}: two columns make the name {field}" + (field == "Row" ? ", which the rows' class has" : string.Empty));
+                    mistakes.Add(header.Line, $"{shown}:{header.Line}: two columns make the name {field}" + (field == "Row" ? ", which the rows' class has" : string.Empty));
                 }
 
-                columns.Add(new Column(field, forced));
+                columns.Add(new Column(field ?? title.Trim(), forced));
             }
 
             var rows = table.Skip(1).ToList();
             foreach (var row in rows.Where(row => row.Cells.Count > columns.Count))
             {
-                throw new BuildException($"{shown}:{row.Line}: {row.Cells.Count} values, and the header names {columns.Count} columns");
+                mistakes.Add(row.Line, $"{shown}:{row.Line}: {row.Cells.Count} values, and the header names {columns.Count} columns");
             }
 
-            var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => at < row.Cells.Count ? row.Cells[at] : string.Empty), shown)).ToList();
+            var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty)), shown, mistakes)).ToList();
+            var rowNames = shapes.Count > 0 && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
+            if (mistakes.Count > 0)
+            {
+                return;
+            }
+
             lines.Add($"/// <summary>The rows of {shown}.</summary>");
             lines.Open($"public static class {name}");
             lines.Add("/// <summary>A row of the table.</summary>");
@@ -157,19 +205,12 @@ namespace Moonwell.Build
             lines.Close();
 
             var calls = rows.Select(row => "new Row(" + string.Join(", ", columns.Select((column, at) => Literal(Cell(at < row.Cells.Count ? row.Cells[at] : string.Empty, shapes[at], column.Forced), shapes[at], column.Name))) + ")").ToList();
-            if (shapes.Count > 0 && shapes[0] is Scalar { Kind: ScalarKind.Text })
+            if (rowNames != null)
             {
-                var rowNames = new HashSet<string>(StringComparer.Ordinal) { "All", "Row", name };
                 for (var at = 0; at < rows.Count; at++)
                 {
-                    var rowName = Name(rows[at].Cells.Count > 0 ? rows[at].Cells[0] : string.Empty, $"{shown}:{rows[at].Line}", "the row's name");
-                    if (!rowNames.Add(rowName))
-                    {
-                        throw new BuildException($"{shown}:{rows[at].Line}: the row's name {rowName} is taken" + (rowName is "All" or "Row" ? " by Moonwell" : rowName == name ? " by the file's class" : " by an earlier row"));
-                    }
-
-                    lines.Add($"public static readonly Row {rowName} = {calls[at]};");
-                    calls[at] = rowName;
+                    lines.Add($"public static readonly Row {rowNames[at]} = {calls[at]};");
+                    calls[at] = rowNames[at];
                 }
             }
 
@@ -178,27 +219,49 @@ namespace Moonwell.Build
             lines.Close();
         }
 
-        // The shape of a column: a list when a value holds a ;, of whole numbers, numbers or text by what every value is.
-        private static Shape ColumnShape(Column column, IEnumerable<string> cells, string shown)
+        // The member each row's name makes, its first column's; a name that makes none, or one taken, is kept as a mistake.
+        private static List<string> RowNames(List<(int Line, List<string> Cells)> rows, string name, string shown, DataMistakes.InFile mistakes)
+        {
+            var rowNames = new List<string>();
+            var taken = new HashSet<string>(StringComparer.Ordinal) { "All", "Row", name };
+            foreach (var (line, cells) in rows)
+            {
+                var rowName = mistakes.Check<string?>(line, () => Name(cells.Count > 0 ? cells[0] : string.Empty, $"{shown}:{line}", "the row's name"), null);
+                if (rowName != null && !taken.Add(rowName))
+                {
+                    mistakes.Add(line, $"{shown}:{line}: the row's name {rowName} is taken" + (rowName is "All" or "Row" ? " by Moonwell" : rowName == name ? " by the file's class" : " by an earlier row"));
+                }
+
+                rowNames.Add(rowName ?? string.Empty);
+            }
+
+            return rowNames;
+        }
+
+        // The shape of a column: a list when a value holds a ;, of whole numbers, numbers or text by what every value is. A value
+        // the type marked in the header does not take is kept as a mistake at its line, each of them.
+        private static Shape ColumnShape(Column column, IEnumerable<(int Line, string Value)> cells, string shown, DataMistakes.InFile mistakes)
         {
             var values = cells.ToList();
-            var list = values.Any(value => value.Contains(';'));
-            var parts = list ? values.SelectMany(value => Parts(value)) : values.Where(value => value.Trim().Length > 0);
+            var list = values.Any(cell => cell.Value.Contains(';'));
+            var parts = values.SelectMany(cell => (list ? Parts(cell.Value) : cell.Value.Trim().Length > 0 ? new[] { cell.Value } : Enumerable.Empty<string>()).Select(part => (cell.Line, Part: part))).ToList();
             var kind = column.Forced switch
             {
                 "int" => ScalarKind.Int,
                 "float" => ScalarKind.Float,
                 "text" => ScalarKind.Text,
-                _ => parts.All(part => IsWhole(part)) ? ScalarKind.Int : parts.All(part => IsNumber(part)) ? ScalarKind.Float : ScalarKind.Text,
+                _ => parts.All(one => IsWhole(one.Part)) ? ScalarKind.Int : parts.All(one => IsNumber(one.Part)) ? ScalarKind.Float : ScalarKind.Text,
             };
-            if (kind == ScalarKind.Int && parts.FirstOrDefault(part => !IsWhole(part)) is { } notWhole)
+            foreach (var (line, part) in parts)
             {
-                throw new BuildException($"{shown}: the column {column.Name} is int, and '{notWhole}' is not a whole number");
-            }
-
-            if (kind == ScalarKind.Float && parts.FirstOrDefault(part => !IsNumber(part)) is { } notNumber)
-            {
-                throw new BuildException($"{shown}: the column {column.Name} is float, and '{notNumber}' is not a number");
+                if (kind == ScalarKind.Int && !IsWhole(part))
+                {
+                    mistakes.Add(line, $"{shown}:{line}: the column {column.Name} is int, and '{part}' is not a whole number");
+                }
+                else if (kind == ScalarKind.Float && !IsNumber(part))
+                {
+                    mistakes.Add(line, $"{shown}:{line}: the column {column.Name} is float, and '{part}' is not a number");
+                }
             }
 
             Shape scalar = new Scalar(kind);
@@ -240,7 +303,9 @@ namespace Moonwell.Build
 
         // A JSON file: an object as a static class of its keys, a list as All.
         // A give keeps each number's type (typed): one written with a decimal point is a float even when its value is whole.
-        private static void Json(Lines lines, string name, string shown, string text, bool typed)
+        // A file that is not JSON ends there; a key that makes no name or a taken one, and a list whose items differ, are kept
+        // and the rest read. Its mistakes name no line: the JSON reader gives the values without their places.
+        private static void Json(Lines lines, string name, string shown, string text, bool typed, DataMistakes.InFile mistakes)
         {
             object? root;
             try
@@ -250,40 +315,42 @@ namespace Moonwell.Build
             }
             catch (JsonException failure)
             {
-                throw new BuildException($"{shown} is not JSON: {failure.Message}");
+                mistakes.Add(0, $"{shown} is not JSON: {failure.Message}");
+                return;
             }
 
             lines.Add($"/// <summary>What {shown} holds.</summary>");
             if (root is Fields fields)
             {
-                StaticClass(lines, name, fields, shown);
+                StaticClass(lines, name, fields, shown, mistakes);
                 return;
             }
 
             lines.Open($"public static class {name}");
-            StaticMember(lines, "All", root, shown, new HashSet<string>(StringComparer.Ordinal) { name });
+            StaticMember(lines, "All", root, shown, new HashSet<string>(StringComparer.Ordinal) { name }, mistakes);
             lines.Close();
         }
 
-        private static void StaticClass(Lines lines, string name, Fields fields, string shown)
+        private static void StaticClass(Lines lines, string name, Fields fields, string shown, DataMistakes.InFile mistakes)
         {
             lines.Open($"public static class {name}");
             var names = new HashSet<string>(StringComparer.Ordinal) { name };
             foreach (var (key, value) in fields)
             {
-                var member = Name(key, shown, "the key " + key);
-                if (!names.Add(member))
+                // A key that makes no name is still read, under the key itself, for the mistakes inside it.
+                var member = mistakes.Check<string?>(0, () => Name(key, shown, "the key " + key), null);
+                if (member != null && !names.Add(member))
                 {
-                    throw new BuildException($"{shown}: the key {key} makes the name {member}, which " + (member == name ? "its class has" : "another key makes"));
+                    mistakes.Add(0, $"{shown}: the key {key} makes the name {member}, which " + (member == name ? "its class has" : "another key makes"));
                 }
 
                 if (value is Fields inner)
                 {
-                    StaticClass(lines, member, inner, shown);
+                    StaticClass(lines, member ?? key, inner, shown, mistakes);
                 }
                 else
                 {
-                    StaticMember(lines, member, value, shown, names);
+                    StaticMember(lines, member ?? key, value, shown, names, mistakes);
                 }
             }
 
@@ -291,20 +358,24 @@ namespace Moonwell.Build
         }
 
         // A static field: its value, with the classes of the objects in it beside it.
-        private static void StaticMember(Lines lines, string member, object? value, string shown, HashSet<string> names)
+        private static void StaticMember(Lines lines, string member, object? value, string shown, HashSet<string> names, DataMistakes.InFile mistakes)
         {
-            var shape = ShapeOf(value, shown, member);
+            var shape = ShapeOf(value, shown, member, mistakes);
             foreach (var type in Classes(shape, member))
             {
                 if (!names.Add(type.Name))
                 {
-                    throw new BuildException($"{shown}: the key {member} needs the class {type.Name}, which another key makes");
+                    mistakes.Add(0, $"{shown}: the key {member} needs the class {type.Name}, which another key makes");
                 }
 
                 InstanceClass(lines, type.Name, type.Shape);
             }
 
-            lines.Add($"public static readonly {TypeOf(shape, member)} {member} = {Literal(value, shape, member)};");
+            // A value of a shape that was refused has no literal; nothing is written once the file has a mistake.
+            if (mistakes.Count == 0)
+            {
+                lines.Add($"public static readonly {TypeOf(shape, member)} {member} = {Literal(value, shape, member)};");
+            }
         }
 
         // An object inside a list: fields, a constructor, and the classes of the objects in its fields.
@@ -392,7 +463,9 @@ namespace Moonwell.Build
         }
 
         // The shape of a JSON value: what its lists' items and its objects' keys hold, merged; null for a null or an empty list's items.
-        private static Shape? ShapeOf(object? value, string shown, string where)
+        // Its mistakes are kept: a key that makes no name is read under the key itself, a second key of a name is left out, and
+        // a list whose items differ takes the first item's shape, so each mistake is said once.
+        private static Shape? ShapeOf(object? value, string shown, string where, DataMistakes.InFile mistakes)
         {
             switch (value)
             {
@@ -405,20 +478,21 @@ namespace Moonwell.Build
                 case string:
                     return new Scalar(ScalarKind.Text);
                 case List<object?> items:
-                    return new ListShape(items.Aggregate<object?, Shape?>(null, (merged, item) => Merge(merged, ShapeOf(item, shown, where), shown, where)));
+                    return new ListShape(items.Aggregate<object?, Shape?>(null, (merged, item) => Merge(merged, ShapeOf(item, shown, where, mistakes), shown, where, mistakes)));
                 case EmptyList empty:
-                    return new ListShape(ShapeOf(empty.Sample, shown, where));
+                    return new ListShape(ShapeOf(empty.Sample, shown, where, mistakes));
                 case Fields fields:
                     var shape = new ObjectShape(new List<FieldShape>());
                     foreach (var (key, inner) in fields)
                     {
-                        var name = Name(key, shown, "the key " + key);
+                        var name = mistakes.Check(0, () => Name(key, shown, "the key " + key), key);
                         if (shape.Fields.Any(field => field.Name == name))
                         {
-                            throw new BuildException($"{shown}: two keys of an object in {where} make the name {name}");
+                            mistakes.Add(0, $"{shown}: two keys of an object in {where} make the name {name}");
+                            continue;
                         }
 
-                        shape.Fields.Add(new FieldShape(name, key, ShapeOf(inner, shown, where + "." + name)));
+                        shape.Fields.Add(new FieldShape(name, key, ShapeOf(inner, shown, where + "." + name, mistakes)));
                     }
 
                     return shape;
@@ -427,7 +501,7 @@ namespace Moonwell.Build
             }
         }
 
-        private static Shape? Merge(Shape? a, Shape? b, string shown, string where)
+        private static Shape? Merge(Shape? a, Shape? b, string shown, string where, DataMistakes.InFile mistakes)
         {
             if (a == null || b == null)
             {
@@ -441,7 +515,7 @@ namespace Moonwell.Build
                 case (Scalar x, Scalar y) when x.Kind is ScalarKind.Int or ScalarKind.Float && y.Kind is ScalarKind.Int or ScalarKind.Float:
                     return new Scalar(ScalarKind.Float);
                 case (ListShape x, ListShape y):
-                    return new ListShape(Merge(x.Element, y.Element, shown, where));
+                    return new ListShape(Merge(x.Element, y.Element, shown, where, mistakes));
                 case (ObjectShape x, ObjectShape y):
                     var fields = x.Fields.Select(field => field with { }).ToList();
                     foreach (var field in y.Fields)
@@ -453,13 +527,14 @@ namespace Moonwell.Build
                         }
                         else
                         {
-                            fields[at] = fields[at] with { Shape = Merge(fields[at].Shape, field.Shape, shown, where + "." + field.Name) };
+                            fields[at] = fields[at] with { Shape = Merge(fields[at].Shape, field.Shape, shown, where + "." + field.Name, mistakes) };
                         }
                     }
 
                     return new ObjectShape(fields);
                 default:
-                    throw new BuildException($"{shown}: {where} holds {Describe(a)} in one place and {Describe(b)} in another; a list's items share one shape");
+                    mistakes.Add(0, $"{shown}: {where} holds {Describe(a)} in one place and {Describe(b)} in another; a list's items share one shape");
+                    return a;
             }
         }
 
