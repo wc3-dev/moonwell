@@ -48,6 +48,12 @@ names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and
 keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
 `MOONWELL_LAUNCH` no test starts the game.
 
+Such a test shows the game on the screen and gives it the focus for the length of its run. With
+`MOONWELL_LAUNCH_HIDDEN=1` as well (or `--hidden` for `tests/Moonwell.GameRun` itself), the game plays on a hidden
+Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
+seen or answered, so the run fails with the crash, and the game's picture can't be taken there. The game then
+writes `windowmode=0` to `War3Preferences.txt`, so keep a copy of that file and put it back after.
+
 The times are those of `dotnet test --no-build` on the machine this page was written on, with the game installed and
 `MOONWELL_LAUNCH` not set, so each project ran all its tests but those that start the game (two in
 `Moonwell.Lua.Tests`).
