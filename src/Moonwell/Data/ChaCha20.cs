@@ -5,7 +5,7 @@ namespace Moonwell
     /// <summary>
     /// The ChaCha20 cipher (RFC 8439) for a sealed save or file (decision 398): a stream of bytes from a key and a nonce,
     /// mixed into the bytes; mixing again with the same key and nonce undoes it. Words as in <see cref="Sha256"/>: the low
-    /// 32 bits of an <c>int</c> count, and every right shift is masked.
+    /// 32 bits of an <c>int</c> count, a rotation's right shift is a <c>&gt;&gt;&gt;</c> and a byte's is masked.
     /// </summary>
     internal static class ChaCha20
     {
@@ -84,16 +84,16 @@ namespace Moonwell
             var d = x[id];
             a += b;
             d ^= a;
-            d = (d << 16) | ((d >> 16) & 0xffff);
+            d = (d << 16) | (d >>> 16);
             c += d;
             b ^= c;
-            b = (b << 12) | ((b >> 20) & 0xfff);
+            b = (b << 12) | (b >>> 20);
             a += b;
             d ^= a;
-            d = (d << 8) | ((d >> 24) & 0xff);
+            d = (d << 8) | (d >>> 24);
             c += d;
             b ^= c;
-            b = (b << 7) | ((b >> 25) & 0x7f);
+            b = (b << 7) | (b >>> 25);
             x[ia] = a;
             x[ib] = b;
             x[ic] = c;
