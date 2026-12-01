@@ -7,6 +7,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the terrain package gets its grid written and installed; a map without it carries none of it.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class TerrainBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;
@@ -49,17 +50,12 @@ namespace Moonwell.Build.Tests
             Assert.Matches(@"public static string Tiles\(\) => ""([A-Za-z]{4})+"";", data);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Terrain", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             // This proves the script loads with the package's code and the grid in it, and that main runs. It does not prove
             // that Install unpacks the grid: the stubs never run the register callback. The game check covers the reads.
-            var called = (string)lua.DoString("return ',' .. table.concat(called, ',') .. ','")[0];
-            Assert.Contains(",GetWorldBounds,", called);
+            Assert.Contains("GetWorldBounds", game.Calls);
             Assert.Contains("Terrain.Install", script);
             Assert.Contains("HeightGrid", script);
         }
