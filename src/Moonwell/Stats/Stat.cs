@@ -601,6 +601,7 @@ namespace Moonwell
     /// <summary>One From or Formula of a stat: what it reads, and the stats it lists as read.</summary>
     internal sealed class StatFormula
     {
+        [InStep("the map's formula, given through Stat.Formula, which the map's analyzer checks as code of one machine as a stat's read runs it there too, or From's, which only reads")]
         internal readonly Func<Func<Stat, float>, float> Read;
 
         internal readonly Stat[] From;

@@ -11,8 +11,6 @@ public class OwnCodeTests(ITestOutputHelper output)
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        ["StatFormula.Read > read"] = "a stat's formula is the map's own delegate, run by Unit.Get and Player.Get inside Local.For, and neither "
-            + "check reads it as code of one machine",
         ["ObjectTypes.DefaultOf > ObjectTypes.DefaultUnit > maker"] = "the default object of a unit class is made by the map's constructor, "
             + "which Unit.Default runs inside Local.For on its first read there, and neither check reads it as code of one machine",
         ["ObjectTypes.DefaultOf > ObjectTypes.DefaultItem > maker"] = "as for a unit class's default object, for an item class's",

@@ -387,12 +387,13 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
-            if (Slot(operation) is { } slot && FollowValues(slot, walk) is { } values)
+            // In Moonwell's own code a delegate field marked [InStep] is taken on its reason: what the map gives it is checked there.
+            if (Slot(operation) is { } slot && !(ownCode && Has(slot, inStep)) && FollowValues(slot, walk) is { } values)
             {
                 return values.Through(Name(slot));
             }
 
-            if (operation is IInvocationOperation { TargetMethod.MethodKind: MethodKind.DelegateInvoke, Instance: { } receiver } && !Followable(receiver))
+            if (operation is IInvocationOperation { TargetMethod.MethodKind: MethodKind.DelegateInvoke, Instance: { } receiver } && !Followable(receiver) && !IsFormulaRead(receiver))
             {
                 return new Finding(Unwrap(receiver).Syntax.ToString(), Unfollowed, true);
             }
@@ -1426,7 +1427,7 @@ public sealed partial class SyncAnalyzer
             {
                 if (Landed(target, new Walk(block)) is { } finding)
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Rules.SharedWrite, target.Syntax.GetLocation(), finding.Message(finding.Name), finding.Fix));
+                    context.ReportDiagnostic(Diagnostic.Create(Rules.SharedWrite, target.Syntax.GetLocation(), finding.Message(finding.Name) + FormulaNote(block, operation.SemanticModel!), finding.Fix));
                 }
             }
         }
@@ -1851,6 +1852,11 @@ public sealed partial class SyncAnalyzer
                 parameter = extension.Parameters[parameter.Ordinal + 1];
             }
 
+            if (IsFormula(parameter))
+            {
+                return true;
+            }
+
             if (RunsItsActionLocally(method))
             {
                 return parameter.Ordinal == 1;
@@ -2133,7 +2139,30 @@ public sealed partial class SyncAnalyzer
         }
 
         private bool IsLocalForAction(IParameterSymbol parameter) =>
-            parameter.Ordinal == 1 && parameter.ContainingSymbol is IMethodSymbol method && RunsItsActionLocally(method);
+            IsFormula(parameter) || (parameter.Ordinal == 1 && parameter.ContainingSymbol is IMethodSymbol method && RunsItsActionLocally(method));
+
+        /// <summary>
+        /// Whether a parameter is a stat's formula, Stat.Formula's read: a map's delegate that every read of the stat runs, on
+        /// one machine when the stat is read inside Local.For, so it is checked as a block is: it may read, not change the game.
+        /// </summary>
+        private bool IsFormula(IParameterSymbol parameter) =>
+            statFormula != null && parameter.Ordinal == 0 && parameter.ContainingSymbol is IMethodSymbol method
+            && SymbolEqualityComparer.Default.Equals(method.OriginalDefinition, statFormula);
+
+        /// <summary>Whether code runs a formula's own read function, the one Moonwell gives it, which only reads a stat.</summary>
+        private bool IsFormulaRead(IOperation receiver) =>
+            Unwrap(receiver) is IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } lambda } read
+            && read.SemanticModel is { } model && lambda.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is ExpressionSyntax written
+            && InFormula(written, model);
+
+        // Whether a lambda or method group is given as a stat's formula.
+        private bool InFormula(SyntaxNode? block, SemanticModel model) =>
+            block is ExpressionSyntax { Parent: ArgumentSyntax { Parent: BaseArgumentListSyntax { Parent: { } call } list } argument }
+            && model.GetSymbolInfo(call).Symbol is IMethodSymbol method && ParameterOf(method, argument, list) is { } parameter && IsFormula(parameter);
+
+        // What a diagnostic in a stat's formula adds to its message.
+        private string FormulaNote(SyntaxNode? block, SemanticModel model) =>
+            InFormula(block, model) ? ", in a stat's formula, which runs wherever the stat is read, inside Local.For too" : string.Empty;
 
         /// <summary>Whether a method runs its second argument on one machine: Local.For, and a scope's Share.</summary>
         private bool RunsItsActionLocally(IMethodSymbol method)
