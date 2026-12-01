@@ -7,6 +7,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Moonwell.Build.Tests" />
     <InternalsVisibleTo Include="Moonwell.Cli" />
+    <!-- GameScripts, for the game stand-in the cases run in (tests/Shared/GameStandIn.cs). -->
+    <InternalsVisibleTo Include="Moonwell.Lua.Tests" />
   </ItemGroup>
 
   <ItemGroup>

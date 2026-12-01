@@ -4,6 +4,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>The Fails fixture built both ways and run in Lua: its reported errors name the C# file and line.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class ErrorLinesTests : IClassFixture<ErrorLinesTests.FailsBuilds>
     {
         private const string Red = "|cffff4040";
@@ -129,25 +130,22 @@ namespace Moonwell.Build.Tests
             /// </summary>
             public static Run Start(string script, string before)
             {
-                using var lua = new NLua.Lua();
-                lua.DoString("screen = {}; log = {}; pending = {}; repeating = {}");
-                lua.DoString("print = function(...) end");
-                lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-                lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-                lua.DoString("TimerGetElapsed = function() return 0 end");
-                lua.DoString("GetStoredInteger = function() return 0 end");
-                lua.DoString("TimerStart = function(timer, timeout, periodic, callback) pending[#pending + 1] = callback; if periodic then repeating[#repeating + 1] = callback end end");
-                lua.DoString("DisplayTimedTextToPlayer = function(p, x, y, duration, text) screen[#screen + 1] = text end");
-                lua.DoString("PreloadGenClear = function() log = {} end");
-                lua.DoString("Preload = function(text) log[#log + 1] = string.match(text, '^\"%)\\n(.*)\\n//$') end");
-                lua.DoString(script, "war3map.lua");
-                lua.DoString(before);
-                lua.DoString("main()");
+                using var game = new GameStandIn();
+                game.Run("screen = {}; log = {}; pending = {}; repeating = {}");
+                game.Give("TimerGetElapsed", "function() return 0 end");
+                game.Give("GetStoredInteger", "function() return 0 end");
+                game.Give("TimerStart", "function(timer, timeout, periodic, callback) pending[#pending + 1] = callback; if periodic then repeating[#repeating + 1] = callback end end");
+                game.Give("DisplayTimedTextToPlayer", "function(p, x, y, duration, text) screen[#screen + 1] = text end");
+                game.Give("PreloadGenClear", "function() log = {} end");
+                game.Give("Preload", "function(text) log[#log + 1] = string.match(text, '^\"%)\\n(.*)\\n//$') end");
+                game.Run(script, "war3map.lua");
+                game.Run(before);
+                game.Run("main()");
                 // A periodic timer runs again each round, as in the game; the log file waits for its check timer.
-                lua.DoString("for round = 1, 10 do local due = pending; pending = {}; for i = 1, #due do due[i]() end; for i = 1, #repeating do pending[#pending + 1] = repeating[i] end end");
-                var log = Strings(lua, "log");
+                game.Run("for round = 1, 10 do local due = pending; pending = {}; for i = 1, #due do due[i]() end; for i = 1, #repeating do pending[#pending + 1] = repeating[i] end end");
+                var log = Strings(game.Lua, "log");
                 var header = log.Count > 0 && log[0].StartsWith("Moonwell log: ", StringComparison.Ordinal) ? log[0] : string.Empty;
-                return new Run(Strings(lua, "screen"), header, header.Length > 0 ? log.Skip(1).ToList() : log);
+                return new Run(Strings(game.Lua, "screen"), header, header.Length > 0 ? log.Skip(1).ToList() : log);
             }
 
             private string Build(bool release)
