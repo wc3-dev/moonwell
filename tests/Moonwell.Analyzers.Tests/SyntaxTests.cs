@@ -26,7 +26,7 @@ public class SyntaxTests
     [InlineData("MW0025", "", "ref int", "delegate ref int Slot();")]
     [InlineData("MW0025", "var a = new[] { 1 }; Slot2 first = () => ref a[0];", "ref a[0]", "delegate ref int Slot2();")]
     [InlineData("MW0025", "var a = new[] { 1 }; var first = ref int () => ref a[0];", "ref int")]
-    // MW0028: char or enum given to an object parameter of a library method other than string's, Console's and StringBuilder's
+    // MW0028: char or enum turned into an object (BoxedTests has the rest)
     [InlineData("MW0028", "var w = new System.IO.StringWriter(); w.Write(Color.Green);", "Color.Green")]
     [InlineData("MW0028", "var s = string.Join(\",\", new[] { Color.Red, Color.Blue });", "new[] { Color.Red, Color.Blue }")]
     [InlineData("MW0028", "var shown = new Queue<Color>(); var s = string.Join(\",\", shown);", "shown")]

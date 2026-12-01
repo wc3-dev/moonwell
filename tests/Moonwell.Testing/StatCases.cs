@@ -15,7 +15,8 @@ namespace Moonwell.Testing
         /// <summary>A map's own stat starts at its base; flat amounts add, percents add up and then multiply; End and the holder's end take a modifier off; units and players each have their own.</summary>
         public static void Own(FakeWorld world)
         {
-            var power = new Stat("Spell power", 10.0f);
+            // Not "Spell power", the ready-made stat's name: Stat.Named would find whichever of the two was made first.
+            var power = new Stat("Own power", 10.0f);
             var unit = Unit.Of(world.NewUnit(Id("hfoo")))!;
             var holder = Game.Instance.Add(new Holder());
             Expect.Near(10.0f, unit.Get(power), "the base");

@@ -632,12 +632,12 @@ namespace Moonwell.Testing
 
         private static Stat? goldBoostSource;
 
-        /// <summary>Gives Stat.GoldBonus a formula that adds GoldBoost, once for the whole run: the stat is static, so it keeps the formula for the cases after.</summary>
+        /// <summary>Gives Stat.GoldBonus a formula that adds GoldBoost, when it has none: on .NET each reset puts the ready-made stats back as made (FakeWorld.Install), and in Lua the stat keeps it for the cases after.</summary>
         internal static void GoldBoostFormula()
         {
-            if (goldBoostSource == null)
+            goldBoostSource ??= new Stat("Review gold boost source");
+            if (!Stat.GoldBonus.HasFormulas)
             {
-                goldBoostSource = new Stat("Review gold boost source");
                 Stat.GoldBonus.Formula(read => GoldBoost, goldBoostSource);
             }
         }
