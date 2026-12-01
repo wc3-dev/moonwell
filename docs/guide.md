@@ -1759,12 +1759,11 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
-- The game made each new lasting crater of duration 0 slower the more it held: about 10 µs with none, 50 µs at 25,000
-  and 500 µs at 85,000 (3.0.1.24371); craters of duration 1 have not been timed at that scale, so a grid raise of a
-  corner each is still best kept under some tens of thousands. `Terrain.Raise(x, y, columns, amounts, scope, spacing: 4, radius: 768f)` raises with fewer, wider craters:
-  one every `spacing` corners, an amount each, each moving the corners within its radius by its amount x cos(90 degrees
-  x distance / radius), so a corner moves by the sum of the craters that reach it. Stopping craters of duration 0 gave
-  back neither their cost nor their memory at once: with 85,000 made and all stopped, a new one still cost 110 µs.
+- The game makes a corner's crater in about 12 µs, the same with 200,000 made (3.0.1.24371, classic graphics), so a
+  raise costs about 12 µs a corner it moves, to make and again to take back. `Terrain.Raise(x, y, columns, amounts,
+  scope, spacing: 4, radius: 768f)` gives the amounts one every `spacing` corners, each moving the corners within its
+  radius by its amount x cos(90 degrees x distance / radius), so a corner moves by the sum of those that reach it; it
+  is a shape, not a saving: each corner it moves still takes a crater.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
 - Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
@@ -1918,7 +1917,10 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   16 to 18 off, and most of the steep rocky corners gone. Level places and roads keep their heights exactly, with a
   crater a corner. Its heights come down to the ground as it was at its edge, whatever `EdgeFade` is, so big areas
   don't meet seamlessly. A whole 480 by 480 map of `SnowyForest` with a road was made at 20 ms a step in 19 s
-  (3.0.1.24371). For every bump of the plan over a map that size, grow the world instead (`Grow`).
+  (3.0.1.24371) when raises were single craters; now that each wide crater's ground takes a crater at every corner it
+  reaches, the same map's heights ran into steps of seconds past half way and then stalled the game, so `Make` and
+  `Apply` over a whole 480 map are not to be used until that is fixed. For every bump of the plan over a map that size,
+  grow the world instead (`Grow`).
 - Since 0.15, the same seed gives other ground than in 0.13 and 0.14: the ground follows the world, an area's
   heights are no longer stretched to its own lowest and highest, and a `Level` place is level at the ground as it was.
 - A rule's heights are a share of the range (0 lowest, 1 highest) and its slopes are degrees. Slopes are read from the

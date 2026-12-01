@@ -433,8 +433,8 @@ namespace Moonwell.Engine
         /// <summary>
         /// Makes a raise, or takes it back with the sign -1: each corner it moves moved in Height and, by a crater at that
         /// corner alone, in the game, by the same whole quarters, so the game's ground and Height agree and a raise taken
-        /// back leaves the ground exactly as it was. A crater a corner costs about as much as any (6 to 10 µs when the game
-        /// held few, 3.0.1.24371), so a raise costs a crater per corner it moves, both to make and to take back.
+        /// back leaves the ground exactly as it was. A crater a corner costs the game about 12 µs, the same with 200,000
+        /// made (game facts, 12-01), so a raise costs that a corner it moves, both to make and to take back.
         /// </summary>
         private static void Raise(TerrainChange change, float sign)
         {

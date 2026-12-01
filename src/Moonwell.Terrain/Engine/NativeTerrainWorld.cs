@@ -70,8 +70,8 @@ namespace Moonwell.Engine
         /// its radius) and which both graphics modes draw; one of duration 0 reads the same in GetLocationZ but is often
         /// drawn flat (J49). The game rounds what a crater moves a corner by down to a quarter, so a whole number of quarters
         /// moves it exactly, and its opposite takes it back exactly; TerrainDeformStop takes back nothing of a crater of
-        /// duration 1 (game facts, 12-01). A crater takes no handle id, so the craters a load's look makes on one machine
-        /// alone change nothing the machines share.
+        /// duration 1 (game facts, 12-01). A crater took no handle id (seen with duration 0, 11-14), so the craters a
+        /// load's look makes on one machine alone are taken to change nothing the machines share.
         /// </summary>
         public void RaiseCorner(float x, float y, float by)
         {
