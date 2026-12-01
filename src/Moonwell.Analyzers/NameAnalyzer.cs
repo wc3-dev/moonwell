@@ -14,8 +14,10 @@ namespace Moonwell.Analyzers;
 /// name is a global in the Lua, so one named like a function stops the script while it loads, and a type in no namespace
 /// named like any global does the same. A type with the full name of one of Moonwell's stops the Lua step or the script.
 /// A native is written <c>_G.Cos(x)</c>, so a method or local of its name takes nothing's place. It does nothing in a map
-/// without Moonwell. A member, nested type or enum member named like a key CSharp.lua's runtime keeps in a type's table
-/// (base, static, interface) stops the script while it loads or fails where it is used.
+/// without Moonwell. A nested type or enum member named like a key CSharp.lua's runtime keeps in a type's table, and a
+/// primary constructor's parameter named base, static or __metadata__, stops the script while it loads or fails where it is
+/// used; a record's property of a name the compiler changes reads nil or shows that name. Other members of those names are
+/// renamed by the compiler since 2.0.4-moonwell.32.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NameAnalyzer : DiagnosticAnalyzer
@@ -31,17 +33,25 @@ public sealed class NameAnalyzer : DiagnosticAnalyzer
         StringComparer.Ordinal,
         "coroutine", "math", "os", "string", "table", "utf8", "System", "Moonwell");
 
-    // The keys CSharp.lua's runtime keeps in a type's table and reads for itself (Core.lua's System.define), which the
-    // compiler does not rename, as each kind of name breaks on them (seen 2026-12-01): a field, method, property or event of
-    // a class, struct or interface (base stops the script while it loads; static, interface, __assembly__ and __metatable
-    // fail where read, as does class for an event; __pairs fails a struct's Equals and GetHashCode), a nested type (it
-    // stops the script while it loads, or __metatable fails is), and an enum member (it loses its name, or __metadata__
-    // stops the script). class for any other member, default, extern, __members__ and the keys the compiler renames
-    // (__index, __ctor__, __name__ for a member) were seen right; so were an instance event named interface or
-    // __metatable, which the rule still rejects, as a static one fails.
-    private static readonly ImmutableHashSet<string> MemberKeys = ImmutableHashSet.Create(
-        StringComparer.Ordinal, "base", "static", "interface", "__assembly__", "__metatable");
+    // The names the compiler gives a member of a class or struct another name in the Lua (since 2.0.4-moonwell.32 the keys
+    // CSharp.lua's runtime keeps in a type's table, before it Lua's metamethods and the adapter's own): a field, method,
+    // property or event of these names is right in every kind of type (seen 2026-12-01). A record's property is not: the
+    // record's ToString, its deconstruction and the read of a positional one take the name the compiler did not give, so
+    // the positional one reads nil and ToString shows the other name (2.0.4-moonwell.31 was right for the core's keys and
+    // wrong for the rest).
+    private static readonly ImmutableHashSet<string> RenamedKeys = ImmutableHashSet.Create(
+        StringComparer.Ordinal,
+        "__add", "__sub", "__mul", "__div", "__mod", "__pow", "__umm", "__idiv", "__band", "__bor", "__bxor", "__bnot", "__shl",
+        "__shr", "__concat", "__len", "__eq", "__lt", "__le", "__index", "__newindex", "__call", "__gc", "__name__", "__ctor__",
+        "__metadata__", "__clone__", "class", "default", "base", "static", "interface", "__assembly__", "__members__",
+        "__genericT__", "__metatable", "__pairs", "__tostring", "__unm");
 
+    // A primary constructor's parameter of these names stops the script while it loads (base) or fails where the type is
+    // made (static, __metadata__), in a class or a struct (seen 2026-12-01; a record's is a property, checked as one).
+    private static readonly ImmutableHashSet<string> ParameterKeys = ImmutableHashSet.Create(StringComparer.Ordinal, "base", "static", "__metadata__");
+
+    // A nested type of these names stops the script while it loads or fails is, and an enum member of these names loses its
+    // name or stops the script (seen 2026-12-01, again with 2.0.4-moonwell.32, which renames neither).
     private static readonly ImmutableHashSet<string> NestedTypeKeys = ImmutableHashSet.Create(
         StringComparer.Ordinal, "__assembly__", "__call", "__index", "__name__", "__metatable");
 
@@ -66,16 +76,23 @@ public sealed class NameAnalyzer : DiagnosticAnalyzer
             var checker = new Checker(natives, moonwell);
             start.RegisterGameSyntaxNodeAction(checker.Namespace, SyntaxKind.NamespaceDeclaration, SyntaxKind.FileScopedNamespaceDeclaration);
             start.RegisterGameSymbolAction(checker.Type, SymbolKind.NamedType);
-            start.RegisterGameSymbolAction(Key, SymbolKind.Field, SymbolKind.Method, SymbolKind.Property, SymbolKind.Event, SymbolKind.NamedType);
+            start.RegisterGameSymbolAction(Key, SymbolKind.Field, SymbolKind.Property, SymbolKind.NamedType);
         });
     }
 
-    /// <summary>Reports a member, nested type or enum member named like a key of the runtime's type tables.</summary>
+    /// <summary>
+    /// Reports a nested type or enum member named like a key of the runtime's type tables, a record's property of a name the
+    /// compiler changes, and a primary constructor's parameter named like a key.
+    /// </summary>
     private static void Key(SymbolAnalysisContext context)
     {
         var symbol = context.Symbol;
-        if (symbol.ContainingType is not { } holder || symbol.IsImplicitlyDeclared || symbol is IMethodSymbol { MethodKind: not MethodKind.Ordinary }
-            || symbol.Locations.FirstOrDefault(place => place.IsInSource) is not { } location)
+        if (symbol is INamedTypeSymbol { IsRecord: false } type)
+        {
+            PrimaryParameters(context, type);
+        }
+
+        if (symbol.ContainingType is not { } holder || symbol.IsImplicitlyDeclared || symbol.Locations.FirstOrDefault(place => place.IsInSource) is not { } location)
         {
             return;
         }
@@ -85,15 +102,93 @@ public sealed class NameAnalyzer : DiagnosticAnalyzer
         {
             INamedTypeSymbol when NestedTypeKeys.Contains(name) => "nested type",
             IFieldSymbol when holder.TypeKind == TypeKind.Enum => EnumMemberKeys.Contains(name) ? "enum member" : null,
-            INamedTypeSymbol => null,
-            _ when MemberKeys.Contains(name) || (name == "__pairs" && holder.TypeKind == TypeKind.Struct) || (name == "class" && symbol is IEventSymbol) => "member",
+            IPropertySymbol when holder.IsRecord && RenamedKeys.Contains(name) => "record's property",
             _ => null,
         };
-        if (kind != null)
+        if (kind == null && symbol is IPropertySymbol && holder.IsRecord && IsPositional(symbol, context.CancellationToken)
+            && EnclosingLocal(holder, name) is { } member)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaName, location, name,
+                "is the name of " + member + ", which the game's Lua keeps in a local of the code around this record, so the compiler gives the record's parameter another name that its property does not follow: the property reads nil, deconstruction gives nil and ToString leaves it out; rename the parameter"));
+            return;
+        }
+
+        if (kind == "record's property")
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaName, location, name,
+                "is a name the game's Lua gives another name, which a record's ToString, deconstruction and positional property do not follow: there a positional one reads nil, and ToString shows the other name; rename the property"));
+        }
+        else if (kind != null)
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.LuaName, location, name,
                 "is a key the game's Lua keeps in a type's table for its own use, so " + (kind == "enum member" ? "an " : "a ") + kind
                 + " of that name stops the script while it loads or fails where it is used: rename the " + kind));
+        }
+    }
+
+    // Whether a record's property is one of its positional parameters.
+    private static bool IsPositional(ISymbol property, System.Threading.CancellationToken cancel) =>
+        property.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax(cancel) is ParameterSyntax);
+
+    // The member of a type around a record that the compiler keeps in a Lua local of the type's code by a name, shown as the
+    // message names it, or null: a method, a static field that is no constant, a static property or event, and the get and
+    // set of a property with a body or a static one, the add and remove of an event with them (seen 2026-12-01 with
+    // 2.0.4-moonwell.32: a positional record parameter of such a name read nil; an instance field or auto-property, a
+    // constant and a nested type were seen right).
+    private static string? EnclosingLocal(INamedTypeSymbol record, string name)
+    {
+        for (var type = record.ContainingType; type != null; type = type.ContainingType)
+        {
+            foreach (var member in type.GetMembers())
+            {
+                if (member.IsImplicitlyDeclared)
+                {
+                    continue;
+                }
+
+                var shown = type.Name + "." + member.Name;
+                switch (member)
+                {
+                    case IMethodSymbol { MethodKind: MethodKind.Ordinary } when member.Name == name:
+                    case IFieldSymbol { IsStatic: true, IsConst: false } when member.Name == name:
+                    case IPropertySymbol { IsStatic: true, IsIndexer: false } when member.Name == name:
+                    case IEventSymbol { IsStatic: true } when member.Name == name:
+                        return shown;
+                    case IPropertySymbol property when (property.IsStatic || !IsAuto(property)) && (name == "get" + member.Name || name == "set" + member.Name):
+                        return shown + "'s " + name.Substring(0, 3);
+                    case IEventSymbol when member.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is EventDeclarationSyntax)
+                        && (name == "add" + member.Name || name == "remove" + member.Name):
+                        return shown + "'s " + name.Substring(0, name.Length - member.Name.Length);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // A property whose accessors have no bodies, which CSharp.lua writes as a field.
+    private static bool IsAuto(IPropertySymbol property) =>
+        property.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors }
+            && accessors.Accessors.All(accessor => accessor.Body == null && accessor.ExpressionBody == null));
+
+    // A class's or struct's primary constructor parameter named like a key.
+    private static void PrimaryParameters(SymbolAnalysisContext context, INamedTypeSymbol type)
+    {
+        foreach (var constructor in type.InstanceConstructors)
+        {
+            if (!constructor.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax(context.CancellationToken) is TypeDeclarationSyntax))
+            {
+                continue;
+            }
+
+            foreach (var parameter in constructor.Parameters.Where(parameter => ParameterKeys.Contains(parameter.Name)))
+            {
+                if (parameter.Locations.FirstOrDefault(place => place.IsInSource) is { } at)
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(Rules.LuaName, at, parameter.Name,
+                        "is a key the game's Lua keeps in a type's table for its own use, so a primary constructor's parameter of that name stops the script while it loads or fails where the type is made: rename the parameter"));
+                }
+            }
         }
     }
 

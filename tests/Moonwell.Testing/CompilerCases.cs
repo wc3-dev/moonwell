@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Moonwell.Testing
 {
@@ -14,7 +17,12 @@ namespace Moonwell.Testing
     /// 2.0.4-moonwell.14. Until 2.0.4-moonwell.31: a using declaration and then a local function in a loop left by break or
     /// continue (C69), a generic local function called with its type arguments (C70), named arguments run in the order
     /// written (C71), an int's &lt;&lt; by 32 or more and its &gt;&gt;&gt; (C72), and a generic class written before its
-    /// generic base from another namespace (C73).
+    /// generic base from another namespace (C73). Until 2.0.4-moonwell.32: a local named like a member the Lua keeps in a
+    /// local of its class's code (C81), a private static auto-property named through its class (C82), a parameter left out
+    /// in five calls (C83), an int made a float in four places (C84), a type parameter's struct value copied (C85), an
+    /// overriding field-like event (C86), members named like the core's keys (C87), an operator taking nullables (C88), an
+    /// interpolated string handler of the map's own (C89), a derived record's deconstruction (C90) and
+    /// StringBuilder.Append(provider, $"...") (C91).
     /// The build's line marks put a comment after a loop body's last return, which is the shape C29 was found in.
     /// </summary>
     public static class CompilerCases
@@ -303,6 +311,195 @@ namespace Moonwell.Testing
             Expect.True(TaggedPlain.Made(), "a type of the base's namespace made below them");
         }
 
+        /// <summary>
+        /// A local, parameter, lambda parameter, local function, pattern, foreach or catch variable named like a member the
+        /// Lua keeps in a local of its class's code (C81, 2.0.4-moonwell.32): it hid the member, so Shadows.count was left
+        /// unchanged and Shadows.Abs(-5) ran the local function. MW0059 rejected these until then.
+        /// </summary>
+        public static void LocalNamedLikeMember(FakeWorld world)
+        {
+            Shadows.Reset();
+            Expect.Equal("4 4", Shadows.Set(4), "a parameter named like a private static field");
+            Expect.Equal("5 1 7 2", Shadows.Parameters(1, 2), "parameters named like a private static readonly field and a public one");
+            Expect.Equal("995 5 2003 6 3 3001 a 4000 21", Shadows.LocalFunctions(), "local functions named like methods and a getter");
+            Expect.Equal("9 4 5 4 4 6 12 x 8", Shadows.Locals(), "a local, a lambda's parameter, a pattern, a foreach and a catch variable");
+            Expect.Equal("995 5", Shadows.Inner.Run(), "a local function in a nested class named like the outer class's method");
+            Expect.Equal("5 5 1003 6", new ShadowGrid().Run(), "a local named set beside an indexer, and a local function named like an instance method");
+            Expect.Equal("1000 1", Shadows.EventAdd(), "a local function named like an event's add");
+        }
+
+        /// <summary>A private static auto-property and field-like event named through their class inside it (C82, 2.0.4-moonwell.32): the read was nil.</summary>
+        public static void PrivateStaticThroughClass(FakeWorld world)
+        {
+            Expect.Equal("3 3 n 9 9 1", KeptThroughClass.Run(), "read, written, added to and raised through the class");
+        }
+
+        /// <summary>
+        /// A parameter left out gets its default in five calls that gave none (C83, 2.0.4-moonwell.32): the base constructor
+        /// called without naming it, the one a class without a constructor calls, new Part { } without brackets, an indexer
+        /// read through ?[ and one set in an object initializer.
+        /// </summary>
+        public static void LeftOutDefaults(FakeWorld world)
+        {
+            Expect.Equal("1.5:3", new DefaultWheel().Seen, "the implicit base constructor call");
+            Expect.Equal("1.5:3", new DefaultBare().Seen, "a class with no constructor");
+            Expect.Equal("n7!", new DefaultFromSeveral().Seen, "the base constructor C# picks");
+            Expect.Equal("1.5:3", new DefaultPart { Count = 1 }.Seen, "new Part { } without brackets");
+            var table = new DefaultTable();
+            DefaultTable? none = null;
+            Expect.Equal("3:4", table?[3], "an indexer read through ?[");
+            Expect.Equal("none", none?[3] ?? "none", "?[ on null");
+            Expect.Equal("a1:4", new DefaultTable { [1] = "a" }.Seen, "an indexer set in an object initializer");
+        }
+
+        /// <summary>
+        /// An int made a float where C# makes it one (C84, 2.0.4-moonwell.32): an enum cast to float, an int given to a user
+        /// conversion taking a float, float.Parse of a whole number, and the elements of a collection expression of floats. Each
+        /// stayed an integer, whose product past the integer's range wraps where a float's grows.
+        /// </summary>
+        public static void IntegerMadeFloat(FakeWorld world)
+        {
+            var level = FloatLevel.High;
+            Expect.True(Grows((float)level), "an enum cast to float");
+            Metres given = 50000;
+            var count = 50000;
+            Metres converted = count;
+            Expect.True(Grows(given.Value) && Grows(converted.Value) && Grows(((Metres)count).Value), "an int given to a conversion taking a float");
+            Expect.True(Grows(float.Parse("50000")), "float.Parse of a whole number");
+            float.TryParse("50000", out var parsed);
+            Expect.True(Grows(parsed), "float.TryParse of a whole number");
+            List<float> listed = [50000, 2];
+            float[] array = [50000];
+            Expect.True(Grows(listed[0]) && Grows(array[0]), "a collection expression of floats");
+        }
+
+        /// <summary>
+        /// A value of a type parameter that may be a struct is a copy where C# copies a struct (C85, 2.0.4-moonwell.32): given
+        /// to a method or a delegate, put in a local, returned or stored. A change through the copy reached the original. A
+        /// class, and a struct held as an interface, are still shared.
+        /// </summary>
+        public static void TypeParameterCopies(FakeWorld world)
+        {
+            var counter = new CopyCounter();
+            Expect.Equal("1 1 0", Copies.InLambda(counter) + " " + counter.N, "given to a delegate");
+            Expect.Equal("0 1", Copies.LocalCopy(new CopyCounter()), "put in a local");
+            Expect.Equal("1 1 0", Copies.PassedOn(counter) + " " + counter.N, "given to a method");
+            var back = Copies.Returned(counter);
+            back.Bump();
+            Expect.Equal("1 0", back.N + " " + counter.N, "returned");
+            Expect.Equal("0 0 1", Copies.Stored(new CopyCounter()), "stored in a list and read back");
+            var box = new CounterBox();
+            Expect.Equal("1 2 2", Copies.InLambda(box) + " " + box.N, "a class is shared");
+            IBump boxed = new CopyCounter();
+            Expect.Equal("1 2 2", Copies.PassedOn(boxed) + " " + boxed.Value, "a struct held as an interface is shared");
+        }
+
+        /// <summary>An event overriding an abstract or virtual field-like event keeps its handlers (C86, 2.0.4-moonwell.32): its raise read none.</summary>
+        public static void OverridingFieldEvent(FakeWorld world)
+        {
+            var count = 0;
+            var button = new PressButton();
+            EventSource source = button;
+            source.Fired += () => count += 10;
+            button.Fired += () => count += 1;
+            button.Press();
+            Expect.Equal(11, count, "an override of an abstract event");
+            var total = 0;
+            var derived = new DerivedRaiser();
+            BaseRaiser plain = derived;
+            plain.Changed += n => total += n;
+            derived.Changed += n => total += n * 100;
+            derived.RaiseOwn(2);
+            Expect.Equal(202, total, "an override of a virtual event");
+        }
+
+        /// <summary>
+        /// Members named like the keys the core keeps in a type's table (C87, 2.0.4-moonwell.32): a static field named class
+        /// read in a static constructor, default(T) of a class with a field named default, base, static, interface,
+        /// __assembly__ and __metatable members, a struct's __pairs. Each stopped the script or failed where it was used. MW0044
+        /// rejected most of them until then.
+        /// </summary>
+        public static void MembersNamedLikeCoreKeys(FakeWorld world)
+        {
+            Expect.Equal("4 5", WithClassKey.@class + " " + WithClassKey.Made, "a static field named class and a static constructor");
+            Expect.Equal(4, new WithDefaultKey().@default, "a field named default");
+            Expect.True(MadeDefault<WithDefaultKey>() == null, "default(T) of that class");
+            var keyed = new DefaultInStruct(4);
+            Expect.Equal("3 4 0", keyed.@default + " " + keyed.Other + " " + MadeDefault<DefaultInStruct>().Other, "a struct's field named default");
+            Expect.Equal("1 2 3 4 5", new CoreKeys().Text(), "base, static, interface, __assembly__ and __metatable");
+            var pairs = new PairsKey(6);
+            Expect.Equal("6 True False", pairs.__pairs + " " + pairs.Equals(new PairsKey(6)) + " " + pairs.Equals(new PairsKey(7)), "a struct's __pairs");
+        }
+
+        /// <summary>An operator whose parameters are nullables is called with the null (C88, 2.0.4-moonwell.32): it was lifted, so it gave null without being called.</summary>
+        public static void NullableParameterOperator(FakeWorld world)
+        {
+            var meter = new Meter { Value = 1 };
+            int? none = null;
+            int? some = 5;
+            Expect.Equal("101 6", (meter + none) + " " + (meter + some), "a class's operator taking an int?");
+            NullableVector.Calls = 0;
+            NullableVector? noVector = null;
+            NullableVector? aVector = new NullableVector { X = 1 };
+            Expect.Equal("True False True 3", (noVector == null) + " " + (aVector == null) + " " + (aVector != noVector) + " " + NullableVector.Calls, "a struct's == and != taking nullables");
+            var sum = noVector + aVector;
+            Expect.Equal("True 1", sum.HasValue + " " + sum!.Value.X, "a struct's + taking nullables");
+        }
+
+        /// <summary>An interpolated string given to a handler of the map's own makes the handler, as C# does (C89, 2.0.4-moonwell.32): the method was given the string, so the handler's text was nil.</summary>
+        public static void OwnInterpolationHandler(FakeWorld world)
+        {
+            var n = 5;
+            Expect.Equal("(1,1)e[5]", Handled.Take($"e{n}"), "a literal and a hole");
+            Expect.Equal("(3,3)a<5:3>b[007]c[s]", Handled.Take($"a{n,3}b{7:D3}c{"s"}"), "an alignment, a format and a string");
+            Handled.Seen = "";
+            Expect.Equal("x2y1", Handled.TakeLog($"x{Handled.Next("aa")}y{Handled.Next("b")}"), "a class handler");
+            Expect.Equal("LaaFLbF", Handled.Seen, "each hole read when its turn comes");
+            string text = $"s{n}";
+            Expect.Equal("s5", text, "an interpolated string given to a string");
+        }
+
+        /// <summary>A derived record's deconstruction (C90, 2.0.4-moonwell.32): its Deconstruct was named Deconstruct1, which nothing has, so it stopped the script.</summary>
+        public static void DerivedRecordDeconstruct(FakeWorld world)
+        {
+            var (sides, width) = new SquareShape(4, 5);
+            Expect.Equal("4 5", sides + " " + width, "a derived record");
+            var (x, y, z) = new CubeShape(6, 2, 9);
+            Expect.Equal("629", "" + x + y + z, "derived twice");
+            new PlainShape(3).Deconstruct(out var only);
+            Expect.Equal(3, only, "the base record");
+        }
+
+        /// <summary>StringBuilder.Append(provider, $"...") appends the string, the provider run first (C91, 2.0.4-moonwell.32): it threw ArgumentNullException.</summary>
+        public static void AppendWithProvider(FakeWorld world)
+        {
+            var n = 5;
+            var built = new StringBuilder("x");
+            built.Append(CultureInfo.InvariantCulture, $"a{n}").Append(CultureInfo.InvariantCulture, $"{n * 2}b");
+            Expect.Equal("xa510b", built.ToString(), "two appends");
+            var log = new List<string>();
+            CultureInfo Provider()
+            {
+                log.Add("p");
+                return CultureInfo.InvariantCulture;
+            }
+
+            int Hole()
+            {
+                log.Add("h");
+                return 7;
+            }
+
+            var ordered = new StringBuilder();
+            ordered.Append(Provider(), $"[{Hole()}]");
+            Expect.Equal("[7] p,h", ordered + " " + string.Join(",", log), "the provider runs before the holes");
+        }
+
+        // Whether a float grows past an int's range, where an integer wraps (C84).
+        private static bool Grows(float value) => value * value * value * value * value > 0f;
+
+        private static T MadeDefault<T>() => default!;
+
         private const float NegativeSingle = -2f;
 
         private const int NegativeInteger = -5;
@@ -522,6 +719,492 @@ namespace Moonwell.Testing
 
             public int Own => count;
         }
+
+        /// <summary>Members the Lua keeps in locals of the class's code, and code naming them beside locals of their names (C81).</summary>
+        private static class Shadows
+        {
+            public static readonly int Shown = 7;
+
+            private static readonly int limit = 5;
+
+            private static int count;
+
+            private static Action? handlers;
+
+            private static event Action Changed
+            {
+                add { handlers += value; }
+                remove { handlers -= value; }
+            }
+
+            private static int Half => 21;
+
+            public static void Reset()
+            {
+                count = 0;
+                handlers = null;
+            }
+
+            public static string Set(int count)
+            {
+                Shadows.count = count;
+                return Shadows.count + " " + count;
+            }
+
+            public static string Parameters(int limit, int Shown) => Shadows.limit + " " + limit + " " + Shadows.Shown + " " + Shown;
+
+            public static string LocalFunctions()
+            {
+                int Abs(int n) => n + 1000;
+                int Twice(int n) => n + 2000;
+                int Same(int value) => value + 3000;
+                int getHalf() => 4000;
+                return Abs(-5) + " " + Shadows.Abs(-5) + " " + Twice(3) + " " + Shadows.Twice(3) + " " + Shadows.Twice(1, 2) + " " + Same(1) + " "
+                    + Shadows.Same("a") + " " + getHalf() + " " + Half;
+            }
+
+            public static string Locals()
+            {
+                var count = 9;
+                Func<int, int> limit = count => count + Shadows.count;
+                var text = count + " " + Shadows.count + " " + limit(1);
+                if ((object)4 is int Abs)
+                {
+                    text += " " + Abs + " " + Shadows.Abs(-4);
+                }
+
+                foreach (var Twice in new[] { 6 })
+                {
+                    text += " " + Twice + " " + Shadows.Twice(6);
+                }
+
+                try
+                {
+                    throw new InvalidOperationException("x");
+                }
+                catch (Exception Same)
+                {
+                    text += " " + Same.Message + " " + Shadows.Same(8);
+                }
+
+                return text;
+            }
+
+            public static string EventAdd()
+            {
+                int addChanged() => 1000;
+                var n = 0;
+                Changed += () => n++;
+                handlers?.Invoke();
+                return addChanged() + " " + n;
+            }
+
+            private static int Abs(int n) => n < 0 ? -n : n;
+
+            private static int Twice(int n) => n * 2;
+
+            private static int Twice(int a, int b) => a + b;
+
+            private static T Same<T>(T value) => value;
+
+            public static class Inner
+            {
+                public static string Run()
+                {
+                    int Abs(int n) => n + 1000;
+                    return Abs(-5) + " " + Shadows.Abs(-5);
+                }
+            }
+        }
+
+        /// <summary>An indexer beside a local named set, and an instance method beside a local function of its name (C81).</summary>
+        private sealed class ShadowGrid
+        {
+            private readonly int[] cells = new int[4];
+
+            public int this[int i]
+            {
+                get => cells[i];
+                set => cells[i] = value;
+            }
+
+            public string Run()
+            {
+                var set = 5;
+                this[1] = set;
+                int Twice(int n) => n + 1000;
+                return this[1] + " " + set + " " + Twice(3) + " " + this.Twice(3);
+            }
+
+            private int Twice(int n) => n * 2;
+        }
+
+        /// <summary>A private static auto-property and field-like event, named through the class (C82).</summary>
+        private static class KeptThroughClass
+        {
+            private static event Action? Changed;
+
+            private static int Size { get; set; } = 3;
+
+            private static string Name { get; } = "n";
+
+            public static string Run()
+            {
+                Size = 3;
+                Changed = null;
+                var text = KeptThroughClass.Size + " " + Size + " " + KeptThroughClass.Name;
+                KeptThroughClass.Size = 8;
+                KeptThroughClass.Size += 1;
+                text += " " + Size + " " + KeptThroughClass.Size;
+                var count = 0;
+                KeptThroughClass.Changed += () => count++;
+                KeptThroughClass.Changed?.Invoke();
+                return text + " " + count;
+            }
+        }
+
+        /// <summary>A constructor whose parameters all have defaults (C83).</summary>
+        private class DefaultPart
+        {
+            public int Count;
+
+            public DefaultPart(float scale = 1.5f, int size = 3)
+            {
+                Seen = scale + ":" + size;
+            }
+
+            public string Seen { get; }
+        }
+
+        private sealed class DefaultWheel : DefaultPart
+        {
+            public DefaultWheel()
+            {
+            }
+        }
+
+        private sealed class DefaultBare : DefaultPart
+        {
+        }
+
+        private class DefaultSeveral
+        {
+            public string Seen;
+
+            public DefaultSeveral(string name, int n)
+            {
+                Seen = name + n;
+            }
+
+            public DefaultSeveral(int n = 7)
+            {
+                Seen = "n" + n;
+            }
+        }
+
+        private sealed class DefaultFromSeveral : DefaultSeveral
+        {
+            public DefaultFromSeveral()
+            {
+                Seen += "!";
+            }
+        }
+
+        private sealed class DefaultTable
+        {
+            public string Seen = "";
+
+            public string this[int index, int scale = 4]
+            {
+                get => index + ":" + scale;
+                set => Seen = value + index + ":" + scale;
+            }
+        }
+
+        private enum FloatLevel
+        {
+            Low = 3,
+            High = 50000,
+        }
+
+        /// <summary>A class an int or a float converts to (C84).</summary>
+        private sealed class Metres
+        {
+            public Metres(float value)
+            {
+                Value = value;
+            }
+
+            public float Value { get; }
+
+            public static implicit operator Metres(float value) => new Metres(value);
+        }
+
+        private interface IBump
+        {
+            int Value { get; }
+
+            void Bump();
+        }
+
+        private struct CopyCounter : IBump
+        {
+            public int N;
+
+            public int Value => N;
+
+            public void Bump() => N++;
+        }
+
+        private sealed class CounterBox : IBump
+        {
+            public int N;
+
+            public int Value => N;
+
+            public void Bump() => N++;
+        }
+
+        /// <summary>A type parameter's value given on, kept and returned (C85).</summary>
+        private static class Copies
+        {
+            public static string InLambda<T>(T item)
+                where T : IBump
+            {
+                Func<T, int> change = each =>
+                {
+                    each.Bump();
+                    return each.Value;
+                };
+                var first = change(item);
+                var second = change(item);
+                return first + " " + second;
+            }
+
+            public static string LocalCopy<T>(T item)
+                where T : IBump
+            {
+                T copy = item;
+                copy.Bump();
+                return item.Value + " " + copy.Value;
+            }
+
+            public static string PassedOn<T>(T item)
+                where T : IBump
+            {
+                var first = Changed(item);
+                var second = Changed(item);
+                return first + " " + second;
+            }
+
+            public static T Returned<T>(T item)
+                where T : IBump => item;
+
+            public static string Stored<T>(T item)
+                where T : IBump
+            {
+                var list = new List<T> { item };
+                var held = list[0];
+                held.Bump();
+                return item.Value + " " + list[0].Value + " " + held.Value;
+            }
+
+            private static int Changed<T>(T item)
+                where T : IBump
+            {
+                item.Bump();
+                return item.Value;
+            }
+        }
+
+        private abstract class EventSource
+        {
+            public abstract event Action? Fired;
+        }
+
+        /// <summary>A field-like event overriding an abstract one (C86).</summary>
+        private sealed class PressButton : EventSource
+        {
+            public override event Action? Fired;
+
+            public void Press() => Fired?.Invoke();
+        }
+
+        private class BaseRaiser
+        {
+            public virtual event Action<int>? Changed;
+
+            public void Raise(int n) => Changed?.Invoke(n);
+        }
+
+        /// <summary>A field-like event overriding a virtual one (C86).</summary>
+        private sealed class DerivedRaiser : BaseRaiser
+        {
+            public override event Action<int>? Changed;
+
+            public void RaiseOwn(int n)
+            {
+                if (Changed != null)
+                {
+                    Changed(n);
+                }
+            }
+        }
+
+        /// <summary>A static field named class, read by the static constructor (C87).</summary>
+        private sealed class WithClassKey
+        {
+            public static int @class = 4;
+
+            public static int Made;
+
+            static WithClassKey()
+            {
+                Made = @class + 1;
+            }
+        }
+
+        private sealed class WithDefaultKey
+        {
+            public int @default = 4;
+        }
+
+        private struct DefaultInStruct
+        {
+            public int @default;
+
+            public int Other;
+
+            public DefaultInStruct(int other)
+            {
+                @default = 3;
+                Other = other;
+            }
+        }
+
+        /// <summary>Members named base, static, interface, __assembly__ and __metatable (C87).</summary>
+        private sealed class CoreKeys
+        {
+            public static int @static = 2;
+
+            public int @base = 1;
+
+            public int __metatable = 5;
+
+            public int __assembly__ { get; set; } = 4;
+
+            public int @interface() => 3;
+
+            public string Text() => @base + " " + @static + " " + @interface() + " " + __assembly__ + " " + __metatable;
+        }
+
+        private struct PairsKey
+        {
+            public int __pairs;
+
+            public PairsKey(int n)
+            {
+                __pairs = n;
+            }
+        }
+
+        /// <summary>A class with an operator taking an int? (C88).</summary>
+        private sealed class Meter
+        {
+            public int Value;
+
+            public static int operator +(Meter a, int? b) => a.Value + (b ?? 100);
+        }
+
+        /// <summary>A struct whose operators take nullables, counting the calls of == (C88).</summary>
+        private struct NullableVector
+        {
+            public static int Calls;
+
+            public int X;
+
+            public static bool operator ==(NullableVector? a, NullableVector? b)
+            {
+                Calls++;
+                if (!a.HasValue || !b.HasValue)
+                {
+                    return !a.HasValue && !b.HasValue;
+                }
+
+                return a.Value.X == b.Value.X;
+            }
+
+            public static bool operator !=(NullableVector? a, NullableVector? b) => !(a == b);
+
+            public static NullableVector? operator +(NullableVector? a, NullableVector? b) => a.HasValue ? a : b;
+
+            public override bool Equals(object? other) => false;
+
+            public override int GetHashCode() => 0;
+        }
+
+        /// <summary>An interpolated string handler of the map's own, and a class one that logs its calls (C89).</summary>
+        [InterpolatedStringHandler]
+        private ref struct OwnHandler
+        {
+            public string Text;
+
+            public OwnHandler(int literalLength, int formattedCount)
+            {
+                Text = "(" + literalLength + "," + formattedCount + ")";
+            }
+
+            public void AppendLiteral(string s) => Text += s;
+
+            public void AppendFormatted<T>(T value) => Text += "[" + value + "]";
+
+            public void AppendFormatted(int value, int alignment) => Text += "<" + value + ":" + alignment + ">";
+
+            public void AppendFormatted(int value, string format) => Text += "[" + value.ToString(format) + "]";
+        }
+
+        [InterpolatedStringHandler]
+        private sealed class LogHandler
+        {
+            public readonly StringBuilder Builder = new StringBuilder();
+
+            public LogHandler(int literalLength, int formattedCount)
+            {
+            }
+
+            public void AppendLiteral(string s)
+            {
+                Handled.Seen += "L";
+                Builder.Append(s);
+            }
+
+            public void AppendFormatted(int value)
+            {
+                Handled.Seen += "F";
+                Builder.Append(value);
+            }
+        }
+
+        private static class Handled
+        {
+            public static string Seen = "";
+
+            public static string Take(OwnHandler handler) => handler.Text;
+
+            public static string TakeLog(LogHandler log) => log.Builder.ToString();
+
+            public static int Next(string tag)
+            {
+                Seen += tag;
+                return tag.Length;
+            }
+        }
+
+        private record PlainShape(int Sides);
+
+        private record SquareShape(int Sides, int Width) : PlainShape(Sides);
+
+        private sealed record CubeShape(int Sides, int Width, int Depth) : SquareShape(Sides, Width);
     }
 
     /// <summary>
