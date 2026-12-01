@@ -174,7 +174,7 @@ namespace Moonwell
 
                 if (k <= extra)
                 {
-                    text.Append('\uFFFD');
+                    text.Append("\uFFFD");
                     at += k;
                     continue;
                 }

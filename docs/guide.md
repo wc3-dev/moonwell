@@ -4962,22 +4962,26 @@ Moonwell builds with.
 | MW0005 | `decimal` (`long`, `ulong`, `uint` and `double` are under Multiplayer) | `int` or `float` |
 | MW0023 | `static abstract`; one class implementing `IG<int>` and `IG<string>` | a method; an ordinary class |
 | MW0025 | a `ref` return, `ref int r = ref First(a)`, a ref reassignment `r = ref other` | a ref local of the element itself (`ref int r = ref a[i]` works), or a new ref local |
-| MW0028 | a `char` or an enum given as an `object` to a text method other than `string`'s, `Console`'s and `StringBuilder`'s (a `TextWriter`'s `Write`), and a list of enums given to `string.Join` (shown as numbers) | `.ToString()` |
+| MW0028 | a `char` or an enum (or its nullable) turned into an `object`, `Enum`, `IComparable` and the like: `object o = Color.Green`, a `List<object>` or `object[]` of them, an `object` parameter of a method that is not one of `string`'s, `StringBuilder`'s or `Console`'s text methods, `foreach (object x in colors)`, `Cast<object>()`, `Enum.GetValues(typeof(Color))`, `green.Equals(5)`, `green.CompareTo(5)`, a `char?`'s `ToString()`, and a list of enums or of nullable enums or chars given to `string.Join` (all only the number in the game's Lua: `5`, `97`) | `.ToString()` for its text, `(int)` for its number, `Enum.GetValues<Color>()`; `"a" + green`, `$"{green}"`, `string.Format`, `string.Join(",", green, red)` and `StringBuilder.Append(green)` show the name; `Equals` and `CompareTo` with a `Color`, `HasFlag`, `Enum.IsDefined(typeof(Color), green)` and `Enum.GetName(typeof(Color), green)` are right |
 | MW0030 | a library member the Lua core lacks: threads (`Task`/`await`, `Thread`, `Monitor`, `Lock`), what is random on each machine (`Guid`, `Random.Shared`, LINQ `Shuffle`), reflection (`Exception.Source`, `Delegate.Target`, `GetUnderlyingType`), `FormattableString`, `string.Create` and `string.Normalize`, and the static methods of `int` and `float` but `Parse`, `TryParse` and `int`'s bit counts and rotations (`int.Clamp`, `float.Lerp`), and `DateTime`, `DateTimeOffset` and `TimeSpan`, whose 64-bit ticks the game's integers cannot hold | a `Timer`, `Natives.GetRandomInt`, `Math` (`Math.Clamp`), `RealTime` |
 | MW0032 | `Enum.Parse(typeof(Color), text)` (gives the number) | `Enum.Parse<Color>(text)` |
 | MW0035 | `data as unit`, `data is unit`, `case unit u` from an `object`, a `widget` or a `T`, a cast to a `T` limited to handles, `widgets.OfType<unit>()` and `widgets.Cast<unit>()`: a game handle fails every check for its type | a cast (`(unit)data` and `foreach (unit u in widgets)` work), a field or variable of the handle's type |
 | MW0042 | `float.NaN` and `double.NaN` (1 in the game), `IsNaN` (never true), `PositiveInfinity`, `NegativeInfinity`, `IsInfinity` and `IsFinite` (`1 / 0` is 2^127 there) | a `bool` or a `float?` for no value, `float.MaxValue` for no limit, a test before dividing |
 | MW0056 | `new Dictionary<Quest, int>()` or `new OrderedMap<Quest, int>()` where `Quest` is a class of the map's with static setup, a static field given a value that is no constant or a static constructor: the setup runs while the script loads, and the map can stop there with nothing on the screen (see The build) | the static field in another class or set on first use, or another key; a `HashSet` or an `OrderedSet` is fine |
+| MW0059 | a local function named like a method of its class or of an enclosing class, like a private static field or auto-property of one, or like the `getQ`, `setQ` or `addChanged` the Lua makes of a property or event with a body; a local or parameter of such a name where the member is named in its scope (`static void Set(int count) { Case.count = count; }`): there the Lua takes the local for the member, so `Case.Abs(-5)` runs the local function, and the rest read the wrong value or fail | another name for the local function, local or parameter |
+| MW0060 | a struct's field or auto-property given a value where it is declared (`public int X = 5;`), and a struct's constructor without parameters: in the game's Lua every `S` has the value, `default(S)`, a new array's items and an unset field too, where .NET has 0, and `new S()` skips the constructor's body | the values set in a constructor that takes parameters, or a class; a `record struct S(int X, int Y)` is fine |
+| MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes, so made into text it is a wrong byte or stops the script, and `text[i] == 'é'`, `Split('é')` and `Contains('é')` never match) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
-the natives. A native is written `_G.Cos(x)`, so a method, local or parameter called `Cos` takes nothing's place, and
-`xs.Select(Natives.Cos)` works.
+the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
+local or parameter called `Cos` takes nothing's place, and `xs.Select(Natives.Cos)` works.
 
 | It rejects | In the game | Write instead |
 |---|---|---|
 | `namespace Rect`: a first name that is a native or a function of Lua | the script stops while it loads | another name; `MyMap.Rect` is fine |
 | a type in no namespace named like a native, or like `math`, `string` or another global | the same | a namespace |
 | a type with the full name of one of Moonwell's, such as `Moonwell.Hero` | the build's Lua step or the script stops | another name or namespace |
+| a member named like a key the Lua keeps in a type's table: `@base`, `@static`, `@interface`, `__assembly__` or `__metatable` (a field, method, property or event), an event named `@class`, a struct's `__pairs`; a nested type named `__assembly__`, `__call`, `__index`, `__name__` or `__metatable`; an enum member named `@class`, `__assembly__`, `__ctor__`, `__metadata__` or `__name__` | the script stops while it loads, or the member fails where it is used | another name; `@default`, `Base` and a field named `@class` are fine |
 
 A type in a namespace passes.
 
@@ -4992,7 +4996,7 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | an `out` variable declared after the first test of a `||` chain and read by a later test of it (`if (a == null || !map.TryGetValue(k, out var v) || v > 3)`) | the later test reads nil, so the condition is true | the tests before it in a condition of their own |
 
 What works is most of the language: classes, structs, records, primary constructors, interfaces and default methods,
-generics with constraints, enums as text, delegates, events, `switch` statements and expressions, patterns of every
+generics with constraints, enums as text where MW0028 lets them through (but not through a generic method's `T`, which gives the number), delegates, events, `switch` statements and expressions, patterns of every
 kind, tuples, ranges and indexes, `??`, `?.`, collection expressions, `foreach` over every collection, `yield`, lambdas
 and closures, `ref`/`out`/`in` parameters and ref locals, `params`, `checked`, `lock`, string interpolation, `List`,
 `Dictionary`, `HashSet`, `Queue`, `Stack`, arrays and most of LINQ. `float` and `int` arithmetic is the game's, see
