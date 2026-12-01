@@ -2406,6 +2406,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.gone-builder-is-forgotten", Run = SpendingCases.GoneBuilderIsForgotten });
             list.Add(new Case { Name = "spending.income-is-no-refund", Run = SpendingCases.IncomeIsNoRefund });
             list.Add(new Case { Name = "spending.gathered-is-no-refund", Run = SpendingCases.GatheredIsNoRefund });
+            list.Add(new Case { Name = "spending.unwatched-read-throws", Run = SpendingCases.UnwatchedReadThrows });
         }
 
         /// <summary>The summons' cases (decision 227).</summary>
@@ -2824,6 +2825,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.switch-statement-patterns", Run = CompilerCases.SwitchStatementPatterns });
             list.Add(new Case { Name = "compiler.negated-negative-constant", Run = CompilerCases.NegatedNegativeConstant });
             list.Add(new Case { Name = "compiler.compound-conditional", Run = CompilerCases.CompoundConditional });
+            list.Add(new Case { Name = "compiler.using-then-local-function-in-loop", Run = CompilerCases.UsingThenLocalFunctionInLoop });
+            list.Add(new Case { Name = "compiler.generic-local-function", Run = CompilerCases.GenericLocalFunction });
+            list.Add(new Case { Name = "compiler.named-argument-order", Run = CompilerCases.NamedArgumentOrder });
+            list.Add(new Case { Name = "compiler.shift-left-count", Run = CompilerCases.ShiftLeftCount });
+            list.Add(new Case { Name = "compiler.unsigned-shift", Run = CompilerCases.UnsignedShift });
+            list.Add(new Case { Name = "compiler.generic-base-from-another-namespace", Run = CompilerCases.GenericBaseFromAnotherNamespace });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });
@@ -2855,6 +2862,19 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.library.numbers", Run = LibraryCases.Numbers });
             list.Add(new Case { Name = "compiler.library.types", Run = LibraryCases.Types });
             list.Add(new Case { Name = "compiler.library.forms", Run = LibraryCases.Forms });
+            list.Add(new Case { Name = "compiler.library.split-empty-text", Run = LibraryCases.SplitEmptyText });
+            list.Add(new Case { Name = "compiler.library.split-empty-among-separators", Run = LibraryCases.SplitEmptyAmongSeparators });
+            list.Add(new Case { Name = "compiler.library.last-index-of-empty", Run = LibraryCases.LastIndexOfEmpty });
+            list.Add(new Case { Name = "compiler.library.split-chars", Run = LibraryCases.SplitChars });
+            list.Add(new Case { Name = "compiler.library.last-index-of-overlap", Run = LibraryCases.LastIndexOfOverlap });
+            list.Add(new Case { Name = "compiler.library.split-trim-entries", Run = LibraryCases.SplitTrimEntries });
+            list.Add(new Case { Name = "compiler.library.split-white-space", Run = LibraryCases.SplitWhiteSpace });
+            list.Add(new Case { Name = "compiler.library.split-earliest-text", Run = LibraryCases.SplitEarliestText });
+            list.Add(new Case { Name = "compiler.library.split-count", Run = LibraryCases.SplitCount });
+            list.Add(new Case { Name = "compiler.library.replace-comparison", Run = LibraryCases.ReplaceComparison });
+            list.Add(new Case { Name = "compiler.library.empty-char-sets", Run = LibraryCases.EmptyCharSets });
+            list.Add(new Case { Name = "compiler.library.span-char-sets", Run = LibraryCases.SpanCharSets });
+            list.Add(new Case { Name = "compiler.library.char-text", Run = LibraryCases.CharText });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });

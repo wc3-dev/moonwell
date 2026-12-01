@@ -380,6 +380,8 @@ namespace Moonwell
             world.Dummies = new FakeDummies(world);
             world.Restart();
             RealClock.Wanted = false;
+            // SetState tells every change of gold and lumber, which costs a fake world nothing, so GoldSpent and LumberSpent always count.
+            Spending.Watched = true;
             Interactions.ResetSettings();
             // A world a Simulation made the interactions package's is let go, so no later case reads a world gone by.
             Interactions.native = null;
