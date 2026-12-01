@@ -9,7 +9,7 @@ Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
-                            [--wait-free <s>] [--game <exe>] [--docs <folder>]
+                            [--wait-free <s>] [--hidden] [--game <exe>] [--docs <folder>]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
@@ -22,6 +22,9 @@ const string Usage = """
                     (default 10; 0 uses --stall). Give a map that writes nothing from its start a longer one, or 0
       --wait-free   seconds to wait for another Warcraft III, or another run of this runner, to end first (default 0:
                     give up at once, as a run that waits takes over the screen the moment a person quits their game)
+      --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
+                    loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
+                    The game then writes windowmode=0 to War3Preferences.txt: keep a copy and put it back
     """;
 
 string? map = null;
@@ -31,6 +34,7 @@ var fail = new List<string>();
 var program = GameRunOptions.DefaultProgram;
 string? docs = null;
 var waitFree = TimeSpan.Zero;
+var hidden = false;
 for (var i = 0; i < args.Length; i++)
 {
     var argument = args[i];
@@ -51,6 +55,7 @@ for (var i = 0; i < args.Length; i++)
             case "--stall": rules = rules with { Stall = SecondsValue() }; break;
             case "--focus-stall": rules = rules with { FocusStall = SecondsValue(orNone: true) }; break;
             case "--wait-free": waitFree = SecondsValue(orNone: true); break;
+            case "--hidden": hidden = true; break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
             default:
@@ -87,6 +92,7 @@ var options = new GameRunOptions
     FailWhen = fail.Count > 0 ? fail : new[] { "ERROR", "FAIL" },
     WaitForFree = waitFree,
     WaitForTurn = waitFree,
+    Hidden = hidden,
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
 if (docs != null)

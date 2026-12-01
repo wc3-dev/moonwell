@@ -18,6 +18,19 @@ namespace Moonwell.Build.Tests
         }
     }
 
+    /// <summary>A fact that runs on Windows only: it makes a desktop or a job of Windows' own.</summary>
+    public sealed class WindowsFactAttribute : FactAttribute
+    {
+        /// <summary>Skips the fact elsewhere.</summary>
+        public WindowsFactAttribute()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Skip = "Windows only.";
+            }
+        }
+    }
+
     /// <summary>The runner that plays a built map in the game with nobody at the keyboard: its file reading and its watch, and one run in the game.</summary>
     public sealed class GameRunTests : IDisposable
     {
@@ -346,6 +359,101 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_run_plays_on_the_screen_unless_asked_to_hide_and_the_launch_tests_hide_only_with_one()
+        {
+            Assert.False(new GameRunOptions { Map = "map.w3x", File = "run.txt" }.Hidden);
+            Assert.True(GameRunOptions.HiddenFrom("1"));
+            foreach (var value in new[] { null, "", "0", "true", "yes", " 1" })
+            {
+                Assert.False(GameRunOptions.HiddenFrom(value));
+            }
+        }
+
+        [Fact]
+        public void a_crash_dialog_ends_a_running_run_or_one_ended_with_the_game_as_a_crash_and_leaves_any_other_outcome()
+        {
+            var running = new RunWatch(Rules);
+            running.Look(At(20), new[] { "started" }, true, true);
+            running.SeeCrash();
+            Assert.Equal(RunOutcome.Crashed, running.Outcome);
+            Assert.Equal(RunAction.Stop, running.Look(At(21), new[] { "started" }, true, true));
+
+            var ended = new RunWatch(Rules);
+            ended.Look(At(20), new[] { "started" }, true, true);
+            Assert.Equal(RunAction.Stop, ended.Look(At(21), new[] { "started" }, false, true));
+            ended.SeeCrash();
+            Assert.Equal(RunOutcome.Crashed, ended.Outcome);
+
+            var over = new RunWatch(Rules);
+            over.Look(At(20), new[] { "started", "-- run over" }, false, true);
+            over.SeeCrash();
+            Assert.Equal(RunOutcome.Over, over.Outcome);
+
+            var other = new RunWatch(Rules);
+            other.End(RunOutcome.AnotherGame);
+            other.SeeCrash();
+            Assert.Equal(RunOutcome.AnotherGame, other.Outcome);
+        }
+
+        [Fact]
+        public void a_crash_fails_the_run_and_says_where_its_dialog_and_report_are()
+        {
+            var lines = new[] { "started" };
+            var shown = new GameRunResult(RunOutcome.Crashed, lines, Array.Empty<string>(), "", "3.0.1.24371");
+            var hidden = shown with { Hidden = true };
+
+            Assert.False(shown.Passed);
+            Assert.False(hidden.Passed);
+            Assert.Equal("FAIL: the game crashed: its crash dialog (BlizzardError) opened and was closed with the game; its report is in Documents\\Warcraft III\\Errors; game 3.0.1.24371", shown.Verdict);
+            Assert.Equal("FAIL: the game crashed: its crash dialog (BlizzardError) opened on the hidden desktop, where nobody can see or answer it, and was closed with the game; its report is in Documents\\Warcraft III\\Errors; game 3.0.1.24371", hidden.Verdict);
+        }
+
+        [Fact]
+        public void on_a_hidden_desktop_the_detail_says_only_whether_the_game_was_ever_seen_with_the_screens_focus()
+        {
+            var never = new[] { new FocusChange(At(0.1), GameFocus.Another), new FocusChange(At(3), GameFocus.NotKnown), new FocusChange(At(4), GameFocus.Another) };
+            Assert.Equal(
+                "played on a hidden desktop: the game never had the focus on the screen's desktop before its start, so it could not lose it to a window there",
+                GameRunner.FocusText(never, hidden: true));
+
+            var seen = new[] { new FocusChange(At(0.1), GameFocus.Another), new FocusChange(At(2), GameFocus.Game) };
+            Assert.Equal(
+                "played on a hidden desktop, yet the game was seen with the focus on the screen's desktop before its start: another window at 0.1 s, the game at 2.0 s",
+                GameRunner.FocusText(seen, hidden: true));
+
+            Assert.Equal("focus before the start not read", GameRunner.FocusText(Array.Empty<FocusChange>(), hidden: true));
+        }
+
+        [WindowsFact]
+        public void a_hidden_desktop_holds_the_jobs_programs_sees_a_crash_dialog_among_them_and_is_gone_once_they_and_it_are_closed()
+        {
+            // A stand-in for the crash dialog: a copy of a program that waits, under the dialog's name, started in a job on the desktop.
+            var folder = folders.TemporaryCopyOf("InTheGame");
+            var dialog = Path.Combine(folder, GameJob.CrashDialog + ".exe");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), dialog);
+
+            var desktop = HiddenDesktop.Create();
+            string name;
+            try
+            {
+                name = desktop.Name;
+                Assert.StartsWith(HiddenDesktop.Prefix, name);
+                Assert.Contains(name, HiddenDesktop.Ours());
+                using var job = GameJob.Start(dialog, "-n 60 127.0.0.1", desktop);
+                Assert.False(job.HasExited);
+                Assert.True(job.CrashDialogOpen);
+                Assert.NotEqual(GameFocus.Game, job.Focus);
+            }
+            finally
+            {
+                desktop.Dispose();
+            }
+
+            Assert.True(desktop.WaitGone(TimeSpan.FromSeconds(5)), "the desktop is still there");
+            Assert.DoesNotContain(name, HiddenDesktop.Ours());
+        }
+
+        [Fact]
         public void a_file_that_changes_after_the_resume_runs_on()
         {
             var watch = new RunWatch(Rules);
@@ -413,6 +521,7 @@ namespace Moonwell.Build.Tests
                 File = "MoonwellTests\\InTheGame.txt",
                 Rules = Rules,
                 WaitForTurn = TimeSpan.FromMinutes(20),
+                Hidden = GameRunOptions.LaunchHidden,
                 Progress = output.WriteLine,
             });
 
