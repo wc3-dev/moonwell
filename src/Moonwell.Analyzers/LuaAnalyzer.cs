@@ -33,6 +33,54 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(KeyedBySetup, OperationKind.ObjectCreation);
         context.RegisterGameSyntaxNodeAction(LocalFunctionName, SyntaxKind.LocalFunctionStatement);
         context.RegisterGameSyntaxNodeAction(HiddenMember, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
+        context.RegisterGameSyntaxNodeAction(StructDefaults, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
+    }
+
+    /// <summary>
+    /// MW0060: a struct's instance field or auto-property given a value where it is declared, which CSharp.lua puts in the
+    /// struct's defaults (default(S).X is 5 in the game's Lua), and a constructor without parameters, whose body new S()
+    /// and this() skip there.
+    /// </summary>
+    private static void StructDefaults(SyntaxNodeAnalysisContext context)
+    {
+        var declared = (TypeDeclarationSyntax)context.Node;
+        var name = declared.Identifier.ValueText;
+        foreach (var member in declared.Members)
+        {
+            if (member.Modifiers.Any(SyntaxKind.StaticKeyword) || member.Modifiers.Any(SyntaxKind.ConstKeyword))
+            {
+                continue;
+            }
+
+            switch (member)
+            {
+                case FieldDeclarationSyntax field:
+                    foreach (var variable in field.Declaration.Variables)
+                    {
+                        if (variable.Initializer != null)
+                        {
+                            ReportStructValue(context, variable.Initializer.Value, name + "." + variable.Identifier.ValueText);
+                        }
+                    }
+
+                    break;
+                case PropertyDeclarationSyntax { Initializer: { } initializer } property:
+                    ReportStructValue(context, initializer.Value, name + "." + property.Identifier.ValueText);
+                    break;
+                case ConstructorDeclarationSyntax { ParameterList.Parameters.Count: 0 } constructor:
+                    context.ReportDiagnostic(Diagnostic.Create(Rules.StructDefault, constructor.Identifier.GetLocation(), name + "()",
+                        "is skipped in the game's Lua, where new " + name + "() and this() give the struct's defaults; set the values in a constructor that takes parameters, or use a class"));
+                    break;
+            }
+        }
+    }
+
+    private static void ReportStructValue(SyntaxNodeAnalysisContext context, ExpressionSyntax value, string member)
+    {
+        var type = member.Substring(0, member.IndexOf('.'));
+        context.ReportDiagnostic(Diagnostic.Create(Rules.StructDefault, value.GetLocation(), member,
+            "is given this value only when a constructor runs in .NET, but every " + type + " has it in the game's Lua: default(" + type
+            + "), a new array's items and a field left unset have it there, where .NET has 0 or null; set the values in a constructor that takes parameters, or use a class"));
     }
 
     /// <summary>

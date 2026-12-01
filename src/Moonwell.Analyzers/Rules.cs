@@ -154,8 +154,17 @@ public static class Rules
         isEnabledByDefault: true,
         description: "CSharp.lua keeps a class's methods (static or instance, overloads, generic and extension methods), its private static fields and auto-properties, and the get and set of a property with a body (getQ, setQ) and the add and remove of an event with them (addChanged), in Lua locals of the code it writes the class in, and a nested class's code sees its enclosing classes' too. A local function of the same name hides that local in the code around it: Case.Abs(-5) there runs the local function, and this.V(3) or a private static field read fails (seen 2026-12-01). So the rule rejects a local function named like such a member of its class or of an enclosing class, a static one too, which the compiler moves out of the way only while the class has fewer than 150 members. A local, a parameter or a lambda's parameter hides it the same way, so one is rejected where the member is named in its scope (static void Set(int count) { Case.count = count; } sets nothing). A member of a base class or of another class, an instance field, a static field or auto-property that is not private, a constant and a nested type are read through the class, the object or their value, so names like theirs pass.");
 
+    public static readonly DiagnosticDescriptor StructDefault = new(
+        "MW0060",
+        "A struct's value set where its field is declared, or its constructor without parameters",
+        "'{0}' {1}",
+        LuaCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "C# 10 lets a struct give a field or auto-property a value where it is declared (public int X = 5;) and declare a constructor without parameters. In .NET the value is set when a constructor runs, and default(S), a new array's items and a field of type S left unset have 0 or null. CSharp.lua puts the value in the struct's defaults, so every S has it in the game's Lua, and new S() and this() skip the body of S() (seen 2026-12-01: default(S).X is 5 there; a record struct's S() : this(5) loops until the stack runs out). A static field and a constant are left alone, and so are a record struct's positional parameters and a readonly struct made by a constructor with parameters, which behave as in .NET.");
+
     /// <summary>The rules of C# that CSharp.lua cannot compile.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop, LocalName);
+    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop, LocalName, StructDefault);
 
     private const string ObjectsCategory = "Objects";
 
