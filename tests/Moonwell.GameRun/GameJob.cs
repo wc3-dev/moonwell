@@ -36,23 +36,35 @@ public sealed class GameJob : IDisposable
 
     private readonly SafeFileHandle job;
     private readonly SafeProcessHandle process;
+    private readonly HiddenDesktop? desktop;
 
-    private GameJob(SafeFileHandle job, SafeProcessHandle process, int processId)
+    private GameJob(SafeFileHandle job, SafeProcessHandle process, int processId, HiddenDesktop? desktop)
     {
         this.job = job;
         this.process = process;
+        this.desktop = desktop;
         ProcessId = processId;
     }
 
+    /// <summary>The name of the program the game opens its crash dialog with (game facts, 3.0.1.24371).</summary>
+    public const string CrashDialog = "BlizzardError";
+
     /// <summary>The id of the game's own process.</summary>
     public int ProcessId { get; }
+
+    /// <summary>
+    /// Whether one of the job's processes is the game's crash dialog. It is in the job, as the game starts it, and stays open
+    /// after the game has ended until the job is ended.
+    /// </summary>
+    public bool CrashDialogOpen => ProcessIds.Any(id => IsNamed(id, CrashDialog));
 
     /// <summary>Whether the game's own process has ended.</summary>
     public bool HasExited => process.IsClosed || WaitForSingleObject(process, 0) == 0;
 
     /// <summary>
     /// What has the focus now: the game's own process's window, another window, or not known (no foreground window, or
-    /// Windows does not say whose it is). It only reads: no window's title, program or process is kept.
+    /// Windows does not say whose it is). It only reads: no window's title, program or process is kept. It is read on this
+    /// process's desktop, the one on the screen, also when the game plays on a hidden one.
     /// </summary>
     public GameFocus Focus
     {
@@ -82,9 +94,9 @@ public sealed class GameJob : IDisposable
         }
     }
 
-    /// <summary>Starts the program with the arguments, in its own folder, inside a new job.</summary>
+    /// <summary>Starts the program with the arguments, in its own folder, inside a new job, on the desktop given or this process's own.</summary>
     /// <exception cref="InvalidOperationException">Windows refused one of the calls; the message gives its reason.</exception>
-    public static GameJob Start(string program, string arguments)
+    public static GameJob Start(string program, string arguments, HiddenDesktop? desktop = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -98,12 +110,20 @@ public sealed class GameJob : IDisposable
             throw Refused(program, job);
         }
 
-        var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+        var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Desktop = desktop == null ? 0 : Marshal.StringToHGlobalUni(desktop.Name) };
         var commandLine = new StringBuilder($"\"{program}\" {arguments}");
         var folder = Path.GetDirectoryName(program);
-        if (!CreateProcessW(null, commandLine, 0, 0, false, CreateSuspended, 0, string.IsNullOrEmpty(folder) ? null : folder, ref startup, out var made))
+        ProcessInformation made;
+        try
         {
-            throw Refused(program, job);
+            if (!CreateProcessW(null, commandLine, 0, 0, false, CreateSuspended, 0, string.IsNullOrEmpty(folder) ? null : folder, ref startup, out made))
+            {
+                throw Refused(program, job);
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(startup.Desktop);
         }
 
         var process = new SafeProcessHandle(made.Process, ownsHandle: true);
@@ -118,7 +138,7 @@ public sealed class GameJob : IDisposable
             }
 
             ResumeThread(made.Thread);
-            return new GameJob(job, process, made.ProcessId);
+            return new GameJob(job, process, made.ProcessId, desktop);
         }
         finally
         {
@@ -126,7 +146,10 @@ public sealed class GameJob : IDisposable
         }
     }
 
-    /// <summary>Posts a press and a release of the key to the game's own shown top windows, without giving them the focus.</summary>
+    /// <summary>
+    /// Posts a press and a release of the key to the game's own shown top windows, without giving them the focus. They are
+    /// looked for on the game's desktop: a hidden one's windows are not among this process's desktop's.
+    /// </summary>
     /// <returns>False when the game has no such window (yet, or any more).</returns>
     public bool PostKey(GameKey key)
     {
@@ -140,24 +163,48 @@ public sealed class GameJob : IDisposable
         nint down = (scan << 16) | 1;
         nint up = unchecked((nint)0xC0000001) | (scan << 16);
         var posted = false;
-        EnumWindows(
-            (window, _) =>
+        WindowVisitor visit = (window, _) =>
+        {
+            GetWindowThreadProcessId(window, out var owner);
+            if (owner == ProcessId && IsWindowVisible(window) && GetWindow(window, OwnerOf) == 0)
             {
-                GetWindowThreadProcessId(window, out var owner);
-                if (owner == ProcessId && IsWindowVisible(window) && GetWindow(window, OwnerOf) == 0)
-                {
-                    PostMessageW(window, KeyDown, (nuint)key, down);
-                    PostMessageW(window, KeyUp, (nuint)key, up);
-                    posted = true;
-                }
+                PostMessageW(window, KeyDown, (nuint)key, down);
+                PostMessageW(window, KeyUp, (nuint)key, up);
+                posted = true;
+            }
 
-                return true;
-            },
-            0);
+            return true;
+        };
+        if (desktop == null)
+        {
+            EnumWindows(visit, 0);
+        }
+        else
+        {
+            EnumDesktopWindows(desktop.Handle, visit, 0);
+        }
+
         return posted;
     }
 
-    /// <summary>Ends the game and everything it started, and waits up to 10 s for the game to be gone.</summary>
+    // Whether the process with the id runs the named program; false when it has ended or Windows does not say.
+    private static bool IsNamed(int id, string name)
+    {
+        try
+        {
+            using var running = System.Diagnostics.Process.GetProcessById(id);
+            return string.Equals(running.ProcessName, name, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception problem) when (problem is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Ends the game and everything it started, and waits up to 30 s for them all to be gone: a desktop they used stays until
+    /// the last has, and a browser process of the game's was seen to take 15 s to end.
+    /// </summary>
     public void Dispose()
     {
         if (job.IsClosed)
@@ -165,8 +212,14 @@ public sealed class GameJob : IDisposable
             return;
         }
 
+        var waited = System.Diagnostics.Stopwatch.StartNew();
         TerminateJobObject(job, 1);
         WaitForSingleObject(process, 10000);
+        while (ProcessIds.Count > 0 && waited.Elapsed < TimeSpan.FromSeconds(30))
+        {
+            Thread.Sleep(100);
+        }
+
         job.Dispose();
         process.Dispose();
     }
@@ -277,6 +330,10 @@ public sealed class GameJob : IDisposable
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(WindowVisitor visitor, nint state);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumDesktopWindows(HiddenDesktop.DesktopHandle desktop, WindowVisitor visitor, nint state);
 
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
