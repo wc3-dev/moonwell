@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
@@ -9,7 +10,8 @@ namespace Moonwell.Testing
     /// <summary>
     /// Cases for the library members the fork's Lua core lacked or answered wrongly until CoreSystem 2.0.3-moonwell.9
     /// (backlog F2), which MW0030 rejected, and for the forms the compiler writes right since 2.0.4-moonwell.16 (F12, F14)
-    /// and 2.0.4-moonwell.18 (F16, F17).
+    /// and 2.0.4-moonwell.18 (F16, F17); and for the string members CoreSystem 2.0.3-moonwell.14 answers as .NET does (C66
+    /// to C68): the three that never ended each have a case of their own, so one that hangs cannot hide another.
     /// </summary>
     public static class LibraryCases
     {
@@ -123,6 +125,146 @@ namespace Moonwell.Testing
 
             Expect.Equal(5, sum, "foreach over a span");
         }
+
+        /// <summary>Split at an empty text, which never ended (C66, CoreSystem 2.0.3-moonwell.14): .NET gives the text whole.</summary>
+        public static void SplitEmptyText(FakeWorld world)
+        {
+            Expect.Equal("1:abc", Parts("abc".Split("")), "Split(\"\")");
+            Expect.Equal("1:", Parts("".Split("")), "Split(\"\") of an empty text");
+            Expect.Equal("1:abc", Parts("abc".Split("", StringSplitOptions.RemoveEmptyEntries)), "with RemoveEmptyEntries");
+            Expect.Equal("1:a", Parts(" a ".Split("", StringSplitOptions.TrimEntries)), "with TrimEntries");
+        }
+
+        /// <summary>Split with an empty text among its separators, which never ended (C66, CoreSystem 2.0.3-moonwell.14).</summary>
+        public static void SplitEmptyAmongSeparators(FakeWorld world)
+        {
+            Expect.Equal("1:abc", Parts("abc".Split(new[] { "" }, StringSplitOptions.None)), "the only separator");
+            Expect.Equal("2:a|b", Parts("a,b".Split(new[] { "", "," }, StringSplitOptions.None)), "before a comma");
+            Expect.Equal("2:a|b", Parts("a,b".Split(new[] { ",", "" }, StringSplitOptions.None)), "after a comma");
+        }
+
+        /// <summary>LastIndexOf of an empty text, which never ended (C66, CoreSystem 2.0.3-moonwell.14).</summary>
+        public static void LastIndexOfEmpty(FakeWorld world)
+        {
+            Expect.Equal(3, "abc".LastIndexOf(""), "LastIndexOf(\"\")");
+            Expect.Equal(0, "".LastIndexOf(""), "of an empty text");
+            Expect.Equal(2, "abc".LastIndexOf("", 1), "from an index");
+            Expect.Equal(3, "abc".LastIndexOf("", 2, 2), "in a range");
+            Expect.Equal(3, "abc".LastIndexOf("", StringComparison.OrdinalIgnoreCase), "ignoring case");
+        }
+
+        /// <summary>Split at two or more chars written out, which split at the first only (C67).</summary>
+        public static void SplitChars(FakeWorld world)
+        {
+            Expect.Equal("3:a|b|c", Parts("a,b;c".Split(',', ';')), "two chars");
+            Expect.Equal("4:a|b|c|d", Parts("a,b;c:d".Split(',', ';', ':')), "three chars");
+            Expect.Equal("3:a|b|c", Parts("a]b[c".Split(']', '[')), "two of Lua's pattern signs");
+            Expect.Equal("3:a|b|c", Parts("a,b;c".Split(new[] { ',', ';' })), "an array of chars");
+        }
+
+        /// <summary>LastIndexOf finds an overlapping match and gives -1 on an empty text (C67).</summary>
+        public static void LastIndexOfOverlap(FakeWorld world)
+        {
+            Expect.Equal(1, "aaa".LastIndexOf("aa"), "an overlapping match");
+            Expect.Equal(2, "ababab".LastIndexOf("abab"), "a longer one");
+            Expect.Equal(1, "aaaa".LastIndexOf("aa", 2), "from an index");
+            Expect.Equal(2, "aAaA".LastIndexOf("aa", StringComparison.OrdinalIgnoreCase), "ignoring case");
+            Expect.Equal(-1, "".LastIndexOf("a"), "a text in an empty text");
+            Expect.Equal(-1, "".LastIndexOf('c'), "a char in an empty text");
+        }
+
+        /// <summary>Split with TrimEntries trims each part (C67).</summary>
+        public static void SplitTrimEntries(FakeWorld world)
+        {
+            Expect.Equal("2:a|b", Parts(" a , b ".Split(',', StringSplitOptions.TrimEntries)), "at a char");
+            Expect.Equal("2:a|b", Parts("a, ,b".Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), "with RemoveEmptyEntries");
+            Expect.Equal("2:a|b", Parts(" a ; b ".Split(";", StringSplitOptions.TrimEntries)), "at a text");
+            Expect.Equal("2:a|b , c", Parts(" a , b , c ".Split(',', 2, StringSplitOptions.TrimEntries)), "with a count");
+        }
+
+        /// <summary>Split with no separator, or a null or empty set of chars, splits at white space (C67).</summary>
+        public static void SplitWhiteSpace(FakeWorld world)
+        {
+            Expect.Equal("3:a|b|c", Parts("a b\tc".Split()), "Split()");
+            Expect.Equal("3:a|b|c", Parts("a b\tc".Split((char[]?)null)), "a null set");
+            Expect.Equal("3:a|b|c", Parts("a b\tc".Split(new char[0])), "an empty set");
+            Expect.Equal("2:a|b", Parts("a  b".Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), "with RemoveEmptyEntries");
+            Expect.Equal("3:a|b|c", Parts("a\nb\rc".Split()), "at line ends");
+        }
+
+        /// <summary>Split at three or more texts finds the earliest in the text, the first listed where two start at one place (C67).</summary>
+        public static void SplitEarliestText(FakeWorld world)
+        {
+            Expect.Equal("4:a|b|c|d", Parts("a,b;c|d".Split(new[] { ";", "|", "," }, StringSplitOptions.None)), "three texts");
+            Expect.Equal("3:a|b|c", Parts("aXYbXc".Split(new[] { "XY", "X" }, StringSplitOptions.None)), "the longer listed first");
+            Expect.Equal("2:a|Yb", Parts("aXYb".Split(new[] { "X", "XY" }, StringSplitOptions.None)), "the shorter listed first");
+            Expect.Equal("4:one||two|three", Parts("one--two-three".Split(new[] { "-", "--" }, StringSplitOptions.None)), "a text inside another");
+        }
+
+        /// <summary>Split with a count of 0 gives no parts, and with a negative count throws (C67).</summary>
+        public static void SplitCount(FakeWorld world)
+        {
+            Expect.Equal("0:", Parts("a,b,c".Split(',', 0)), "a count of 0 at a char");
+            Expect.Equal("0:", Parts("a,b,c".Split(",", 0)), "a count of 0 at a text");
+            Expect.Equal("1:a,b,c", Parts("a,b,c".Split(',', 1)), "a count of 1");
+            Expect.Throws<ArgumentOutOfRangeException>(() => "a,b,c".Split(',', -1), "a negative count");
+        }
+
+        /// <summary>Replace honours its comparison and throws for an empty old text (C67).</summary>
+        public static void ReplaceComparison(FakeWorld world)
+        {
+            Expect.Equal("axc", "aBc".Replace("b", "x", StringComparison.OrdinalIgnoreCase), "OrdinalIgnoreCase");
+            Expect.Equal("aBc", "aBc".Replace("b", "x", StringComparison.Ordinal), "Ordinal");
+            Expect.Equal("axc", "aBc".Replace("b", "x", true, CultureInfo.InvariantCulture), "ignoreCase true");
+            Expect.Equal("%%", "AbAB".Replace("ab", "%", StringComparison.OrdinalIgnoreCase), "every match, ignoring case");
+            Expect.Throws<ArgumentException>(() => "abc".Replace("", "x"), "an empty old text");
+        }
+
+        /// <summary>The trims and IndexOfAny given an empty set of chars (C67): a trim takes white space, IndexOfAny finds nothing.</summary>
+        public static void EmptyCharSets(FakeWorld world)
+        {
+            Expect.Equal("a", "  a ".Trim(new char[0]), "Trim");
+            Expect.Equal("a ", "  a ".TrimStart(new char[0]), "TrimStart");
+            Expect.Equal("  a", "  a ".TrimEnd((char[]?)null), "TrimEnd of a null set");
+            Expect.Equal(-1, "abc".IndexOfAny(new char[0]), "IndexOfAny");
+            Expect.Equal(-1, "abc".LastIndexOfAny(new char[0]), "LastIndexOfAny");
+        }
+
+        /// <summary>A span of chars as the set of Split, and a collection expression as the set of Split and the trims (C67).</summary>
+        public static void SpanCharSets(FakeWorld world)
+        {
+            Expect.Equal("3:a|b|c", Parts("a,b;c".Split(",;".AsSpan())), "Split at a span");
+            Expect.Equal("3:a|b|c", Parts("a,b;c".Split([',', ';'])), "Split at a collection expression");
+            Expect.Equal("a", "xxaxx".Trim(['x']), "Trim of a collection expression");
+            Expect.Equal("axx", "xxaxx".TrimStart(['x']), "TrimStart of a collection expression");
+            Expect.Equal("2:a|b", Parts("a b".Split("".AsSpan())), "Split at an empty span splits at white space");
+        }
+
+        /// <summary>
+        /// A char made into text (C68): one from 256 up is its UTF-8, in ToString, new string and a StringBuilder, and a text's
+        /// own chars, bytes in the Lua, make the same text again. Each compares texts, which are bytes in the Lua and chars in .NET.
+        /// </summary>
+        public static void CharText(FakeWorld world)
+        {
+            var smile = (char)0x263A;
+            Expect.True(smile.ToString() == "☺", "ToString of a char from 256 up");
+            Expect.True(new StringBuilder().Append(smile).ToString() == "☺", "a StringBuilder's Append");
+            Expect.True(new string(smile, 2) == "☺☺", "new string of a count");
+            Expect.True(new string(new[] { smile }) == "☺", "new string of an array");
+            var text = "aéb";
+            Expect.True(new string(text.ToCharArray()) == text, "new string of a text's chars");
+            Expect.True(new string(text.ToCharArray(), 1, text.Length - 1) == text.Substring(1), "new string of a range of them");
+            var built = new StringBuilder();
+            foreach (var c in text)
+            {
+                built.Append(c);
+            }
+
+            Expect.True(built.ToString() == text, "a text's chars appended one by one");
+        }
+
+        // A split's parts as their count and the parts between bars, so an empty part shows.
+        private static string Parts(string[] parts) => parts.Length + ":" + string.Join("|", parts);
 
         private static int ShiftRight(int value, int count) => value >> count;
 
