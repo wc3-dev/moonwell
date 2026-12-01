@@ -387,6 +387,12 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
+            // A class's default object is made at its first read, by the class's constructor, so that runs here as a new would.
+            if (DefaultMade(operation) is { } maker && Rejected(new Reach(maker), walk, from) is { } making)
+            {
+                return making.Through(Name(((IInvocationOperation)operation).TargetMethod));
+            }
+
             // In Moonwell's own code a delegate field marked [InStep] is taken on its reason: what the map gives it is checked there.
             if (Slot(operation) is { } slot && !(ownCode && Has(slot, inStep)) && FollowValues(slot, walk) is { } values)
             {
@@ -405,6 +411,25 @@ public sealed partial class SyncAnalyzer
 
             return null;
         }
+
+        /// <summary>
+        /// The constructor that makes the default object Unit.Default&lt;T&gt;() (and Item's, Widget's) gives for a class of
+        /// the map, its parameterless one: the default object is made at the first read, wherever that is. Null for any other
+        /// operation. shortcut: a unit's or item's Default property is the default object of the class the object came in
+        /// as, which is not known here; revisit if a map is seen making a default object first that way inside a block.
+        /// </summary>
+        // Whether the code being read now is the body of a declared class's constructor (DeclaredAnalyzer.IsDeclared).
+        private bool InDeclaredConstructor(Walk walk) =>
+            walk.Code.Count > 0 && walk.Code[walk.Code.Count - 1].Syntax is ConstructorDeclarationSyntax constructor
+            && !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)
+            && compilation.GetSemanticModel(constructor.SyntaxTree).GetDeclaredSymbol(constructor)?.ContainingType is { } type
+            && DeclaredAnalyzer.IsDeclared(type);
+
+        private IMethodSymbol? DefaultMade(IOperation operation) =>
+            operation is IInvocationOperation { TargetMethod: { Name: "Default", IsGenericMethod: true, TypeArguments.Length: 1 } method }
+            && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made)
+                ? made.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0)
+                : null;
 
         /// <summary>
         /// Why a member may not be called on one machine; null when it may. The code that calls it is code of the class
@@ -456,6 +481,13 @@ public sealed partial class SyncAnalyzer
                 if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } stateMaker && MakesState(stateMaker))
                 {
                     return new Finding(name, "changes game state");
+                }
+
+                // In a declared class's constructor, setting a member of the object being made declares the class's value
+                // (Declare): the object has nothing in the game behind it, as a default object made at Default<T>() has not.
+                if (write && reach.OnThis && member is IPropertySymbol && InDeclaredConstructor(walk))
+                {
+                    return null;
                 }
 
                 if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } || IsLocalSafe(member, write) || IsMachineLocal(member, write))

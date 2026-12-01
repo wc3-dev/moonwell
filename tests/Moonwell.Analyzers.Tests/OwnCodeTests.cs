@@ -16,9 +16,9 @@ public class OwnCodeTests(ITestOutputHelper output)
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        ["ObjectTypes.DefaultOf > ObjectTypes.DefaultUnit > maker"] = "the default object of a unit class is made by the map's constructor, "
-            + "which Unit.Default runs inside Local.For on its first read there, and neither check reads it as code of one machine",
-        ["ObjectTypes.DefaultOf > ObjectTypes.DefaultItem > maker"] = "as for a unit class's default object, for an item class's",
+        ["Unit.Default.get > ObjectTypes.DefaultOf"] = "a unit's Default is the default object of the class it came in as, made by the map's constructor at its first read; "
+            + "the map's analyzer follows the constructor for Default<T>() but cannot know the class behind a unit's Default inside Local.For",
+        ["Item.Default.get > ObjectTypes.DefaultOf"] = "as for a unit's Default, for an item's",
         ["Scope.Adopt > Scoped.End > Scoped.OnEnd"] = "a frame's or Kit window's constructor adds its own new frames; the check follows "
             + "the End that Adopt gives a child of a scope already ended, which a new frame never is, and then every override of OnEnd",
     };
