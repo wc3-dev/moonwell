@@ -210,18 +210,20 @@ namespace Moonwell.Testing
         public static void FormulaOrCapFromTheStart(FakeWorld world)
         {
             StatsSystem.Install();
-            if (castBoost == null)
+            // The stats made once, as their names are taken; the links given again when they are gone: on .NET each reset puts
+            // the ready-made stats back as made (FakeWorld.Install), and in Lua they keep them for the cases after.
+            castBoost ??= new Stat("Review cast boost");
+            rangeCap ??= new Stat("Review range cap", 1000.0f);
+            if (!Stat.CastSpeed.HasFormulas)
             {
-                castBoost = new Stat("Review cast boost");
                 Stat.CastSpeed.From(castBoost, 1.0f);
                 Stat.CooldownReduction.From(castBoost, 0.2f);
-                rangeCap = new Stat("Review range cap", 1000.0f);
                 Stat.CastRange.CappedBy(rangeCap);
             }
 
             var type = ObjectTypes.FourCC("h0fm");
             castBoost.SetBase(type, 100.0f);
-            rangeCap!.SetBase(type, -50.0f);
+            rangeCap.SetBase(type, -50.0f);
             var handle = world.NewUnit(type, slot: 0);
             world.SetCastPoint(handle, 0.5f);
             world.SetCastBackswing(handle, 1.0f);

@@ -8,12 +8,19 @@ namespace Moonwell
     {
         private static Theme? theme;
 
+        /// <summary>The game the theme was set in; a new game (a test's) starts from Theme.PlayersRace, as KitTicks does. Null when set before the runtime started, which no game drops.</summary>
+        private static Game? game;
+
         /// <summary>The look of the kit's windows and tooltips made from now on, unless one is given its own; Theme.PlayersRace unless set.</summary>
         [LocalSafe]
         public static Theme Theme
         {
-            get { return theme ?? Theme.PlayersRace; }
-            set { theme = value; }
+            get { return theme != null && (game == null || game == Game.Instance) ? theme : Theme.PlayersRace; }
+            set
+            {
+                theme = value;
+                game = Game.Instance;
+            }
         }
 
         /// <summary>Runs each handler with two values, in the order added; one that throws is reported with the frame and the event, and the rest still run.</summary>
