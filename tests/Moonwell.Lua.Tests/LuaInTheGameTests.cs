@@ -118,6 +118,7 @@ public class LuaInTheGameTests
                 Map = archive,
                 File = RunFileName,
                 WaitForTurn = TimeSpan.FromMinutes(20),
+                Hidden = GameRunOptions.LaunchHidden,
                 Rules = new RunRules { Limit = TimeSpan.FromMinutes(8), Stall = TimeSpan.FromMinutes(4) },
             });
         }
