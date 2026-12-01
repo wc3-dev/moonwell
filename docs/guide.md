@@ -60,6 +60,7 @@ This guide describes Moonwell 0.24.0; the guide for 0.23.0 is at the
 - [Assets](#assets)
 - [The build](#the-build)
 - [Debug mode](#debug-mode)
+- [The analyzer's rules](#the-analyzers-rules)
 
 ## Start a map
 
@@ -5371,3 +5372,58 @@ public override void OnTick(Pair pair) // in an interaction
 - Development builds only. A release build leaves the mode out: `IsOn` and `IsSelected` read false, `Selected` is
   null, and the compiler takes out the calls to `Select` and `Halt`. An error in a `ShowDebug` shows as
   `Class.ShowDebug` and the panel goes on.
+
+## The analyzer's rules
+
+Every rule, by number, with a line it rejects and what to write instead. Each title leads to the part of this guide
+that tells more. All are errors but the one marked warning. In the lines `p` is a player and `u` a unit, and a file has
+`using Moonwell;` and `using Moonwell.Objects;`. A test builds each line with the analyzer: the rejected one must get
+its rule, and the one to write instead, where it is code, must build and get no rule.
+
+| Rule | Title | Rejected | Write instead |
+|---|---|---|---|
+| MW0001 | [Changes the game inside Local.For](#multiplayer) | `Local.For(p, () => u.Kill());` | `u.Kill();`, outside the block |
+| MW0002 | [Machine-local value outside Local.For](#multiplayer) | `var me = Natives.GetLocalPlayer();` | `Local.For(p, () => Game.Print(u.Name));`, reading it inside the block |
+| MW0003 | [GetHandleId](#multiplayer) | `var id = Natives.GetHandleId(u.Handle);` | `var hits = new OrderedMap<Unit, int>();`, keyed by the object itself |
+| MW0004 | [Loop over a Dictionary or HashSet](#multiplayer) | `foreach (var pair in new Dictionary<Unit, int>()) { }` | `foreach (var pair in new OrderedMap<Unit, int>()) { }` |
+| MW0005 | [Number type the game cannot carry](#multiplayer) | `long total = 0;` | `int total = 0;` |
+| MW0006 | [Desyncs wherever it runs](#multiplayer) | `Natives.SelectGroupForPlayerBJ(Natives.CreateGroup(), p.Handle);` | `p.Select(u);` |
+| MW0008 | [using static Moonwell.Natives](#the-build) | `using static Moonwell.Natives;` | `var x = Natives.GetUnitX(u.Handle);` |
+| MW0009 | [Value World Editor does not allow](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 600000; } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 6000; } }` |
+| MW0010 | [Name of a Moonwell.Objects enum](#objects) | `var text = ArmorType.Metal.ToString();` | `var text = ((int)ArmorType.Metal).ToString();` |
+| MW0011 | [Choice enum moved to namespace Moonwell](#objects) | `var type = Moonwell.Objects.AttackType.Magic;` | `var type = AttackType.Magic;` |
+| MW0012 | [The game in a declared class's constructor](#objects) | `[ObjectId("H001")] public sealed class Champion : Human.Units.Paladin { public Champion() { Level = 5; } }` | `if (u is Hero hero) { hero.SetLevel(5); }`, in the game |
+| MW0013 | [A declared object without its id](#objects) | `public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }` |
+| MW0014 | [An object id the game cannot take](#objects) | `[ObjectId("H001")] public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }`: a hero's id starts with an upper-case letter, another unit's with a lower-case one |
+| MW0015 | [A unit's level set outside its declared class's constructor](#objects) | `u.Level = 5;` | `[ObjectId("h001")] public sealed class Veteran : Human.Units.Footman { public Veteran() { Level = 5; } }` |
+| MW0023 | [Declaration CSharp.lua writes wrong](#c-the-games-lua-cannot-run) | `public interface IKind { static abstract int Size { get; } }` | `public interface IKind { int Size { get; } }` |
+| MW0025 | [ref return, ref local of a call, or ref reassignment](#c-the-games-lua-cannot-run) | `int x = 1, y = 2; ref int r = ref x; r = ref y;` | `int x = 1, y = 2; ref int r = ref x; ref int s = ref y;`, a new ref local |
+| MW0028 | [char or enum turned into an object](#c-the-games-lua-cannot-run) | `object day = DayOfWeek.Monday;` | `string day = DayOfWeek.Monday.ToString();` |
+| MW0030 | [Library member the game's Lua does not have](#c-the-games-lua-cannot-run) | `var n = int.Clamp(5, 0, 3);` | `var n = Math.Clamp(5, 0, 3);` |
+| MW0032 | [Enum shown as text](#c-the-games-lua-cannot-run) | `var day = Enum.Parse(typeof(DayOfWeek), "Monday");` | `var day = Enum.Parse<DayOfWeek>("Monday");` |
+| MW0035 | [Type check of a handle](#c-the-games-lua-cannot-run) | `object data = u.Handle; var known = data is unit;` | `object data = u.Handle; var handle = (unit)data;` |
+| MW0036 | [Reaction a package never calls](#damage) | `public class Guard : Unit, IDamageTarget { void OnTaken(Hit hit) { } }` | `public class Guard : Unit, IDamageTarget { public void OnTaken(Hit hit) { } }` |
+| MW0037 | [Default\<T>() of a class of another kind](#the-default-object-and-the-name) | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Unit.Default<Sentry>(); } }` | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Item.Default<Sentry>(); } }` |
+| MW0038 | [Random without a seed](#random-numbers) | `var roll = new Random().Next(1, 7);` | `var roll = Game.Random.Int(1, 6);` |
+| MW0039 | [Code inside Local.For the analyzer cannot follow](#multiplayer) | `var draws = new List<Action>(); Local.For(p, draws[0]);` | `Local.For(p, () => Game.Print(u.Name));`, the lambda in place |
+| MW0040 | [Code of one machine where it runs on every machine](#multiplayer) | `public sealed class Hud : GameComponent { [MachineLocal] public override void OnGameStart() { } }` | `public sealed class Hud : GameComponent { public override void OnGameStart() { } }`, with the machine-local code in `Local.For` |
+| MW0041 | [Reaction that never runs](#components-and-reactions) | `public class Rules : GameComponent { public void OnGameStart() { } }` | `public class Rules : GameComponent { public override void OnGameStart() { } }` |
+| MW0042 | [NaN or infinity, which the game's Lua does not have](#c-the-games-lua-cannot-run) | `var limit = float.PositiveInfinity;` | `var limit = float.MaxValue;` |
+| MW0043 | [A player where a scope goes](#components-and-reactions) | `Screen.Add(new Panel(), p);` | `Screen.Add(new Panel(), Game.Instance, shownTo: p);` |
+| MW0044 | [A name the game's Lua takes for another](#c-the-games-lua-cannot-run) | `namespace Rect { public static class Code { } }` | `namespace MyMap.Rect { public static class Code { } }` |
+| MW0045 | [A member only the build's code calls](#the-build) | `DamageSystem.Install();` | nothing: the code the build writes makes these calls |
+| MW0046 | [new of a class whose objects the game has](#objects) | `var guard = new Unit();` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static Unit Run(Player p) => Unit.Create<Guard>(p, 0f, 0f, Game.Instance); }` |
+| MW0047 | [Reaction called by hand](#components-and-reactions) | `public sealed class Rules : GameComponent { public override void OnGameStart() { } public void Again() { OnGameStart(); } }` | `public sealed class Rules : GameComponent { public override void OnGameStart() { Begin(); } public void Again() { Begin(); } private void Begin() { } }` |
+| MW0048 | [Shared value changed inside Local.For](#multiplayer) | `var seen = new List<Unit>(); Local.For(p, () => seen.Add(u));` | `var seen = new List<Unit>(); seen.Add(u);`, outside the block |
+| MW0049 | [Set with a value its field does not hold](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 1.5f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 15); } }` |
+| MW0050 | [Damage without this in a unit class](#damage) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { Damage(target, 10f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { this.Damage(target, 10f); } }` |
+| MW0051 | [A buff a spell lists](#components-and-reactions) | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { public Frozen() { Duration = 5f; } }` | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { }` |
+| MW0052 | [A save the build cannot write](#saves) | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(1)] public int Level; }` | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(2)] public int Level; }` |
+| MW0054 | [A set on a default object](#the-default-object-and-the-name) | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static void Run() { Unit.Default<Guard>().MaxLife = 500; } }` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { public Guard() { MaxLife = 500; } }` |
+| MW0055 (warning) | [Remove\<T>() when an item is dropped](#components-and-reactions) | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste()); } public override void OnDropped(Unit carrierUnit) { carrierUnit.Remove<Haste>(); } }` | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste(), heldBy: Carry); } }` |
+| MW0056 | [A dictionary keyed by a class with static setup](#the-build) | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly Dictionary<Wave, int> Spawned = new(); }` | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly OrderedSet<Wave> Spawned = new(); }` |
+| MW0057 | [A native the game crashes on, given one of its Strings or Textures](#frames) | `Natives.BlzFrameSetVisible(Natives.BlzGetFrameByName("SimpleNameValue", 0), false);` | `var name = Natives.BlzGetFrameByName("SimpleNameValue", 0); Natives.BlzFrameClearAllPoints(name); Natives.BlzFrameSetAbsPoint(name, Natives.FRAMEPOINT_CENTER, -1f, -1f);`, moved off the screen |
+| MW0058 | [Build code and game code named across the line between them](#code-that-runs-while-the-map-builds) | `public static class Start { public static Moonwell.BuildTime.MapReader? Map; }` | a value build code gives with `Give("Trees", value)`, which game code reads as `Data.Trees` |
+| MW0059 | [A local named like a member of its class](#c-the-games-lua-cannot-run) | `public static class Case { static int count; public static void Set(int count) { Case.count = count; } }` | `public static class Case { static int count; public static void Set(int value) { count = value; } }` |
+| MW0060 | [A struct's value set where its field is declared, or its constructor without parameters](#c-the-games-lua-cannot-run) | `public struct Spot { public int X = 5; public Spot(int x) { X = x; } }` | `public struct Spot { public int X; public Spot(int x) { X = x; } }` |
+| MW0061 | [A char from 0x80 up](#c-the-games-lua-cannot-run) | `var parts = "a→b".Split('→');` | `var parts = "a→b".Split("→");` |
