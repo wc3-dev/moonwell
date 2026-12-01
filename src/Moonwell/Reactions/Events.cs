@@ -219,7 +219,7 @@ namespace Moonwell
             DamageDealer = null;
         }
 
-        /// <summary>Asks the world to deliver an event, once.</summary>
+        /// <summary>Asks the world to deliver an event, once. In a development build, a first ask inside Local.For is reported (Local.Changed): the world's trigger would be this machine's only.</summary>
         internal static void Listen(GameEvent gameEvent)
         {
             var index = (int)gameEvent;
@@ -228,6 +228,12 @@ namespace Moonwell
                 return;
             }
 
+#if DEBUG
+            if (Local.Depth > 0)
+            {
+                Local.Changed("the game's " + gameEvent.ToString() + " event was listened for");
+            }
+#endif
             listening[index] = true;
             Runtime.World.Listen(gameEvent);
         }
