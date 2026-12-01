@@ -3074,6 +3074,9 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   up) is found at its new place within `CellCheck` (0.1 s). A pair whose holder and other moved together stays paired.
 - From the first interaction or `Find` that asks for units, Moonwell takes in every unit in the game, and each one
   that comes in after, also those the game makes with no code of the map (trained, summoned, made by a native).
+  The first ask also starts the package. The take-in runs at once, inside that call, so on a map with many units it is
+  a pause at that moment; its time grows with the units and was not measured. To have it at the start instead of in
+  the middle of a fight, ask once in a game component's `OnGameStart`: `Find.InRange<Unit>(0f, 0f, 0f);`.
 - The first interaction or `Find` that asks for destructables takes in every destructable on the map at once: 0.3 s
   and 18 MB on a map of 18,600 (measured). Asking for items starts a look for new ground items once a second. `Actor`
   and `Widget` ask for every kind (`Find.InRange<Actor>`, `Interaction<Gizmo, Actor>`), so ask for `Unit` or a gizmo
@@ -3090,8 +3093,11 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   fills a list the map keeps (which makes none; use it every tick); `Closest` gives the nearest one, or the nearest few
   into a list.
 - `Interactions.CellSize` (128), `CellCheck` (0.1), `Slack` (64) and `Step` (1/32) are set in the map's constructor.
-- `Find` is fine inside `Local.For`: it reads and changes nothing there (a kind nothing outside has asked for yet is
-  searched through the objects Moonwell knows, slower).
+- `Find` is fine inside `Local.For`: it reads and changes nothing there, and starts nothing. A kind nothing outside has
+  asked for yet is searched through the objects Moonwell holds already, slower, and what it does not hold is not
+  found, with no message. Before a `Find` outside, that leaves out a unit of a standard type the game trained or
+  summoned, until Moonwell meets it (in an event, or through `Unit.Of`), unless a component has `OnUnitCreated`, which
+  has each unit that enters taken in. Ask once outside `Local.For` first, as above, and a `Find` inside finds them all.
 - `destructable.IsTree()` is core's, so a map needs no package for it: whether the type's "Targeted As" holds tree, read
   from a table the build writes for a map that calls it or references this package. It needs `Moonwell.Objects`, whose
   standard data makes the table; the build warns if it is missing.
@@ -3394,7 +3400,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   tied to one not added yet is placed when that one is added. `Attach` or `Fill` to a frame that has ended is refused
   and reported, as its game frame may go to the next frame of its kind, and so is a `Fill` of the frame itself or of
   one that covers it. `Width`, `Height`, `Scale`, `Visible`, `Alpha` (0 to 255) and `Level` (drawn above siblings of a
-  lower one) do as named. A side left at 0 keeps the size the frame's template gives, read once, when the frame is made
+  lower one) do as named. `Visible` set inside `Local.For` shows or hides the frame on that player's machine only,
+  and reads the value every machine shares still; set outside, it is every player's again (below). A side left at 0 keeps the size the frame's template gives, read once, when the frame is made
   (a template's size reads at once, seen), so a button given only a `Width` keeps its height; one made by its type, as
   a label is, has 0 there, and a label given only a `Width` is as tall as its lines.
 - `panel.Add(child, x, y, width, height)` places a child from the panel's top left, y down, with its size, so a layout
@@ -4498,6 +4505,10 @@ which is in each player's language. The build rejects, as compile errors:
 `foreach (var (key, value) in map)`), and LINQ works on both. A loop that adds or removes a key or an item throws: to
 change one as you go, loop over `set.Snapshot()`, or over a map by index from the end. In the game each pair is a small
 table, so code that runs every tick over many keys loops by index with `KeyAt` and `ValueAt`, which makes none.
+
+Some of Moonwell's calls work differently inside `Local.For`. A frame's `Visible` set there shows or hides it on that
+machine only, and the value every machine shares stays ([Frames](#frames)). A `Find` there takes nothing in, so
+before any `Find` outside it finds only what Moonwell holds already ([Interactions and finding](#interactions-and-finding)).
 
 `[MachineLocal]` on a method of your own makes it code of one machine: its body is checked as a `Local.For` block, and
 calling it outside one is MW0002. Where the code runs on every machine anyway, on an override of Moonwell's
