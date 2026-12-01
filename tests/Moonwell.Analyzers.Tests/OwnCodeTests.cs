@@ -16,8 +16,6 @@ public class OwnCodeTests(ITestOutputHelper output)
         ["ObjectTypes.DefaultOf > ObjectTypes.DefaultItem > maker"] = "as for a unit class's default object, for an item class's",
         ["Scope.Adopt > Scoped.End > Scoped.OnEnd"] = "a frame's or Kit window's constructor adds its own new frames; the check follows "
             + "the End that Adopt gives a child of a scope already ended, which a new frame never is, and then every override of OnEnd",
-        ["Stat.Register > Stat.made"] = "a stat made first inside Local.For (a ready-made one at its first use there) is registered on that "
-            + "machine first, and Stat.Named finds it there and not on the others until they make it",
     };
 
     [Fact]

@@ -25,6 +25,7 @@ namespace Moonwell
         private static Dictionary<int, Stat>? resistances;
 
         /// <summary>Every stat made, by name; the first made with a name is the one kept.</summary>
+        [InStep("Named finds a ready-made or game stat by its name before it looks here, made or not, and a map's own stat cannot be made inside Local.For, so a ready-made stat kept here first on one machine changes nothing Named gives")]
         private static Dictionary<string, Stat>? made;
 
         /// <summary>The stat whose total on the same holder is this one's most.</summary>
@@ -46,6 +47,9 @@ namespace Moonwell
         private static List<Stat>? gameWithBases;
 
         /// <summary>Makes a stat of the map's own, best kept in a static readonly field: public static readonly Stat Rage = new Stat("Rage", 0, least: 0, most: 100, whole: true). Every unit and player starts at the base; the total is held to the least and the most when given, and rounded half up when whole. A second stat with a name in use is reported in a development build, and Stat.Named finds the first.</summary>
+        // [ChangesState]: a stat is kept by name (Stat.Named) and read on every unit and player, so one made inside Local.For
+        // would be one machine's only. The ready-made stats made with it at their first use are found by name either way.
+        [ChangesState]
         public Stat(string name, float baseValue = 0.0f, float? least = null, float? most = null, bool whole = false)
         {
             Name = name;
@@ -227,16 +231,19 @@ namespace Moonwell
             return sum;
         }
 
-        /// <summary>The stat made with the name, or null when none was. The first made with a name is the one found. A ready-made or game stat is found by its display name ("Life", "Crit chance", "Fire resistance") even when nothing has used it yet: it is made then.</summary>
+        /// <summary>The stat made with the name, or null when none was. A ready-made or game stat is found by its display name ("Life", "Crit chance", "Fire resistance") first, even when nothing has used it yet: it is made then, so a map's own stat of such a name is not found. Of a map's own stats, the first made with a name is the one found.</summary>
         [LocalSafe]
         public static Stat? Named(string name)
         {
-            if (made != null && made.TryGetValue(name, out var found))
+            // The ready-made stats first, whether made yet or not: one may be made first inside Local.For on one machine, and
+            // what Named gives must not depend on which machine made it first.
+            var ready = ReadyMade(name);
+            if (ready != null)
             {
-                return found;
+                return ready;
             }
 
-            return ReadyMade(name);
+            return made != null && made.TryGetValue(name, out var found) ? found : null;
         }
 
         private static Stat? ReadyMade(string name)
@@ -414,126 +421,167 @@ namespace Moonwell
         }
 
         /// <summary>Attack damage: the middle of the white damage, with modifiers shown as the green bonus. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat Damage => damage ??= new Stat("Damage", StatKind.Damage);
 
         /// <summary>Armor, with modifiers shown as the green bonus. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat Armor => armor ??= new Stat("Armor", StatKind.Armor);
 
         /// <summary>Attack speed in percent points, as the game's "+15% attack speed": no base, so Modify(Stat.AttackSpeed, 15, ...) attacks 15% faster.</summary>
+        [LocalSafe]
         public static Stat AttackSpeed => attackSpeed ??= new Stat("Attack speed", StatKind.AttackSpeed);
 
         /// <summary>Move speed, which the game holds to the map's least and most speed (150 to 400 unless the map's gameplay constants say otherwise).</summary>
+        [LocalSafe]
         public static Stat MoveSpeed => moveSpeed ??= new Stat("Move speed", StatKind.MoveSpeed);
 
         /// <summary>The most life; a modifier never takes it below 1. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat MaxLife => maxLife ??= new Stat("Life", StatKind.MaxLife);
 
         /// <summary>The most mana. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat MaxMana => maxMana ??= new Stat("Mana", StatKind.MaxMana);
 
         /// <summary>Life regeneration a second, the unit's own, to which a hero's strength adds.</summary>
+        [LocalSafe]
         public static Stat LifeRegen => lifeRegen ??= new Stat("Life regeneration", StatKind.LifeRegen);
 
         /// <summary>Mana regeneration a second, the unit's own, to which a hero's intelligence adds.</summary>
+        [LocalSafe]
         public static Stat ManaRegen => manaRegen ??= new Stat("Mana regeneration", StatKind.ManaRegen);
 
         /// <summary>A hero's strength. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat Strength => strength ??= new Stat("Strength", StatKind.Strength);
 
         /// <summary>A hero's agility. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat Agility => agility ??= new Stat("Agility", StatKind.Agility);
 
         /// <summary>A hero's intelligence. Whole numbers.</summary>
+        [LocalSafe]
         public static Stat Intelligence => intelligence ??= new Stat("Intelligence", StatKind.Intelligence);
 
         /// <summary>How far the unit's first weapon reaches, in game units, centre to centre. The game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read; when the range goes above the unit's acquisition range, the acquisition range is raised to it, and put back when the range falls under it again. Never below 0.</summary>
+        [LocalSafe]
         public static Stat AttackRange => attackRange ??= new Stat("Attack range", StatKind.AttackRange);
 
         /// <summary>The chance, in percent points, that a hit the unit gives is a crit: 0 to 100. A bare number for now: the stats package gives it its effect.</summary>
+        [LocalSafe]
         public static Stat CritChance => critChance ??= new Stat("Crit chance", 0.0f, 0.0f, 100.0f);
 
         /// <summary>What a crit does, in percent of the hit: base 200, which doubles it; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat CritDamage => critDamage ??= new Stat("Crit damage", 200.0f, 0.0f);
 
         /// <summary>The chance, in percent points, that an attack the unit makes hits: base 100; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat HitChance => hitChance ??= new Stat("Hit chance", 100.0f, 0.0f);
 
         /// <summary>The chance, in percent points, that an attack on the unit misses: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat Evasion => evasion ??= new Stat("Evasion", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The chance, in percent points, that a melee attack on the unit is parried: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat Parry => parry ??= new Stat("Parry", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The chance, in percent points, that an attack on the unit is blocked: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat BlockChance => blockChance ??= new Stat("Block chance", 0.0f, 0.0f, 100.0f);
 
         /// <summary>What a block takes off the attack; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat BlockAmount => blockAmount ??= new Stat("Block amount", 0.0f, 0.0f);
 
         /// <summary>What is added to each attack the unit makes. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat AttackPower => attackPower ??= new Stat("Attack power");
 
         /// <summary>What is added to each spell hit the unit makes. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat SpellPower => spellPower ??= new Stat("Spell power");
 
         /// <summary>The armor points a hit the unit gives ignores; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat ArmorPenetration => armorPenetration ??= new Stat("Armor penetration", 0.0f, 0.0f);
 
         /// <summary>The resistance points a hit the unit gives ignores; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat SpellPenetration => spellPenetration ??= new Stat("Spell penetration", 0.0f, 0.0f);
 
         /// <summary>The percent off hits that come from an area: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat AreaDamageReduction => areaDamageReduction ??= new Stat("Area damage reduction", 0.0f, 0.0f, 100.0f);
 
         /// <summary>What the unit's barriers have left to absorb; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat Barrier => barrier ??= new Stat("Barrier", 0.0f, 0.0f);
 
         /// <summary>The percent of each hit taken that is dealt over time instead: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat Stagger => stagger ??= new Stat("Stagger", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The seconds a staggered hit is dealt over: base 4; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat StaggerTime => staggerTime ??= new Stat("Stagger time", 4.0f, 0.0f);
 
         /// <summary>The percent of an attack's landed amount that comes back to the attacker as life; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat LifeSteal => lifeSteal ??= new Stat("Life steal", 0.0f, 0.0f);
 
         /// <summary>The percent of an attack's landed amount that comes back to the attacker as mana; never below 0. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat ManaLeech => manaLeech ??= new Stat("Mana leech", 0.0f, 0.0f);
 
         /// <summary>The percent more on the heals the unit gives; never below -100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat HealingBonus => healingBonus ??= new Stat("Healing bonus", 0.0f, -100.0f);
 
         /// <summary>The percent off the cooldown of the unit's abilities: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat CooldownReduction => cooldownReduction ??= new Stat("Cooldown reduction", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The percent off the mana cost of the unit's abilities: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat ManaCostReduction => manaCostReduction ??= new Stat("Mana cost reduction", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The percent more cast range on the unit's abilities; never below -100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat CastRange => castRange ??= new Stat("Cast range", 0.0f, -100.0f);
 
         /// <summary>The percent more cast speed; never below -90. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat CastSpeed => castSpeed ??= new Stat("Cast speed", 0.0f, -90.0f);
 
         /// <summary>The percent off how long a crowd control buff on the unit lasts: 0 to 100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat CrowdControlReduction => crowdControlReduction ??= new Stat("Crowd control reduction", 0.0f, 0.0f, 100.0f);
 
         /// <summary>The percent more experience the unit gets; never below -100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat ExperienceGain => experienceGain ??= new Stat("Experience gain", 0.0f, -100.0f);
 
         /// <summary>The percent more gold the unit gets; never below -100. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat GoldBonus => goldBonus ??= new Stat("Gold bonus", 0.0f, -100.0f);
 
         /// <summary>A number for the map's loot: nothing reads it but the map.</summary>
+        [LocalSafe]
         public static Stat LootBonus => lootBonus ??= new Stat("Loot bonus");
 
         /// <summary>A number for the map's drops: nothing reads it but the map.</summary>
+        [LocalSafe]
         public static Stat DropRate => dropRate ??= new Stat("Drop rate");
 
         /// <summary>A whole number for the map's items: nothing reads it but the map.</summary>
+        [LocalSafe]
         public static Stat ItemLevel => itemLevel ??= new Stat("Item level", 0.0f, null, null, true);
 
         /// <summary>The unit's resistance to a kind of damage, in percent points and never above 100: one stat for each kind, made at the first ask and the same one every time. A bare number for now.</summary>
+        [LocalSafe]
         public static Stat Resistance(DamageKind kind)
         {
             resistances ??= new Dictionary<int, Stat>();

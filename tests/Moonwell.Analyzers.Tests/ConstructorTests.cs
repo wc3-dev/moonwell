@@ -469,6 +469,19 @@ public class ConstructorTests
     }
 
     [Fact]
+    public void making_a_stat_inside_local_for_is_mw0001_and_reading_a_ready_made_one_there_is_allowed()
+    {
+        // A stat is kept by name and read on every unit and player; a ready-made one is the same object everywhere, made or not.
+        var found = MapCode.Check("""
+            Local.For(p, () => { var rage = new Stat("Rage"); });
+            Local.For(p, () => { var power = Stat.AttackPower; var fire = Stat.Resistance(DamageKind.Fire); var named = Stat.Named("Strength"); });
+            Stat.AttackPower.Formula(read => read(Stat.Strength) * 2.0f, Stat.Strength);
+            """);
+
+        Assert.Equal(new[] { "MW0001: new Stat(\"Rage\")" }, found);
+    }
+
+    [Fact]
     public void making_a_slot_or_a_slot_grid_inside_local_for_is_mw0001_and_making_a_window_is_allowed()
     {
         // A slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc (Drags.Listen).
