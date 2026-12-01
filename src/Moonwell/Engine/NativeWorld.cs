@@ -3131,7 +3131,7 @@ namespace Moonwell.Engine
             }
         }
 
-        /// <summary>Tells Spending every change of a player's gold and lumber, and what makes a rise a refund: the cancel events, the death of a building, and the build orders and their starts (seen 11-29). Kept apart from Listen, as every map has it.</summary>
+        /// <summary>Tells Spending every change of a player's gold and lumber, and what makes a rise a refund: the cancel events, the death of a building, and the build orders and their starts (seen 11-29). Kept apart from Listen: Runtime.Start runs it when the map's code names GoldSpent or LumberSpent.</summary>
         internal static void WatchSpending()
         {
             for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)

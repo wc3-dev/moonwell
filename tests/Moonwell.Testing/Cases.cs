@@ -2401,6 +2401,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.gone-builder-is-forgotten", Run = SpendingCases.GoneBuilderIsForgotten });
             list.Add(new Case { Name = "spending.income-is-no-refund", Run = SpendingCases.IncomeIsNoRefund });
             list.Add(new Case { Name = "spending.gathered-is-no-refund", Run = SpendingCases.GatheredIsNoRefund });
+            list.Add(new Case { Name = "spending.unwatched-read-throws", Run = SpendingCases.UnwatchedReadThrows });
         }
 
         /// <summary>The summons' cases (decision 227).</summary>
