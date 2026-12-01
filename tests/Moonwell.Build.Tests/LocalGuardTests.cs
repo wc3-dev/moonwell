@@ -9,6 +9,7 @@ namespace Moonwell.Build.Tests
     /// check and reports nothing.
     /// </summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class LocalGuardTests : IClassFixture<LocalGuardTests.GuardRuns>
     {
         private const string Red = "|cffff4040";
