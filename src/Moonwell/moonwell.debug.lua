@@ -208,7 +208,7 @@ local guardChanged = {
   "SetUnitAnimation", "SetUnitAnimationByIndex", "SetUnitColor", "SetUnitFacing", "SetUnitFlyHeight",
   "SetUnitInvulnerable", "SetUnitMoveSpeed", "SetUnitOwner", "SetUnitPosition", "SetUnitScale", "SetUnitState",
   "SetUnitTimeScale", "SetUnitVertexColor", "SetUnitX", "SetUnitY", "SetWaterBaseColor", "SetWidgetLife",
-  "ShowDestructable", "ShowUnit", "SuspendTimeOfDay", "TerrainDeformStop", "TimerStart", "UnitAddAbility",
+  "ShowDestructable", "ShowUnit", "SuspendTimeOfDay", "TimerStart", "UnitAddAbility",
   "UnitAddItem", "UnitAddSleep", "UnitAddType", "UnitApplyTimedLife", "UnitCanSleep", "UnitDamageTarget",
   "UnitDropItemSlot", "UnitEquipItem", "UnitExtendedInventorySize", "UnitHasItem", "UnitMakeAbilityPermanent",
   "UnitModifySkillPoints", "UnitRemoveAbility", "UnitRemoveBuffs", "UnitRemoveItem", "UnitStripHeroLevel",

@@ -42,7 +42,7 @@ namespace Moonwell
             mapTiles = null;
             Changes.Reset();
             Events.TerrainLoadListener = Changes.Loaded;
-            Events.TerrainSaveListener = Changes.Saving;
+            Events.TerrainSaveListener = null;
         }
 
         /// <summary>The playable area: the map's bounds less the camera's margins, as the game's own playable area is. Read once, at the start, when the package is installed and before any map code.</summary>
@@ -73,6 +73,14 @@ namespace Moonwell
         {
             return Grid.Height(x, y);
         }
+
+        /// <summary>
+        /// How many corner craters of raises wait their turn: the game takes about 5,000 a second, and more makes it slower
+        /// and slower (game facts, 12-01), so a raise past that is asked of the game over the next moments. <c>Height</c> has
+        /// them all at once; the game's ground (<c>LocalHeight</c>) and what is drawn catch up as this comes down to 0.
+        /// </summary>
+        [LocalSafe]
+        public static int CratersWaiting => Changes.Waiting;
 
         /// <summary>The ground's height at a point, as <c>Height(x, y)</c>.</summary>
         [LocalSafe]
