@@ -34,6 +34,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         context.RegisterGameSyntaxNodeAction(RefType, SyntaxKind.RefType);
         context.RegisterGameSyntaxNodeAction(RefLocal, SyntaxKind.RefExpression);
         context.RegisterGameOperationAction(Boxed, OperationKind.Conversion);
+        context.RegisterGameSyntaxNodeAction(BoxedLoop, SyntaxKind.ForEachStatement);
         context.RegisterGameSyntaxNodeAction(Name, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         context.RegisterGameSyntaxNodeAction(Await, SyntaxKind.AwaitExpression);
         context.RegisterGameSyntaxNodeAction(AwaitStatement, SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.UsingStatement, SyntaxKind.LocalDeclarationStatement);
@@ -122,45 +123,125 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
 
     // ---- MW0028 ----
 
+    // The methods of string, StringBuilder and Console that make text of a boxed enum or char by its name in the game's Lua.
+    private static readonly ImmutableHashSet<string> TextMethods = ImmutableHashSet.Create(
+        "Format", "Concat", "Join", "Append", "AppendFormat", "AppendJoin", "AppendLine", "Insert", "Write", "WriteLine");
+
+    // The types a conversion to boxes a value in: object and what an enum or a char implements without a type argument.
+    private static bool IsBox(ITypeSymbol? type) =>
+        type is { SpecialType: SpecialType.System_Object or SpecialType.System_Enum or SpecialType.System_ValueType }
+            or { Name: "IComparable" or "IFormattable" or "IConvertible", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } and INamedTypeSymbol { IsGenericType: false };
+
+    // The enum (not one of Moonwell.Objects, which is MW0010) or char a type is, also under a nullable; null for another type.
+    private static ITypeSymbol? Boxable(ITypeSymbol? type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type is { SpecialType: SpecialType.System_Char } || (type is { TypeKind: TypeKind.Enum } && !IsChoice(type)) ? type : null;
+    }
+
+    private const string OnlyItsNumber = "which in the game's Lua is only its number: shown, compared and used as a key as that number; write .ToString() for its text, or (int) for its number";
+
+    private static void ReportBoxed(OperationAnalysisContext context, SyntaxNode node, string why)
+    {
+        context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, node.GetLocation(), node.ToString(), why));
+    }
+
+    /// <summary>
+    /// An enum or char turned into an object, System.Enum, ValueType, IComparable, IFormattable or IConvertible, and an array
+    /// or list of them into a collection without a type argument (IEnumerable, Array), whose items come out boxed. Given
+    /// straight to string's, StringBuilder's and Console's text methods (also through params), joined to a string with +,
+    /// or compared with Equals to a value of its own type, it is right.
+    /// </summary>
     private static void Boxed(OperationAnalysisContext context)
     {
         var conversion = (IConversionOperation)context.Operation;
-        if (conversion.Type?.SpecialType != SpecialType.System_Object || conversion.Operand.Type is not { } from)
+        if (Boxable(ItemOf(conversion.Operand.Type)) is { } items && !IsLoopOrLinqSource(conversion)
+            && conversion.Type is INamedTypeSymbol { Name: "IEnumerable" or "ICollection" or "IList" or "Array", IsGenericType: false, ContainingNamespace.Name: "Collections" or "System" })
+        {
+            ReportBoxed(context, conversion.Operand.Syntax, "gives each " + Shown(items) + " as an object, " + OnlyItsNumber);
+            return;
+        }
+
+        if (!IsBox(conversion.Type) || Boxable(conversion.Operand.Type) is not { } from || IsShownByName(conversion, from))
         {
             return;
         }
 
-        string? why = null;
-        if (from.SpecialType == SpecialType.System_Char)
+        ReportBoxed(context, conversion.Operand.Syntax, "turns a " + Shown(from) + " into an object, " + OnlyItsNumber);
+    }
+
+    private static string Shown(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+
+    // The source of a foreach or of Cast or OfType, which BoxedLoop and EnumInvocation report when the items are boxed.
+    private static bool IsLoopOrLinqSource(IConversionOperation conversion) =>
+        conversion.Parent is IForEachLoopOperation
+        || conversion.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { Name: "Cast" or "OfType", ContainingType: { Name: "Enumerable", ContainingNamespace.Name: "Linq" } } } };
+
+    private static bool IsShownByName(IConversionOperation conversion, ITypeSymbol from)
+    {
+        if (conversion.Parent is IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String }
+            or ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } or IInterpolationOperation)
         {
-            why = "is shown as its number (97 for 'a') when given as an object in the game's Lua; call ToString() on it";
-        }
-        else if (from.TypeKind == TypeKind.Enum && !IsChoice(from))
-        {
-            why = "is shown as its number when given as an object in the game's Lua; call ToString() on it";
+            return true;
         }
 
-        if (why == null)
-        {
-            return;
-        }
-
-        // Only the library methods that make the text: an argument of a method that is not the map's own. String's, Console's and
-        // StringBuilder's write it right since the fork's 2.0.4-moonwell.15.
+        // A params array or span the compiler makes is no array of the map's: string.Join(",", green, Color.Blue).
         var up = conversion.Parent;
-        while (up is IArrayInitializerOperation or IArrayCreationOperation or ICollectionExpressionOperation)
+        while (up is IArrayInitializerOperation || (up != null && up.IsImplicit && up is not IArgumentOperation))
         {
             up = up.Parent;
         }
 
-        if (up is IArgumentOperation { Parent: IInvocationOperation invocation }
-            && invocation.TargetMethod.Locations.All(l => !l.IsInSource)
-            && invocation.TargetMethod.Name is "WriteLine" or "Write" or "Format" or "Concat" or "Append" or "AppendFormat" or "Join"
-            && !WritesBoxedText(invocation.TargetMethod.ContainingType))
+        if (up is not IArgumentOperation { Parent: IInvocationOperation invocation })
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, conversion.Operand.Syntax.GetLocation(), conversion.Operand.Syntax.ToString(), why));
+            return false;
+        }
+
+        var method = invocation.TargetMethod;
+        if (TextMethods.Contains(method.Name) && WritesBoxedText(method.ContainingType))
+        {
+            return true;
+        }
+
+        // A declared object's Set keeps the choice for the build, and HasFlag tests the bits.
+        if ((method.Name == "Set" && method.ContainingType.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } })
+            || (method.Name == "HasFlag" && method.ContainingType.SpecialType == SpecialType.System_Enum))
+        {
+            return true;
+        }
+
+        // green.Equals(Color.Blue) and Equals(green, Color.Blue) compare two of one type, which is right.
+        return method.Name == "Equals" && invocation.Arguments.Length is 1 or 2
+            && (invocation.Instance is { } instance ? new[] { instance } : invocation.Arguments.Select(argument => argument.Value))
+                .Concat(invocation.Arguments.Select(argument => argument.Value))
+                .All(value => SymbolEqualityComparer.Default.Equals(Boxable(Unboxed(value).Type), from));
+    }
+
+    private static IOperation Unboxed(IOperation value) => value is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : value;
+
+    /// <summary>foreach (object x in colors), whose variable boxes each item.</summary>
+    private static void BoxedLoop(SyntaxNodeAnalysisContext context)
+    {
+        var loop = (ForEachStatementSyntax)context.Node;
+        var info = context.SemanticModel.GetForEachStatementInfo(loop);
+        if (IsBox(context.SemanticModel.GetTypeInfo(loop.Type, context.CancellationToken).Type) && Boxable(info.ElementType) is { } items)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, loop.GetLocation(), loop.ToString(), "gives each " + Shown(items) + " as an object, " + OnlyItsNumber));
         }
     }
+
+    // The T of the IEnumerable<T> a type is or implements: a HashSet, a Queue or an OrderedSet as well as a list; null for none.
+    private static ITypeSymbol? ItemOf(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol named => new[] { named }.Concat(named.AllInterfaces)
+            .FirstOrDefault(face => face is { Name: "IEnumerable", IsGenericType: true, ContainingNamespace.Name: "Generic" })?.TypeArguments[0],
+        _ => null,
+    };
 
     private static bool WritesBoxedText(INamedTypeSymbol type) =>
         type is { SpecialType: SpecialType.System_String }
@@ -346,24 +427,62 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         {
             foreach (var argument in invocation.ArgumentList.Arguments)
             {
-                var argumentType = context.SemanticModel.GetTypeInfo(argument.Expression, context.CancellationToken).Type;
-                // The T of the IEnumerable<T> it is or implements: a HashSet, a Queue or an OrderedSet as well as a list.
-                var element = argumentType switch
-                {
-                    IArrayTypeSymbol array => array.ElementType,
-                    INamedTypeSymbol named => new[] { named }.Concat(named.AllInterfaces)
-                        .FirstOrDefault(face => face is { Name: "IEnumerable", IsGenericType: true, ContainingNamespace.Name: "Generic" })?.TypeArguments[0],
-                    _ => null,
-                };
-
-                if (element is { TypeKind: TypeKind.Enum } && !IsChoice(element))
+                // A list of enums, or of nullable enums or chars, is joined by its numbers; a list of chars by the chars.
+                var element = ItemOf(context.SemanticModel.GetTypeInfo(argument.Expression, context.CancellationToken).Type);
+                if (Boxable(element) is { } joined && (element!.TypeKind == TypeKind.Enum || element.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T))
                 {
                     context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, argument.Expression.GetLocation(), argument.Expression.ToString(),
-                        "joins the enum's numbers, not its names, in the game's Lua; Select(x => x.ToString()) first"));
+                        "joins each " + Shown(joined) + "'s number, not its text, in the game's Lua; Select(x => x.ToString()) first"));
                 }
             }
+
+            return;
         }
 
+        var receiver = invocation.Expression is MemberAccessExpressionSyntax access ? context.SemanticModel.GetTypeInfo(access.Expression, context.CancellationToken).Type : null;
+
+        // colors.Cast<object>() and colors.OfType<object>() box each item.
+        var reduced = method.ReducedFrom ?? method;
+        if (reduced is { Name: "Cast" or "OfType", ContainingType: { Name: "Enumerable", ContainingNamespace.Name: "Linq" } } && method.TypeArguments.Length == 1
+            && IsBox(method.TypeArguments[0]))
+        {
+            var source = method.ReducedFrom != null ? receiver
+                : invocation.ArgumentList.Arguments.FirstOrDefault() is { } first ? context.SemanticModel.GetTypeInfo(first.Expression, context.CancellationToken).Type : null;
+            if (Boxable(ItemOf(source)) is { } items)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(), "gives each " + Shown(items) + " as an object, " + OnlyItsNumber));
+            }
+
+            return;
+        }
+
+        // Enum.GetValues(typeof(Color)) gives an Array of boxed values; foreach (Color c in it) casts each back, which is right.
+        if (method is { IsStatic: true, Name: "GetValues", IsGenericMethod: false, ContainingType.SpecialType: SpecialType.System_Enum }
+            && invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf
+            && Boxable(context.SemanticModel.GetTypeInfo(typeOf.Type, context.CancellationToken).Type) is { } values
+            && !(invocation.Parent is ForEachStatementSyntax loop && loop.Expression == invocation && Boxable(context.SemanticModel.GetTypeInfo(loop.Type, context.CancellationToken).Type) != null))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(),
+                "gives each " + Shown(values) + " as an object, which in the game's Lua is only its number; write Enum.GetValues<" + Shown(values) + ">()"));
+            return;
+        }
+
+        // green.Equals(5) and a.Equals(97) are true in the game's Lua, where the boxed number is the value.
+        if (method is { Name: "Equals", IsStatic: false, Parameters.Length: 1 } && method.Parameters[0].Type.SpecialType == SpecialType.System_Object
+            && Boxable(receiver) is { } compared && invocation.ArgumentList.Arguments.Count == 1
+            && !SymbolEqualityComparer.Default.Equals(Boxable(context.SemanticModel.GetTypeInfo(invocation.ArgumentList.Arguments[0].Expression, context.CancellationToken).Type), compared))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(),
+                "is true in the game's Lua when the other value is the " + Shown(compared) + "'s number, where .NET compares their types too; compare with == to a " + Shown(compared) + ", or (int) to a number"));
+            return;
+        }
+
+        // char? c; c.ToString() gives the char's number in the game's Lua.
+        if (method is { Name: "ToString", Parameters.Length: 0 } && receiver is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } held
+            && held.TypeArguments[0].SpecialType == SpecialType.System_Char)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(), "gives the char's number in the game's Lua; write \"\" + " + ((MemberAccessExpressionSyntax)invocation.Expression).Expression + " for its text"));
+        }
     }
 
     private static void Enum(SyntaxNodeAnalysisContext context, SyntaxNode node, string message)
