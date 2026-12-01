@@ -5,6 +5,7 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the interactions package or a call of IsTree builds, and gets the table of tree types in its script; the Sample, with neither, carries none of the package and no table.</summary>
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class InteractionsBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;
@@ -33,22 +34,19 @@ namespace Moonwell.Build.Tests
             Assert.True(exitCode == 0, error.ToString() + output);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Damage", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            Assert.True((bool)lua.DoString($"return MoonwellTrees[{ObjectLua.FourCC("LTlt")}] == true")[0]);
-            Assert.True((bool)lua.DoString($"return MoonwellTrees[{ObjectLua.FourCC("LTbr")}] == nil")[0]);
+            using var game = new GameStandIn();
+            game.Run(script);
+            Assert.True((bool)game.Run($"return MoonwellTrees[{ObjectLua.FourCC("LTlt")}] == true")[0]);
+            Assert.True((bool)game.Run($"return MoonwellTrees[{ObjectLua.FourCC("LTbr")}] == nil")[0]);
 
             // The compiled IsTree runs the native world's template on a destructable of each type: always a real boolean.
-            lua.DoString("main()");
-            lua.DoString("function isTree(id) local d = Moonwell.Destructable(); d.TypeId = Moonwell.ObjectTypes.FourCC(id); return d:IsTree() end");
-            Assert.True((bool)lua.DoString("return isTree('LTlt') == true")[0]);
-            Assert.True((bool)lua.DoString("return isTree('LTbr') == false")[0]);
-            lua.DoString("saved = MoonwellTrees; MoonwellTrees = nil");
-            Assert.True((bool)lua.DoString("return isTree('LTlt') == false")[0]);
-            lua.DoString("MoonwellTrees = saved");
+            game.Run("main()");
+            game.Run("function isTree(id) local d = Moonwell.Destructable(); d.TypeId = Moonwell.ObjectTypes.FourCC(id); return d:IsTree() end");
+            Assert.True((bool)game.Run("return isTree('LTlt') == true")[0]);
+            Assert.True((bool)game.Run("return isTree('LTbr') == false")[0]);
+            game.Run("saved = MoonwellTrees; MoonwellTrees = nil");
+            Assert.True((bool)game.Run("return isTree('LTlt') == false")[0]);
+            game.Run("MoonwellTrees = saved");
         }
 
         [Fact]
@@ -64,11 +62,9 @@ namespace Moonwell.Build.Tests
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Damage", "war3map.lua"));
             Assert.DoesNotContain("Moonwell.Find", script);
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString(script);
-            Assert.True((bool)lua.DoString($"return MoonwellTrees[{ObjectLua.FourCC("LTlt")}] == true")[0]);
+            using var game = new GameStandIn();
+            game.Run(script);
+            Assert.True((bool)game.Run($"return MoonwellTrees[{ObjectLua.FourCC("LTlt")}] == true")[0]);
         }
 
         [Fact]
@@ -97,16 +93,11 @@ namespace Moonwell.Build.Tests
             Assert.True(exitCode == 0, error.ToString() + output);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Interactions", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             // The script loads with the package's types in it and main runs under the stubbed natives; the game check covers the rest.
-            var called = (string)lua.DoString("return ',' .. table.concat(called, ',') .. ','")[0];
-            Assert.Contains(",GetWorldBounds,", called);
+            Assert.Contains("GetWorldBounds", game.Calls);
             Assert.Contains("Moonwell.Gizmo", script);
             Assert.Contains("Moonwell.Find", script);
             Assert.Contains("Moonwell.Interaction", script);

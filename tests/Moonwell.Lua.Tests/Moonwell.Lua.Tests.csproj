@@ -4,6 +4,8 @@
     <IsPackable>false</IsPackable>
     <!-- CSharpLua and NLua are not annotated for nullable reference types; the spike's build disables it too. -->
     <Nullable>disable</Nullable>
+    <!-- The generator's Jass.cs, linked below, has nullable annotations. -->
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +22,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The game stand-in the cases run in, as Moonwell.Build.Tests runs built maps in it, and the generator's reader of the game's script files. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\GameStandIn.cs" Link="Shared\GameStandIn.cs" />
+    <Compile Include="..\..\generator\Moonwell.Generator\Jass.cs" Link="Shared\Jass.cs" />
   </ItemGroup>
 
   <ItemGroup>
