@@ -4,7 +4,9 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>
     /// The check of Local.For in a map built both ways and run in Lua: a development build reports a change of the game made
-    /// inside a block, at the block's line, and the change still happens; a release build has no check and reports nothing.
+    /// inside a block (a timer started, an event first listened for, a handle made, the game's state changed), once a block,
+    /// at the line inside it, and the change still happens; what one machine may do is not reported. A release build has no
+    /// check and reports nothing.
     /// </summary>
     [Collection("Sample")]
     public sealed class LocalGuardTests : IClassFixture<LocalGuardTests.GuardRuns>
@@ -53,13 +55,47 @@ namespace Moonwell.Build.Tests
                     }
                 }
 
-                public sealed class Silent : GameComponent
+                public sealed class MakesHandle : GameComponent
                 {
+                    [SyncUnchecked]
                     public override void OnGameStart()
                     {
                         Local.For(Player.One, () =>
                         {
+                            var group = Natives.CreateGroup(); // reported: MakesHandle
+                        });
+                    }
+                }
+
+                public sealed class ChangesState : GameComponent
+                {
+                    [SyncUnchecked]
+                    public override void OnGameStart()
+                    {
+                        Local.For(Player.One, () =>
+                        {
+                            Player.One.Gold = 5; // reported: ChangesState
+                            Player.One.Gold = 6;
+                        });
+                    }
+                }
+
+                // What one machine may do: a frame shown or hidden, a camera move, a line and a floating text for one player,
+                // a sound played for one player, reads.
+                public sealed class Silent : GameComponent
+                {
+                    [SyncUnchecked]
+                    public override void OnGameStart()
+                    {
+                        var frame = Natives.BlzGetOriginFrame(Natives.ORIGIN_FRAME_GAME_UI, 0);
+                        var sound = Natives.CreateSound("Hint.wav", false, false, false, 10, 10, "");
+                        Local.For(Player.One, () =>
+                        {
+                            Natives.BlzFrameSetVisible(frame, false);
+                            Natives.SetCameraPosition(0f, 0f);
                             Player.One.Print("only you see this", 5f);
+                            var text = Natives.CreateTextTag();
+                            Natives.StartSound(sound);
                             var read = Player.One.Gold;
                         });
                     }
@@ -82,6 +118,8 @@ namespace Moonwell.Build.Tests
                 {
                     Red + "Moonwell: Local.For failed:|r a timer was started" + Tail + " (Guarded.cs:" + LineOf("StartsTimer") + ")",
                     Red + "Moonwell: Local.For failed:|r the game's Loaded event was listened for" + Tail + " (Guarded.cs:" + LineOf("ListensForEvent") + ")",
+                    Red + "Moonwell: Local.For failed:|r CreateGroup made a handle" + Tail + " (Guarded.cs:" + LineOf("MakesHandle") + ")",
+                    Red + "Moonwell: Local.For failed:|r SetPlayerState changed the game" + Tail + " (Guarded.cs:" + LineOf("ChangesState") + ")",
                 },
                 runs.Development.Screen.Where(line => line.StartsWith(Red, StringComparison.Ordinal)));
             Assert.Contains("Moonwell: Local.For failed: a timer was started" + Tail + " (Guarded.cs:" + LineOf("StartsTimer") + ", from ", runs.Development.Log[0], StringComparison.Ordinal);
@@ -143,7 +181,7 @@ namespace Moonwell.Build.Tests
                 File.WriteAllText(
                     Path.Combine(folder, "Map.cs"),
                     "namespace Fails\n{\n    public sealed class FailsMap : Moonwell.Map\n    {\n        public FailsMap()\n        {\n            Name = \"Fails\";\n"
-                    + string.Concat(new[] { "StartsTimer", "ListensForEvent", "Silent" }.Select(name => "            Components.Add(new " + name + "());\n"))
+                    + string.Concat(new[] { "StartsTimer", "ListensForEvent", "MakesHandle", "ChangesState", "Silent" }.Select(name => "            Components.Add(new " + name + "());\n"))
                     + "        }\n    }\n}\n");
 
                 MapBuild.Run(folder, new BuildOptions { Release = release }, TextWriter.Null);
