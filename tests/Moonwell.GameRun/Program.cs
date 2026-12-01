@@ -24,6 +24,7 @@ const string Usage = """
                     give up at once, as a run that waits takes over the screen the moment a person quits their game)
       --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
+                    The game then writes windowmode=0 to War3Preferences.txt: keep a copy and put it back
     """;
 
 string? map = null;
