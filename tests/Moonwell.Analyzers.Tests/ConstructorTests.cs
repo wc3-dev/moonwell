@@ -447,4 +447,24 @@ public class ConstructorTests
             }
             """));
     }
+
+    [Fact]
+    public void making_a_brain_inside_local_for_is_mw0001_and_making_a_frame_is_allowed()
+    {
+        // A brain's blackboard is numbered from a count every machine keeps (Minds.NextBoard), so one made on one machine
+        // numbers every later blackboard apart there.
+        var found = MapCode.Check("""
+            Local.For(p, () => { var brain = new Wanderer(); });
+            Local.For(p, () => { var label = new Label(); });
+            """, """
+                private sealed class Wanderer : Moonwell.AI.UnitBrain
+                {
+                    protected override void Think()
+                    {
+                    }
+                }
+            """);
+
+        Assert.Equal(new[] { "MW0001: new Wanderer()" }, found);
+    }
 }

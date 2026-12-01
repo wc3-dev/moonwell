@@ -22,6 +22,7 @@ namespace Moonwell.Engine
         private const float Longest = 131072.0f;
 
         /// <summary>How many times the height has been read; the cases read it to see how often the ground is read.</summary>
+        [InStep("only the test cases read it, to count reads; nothing in a map's game does")]
         internal static int reads;
 
         /// <summary>The ground's height at a point for a ground unit: the deck where one stands, else the terrain; where the terrain is higher than the deck (its end, in a bank), the terrain.</summary>

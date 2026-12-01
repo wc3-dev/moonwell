@@ -56,9 +56,11 @@ namespace Moonwell
         internal bool visible = true;
 
         /// <summary>Whether Visible was set inside Local.For on this machine since it was last set outside it, so this machine shows shownLocally.</summary>
+        [MachineLocal]
         internal bool setLocally;
 
         /// <summary>What Visible was last set inside Local.For on this machine; read while setLocally.</summary>
+        [MachineLocal]
         internal bool shownLocally;
 
         internal bool enabled = true;
@@ -84,6 +86,7 @@ namespace Moonwell
         internal framehandle? gameFrameFollowed;
 
         /// <summary>Whether the followed game frame showed at its last check on this machine.</summary>
+        [MachineLocal]
         internal bool gameShown = true;
 
         /// <summary>The frame's tooltip; null unless set.</summary>
@@ -908,6 +911,7 @@ namespace Moonwell
         }
 
         /// <summary>The first frame of a name under a game frame, depth first, as the template made them.</summary>
+        [InStep("the names of a template's frames are its FDF's, the same on every machine, so every machine walks the same children and asks the game for the same handles")]
         private static framehandle? Find(framehandle frame, string name)
         {
             var world = FramesSystem.World;

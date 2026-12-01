@@ -23,6 +23,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>The ground's height at a point, as the game gives it on this machine.</summary>
+        [InStep("moves the world's own location, made at install on every machine, which nothing reads but this, right before it reads the height there")]
         public float LocationZ(float x, float y)
         {
             Natives.MoveLocation(spot, x, y);

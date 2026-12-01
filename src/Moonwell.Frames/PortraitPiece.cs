@@ -12,11 +12,13 @@ namespace Moonwell
         private Frame? filling;
 
         /// <summary>Whether this machine has stopped the game placing its HUD again, as the portrait moved after it was not seen to vanish (seen 11-13).</summary>
+        [MachineLocal]
         private bool moved;
 
         private bool pictureVisible = true;
 
         /// <summary>Whether this machine has the picture scaled to nothing.</summary>
+        [MachineLocal]
         private bool pictureOff;
 
         internal PortraitPiece(Player player, framehandle frame)
@@ -62,6 +64,7 @@ namespace Moonwell
         }
 
         /// <summary>Whether the frame's place can be worked out, the same on every machine: the window may differ by machine, but not the frames' setup.</summary>
+        [InStep("asks where the frame is from the frames' setup alone, the same on every machine, not from this machine's window")]
         private static bool Placeable(Frame frame)
         {
             return frame.ScreenPlace(true, out _, out _, out _, out _);

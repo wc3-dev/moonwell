@@ -47,6 +47,25 @@ namespace Moonwell
     }
 
     /// @CSharpLua.Ignore
+    /// <summary>
+    /// For Moonwell's own code: the member's code, or a write to the field from code of one machine, leaves every machine
+    /// in step for the reason given, though the check of Moonwell's own code (tests/Moonwell.Analyzers.Tests, OwnCodeTests)
+    /// would report it. The check takes the reason's word, as a map's check takes <see cref="LocalSafeAttribute"/>'s. The
+    /// reason says why every machine still ends up the same.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor | AttributeTargets.Field)]
+    internal sealed class InStepAttribute : Attribute
+    {
+        public InStepAttribute(string why)
+        {
+            Why = why;
+        }
+
+        /// <summary>Why every machine still ends up the same.</summary>
+        public string Why { get; }
+    }
+
+    /// @CSharpLua.Ignore
     /// <summary>Turns the multiplayer analyzer off for one method, its lambdas and local functions included.</summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
     public sealed class SyncUncheckedAttribute : Attribute

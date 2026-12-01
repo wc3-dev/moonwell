@@ -19,8 +19,9 @@ public sealed partial class SyncAnalyzer
     /// <summary>Why a call may not run on one machine: the path from the call to what it reaches, and what that does.</summary>
     private sealed class Finding
     {
-        public Finding(string path, string what, bool unseen = false, string? written = null, string? fix = null)
+        public Finding(string path, string what, bool unseen = false, string? written = null, string? fix = null, ISymbol? changed = null)
         {
+            Changed = changed;
             Path = path;
             What = what;
             Unseen = unseen;
@@ -41,10 +42,13 @@ public sealed partial class SyncAnalyzer
         /// <summary>What to do about a shared value changed, or about code the analyzer cannot follow.</summary>
         public string? Fix { get; }
 
+        /// <summary>The shared value changed, for MW0048; null for any other finding.</summary>
+        public ISymbol? Changed { get; }
+
         /// <summary>The name the path starts with: what the reported code calls.</summary>
         public string Name => Path.Split(new[] { " > " }, 2, System.StringSplitOptions.None)[0];
 
-        public Finding Through(string name) => new(name + " > " + Path, What, Unseen, Written, Fix);
+        public Finding Through(string name) => new(name + " > " + Path, What, Unseen, Written, Fix, Changed);
 
         public string Message(string name)
         {
@@ -56,13 +60,17 @@ public sealed partial class SyncAnalyzer
     /// <summary>A member an operation calls or touches: whether it is written, the type of what it is called on, and whether the call is virtual.</summary>
     private readonly struct Reach
     {
-        public Reach(ISymbol member, bool write = false, ITypeSymbol? receiver = null, bool isVirtual = false)
+        public Reach(ISymbol member, bool write = false, ITypeSymbol? receiver = null, bool isVirtual = false, bool onThis = false)
         {
             Member = member;
             Write = write;
             Receiver = receiver;
             IsVirtual = isVirtual;
+            OnThis = onThis;
         }
+
+        /// <summary>Whether the member is called on the object whose code calls it (this, said or not).</summary>
+        public bool OnThis { get; }
 
         public ISymbol? Member { get; }
 
@@ -92,6 +100,19 @@ public sealed partial class SyncAnalyzer
         public int Low { get; set; } = int.MaxValue;
 
         public int Read { get; set; } = int.MaxValue;
+
+        /// <summary>
+        /// In Moonwell's own code, whether the code being read runs on an object made in it: a constructor's, its class's
+        /// field initializers', or a method's called on this from one of those; or on an object whose changes are checked
+        /// where it is called (OwnObject). Writing that object's own fields there changes nothing another machine holds.
+        /// </summary>
+        public bool Fresh { get; set; }
+
+        /// <summary>
+        /// In Moonwell's own code, the answers of the nodes followed in this walk that could not be kept for every walk, each
+        /// with whether it depends on where a variable it writes is declared.
+        /// </summary>
+        public Dictionary<object, (Finding? Found, bool Read)> Met { get; } = new(new NodeComparer());
 
         /// <summary>The code of one machine being read, with the depth of the node it is the code of: the block the walk began in (-1), then the code of each node followed.</summary>
         public List<(SyntaxNode Syntax, int Depth)> Code { get; } = new();
@@ -125,6 +146,21 @@ public sealed partial class SyncAnalyzer
         public override bool Equals(object? other) => other is Fields fields && SymbolEqualityComparer.Default.Equals(fields.Type, Type);
 
         public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Type) + 2;
+    }
+
+    /// <summary>A method of Moonwell's own code called on an object made in the code that calls it, followed apart from the same method called on any other.</summary>
+    private sealed class Made
+    {
+        public Made(IMethodSymbol method)
+        {
+            Method = method;
+        }
+
+        public IMethodSymbol Method { get; }
+
+        public override bool Equals(object? other) => other is Made made && SymbolEqualityComparer.Default.Equals(made.Method, Method);
+
+        public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Method) + 3;
     }
 
     /// <summary>The values given to a delegate variable, field, property or event, followed as one.</summary>
@@ -165,14 +201,15 @@ public sealed partial class SyncAnalyzer
             switch (operation)
             {
                 case IInvocationOperation invocation:
-                    yield return new Reach(invocation.TargetMethod, false, invocation.Instance?.Type, invocation.IsVirtual);
+                    yield return new Reach(invocation.TargetMethod, false, invocation.Instance?.Type, invocation.IsVirtual, IsThis(invocation.Instance));
                     break;
                 case IPropertyReferenceOperation property:
                     var virtualProperty = property.Instance is not null and not IInstanceReferenceOperation { Syntax: BaseExpressionSyntax };
-                    yield return new Reach(property.Property, IsWritten(property), property.Instance?.Type, virtualProperty);
+                    var onThis = IsThis(property.Instance);
+                    yield return new Reach(property.Property, IsWritten(property), property.Instance?.Type, virtualProperty, onThis);
                     if (property.Parent is ICompoundAssignmentOperation or IIncrementOrDecrementOperation or ICoalesceAssignmentOperation)
                     {
-                        yield return new Reach(property.Property, false, property.Instance?.Type, virtualProperty);
+                        yield return new Reach(property.Property, false, property.Instance?.Type, virtualProperty, onThis);
                     }
 
                     break;
@@ -270,6 +307,10 @@ public sealed partial class SyncAnalyzer
                     break;
             }
         }
+
+        // Whether what a member is called on is the object whose code calls it: this, said or not, or base.
+        private static bool IsThis(IOperation? instance) =>
+            instance is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
 
         private static bool IsWritten(IOperation operation) => operation.Parent switch
         {
@@ -398,9 +439,24 @@ public sealed partial class SyncAnalyzer
                 return new Finding(name, "is a Lua library's, which may change game state (its .lua marks it ---@localsafe when it does not)");
             }
 
-            if (IsMoonwell(member))
+            if (ownCode && IsMap(member))
             {
-                // Making a Moonwell object changes nothing in the game until it is added or started.
+                // Moonwell's own code: a constructor a map may make objects with, a member a map may call inside a block and one
+                // the check takes on its reason are each checked on their own (CheckOwnCode); any other is followed as a map's is.
+                if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } maker && MapMakes(maker) || IsLocalSafe(member, write) || IsMachineLocal(member, write) || InStep(member, write))
+                {
+                    return null;
+                }
+            }
+            else if (IsMoonwell(member))
+            {
+                // Making a Moonwell object changes nothing in the game until it is added or started, unless its constructor
+                // is marked to: a brain's, which numbers its blackboard and starts thinking.
+                if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } stateMaker && MakesState(stateMaker))
+                {
+                    return new Finding(name, "changes game state");
+                }
+
                 if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } || IsLocalSafe(member, write) || IsMachineLocal(member, write))
                 {
                     return null;
@@ -436,8 +492,9 @@ public sealed partial class SyncAnalyzer
                     : null;
             }
 
-            // CSharp.lua runs a class's static initializers and static constructor when the class is first touched.
-            if (member.ContainingType is { } type && !SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, from?.OriginalDefinition)
+            // CSharp.lua runs a class's static initializers and static constructor when the class is first touched. In
+            // Moonwell's own code each class's are checked on their own.
+            if (!ownCode && member.ContainingType is { } type && !SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, from?.OriginalDefinition)
                 && FollowStatics(type.OriginalDefinition, walk) is { } statics)
             {
                 return statics.Through("static " + type.Name + "()").Through(name);
@@ -477,6 +534,8 @@ public sealed partial class SyncAnalyzer
                 return FollowConstructor(constructor, walk)?.Through(name);
             }
 
+            // A method called on an object made in the code being read runs on that object too.
+            var made = walk.Fresh && reach.OnThis && !member.IsStatic;
             foreach (var method in methods)
             {
                 if (method == null)
@@ -484,14 +543,14 @@ public sealed partial class SyncAnalyzer
                     continue;
                 }
 
-                if (Follow(method, walk) is { } inner)
+                if (Follow(method, walk, made) is { } inner)
                 {
                     return inner.Through(name);
                 }
 
                 foreach (var runs in Overriders(method, reach))
                 {
-                    if (Follow(runs, walk) is { } overridden)
+                    if (Follow(runs, walk, made) is { } overridden)
                     {
                         return overridden.Through(Name(runs)).Through(name);
                     }
@@ -502,6 +561,20 @@ public sealed partial class SyncAnalyzer
         }
 
         private bool IsMap(ISymbol member) => SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, compilation.Assembly);
+
+        /// <summary>Whether making an object with a constructor changes the game: a constructor of its class or of a class below it is marked [ChangesState], as a brain's is.</summary>
+        private bool MakesState(IMethodSymbol constructor)
+        {
+            for (var type = constructor.ContainingType; type != null; type = type.BaseType)
+            {
+                if (type.InstanceConstructors.Any(made => Has(made, changesState)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         private bool IsMoonwell(ISymbol member) =>
             IsRuntime(member) || packages.Any(package => SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, package));
@@ -610,7 +683,7 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
-            foreach (var type in Types(compilation.Assembly.GlobalNamespace))
+            foreach (var type in CodeTypes)
             {
                 foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
                 {
@@ -642,7 +715,8 @@ public sealed partial class SyncAnalyzer
 
         private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container)
         {
-            foreach (var member in container.GetMembers())
+            // A type's nested types alone: its other members are not made for this.
+            foreach (var member in container is INamespaceSymbol ? container.GetMembers() : container.GetTypeMembers().CastArray<ISymbol>())
             {
                 if (member is INamespaceSymbol space)
                 {
@@ -723,10 +797,17 @@ public sealed partial class SyncAnalyzer
             (method.PartialImplementationPart ?? method).DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).Where(syntax => syntax is not TypeDeclarationSyntax);
 
         /// <summary>What a method of the map reaches that may not run on one machine.</summary>
-        private Finding? Follow(IMethodSymbol method, Walk walk)
+        private Finding? Follow(IMethodSymbol method, Walk walk, bool made = false)
         {
             method = method.OriginalDefinition;
-            return method.MethodKind == MethodKind.Constructor ? FollowConstructor(method, walk) : Follow(method, Syntax(method), walk);
+            if (ownCode && InStep(method, false))
+            {
+                // An override or implementation the check takes on its reason, met through what it overrides.
+                return null;
+            }
+
+            return method.MethodKind == MethodKind.Constructor ? FollowConstructor(method, walk)
+                : Follow(made && ownCode ? new Made(method) : method, Syntax(method), walk);
         }
 
         /// <summary>
@@ -750,12 +831,20 @@ public sealed partial class SyncAnalyzer
                 return null;
             }
 
+            if (walk.Met.TryGetValue(node, out var met))
+            {
+                return met.Found;
+            }
+
             var depth = walk.Depths.Count;
             walk.Depths[node] = depth;
             var outerLow = walk.Low;
             var outerRead = walk.Read;
+            var outerFresh = walk.Fresh;
             walk.Low = int.MaxValue;
             walk.Read = int.MaxValue;
+            // Whether the code runs on an object made in it follows from the node alone, so a result kept for it holds wherever it is met.
+            walk.Fresh = ownCode && (node is Made or Fields or IMethodSymbol { MethodKind: MethodKind.Constructor } || node is IMethodSymbol { IsStatic: false } method && OwnObject(method.ContainingType));
             Finding? found = null;
             foreach (var syntax in code)
             {
@@ -772,9 +861,10 @@ public sealed partial class SyncAnalyzer
                 }
 
                 walk.Code.Add((syntax, depth));
+                var outside = ownCode ? Unreached(body, inBlock: !this.outside) : null;
                 foreach (var inner in body.DescendantsAndSelf())
                 {
-                    if (InNameOf(inner))
+                    if (InNameOf(inner) || (outside != null && outside.Any(span => span.Contains(inner.Syntax.Span))))
                     {
                         continue;
                     }
@@ -793,6 +883,7 @@ public sealed partial class SyncAnalyzer
             }
 
             walk.Depths.Remove(node);
+            walk.Fresh = outerFresh;
             var low = walk.Low;
             var read = walk.Read;
             walk.Low = System.Math.Min(outerLow, low);
@@ -800,6 +891,13 @@ public sealed partial class SyncAnalyzer
             if (read >= depth && (found != null || low >= depth))
             {
                 followed[node] = found;
+            }
+            else if (ownCode)
+            {
+                // Moonwell's own code calls round in cycles far more than a map does, and following a node again each time
+                // a cycle kept its answer from being kept took minutes. Within one walk its first answer is kept, and when
+                // the walk ends it is kept for every walk where that answer cannot change (Walked).
+                walk.Met[node] = (found, read < depth);
             }
 
             return found;
@@ -847,7 +945,8 @@ public sealed partial class SyncAnalyzer
                 IInvocationOperation invocation => invocation.Instance == value,
                 IMethodReferenceOperation { Method.MethodKind: MethodKind.DelegateInvoke } invoke => invoke.Instance == value,
                 IConditionalAccessOperation access => access.Operation == value,
-                IArgumentOperation => true,
+                // In Moonwell's own code a delegate given as an object, as to ReferenceEquals, is compared, not run.
+                IArgumentOperation argument => !ownCode || argument.Parameter?.Type.TypeKind is null or TypeKind.Delegate or TypeKind.TypeParameter,
                 ISimpleAssignmentOperation assignment => assignment.Value == value,
                 ICompoundAssignmentOperation compound => compound.Value == value,
                 ICoalesceAssignmentOperation coalesce => coalesce.Value == value,
@@ -974,7 +1073,7 @@ public sealed partial class SyncAnalyzer
             var constructor = method.MethodKind == MethodKind.Constructor;
             var name = constructor ? method.ContainingType.Name : method.Name;
             var found = new List<SyntaxNode>();
-            foreach (var tree in compilation.SyntaxTrees)
+            foreach (var tree in CodeTrees)
             {
                 SemanticModel? model = null;
                 foreach (var node in tree.GetRoot().DescendantNodes())
@@ -1058,7 +1157,7 @@ public sealed partial class SyncAnalyzer
             var found = new Dictionary<ISymbol, List<SyntaxNode>>(SymbolEqualityComparer.Default);
             var unseen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
             var names = new HashSet<string>();
-            foreach (var type in Types(compilation.Assembly.GlobalNamespace))
+            foreach (var type in CodeTypes)
             {
                 foreach (var member in type.GetMembers())
                 {
@@ -1085,7 +1184,7 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
-            foreach (var tree in compilation.SyntaxTrees)
+            foreach (var tree in CodeTrees)
             {
                 SemanticModel? model = null;
                 foreach (var node in tree.GetRoot().DescendantNodes())
@@ -1334,7 +1433,7 @@ public sealed partial class SyncAnalyzer
 
         /// <summary>The first shared value an operation changes; null when it changes none.</summary>
         private Finding? Written(IOperation operation, Walk walk) =>
-            WrittenBy(operation).Select(target => Landed(target, walk)).FirstOrDefault(found => found != null);
+            WrittenBy(operation).Select(target => Landed(target, walk) is { } found && !(ownCode && (FillsOnce(target, found) || MakersOwn(found))) ? found : null).FirstOrDefault(found => found != null);
 
         /// <summary>What an operation writes: an assignment's or an increment's target, a ref or out argument, the event added to, and what a changing call changes.</summary>
         private IEnumerable<IOperation> WrittenBy(IOperation operation) => operation switch
@@ -1426,6 +1525,7 @@ public sealed partial class SyncAnalyzer
                     case IInstanceReferenceOperation self:
                         // A constructor writes its own object, and what it points to only when the constructor made that too.
                         var made = self.ReferenceKind == InstanceReferenceKind.ImplicitReceiver
+                            || (walk.Fresh && !into && self.ReferenceKind == InstanceReferenceKind.ContainingTypeInstance)
                             || ConstructorAround(self) is { } constructor && !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) && (!into || OnlyMade(constructor, onThis!));
                         return made ? null : Shared(named ?? MoonwellEvent(target));
                     case ILocalReferenceOperation or IParameterReferenceOperation:
@@ -1453,7 +1553,7 @@ public sealed partial class SyncAnalyzer
                         break;
                     case IMemberReferenceOperation reference:
                         var member = reference.Member;
-                        if (IsMachineLocal(member, false) || (member.IsStatic && InOwnStaticConstructor(reference)))
+                        if (IsMachineLocal(member, false) || (member.IsStatic && InOwnStaticConstructor(reference)) || Has(member, inStep))
                         {
                             return null;
                         }
@@ -1540,7 +1640,7 @@ public sealed partial class SyncAnalyzer
                 ILocalSymbol or IParameterSymbol => "declare it inside the block, or use a [MachineLocal] field",
                 _ => "mark it [MachineLocal] if only code of one machine reads it",
             };
-            return new Finding(Name(symbol), "is changed", written: Name(symbol), fix: fix);
+            return new Finding(Name(symbol), "is changed", written: Name(symbol), fix: fix, changed: symbol);
         }
 
         // A field, auto-property or event of the map: what holds a value of its own, which code of one machine may not change.
@@ -1793,7 +1893,7 @@ public sealed partial class SyncAnalyzer
         private HashSet<IParameterSymbol> FindLocalParameters()
         {
             var uses = new Dictionary<IParameterSymbol, List<(IdentifierNameSyntax Name, SemanticModel Model)>>(SymbolEqualityComparer.Default);
-            foreach (var tree in compilation.SyntaxTrees)
+            foreach (var tree in CodeTrees)
             {
                 SemanticModel? model = null;
                 foreach (var syntax in tree.GetRoot().DescendantNodes())

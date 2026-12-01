@@ -73,6 +73,14 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         private readonly INamedTypeSymbol? desyncs;
         private readonly INamedTypeSymbol? localSafe;
         private readonly INamedTypeSymbol? syncUnchecked;
+        /// <summary>Whether the compilation is Moonwell's own code, checked by <see cref="CheckOwnCode"/>: its members are followed, not taken on their mark.</summary>
+        private readonly bool ownCode;
+        /// <summary>Whether this checker reads the constructors a map may run in a block, whose writes to the fields of objects are taken as writes to what they make.</summary>
+        private readonly bool makers;
+        /// <summary>Whether this checker reads code that runs outside every block, on every machine: the sides of a branch on a value of one machine, and what they call.</summary>
+        private readonly bool outside;
+        /// <summary>[InStep]: a member or field of Moonwell's own code the check of it takes on the reason given.</summary>
+        private readonly INamedTypeSymbol? inStep;
         private readonly INamedTypeSymbol?[] hashTypes;
         /// <summary>The interfaces of the collections that give their items in no fixed order.</summary>
         private readonly INamedTypeSymbol?[] hashInterfaces;
@@ -97,9 +105,13 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         /// <summary>The arguments the map's calls give each delegate parameter met, found when first needed; null when not every value it gets can be seen.</summary>
         private readonly ConcurrentDictionary<IParameterSymbol, List<SyntaxNode>?> given = new(SymbolEqualityComparer.Default);
 
-        public Checker(Compilation compilation)
+        public Checker(Compilation compilation, bool ownCode = false, bool makers = false, bool outside = false)
         {
             this.compilation = compilation;
+            this.ownCode = ownCode;
+            this.makers = makers;
+            this.outside = outside;
+            inStep = ownCode ? compilation.GetTypeByMetadataName("Moonwell.InStepAttribute") : null;
             natives = compilation.GetTypeByMetadataName("Moonwell.Natives");
             var local = compilation.GetTypeByMetadataName("Moonwell.Local");
             localFor = local?.GetMembers("For").OfType<IMethodSymbol>().FirstOrDefault();

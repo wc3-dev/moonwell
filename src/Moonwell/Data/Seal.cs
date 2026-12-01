@@ -133,6 +133,7 @@ namespace Moonwell
         }
 
         // The two keys, each the keyed hash of a label under the SaveKey, made once for a key.
+        [InStep("works the keys out from SaveGame.Key, the same on every machine, and keeps them; a machine that works them out later keeps the same")]
         private static void Keys()
         {
             if (keyed == SaveGame.Key && checkKey != null)
