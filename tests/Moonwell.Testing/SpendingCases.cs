@@ -382,5 +382,36 @@ namespace Moonwell.Testing
             Gold(world, 0, 500);
             Expect.Equal(0, Player.One.GoldSpent, "not below 0");
         }
+
+        /// <summary>A fake world tells every change, as a map whose code names the totals has the game do; where nothing watches, as in a built map whose code the build saw name neither, a read says why it has no total.</summary>
+        public static void UnwatchedReadThrows(FakeWorld world)
+        {
+            Expect.True(Spending.Watched, "a fake world watches");
+            Spending.Watched = false;
+            try
+            {
+                Expect.Equal(Unwatched, ReadSpent(true), "gold");
+                Expect.Equal(Unwatched, ReadSpent(false), "lumber");
+            }
+            finally
+            {
+                Spending.Watched = true;
+            }
+        }
+
+        private const string Unwatched = "GoldSpent and LumberSpent are not kept: the build keeps them in a map whose code names one of them";
+
+        /// <summary>The error a read of a total threw, or what it read.</summary>
+        private static string ReadSpent(bool isGold)
+        {
+            try
+            {
+                return "read " + (isGold ? Player.One.GoldSpent : Player.One.LumberSpent);
+            }
+            catch (System.InvalidOperationException error)
+            {
+                return error.Message;
+            }
+        }
     }
 }
