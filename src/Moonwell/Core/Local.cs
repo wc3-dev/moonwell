@@ -9,6 +9,7 @@ namespace Moonwell
     public static class Local
     {
         /// <summary>How many Local.For actions are running now. While it is above 0, getters give the game's value but keep no last value, which would differ between machines once the object is gone.</summary>
+        [InStep("counts the actions running on this machine and is back at 0 when each ends, so it is 0 on every machine outside a block")]
         internal static int Depth;
 
 #if DEBUG

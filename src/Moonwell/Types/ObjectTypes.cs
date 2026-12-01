@@ -71,6 +71,7 @@ namespace Moonwell
         private static Dictionary<Type, Widget>? classDefaults;
 
         /// <summary>The classes and type ids whose default object is being made, so that one read while its constructor runs fails rather than making it again; made on first use.</summary>
+        [InStep("holds a key only while its default object is being made, and is empty again when that ends")]
         private static HashSet<object>? making;
 
         /// <summary>While Registering runs its register step, the registrations' listens, which run their classes' constructors once every maker is registered; null otherwise, when a registration listens at once.</summary>

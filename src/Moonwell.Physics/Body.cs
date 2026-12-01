@@ -88,14 +88,14 @@ namespace Moonwell
                 return 0.0f;
             }
 
-            return Physics.World.CollisionSize(unit.Handle);
+            return Physics.Reader.CollisionSize(unit.Handle);
         }
 
         /// <summary>Whether the Body is on a structure.</summary>
         private bool IsStructure()
         {
             var unit = actor as Unit;
-            return unit != null && unit.Handle != null && !unit.IsGone && Physics.World.IsStructure(unit.Handle);
+            return unit != null && unit.Handle != null && !unit.IsGone && Physics.Reader.IsStructure(unit.Handle);
         }
     }
 }

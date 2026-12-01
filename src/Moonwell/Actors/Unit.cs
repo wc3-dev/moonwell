@@ -51,6 +51,7 @@ namespace Moonwell
         internal List<Scoped>? attached;
 
         /// <summary>The units this unit summoned, oldest first, the dead among them until next read; null when it summoned none.</summary>
+        [InStep("Summoning.LivingOf, the only reader, drops the summons that have ended or died before it gives the list, on every machine, so one that drops them first inside Local.For holds what the others hold after their next read")]
         internal List<Unit>? summoned;
 
         /// <summary>Whether this summon dies when its summoner dies or leaves the game.</summary>

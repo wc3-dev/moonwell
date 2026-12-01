@@ -41,8 +41,14 @@ namespace Moonwell
                 }
 
                 columns = value < 1 ? 1 : value;
-                LayFrom(0);
+                ColumnsSet();
             }
+        }
+
+        /// <summary>Lays the frames out again after Columns is set; a slot grid also makes or ends its slots then, on every machine, so no read makes them.</summary>
+        internal virtual void ColumnsSet()
+        {
+            LayFrom(0);
         }
 
         /// <summary>A cell's width, in the game's units; 0 unless set.</summary>

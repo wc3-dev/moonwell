@@ -10,6 +10,7 @@ namespace Moonwell
     public sealed class Team
     {
         /// <summary>The team of each number asked for in this game, declared or not; made on first use, so that the class has no static initializer (see Unit.UnitHooks).</summary>
+        [InStep("a lookup of the team of each number, made with its name and number only at its first ask; nothing goes through it in order, so one made first on one machine is the same as the others make at their first ask")]
         private static Dictionary<int, Team>? byNumber;
 
         /// <summary>Declares a team; the map's Slots give it its players and its number.</summary>

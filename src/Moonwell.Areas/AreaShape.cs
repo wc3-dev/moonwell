@@ -48,9 +48,11 @@ namespace Moonwell
         private readonly string? regionName;
 
         /// <summary>The bounds, once known: made with the shape, except for a region and for shapes holding one, which are worked out on first use.</summary>
+        [InStep("worked out at the first read from the region or the parts, the same on every machine, so bounds worked out first inside Local.For are those the others work out at their first read")]
         private Bounds bounds;
 
         /// <summary>Whether <c>bounds</c> is known.</summary>
+        [InStep("set with bounds, at their first read, which is the same on every machine")]
         private bool resolved;
 
         private AreaShape(ShapeKind kind, Bounds bounds, bool resolved, string? regionName, Polygon? corners, Vector2 centre, float radius, AreaShape[] parts)

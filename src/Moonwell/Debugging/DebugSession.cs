@@ -198,10 +198,10 @@ namespace Moonwell
             DebugPanel.SelectionChanged();
         }
 
-        /// <summary>An error's first showing while the mode is on: halts with every unit held, as Ctrl + H, unless already halted, and selects the object whose member failed when it is an actor or on one (decision 265); nothing while off.</summary>
+        /// <summary>An error's first showing while the mode is on: halts with every unit held, as Ctrl + H, unless already halted, and selects the object whose member failed when it is an actor or on one (decision 265); nothing while off, nor for an error inside Local.For, which only that machine shows, so a halt there would stop Moonwell's clock on one machine only.</summary>
         internal static void ErrorShown(object? subject)
         {
-            if (!IsOn)
+            if (!IsOn || Local.Depth > 0)
             {
                 return;
             }

@@ -76,6 +76,7 @@ namespace Moonwell
             return new List<T>(items);
         }
 
+        [InStep("drops the items removed since the last read and keeps the order of the rest, which every machine does at its next read, so each reads the same items")]
         private void Compact()
         {
             if (gone.Count == 0)

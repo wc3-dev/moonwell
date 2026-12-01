@@ -85,6 +85,15 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// The world to read from without installing anything: the installed one, else the game's own. A Body's getters,
+        /// which a map may read inside Local.For, read through it: an install there would start the package on one machine only.
+        /// </summary>
+        internal static IPhysicsWorld Reader
+        {
+            get { return Installed() ? host! : Native; }
+        }
+
         /// <summary>The game's own world, made from the natives on first use.</summary>
         private static IPhysicsWorld Native
         {

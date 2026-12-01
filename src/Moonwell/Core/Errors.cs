@@ -11,9 +11,11 @@ namespace Moonwell
         private const int MaxKeys = 100;
 
         /// <summary>How many times each remembered error has happened, keyed by its label and message.</summary>
+        [InStep("only decides whether this machine prints and logs an error again; an error inside Local.For is reported on that machine alone (Local.For), and nothing that changes the game reads the count")]
         private static readonly Dictionary<string, int> counts = new Dictionary<string, int>();
 
         /// <summary>How many errors have happened that are not remembered, as a hundred other errors came first: one count for them all, so a storm of errors whose messages change is throttled too and does not write the log file at every error.</summary>
+        [InStep("only decides whether this machine prints and logs an error again, as counts does")]
         private static int unremembered;
 
 #if !MOONWELL_LUA
@@ -91,6 +93,7 @@ namespace Moonwell
 
         /// <summary>An error's first showing, in a development build: the debug mode may halt on it; a release build leaves the call out.</summary>
         [Conditional("DEBUG")]
+        [InStep("the debug mode halts at an error shown on every machine, so every machine halts; one shown inside Local.For halts none (DebugSession.ErrorShown)")]
         private static void FirstShown(object? subject)
         {
 #if DEBUG

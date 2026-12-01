@@ -7,6 +7,7 @@ namespace Moonwell
         internal bool quiet;
 
         /// <summary>A carry that has ended and stands for none.</summary>
+        [InStep("makes a new carry and ends it before anything else holds it")]
         internal static Carrying None()
         {
             var none = new Carrying();
