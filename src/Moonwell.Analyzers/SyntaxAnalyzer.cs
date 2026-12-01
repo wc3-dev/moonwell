@@ -208,15 +208,16 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             return true;
         }
 
-        // A declared object's Set keeps the choice for the build, and HasFlag tests the bits.
+        // A declared object's Set keeps the choice for the build; HasFlag tests the bits, and Enum.IsDefined(typeof(Fl), value)
+        // and Enum.GetName(typeof(Fl), value) read the value as .NET does (seen 2026-12-01).
         if ((method.Name == "Set" && method.ContainingType.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } })
-            || (method.Name == "HasFlag" && method.ContainingType.SpecialType == SpecialType.System_Enum))
+            || (method.Name is "HasFlag" or "IsDefined" or "GetName" && method.ContainingType.SpecialType == SpecialType.System_Enum))
         {
             return true;
         }
 
-        // green.Equals(Color.Blue) and Equals(green, Color.Blue) compare two of one type, which is right.
-        return method.Name == "Equals" && invocation.Arguments.Length is 1 or 2
+        // green.Equals(Color.Blue), Equals(green, Color.Blue) and green.CompareTo(Color.Blue) compare two of one type, which is right.
+        return method.Name is "Equals" or "CompareTo" && invocation.Arguments.Length is 1 or 2
             && (invocation.Instance is { } instance ? new[] { instance } : invocation.Arguments.Select(argument => argument.Value))
                 .Concat(invocation.Arguments.Select(argument => argument.Value))
                 .All(value => SymbolEqualityComparer.Default.Equals(Boxable(Unboxed(value).Type), from));
@@ -468,13 +469,17 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // green.Equals(5) and a.Equals(97) are true in the game's Lua, where the boxed number is the value.
-        if (method is { Name: "Equals", IsStatic: false, Parameters.Length: 1 } && method.Parameters[0].Type.SpecialType == SpecialType.System_Object
+        // green.Equals(5) and a.Equals(97) are true in the game's Lua, where the boxed number is the value, and
+        // green.CompareTo(5) compares the numbers where .NET throws.
+        if (method is { Name: "Equals" or "CompareTo", IsStatic: false, Parameters.Length: 1 } && method.Parameters[0].Type.SpecialType == SpecialType.System_Object
             && Boxable(receiver) is { } compared && invocation.ArgumentList.Arguments.Count == 1
             && !SymbolEqualityComparer.Default.Equals(Boxable(context.SemanticModel.GetTypeInfo(invocation.ArgumentList.Arguments[0].Expression, context.CancellationToken).Type), compared))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(),
-                "is true in the game's Lua when the other value is the " + Shown(compared) + "'s number, where .NET compares their types too; compare with == to a " + Shown(compared) + ", or (int) to a number"));
+                (method.Name == "Equals"
+                    ? "is true in the game's Lua when the other value is the " + Shown(compared) + "'s number, where .NET compares their types too"
+                    : "compares with the other value's number in the game's Lua, where .NET throws for a value of another type")
+                + "; compare with a " + Shown(compared) + ", or (int) of it with a number"));
             return;
         }
 

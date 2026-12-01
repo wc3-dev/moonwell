@@ -46,6 +46,7 @@ public class BoxedTests
     [InlineData("object o = a;", "a")]
     [InlineData("var t = Obj(a);", "a")]
     [InlineData("var t = a.Equals(97);", "a.Equals(97)")]
+    [InlineData("var t = green.CompareTo(5);", "green.CompareTo(5)")]
     [InlineData("IComparable e = a;", "a")]
     [InlineData("char? c = 'A'; var t = c.ToString();", "c.ToString()")]
     [InlineData("var t = string.Join(\",\", new List<char?> { 'A' });", "new List<char?> { 'A' }")]
@@ -64,6 +65,8 @@ public class BoxedTests
     [InlineData("var t = green.ToString() + a.ToString(); Color? k = green; var w = k.ToString() + \"a\" + k + $\"{k}\"; var b = k == 0;")]
     [InlineData("var l = new List<Color> { green }; var d = new Dictionary<Color, int> { [green] = 1 }; var b = l.Contains(Color.Blue) && d.ContainsKey(green);")]
     [InlineData("var b = green.Equals(Color.Blue) || Equals(green, Color.Blue) || a.Equals('b');")]
+    [InlineData("var t = green.CompareTo(Color.Blue) + a.CompareTo('b');")]
+    [InlineData("var b = green.HasFlag(Color.Blue) && Enum.IsDefined(typeof(Color), green) && Enum.GetName(typeof(Color), green) != null;")]
     [InlineData("var n = Enum.GetNames(typeof(Color)); var v = Enum.GetValues<Color>(); foreach (Color x in Enum.GetValues(typeof(Color))) { }")]
     [InlineData("char? c = 'A'; var t = \"x\" + c; var b = c == 'A'; var i = (int)green;")]
     public void an_enum_or_char_shown_by_its_name_passes(string body)
