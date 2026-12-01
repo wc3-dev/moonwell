@@ -181,7 +181,7 @@ namespace Moonwell.Build.Tests
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map built with a looks table: its code names the copies and asks for a round one.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class LookFilesBuildTests : IDisposable
     {
         private readonly TestFolders folders;

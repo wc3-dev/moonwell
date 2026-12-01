@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds alone")]
     public sealed class CliTests : IDisposable
     {
         private const string Usage =

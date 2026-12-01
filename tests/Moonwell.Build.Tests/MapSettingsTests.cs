@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class MapSettingsTests : IDisposable
     {
         private readonly List<string> temporaryFolders = new List<string>();

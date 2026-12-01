@@ -7,7 +7,7 @@ using War3Net.Build.Script;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class ObjectFilesTests : IClassFixture<DeclarationsTests.BuiltObjects>, IDisposable
     {
         private static readonly string[] Kinds = { "unit", "item", "destructable", "doodad", "ability", "buff", "upgrade" };

@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class MultiplayerTests
     {
         [Fact]

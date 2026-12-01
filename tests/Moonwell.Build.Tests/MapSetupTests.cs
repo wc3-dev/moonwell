@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The map class's slots and teams, read on .NET and written into the map's war3map.w3i (decision 198).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     public sealed class MapSetupTests : IDisposable
     {
         private const string Teams =
