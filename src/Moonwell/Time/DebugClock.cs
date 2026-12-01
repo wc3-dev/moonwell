@@ -20,6 +20,7 @@ namespace Moonwell
         internal float Speed { get; private set; } = 1.0f;
 
         /// <summary>The game time of the latest read of Moonwell's time, so code that read Moonwell's time knows the game's too.</summary>
+        [InStep("only a development build's warning of a timer ended in the instant it was made reads it, and that only prints on this machine")]
         internal float LastGame { get; private set; }
 
         /// <summary>Moonwell's time at a game time.</summary>

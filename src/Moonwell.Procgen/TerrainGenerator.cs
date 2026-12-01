@@ -485,6 +485,7 @@ namespace Moonwell.Procgen
 
         /// <summary>As Plan, with the heights faded at the edge of a whole the area is a piece of, so the pieces of a whole are the whole's plan.</summary>
         [LocalSafe]
+        [InStep("writes only the Groundwork and the TerrainPlan it makes for this call, which nothing else holds until it returns, and reads the generator's settings")]
         internal TerrainPlan Plan(Bounds area, Bounds whole)
         {
             var ground = new Groundwork(this, area, whole, null);

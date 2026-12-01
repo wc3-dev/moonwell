@@ -72,6 +72,8 @@ namespace Moonwell.AI
         internal bool controlling;
 
         /// <summary>Makes the brain; it starts thinking once added.</summary>
+        // [ChangesState]: as GameBrain's, its blackboard is numbered from a count every machine keeps.
+        [ChangesState]
         protected UnitBrain()
         {
             mind = new Mind(this, Think);

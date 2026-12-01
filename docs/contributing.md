@@ -36,6 +36,13 @@ builds would otherwise wait forever.
 | `Moonwell.Lua.Tests` | The same cases compiled to Lua as a map build compiles a map, and run in Lua (NLua) | the game: the compile reads its `common.j` and `Blizzard.j` (`src/Moonwell.Build/GameScripts.cs`). `LuaInTheGameTests` play the cases in the game, only with `MOONWELL_LAUNCH=1` | 7 min 24 s (4,744) |
 | `Moonwell.Build.Tests` | `moonwell` and the build, on the maps in its `Fixtures`, with nested `dotnet build`s | the game: a map's Lua step reads its `common.j` and `Blizzard.j`; the tests marked `[InstallFact]` read the install and are skipped without it; `GameRunTests` start the game, only with `MOONWELL_LAUNCH=1` | not measured |
 
+`Moonwell.Analyzers.Tests` also checks Moonwell's own code as the analyzer checks a map's (`OwnCodeTests`): the code of
+every member a map may call inside `Local.For` and of every constructor a map may run there, and every branch on a value
+of one machine. It compiles the source of every package, which takes about a minute of the project's time, so `--filter
+"Checks!=OwnCode"` leaves it out while working on an unrelated rule. Run it whole before a pull request that touches
+anything under `src/`. A place it reports is fixed, or marked `[InStep("...")]` with why every machine still ends up the
+same (`src/Moonwell.Natives/Tags.cs`).
+
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
 keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
