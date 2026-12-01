@@ -7,9 +7,9 @@ namespace Moonwell.Engine
     /// The terrain changes a map holds, and how each is made and taken back. Pathing and tiles keep what the ground was
     /// before any change touched a cell or corner, and work out each one again from that and the changes still held, oldest
     /// first, so the newest wins. Blight can't be read back cell by cell, so ending one takes its blight off and makes every
-    /// blight change still held again, oldest first. A raise is the game's crater, taken back by stopping it. A saved game
-    /// that holds craters loads wrong, so they are stopped when the game is about to save and made again after; a load
-    /// shows the map's own tiles, so the tiles held are painted again then.
+    /// blight change still held again, oldest first. A raise is the game's crater of duration 1, which the game draws and
+    /// writes into its ground, taken back by its opposite. A load shows the map's own tiles, so the tiles held are painted
+    /// again then, and the raises held are made again.
     /// </summary>
     internal static class Changes
     {
@@ -31,65 +31,26 @@ namespace Moonwell.Engine
         /// <summary>A corner's variation before any change touched it, by the corner's number.</summary>
         private static readonly Dictionary<int, int> variationsBefore = new Dictionary<int, int>();
 
-        /// <summary>Whether the craters are out of the game for a save, to be made again.</summary>
-        private static bool stopped;
-
         /// <summary>
-        /// The game is about to write a saved game. A save that holds lasting craters loads wrong: the first load of a game
-        /// drops them, and a load of a save made in a loaded game puts them on top again (game facts, 11-11). So every
-        /// raise's craters are stopped, which the save then holds, and made again in the next moment, after the save is
-        /// written. Moonwell's own grid is left as it is: Height reads the raise all along.
+        /// A saved game was loaded. The game shows the map's own tiles again, so every tile change held paints its corners
+        /// again, and every raise held makes its craters again, its old ones forgotten. Pathing, blight and the water's tint
+        /// set by code last through a load (the tint was seen in classic graphics only). The first raise or tile change asks
+        /// for the load to be heard, so a map with neither hears none for this.
+        /// shortcut: that a load drops the ground craters of duration 1 wrote is inferred (a load drops painted tiles, and
+        /// dropped the craters of duration 0 Moonwell used before, game facts 11-11), not seen: if it keeps it, this doubles
+        /// every raise. Revisit with a save and load in the game (J49, 12-01).
         /// </summary>
-        internal static void Saving()
+        internal static void Loaded()
         {
             for (var k = 0; k < held.Count; k++)
             {
                 if (held[k].Kind == TerrainChange.Raise)
                 {
-                    Stop(held[k]);
+                    Craters(held[k]);
                 }
-            }
-
-            if (!stopped)
-            {
-                stopped = true;
-                Game.Instance.After(0f, Again);
-            }
-        }
-
-        /// <summary>
-        /// A saved game was loaded: Moonwell's lists are as they were when the save was written, with the craters stopped,
-        /// so they are made again; a crater made at the load stays. The game shows the map's own tiles again, so every tile
-        /// change held paints its corners again. Pathing, blight and the water's tint set by code last through a load (the
-        /// tint was seen in classic graphics only). The first raise or tile change asks for the load to be heard, so a map
-        /// with neither hears none for this.
-        /// </summary>
-        internal static void Loaded()
-        {
-            Again();
-            for (var k = 0; k < held.Count; k++)
-            {
-                if (held[k].Kind == TerrainChange.Tiles)
+                else if (held[k].Kind == TerrainChange.Tiles)
                 {
                     EachCorner(held[k]);
-                }
-            }
-        }
-
-        /// <summary>Makes the craters stopped for a save again, once: after the save in the game that goes on, and at the load in one loaded from it, whichever comes first there. A raise made since the save has its craters and is left.</summary>
-        private static void Again()
-        {
-            if (!stopped)
-            {
-                return;
-            }
-
-            stopped = false;
-            for (var k = 0; k < held.Count; k++)
-            {
-                if (held[k].Kind == TerrainChange.Raise && held[k].Craters == null)
-                {
-                    Craters(held[k]);
                 }
             }
         }
@@ -101,7 +62,6 @@ namespace Moonwell.Engine
             cellsBefore.Clear();
             tilesBefore.Clear();
             variationsBefore.Clear();
-            stopped = false;
         }
 
         /// <summary>Makes a change in a scope, unless the scope has ended, and gives it.</summary>
@@ -118,7 +78,6 @@ namespace Moonwell.Engine
             {
                 case TerrainChange.Raise:
                     held.Add(change);
-                    Events.Listen(GameEvent.Saving);
                     Events.Listen(GameEvent.Loaded);
                     Raise(change, 1f);
                     break;
@@ -241,7 +200,13 @@ namespace Moonwell.Engine
             change.Craters = made.ToArray();
         }
 
-        /// <summary>Takes a raise's craters out of the game, if it holds any.</summary>
+        /// <summary>
+        /// Takes a raise's craters back, if it holds any, each by its opposite.
+        /// shortcut: a corner whose amount was not a multiple of 0.25 comes back 0.25 under where it was, a crater in reach
+        /// each (up to 1.5 seen under 8 wide craters, game facts 12-01), and Height does not follow that. A crater a corner
+        /// is rounded to 0.25 and comes back exactly; round and wide raises made and taken back often in one place drift
+        /// down. Revisit if a map shows it, for instance by taking back with a crater a corner of the amount left.
+        /// </summary>
         private static void Stop(TerrainChange change)
         {
             var craters = change.Craters;

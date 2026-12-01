@@ -26,8 +26,10 @@ namespace Moonwell
         /// <summary>
         /// Raises the ground in a circle for as long as the scope holds it: by <paramref name="by"/> at the centre, less
         /// out to the radius, as the game's lasting crater does. <c>Height</c>, <c>Normal</c>, <c>Raycast</c> and physics
-        /// follow it on every machine, from the call; the game draws it from the next moment. Raises add up where they
-        /// meet, and ending one takes off exactly its own. A radius of 0 or less is refused.
+        /// follow it on every machine, from the call; the game draws it from the next moment, at each corner rounded down
+        /// to a multiple of 0.25. Raises add up where they meet, and ending one takes off its own, leaving the game's ground
+        /// up to 0.25 under where it was at a corner whose amount was not a multiple of 0.25. A radius of 0 or less is
+        /// refused.
         /// </summary>
         [ChangesState]
         public static TerrainChange Raise(float x, float y, float radius, float by, Scope scope)
@@ -57,6 +59,11 @@ namespace Moonwell
         /// spacing 1 and radius 128 it takes unless set are a crater a corner, as above. A spacing below 1 or a radius of 0
         /// or less is refused.
         /// </para>
+        /// <para>
+        /// The game keeps the ground in steps of 0.25 and rounds each crater's amount at a corner down to one. So a crater a
+        /// corner (a radius of 128 or less) takes its amount rounded to the nearest 0.25, and is then made and taken back
+        /// exactly. Wider craters are not rounded: the ground can sit up to 0.25 a crater in reach under <c>Height</c>.
+        /// </para>
         /// </summary>
         [ChangesState]
         public static TerrainChange Raise(float x, float y, int columns, float[] by, Scope scope, int spacing = 1, float radius = 128f)
@@ -64,7 +71,7 @@ namespace Moonwell
             var amounts = new float[by.Length];
             for (var k = 0; k < by.Length; k++)
             {
-                amounts[k] = by[k];
+                amounts[k] = radius <= 128f ? Quarter(by[k]) : by[k];
             }
 
             return OverGrid(TerrainChange.Raise, x, y, columns, amounts, null, scope, "Terrain.Raise", spacing, radius);
@@ -342,6 +349,12 @@ namespace Moonwell
             }
 
             return Changes.Make(change, scope);
+        }
+
+        /// <summary>An amount rounded to the nearest 0.25, the step the game keeps the ground in (game facts, 12-01).</summary>
+        private static float Quarter(float amount)
+        {
+            return (float)Math.Floor(amount * 4f + 0.5f) / 4f;
         }
 
         /// <summary>A change over a rect.</summary>

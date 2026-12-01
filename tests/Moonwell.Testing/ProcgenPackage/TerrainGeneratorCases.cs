@@ -269,7 +269,7 @@ namespace Moonwell.Testing
 
             var hills = new TerrainGenerator(5).Plan(Bounds.FromCorners(new Vector2(256f, 256f), new Vector2(2304f, 2304f)));
             hills.Apply(Game.Instance);
-            Expect.Near(hills.Heights[8, 8], Terrain.Height(256f + 8 * 128f, 256f + 8 * 128f), "a generated plan's height is the ground's");
+            Expect.True(Math.Abs(hills.Heights[8, 8] - Terrain.Height(256f + 8 * 128f, 256f + 8 * 128f)) <= 0.126f, "a generated plan's height is the ground's, within the 0.125 a crater a corner is rounded by");
             Expect.Near(0f, Terrain.Height(256f, 1280f), "its faded edge meets the ground as it was");
         }
 

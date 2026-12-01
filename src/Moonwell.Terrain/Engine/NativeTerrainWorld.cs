@@ -65,16 +65,27 @@ namespace Moonwell.Engine
             maxY = Natives.GetCameraBoundMaxY() + Natives.GetCameraMargin(Natives.CAMERA_MARGIN_TOP);
         }
 
-        /// <summary>A lasting crater of the game's, made at once (duration 0).</summary>
+        /// <summary>
+        /// A permanent crater of duration 1, which both graphics modes draw. One of duration 0 reads the same in
+        /// GetLocationZ but is often drawn flat (J49; game facts, 12-01). The game rounds each corner it moves down to a
+        /// multiple of 0.25, and the crater can't be stopped once made, so what it gives is its own place and depth, to
+        /// take it back by.
+        /// </summary>
         public object Crater(float x, float y, float radius, float depth)
         {
-            return Natives.TerrainDeformCrater(x, y, radius, depth, 0, true);
+            Natives.TerrainDeformCrater(x, y, radius, depth, 1, true);
+            return new Made(x, y, radius, depth);
         }
 
-        /// <summary>Stops a crater at once: a settled one of 300 read 0 a second after (game facts, 11-11).</summary>
+        /// <summary>
+        /// Takes a crater back with its opposite, from the next moment: TerrainDeformStop takes nothing back of a crater of
+        /// duration 1, and the opposite brings each corner back, or 0.25 under where the crater's amount at the corner was
+        /// not a multiple of 0.25 (game facts, 12-01).
+        /// </summary>
         public void StopCrater(object crater)
         {
-            Natives.TerrainDeformStop((terraindeformation)crater, 0);
+            var made = (Made)crater;
+            Natives.TerrainDeformCrater(made.X, made.Y, made.Radius, -made.Depth, 1, true);
         }
 
         /// <summary>One ripple, as Blizzard.j's TerrainDeformationRippleBJ makes it from the centre out, with waves 128 wide passing twice a second.</summary>
@@ -103,6 +114,23 @@ namespace Moonwell.Engine
 
         /// <summary>The tile's variation at the nearest corner.</summary>
         public int VariationAt(float x, float y) => Natives.GetTerrainVariance(x, y);
+
+        /// <summary>A crater made: where, how wide and how deep, to make its opposite by.</summary>
+        private sealed class Made
+        {
+            internal readonly float X;
+            internal readonly float Y;
+            internal readonly float Radius;
+            internal readonly float Depth;
+
+            internal Made(float x, float y, float radius, float depth)
+            {
+                X = x;
+                Y = y;
+                Radius = radius;
+                Depth = depth;
+            }
+        }
 
         /// <summary>Paints the nearest corner alone: area 1, as area 0 paints nothing (probe, 11-09).</summary>
         public void PaintTile(float x, float y, int tile, int variation)

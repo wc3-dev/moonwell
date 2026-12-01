@@ -1738,10 +1738,14 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - Where changes of a kind overlap, the newest held wins, and ending one shows what is under it. Raises add up, as the
   game's craters do. `Height`, `Normal`, `Raycast` and physics follow a raise on every machine; ripples, waves and
   shakes are only for the look.
-- A saved game keeps neither the game's own craters nor its painted tiles rightly. Moonwell takes its raises out of the
-  game while a save is written and makes them again after it and at a load, and paints its tiles again at a load,
-  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves
-  (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked after.
+- A raise is the game's lasting crater of duration 1, which both graphics modes draw (one of duration 0 reads the same
+  but is often drawn flat). The game keeps the ground in steps of 0.25 and rounds each crater's amount at a corner down
+  to one, so the ground can sit up to 0.25 a crater under `Height`, and ending a round or wide raise can leave that much
+  behind. A grid raise of a crater a corner rounds its amounts to the nearest 0.25 and comes and goes exactly.
+- A loaded game shows the map's own painted tiles, and is taken to show its own ground too: Moonwell makes its raises
+  again and paints its tiles again at a load, before `OnGameLoaded`. That a load drops the raises' ground is not yet
+  seen in the game. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
+  only). Craters and tiles a map makes with natives are not looked after.
 - Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
@@ -1750,12 +1754,12 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
-- A raise is the game's lasting crater, and the game makes each new one slower the more it holds: about 10 µs with
-  none, 50 µs at 25,000 and 500 µs at 85,000 (3.0.1.24371), so a grid raise of a corner each stalls past some tens of
-  thousands. `Terrain.Raise(x, y, columns, amounts, scope, spacing: 4, radius: 768f)` raises with fewer, wider craters:
+- The game made each new lasting crater of duration 0 slower the more it held: about 10 µs with none, 50 µs at 25,000
+  and 500 µs at 85,000 (3.0.1.24371); craters of duration 1 have not been timed at that scale, so a grid raise of a
+  corner each is still best kept under some tens of thousands. `Terrain.Raise(x, y, columns, amounts, scope, spacing: 4, radius: 768f)` raises with fewer, wider craters:
   one every `spacing` corners, an amount each, each moving the corners within its radius by its amount x cos(90 degrees
-  x distance / radius), so a corner moves by the sum of the craters that reach it. Ending craters gives back neither
-  their cost nor their memory at once: with 85,000 made and all ended, a new one still cost 110 µs.
+  x distance / radius), so a corner moves by the sum of the craters that reach it. Stopping craters of duration 0 gave
+  back neither their cost nor their memory at once: with 85,000 made and all stopped, a new one still cost 110 µs.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
 - Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a

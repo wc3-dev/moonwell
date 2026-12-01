@@ -25,10 +25,10 @@ namespace Moonwell.Hosting
         /// <summary>The playable area: the map's bounds less the camera's margins.</summary>
         void PlayableArea(out float minX, out float minY, out float maxX, out float maxY);
 
-        /// <summary>Makes a lasting crater, and gives it to stop it by: the ground at a corner a distance d from the centre goes down by depth x cos(90 degrees x d / radius) inside the radius, from the next moment. A negative depth raises it.</summary>
+        /// <summary>Makes a lasting crater the game draws, and gives it to take back by: the ground at a corner a distance d from the centre goes down by depth x cos(90 degrees x d / radius) inside the radius, rounded down to a multiple of 0.25, from the next moment. A negative depth raises it.</summary>
         object Crater(float x, float y, float radius, float depth);
 
-        /// <summary>Takes a lasting crater out of the game at once: the ground it moved goes back.</summary>
+        /// <summary>Takes a lasting crater back from the next moment: the ground it moved goes back, or 0.25 under where its amount at a corner was not a multiple of 0.25.</summary>
         void StopCrater(object crater);
 
         /// <summary>Plays rings that run out from a point over some seconds; the ground is as before after.</summary>
