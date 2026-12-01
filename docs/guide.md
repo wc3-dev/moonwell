@@ -4972,14 +4972,15 @@ Moonwell builds with.
 | MW0060 | a struct's field or auto-property given a value where it is declared (`public int X = 5;`), and a struct's constructor without parameters: in the game's Lua every `S` has the value, `default(S)`, a new array's items and an unset field too, where .NET has 0, and `new S()` skips the constructor's body | the values set in a constructor that takes parameters, or a class; a `record struct S(int X, int Y)` is fine |
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
-the natives. A native is written `_G.Cos(x)`, so a method, local or parameter called `Cos` takes nothing's place, and
-`xs.Select(Natives.Cos)` works.
+the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
+local or parameter called `Cos` takes nothing's place, and `xs.Select(Natives.Cos)` works.
 
 | It rejects | In the game | Write instead |
 |---|---|---|
 | `namespace Rect`: a first name that is a native or a function of Lua | the script stops while it loads | another name; `MyMap.Rect` is fine |
 | a type in no namespace named like a native, or like `math`, `string` or another global | the same | a namespace |
 | a type with the full name of one of Moonwell's, such as `Moonwell.Hero` | the build's Lua step or the script stops | another name or namespace |
+| a member named like a key the Lua keeps in a type's table: `@base`, `@static`, `@interface`, `__assembly__` or `__metatable` (a field, method, property or event), an event named `@class`, a struct's `__pairs`; a nested type named `__assembly__`, `__call`, `__index`, `__name__` or `__metatable`; an enum member named `@class`, `__assembly__`, `__ctor__`, `__metadata__` or `__name__` | the script stops while it loads, or the member fails where it is used | another name; `@default`, `Base` and a field named `@class` are fine |
 
 A type in a namespace passes.
 
