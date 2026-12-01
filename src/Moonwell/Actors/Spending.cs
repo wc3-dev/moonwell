@@ -53,6 +53,13 @@ namespace Moonwell
         /// <summary>The timer of 0 s that ends the instant.</summary>
         private static Timer? clear;
 
+        /// <summary>
+        /// Whether the world tells Spending each change: in the game, set while the map loads when the map's code names
+        /// GoldSpent or LumberSpent (Runtime.WatchSpending), before the runtime starts and its reset, which keeps it; a fake
+        /// world tells every change, so it is always set there.
+        /// </summary>
+        internal static bool Watched { get; set; }
+
         /// <summary>Forgets the game before's totals.</summary>
         internal static void Reset()
         {
@@ -71,9 +78,14 @@ namespace Moonwell
             clear = null;
         }
 
-        /// <summary>What a player spent of its gold, or of its lumber.</summary>
+        /// <summary>What a player spent of its gold, or of its lumber. Throws where nothing watches, as a read the build did not see would get no total.</summary>
         internal static int Of(int slot, bool isGold)
         {
+            if (!Watched)
+            {
+                throw new InvalidOperationException("GoldSpent and LumberSpent are not kept: the build keeps them in a map whose code names one of them");
+            }
+
             return spent[Place(slot, isGold)];
         }
 

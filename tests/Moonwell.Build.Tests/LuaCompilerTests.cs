@@ -36,8 +36,8 @@ namespace Moonwell.Build.Tests
             Assert.Contains("InitBlizzard", game.Calls);
             Assert.Contains("GetWorldBounds", game.Calls);
 
-            // The start watches the gold and the lumber of each of the game's bj_MAX_PLAYERS players (NativeWorld.WatchSpending).
-            Assert.Equal(2 * Player.PlayableSlots, game.Calls.Count(name => name == "TriggerRegisterPlayerStateEvent"));
+            // The sample names neither GoldSpent nor LumberSpent, so its start watches no player's gold or lumber (NativeWorld.WatchSpending; SpendingBuildTests has a map that does).
+            Assert.Equal(0, game.Calls.Count(name => name == "TriggerRegisterPlayerStateEvent"));
         }
 
         [Fact]
