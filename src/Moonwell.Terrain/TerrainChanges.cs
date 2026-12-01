@@ -29,7 +29,8 @@ namespace Moonwell
         /// Each corner moves by its amount rounded to the nearest quarter, the step the game keeps its ground in, so
         /// <c>Height</c> and the game's ground agree at every corner, and ending the raise takes off exactly its own.
         /// <c>Height</c>, <c>Normal</c>, <c>Raycast</c> and physics follow it on every machine, from the call; the game
-        /// draws it from the next moment (one made as the game starts, within a second). Raises add up where they meet. It
+        /// draws it from the next moment (one made as the game starts, within a second), and a raise of more corners than
+        /// the game takes at once (500, then 5,000 a second) over the next moments: see <c>CratersWaiting</c>. Raises add up. It
         /// costs the game a crater for each corner it moves, to make and again to take back. A radius of 0 or less is refused.
         /// </summary>
         [ChangesState]

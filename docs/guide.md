@@ -1803,14 +1803,15 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   every corner, and ending a raise takes off exactly its own, however often the same ground is raised. A raise costs a
   crater for each corner it moves, and as many again to take back: a round one centred on a corner up to 9 at radius 256,
   25 at 384, 45 at 512, 109 at 768 and 193 at 1024 (fewer where the amount rounds to 0 near the rim).
-- The game's `TerrainDeformStop` takes back nothing of such a crater, so a save can't be made without the raised ground.
-  What a load then does to it is not yet seen, so at a load Moonwell reads the ground at every corner its raises hold and
-  moves each that is off by the difference: nothing if the load kept the ground, the whole raise if it dropped it. It
-  looks three times, at the load and a second apart after, spread over steps on a big map. It also paints its tiles again
-  at a load, before `OnGameLoaded`, as a load shows the map's own. Pathing, blight and the water's tint last by
+- The game's `TerrainDeformStop` takes back nothing of such a crater, so a save can't be made without the raised ground,
+  and a save reads and asks nothing. What a load then does to it is not yet seen, so at a load Moonwell reads the ground
+  at every corner its raises hold. Where a corner reads the game's own ground there (read once, when Moonwell first
+  raised it) with none of its raises, the load dropped them, and they are made again there; a corner reading anything
+  else is left as the game has it: kept by the load, or changed by the map's own code, which Moonwell can't tell apart.
+  It looks three times, at the load and a second apart after, spread over steps on a big map. It also paints its tiles
+  again at a load, before `OnGameLoaded`, as a load shows the map's own. Pathing, blight and the water's tint last by
   themselves (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked
-  after.
-- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+  after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
   end, painted ground unchanged. The game draws up to 64 (16 in a map saved before patch 2.0.3); past that the build
@@ -1818,8 +1819,12 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
-- The game makes a corner's crater in about 12 µs, the same with 200,000 made (3.0.1.24371, classic graphics), so a
-  raise costs about 12 µs a corner it moves, to make and again to take back. `Terrain.Raise(x, y, columns, amounts,
+- The game makes a corner's crater in 9 to 16 µs, the same with 220,000 made, as long as it is asked for no more than
+  about 5,000 a second; at 20,000 a second each cost 11 µs at first and 600 µs past 200,000, with frames of seconds
+  (3.0.1.24371, classic graphics). So Moonwell asks at most 5,000 a second, 500 at once: a raise of more corners has
+  them asked over the next moments, in order. `Height` has a raise at once; the game's ground and what is drawn follow
+  as `Terrain.CratersWaiting` comes down to 0. A raise costs a crater a corner it moves, to make and again to take
+  back. `Terrain.Raise(x, y, columns, amounts,
   scope, spacing: 4, radius: 768f)` gives the amounts one every `spacing` corners, each moving the corners within its
   radius by its amount x cos(90 degrees x distance / radius), so a corner moves by the sum of those that reach it; it
   is a shape, not a saving: each corner it moves still takes a crater.
