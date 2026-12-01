@@ -32,6 +32,8 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(HandlePattern, OperationKind.DeclarationPattern, OperationKind.TypePattern, OperationKind.RecursivePattern);
         context.RegisterGameOperationAction(KeyedBySetup, OperationKind.ObjectCreation);
         context.RegisterGameSyntaxNodeAction(SelfNamedStatic, SyntaxKind.SimpleMemberAccessExpression);
+        context.RegisterGameSyntaxNodeAction(LuaInComment, SyntaxKind.CompilationUnit);
+        context.RegisterGameSyntaxNodeAction(InRecord, SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration);
         context.RegisterGameSyntaxNodeAction(StructDefaults, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
     }
 
@@ -80,6 +82,91 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rules.StructDefault, value.GetLocation(), member,
             "is given this value only when a constructor runs in .NET, but every " + type + " has it in the game's Lua: default(" + type
             + "), a new array's items and a field left unset have it there, where .NET has 0 or null; set the values in a constructor that takes parameters, or use a class"));
+    }
+
+    /// <summary>MW0066: a type declared inside a record, which the game's Lua never makes: using it fails.</summary>
+    private static void InRecord(SyntaxNodeAnalysisContext context)
+    {
+        var record = (RecordDeclarationSyntax)context.Node;
+        foreach (var nested in record.Members.OfType<BaseTypeDeclarationSyntax>())
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.TypeInRecord, nested.Identifier.GetLocation(), nested.Identifier.ValueText,
+                "is declared inside the record " + record.Identifier.ValueText + ", and the game's Lua does not make a type declared in a record: new or a static member of it fails (\"attempt to call a nil value\"), and an enum of it shows its number; declare it beside the record"));
+        }
+    }
+
+    /// <summary>
+    /// MW0062: a /* */ comment whose first [ opens a Lua long bracket ([[ or [=[) closed later in it: CSharp.lua writes what
+    /// stands between the brackets into the script as Lua (its code template, which Moonwell's line marks use after the
+    /// analyzers have run), so a comment such as /* t[[1]] */ stops the script from loading.
+    /// </summary>
+    private static void LuaInComment(SyntaxNodeAnalysisContext context)
+    {
+        foreach (var trivia in context.Node.DescendantTrivia())
+        {
+            if (!trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) || !Written(trivia))
+            {
+                continue;
+            }
+
+            var text = trivia.ToString();
+            var content = text.Substring(2, text.Length - 4);
+            if (LuaInBrackets(content) is { } code)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LuaComment, trivia.GetLocation(), code,
+                    "is written into the script as Lua: CSharp.lua takes what stands between [[ and ]] in a /* */ comment for code, so the script stops loading or runs it; part the brackets ([ [) or write the comment with //"));
+            }
+        }
+    }
+
+    // Whether CSharp.lua writes a comment into the script (seen 2026-12-01): one outside every type or before a type that is
+    // not nested, and one before or after a statement, at a switch section's label or at a block's brace; not one between a
+    // type's members or inside an expression, an expression-bodied member's too.
+    private static bool Written(SyntaxTrivia trivia)
+    {
+        var token = trivia.Token;
+        if (token.Parent?.FirstAncestorOrSelf<BaseTypeDeclarationSyntax>() is not { } type)
+        {
+            return true;
+        }
+
+        if ((token == type.GetFirstToken() && type.Parent is not BaseTypeDeclarationSyntax) || token.Parent is SwitchLabelSyntax)
+        {
+            return true;
+        }
+
+        return token.Parent.FirstAncestorOrSelf<StatementSyntax>() switch
+        {
+            null => false,
+            BlockSyntax block => token == block.OpenBraceToken || token == block.CloseBraceToken,
+            var statement => token == statement.GetFirstToken() || token == statement.GetLastToken(),
+        };
+    }
+
+    // The long bracket CSharp.lua's code template finds in a comment's text, as it looks for one: only at the first [, which
+    // opens it with any number of = and another [, closed later by ] with as many = and another ].
+    private static string? LuaInBrackets(string content)
+    {
+        var open = content.IndexOf('[');
+        if (open < 0)
+        {
+            return null;
+        }
+
+        var index = open + 1;
+        while (index < content.Length && content[index] == '=')
+        {
+            index++;
+        }
+
+        if (index >= content.Length || content[index] != '[')
+        {
+            return null;
+        }
+
+        var close = "]" + new string('=', index - open - 1) + "]";
+        var end = content.IndexOf(close, index + 1, System.StringComparison.Ordinal);
+        return end < 0 ? null : content.Substring(open, end + close.Length - open);
     }
 
     /// <summary>
