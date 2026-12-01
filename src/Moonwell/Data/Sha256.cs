@@ -5,7 +5,8 @@ namespace Moonwell
     /// <summary>
     /// SHA-256 and HMAC-SHA256 (FIPS 180-4, RFC 2104) over bytes, each 0 to 255, for the check of a sealed save or file
     /// (decision 398). A word is an <c>int</c> whose low 32 bits count: .NET and the game's 32-bit integers wrap a sum, the
-    /// tests' 64-bit Lua carries it higher, and every right shift is masked, so the three agree (game facts, 11-03).
+    /// tests' 64-bit Lua carries it higher, and a rotation's right shift is a <c>&gt;&gt;&gt;</c>, which takes the low 32 bits,
+    /// and a byte's is masked, so the three agree (game facts, 11-03).
     /// </summary>
     internal static class Sha256
     {
@@ -97,8 +98,8 @@ namespace Moonwell
             {
                 var x = w[i - 15];
                 var y = w[i - 2];
-                var s0 = (((x >> 7) & 0x1ffffff) | (x << 25)) ^ (((x >> 18) & 0x3fff) | (x << 14)) ^ ((x >> 3) & 0x1fffffff);
-                var s1 = (((y >> 17) & 0x7fff) | (y << 15)) ^ (((y >> 19) & 0x1fff) | (y << 13)) ^ ((y >> 10) & 0x3fffff);
+                var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+                var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
                 w[i] = w[i - 16] + s0 + w[i - 7] + s1;
             }
 
@@ -112,9 +113,9 @@ namespace Moonwell
             var last = h[7];
             for (var i = 0; i < 64; i++)
             {
-                var s1 = (((e >> 6) & 0x3ffffff) | (e << 26)) ^ (((e >> 11) & 0x1fffff) | (e << 21)) ^ (((e >> 25) & 0x7f) | (e << 7));
+                var s1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
                 var t1 = last + s1 + ((e & f) ^ (~e & g)) + K[i] + w[i];
-                var s0 = (((a >> 2) & 0x3fffffff) | (a << 30)) ^ (((a >> 13) & 0x7ffff) | (a << 19)) ^ (((a >> 22) & 0x3ff) | (a << 10));
+                var s0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
                 var t2 = s0 + ((a & b) ^ (a & c) ^ (b & c));
                 last = g;
                 g = f;

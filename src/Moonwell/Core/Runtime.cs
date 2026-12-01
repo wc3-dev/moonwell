@@ -107,7 +107,10 @@ namespace Moonwell
             }
 
             ReplayGuard.Start();
-            NativeWorld.WatchSpending();
+            if (Spending.Watched)
+            {
+                NativeWorld.WatchSpending();
+            }
 
             NativeWorld.Later(() => Begin(setup));
         }
@@ -124,6 +127,13 @@ namespace Moonwell
         public static void ShareStartDate()
         {
             RealClock.Wanted = true;
+        }
+
+        /// <summary>Watches every player's gold and lumber from the runtime's start, so that GoldSpent and LumberSpent count from the first moment: the map's Main calls it while the map loads, when the map's code names one of them.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void WatchSpending()
+        {
+            Spending.Watched = true;
         }
 
         /// <summary>Gives heroes the map's experience table, from level 1's total (0) to the top level's; the map's Main calls it, before anything registers, when the map's gameplay constants change the standard table.</summary>
