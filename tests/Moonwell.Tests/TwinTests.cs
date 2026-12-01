@@ -6,7 +6,9 @@ namespace Moonwell.Tests;
 /// <summary>
 /// Runs every case as two machines, one after the other: first as written, then as the machine of the next player
 /// (FakeWorld.MachineShift). The calls that change the game (GameChanging) must be the same on both, in the same order
-/// and with the same values, or the two would fall out of step in a real game. The second machine's own checks are
+/// and with the same values, or the two would fall out of step in a real game. So must the timers each starts
+/// (Scheduler.Started): a start asks the world for a wake only when the timer is the next due, so most make no world
+/// call. The second machine's own checks are
 /// kept, not thrown (Expect.Kept): a case checks what the player at its own machine sees.
 ///
 /// The package worlds (frames, input, terrain and the rest) are recorded with IWorld, in one list: each package's Install
@@ -24,7 +26,17 @@ public class TwinTests
 
         // Not a network: what the first person's machine reads and shares never reaches the second machine here.
         ["sounds.music-play-once"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine's playlist clock never starts",
+        ["sounds.music-playlist-loops"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine never starts the timer of the playlist's next file",
+        ["sounds.music-missing-file"] = "the same: the first machine's timer for the next file, after the missing one, starts on the shared length",
+        ["sounds.music-replaced-and-stopped"] = "the same: each music's timer starts on the length the first machine shares",
+        ["sounds.music-shuffle-heard-by"] = "the same: each shuffled file's timer starts on the length the first machine shares",
         ["transmissions.voice"] = "the voice's length is read at the first person's machine and shared; with no message from it, the line never starts at the second machine, and the case stops at a sound never made",
+
+        // On purpose: a change inside Local.For, for its report in a development build (Local.Changed).
+        ["local.guard.timer-start"] = "a timer is started inside Local.For, so only player 0's machine asks the world for a wake",
+        ["local.guard.event-listen"] = "an event is first listened for inside Local.For, so only player 0's machine registers it",
+        ["local.guard.nested-block"] = "timers are started inside Local.For, so only player 0's machine has them",
+        ["local.guard.first-use-listens"] = "a load is first listened for inside Local.For, so only player 0's machine registers it",
 
         // The case's own code cannot go on at the second machine, so its later calls are missing there.
         ["interactions.find.local-untracked"] = "the case reads a list its Local.For never filled at the second machine, and stops before the synced Find that starts the tracking",
@@ -160,6 +172,7 @@ public class TwinTests
         FakeWorld.MachineShift = machine;
         FakeWorld.Around = recording.Around;
         Worlds.Around = recording.Wrap;
+        Scheduler.Started = timer => calls.Add("StartTimer(" + recording.Show(timer.due - timer.start) + ", " + (timer.IsPeriodic ? "repeating" : "once") + ")");
         Expect.Kept = machine == 0 ? null : new List<string>();
         try
         {
@@ -174,6 +187,7 @@ public class TwinTests
             FakeWorld.MachineShift = 0;
             FakeWorld.Around = null;
             Worlds.Around = null;
+            Scheduler.Started = null;
             Expect.Kept = null;
         }
 

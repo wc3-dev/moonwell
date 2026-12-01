@@ -19,6 +19,6 @@ public class CaseTests
     public void Runs(string name)
     {
         var testCase = Cases.All().Single(c => c.Name == name);
-        testCase.Run(FakeWorld.Install());
+        Cases.Run(testCase, FakeWorld.Install());
     }
 }
