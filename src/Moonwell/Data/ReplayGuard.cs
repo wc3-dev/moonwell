@@ -14,6 +14,7 @@ namespace Moonwell
         private static bool started;
         private static bool known;
         private static string sent = "";
+        [InStep("holds the player-file writes this machine waits to make until it knows it is in no replay, and runs them on this machine only")]
         private static List<Action> waiting = new List<Action>();
 
         /// <summary>Whether this machine is watching a replay.</summary>
@@ -36,6 +37,7 @@ namespace Moonwell
         /// Asks every person for a value only their machine knows, in slot order on every machine, so the sharing requests
         /// stay numbered alike; each machine looks at its own person's answer only.
         /// </summary>
+        [InStep("each machine learns its own person's answer at its own time, and what it decides, whether this machine writes player files, is done on this machine only")]
         internal static void Start()
         {
             started = true;

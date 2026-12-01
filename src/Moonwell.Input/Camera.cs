@@ -25,7 +25,9 @@ namespace Moonwell
         /// <summary>The player's follow camera running now; null when none.</summary>
         internal FollowCamera? following;
 
+        [InStep("set where Lock or UnlockZoom ran, and read only by GiveInputBack, which gives this camera's player their own input back on their screen")]
         private bool zoomLocked;
+        [InStep("set where Lock or UnlockRotation ran, and read only by GiveInputBack, which gives this camera's player their own input back on their screen")]
         private bool rotationLocked;
         private Timer? shaking;
 

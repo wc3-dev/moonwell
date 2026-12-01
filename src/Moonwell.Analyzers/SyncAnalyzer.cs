@@ -62,6 +62,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         private readonly IMethodSymbol? localFor;
         /// <summary>A scope's Share methods, whose first lambda runs on one machine as Local.For's does (decision 179).</summary>
         private readonly IMethodSymbol[] shares;
+        /// <summary>Stat.Formula, whose read delegate a stat's every read runs, inside Local.For too: it is checked as a block.</summary>
+        private readonly IMethodSymbol? statFormula;
         private readonly IAssemblySymbol? runtime;
         /// <summary>Moonwell's packages that the map references, checked as the runtime is.</summary>
         private readonly IAssemblySymbol[] packages;
@@ -73,6 +75,14 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         private readonly INamedTypeSymbol? desyncs;
         private readonly INamedTypeSymbol? localSafe;
         private readonly INamedTypeSymbol? syncUnchecked;
+        /// <summary>Whether the compilation is Moonwell's own code, checked by <see cref="CheckOwnCode"/>: its members are followed, not taken on their mark.</summary>
+        private readonly bool ownCode;
+        /// <summary>Whether this checker reads the constructors a map may run in a block, whose writes to the fields of objects are taken as writes to what they make.</summary>
+        private readonly bool makers;
+        /// <summary>Whether this checker reads code that runs outside every block, on every machine: the sides of a branch on a value of one machine, and what they call.</summary>
+        private readonly bool outside;
+        /// <summary>[InStep]: a member or field of Moonwell's own code the check of it takes on the reason given.</summary>
+        private readonly INamedTypeSymbol? inStep;
         private readonly INamedTypeSymbol?[] hashTypes;
         /// <summary>The interfaces of the collections that give their items in no fixed order.</summary>
         private readonly INamedTypeSymbol?[] hashInterfaces;
@@ -97,16 +107,21 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         /// <summary>The arguments the map's calls give each delegate parameter met, found when first needed; null when not every value it gets can be seen.</summary>
         private readonly ConcurrentDictionary<IParameterSymbol, List<SyntaxNode>?> given = new(SymbolEqualityComparer.Default);
 
-        public Checker(Compilation compilation)
+        public Checker(Compilation compilation, bool ownCode = false, bool makers = false, bool outside = false)
         {
             this.compilation = compilation;
+            this.ownCode = ownCode;
+            this.makers = makers;
+            this.outside = outside;
+            inStep = ownCode ? compilation.GetTypeByMetadataName("Moonwell.InStepAttribute") : null;
             natives = compilation.GetTypeByMetadataName("Moonwell.Natives");
             var local = compilation.GetTypeByMetadataName("Moonwell.Local");
             localFor = local?.GetMembers("For").OfType<IMethodSymbol>().FirstOrDefault();
             shares = compilation.GetTypeByMetadataName("Moonwell.Scope")?.GetMembers("Share").OfType<IMethodSymbol>().ToArray() ?? Array.Empty<IMethodSymbol>();
+            statFormula = compilation.GetTypeByMetadataName("Moonwell.Stat")?.GetMembers("Formula").OfType<IMethodSymbol>().FirstOrDefault();
             runtime = local?.ContainingAssembly;
             // Each package is found by one of its types.
-            packages = new[] { "Moonwell.DamageSystem", "Moonwell.StatsSystem", "Moonwell.Vector2", "Moonwell.Find", "Moonwell.Terrain", "Moonwell.Area", "Moonwell.Mouse", "Moonwell.Missile", "Moonwell.Frame", "Moonwell.AI.Blackboard", "Moonwell.AI.Combat.Fighter" }
+            packages = new[] { "Moonwell.DamageSystem", "Moonwell.StatsSystem", "Moonwell.Vector2", "Moonwell.Find", "Moonwell.Terrain", "Moonwell.Area", "Moonwell.Mouse", "Moonwell.Missile", "Moonwell.Frame", "Moonwell.SlotGrid", "Moonwell.AI.Blackboard", "Moonwell.AI.Combat.Fighter" }
                 .Select(name => compilation.GetTypeByMetadataName(name)?.ContainingAssembly)
                 .Where(assembly => assembly != null)
                 .Select(assembly => assembly!)
@@ -237,7 +252,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         /// <summary>Reports what an operation inside Local.For reaches: MW0001, or MW0039 for code the analyzer cannot follow.</summary>
         private void ReportLocal(OperationAnalysisContext context, IOperation operation)
         {
-            if (Reaches(operation, new Walk(BlockOf(operation, context.ContainingSymbol))) is not { } finding)
+            var block = BlockOf(operation, context.ContainingSymbol);
+            if (Reaches(operation, new Walk(block)) is not { } finding)
             {
                 return;
             }
@@ -246,7 +262,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 : operation is IUsingOperation usingBlock ? usingBlock.Resources.Syntax.GetLocation()
                 : operation.Syntax.GetLocation();
             var rule = finding.Unseen ? Rules.Unfollowed : finding.Written != null ? Rules.SharedWrite : Rules.StateInLocal;
-            context.ReportDiagnostic(Diagnostic.Create(rule, location, finding.Message(finding.Name), finding.Fix));
+            context.ReportDiagnostic(Diagnostic.Create(rule, location, finding.Message(finding.Name) + FormulaNote(block, operation.SemanticModel!), finding.Fix));
         }
 
         private const string Clock = "; it is this machine's clock: time game logic with After or Every on a scope";

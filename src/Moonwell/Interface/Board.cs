@@ -506,6 +506,7 @@ namespace Moonwell
         /// <summary>The board this machine displays: its own, as is the tooltip's state.</summary>
         private static Board? here;
 
+        [MachineLocal]
         private static bool tooltip;
 
         private static Timer? check;

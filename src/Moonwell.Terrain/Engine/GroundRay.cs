@@ -30,6 +30,7 @@ namespace Moonwell.Engine
         private static TerrainHit[]? none;
 
         /// <summary>How many points along their segments the casts have read the ground at (the start and each sample, not the halvings); the cases read it to see how far a long cast samples.</summary>
+        [InStep("only the test cases read it, to count samples; nothing in a map's game does")]
         internal static int Samples;
 
         /// <summary>Casts the segment from (fromX, fromY, fromZ) to (toX, toY, toZ) against the ground. Gives the hit, or an empty hit on a miss.</summary>

@@ -11,6 +11,7 @@ namespace Moonwell.AI
     internal static class BrainTools
     {
         /// <summary>Every fact made, in the order made, for -fact; kept for the whole run, as facts are static fields.</summary>
+        [InStep("lists the facts for the -fact command of a development build, which only prints them")]
         private static readonly List<IHeldFact> facts = new List<IHeldFact>();
 
         /// <summary>Adds the view, the log's lines and the commands to the debug mode, and forgets the log; a new game state calls it, as Runtime.Reset clears them.</summary>

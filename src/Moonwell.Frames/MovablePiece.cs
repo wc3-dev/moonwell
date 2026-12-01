@@ -27,6 +27,7 @@ namespace Moonwell
         private const float RetieAfter = 0.1f;
 
         /// <summary>The scale Fill gave the minimap on this machine, from a size the game may give only here; 0 until then, and after a load. Scale reads what the map set, the same everywhere.</summary>
+        [MachineLocal]
         private float fitted;
 
         /// <summary>The points tied to map frames, in the order given, to be tied again when a saved game loads; null until the first Attach.</summary>
@@ -35,9 +36,11 @@ namespace Moonwell
         internal float scale = 1.0f;
 
         /// <summary>The scale this machine last gave the minimap in its own place; 0 for none, and after a load. Given its size at scale 1 in a later instant, it draws at its scale: scaled, it is not drawn until then (seen 11-30).</summary>
+        [MachineLocal]
         private float scaledInPlace;
 
         /// <summary>Whether the piece has been moved on this machine; written on its player's machine only, and again after a load.</summary>
+        [MachineLocal]
         private bool moved;
 
         internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
