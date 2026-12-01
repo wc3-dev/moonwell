@@ -18,4 +18,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- The check of Moonwell's own code (SyncAnalyzer.CheckOwnCode) is run by its tests, and by nothing a map builds. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Moonwell.Analyzers.Tests" />
+  </ItemGroup>
+
 </Project>

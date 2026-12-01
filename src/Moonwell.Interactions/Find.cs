@@ -20,6 +20,7 @@ namespace Moonwell
         internal static readonly List<Entry> candidates = new List<Entry>();
 
         /// <summary>The squared distances of the results a Closest search has kept, in step with its results. Shared in the same way as the candidates.</summary>
+        [InStep("a Closest search adds its own after those of the searches around it and takes them off before it returns, so between searches it holds the same on every machine")]
         private static readonly List<float> distances = new List<float>();
 
         /// <summary>The destructables ClosestTree asks the game for, cleared before it returns.</summary>

@@ -22,6 +22,7 @@ namespace Moonwell
         private framehandle[]? homes;
 
         /// <summary>Whether this machine has the piece hidden now.</summary>
+        [MachineLocal]
         private bool off;
 
         internal HeldPiece(Player player, framehandle[] frames, Way way, framehandle[]? homes)

@@ -13,6 +13,9 @@ namespace Moonwell.AI
         internal readonly Mind mind;
 
         /// <summary>Makes the brain; it starts thinking once added.</summary>
+        // [ChangesState]: the blackboard takes its number from a count every machine keeps (Minds.NextBoard), and facts keep
+        // their values by that number, so a brain made inside Local.For would number every later one apart on one machine.
+        [ChangesState]
         protected GameBrain()
         {
             mind = new Mind(this, Think);

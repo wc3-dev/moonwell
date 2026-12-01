@@ -189,6 +189,37 @@ namespace Moonwell.Testing
             Expect.Equal(IconSlot.Empty, look.Texture, "emptied, it draws as an empty slot again");
         }
 
+        /// <summary>
+        /// A grid's Count and a slot, read inside Local.For right after each change of its size (made, Columns, Rows, SlotSize,
+        /// Columns down), make nothing on that machine alone: every machine has made or ended the slots at the change.
+        /// </summary>
+        public static void SlotsReadInLocalFor(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var grid = Screen.Add(new SlotGrid(), Game.Instance);
+            // A unit made after each read puts what one machine made in the read before what the others make later.
+            void Read(int index)
+            {
+                Local.For(Player.One, () =>
+                {
+                    var count = grid.Count;
+                    var slot = grid[index];
+                });
+                Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+            }
+
+            Read(0);
+            grid.Columns = 3;
+            Read(2);
+            grid.Rows = 2;
+            Read(5);
+            grid.SlotSize = 0.05f;
+            Read(5);
+            grid.Columns = 1;
+            Read(1);
+            Expect.Equal(2, grid.Count, "Columns by Rows after the last change");
+        }
+
         /// <summary>SwapWith swaps two slots' icons and tooltips, as a drop's Moved does (Sven, 11-07, I42): a tooltip moves to the other slot, shown there and placed above it, and does not end.</summary>
         public static void SwapWith(FakeWorld world)
         {

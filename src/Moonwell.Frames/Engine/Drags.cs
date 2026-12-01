@@ -21,6 +21,7 @@ namespace Moonwell.Engine
             internal readonly framehandle Wide;
 
             /// <summary>The one that shows on this machine; null when neither does, as on every machine but the dragger's.</summary>
+            [MachineLocal]
             internal framehandle? Shown;
 
             internal Icon(framehandle over, framehandle wide)

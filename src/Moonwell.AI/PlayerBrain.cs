@@ -13,6 +13,8 @@ namespace Moonwell.AI
         internal readonly Mind mind;
 
         /// <summary>Makes the brain; it starts thinking once added.</summary>
+        // [ChangesState]: as GameBrain's, its blackboard is numbered from a count every machine keeps.
+        [ChangesState]
         protected PlayerBrain()
         {
             mind = new Mind(this, Think);
