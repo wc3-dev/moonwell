@@ -52,6 +52,7 @@ internal static class ResetProbe
         ["Moonwell.AI.BrainLog.run"] = "counts up at each log start, so a brain's lines are noted anew in a new run",
         ["Moonwell.DebugPanel.generation"] = "counts up at each reset, so a panel line of an earlier run sees it is stale",
         ["Moonwell.DebugSession.stepNumber"] = "counts up at each reset, so a step of an earlier run sees it is stale",
+        ["Moonwell.Local.changeReported"] = "set back at the start of each outermost Local.For block, the only place it is read",
         ["Moonwell.Engine.InteractionsView.instance"] = "the interactions' debug view, made on first use: Draw empties its lists and sets LastDrawKept",
 
         // Written before every read, so an old value is never read.

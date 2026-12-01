@@ -1766,6 +1766,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "local.reads-keep-no-last-value", Run = LocalCases.ReadsKeepNoLastValue });
             list.Add(new Case { Name = "local.throw-leaves-reads-kept", Run = LocalCases.ThrowLeavesReadsKept });
             list.Add(new Case { Name = "local.marked-field-holds-its-value", Run = LocalCases.MarkedFieldHoldsItsValue });
+            list.Add(new Case { Name = "local.guard.timer-start", Run = LocalCases.TimerStartIsReported });
+            list.Add(new Case { Name = "local.guard.event-listen", Run = LocalCases.EventListenIsReported });
+            list.Add(new Case { Name = "local.guard.first-use-listens", Run = LocalCases.FirstUseThatListensIsReported });
+            list.Add(new Case { Name = "local.guard.nested-block", Run = LocalCases.NestedBlockIsOneBlock });
+            list.Add(new Case { Name = "local.guard.local-things-silent", Run = LocalCases.LocalThingsAreSilent });
             list.Add(new Case { Name = "map.components-in-order", Run = MapCases.ComponentsInOrder });
             list.Add(new Case { Name = "map.components-not-added-early", Run = MapCases.ComponentsNotAddedEarly });
             list.Add(new Case { Name = "map.components-assigned", Run = MapCases.ComponentsAssigned });
@@ -2876,6 +2881,25 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });
         }
 
+        /// <summary>
+        /// Runs a case on its world, and fails it when a development build reported a change of the game inside Local.For
+        /// (Local.Changed) that the case did not mean: only the local.guard cases make one on purpose.
+        /// </summary>
+        public static void Run(Case testCase, FakeWorld world)
+        {
+            testCase.Run(world);
+            if (!testCase.Name.StartsWith("local.guard.", StringComparison.Ordinal))
+            {
+                foreach (var line in world.Logged)
+                {
+                    if (line.Contains("inside Local.For, on one machine only"))
+                    {
+                        throw new ExpectationFailed(line);
+                    }
+                }
+            }
+        }
+
         /// <summary>Runs every case on a fresh world, and returns a PASS or FAIL line for each, then DONE.</summary>
         public static List<string> RunAll()
         {
@@ -2886,7 +2910,7 @@ namespace Moonwell.Testing
                 var world = FakeWorld.Install();
                 try
                 {
-                    testCase.Run(world);
+                    Run(testCase, world);
                     lines.Add("PASS " + testCase.Name);
                 }
                 catch (Exception error)
