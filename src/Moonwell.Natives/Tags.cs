@@ -29,7 +29,10 @@ namespace Moonwell
     /// The member gives a different answer, or runs, on one machine only. The analyzer rejects a call to it outside
     /// <c>Local.For</c>, and checks the body of a map method that carries it as it checks a <c>Local.For</c> block. On a
     /// field or auto-property of the map it says the value is one machine's: code of one machine may write it, and
-    /// nothing else may read it.
+    /// nothing else may read it. On a field of Moonwell's own code (what this machine's screen shows: a piece moved, the
+    /// window's size, a letterbox here) code of one machine may write it, and it may be read anywhere to decide what this
+    /// machine shows, but never to decide what is made, started or changed: the check of Moonwell's own code
+    /// (OwnCodeTests) reports a branch on it that does one of those on one side.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor | AttributeTargets.Field)]
     public sealed class MachineLocalAttribute : Attribute
