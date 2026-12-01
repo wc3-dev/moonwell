@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using Moonwell.Build;
+using Moonwell.TestLua;
 using War3Net.Build;
 
 namespace Moonwell.Lua.Tests;
@@ -99,10 +99,11 @@ internal static class LuaScript
     /// the debug library (numbers, booleans and nil get no methods or operators, C21).
     /// </para>
     /// <para>
-    /// Each native and global of common.j and Blizzard.j (the generated Moonwell.Natives) is a function that gives nil, but
-    /// GetCameraMargin gives 0, since main adds it to a number. Reading any other global the script has not set gives nil
-    /// while the script loads, as in the game, and then, while main runs the cases, an error naming it, so a misspelt or
-    /// missing native fails here instead of reading nil; a global the game leaves out still reads nil, as there.
+    /// The game's globals are those of GameStandIn (tests/Shared), which Moonwell.Build.Tests runs built maps in: each
+    /// native and function of the game's common.j and Blizzard.j is a function that gives its type's zero (GetCameraMargin
+    /// 0.0, which main adds to a number) or nil for a handle, and each of their globals has its value. Reading any other
+    /// global the script has not set is an error naming it, so a misspelt or missing native fails here instead of reading
+    /// nil; a global the game leaves out still reads nil, as there.
     /// </para>
     /// <para>
     /// What this host cannot show: NLua runs Lua 5.4 with 64-bit integers and doubles, where the game runs 5.3 with 32-bit
@@ -113,30 +114,17 @@ internal static class LuaScript
     public static List<string> Run(string script)
     {
         output = new List<string>();
-        using var lua = new NLua.Lua();
-        // The game's Lua strings are UTF-8 bytes; NLua's own default, ASCII, turned every other letter of the script into '?'.
-        lua.State.Encoding = System.Text.Encoding.UTF8;
+        // The stand-in disposes the host.
+        var lua = new NLua.Lua();
+        lua.DoString("LuaHostCollectGarbage = collectgarbage");
+        using var game = new GameStandIn(lua);
         lua.RegisterFunction("print", null, typeof(LuaScript).GetMethod(nameof(Print)));
-        lua.DoString("""
-            LuaHostCollectGarbage = collectgarbage
-            collectgarbage = nil
-            dofile = nil
-            loadfile = nil
-            debug = nil
-            io = nil
-            package = nil
-            require = nil
-            os = { clock = os.clock, date = os.date, difftime = os.difftime, time = os.time }
-            GetCameraMargin = function() return 0.0 end
-            """);
-        lua.DoString(Globals(strict: false));
-        lua.DoString(script);
+        game.Run(script);
 
         // The cases' logged errors are compared with .NET's, which have no C# location: the line table is emptied, so an error's
         // location is still looked for and none is found. ErrorLinesTests (Moonwell.Build.Tests) checks the locations in a built map.
-        lua.DoString("MoonwellLines = { files = {}, map = \"\" }");
-        lua.DoString(Globals(strict: true));
-        lua.DoString("main()");
+        game.Run("MoonwellLines = { files = {}, map = \"\" }");
+        game.Run("main()");
         return output;
     }
 
@@ -144,38 +132,4 @@ internal static class LuaScript
     {
         output.Add(line);
     }
-
-    // The globals' metatable: a native or global of common.j and Blizzard.j reads as a function that gives nil, and a global the
-    // game leaves out reads nil; any other name reads nil, or with strict raises an error naming it.
-    private static string Globals(bool strict)
-    {
-        var lua = new StringBuilder();
-        lua.Append("local natives = {");
-        foreach (var name in NativeNames.Value)
-        {
-            lua.Append(name).Append(" = true, ");
-        }
-
-        lua.Append("}\n");
-        lua.Append("local absent = { collectgarbage = true, dofile = true, loadfile = true, debug = true, io = true, package = true, require = true }\n");
-        lua.Append("local strict = ").Append(strict ? "true" : "false").Append('\n');
-        lua.Append("local function native() return nil end\n");
-        lua.Append("setmetatable(_G, { __index = function(_, name)\n");
-        lua.Append("  if natives[name] then return native end\n");
-        lua.Append("  if absent[name] or not strict then return nil end\n");
-        lua.Append("  error(\"the game has no global '\" .. tostring(name) .. \"'\", 2)\n");
-        lua.Append("end })\n");
-        return lua.ToString();
-    }
-
-    // The Lua names of the natives and globals of common.j and Blizzard.j, as the generated Natives class writes them; its
-    // constants are C# constants, whose values CSharp.lua writes in place of their names, but main reads some by name.
-    private static readonly Lazy<IReadOnlyList<string>> NativeNames = new Lazy<IReadOnlyList<string>>(() =>
-    {
-        var natives = File.ReadAllText(Path.Combine(RepoRoot, "src", "Moonwell.Natives", "Generated", "Natives.g.cs"));
-        return Regex.Matches(natives, "@CSharpLua\\.(?:Template|Get|Set) = \"(?:_G\\.)?([A-Za-z_][A-Za-z0-9_]*)|public const \\w+ ([A-Za-z_][A-Za-z0-9_]*) =")
-            .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-    });
 }
