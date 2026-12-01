@@ -62,15 +62,6 @@ namespace Moonwell.Procgen
 
         private readonly List<Place> places = new List<Place>();
 
-        /// <summary>
-        /// For a plan too big for a crater a corner (decision 343): the wide craters' depths, row by row from the first
-        /// <c>WideCraters.Inset</c> corners in, <c>WideAcross</c> across, and the ground they make at each corner; null otherwise.
-        /// </summary>
-        internal float[]? WideDepths;
-
-        internal int WideAcross;
-
-        internal float[]? Under;
 
         /// <summary>
         /// Makes the plan's ground for as long as the scope holds it (<c>Game.Instance</c> for the whole game): the heights,
@@ -87,16 +78,6 @@ namespace Moonwell.Procgen
             var painted = false;
             var blocked = false;
             var by = Heights.Cells;
-            if (WideDepths != null)
-            {
-                // The wide craters make Under; each corner's crater makes the rest, the plan's own and any change made to it since.
-                Terrain.Raise(X + WideCraters.Inset * 128f, Y + WideCraters.Inset * 128f, WideAcross, WideDepths, ground, WideCraters.Spacing, WideCraters.Radius);
-                by = new float[Tiles.Length];
-                for (var k = 0; k < by.Length; k++)
-                {
-                    by[k] = Heights.Cells[k] - Under![k];
-                }
-            }
 
             for (var k = 0; k < Tiles.Length; k++)
             {

@@ -41,6 +41,9 @@ public class TwinTests
         // The case's own code cannot go on at the second machine, so its later calls are missing there.
         ["interactions.find.local-untracked"] = "the case reads a list its Local.For never filled at the second machine, and stops before the synced Find that starts the tracking",
         ["save.load-edited"] = "the case edits the file its save wrote, which only the saving player's machine writes, and stops at the second machine, where there is none",
+
+        // On purpose: a load's look reads each machine's own ground; the rest of the two runs is checked the same by A_loads_look_differs_only_by_its_reads.
+        ["terrain.change.load-reads-differ-by-machine"] = "the second machine's load dropped the raises, so its look reads other ground (LocationZ) there",
     };
 
     public static IEnumerable<object[]> Names() => CaseTests.Names();
@@ -81,6 +84,16 @@ public class TwinTests
         Assert.Contains("IAreaWorld.NewRegion() -> region 1", difference);
     }
 
+    [Fact]
+    public void A_loads_look_differs_only_by_its_reads()
+    {
+        // Two machines whose loads left different ground: the reads differ, and nothing else may, timers included.
+        var testCase = Cases.All().Single(c => c.Name == "terrain.change.load-reads-differ-by-machine");
+        var first = Calls(testCase, 0).Where(call => !call.StartsWith("ITerrainWorld.LocationZ(", StringComparison.Ordinal)).ToList();
+        var second = Calls(testCase, 1).Where(call => !call.StartsWith("ITerrainWorld.LocationZ(", StringComparison.Ordinal)).ToList();
+        Assert.Equal(first, second);
+        Assert.Contains(first, call => call.StartsWith("StartTimer(", StringComparison.Ordinal));
+    }
     [Fact]
     public void A_check_of_what_one_player_sees_is_no_difference()
     {

@@ -1797,11 +1797,24 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - Where changes of a kind overlap, the newest held wins, and ending one shows what is under it. Raises add up, as the
   game's craters do. `Height`, `Normal`, `Raycast` and physics follow a raise on every machine; ripples, waves and
   shakes are only for the look.
-- A saved game keeps neither the game's own craters nor its painted tiles rightly. Moonwell takes its raises out of the
-  game while a save is written and makes them again after it and at a load, and paints its tiles again at a load,
-  before `OnGameLoaded`, so the ground comes back as it was. Pathing, blight and the water's tint last by themselves
-  (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked after.
-- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+- A raise moves each corner it reaches by its amount rounded to the nearest quarter, with one lasting crater of the
+  game's at that corner alone (duration 1, which both graphics modes draw; one of duration 0 reads the same but is often
+  drawn flat). The game keeps its ground in quarters, so `Height` and the game's own ground (`LocalHeight`) agree at
+  every corner, and ending a raise takes off exactly its own, however often the same ground is raised. A raise costs a
+  crater for each corner it moves, and as many again to take back: a round one centred on a corner up to 9 at radius 256,
+  25 at 384, 45 at 512, 109 at 768 and 193 at 1024 (fewer where the amount rounds to 0 near the rim).
+- The game's `TerrainDeformStop` takes back nothing of such a crater, so a save can't be made without the raised ground,
+  and a save reads and asks nothing. A load drops that ground: at the load event the game reads its own ground at every
+  raised corner, in classic and Reforged (3.0.1.24371). So at a load Moonwell reads the ground at every corner its
+  raises hold, and where a corner reads the game's own ground there (read once, when Moonwell first raised it) with
+  none of its raises, it makes them again; a corner reading anything else is left as the game has it (kept by a load,
+  or changed by the map's own code, which Moonwell can't tell apart). It reads at the game's pace, the 5,000 corners a
+  second it shares with raises, so after a load a player sees raised ground flat until the look has passed it: a few
+  thousand corners come back within a second, a whole generated 480 map in about 44 s, while `Height` is right at
+  once. What it sets right is each machine's own and changes nothing the machines share. It looks three times, once no
+  crater waits and a second apart after. It also paints its tiles again at a load, before `OnGameLoaded`, as a load
+  shows the map's own. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
+  only). Craters and tiles a map makes with natives are not looked after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
   end, painted ground unchanged. The game draws up to 64 (16 in a map saved before patch 2.0.3); past that the build
@@ -1809,12 +1822,15 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
-- A raise is the game's lasting crater, and the game makes each new one slower the more it holds: about 10 µs with
-  none, 50 µs at 25,000 and 500 µs at 85,000 (3.0.1.24371), so a grid raise of a corner each stalls past some tens of
-  thousands. `Terrain.Raise(x, y, columns, amounts, scope, spacing: 4, radius: 768f)` raises with fewer, wider craters:
-  one every `spacing` corners, an amount each, each moving the corners within its radius by its amount x cos(90 degrees
-  x distance / radius), so a corner moves by the sum of the craters that reach it. Ending craters gives back neither
-  their cost nor their memory at once: with 85,000 made and all ended, a new one still cost 110 µs.
+- The game makes a corner's crater in 9 to 16 µs, the same with 220,000 made, as long as it is asked for no more than
+  about 5,000 a second; at 20,000 a second each cost 11 µs at first and 600 µs past 200,000, with frames of seconds
+  (3.0.1.24371, classic graphics). So Moonwell asks at most 5,000 a second, 500 at once: a raise of more corners has
+  them asked over the next moments, in order. `Height` has a raise at once; the game's ground and what is drawn follow
+  as `Terrain.CratersWaiting` comes down to 0. A raise costs a crater a corner it moves, to make and again to take
+  back. `Terrain.Raise(x, y, columns, amounts,
+  scope, spacing: 4, radius: 768f)` gives the amounts one every `spacing` corners, each moving the corners within its
+  radius by its amount x cos(90 degrees x distance / radius), so a corner moves by the sum of those that reach it; it
+  is a shape, not a saving: each corner it moves still takes a crater.
 - The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
   blighted. Blight the map was made with goes under an ended `Blight` too.
 - Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
@@ -1948,9 +1964,8 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   amount of work counted in corners, never timed, so every machine makes the same corners at the same moment.
   `msPerStep` (4 unless set) is how much: more finishes sooner and costs smooth frames, as suits a loading screen that
   holds play. It takes the settings as they are at the call, so a plan made this way cannot be changed before it is
-  made. Ending the scope stops it and takes back what was made so far. A crater counts as costlier the more are held,
-  as the game makes them, so late steps of the heights stay near `msPerStep`. A development build reports the first
-  step that took over a second of real time, with how many craters the making had asked for by then.
+  made. Ending the scope stops it and takes back what was made so far. A development build reports the first step that
+  took over a second of real time, with how many craters the making had asked for by then.
 - Heights stay between `Lowest` and `Highest` (150 below to 150 above, unless set), measured from the ground as it
   was; most areas reach close to both, and a few corners sit flat on them. A range all above 0 makes a plateau with
   a steep rim. `EdgeFade` (512 unless set) brings the heights back to the ground at the area's edge, so an area
@@ -1961,14 +1976,15 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   the cells past the area's edge fade to 0 (with an `EdgeFade` of 0 they are read, and hills there bring the heights
   back). A whole 480 by 480 map of flat `SnowyForest` with a road takes 411 steps instead of 986, about 8 s instead of
   20 at 20 ms a step (counted in .NET).
-- An area of up to 20,000 corners is raised a crater a corner. A bigger one, as a whole 480 by 480 map, would need
-  more craters than the game can hold (see Terrain), so `Plan`, `Make` and `Apply` raise it with one wide crater every
-  4 by 4 corners, fitted to the hills, and the plan's heights are what those craters make, so tiles, blocking and trees
-  follow the ground as it is. Its hills are a little smoother than a small area's: on `SnowyForest`'s settings typically
-  16 to 18 off, and most of the steep rocky corners gone. Level places and roads keep their heights exactly, with a
-  crater a corner. Its heights come down to the ground as it was at its edge, whatever `EdgeFade` is, so big areas
-  don't meet seamlessly. A whole 480 by 480 map of `SnowyForest` with a road was made at 20 ms a step in 19 s
-  (3.0.1.24371). For every bump of the plan over a map that size, grow the world instead (`Grow`).
+- Every area is raised a crater a corner, each corner once, by its height rounded to the nearest quarter, so the plan's
+  heights are the ground's exactly, the game's own too. Big areas are the same ground as the pieces they are made of.
+  The game takes about 5,000 corner craters a second (see Terrain), so the heights go at that pace: a whole 480 by
+  480 map of `SnowyForest` with a road (219,961 corners) was made at 20 ms a step in 60 s of game time, 67 to 75 s of
+  real time, with the longest frame 150 ms in Reforged and 724 ms once in classic, and every corner the plan's height
+  in the game (3.0.1.24371). Before
+  0.25, raises were single craters the game made slower the more it held, so an area past 20,000 corners was fitted
+  with wide craters, smoother hills and 19 s for a whole 480 map; those are gone, and the same seed now gives a big
+  area its hills exactly.
 - Since 0.15, the same seed gives other ground than in 0.13 and 0.14: the ground follows the world, an area's
   heights are no longer stretched to its own lowest and highest, and a `Level` place is level at the ground as it was.
 - A rule's heights are a share of the range (0 lowest, 1 highest) and its slopes are degrees. Slopes are read from the
@@ -2174,9 +2190,8 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   - Each tree made and taken back leaves about 5 KB and a handle id behind (3.0.1.24371), so a chunk of 50 trees taken
     back and made again 100 times grows the game by about 25 MB. The gap between `Near` and `Far` keeps a hero walking
     along a chunk's edge from making it again and again; keep it at least a chunk wide.
-  - It holds only the craters of the chunks near heroes, a crater a corner, so the game stays quick over a long game:
-    holding 8 chunks of 16 by 16 and making and taking back 100,000 craters cost 20 to 27 µs a crater the whole way
-    (3.0.1.24371). Chunks never take a big area's wide craters.
+  - Its chunks are raised a crater a corner and taken back with as many again: a chunk of 16 by 16 is about 256 craters
+    each way, about 3 ms of the game's work at 12 µs a crater, which stays the same however many were made (3.0.1.24371).
 - `Noise` and `Field` are the numbers under it, for a map's own generators: `Noise.At(seed, x, y)` is smooth noise
   from 0 to 1, `Noise.Layered` adds finer layers, and a `Field` is a grid of numbers to fill (`Field.FromNoise`),
   `Normalize`, `FadeEdges` and `Smooth`.

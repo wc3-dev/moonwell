@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Moonwell.Hosting;
 
@@ -7,9 +8,11 @@ namespace Moonwell.Engine
     /// The terrain changes a map holds, and how each is made and taken back. Pathing and tiles keep what the ground was
     /// before any change touched a cell or corner, and work out each one again from that and the changes still held, oldest
     /// first, so the newest wins. Blight can't be read back cell by cell, so ending one takes its blight off and makes every
-    /// blight change still held again, oldest first. A raise is the game's crater, taken back by stopping it. A saved game
-    /// that holds craters loads wrong, so they are stopped when the game is about to save and made again after; a load
-    /// shows the map's own tiles, so the tiles held are painted again then.
+    /// blight change still held again, oldest first. A raise moves each corner it reaches by a whole number of quarters,
+    /// each with a crater of the game's at that corner alone (duration 1, which both graphics modes draw), and is taken
+    /// back by the opposite craters: the game keeps its ground in quarters and rounds what a crater moves a corner by down
+    /// to one, so whole quarters move it exactly both ways (game facts, 12-01). A load shows the map's own tiles, so the
+    /// tiles held are painted again then; and the ground the raises held is read and set right where the game's differs.
     /// </summary>
     internal static class Changes
     {
@@ -31,42 +34,112 @@ namespace Moonwell.Engine
         /// <summary>A corner's variation before any change touched it, by the corner's number.</summary>
         private static readonly Dictionary<int, int> variationsBefore = new Dictionary<int, int>();
 
-        /// <summary>Whether the craters are out of the game for a save, to be made again.</summary>
-        private static bool stopped;
+        /// <summary>How long a corner's crater may take to show: at most 1 s, as the game starts (game facts, 12-01).</summary>
+        private const float Settle = 1f;
+
+        /// <summary>How many times a load looks again after the first, each once the raises have settled.</summary>
+        private const int LoadLooks = 2;
+
+
+        /// <summary>The game time a step of a look waits for the next.</summary>
+        private const float StepWait = 0.01f;
+
+        /// <summary>The corners of the raises made or ended in the last Settle, and when: a look leaves them, as their craters may not show yet.</summary>
+        private static readonly List<int[]> recentCorners = new List<int[]>();
+
+        /// <summary>When each of recentCorners was asked to move, in game time.</summary>
+        private static readonly List<float> recentTimes = new List<float>();
 
         /// <summary>
-        /// The game is about to write a saved game. A save that holds lasting craters loads wrong: the first load of a game
-        /// drops them, and a load of a save made in a loaded game puts them on top again (game facts, 11-11). So every
-        /// raise's craters are stopped, which the save then holds, and made again in the next moment, after the save is
-        /// written. Moonwell's own grid is left as it is: Height reads the raise all along.
+        /// For each corner a raise ever moved: the game's own ground there, read once, when Moonwell first raised it. This
+        /// machine's own reading (GetLocationZ), so only a load's look reads it, and only to choose this machine's own
+        /// corrections; nothing the machines share depends on it.
         /// </summary>
-        internal static void Saving()
-        {
-            for (var k = 0; k < held.Count; k++)
-            {
-                if (held[k].Kind == TerrainChange.Raise)
-                {
-                    Stop(held[k]);
-                }
-            }
+        private static readonly Dictionary<int, float> ownGround = new Dictionary<int, float>();
 
-            if (!stopped)
-            {
-                stopped = true;
-                Game.Instance.After(0f, Again);
-            }
-        }
+        /// <summary>For each corner a raise ever moved: Height there then, the map's own height, which only raises change.</summary>
+        private static readonly Dictionary<int, float> mapGround = new Dictionary<int, float>();
 
         /// <summary>
-        /// A saved game was loaded: Moonwell's lists are as they were when the save was written, with the craters stopped,
-        /// so they are made again; a crater made at the load stays. The game shows the map's own tiles again, so every tile
-        /// change held paints its corners again. Pathing, blight and the water's tint set by code last through a load (the
-        /// tint was seen in classic graphics only). The first raise or tile change asks for the load to be heard, so a map
-        /// with neither hears none for this.
+        /// The most corner craters asked of the game in a second of game time. Made faster, the game makes each slower and
+        /// slower and its frames reach seconds: at 20,000 a second a crater cost 11 µs at first and 600 µs past 200,000, with
+        /// frames of 5 and 36 s; at 5,000 a second 220,000 cost 9 to 16 µs each the whole way, with no frame past 94 ms
+        /// (game facts, 12-01).
+        /// </summary>
+        private const float CratersPerSecond = 5000f;
+
+        /// <summary>The most corner craters asked in one moment with none waiting: a tenth of a second's worth.</summary>
+        private const float CraterBurst = 500f;
+
+        /// <summary>The corner craters waiting their turn, in order: x, y and the amount, three floats each.</summary>
+        private static readonly List<float> waiting = new List<float>();
+
+        /// <summary>Where the next waiting crater is in waiting.</summary>
+        private static int waitingNext;
+
+        /// <summary>How many craters may be asked now, filled at CratersPerSecond up to CraterBurst.</summary>
+        private static float allowance = CraterBurst;
+
+        /// <summary>The game time allowance was last filled.</summary>
+        private static float filledAt;
+
+        /// <summary>Whether a step to ask the waiting craters is set to come.</summary>
+        private static bool draining;
+
+        /// <summary>The game time the last waiting crater was asked, so a load's look waits a second past it.</summary>
+        private static float drainedAt = -1000f;
+
+        /// <summary>How many corner craters wait their turn; Height has them all already.</summary>
+        internal static int Waiting => (waiting.Count - waitingNext) / 3;
+
+        /// <summary>How many corner craters the limiter has asked of the game in all: a load's look reads it to leave the game its pace.</summary>
+        private static int asked;
+
+        /// <summary>asked when the look under way took its last step.</summary>
+        private static int askedAtStep;
+
+        /// <summary>The looks a load still has to start, the one under way included.</summary>
+        private static int looksLeft;
+
+        /// <summary>Which look is under way, so a step of an older one, still waiting, stops.</summary>
+        private static int lookNumber;
+
+        /// <summary>The raises the look under way walks, as they were when it started.</summary>
+        private static TerrainChange[] walking = new TerrainChange[0];
+
+        /// <summary>Where the look under way is: the raise in walking and the corner in it.</summary>
+        private static int walkRaise;
+
+        /// <summary>The corner in the raise the look under way is at.</summary>
+        private static int walkCorner;
+
+        /// <summary>The corners the look under way has read, so a corner two raises share is read once.</summary>
+        private static readonly HashSet<int> walked = new HashSet<int>();
+
+        /// <summary>What the look under way has set right so far: this machine's own count, as its corrections are.</summary>
+        private static int walkSet;
+
+        /// <summary>How many corners each finished look of the last load set right on this machine, in order, for a check map to read.</summary>
+        internal static readonly List<int> SetRightByLook = new List<int>();
+
+        /// <summary>
+        /// A saved game was loaded. The game shows the map's own tiles again, so every tile change held paints its corners
+        /// again. A load drops the ground the raises' craters wrote: at the load event the game read its own ground at
+        /// every raised corner, in classic and Reforged (game facts, 12-01, played by a person); the craters can't be
+        /// stopped before a save, and the save does not keep their ground. So every corner a raise holds is read, and moved
+        /// only where it reads the game's own ground there (read when Moonwell first raised it) with none of the raises
+        /// held: there the load dropped them, and they are made again at that corner. A corner reading anything else is left
+        /// as it is: kept by a load of another game or mode, or changed by the map's own code, which Moonwell can't tell
+        /// apart and does not touch. So the read stays, though both modes drop every corner. A save reads nothing. Until the
+        /// look has passed a corner its raised ground is flat, while Height is right at once: the look reads at the game's
+        /// pace, so a whole generated 480 map is flat for up to about 44 s after a load. It looks three times, each once no
+        /// crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
+        /// after the load, as it did with the old craters (game facts, 11-11). A look leaves the corners of a raise made or
+        /// ended in the last second, whose craters may not show yet. Pathing, blight and the water's tint set by code last
+        /// through a load. The first raise or tile change asks for the load to be heard.
         /// </summary>
         internal static void Loaded()
         {
-            Again();
             for (var k = 0; k < held.Count; k++)
             {
                 if (held[k].Kind == TerrainChange.Tiles)
@@ -74,23 +147,205 @@ namespace Moonwell.Engine
                     EachCorner(held[k]);
                 }
             }
+
+            SetRightByLook.Clear();
+            looksLeft = LoadLooks + 1;
+            StartLook();
         }
 
-        /// <summary>Makes the craters stopped for a save again, once: after the save in the game that goes on, and at the load in one loaded from it, whichever comes first there. A raise made since the save has its craters and is left.</summary>
-        private static void Again()
+        /// <summary>Asks the game for a corner's crater now, or puts it in line when the game has had its share this second.</summary>
+        private static void Crater(float x, float y, float by)
         {
-            if (!stopped)
+            Fill();
+            if (Waiting == 0 && allowance >= 1f)
+            {
+                allowance -= 1f;
+                asked++;
+                Terrain.World.RaiseCorner(x, y, by);
+                return;
+            }
+
+            waiting.Add(x);
+            waiting.Add(y);
+            waiting.Add(by);
+            if (!draining)
+            {
+                draining = true;
+                Game.Instance.After(0.01f, Drain);
+            }
+        }
+
+        /// <summary>Fills the allowance for the game time since it was last filled.</summary>
+        private static void Fill()
+        {
+            var now = Game.Time;
+            allowance = Math.Min(CraterBurst, allowance + (now - filledAt) * CratersPerSecond);
+            filledAt = now;
+        }
+
+        /// <summary>Asks as many waiting craters as the allowance lets, in order, and comes again until none waits.</summary>
+        private static void Drain()
+        {
+            Fill();
+            while (Waiting > 0 && allowance >= 1f)
+            {
+                allowance -= 1f;
+                asked++;
+                Terrain.World.RaiseCorner(waiting[waitingNext], waiting[waitingNext + 1], waiting[waitingNext + 2]);
+                waitingNext += 3;
+            }
+
+            if (Waiting > 0)
+            {
+                Game.Instance.After(0.01f, Drain);
+                return;
+            }
+
+            waiting.Clear();
+            waitingNext = 0;
+            draining = false;
+            drainedAt = Game.Time;
+        }
+
+        /// <summary>Starts a look at the raises held now, once no crater waits and the last one asked has had a second to show.</summary>
+        private static void StartLook()
+        {
+            var since = Game.Time - drainedAt;
+            if (Waiting > 0 || since < Settle)
+            {
+                Game.Instance.After(Waiting > 0 ? Settle : Settle - since + 0.05f, StartLook);
+                return;
+            }
+
+            var raises = new List<TerrainChange>();
+            for (var k = 0; k < held.Count; k++)
+            {
+                if (held[k].Kind == TerrainChange.Raise)
+                {
+                    raises.Add(held[k]);
+                }
+            }
+
+            walking = raises.ToArray();
+            walkRaise = 0;
+            walkCorner = 0;
+            walkSet = 0;
+            walked.Clear();
+            askedAtStep = asked;
+            lookNumber++;
+            Walk(lookNumber);
+        }
+
+        /// <summary>
+        /// One step of a look, every StepWait. It reads as many corners as the game's pace leaves after the craters the
+        /// limiter asked since the last step (CratersPerSecond x StepWait, 50, less those), so the look and the raises
+        /// together ask at most that pace; every corner read counts, whether or not it needed setting right, so how many
+        /// steps and timers a look takes depends on shared state alone and is the same on every machine. A whole 480 map's
+        /// 220,000 corners take about 44 s a look. A corner the load dropped is set right with a crater at that corner
+        /// alone, asked of the game directly, outside the limiter: the read is this machine's own, and two machines can read
+        /// a corner differently (another deformation passing there at the save), so a correction must change nothing the
+        /// machines share. These craters belong to no raise, so a raise's end still takes off exactly its own.
+        /// </summary>
+        private static void Walk(int look)
+        {
+            if (look != lookNumber)
             {
                 return;
             }
 
-            stopped = false;
-            for (var k = 0; k < held.Count; k++)
+            // The corners a raise made or ended in the last second moves are left: its craters may not show yet. A corner
+            // read once in this look is left too, as its crater may not show yet either.
+            Forget();
+            for (var r = 0; r < recentCorners.Count; r++)
             {
-                if (held[k].Kind == TerrainChange.Raise && held[k].Craters == null)
+                var corners = recentCorners[r];
+                for (var c = 0; c < corners.Length; c++)
                 {
-                    Craters(held[k]);
+                    walked.Add(corners[c]);
                 }
+            }
+
+            var grid = Terrain.Grid;
+            var read = 0;
+            var share = (int)(CratersPerSecond * StepWait) - (asked - askedAtStep);
+            askedAtStep = asked;
+            while (walkRaise < walking.Length && read < share)
+            {
+                var corners = walking[walkRaise].Corners;
+                if (corners == null || walkCorner >= corners.Length)
+                {
+                    walkRaise++;
+                    walkCorner = 0;
+                    continue;
+                }
+
+                var at = corners[walkCorner];
+                walkCorner++;
+                if (!walked.Add(at))
+                {
+                    continue;
+                }
+
+                read++;
+                var i = at % grid.Columns;
+                var j = at / grid.Columns;
+                var x = grid.Left + i * TileSize;
+                var y = grid.Bottom + j * TileSize;
+                var raised = 0f;
+                var own = 0f;
+                if (mapGround.TryGetValue(at, out var map))
+                {
+                    raised = Quarter(grid.Z(i, j) - map);
+                    own = ownGround[at];
+                }
+
+                var off = Quarter(own + raised - Terrain.World.LocationZ(x, y));
+                if (off != 0f && off == raised)
+                {
+                    Terrain.World.SetRightCorner(x, y, off);
+                    walkSet++;
+                }
+            }
+
+            if (walkRaise < walking.Length)
+            {
+                Game.Instance.After(StepWait, () => Walk(look));
+                return;
+            }
+
+            SetRightByLook.Add(walkSet);
+            looksLeft--;
+            if (looksLeft > 0)
+            {
+                Game.Instance.After(Settle, StartLook);
+            }
+        }
+
+        /// <summary>Notes the corners a raise just asked to move, for the looks to leave a second.</summary>
+        private static void Moved(int[]? corners)
+        {
+            Forget();
+            if (corners != null && corners.Length > 0)
+            {
+                recentCorners.Add(corners);
+                recentTimes.Add(Game.Time);
+            }
+        }
+
+        /// <summary>Forgets the raises asked to move more than a second ago.</summary>
+        private static void Forget()
+        {
+            var now = Game.Time;
+            var keep = 0;
+            while (keep < recentTimes.Count && now - recentTimes[keep] >= Settle)
+            {
+                keep++;
+            }
+
+            if (keep > 0)
+            {
+                recentTimes.RemoveRange(0, keep);
+                recentCorners.RemoveRange(0, keep);
             }
         }
 
@@ -101,7 +356,32 @@ namespace Moonwell.Engine
             cellsBefore.Clear();
             tilesBefore.Clear();
             variationsBefore.Clear();
-            stopped = false;
+            recentCorners.Clear();
+            recentTimes.Clear();
+            ownGround.Clear();
+            mapGround.Clear();
+            waiting.Clear();
+            waitingNext = 0;
+            allowance = CraterBurst;
+            filledAt = 0f;
+            draining = false;
+            drainedAt = -1000f;
+            asked = 0;
+            askedAtStep = 0;
+            looksLeft = 0;
+            lookNumber = 0;
+            walking = new TerrainChange[0];
+            walkRaise = 0;
+            walkCorner = 0;
+            walked.Clear();
+            walkSet = 0;
+            SetRightByLook.Clear();
+        }
+
+        /// <summary>An amount rounded to the nearest quarter, the step the game keeps its ground in (game facts, 12-01).</summary>
+        internal static float Quarter(float amount)
+        {
+            return (float)Math.Floor(amount * 4f + 0.5f) / 4f;
         }
 
         /// <summary>Makes a change in a scope, unless the scope has ended, and gives it.</summary>
@@ -118,7 +398,6 @@ namespace Moonwell.Engine
             {
                 case TerrainChange.Raise:
                     held.Add(change);
-                    Events.Listen(GameEvent.Saving);
                     Events.Listen(GameEvent.Loaded);
                     Raise(change, 1f);
                     break;
@@ -204,179 +483,126 @@ namespace Moonwell.Engine
         }
 
         /// <summary>
-        /// Asks the game for a raise's craters, and keeps them to stop them by: one for a round raise, and for a grid raise
-        /// one of a tile's radius a corner, which moves the corner at its centre alone (the corners next to it are at the
-        /// radius, where a crater moves nothing). A corner outside the map, or moved by 0, has none.
+        /// Works out, once, the corners a raise moves and by how much each, rounded to the nearest quarter: for a round raise
+        /// its amount x cos(90 degrees x distance / radius) at each corner inside the radius; for a grid raise each crater's
+        /// shape summed over the corners in its reach (a crater a corner, of a radius of 128 or less, moves its own corner
+        /// alone). A corner outside the map, or moved by 0, is left out.
         /// </summary>
-        private static void Craters(TerrainChange change)
+        private static void Plan(TerrainChange change)
         {
+            var grid = Terrain.Grid;
+            var corners = new List<int>();
+            var moves = new List<float>();
             var amounts = change.Amounts;
             if (amounts == null)
             {
-                change.Craters = new[] { Terrain.World.Crater(change.X, change.Y, change.Radius, -change.By) };
-                return;
-            }
-
-            var grid = Terrain.Grid;
-            var made = new List<object>();
-            for (var j = 0; j < change.Up; j++)
-            {
-                var row = change.FirstRow + j * change.Spacing;
-                if (row < 0 || row >= grid.Rows)
+                Corners(change.MinX, change.MaxX, grid.Left, grid.Columns, out var i0, out var i1);
+                Corners(change.MinY, change.MaxY, grid.Bottom, grid.Rows, out var j0, out var j1);
+                for (var j = j0; j <= j1; j++)
                 {
-                    continue;
-                }
-
-                for (var i = 0; i < change.Across; i++)
-                {
-                    var column = change.FirstColumn + i * change.Spacing;
-                    var by = amounts[j * change.Across + i];
-                    if (by != 0f && column >= 0 && column < grid.Columns)
+                    for (var i = i0; i <= i1; i++)
                     {
-                        made.Add(Terrain.World.Crater(grid.Left + column * TileSize, grid.Bottom + row * TileSize, change.Radius, -by));
-                    }
-                }
-            }
-
-            change.Craters = made.ToArray();
-        }
-
-        /// <summary>Takes a raise's craters out of the game, if it holds any.</summary>
-        private static void Stop(TerrainChange change)
-        {
-            var craters = change.Craters;
-            if (craters == null)
-            {
-                return;
-            }
-
-            change.Craters = null;
-            for (var k = 0; k < craters.Length; k++)
-            {
-                Terrain.World.StopCrater(craters[k]);
-            }
-        }
-
-        /// <summary>Makes a raise, or takes it back with the sign -1: the game's crater made or stopped, and the same at every corner of the grid inside the radius.</summary>
-        private static void Raise(TerrainChange change, float sign)
-        {
-            if (sign > 0f)
-            {
-                Craters(change);
-            }
-            else
-            {
-                Stop(change);
-            }
-
-            if (change.Amounts != null)
-            {
-                RaiseEach(change, change.Amounts, sign);
-                return;
-            }
-
-            var by = change.By * sign;
-            var grid = Terrain.Grid;
-            Corners(change.MinX, change.MaxX, grid.Left, grid.Columns, out var i0, out var i1);
-            Corners(change.MinY, change.MaxY, grid.Bottom, grid.Rows, out var j0, out var j1);
-            for (var j = j0; j <= j1; j++)
-            {
-                for (var i = i0; i <= i1; i++)
-                {
-                    var dx = grid.Left + i * TileSize - change.X;
-                    var dy = grid.Bottom + j * TileSize - change.Y;
-                    var d = Maths.Sqrt(dx * dx + dy * dy);
-                    if (d < change.Radius)
-                    {
-                        grid.Raise(i, j, by * Angles.Cos(90f * d / change.Radius));
-                    }
-                }
-            }
-        }
-
-        /// <summary>Moves the grid's corners by a grid raise's amounts, or back with the sign -1. A corner outside the map, or moved by 0, is left out.</summary>
-        private static void RaiseEach(TerrainChange change, float[] amounts, float sign)
-        {
-            var grid = Terrain.Grid;
-            if (change.Radius > TileSize)
-            {
-                RaiseWide(change, amounts, sign);
-                return;
-            }
-
-            for (var j = 0; j < change.Up; j++)
-            {
-                var row = change.FirstRow + j * change.Spacing;
-                if (row < 0 || row >= grid.Rows)
-                {
-                    continue;
-                }
-
-                for (var i = 0; i < change.Across; i++)
-                {
-                    var column = change.FirstColumn + i * change.Spacing;
-                    var by = amounts[j * change.Across + i] * sign;
-                    if (by == 0f || column < 0 || column >= grid.Columns)
-                    {
-                        continue;
-                    }
-
-                    grid.Raise(column, row, by);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Moves the grid's corners by a grid raise of wide craters, or back with the sign -1: each crater's shape (its amount
-        /// x cos(90 degrees x distance / radius), as the round raise's) summed over the corners in reach first, so each corner
-        /// is moved once, and by the same sum both ways.
-        /// </summary>
-        private static void RaiseWide(TerrainChange change, float[] amounts, float sign)
-        {
-            var grid = Terrain.Grid;
-            var reach = Slots.Whole(change.Radius / TileSize);
-            var spacing = change.Spacing;
-            var wide = (change.Across - 1) * spacing + 2 * reach + 1;
-            var high = (change.Up - 1) * spacing + 2 * reach + 1;
-            var sums = new float[wide * high];
-            for (var dj = -reach; dj <= reach; dj++)
-            {
-                for (var di = -reach; di <= reach; di++)
-                {
-                    var d = TileSize * Maths.Sqrt(di * di + dj * dj);
-                    if (!(d < change.Radius))
-                    {
-                        continue;
-                    }
-
-                    var weight = Angles.Cos(90f * d / change.Radius);
-                    for (var j = 0; j < change.Up; j++)
-                    {
-                        for (var i = 0; i < change.Across; i++)
+                        var dx = grid.Left + i * TileSize - change.X;
+                        var dy = grid.Bottom + j * TileSize - change.Y;
+                        var d = Maths.Sqrt(dx * dx + dy * dy);
+                        if (d < change.Radius)
                         {
-                            var by = amounts[j * change.Across + i];
-                            if (by != 0f)
-                            {
-                                sums[(j * spacing + reach + dj) * wide + i * spacing + reach + di] += by * weight;
-                            }
+                            Keep(corners, moves, grid, i, j, change.By * Angles.Cos(90f * d / change.Radius));
                         }
                     }
                 }
             }
-
-            for (var b = 0; b < high; b++)
+            else
             {
-                var row = change.FirstRow - reach + b;
-                for (var a = 0; a < wide; a++)
+                var reach = Slots.Whole(change.Radius / TileSize);
+                var spacing = change.Spacing;
+                var wide = (change.Across - 1) * spacing + 2 * reach + 1;
+                var high = (change.Up - 1) * spacing + 2 * reach + 1;
+                var sums = new float[wide * high];
+                for (var dj = -reach; dj <= reach; dj++)
                 {
-                    var column = change.FirstColumn - reach + a;
-                    var by = sums[b * wide + a];
-                    if (by != 0f && row >= 0 && row < grid.Rows && column >= 0 && column < grid.Columns)
+                    for (var di = -reach; di <= reach; di++)
                     {
-                        grid.Raise(column, row, by * sign);
+                        var d = TileSize * Maths.Sqrt(di * di + dj * dj);
+                        if (!(d < change.Radius))
+                        {
+                            continue;
+                        }
+
+                        var weight = Angles.Cos(90f * d / change.Radius);
+                        for (var j = 0; j < change.Up; j++)
+                        {
+                            for (var i = 0; i < change.Across; i++)
+                            {
+                                var by = amounts[j * change.Across + i];
+                                if (by != 0f)
+                                {
+                                    sums[(j * spacing + reach + dj) * wide + i * spacing + reach + di] += by * weight;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                for (var b = 0; b < high; b++)
+                {
+                    for (var a = 0; a < wide; a++)
+                    {
+                        Keep(corners, moves, grid, change.FirstColumn - reach + a, change.FirstRow - reach + b, sums[b * wide + a]);
                     }
                 }
             }
+
+            change.Corners = corners.ToArray();
+            change.Moves = moves.ToArray();
+        }
+
+        /// <summary>Keeps a corner a raise moves, its amount rounded to the nearest quarter, unless it is outside the map or moved by 0.</summary>
+        private static void Keep(List<int> corners, List<float> moves, HeightGrid grid, int i, int j, float by)
+        {
+            var quarters = Quarter(by);
+            if (quarters != 0f && i >= 0 && i < grid.Columns && j >= 0 && j < grid.Rows)
+            {
+                corners.Add(j * grid.Columns + i);
+                moves.Add(quarters);
+            }
+        }
+
+        /// <summary>
+        /// Makes a raise, or takes it back with the sign -1: each corner it moves moved in Height and, by a crater at that
+        /// corner alone, in the game, by the same whole quarters, so the game's ground and Height agree and a raise taken
+        /// back leaves the ground exactly as it was. A crater a corner costs the game 9 to 16 µs at up to 5,000 a second,
+        /// and is asked at that pace (Crater), so a raise costs that a corner it moves, both to make and to take back.
+        /// </summary>
+        private static void Raise(TerrainChange change, float sign)
+        {
+            if (change.Corners == null)
+            {
+                Plan(change);
+            }
+
+            var grid = Terrain.Grid;
+            var corners = change.Corners!;
+            var moves = change.Moves!;
+            for (var k = 0; k < corners.Length; k++)
+            {
+                var i = corners[k] % grid.Columns;
+                var j = corners[k] / grid.Columns;
+                var x = grid.Left + i * TileSize;
+                var y = grid.Bottom + j * TileSize;
+                if (sign > 0f && !mapGround.ContainsKey(corners[k]))
+                {
+                    // The game's own ground here and Height's, before Moonwell first raised it.
+                    ownGround[corners[k]] = Terrain.World.LocationZ(x, y);
+                    mapGround[corners[k]] = grid.Z(i, j);
+                }
+
+                var by = moves[k] * sign;
+                grid.Raise(i, j, by);
+                Crater(x, y, by);
+            }
+
+            Moved(corners);
         }
 
         /// <summary>The first and last corner of a grid's columns or rows from min to max, kept inside the grid (an area outside it gives an edge corner, which the area then does not hold).</summary>
