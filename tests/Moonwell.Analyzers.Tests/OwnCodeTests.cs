@@ -22,9 +22,6 @@ public class OwnCodeTests(ITestOutputHelper output)
             + "their number is off; Columns and Rows Fit at once, so it should add none there, but nothing stops a first read inside Local.For",
         ["Stat.Register > Stat.made"] = "a stat made first inside Local.For (a ready-made one at its first use there) is registered on that "
             + "machine first, and Stat.Named finds it there and not on the others until they make it",
-        ["IconSlot() > IconSlot > Frame.Draggable"] = "an IconSlot's constructor sets Draggable, whose first set listens for every player's "
-            + "mouse releases and Esc (Drags.Listen) on the machine that runs it; the catcher frame on the path is made only once the "
-            + "frame is, which the check cannot tell",
     };
 
     [Fact]
@@ -36,6 +33,7 @@ public class OwnCodeTests(ITestOutputHelper output)
             + $"in {report.MembersSeconds:0.0} s, and {report.Branches} branches on a value of one machine in {report.BranchesSeconds:0.0} s; "
             + $"{report.Accepted.Count} taken on [InStep]'s reason";
         output.WriteLine(read);
+        output.WriteLine(string.Join("\n", report.Faults));
         var open = report.Faults.Where(fault => !Left.Keys.Any(fault.Contains)).ToList();
         Assert.True(open.Count == 0, read + "\n" + open.Count + " places:\n" + string.Join("\n", open));
         var gone = Left.Keys.Where(left => !report.Faults.Any(fault => fault.Contains(left))).ToList();

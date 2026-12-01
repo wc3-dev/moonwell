@@ -467,4 +467,17 @@ public class ConstructorTests
 
         Assert.Equal(new[] { "MW0001: new Wanderer()" }, found);
     }
+
+    [Fact]
+    public void making_a_slot_or_a_slot_grid_inside_local_for_is_mw0001_and_making_a_window_is_allowed()
+    {
+        // A slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc (Drags.Listen).
+        var found = MapCode.Check("""
+            Local.For(p, () => { var slot = new IconSlot(); });
+            Local.For(p, () => { var grid = new SlotGrid(); });
+            Local.For(p, () => { var window = new Window(); var bar = new StatusBar(); });
+            """);
+
+        Assert.Equal(new[] { "MW0001: new IconSlot()", "MW0001: new SlotGrid()" }, found);
+    }
 }

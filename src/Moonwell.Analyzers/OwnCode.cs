@@ -391,13 +391,14 @@ public sealed partial class SyncAnalyzer
         /// getters keep a last value only outside a block, and its searches make and install nothing inside one, by a test
         /// of Local.Depth, which counts the Local.For actions running on this machine: above 0 inside a block, 0 outside on
         /// every machine. An if or ?: on it leaves out its other side, and an if that leaves (return, throw) the code after it.
+        /// In code that runs on an object made in the code read (fresh), the object has not ended either.
         /// </summary>
-        private List<Microsoft.CodeAnalysis.Text.TextSpan> Unreached(IOperation body, bool inBlock)
+        private List<Microsoft.CodeAnalysis.Text.TextSpan> Unreached(IOperation body, bool inBlock, bool fresh = false)
         {
             var spans = new List<Microsoft.CodeAnalysis.Text.TextSpan>();
             foreach (var choice in body.DescendantsAndSelf().OfType<IConditionalOperation>())
             {
-                if (Known(choice.Condition, inBlock) is not { } holds)
+                if (Known(choice.Condition, inBlock, fresh) is not { } holds)
                 {
                     continue;
                 }
@@ -421,19 +422,23 @@ public sealed partial class SyncAnalyzer
 
         /// <summary>
         /// What a condition gives inside a block (inBlock) or outside every block, when that is known from its tests of
-        /// Local.Depth against 0, joined with !, &amp;&amp; and ||; null when it is not known.
+        /// Local.Depth against 0, and, on an object made in the code read (fresh), of whether it has ended (HasEnded, ending,
+        /// childrenEnded: false), joined with !, &amp;&amp; and ||; null when it is not known.
         /// </summary>
-        private bool? Known(IOperation condition, bool inBlock)
+        private bool? Known(IOperation condition, bool inBlock, bool fresh = false)
         {
             switch (Unwrap(condition))
             {
+                case IMemberReferenceOperation { Member.Name: "HasEnded" or "ending" or "childrenEnded", Instance: IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } } ended
+                    when fresh && (IsNamed(ended.Member.ContainingType, "Moonwell.Scoped") || IsNamed(ended.Member.ContainingType, "Moonwell.Scope")):
+                    return false;
                 case IUnaryOperation { OperatorKind: UnaryOperatorKind.Not, Operand: var operand }:
-                    return Known(operand, inBlock) is { } inner ? !inner : null;
+                    return Known(operand, inBlock, fresh) is { } inner ? !inner : null;
                 case IBinaryOperation { OperatorKind: BinaryOperatorKind.ConditionalOr } either:
-                    var (a, b) = (Known(either.LeftOperand, inBlock), Known(either.RightOperand, inBlock));
+                    var (a, b) = (Known(either.LeftOperand, inBlock, fresh), Known(either.RightOperand, inBlock, fresh));
                     return a == true || b == true ? true : a == false && b == false ? false : null;
                 case IBinaryOperation { OperatorKind: BinaryOperatorKind.ConditionalAnd } both:
-                    var (c, d) = (Known(both.LeftOperand, inBlock), Known(both.RightOperand, inBlock));
+                    var (c, d) = (Known(both.LeftOperand, inBlock, fresh), Known(both.RightOperand, inBlock, fresh));
                     return c == false || d == false ? false : c == true && d == true ? true : null;
                 case IBinaryOperation { LeftOperand: var left, RightOperand: var right } test:
                     var depth = Unwrap(left) is IFieldReferenceOperation { Field: { Name: "Depth" } field }

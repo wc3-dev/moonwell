@@ -23,6 +23,9 @@ namespace Moonwell
         internal List<Action<Player, IconSlot, IconSlot>>? moved;
 
         /// <summary>Makes a grid of one slot, to be given Columns and Rows and added to a window or another frame.</summary>
+        // [ChangesState]: its slots are draggable, and the first draggable frame listens for every player's mouse releases and Esc
+        // (Drags.Listen), so a grid made inside Local.For would listen on one machine only.
+        [ChangesState]
         public SlotGrid()
         {
             CellWidth = slotSize;
@@ -146,6 +149,9 @@ namespace Moonwell
         internal List<Action<Player, IconSlot, IconSlot>>? moved;
 
         /// <summary>Makes a slot that stands alone, in no grid, to be placed by the map: dragged, dropped on and swapped as a grid's slots are.</summary>
+        // [ChangesState]: a slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc
+        // (Drags.Listen), so a slot made inside Local.For would listen on one machine only.
+        [ChangesState]
         public IconSlot()
             : this(null, -1)
         {

@@ -861,7 +861,7 @@ public sealed partial class SyncAnalyzer
                 }
 
                 walk.Code.Add((syntax, depth));
-                var outside = ownCode ? Unreached(body, inBlock: !this.outside) : null;
+                var outside = ownCode ? Unreached(body, inBlock: !this.outside, walk.Fresh) : null;
                 foreach (var inner in body.DescendantsAndSelf())
                 {
                     if (InNameOf(inner) || (outside != null && outside.Any(span => span.Contains(inner.Syntax.Span))))
