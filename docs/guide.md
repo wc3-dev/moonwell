@@ -4226,7 +4226,10 @@ altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player
 too.
 
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
-weighs them against `GoldGathered` and `LumberGathered`; they are only read:
+weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
+names one of them: then the build has the game tell every change of each player's gold and lumber from the start, and
+every point order, unit death, construction start and cancel, and a map that names neither has none of that. How they
+count:
 
 - The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
   build is ordered, before the builder walks there), training (a queued unit too), research, upgrades, a hero's
@@ -5047,7 +5050,7 @@ Moonwell builds with.
 | MW0056 | `new Dictionary<Quest, int>()` or `new OrderedMap<Quest, int>()` where `Quest` is a class of the map's with static setup, a static field given a value that is no constant or a static constructor: the setup runs while the script loads, and the map can stop there with nothing on the screen (see The build) | the static field in another class or set on first use, or another key; a `HashSet` or an `OrderedSet` is fine |
 | MW0059 | a local function named like a method of its class or of an enclosing class, like a private static field or auto-property of one, or like the `getQ`, `setQ` or `addChanged` the Lua makes of a property or event with a body; a local or parameter of such a name where the member is named in its scope (`static void Set(int count) { Case.count = count; }`): there the Lua takes the local for the member, so `Case.Abs(-5)` runs the local function, and the rest read the wrong value or fail | another name for the local function, local or parameter |
 | MW0060 | a struct's field or auto-property given a value where it is declared (`public int X = 5;`), and a struct's constructor without parameters: in the game's Lua every `S` has the value, `default(S)`, a new array's items and an unset field too, where .NET has 0, and `new S()` skips the constructor's body | the values set in a constructor that takes parameters, or a class; a `record struct S(int X, int Y)` is fine |
-| MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes, so made into text it is a wrong byte or stops the script, and `text[i] == 'é'`, `Split('é')` and `Contains('é')` never match) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
+| MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes: one from 0x80 to 0xFF is a single byte that is no letter, so made into text it is a wrong byte, and `Split('é')` and `Contains('é')` never match; one from 256 up is made into text as its UTF-8; `text[i]` is a byte, so `text[i] == 'é'` never matches either) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,

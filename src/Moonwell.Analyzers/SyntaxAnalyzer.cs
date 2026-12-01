@@ -508,7 +508,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
 
         var shown = Printable(value) ? value.ToString() : "\\u" + ((int)value).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
         context.ReportDiagnostic(Diagnostic.Create(Rules.WideChar, node.GetLocation(), node.ToString(),
-            "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"" + shown
+            "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: from 0x80 to 0xFF it is made into text as one wrong byte, and it never equals a char read from a string; write it as a string, \"" + shown
             + "\" (text.Split(\"" + shown + "\"), text.Contains(\"" + shown + "\"), sb.Append(\"" + shown + "\"))"));
     }
 

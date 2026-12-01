@@ -386,14 +386,14 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The gold the player spent in the game, refunds taken off: every fall of its gold but those Gold made. Within the instant of a refund it may not be taken off yet.</summary>
+        /// <summary>The gold the player spent in the game, refunds taken off: every fall of its gold but those Gold made. Within the instant of a refund it may not be taken off yet. Only a map whose code names it or LumberSpent watches for it.</summary>
         [LocalSafe]
         public int GoldSpent
         {
             get { return Spending.Of(Slot, true); }
         }
 
-        /// <summary>The lumber the player spent in the game, refunds taken off: every fall of its lumber but those Lumber made. Within the instant of a refund it may not be taken off yet.</summary>
+        /// <summary>The lumber the player spent in the game, refunds taken off: every fall of its lumber but those Lumber made. Within the instant of a refund it may not be taken off yet. Only a map whose code names it or GoldSpent watches for it.</summary>
         [LocalSafe]
         public int LumberSpent
         {
