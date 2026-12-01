@@ -4226,7 +4226,10 @@ altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player
 too.
 
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
-weighs them against `GoldGathered` and `LumberGathered`; they are only read:
+weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
+names one of them: then the build has the game tell every change of each player's gold and lumber from the start, and
+every point order, unit death, construction start and cancel, and a map that names neither has none of that. How they
+count:
 
 - The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
   build is ordered, before the builder walks there), training (a queued unit too), research, upgrades, a hero's
