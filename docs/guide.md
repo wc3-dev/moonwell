@@ -3,6 +3,64 @@
 This guide describes Moonwell 0.24.0; the guide for 0.23.0 is at the
 [`v0.23.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.23.0/docs/guide.md).
 
+- [Start a map](#start-a-map)
+- [The project](#the-project)
+- [The map's settings](#the-maps-settings)
+- [Objects](#objects): [Turning](#turning), [Setup that classes share](#setup-that-classes-share),
+  [The default object and the name](#the-default-object-and-the-name)
+- [Components and reactions](#components-and-reactions)
+- [Units, heroes and items](#units-heroes-and-items)
+- [Placed things](#placed-things)
+- [Stats and scores](#stats-and-scores): [A stat and its formula](#a-stat-and-its-formula), [Bases](#bases),
+  [Modifiers and stacking](#modifiers-and-stacking), [Reading](#reading),
+  [Knowing when a stat changes](#knowing-when-a-stat-changes), [Stats from other stats](#stats-from-other-stats),
+  [The game's stats, and owning one](#the-games-stats-and-owning-one), [Saving](#saving), [Data](#data),
+  [Ready-made stats](#ready-made-stats), [Scores](#scores)
+- [Spells](#spells)
+- [Casting real spells](#casting-real-spells)
+- [Summons](#summons)
+- [Special effects](#special-effects)
+- [Floating text](#floating-text)
+- [Sound and music](#sound-and-music)
+- [Weather, lightning, vision and the minimap](#weather-lightning-vision-and-the-minimap)
+- [Damage](#damage)
+- [Maths](#maths)
+- [Terrain](#terrain)
+- [Pathing](#pathing)
+- [Procedural terrain](#procedural-terrain)
+- [AI: brains and blackboards](#ai-brains-and-blackboards)
+- [AI: choosing by scores](#ai-choosing-by-scores)
+- [AI: behaviour trees](#ai-behaviour-trees)
+- [AI: combat](#ai-combat)
+- [AI: tools](#ai-tools)
+- [Fast simulation](#fast-simulation)
+- [Interactions and finding](#interactions-and-finding)
+- [Physics and missiles](#physics-and-missiles)
+- [Spell templates](#spell-templates)
+- [Areas](#areas)
+- [Mouse, keyboard and camera](#mouse-keyboard-and-camera)
+- [Frames](#frames)
+- [Quests](#quests)
+- [Cinematics](#cinematics)
+- [The UI kit](#the-ui-kit): [HUD parts](#hud-parts)
+- [Boards and dialogs](#boards-and-dialogs)
+- [Colours and text](#colours-and-text)
+- [Random numbers](#random-numbers)
+- [Players](#players): [Research](#research), [Construction, training and deliveries](#construction-training-and-deliveries),
+  [The 3.0 bag and equipment slots](#the-30-bag-and-equipment-slots), [Shops](#shops)
+- [Multiplayer](#multiplayer)
+- [Files and sharing](#files-and-sharing)
+- [Saves](#saves)
+- [JSON](#json)
+- [Data files](#data-files)
+- [Code that runs while the map builds](#code-that-runs-while-the-map-builds)
+- [Lua libraries](#lua-libraries)
+- [Old maps](#old-maps)
+- [C# the game's Lua cannot run](#c-the-games-lua-cannot-run)
+- [Assets](#assets)
+- [The build](#the-build)
+- [Debug mode](#debug-mode)
+
 ## Start a map
 
 Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
