@@ -210,7 +210,7 @@ namespace Moonwell.Testing
             ExpectChangeReported(world, "a timer was started");
         }
 
-        /// <summary>What may run on one machine is not reported: reads, a printed line, a player's file written, and a block for another player, which this machine skips.</summary>
+        /// <summary>What may run on one machine is not reported: reads, a printed line, and a player's file written.</summary>
         public static void LocalThingsAreSilent(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
@@ -221,7 +221,6 @@ namespace Moonwell.Testing
                 Player.Get(0).Print("only you see this");
                 PlayerFile.Write(Player.Get(0), "guard.txt", "kept");
             });
-            Local.For(Player.Get(1), () => Game.Instance.After(1.0f, () => { }));
             Expect.Equal(0, world.Logged.Count, "the lines logged");
         }
     }

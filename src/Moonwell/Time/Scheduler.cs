@@ -49,6 +49,11 @@ namespace Moonwell
         /// <summary>How many entries in the heap are of timers that ended before they were due.</summary>
         private int dead;
 
+#if !MOONWELL_LUA
+        /// <summary>Told of each timer started, on .NET only: the twin run sets it, as a start asks the world for nothing unless the timer is the next due. Null otherwise.</summary>
+        internal static Action<Timer>? Started;
+#endif
+
         /// <summary>Counts a timer that ended while it waited in the heap: once they are more than half of it, the next Add takes them out, so an ended timer and what its action holds do not stay until its due time.</summary>
         internal void Ended()
         {
@@ -63,6 +68,9 @@ namespace Moonwell
             {
                 Local.Changed("a timer was started");
             }
+#endif
+#if !MOONWELL_LUA
+            Started?.Invoke(timer);
 #endif
             if (dead > 64 && dead * 2 > heap.Count)
             {
