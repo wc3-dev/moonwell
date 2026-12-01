@@ -14,7 +14,8 @@ namespace Moonwell.Analyzers;
 /// name is a global in the Lua, so one named like a function stops the script while it loads, and a type in no namespace
 /// named like any global does the same. A type with the full name of one of Moonwell's stops the Lua step or the script.
 /// A native is written <c>_G.Cos(x)</c>, so a method or local of its name takes nothing's place. It does nothing in a map
-/// without Moonwell.
+/// without Moonwell. A member, nested type or enum member named like a key CSharp.lua's runtime keeps in a type's table
+/// (base, static, interface) stops the script while it loads or fails where it is used.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NameAnalyzer : DiagnosticAnalyzer
@@ -29,6 +30,23 @@ public sealed class NameAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> LuaTables = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "coroutine", "math", "os", "string", "table", "utf8", "System", "Moonwell");
+
+    // The keys CSharp.lua's runtime keeps in a type's table and reads for itself (Core.lua's System.define), which the
+    // compiler does not rename, as each kind of name breaks on them (seen 2026-12-01): a field, method, property or event of
+    // a class, struct or interface (base stops the script while it loads; static, interface, __assembly__ and __metatable
+    // fail where read, as does class for an event; __pairs fails a struct's Equals and GetHashCode), a nested type (it
+    // stops the script while it loads, or __metatable fails is), and an enum member (it loses its name, or __metadata__
+    // stops the script). class for any other member, default, extern, __members__ and the keys the compiler renames
+    // (__index, __ctor__, __name__ for a member) were seen right; so were an instance event named interface or
+    // __metatable, which the rule still rejects, as a static one fails.
+    private static readonly ImmutableHashSet<string> MemberKeys = ImmutableHashSet.Create(
+        StringComparer.Ordinal, "base", "static", "interface", "__assembly__", "__metatable");
+
+    private static readonly ImmutableHashSet<string> NestedTypeKeys = ImmutableHashSet.Create(
+        StringComparer.Ordinal, "__assembly__", "__call", "__index", "__name__", "__metatable");
+
+    private static readonly ImmutableHashSet<string> EnumMemberKeys = ImmutableHashSet.Create(
+        StringComparer.Ordinal, "class", "__assembly__", "__ctor__", "__metadata__", "__name__");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => Rules.Names;
 
@@ -48,7 +66,35 @@ public sealed class NameAnalyzer : DiagnosticAnalyzer
             var checker = new Checker(natives, moonwell);
             start.RegisterGameSyntaxNodeAction(checker.Namespace, SyntaxKind.NamespaceDeclaration, SyntaxKind.FileScopedNamespaceDeclaration);
             start.RegisterGameSymbolAction(checker.Type, SymbolKind.NamedType);
+            start.RegisterGameSymbolAction(Key, SymbolKind.Field, SymbolKind.Method, SymbolKind.Property, SymbolKind.Event, SymbolKind.NamedType);
         });
+    }
+
+    /// <summary>Reports a member, nested type or enum member named like a key of the runtime's type tables.</summary>
+    private static void Key(SymbolAnalysisContext context)
+    {
+        var symbol = context.Symbol;
+        if (symbol.ContainingType is not { } holder || symbol.IsImplicitlyDeclared || symbol is IMethodSymbol { MethodKind: not MethodKind.Ordinary }
+            || symbol.Locations.FirstOrDefault(place => place.IsInSource) is not { } location)
+        {
+            return;
+        }
+
+        var name = symbol.Name;
+        var kind = symbol switch
+        {
+            INamedTypeSymbol when NestedTypeKeys.Contains(name) => "nested type",
+            IFieldSymbol when holder.TypeKind == TypeKind.Enum => EnumMemberKeys.Contains(name) ? "enum member" : null,
+            INamedTypeSymbol => null,
+            _ when MemberKeys.Contains(name) || (name == "__pairs" && holder.TypeKind == TypeKind.Struct) || (name == "class" && symbol is IEventSymbol) => "member",
+            _ => null,
+        };
+        if (kind != null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaName, location, name,
+                "is a key the game's Lua keeps in a type's table for its own use, so " + (kind == "enum member" ? "an " : "a ") + kind
+                + " of that name stops the script while it loads or fails where it is used: rename the " + kind));
+        }
     }
 
     private static bool IsMoonwell(IAssemblySymbol assembly) =>
