@@ -29,7 +29,10 @@ namespace Moonwell
     /// The member gives a different answer, or runs, on one machine only. The analyzer rejects a call to it outside
     /// <c>Local.For</c>, and checks the body of a map method that carries it as it checks a <c>Local.For</c> block. On a
     /// field or auto-property of the map it says the value is one machine's: code of one machine may write it, and
-    /// nothing else may read it.
+    /// nothing else may read it. On a field of Moonwell's own code (what this machine's screen shows: a piece moved, the
+    /// window's size, a letterbox here) code of one machine may write it, and it may be read anywhere to decide what this
+    /// machine shows, but never to decide what is made, started or changed: the check of Moonwell's own code
+    /// (OwnCodeTests) reports a branch on it that does one of those on one side.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor | AttributeTargets.Field)]
     public sealed class MachineLocalAttribute : Attribute
@@ -44,6 +47,25 @@ namespace Moonwell
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
     public sealed class LocalSafeAttribute : Attribute
     {
+    }
+
+    /// @CSharpLua.Ignore
+    /// <summary>
+    /// For Moonwell's own code: the member's code, or a write to the field from code of one machine, leaves every machine
+    /// in step for the reason given, though the check of Moonwell's own code (tests/Moonwell.Analyzers.Tests, OwnCodeTests)
+    /// would report it. The check takes the reason's word, as a map's check takes <see cref="LocalSafeAttribute"/>'s. The
+    /// reason says why every machine still ends up the same.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor | AttributeTargets.Field)]
+    internal sealed class InStepAttribute : Attribute
+    {
+        public InStepAttribute(string why)
+        {
+            Why = why;
+        }
+
+        /// <summary>Why every machine still ends up the same.</summary>
+        public string Why { get; }
     }
 
     /// @CSharpLua.Ignore
