@@ -84,9 +84,12 @@ namespace Moonwell.Build
             BuildTimeCode.Run(project, options, log);
 
             // Data and the looks' and models' names are written before the compile too, from the CSV and JSON files in data\ and the .looks.csv and .models.csv files in assets\.
-            DataWriter.Write(project);
-            LookFiles.WriteNames(project);
-            ModelFiles.WriteNames(project);
+            // Every mistake of every one of those files is found before the build stops, so one build reports them all.
+            var mistakes = new DataMistakes();
+            DataWriter.Write(project, mistakes);
+            LookFiles.WriteNames(project, mistakes);
+            ModelFiles.WriteNames(project, mistakes);
+            mistakes.ThrowIfAny();
             LuaLibraries.WriteBindings(project);
 
             options.Step?.Invoke("Compile C#");

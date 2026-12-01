@@ -73,7 +73,10 @@ namespace Moonwell.Build.Tests
 
         [Theory]
         [InlineData("bad.csv", "Id,A\nx,1,2\n", @"data\bad.csv:2: 3 values, and the header names 2 columns")]
-        [InlineData("bad.csv", "Id,A:int\nx,1.5\n", @"data\bad.csv: the column A is int, and '1.5' is not a whole number")]
+        [InlineData("bad.csv", "Id,A:int\nx,1.5\n", @"data\bad.csv:2: the column A is int, and '1.5' is not a whole number")]
+        [InlineData("bad.csv", "Id,A:float\nx,much\n", @"data\bad.csv:2: the column A is float, and 'much' is not a number")]
+        [InlineData("bad.csv", "Id,A\n\"x,1\n", @"data\bad.csv:2: a quoted value has no closing quote")]
+        [InlineData("bad.csv", "", @"data\bad.csv has no header line")]
         [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3: the row's name X is taken by an earlier row")]
         [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1: the column A:number asks for the type number; use int, float or text")]
         [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
@@ -84,6 +87,107 @@ namespace Moonwell.Build.Tests
             var error = Assert.Throws<BuildException>(() => Write((file, text)));
 
             Assert.Equal(expected, error.Message);
+        }
+
+        [Fact]
+        public void every_mistake_of_every_file_is_reported_at_its_line_in_the_files_order()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(
+                ("waves.json", """{ "Rates": [1, "a"], "Camps": [ { "2x": 1 }, { "2x": 2 } ] }"""),
+                ("units.csv", "Id,Life:int,Speed:number,2nd\nFootman,420,270,a\nKnight,x,350,b,extra\nFootman,1.5,300,c\nÅsa,500,300,d\n")));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\units.csv:1: the column Speed:number asks for the type number; use int, float or text",
+                    @"data\units.csv:1: the column 2nd makes no C# name ('2nd'); start it with a letter",
+                    @"data\units.csv:3: 5 values, and the header names 4 columns",
+                    @"data\units.csv:3: the column Life is int, and 'x' is not a whole number",
+                    @"data\units.csv:4: the column Life is int, and '1.5' is not a whole number",
+                    @"data\units.csv:4: the row's name Footman is taken by an earlier row",
+                    @"data\units.csv:5: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only",
+                    @"data\waves.json: Rates holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json: the key 2x makes no C# name ('2x'); start it with a letter",
+                },
+                Lines(error));
+        }
+
+        [Fact]
+        public void a_file_that_cannot_be_read_ends_there_and_the_others_are_still_checked()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(
+                ("a.csv", "Id,A\n\"x,1\nanything,2\n"),
+                ("b.json", "{ \"Rates\": [1, "),
+                ("c.csv", "Id,A:int\nx,y\nz,w\n")));
+
+            var lines = Lines(error);
+            Assert.Equal(4, lines.Length);
+            Assert.Equal(@"data\a.csv:2: a quoted value has no closing quote", lines[0]);
+            Assert.StartsWith(@"data\b.json is not JSON: ", lines[1]);
+            Assert.Equal(@"data\c.csv:2: the column A is int, and 'y' is not a whole number", lines[2]);
+            Assert.Equal(@"data\c.csv:3: the column A is int, and 'w' is not a whole number", lines[3]);
+        }
+
+        [Fact]
+        public void two_files_of_one_name_are_reported_and_each_is_still_checked()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(("Waves.csv", "Id,A:int\nx,1\n"), ("waves.json", "[1, \"a\"]")));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\Waves.csv and data\waves.json both make Data.Waves; rename one",
+                    @"data\waves.json: All holds a number in one place and text in another; a list's items share one shape",
+                },
+                Lines(error));
+        }
+
+        [Fact]
+        public void a_file_with_many_mistakes_reports_fifty_and_counts_the_rest()
+        {
+            var text = new StringBuilder("Id,A:int\n");
+            for (var row = 1; row <= 60; row++)
+            {
+                text.Append('r').Append(row).Append(",x\n");
+            }
+
+            var error = Assert.Throws<BuildException>(() => Write(("many.csv", text.ToString())));
+
+            var lines = Lines(error);
+            Assert.Equal(51, lines.Length);
+            Assert.Equal(@"data\many.csv:2: the column A is int, and 'x' is not a whole number", lines[0]);
+            Assert.Equal(@"data\many.csv:51: the column A is int, and 'x' is not a whole number", lines[49]);
+            Assert.Equal(@"and 10 more in data\many.csv", lines[50]);
+        }
+
+        [Fact]
+        public void a_build_reports_the_mistakes_of_data_files_and_of_looks_and_models_tables_together()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            Directory.CreateDirectory(Path.Combine(copy, "data"));
+            File.WriteAllText(Path.Combine(copy, "data", "units.csv"), "Id,Life:int\nFootman,x\nKnight,y\n");
+            var assets = Path.Combine(copy, "assets", "war3mapImported");
+            Directory.CreateDirectory(assets);
+            File.WriteAllText(Path.Combine(assets, "A.looks.csv"), "Name,Color\n\"Backing,000000\n");
+            File.WriteAllText(Path.Combine(assets, "B.looks.csv"), "Name,Color\nBacking,black\nbacking,000000\n");
+            File.WriteAllText(Path.Combine(assets, "A.models.csv"), "Name,Model\nFootman,Footman\n");
+            File.WriteAllText(Path.Combine(assets, "B.models.csv"), "Name,Model,Facing\nFootman,a.mdx,left\n");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
+                    @"data\units.csv:3: the column Life is int, and 'y' is not a whole number",
+                    @"assets\war3mapImported\A.looks.csv:2: a quoted value has no closing quote",
+                    @"assets\war3mapImported\B.looks.csv:2: the colour black is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\war3mapImported\B.looks.csv:3: two rows make the name Backing",
+                    @"assets\war3mapImported\A.models.csv:2: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                    @"assets\war3mapImported\B.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                },
+                Lines(error));
+            Assert.False(File.Exists(Path.Combine(MapProject.Find(copy).GeneratedFolder, DataWriter.FileName)));
         }
 
         [Fact]
@@ -152,6 +256,11 @@ namespace Moonwell.Build.Tests
                 new[] { 75f, 150f, 225f },
                 smite.Modifications.Where(one => one.Id == Rawcodes.IdOf("Htb1")).OrderBy(one => one.Level).Select(one => Convert.ToSingle(one.Value)).ToArray());
             Assert.Contains("Waves", File.ReadAllText(Path.Combine(staged, "war3map.lua")));
+        }
+
+        private static string[] Lines(BuildException error)
+        {
+            return error.Message.Split(Environment.NewLine);
         }
 
         private string Write(params (string Name, string Text)[] files)
