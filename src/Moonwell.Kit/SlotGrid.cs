@@ -66,26 +66,25 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How many slots there are: Columns by Rows.</summary>
+        /// <summary>How many slots there are: Columns by Rows. The slots are made or ended where the size changes, on every machine, so a read inside Local.For makes none.</summary>
         [LocalSafe]
         public int Count
         {
-            get
-            {
-                Fit();
-                return slots.Count;
-            }
+            get { return slots.Count; }
         }
 
         /// <summary>A slot by its number, from 0, across each line then down.</summary>
         [LocalSafe]
         public IconSlot this[int index]
         {
-            get
-            {
-                Fit();
-                return slots[index];
-            }
+            get { return slots[index]; }
+        }
+
+        /// <summary>Columns set: the slots are made or ended to match now, after the frames are laid out again.</summary>
+        internal override void ColumnsSet()
+        {
+            base.ColumnsSet();
+            Fit();
         }
 
         /// <summary>Runs when a player drops a slot on one of this grid's, with the player, the slot dropped and the slot it was dropped on; the slot dropped may be another grid's. Synced: a handler may change the game. Not inside Local.For.</summary>
