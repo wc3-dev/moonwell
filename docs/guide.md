@@ -1804,16 +1804,17 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   crater for each corner it moves, and as many again to take back: a round one centred on a corner up to 9 at radius 256,
   25 at 384, 45 at 512, 109 at 768 and 193 at 1024 (fewer where the amount rounds to 0 near the rim).
 - The game's `TerrainDeformStop` takes back nothing of such a crater, so a save can't be made without the raised ground,
-  and a save reads and asks nothing. What a load then does to it is not yet seen, so at a load Moonwell reads the ground
-  at every corner its raises hold. Where a corner reads the game's own ground there (read once, when Moonwell first
-  raised it) with none of its raises, the load dropped them, and they are made again there; a corner reading anything
-  else is left as the game has it: kept by the load, or changed by the map's own code, which Moonwell can't tell apart.
-  It looks three times, once no crater waits and a second apart after, reading corners at the game's pace (the
-  5,000 a second it shares with raises), so a whole 480 map's look takes about 44 s; what it sets right is each
-  machine's own, and changes nothing the machines share. It also paints its tiles
-  again at a load, before `OnGameLoaded`, as a load shows the map's own. Pathing, blight and the water's tint last by
-  themselves (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked
-  after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+  and a save reads and asks nothing. A load drops that ground: at the load event the game reads its own ground at every
+  raised corner, in classic and Reforged (3.0.1.24371). So at a load Moonwell reads the ground at every corner its
+  raises hold, and where a corner reads the game's own ground there (read once, when Moonwell first raised it) with
+  none of its raises, it makes them again; a corner reading anything else is left as the game has it (kept by a load,
+  or changed by the map's own code, which Moonwell can't tell apart). It reads at the game's pace, the 5,000 corners a
+  second it shares with raises, so after a load a player sees raised ground flat until the look has passed it: a few
+  thousand corners come back within a second, a whole generated 480 map in about 44 s, while `Height` is right at
+  once. What it sets right is each machine's own and changes nothing the machines share. It looks three times, once no
+  crater waits and a second apart after. It also paints its tiles again at a load, before `OnGameLoaded`, as a load
+  shows the map's own. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
+  only). Craters and tiles a map makes with natives are not looked after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
   end, painted ground unchanged. The game draws up to 64 (16 in a map saved before patch 2.0.3); past that the build

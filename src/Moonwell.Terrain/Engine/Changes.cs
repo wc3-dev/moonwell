@@ -124,16 +124,19 @@ namespace Moonwell.Engine
 
         /// <summary>
         /// A saved game was loaded. The game shows the map's own tiles again, so every tile change held paints its corners
-        /// again. What a load does to the ground the raises' craters wrote is not known, and the craters can't be stopped
-        /// before a save, so the save may hold the raised ground. So every corner a raise holds is read, and moved only
-        /// where it reads the game's own ground there (read when Moonwell first raised it) with none of the raises held:
-        /// there the load dropped them, and they are made again at that corner. A corner reading anything else is left as
-        /// it is: kept by the load, or changed by the map's own code, which Moonwell can't tell apart and does not touch. A
-        /// save reads nothing. It looks three times, each once no crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
-        /// after the load, as it did with the old craters (game facts, 11-11). A look on a big map is spread over steps, and
-        /// leaves the corners of a raise made or ended in the last second, whose craters may not show yet. Pathing, blight
-        /// and the water's tint set by code last through a load. The first raise or tile change asks for the load to be heard.
-        /// </summary>
+        /// again. A load drops the ground the raises' craters wrote: at the load event the game read its own ground at
+        /// every raised corner, in classic and Reforged (game facts, 12-01, played by a person); the craters can't be
+        /// stopped before a save, and the save does not keep their ground. So every corner a raise holds is read, and moved
+        /// only where it reads the game's own ground there (read when Moonwell first raised it) with none of the raises
+        /// held: there the load dropped them, and they are made again at that corner. A corner reading anything else is left
+        /// as it is: kept by a load of another game or mode, or changed by the map's own code, which Moonwell can't tell
+        /// apart and does not touch. So the read stays, though both modes drop every corner. A save reads nothing. Until the
+        /// look has passed a corner its raised ground is flat, while Height is right at once: the look reads at the game's
+        /// pace, so a whole generated 480 map is flat for up to about 44 s after a load. It looks three times, each once no
+        /// crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
+        /// after the load, as it did with the old craters (game facts, 11-11). A look leaves the corners of a raise made or
+        /// ended in the last second, whose craters may not show yet. Pathing, blight and the water's tint set by code last
+        /// through a load. The first raise or tile change asks for the load to be heard.        /// </summary>
         internal static void Loaded()
         {
             for (var k = 0; k < held.Count; k++)
