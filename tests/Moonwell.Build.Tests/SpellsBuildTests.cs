@@ -21,13 +21,9 @@ namespace Moonwell.Build.Tests
         {
             var project = fixtures.Of("Spells").Folder;
             var script = File.ReadAllText(Path.Combine(project, "build", "Spells", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             Assert.Contains("Moonwell.Spells.Bolt", script);
             Assert.Contains("Firebolt", script);
         }

@@ -71,15 +71,10 @@ namespace Moonwell.Build.Tests
             Assert.Equal(File.ReadAllBytes(dooPath), File.ReadAllBytes(Path.Combine(staged, "war3map.doo")));
 
             var script = File.ReadAllText(Path.Combine(staged, "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
-            var called = ((string)lua.DoString("return table.concat(called, ',')")[0]).Split(',');
-            var madeByScript = called.Count(name => Regex.IsMatch(name, "^(Blz)?Create(Dead)?Destructable(Z)?(WithSkin)?$"));
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
+            var madeByScript = game.Calls.Count(name => Regex.IsMatch(name, "^(Blz)?Create(Dead)?Destructable(Z)?(WithSkin)?$"));
             var madeByGame = doodads.Doodads.Count(doodad => ((byte)doodad.State & 3) != 0);
 
             Assert.Equal(before + 4, madeByGame);

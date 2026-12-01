@@ -39,15 +39,10 @@ namespace Moonwell.Build.Tests
 
             // The Lua compiles with those calls, and the script loads and runs its main.
             var script = File.ReadAllText(Path.Combine(project, "build", "Map", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
-            var called = (string)lua.DoString("return ',' .. table.concat(called, ',') .. ','")[0];
-            Assert.Contains(",GetWorldBounds,", called);
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
+            Assert.Contains("GetWorldBounds", game.Calls);
             Assert.Contains("Moonwell.DamageSystem.Install()", script);
         }
 
@@ -73,12 +68,9 @@ namespace Moonwell.Build.Tests
             var stubs = File.ReadAllText(Path.Combine(project, "build", "generated", "ObjectStubs.g.cs"));
             Assert.Contains("class Footman", stubs);
             var script = File.ReadAllText(Path.Combine(project, "build", "Map", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function() return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
         }
 
         [Fact]

@@ -26,19 +26,17 @@ namespace Moonwell.Build.Tests
             Assert.Contains("function main(", script);
             Assert.Contains("function config(", script);
             Assert.Contains("Moonwell.Generated.MapMain.Main()", script);
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            Assert.True((bool)lua.DoString("return rawget(_G, 'main') ~= nil and rawget(_G, 'config') ~= nil")[0]);
+            using var game = new GameStandIn();
+            game.Run(script);
+            Assert.True((bool)game.Run("return rawget(_G, 'main') ~= nil and rawget(_G, 'config') ~= nil")[0]);
 
             // main runs MapMain.Main, which constructs the map and starts the runtime (which asks the game for the world's bounds).
-            lua.DoString("main()");
-            var called = (string)lua.DoString("return ',' .. table.concat(called, ',') .. ','")[0];
-            Assert.Contains(",InitBlizzard,", called);
-            Assert.Contains(",GetWorldBounds,", called);
+            game.Run("main()");
+            Assert.Contains("InitBlizzard", game.Calls);
+            Assert.Contains("GetWorldBounds", game.Calls);
+
+            // The start watches the gold and the lumber of each of the game's bj_MAX_PLAYERS players (NativeWorld.WatchSpending).
+            Assert.Equal(2 * Player.PlayableSlots, game.Calls.Count(name => name == "TriggerRegisterPlayerStateEvent"));
         }
 
         [Fact]

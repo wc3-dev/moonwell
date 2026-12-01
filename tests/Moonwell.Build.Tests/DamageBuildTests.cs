@@ -34,17 +34,12 @@ namespace Moonwell.Build.Tests
             Assert.Contains("global::Moonwell.DamageSystem.Install();", main);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Damage", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("called = {}");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             // The script loads (a Footman subclass implementing IDamageTarget included) and main runs; the setup that
             // installs the package waits for a timer the stubbed game never fires, so the game check covers the rest.
-            var called = (string)lua.DoString("return ',' .. table.concat(called, ',') .. ','")[0];
-            Assert.Contains(",GetWorldBounds,", called);
+            Assert.Contains("GetWorldBounds", game.Calls);
             Assert.Contains("DamageSystem.Install()", script);
             Assert.Contains("EVENT_PLAYER_UNIT_DAMAGING", script);
         }

@@ -242,23 +242,24 @@ namespace Moonwell.Build.Tests
             MapBuild.Run(folder, new BuildOptions(), TextWriter.Null);
             var script = File.ReadAllText(Path.Combine(MapProject.Find(folder).StagedFolder, "war3map.lua"));
 
-            using var lua = new NLua.Lua();
-            lua.DoString("screen = {}; pending = {}");
-            lua.DoString("print = function(...) end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString("Rect = function() return nil end; Cos = math.cos; Sin = math.sin; Tan = math.tan");
-            lua.DoString("TimerGetElapsed = function() return 0 end");
-            lua.DoString("TimerStart = function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
-            lua.DoString("BJDebugMsg = function(text) screen[#screen + 1] = text end");
-            lua.DoString("DisplayTimedTextToPlayer = function(p, x, y, duration, text) screen[#screen + 1] = text end");
-            lua.DoString(script, "war3map.lua");
-
-            // A Lua tail call never overflows the stack; in the game such a loop has no end, and here the count stops it.
+            // The stand-in disposes the host.
+            var lua = new NLua.Lua();
+            // A Lua tail call never overflows the stack; in the game such a loop has no end, and here the count stops it. The
+            // hook is set before the stand-in takes debug away, as the game's Lua has none.
             lua.DoString("debug.sethook(function() error('no end after 200 million instructions') end, '', 200000000)");
-            lua.DoString("main()");
-            lua.DoString("for round = 1, 10 do local due = pending; pending = {}; for i = 1, #due do due[i]() end end");
-            return (string)lua.DoString("return table.concat(screen, ' | ')")[0];
+            using var game = new GameStandIn(lua);
+            game.Run("screen = {}; pending = {}");
+            game.Give("Cos", "math.cos");
+            game.Give("Sin", "math.sin");
+            game.Give("Tan", "math.tan");
+            game.Give("TimerGetElapsed", "function() return 0 end");
+            game.Give("TimerStart", "function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
+            game.Give("BJDebugMsg", "function(text) screen[#screen + 1] = text end");
+            game.Give("DisplayTimedTextToPlayer", "function(p, x, y, duration, text) screen[#screen + 1] = text end");
+            game.Run(script, "war3map.lua");
+            game.Run("main()");
+            game.Run("for round = 1, 10 do local due = pending; pending = {}; for i = 1, #due do due[i]() end end");
+            return (string)game.Run("return table.concat(screen, ' | ')")[0];
         }
     }
 }

@@ -40,12 +40,9 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("InputSystem", main);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Areas", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
 
             // This proves the script loads with the package's code and the regions in it, and that main runs. It does not prove
             // that Install unpacks them: the stubs never run the register callback. The game check covers the reads.
@@ -129,12 +126,9 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("AreaSystem", main);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Input", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             Assert.Contains("InputSystem.Install", script);
             Assert.DoesNotContain("AreaSystem", script);
         }
@@ -159,12 +153,9 @@ namespace Moonwell.Build.Tests
             Assert.True(loading >= 0 && loading < start, "the keys are registered while the map loads: " + main);
 
             var script = File.ReadAllText(Path.Combine(project, "build", "Input", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             Assert.Contains("InstallKeyboard", script);
         }
 

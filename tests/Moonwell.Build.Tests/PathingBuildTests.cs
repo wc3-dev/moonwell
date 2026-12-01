@@ -22,12 +22,9 @@ namespace Moonwell.Build.Tests
         {
             var project = fixtures.Of("Pathing").Folder;
             var script = File.ReadAllText(Path.Combine(project, "build", "Pathing", "war3map.lua"));
-            using var lua = new NLua.Lua();
-            lua.DoString("print = function() end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(script);
-            lua.DoString("main()");
+            using var game = new GameStandIn();
+            game.Run(script);
+            game.Run("main()");
             Assert.Contains("Moonwell.Pathing", script);
         }
 

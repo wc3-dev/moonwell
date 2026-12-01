@@ -156,16 +156,12 @@ namespace Moonwell.Build.Tests
         /// <summary>Runs the built map's main, registers its saves and gives what <c>SaveRoundTrip.Run</c> in the namespace returns.</summary>
         internal static string RoundTrip(string scriptPath, string ns)
         {
-            using var lua = new NLua.Lua();
-            lua.State.Encoding = System.Text.Encoding.UTF8;
-            lua.DoString("print = function() end");
-            lua.DoString("GetPlayerName = function() return 'Local Player' end");
-            lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-            lua.DoString(File.ReadAllText(scriptPath));
-            lua.DoString("main()");
-            lua.DoString("Moonwell.Generated.SaveData.Register()");
-            return (string)lua.DoString($"return {ns}.SaveRoundTrip.Run()")[0];
+            using var game = new GameStandIn();
+            game.Give("GetPlayerName", "function() return 'Local Player' end");
+            game.Run(File.ReadAllText(scriptPath));
+            game.Run("main()");
+            game.Run("Moonwell.Generated.SaveData.Register()");
+            return (string)game.Run($"return {ns}.SaveRoundTrip.Run()")[0];
         }
 
         [Fact]
