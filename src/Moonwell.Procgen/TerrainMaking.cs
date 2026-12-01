@@ -43,6 +43,12 @@ namespace Moonwell.Procgen
 
         private void Next()
         {
+            if (finishing)
+            {
+                Finish();
+                return;
+            }
+
 #if DEBUG
             var step = work.Step;
             var started = DebugSession.Clock();
@@ -59,10 +65,25 @@ namespace Moonwell.Procgen
             }
 #endif
 
+            finishing = true;
+            Finish();
+        }
+
+        /// <summary>Ends the making once the game has asked every corner crater the steps put in line (Terrain.CratersWaiting).</summary>
+        private void Finish()
+        {
+            if (Terrain.CratersWaiting > 0)
+            {
+                return;
+            }
+
             IsDone = true;
             timer.End();
             Done?.Invoke();
         }
+
+        /// <summary>Whether the steps are all done and the making waits for the corner craters in line.</summary>
+        private bool finishing;
 
 #if DEBUG
         /// <summary>A step longer than this, in real seconds, is reported once a making (decision 344).</summary>

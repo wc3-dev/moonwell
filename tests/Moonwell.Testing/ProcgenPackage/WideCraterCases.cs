@@ -207,6 +207,7 @@ namespace Moonwell.Testing
             Expect.True(worst == 0f, "the ground is the plan's at every corner, exactly; worst " + worst + " off");
             Expect.Near(0f, Terrain.Height(Side * 128f, 75 * 128f), "nothing past the area's edge");
             holder.End();
+            ChangeCases.CatchUp(world);
             Expect.Equal(0, Disagree(fake), "the end takes back every crater: the game's ground is Height");
             var moved = 0;
             for (var row = 0; row < 160; row++)
@@ -296,7 +297,7 @@ namespace Moonwell.Testing
             var land = new TerrainGenerator(7) { Lowest = 50f, Highest = 200f, EdgeFade = 0f };
             var area = Bounds.FromCorners(new Vector2(0f, 0f), new Vector2(40 * 128f, 40 * 128f));
             var before = world.Printed.Count;
-            var making = land.Make(area, Game.Instance, msPerStep: 4f);
+            var making = land.Make(area, Game.Instance, msPerStep: 300f);
             var ticks = 0;
             while (!making.IsDone && ticks < 5000)
             {

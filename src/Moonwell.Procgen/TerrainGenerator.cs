@@ -32,7 +32,7 @@ namespace Moonwell.Procgen
         private const float LevelCost = 1.5f;   // a corner in a level place's reach
         private const float FadeCost = 0.5f;    // a corner faded
         private const float RuleCost = 0.5f;    // a corner, a rule
-        private const float RaiseCost = 25f;    // a corner's crater: the game's 10 to 14 (12-01) and Moonwell's own work, inferred
+        private const float RaiseCost = 200f;   // a corner's crater, paced: 100 a 20 ms step is the 5,000 a second the game takes (12-01)
         private const float PaintCost = 4f;     // a corner painted
         private const float ScanCost = 0.5f;    // a corner looked at for blocking (only blocked ones are walked)
         private const float BlockCost = 130f;   // a blocked corner, a kind

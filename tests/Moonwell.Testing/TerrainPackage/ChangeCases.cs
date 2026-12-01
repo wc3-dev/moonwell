@@ -47,6 +47,15 @@ namespace Moonwell.Testing
             Expect.Equal(0, Disagree(fake), "and the game's ground is flat again, exactly");
         }
 
+        /// <summary>Lets game time pass until no corner crater waits its turn.</summary>
+        internal static void CatchUp(FakeWorld world)
+        {
+            for (var k = 0; k < 100000 && Terrain.CratersWaiting > 0; k++)
+            {
+                world.Advance(0.02f);
+            }
+        }
+
         /// <summary>The corners of the 20 by 20 grid where the fake game's ground is not Height, exactly.</summary>
         private static int Disagree(FakeTerrainWorld fake)
         {
@@ -73,13 +82,17 @@ namespace Moonwell.Testing
                 var wide = Terrain.Raise(640f, 640f, 2, wideAmounts, Game.Instance, spacing: 4, radius: 768f);
                 if (k == 50)
                 {
-                    Expect.Equal(0, Disagree(fake), "the game's ground is Height while they are held");
+                    Expect.True(Terrain.CratersWaiting > 0, "past the game's 500 at once, the rest wait their turn: " + Terrain.CratersWaiting);
+                    CatchUp(world);
+                    Expect.Equal(0, Disagree(fake), "the game's ground is Height while they are held, once none waits");
                 }
 
                 round.End();
                 wide.End();
+                world.Advance(0.05f);
             }
 
+            CatchUp(world);
             Expect.Equal(0, Disagree(fake), "the game's ground is Height after 100");
             var flat = 0;
             for (var j = 0; j < 20; j++)
@@ -129,8 +142,8 @@ namespace Moonwell.Testing
             Terrain.Block(1280f, 1280f, 64f, Pathing.Walk, holder);
             Expect.True(!world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded) && !world.Listening.Contains(Moonwell.Hosting.GameEvent.Saving), "pathing asks for no save or load to be heard");
             var first = Terrain.Raise(1280f, 1280f, 256f, 100f, holder);
-            Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Saving), "a raise asks for a save to be heard");
-            Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "and a loaded game");
+            Expect.True(!world.Listening.Contains(Moonwell.Hosting.GameEvent.Saving), "a raise asks for no save to be heard: a save reads nothing");
+            Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "but for a loaded game");
             var second = Terrain.Raise(1408f, 1280f, 256f, 30f, Game.Instance);
             Terrain.SetTile(1280f, 1280f, Tile.LordaeronSummerGrass, 64f, holder);
             Expect.Equal(18, fake.Raised.Count, "9 corners each");
@@ -197,10 +210,11 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// The map's own code moves a corner under a raise, with a crater of its own, before a save: the save reads the
-        /// game's ground again, so a load that kept it leaves the map's change alone. A load that dropped every crater's
-        /// ground gets the corner back as it was at the save, the map's change too: what a load leaves can't be told apart
-        /// from what the map did, so the save is the ground Moonwell keeps.
+        /// The map's own code moves a corner under a raise, with a crater of its own, before a save. A load that kept the
+        /// ground reads it off from the raise by the map's change, not by the raise, so it is left alone. A load that dropped
+        /// every crater's ground reads the corner's own ground with no raise: the raise is made again there, and the map's
+        /// change, which the load dropped, is not (Moonwell can't tell it from anything else the game holds, so it touches
+        /// only a corner that reads exactly as if its raises were dropped).
         /// </summary>
         public static void LoadAfterMapChange(FakeWorld world)
         {
@@ -217,7 +231,7 @@ namespace Moonwell.Testing
             fake.Flatten();
             Inbound.GameLoaded();
             world.Advance(5f);
-            Expect.Near(120f, fake.LocationZ(1280f, 1280f), "a load that dropped it: back as at the save");
+            Expect.Near(100f, fake.LocationZ(1280f, 1280f), "a load that dropped it: the raise back, the map's dropped change not");
             Expect.Near(70.75f, fake.LocationZ(1408f, 1280f), "and the raise's other corners");
         }
         /// <summary>
