@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -41,6 +43,12 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         context.RegisterGameSyntaxNodeAction(AwaitStatement, SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.UsingStatement, SyntaxKind.LocalDeclarationStatement);
         context.RegisterGameSyntaxNodeAction(Pointer, SyntaxKind.PointerType);
         context.RegisterGameSyntaxNodeAction(EnumInvocation, SyntaxKind.InvocationExpression);
+        context.RegisterGameSyntaxNodeAction(BuilderReadInHole, SyntaxKind.InvocationExpression);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var madeText = new ConcurrentDictionary<ITypeParameterSymbol, bool>(SymbolEqualityComparer.Default);
+            start.RegisterGameOperationAction(operation => GenericText(operation, madeText), OperationKind.Invocation, OperationKind.ObjectCreation);
+        });
     }
 
     // ---- MW0023 ----
@@ -305,7 +313,22 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         ["System.String.Normalize"] = Missing,
         ["System.Random.Shared"] = Missing + "; use Game.Random",
         ["System.Linq.Enumerable.Shuffle"] = Missing + ", and would order each machine's list another way; shuffle with Game.Random.Shuffle",
+        ["System.Char.ConvertFromUtf32"] = Missing + "; write the letter in a string",
+        ["System.Enum.ToObject"] = Missing + "; cast the number to the enum, (Color)5",
+        ["System.Attribute.IsDefined"] = NoAttributes,
+        ["System.Attribute.GetCustomAttribute"] = NoAttributes,
+        ["System.Attribute.GetCustomAttributes"] = NoAttributes,
+        ["System.Reflection.MemberInfo.IsDefined"] = NoAttributes,
+        ["System.Reflection.MemberInfo.GetCustomAttributes"] = NoAttributes,
+        ["System.Reflection.MemberInfo.GetCustomAttributesData"] = NoAttributes,
+        ["System.Reflection.CustomAttributeExtensions.IsDefined"] = NoAttributes,
+        ["System.Reflection.CustomAttributeExtensions.GetCustomAttribute"] = NoAttributes,
+        ["System.Reflection.CustomAttributeExtensions.GetCustomAttributes"] = NoAttributes,
     }.ToImmutableDictionary();
+
+    private const string NoAttributes = "finds no attribute in the game's Lua, which keeps no metadata of the map's types, so it gives none or false; keep the value in a field or a const";
+
+    private const string GenericEnum = "is not in the game's Lua core in its generic form, which takes the value alone; it fails when it runs. Give the type: Enum.{0}(typeof({1}), value)";
 
     // The static methods of int and float the Lua core has; .NET's others (int.Clamp, float.Lerp and about 80 more) it lacks.
     private static readonly ImmutableHashSet<string> NumberStatics = ImmutableHashSet.Create(
@@ -361,6 +384,15 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         if (Members.TryGetValue(key, out var why))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, why));
+            return;
+        }
+
+        // Enum.IsDefined(value) and Enum.GetName(value), the generic forms; the core has those given the type (seen 2026-12-01).
+        // One of Moonwell.Objects' enums is MW0010's.
+        if (method is { IsGenericMethod: true, Name: "IsDefined" or "GetName", ContainingType.SpecialType: SpecialType.System_Enum } && !IsChoice(method.TypeArguments[0]))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text,
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, GenericEnum, method.Name, Shown(method.TypeArguments[0]))));
             return;
         }
 
@@ -483,11 +515,169 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // colors.GetValue(1) and colors.GetEnumerator(), Array's own, give the items as objects.
+        if (method is { IsStatic: false, Name: "GetValue" or "GetEnumerator", ContainingType.SpecialType: SpecialType.System_Array }
+            && Boxable(ItemOf(receiver)) is { } arrayItem)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(),
+                "gives each " + Shown(arrayItem) + " as an object, which in the game's Lua is only its number; " + (method.Name == "GetValue" ? "index the array" : "loop with foreach") + " for a " + Shown(arrayItem)));
+            return;
+        }
+
         // char? c; c.ToString() gives the char's number in the game's Lua.
         if (method is { Name: "ToString", Parameters.Length: 0 } && receiver is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } held
             && held.TypeArguments[0].SpecialType == SpecialType.System_Char)
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(), "gives the char's number in the game's Lua; write \"\" + " + ((MemberAccessExpressionSyntax)invocation.Expression).Expression + " for its text"));
+        }
+    }
+
+    // ---- MW0064 ----
+
+    /// <summary>
+    /// An enum or char given to a type parameter of a generic method or type of the map's own whose code makes a value of that
+    /// type parameter into text: there the Lua knows no enum or char, so the value shows its number. Reported where the method
+    /// is called with it, or the type is made or named with it for a static call.
+    /// </summary>
+    private static void GenericText(OperationAnalysisContext context, ConcurrentDictionary<ITypeParameterSymbol, bool> madeText)
+    {
+        var (given, at) = context.Operation switch
+        {
+            IInvocationOperation call => (Given(call.TargetMethod, call.TargetMethod.IsStatic), call.Syntax),
+            IObjectCreationOperation made when made.Constructor is { } constructor => (Given(constructor, includeType: true), made.Syntax),
+            _ => (Enumerable.Empty<(ITypeParameterSymbol, ITypeSymbol)>(), context.Operation.Syntax),
+        };
+
+        foreach (var (parameter, argument) in given)
+        {
+            if (Boxable(argument) is { } value
+                && madeText.GetOrAdd(parameter, one => MakesText(one, context.Compilation, context.CancellationToken)))
+            {
+                var owner = parameter.DeclaringMethod?.Name ?? parameter.DeclaringType!.Name;
+                context.ReportDiagnostic(Diagnostic.Create(Rules.GenericText, at.GetLocation(), at.ToString(),
+                    "gives a " + Shown(value) + " to " + owner + "'s " + parameter.Name + ", which " + owner + " makes into text: in the game's Lua the "
+                    + Shown(value) + " shows its number there, not its " + (value.SpecialType == SpecialType.System_Char ? "letter" : "name")
+                    + "; turn it into text first (.ToString()) and give the string"));
+                return;
+            }
+        }
+    }
+
+    // The type parameters of the map's own a call or a new gives arguments to: the method's, and its type's when the call is
+    // static or a new (an instance call's type was given its arguments where the object was made).
+    private static IEnumerable<(ITypeParameterSymbol, ITypeSymbol)> Given(IMethodSymbol method, bool includeType)
+    {
+        if (method.OriginalDefinition.Locations.Any(place => place.IsInSource))
+        {
+            for (var i = 0; i < method.TypeParameters.Length; i++)
+            {
+                yield return (method.OriginalDefinition.TypeParameters[i], method.TypeArguments[i]);
+            }
+        }
+
+        for (var type = includeType ? method.ContainingType : null; type != null; type = type.ContainingType)
+        {
+            if (type.OriginalDefinition.Locations.Any(place => place.IsInSource))
+            {
+                for (var i = 0; i < type.TypeParameters.Length; i++)
+                {
+                    yield return (type.OriginalDefinition.TypeParameters[i], type.TypeArguments[i]);
+                }
+            }
+        }
+    }
+
+    // Whether the code that declares a type parameter makes a value of it into text: an interpolation hole, + with a string,
+    // ToString(), or one (or a collection of them) given to string's, StringBuilder's or Console's text methods.
+    // shortcut: a value given on to another generic method of the map's own, which makes it into text, is not followed; follow it when a map trips on one.
+    private static bool MakesText(ITypeParameterSymbol parameter, Compilation compilation, CancellationToken cancel)
+    {
+        var holder = (ISymbol?)parameter.DeclaringMethod ?? parameter.DeclaringType;
+        foreach (var reference in holder?.DeclaringSyntaxReferences ?? ImmutableArray<SyntaxReference>.Empty)
+        {
+            var declared = reference.GetSyntax(cancel);
+            var model = Models.Of(compilation, declared.SyntaxTree);
+            foreach (var node in declared.DescendantNodes().Where(node => node is InterpolationSyntax or BinaryExpressionSyntax or AssignmentExpressionSyntax or InvocationExpressionSyntax))
+            {
+                var operation = model.GetOperation(node, cancel);
+                if (operation != null && IsText(operation, parameter))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsText(IOperation operation, ITypeParameterSymbol parameter)
+    {
+        bool Of(IOperation? value) => value != null && IsParameter(Unboxed(value).Type, parameter);
+        return operation switch
+        {
+            IInterpolationOperation hole => Of(hole.Expression),
+            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } add => Of(add.LeftOperand) || Of(add.RightOperand),
+            ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } added => Of(added.Value),
+            IInvocationOperation { TargetMethod.Name: "ToString" } call => Of(call.Instance),
+            IInvocationOperation call when TextMethods.Contains(call.TargetMethod.Name) && WritesBoxedText(call.TargetMethod.ContainingType) =>
+                call.Arguments.Any(argument => Of(argument.Value) || IsParameter(ItemOf(Unboxed(argument.Value).Type), parameter)
+                    || (argument.Value is IArrayCreationOperation { Initializer: { } items } && items.ElementValues.Any(Of))),
+            _ => false,
+        };
+    }
+
+    private static bool IsParameter(ITypeSymbol? type, ITypeParameterSymbol parameter)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return SymbolEqualityComparer.Default.Equals(type, parameter);
+    }
+
+    // ---- MW0065 ----
+
+    /// <summary>
+    /// An interpolated string given to a StringBuilder's Append or AppendLine whose hole, after other text, reads that builder:
+    /// C# appends each piece before it reads the next hole, the game's Lua makes the whole string first.
+    /// </summary>
+    private static void BuilderReadInHole(SyntaxNodeAnalysisContext context)
+    {
+        var invocation = (InvocationExpressionSyntax)context.Node;
+        var model = context.SemanticModel;
+        if (model.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol { Name: "Append" or "AppendLine" } method
+            || !WritesBoxedText(method.ContainingType) || method.ContainingType.SpecialType == SpecialType.System_String
+            || !method.Parameters.Any(parameter => parameter.Type.Name == "AppendInterpolatedStringHandler")
+            || invocation.ArgumentList.Arguments.Select(argument => argument.Expression).OfType<InterpolatedStringExpressionSyntax>().FirstOrDefault() is not { } text
+            || invocation.Expression is not MemberAccessExpressionSyntax access)
+        {
+            return;
+        }
+
+        // The builder itself, under the calls on it that give it back: sb.Append("a").Append($"...").
+        var receiver = access.Expression;
+        while (receiver is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax inner } chained
+            && model.GetSymbolInfo(chained, context.CancellationToken).Symbol is IMethodSymbol { IsStatic: false } link
+            && SymbolEqualityComparer.Default.Equals(link.ReturnType, method.ContainingType))
+        {
+            receiver = inner.Expression;
+        }
+
+        var builder = model.GetSymbolInfo(receiver, context.CancellationToken).Symbol;
+        if (builder is not (ILocalSymbol or IParameterSymbol or IFieldSymbol or IPropertySymbol))
+        {
+            return;
+        }
+
+        foreach (var hole in text.Contents.Skip(1).OfType<InterpolationSyntax>())
+        {
+            if (hole.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Any(name => SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name, context.CancellationToken).Symbol, builder)))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.BuilderInHole, hole.GetLocation(), hole.ToString(),
+                    "reads " + builder.Name + " while " + method.Name + " is adding to it: C# has added the text before this hole when it reads it, the game's Lua makes the whole string first; read " + builder.Name + " into a local before the call"));
+                return;
+            }
         }
     }
 
