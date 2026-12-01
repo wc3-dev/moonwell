@@ -36,17 +36,16 @@ namespace Moonwell.Testing
             Expect.Near(60f, Terrain.Height(1536f, 1408f), "the last corner, a row up");
             Expect.Near(50f, Terrain.Height(1344f, 1280f), "blended between corners");
             Expect.Near(0f, Terrain.Height(1152f, 1280f), "the corner beside the grid");
-            Expect.Equal(5, fake.Craters.Count, "a crater a corner moved");
-            Expect.Near(1280f, fake.Craters[0][0], "at the corner");
-            Expect.Near(128f, fake.Craters[0][2], "of one tile's radius");
-            Expect.Near(-100f, fake.Craters[0][3], "a raise is a crater of negative depth");
+            Expect.Equal(5, fake.Raised.Count, "a crater a corner moved");
+            Expect.Near(1280f, fake.Raised[0][0], "at the corner");
+            Expect.Near(100f, fake.Raised[0][2], "by its amount");
             var hill = Terrain.Raise(1280f, 1280f, 256f, 10f, Game.Instance);
             Expect.Near(110f, Terrain.Height(1280f, 1280f), "a single raise adds to it");
             holder.End();
             Expect.Near(10f, Terrain.Height(1280f, 1280f), "the single raise is left");
             Expect.Near(0f, Terrain.Height(1536f, 1408f), "the last corner after");
-            Expect.Equal(6, fake.Craters.Count, "the end asks no crater");
-            Expect.Equal(5, fake.Stopped.Count, "it stops its five");
+            Expect.Equal(19, fake.Raised.Count, "the end asks the five opposite craters");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
             hill.End();
         }
 
@@ -60,19 +59,17 @@ namespace Moonwell.Testing
             var fake = Flat();
             var holder = Game.Instance.Add(new Holder());
             Terrain.Raise(1280f, 1280f, 2, new[] { 100f, 50f, 0f, 20f }, holder, spacing: 4, radius: 512f);
-            Expect.Equal(3, fake.Craters.Count, "a crater each but the one of 0");
-            Expect.Near(1792f, fake.Craters[1][0], "4 corners apart");
-            Expect.Near(1792f, fake.Craters[2][1], "the second row 4 corners up");
-            Expect.Near(512f, fake.Craters[0][2], "of the radius");
-            Expect.Near(-50f, fake.Craters[1][3], "a raise is a crater of negative depth");
-            Expect.Near(100f, Terrain.Height(1280f, 1280f), "a crater's centre: the next is at its radius, which moves nothing");
-            var half = (float)Math.Cos(Math.PI / 4);
-            Expect.Near(150f * half, Terrain.Height(1536f, 1280f), "halfway between two: the sum of both");
-            Expect.Near(70f * half, Terrain.Height(1792f, 1536f), "a corner a row from two craters, beside them");
+            var made = fake.Raised.Count;
+            Expect.True(made > 30, "a crater for each corner the shapes reach: " + made);
+            Expect.Near(100f, Terrain.Height(1280f, 1280f), "an amount's centre: the next is at its radius, which moves nothing");
+            Expect.Near(106f, Terrain.Height(1536f, 1280f), "halfway between two: the sum of both, 106.07 rounded to a quarter");
+            Expect.Near(49.5f, Terrain.Height(1792f, 1536f), "a corner a row from two, beside them: 49.50 rounded");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height at every corner");
             Expect.Near(0f, Terrain.Height(1280f, 1792f), "the crater of 0 makes nothing, and the others are at their radius");
             Expect.Near(0f, Terrain.Height(768f, 1280f), "at the radius past the edge");
             holder.End();
-            Expect.Equal(3, fake.Stopped.Count, "the end stops its three");
+            Expect.Equal(2 * made, fake.Raised.Count, "the end asks the opposite of each");
+            Expect.Equal(0, Disagree(fake), "the game's ground is flat again");
             var flat = true;
             for (var j = 0; j < 20; j++)
             {
@@ -85,7 +82,7 @@ namespace Moonwell.Testing
             Expect.True(flat, "and the ground is exactly as before");
             Expect.True(Terrain.Raise(1280f, 1280f, 1, new[] { 1f }, Game.Instance, spacing: 0, radius: 512f).HasEnded, "a spacing of 0 is refused");
             Expect.True(Terrain.Raise(1280f, 1280f, 1, new[] { 1f }, Game.Instance, spacing: 4, radius: 0f).HasEnded, "a radius of 0 is refused");
-            Expect.Equal(3, fake.Craters.Count, "and asks the game nothing");
+            Expect.Equal(2 * made, fake.Raised.Count, "and asks the game nothing");
         }
 
         /// <summary>A grid of tiles paints a tile a corner and leaves a corner of 0; a change on top wins and its end shows the grid's tile; the grid's end shows the ground before.</summary>
@@ -210,59 +207,73 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>A save leaves a grid raise's craters, one a corner, alone; a load makes them again and paints a grid of tiles again; Height stays as it was (game facts, 12-01).</summary>
+        /// <summary>A grid raise and a grid of tiles through a save and a load that drops the raised ground: the load sets each corner right, once, and paints the tiles again; the end takes back exactly its own.</summary>
         public static void SaveAndLoad(FakeWorld world)
         {
             var fake = Flat();
             var holder = Game.Instance.Add(new Holder());
             Terrain.Raise(1280f, 1280f, 2, new[] { 100f, 0f, -50f, 20f }, holder);
             Terrain.SetTile(1280f, 1280f, 2, new[] { Tile.LordaeronSummerGrass, 0, 0, Tile.LordaeronSummerRock }, holder);
-            Expect.Equal(3, fake.Craters.Count, "a crater a corner moved");
-
+            Expect.Equal(3, fake.Raised.Count, "a crater a corner moved");
             Inbound.GameSaving();
-            world.Advance(0.01f);
-            Expect.Equal(0, fake.Stopped.Count, "a save takes none back");
-            Expect.Equal(3, fake.Craters.Count, "and asks none");
-            Expect.Near(100f, Terrain.Height(1280f, 1280f), "Height reads the raise all along");
+            world.Advance(2f);
+            Expect.Equal(3, fake.Raised.Count, "a save asks none");
 
-            // A game loaded from a save: the map's own ground and tiles.
+            // A game loaded from a save that showed the map's own ground and tiles.
+            fake.Flatten();
             fake.Tiles.Clear();
             fake.Variations.Clear();
             var paints = fake.Paints;
             Inbound.GameLoaded();
-            Expect.Equal(6, fake.Craters.Count, "a load asks a crater a corner again");
-            Expect.Near(-20f, fake.Craters[5][3], "the last with its own depth");
-            Expect.Near(100f, Terrain.Height(1280f, 1280f), "the first corner is as before the load");
-            Expect.Near(-50f, Terrain.Height(1280f, 1408f), "the row above");
+            Expect.Equal(6, fake.Raised.Count, "a crater for each corner that read off");
+            Expect.Near(20f, fake.Raised[5][2], "the last by its own amount");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height again");
             Expect.Equal(Tile.LordaeronSummerGrass, Terrain.Tile(1280f, 1280f), "the first tile is painted again");
             Expect.Equal(Tile.LordaeronSummerRock, Terrain.Tile(1408f, 1408f), "and the last");
             Expect.Equal(paints + 2, fake.Paints, "two corners painted");
-            world.Advance(0.01f);
-            Expect.Equal(6, fake.Craters.Count, "the moment after the load asks nothing more");
+            world.Advance(5f);
+            Expect.Equal(6, fake.Raised.Count, "the later looks ask nothing more");
 
             holder.End();
-            Expect.Equal(3, fake.Stopped.Count, "the end takes back the craters the load made");
-            Expect.Equal(3, fake.Stopped[0], "the first of them");
-            Expect.Near(0f, Terrain.Height(1280f, 1280f), "and takes the raise back");
+            Expect.Equal(9, fake.Raised.Count, "the end asks the three opposite craters");
+            Expect.Equal(0, Disagree(fake), "and the ground is flat in the game");
+            Expect.Near(0f, Terrain.Height(1280f, 1280f), "and in Height");
             Expect.Equal(Tile.LordaeronSummerDirt, Terrain.Tile(1280f, 1280f), "and the tile");
         }
 
-        /// <summary>A crater a corner takes its amount rounded to the nearest 0.25, in Height and in the crater, as the game keeps the ground in steps of 0.25 (game facts, 12-01); wider craters keep theirs.</summary>
+        /// <summary>Each corner moves by its amount rounded to the nearest quarter, in Height and in the game, a grid of a crater a corner and a wide one alike (game facts, 12-01).</summary>
         public static void Quarters(FakeWorld world)
         {
             var fake = Flat();
             var raise = Terrain.Raise(1280f, 1280f, 3, new[] { 173.2051f, -173.2051f, 10.1f }, Game.Instance);
-            Expect.Near(-173.25f, fake.Craters[0][3], "173.2051 is made as 173.25");
-            Expect.Near(173.25f, fake.Craters[1][3], "and its opposite as -173.25");
-            Expect.Near(-10f, fake.Craters[2][3], "10.1 as 10");
+            Expect.Near(173.25f, fake.Raised[0][2], "173.2051 is made as 173.25");
+            Expect.Near(-173.25f, fake.Raised[1][2], "and its opposite as -173.25");
+            Expect.Near(10f, fake.Raised[2][2], "10.1 as 10");
             Expect.Near(173.25f, Terrain.Height(1280f, 1280f), "Height reads what the game will");
             Expect.Near(10f, Terrain.Height(1536f, 1280f), "at each corner");
             raise.End();
             Expect.Near(0f, Terrain.Height(1280f, 1280f), "and the end takes it back");
             var wide = Terrain.Raise(1280f, 1280f, 1, new[] { 10.1f }, Game.Instance, spacing: 4, radius: 512f);
-            Expect.Near(-10.1f, fake.Craters[3][3], "a wide crater keeps its amount");
-            Expect.Near(10.1f, Terrain.Height(1280f, 1280f), "and so does Height");
+            Expect.Near(10f, Terrain.Height(1280f, 1280f), "a wide one's centre: 10.1 as 10");
+            Expect.Near(9.25f, Terrain.Height(1408f, 1280f), "a corner 128 out: 9.33 as 9.25");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height at every corner");
             wide.End();
+            Expect.Equal(0, Disagree(fake), "and flat after");
+        }
+
+        /// <summary>The corners of the 20 by 20 grid where the fake game's ground is not Height, exactly.</summary>
+        private static int Disagree(FakeTerrainWorld fake)
+        {
+            var off = 0;
+            for (var j = 0; j < 20; j++)
+            {
+                for (var i = 0; i < 20; i++)
+                {
+                    off += fake.LocationZ(i * 128f, j * 128f) == Terrain.Height(i * 128f, j * 128f) ? 0 : 1;
+                }
+            }
+
+            return off;
         }
 
         /// <summary>A grid that is not rows of its columns is refused: the change comes back ended and the game is asked nothing; so is one made in an ended scope.</summary>
@@ -276,7 +287,7 @@ namespace Moonwell.Testing
             var holder = Game.Instance.Add(new Holder());
             holder.End();
             Expect.True(Terrain.Raise(1280f, 1280f, 1, new[] { 100f }, holder).HasEnded, "an ended scope");
-            Expect.Equal(0, fake.Craters.Count + fake.Paints + fake.PathSets, "the game was asked nothing");
+            Expect.Equal(0, fake.Raised.Count + fake.Paints + fake.PathSets, "the game was asked nothing");
             Expect.Near(0f, Terrain.Height(1280f, 1280f), "the ground is flat");
         }
 
@@ -286,7 +297,7 @@ namespace Moonwell.Testing
             var fake = Flat();
             var by = new[] { 10f, 20f, 30f };
             var raise = Terrain.Raise(-130f, 0f, 3, by, Game.Instance);
-            Expect.Equal(2, fake.Craters.Count, "the corner outside the map is left out");
+            Expect.Equal(2, fake.Raised.Count, "the corner outside the map is left out");
             Expect.Near(20f, Terrain.Height(0f, 0f), "the map's first corner");
             Expect.Near(30f, Terrain.Height(128f, 0f), "the next");
             by[1] = 500f;

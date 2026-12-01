@@ -70,11 +70,31 @@ namespace Moonwell.Testing
             cells[Key(x, y)] = flags;
         }
 
-        /// <summary>The ground's height at a point.</summary>
+        /// <summary>The ground's height at a point: Ground, and the corners raised, blended between corners as the game blends them.</summary>
         public float LocationZ(float x, float y)
         {
             HeightCalls++;
-            return Ground(x, y);
+            var u = x / 128f;
+            var v = y / 128f;
+            var i = (int)MathF.Floor(u);
+            var j = (int)MathF.Floor(v);
+            var fu = u - i;
+            var fv = v - j;
+            var lower = RaisedAt(i, j) * (1f - fu) + RaisedAt(i + 1, j) * fu;
+            var upper = RaisedAt(i, j + 1) * (1f - fu) + RaisedAt(i + 1, j + 1) * fu;
+            return Ground(x, y) + lower * (1f - fv) + upper * fv;
+        }
+
+        /// <summary>How far the craters asked have moved a corner, by its column and row from (0, 0).</summary>
+        public float RaisedAt(int i, int j)
+        {
+            return raised.TryGetValue(i + "," + j, out var by) ? by : 0f;
+        }
+
+        /// <summary>The ground the craters wrote dropped, as a load that shows the map's own ground would.</summary>
+        public void Flatten()
+        {
+            raised.Clear();
         }
 
         /// <summary>Whether units can walk at a point.</summary>
@@ -112,8 +132,11 @@ namespace Moonwell.Testing
             maxY = AreaMaxY;
         }
 
-        /// <summary>The lasting craters made, in order: x, y, radius, depth.</summary>
-        public readonly List<float[]> Craters = new List<float[]>();
+        /// <summary>The corners raised, in order: x, y and the amount (a negative one lowers).</summary>
+        public readonly List<float[]> Raised = new List<float[]>();
+
+        /// <summary>How far the craters asked have moved each corner, by its key.</summary>
+        private readonly Dictionary<string, float> raised = new Dictionary<string, float>();
 
         /// <summary>The look-only deformations played, in order, by name.</summary>
         public readonly List<string> Played = new List<string>();
@@ -139,24 +162,17 @@ namespace Moonwell.Testing
         /// <summary>The water tints, in order, as "r g b a".</summary>
         public readonly List<string> Tints = new List<string>();
 
-        /// <summary>The craters stopped, in order, each by its place in Craters.</summary>
-        public readonly List<int> Stopped = new List<int>();
-
         /// <summary>Runs as each crater is asked: a case's stand-in for the time the game takes.</summary>
         public Action? Asked;
 
-        /// <summary>Records a lasting crater, and gives its place in Craters to stop it by.</summary>
-        public object Crater(float x, float y, float radius, float depth)
+        /// <summary>Records a corner raised and moves it at once, as the game's crater a corner does from the next moment.</summary>
+        public void RaiseCorner(float x, float y, float by)
         {
-            Craters.Add(new[] { x, y, radius, depth });
+            Raised.Add(new[] { x, y, by });
+            var key = CornerKey(x, y);
+            raised.TryGetValue(key, out var was);
+            raised[key] = was + by;
             Asked?.Invoke();
-            return Craters.Count - 1;
-        }
-
-        /// <summary>Records a crater stopped.</summary>
-        public void StopCrater(object crater)
-        {
-            Stopped.Add((int)crater);
         }
 
         /// <summary>Records a ripple.</summary>

@@ -246,7 +246,7 @@ namespace Moonwell.Testing
             var fake = Flat();
             var empty = new TerrainPlan(0f, 0f, 3, 3);
             empty.Apply(Game.Instance);
-            Expect.Equal(0, fake.Craters.Count + fake.Paints + fake.PathSets, "an empty plan asks the game nothing");
+            Expect.Equal(0, fake.Raised.Count + fake.Paints + fake.PathSets, "an empty plan asks the game nothing");
 
             var plan = new TerrainPlan(1280f, 1280f, 2, 2);
             plan.Heights[0, 0] = 50f;
@@ -257,7 +257,7 @@ namespace Moonwell.Testing
             plan.Apply(holder);
             Expect.Near(50f, Terrain.Height(1280f, 1280f), "the first corner raised");
             Expect.Near(-20f, Terrain.Height(1408f, 1408f), "the last lowered");
-            Expect.Equal(2, fake.Craters.Count, "a crater a corner moved");
+            Expect.Equal(2, fake.Raised.Count, "a crater a corner moved");
             Expect.Equal(Tile.LordaeronSummerGrass, Terrain.Tile(1408f, 1280f), "the second corner painted");
             Expect.Equal(1, fake.Paints, "and no other");
             Expect.True(!Terrain.IsWalkable(1296f, 1424f), "walking taken around the third corner");

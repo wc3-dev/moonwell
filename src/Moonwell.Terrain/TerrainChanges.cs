@@ -25,12 +25,12 @@ namespace Moonwell
 
         /// <summary>
         /// Raises the ground in a circle for as long as the scope holds it: by <paramref name="by"/> at the centre, less
-        /// out to the radius, as the game's lasting crater does. <c>Height</c>, <c>Normal</c>, <c>Raycast</c> and physics
-        /// follow it on every machine, from the call; the game draws it from the next moment (one made as the game starts,
-        /// within a second), at each corner rounded down
-        /// to a multiple of 0.25. Raises add up where they meet, and ending one takes off its own, leaving the game's ground
-        /// up to 0.25 under where it was at a corner whose amount was not a multiple of 0.25. A radius of 0 or less is
-        /// refused.
+        /// out to the radius, as the game's lasting crater does (by x cos(90 degrees x distance / radius) at each corner).
+        /// Each corner moves by its amount rounded to the nearest quarter, the step the game keeps its ground in, so
+        /// <c>Height</c> and the game's ground agree at every corner, and ending the raise takes off exactly its own.
+        /// <c>Height</c>, <c>Normal</c>, <c>Raycast</c> and physics follow it on every machine, from the call; the game
+        /// draws it from the next moment (one made as the game starts, within a second). Raises add up where they meet. It
+        /// costs the game a crater for each corner it moves, to make and again to take back. A radius of 0 or less is refused.
         /// </summary>
         [ChangesState]
         public static TerrainChange Raise(float x, float y, float radius, float by, Scope scope)
@@ -52,18 +52,12 @@ namespace Moonwell
         /// the rest follow as for a single <c>Raise</c>. A corner outside the map is left out. The array is copied. A grid
         /// that is not rows of <paramref name="columns"/> is refused.
         /// <para>
-        /// The game makes each new crater slower the more it holds (about 10 µs with none, 50 µs at 25,000 and 500 µs at
-        /// 85,000, 3.0.1.24371), so a grid of more than some tens of thousands of corners is better raised by fewer, wider
-        /// craters: with a <paramref name="spacing"/> above 1, a crater stands every so many corners, the array holds one
-        /// amount a crater, and each moves the corners within its <paramref name="radius"/> by its amount x cos(90 degrees x
-        /// distance / radius), as the game's crater does; a corner moves by the sum of the craters that reach it. The
-        /// spacing 1 and radius 128 it takes unless set are a crater a corner, as above. A spacing below 1 or a radius of 0
-        /// or less is refused.
-        /// </para>
-        /// <para>
-        /// The game keeps the ground in steps of 0.25 and rounds each crater's amount at a corner down to one. So a crater a
-        /// corner (a radius of 128 or less) takes its amount rounded to the nearest 0.25, and is then made and taken back
-        /// exactly. Wider craters are not rounded: the ground can sit up to 0.25 a crater in reach under <c>Height</c>.
+        /// With a <paramref name="spacing"/> above 1, the array holds one amount every so many corners, and each moves the
+        /// corners within its <paramref name="radius"/> by its amount x cos(90 degrees x distance / radius), as the game's
+        /// crater does; a corner moves by the sum of those that reach it. The spacing 1 and radius 128 it takes unless set
+        /// move each corner by its own amount, as above. A spacing below 1 or a radius of 0 or less is refused. Either way
+        /// each corner moves by its sum rounded to the nearest quarter, with one crater of the game's at that corner, so the
+        /// grid costs a crater for each corner it moves, however its amounts are spaced.
         /// </para>
         /// </summary>
         [ChangesState]
@@ -72,7 +66,7 @@ namespace Moonwell
             var amounts = new float[by.Length];
             for (var k = 0; k < by.Length; k++)
             {
-                amounts[k] = radius <= 128f ? Quarter(by[k]) : by[k];
+                amounts[k] = by[k];
             }
 
             return OverGrid(TerrainChange.Raise, x, y, columns, amounts, null, scope, "Terrain.Raise", spacing, radius);
@@ -350,12 +344,6 @@ namespace Moonwell
             }
 
             return Changes.Make(change, scope);
-        }
-
-        /// <summary>An amount rounded to the nearest 0.25, the step the game keeps the ground in (game facts, 12-01).</summary>
-        private static float Quarter(float amount)
-        {
-            return (float)Math.Floor(amount * 4f + 0.5f) / 4f;
         }
 
         /// <summary>A change over a rect.</summary>

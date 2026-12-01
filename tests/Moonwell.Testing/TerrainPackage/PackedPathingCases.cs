@@ -59,12 +59,7 @@ namespace Moonwell.Testing
             maxY = 3584f;
         }
 
-        public object Crater(float x, float y, float radius, float depth)
-        {
-            return 0;
-        }
-
-        public void StopCrater(object crater)
+        public void RaiseCorner(float x, float y, float by)
         {
         }
 

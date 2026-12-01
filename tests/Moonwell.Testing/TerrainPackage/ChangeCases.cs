@@ -23,26 +23,75 @@ namespace Moonwell.Testing
             return fake;
         }
 
-        /// <summary>A raise moves Height as the game's crater does (cos of the distance over the radius, at corners), asks the game for the crater, and its end takes both back: the crater by stopping it.</summary>
+        /// <summary>
+        /// A raise moves each corner inside its radius by its amount x cos(90 degrees x distance / radius), rounded to the
+        /// nearest quarter, in Height and in the game alike, with one crater a corner; its end takes exactly that off again.
+        /// </summary>
         public static void RaiseHeight(FakeWorld world)
         {
             var fake = Flat();
             var holder = Game.Instance.Add(new Holder());
             Terrain.Raise(1280f, 1280f, 256f, 100f, holder);
             Expect.Near(100f, Terrain.Height(1280f, 1280f), "the centre");
-            Expect.Near(70.711f, Terrain.Height(1408f, 1280f), "a corner at 128");
-            Expect.Near(85.355f, Terrain.Height(1344f, 1280f), "half way, blended");
+            Expect.Near(70.75f, Terrain.Height(1408f, 1280f), "a corner at 128: 70.711 rounded to a quarter");
+            Expect.Near(44.5f, Terrain.Height(1408f, 1408f), "a corner at 181: 44.45 rounded");
+            Expect.Near(85.375f, Terrain.Height(1344f, 1280f), "half way, blended");
             Expect.Near(0f, Terrain.Height(1536f, 1280f), "the radius");
-            Expect.Equal(1, fake.Craters.Count, "one crater asked");
-            Expect.Near(-100f, fake.Craters[0][3], "a raise is a crater of negative depth");
+            Expect.Equal(9, fake.Raised.Count, "a crater for each of the 9 corners inside the radius");
+            Expect.Near(70.75f, fake.Raised[5][2], "each by its own quarters");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height at every corner");
             holder.End();
             Expect.Near(0f, Terrain.Height(1280f, 1280f), "the centre after");
             Expect.Near(0f, Terrain.Height(1408f, 1280f), "a corner after");
-            Expect.Equal(1, fake.Craters.Count, "the end asks no crater");
-            Expect.Equal(1, fake.Stopped.Count, "it stops its own");
-            Expect.Equal(0, fake.Stopped[0], "the one it made");
+            Expect.Equal(18, fake.Raised.Count, "the end asks the 9 opposite craters");
+            Expect.Equal(0, Disagree(fake), "and the game's ground is flat again, exactly");
         }
 
+        /// <summary>The corners of the 20 by 20 grid where the fake game's ground is not Height, exactly.</summary>
+        private static int Disagree(FakeTerrainWorld fake)
+        {
+            var off = 0;
+            for (var j = 0; j < 20; j++)
+            {
+                for (var i = 0; i < 20; i++)
+                {
+                    off += fake.LocationZ(i * 128f, j * 128f) == Terrain.Height(i * 128f, j * 128f) ? 0 : 1;
+                }
+            }
+
+            return off;
+        }
+
+        /// <summary>The same round raise and the same wide raise, made and taken back 100 times over each other, end exactly flat in Height and in the game.</summary>
+        public static void HundredCycles(FakeWorld world)
+        {
+            var fake = Flat();
+            var wideAmounts = new[] { 33.3f, 71.9f, 12.34f, 50f };
+            for (var k = 0; k < 100; k++)
+            {
+                var round = Terrain.Raise(1280f, 1280f, 448f, 123.456f, Game.Instance);
+                var wide = Terrain.Raise(640f, 640f, 2, wideAmounts, Game.Instance, spacing: 4, radius: 768f);
+                if (k == 50)
+                {
+                    Expect.Equal(0, Disagree(fake), "the game's ground is Height while they are held");
+                }
+
+                round.End();
+                wide.End();
+            }
+
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height after 100");
+            var flat = 0;
+            for (var j = 0; j < 20; j++)
+            {
+                for (var i = 0; i < 20; i++)
+                {
+                    flat += Terrain.Height(i * 128f, j * 128f) == 0f && fake.RaisedAt(i, j) == 0f ? 1 : 0;
+                }
+            }
+
+            Expect.Equal(400, flat, "every corner exactly 0, in Height and in the game");
+        }
         /// <summary>Raises add up where they meet, and ending one leaves the other; Lower goes down.</summary>
         public static void RaisesAdd(FakeWorld world)
         {
@@ -67,10 +116,11 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// A raise's crater (duration 1) is written into the game's ground and can't be stopped, so a save leaves it alone;
-        /// a load shows the map's own tiles, and is taken to drop the ground the craters wrote (inferred, game facts 12-01),
-        /// so it makes every raise held again and paints the tiles held again; Height reads the raise all along; pathing is
-        /// left; an ended raise is not made again; the end takes back the crater the load made.
+        /// A raise's craters can't be stopped before a save, so a save leaves them alone. A load whose game kept the ground
+        /// they wrote asks no crater: each corner reads Height. A load that dropped it gets it back, a crater for each corner
+        /// a raise holds, by the difference: two raises meeting at a corner give it one crater of their sum. A load paints
+        /// the tiles held again and leaves pathing; the later looks find nothing more to do; the raises' ends then take
+        /// back exactly their own, the ground flat again.
         /// </summary>
         public static void SaveAndLoad(FakeWorld world)
         {
@@ -78,53 +128,73 @@ namespace Moonwell.Testing
             var holder = Game.Instance.Add(new Holder());
             Terrain.Block(1280f, 1280f, 64f, Pathing.Walk, holder);
             Expect.True(!world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded) && !world.Listening.Contains(Moonwell.Hosting.GameEvent.Saving), "pathing asks for no save or load to be heard");
-            Terrain.Raise(1280f, 1280f, 256f, 100f, holder);
+            var first = Terrain.Raise(1280f, 1280f, 256f, 100f, holder);
             Expect.True(!world.Listening.Contains(Moonwell.Hosting.GameEvent.Saving), "a raise asks for no save to be heard");
             Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "but for a loaded game");
-            Terrain.Raise(640f, 640f, 256f, 50f, Game.Instance).End();
+            var second = Terrain.Raise(1408f, 1280f, 256f, 30f, Game.Instance);
             Terrain.SetTile(1280f, 1280f, Tile.LordaeronSummerGrass, 64f, holder);
-            Expect.Equal(2, fake.Craters.Count, "two craters asked");
-            Expect.Equal(1, fake.Stopped.Count, "the ended raise's is taken back");
-
-            // The game is about to save: nothing is taken back or made.
+            Expect.Equal(18, fake.Raised.Count, "9 corners each");
             Inbound.GameSaving();
             world.Advance(0.01f);
-            Expect.Equal(2, fake.Craters.Count, "a save asks no crater");
-            Expect.Equal(1, fake.Stopped.Count, "and takes none back");
-            var late = Terrain.Raise(1920f, 1920f, 256f, 30f, Game.Instance);
-            Expect.Equal(3, fake.Craters.Count, "a raise made after asks its crater");
+            Expect.Equal(18, fake.Raised.Count, "a save asks nothing");
 
-            // A game loaded from a save: the map's own ground and tiles.
+            // A load whose game kept the ground.
+            world.Advance(2f);
             fake.Tiles.Clear();
             fake.Variations.Clear();
             var paints = fake.Paints;
             var sets = fake.PathSets;
             Inbound.GameLoaded();
-            Expect.Equal(5, fake.Craters.Count, "the load asks both raises held again, not the ended one");
-            Expect.Near(1280f, fake.Craters[3][0], "the first at its place");
-            Expect.Near(-100f, fake.Craters[3][3], "with its own depth");
-            Expect.Near(-30f, fake.Craters[4][3], "then the late one");
-            Expect.Equal(1, fake.Stopped.Count, "and takes none back");
-            Expect.Near(100f, Terrain.Height(1280f, 1280f), "Height is as before the load");
-            Expect.Near(70.711f, Terrain.Height(1408f, 1280f), "at every corner");
-            Expect.Near(0f, Terrain.Height(640f, 640f), "the ended raise stays ended");
+            Expect.Equal(18, fake.Raised.Count, "the ground kept: no crater asked");
             Expect.Equal(Tile.LordaeronSummerGrass, Terrain.Tile(1280f, 1280f), "the tile is painted again");
             Expect.Equal(paints + 1, fake.Paints, "one corner painted");
             Expect.Equal(sets, fake.PathSets, "pathing lasts through a load: nothing is set again");
-            Expect.True(!Terrain.IsWalkable(1296f, 1296f), "and is still taken");
-            world.Advance(0.01f);
-            Expect.Equal(5, fake.Craters.Count, "the moment after the load asks nothing more");
+            world.Advance(5f);
+            Expect.Equal(18, fake.Raised.Count, "nor by the later looks");
 
-            late.End();
+            // A load whose game dropped it.
+            fake.Flatten();
+            Inbound.GameLoaded();
+            Expect.Equal(18 + 12, fake.Raised.Count, "a crater for each of the 12 corners the two raises hold, once a corner");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height again");
+            world.Advance(5f);
+            Expect.Equal(30, fake.Raised.Count, "the later looks find nothing more");
+            Expect.Equal(3, Moonwell.Engine.Changes.SetRightByLook.Count, "three looks");
+            Expect.Equal(12, Moonwell.Engine.Changes.SetRightByLook[0], "the first set the 12 right");
+            Expect.Equal(0, Moonwell.Engine.Changes.SetRightByLook[1] + Moonwell.Engine.Changes.SetRightByLook[2], "the others none");
+
+            first.End();
+            second.End();
             holder.End();
-            Expect.Equal(3, fake.Stopped.Count, "the ends take back the craters the load made");
-            Expect.Equal(4, fake.Stopped[1], "the late one's");
-            Expect.Equal(3, fake.Stopped[2], "then the first's");
-            Expect.Near(0f, Terrain.Height(1280f, 1280f), "and takes the raise back");
+            Expect.Equal(0, Disagree(fake), "the ends take back exactly their own");
+            Expect.Near(0f, fake.LocationZ(1280f, 1280f), "flat again in the game");
             Expect.Equal(Tile.LordaeronSummerDirt, Terrain.Tile(1280f, 1280f), "and the tile");
             Expect.True(Terrain.IsWalkable(1296f, 1296f), "and the pathing");
         }
 
+        /// <summary>
+        /// A game that drops the raised ground a moment after the load, as it once dropped the old craters, reads right at
+        /// the load and wrong after: the second look, a second later, sets it right. A raise made in the second before a
+        /// look is left by it, as its craters may not show yet.
+        /// </summary>
+        public static void LoadDropsLater(FakeWorld world)
+        {
+            var fake = Flat();
+            Terrain.Raise(1280f, 1280f, 256f, 100f, Game.Instance);
+            Inbound.GameLoaded();
+            Expect.Equal(9, fake.Raised.Count, "the ground kept at the load: nothing asked");
+            fake.Flatten();
+            world.Advance(0.5f);
+            Terrain.Raise(640f, 640f, 128f, 40f, Game.Instance);
+            Expect.Equal(10, fake.Raised.Count, "a raise made after the load asks its one crater");
+            fake.Flatten();
+            fake.RaiseCorner(640f, 640f, 40f);
+            var asked = fake.Raised.Count;
+            world.Advance(0.6f);
+            Expect.Equal(asked + 9, fake.Raised.Count, "the second look gives the first raise back, and leaves the one made in the second before");
+            world.Advance(5f);
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+        }
         /// <summary>A radius of 0 is refused, and a raise in an ended scope is never made.</summary>
         public static void RaiseRefused(FakeWorld world)
         {
@@ -135,7 +205,7 @@ namespace Moonwell.Testing
             holder.End();
             var late = Terrain.Raise(1280f, 1280f, 256f, 100f, holder);
             Expect.True(late.HasEnded, "ended at once");
-            Expect.Equal(0, fake.Craters.Count, "no crater asked");
+            Expect.Equal(0, fake.Raised.Count, "no crater asked");
             Expect.Near(0f, Terrain.Height(1280f, 1280f), "the ground is flat");
         }
 

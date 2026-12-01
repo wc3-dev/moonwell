@@ -1738,14 +1738,19 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - Where changes of a kind overlap, the newest held wins, and ending one shows what is under it. Raises add up, as the
   game's craters do. `Height`, `Normal`, `Raycast` and physics follow a raise on every machine; ripples, waves and
   shakes are only for the look.
-- A raise is the game's lasting crater of duration 1, which both graphics modes draw (one of duration 0 reads the same
-  but is often drawn flat). The game keeps the ground in steps of 0.25 and rounds each crater's amount at a corner down
-  to one, so the ground can sit up to 0.25 a crater under `Height`, and ending a round or wide raise can leave that much
-  behind. A grid raise of a crater a corner rounds its amounts to the nearest 0.25 and comes and goes exactly.
-- A loaded game shows the map's own painted tiles, and is taken to show its own ground too: Moonwell makes its raises
-  again and paints its tiles again at a load, before `OnGameLoaded`. That a load drops the raises' ground is not yet
-  seen in the game. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
-  only). Craters and tiles a map makes with natives are not looked after.
+- A raise moves each corner it reaches by its amount rounded to the nearest quarter, with one lasting crater of the
+  game's at that corner alone (duration 1, which both graphics modes draw; one of duration 0 reads the same but is often
+  drawn flat). The game keeps its ground in quarters, so `Height` and the game's own ground (`LocalHeight`) agree at
+  every corner, and ending a raise takes off exactly its own, however often the same ground is raised. A raise costs a
+  crater for each corner it moves, and as many again to take back: a round one centred on a corner up to 9 at radius 256,
+  25 at 384, 45 at 512, 109 at 768 and 193 at 1024 (fewer where the amount rounds to 0 near the rim).
+- The game's `TerrainDeformStop` takes back nothing of such a crater, so a save can't be made without the raised ground.
+  What a load then does to it is not yet seen, so at a load Moonwell reads the ground at every corner its raises hold and
+  moves each that is off by the difference: nothing if the load kept the ground, the whole raise if it dropped it. It
+  looks three times, at the load and a second apart after, spread over steps on a big map. It also paints its tiles again
+  at a load, before `OnGameLoaded`, as a load shows the map's own. Pathing, blight and the water's tint last by
+  themselves (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked
+  after.
 - Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its

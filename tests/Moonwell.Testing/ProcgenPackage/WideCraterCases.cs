@@ -124,11 +124,11 @@ namespace Moonwell.Testing
             snow.Paint(Tile.LordaeronWinterSnow);
             land.Use(snow, Bounds.FromCorners(new Vector2(0f, 0f), new Vector2(40 * 128f, (Side - 1) * 128f)));
             Expect.Equal("Tiles", Steps(world, land), "flat land with no places: tiles only");
-            Expect.Equal(0, fake.Craters.Count, "and no crater asked of the game");
+            Expect.Equal(0, fake.Raised.Count, "and no crater asked of the game");
             land.EdgeFade = 0f;
             Expect.Equal("Heights,Tiles", Steps(world, land), "with no fade the hills past the edge are read");
             land.EdgeFade = 512f;
-            var before = fake.Craters.Count;
+            var before = fake.Raised.Count;
 
             var colony = land.Level(75 * 128f, 75 * 128f, 512f);
             land.Road(colony, land.Exit("Exit", Area(), Moonwell.Procgen.Side.Top));
@@ -148,13 +148,13 @@ namespace Moonwell.Testing
             Expect.True(road > 100, "the road is painted: " + road);
             Expect.True(snowy > 30 * Side && snowy < 45 * Side, "the snow biome takes its part: " + snowy);
             Expect.Equal("Roads,Tiles", Steps(world, land), "levelling the places, the one heights work left, ends in the roads' step");
-            Expect.Equal(before, fake.Craters.Count, "still no crater asked of the game");
+            Expect.Equal(before, fake.Raised.Count, "still no crater asked of the game");
 
             var hills = new Biome { Lowest = -100f, Highest = 250f };
             land.Use(hills, Bounds.FromCorners(new Vector2(100 * 128f, 100 * 128f), new Vector2(120 * 128f, 120 * 128f)));
             Expect.True(land.Plan(Area()).WideDepths != null, "a biome with a range over part: wide craters again");
             Expect.Equal("Roads,Heights,Tiles", Steps(world, land), "and the heights step");
-            Expect.True(fake.Craters.Count > before, "which raises ground");
+            Expect.True(fake.Raised.Count > before, "which raises ground");
         }
 
         /// <summary>Makes the land over the area and ends it, giving the steps it showed in order.</summary>
@@ -193,14 +193,8 @@ namespace Moonwell.Testing
             }
 
             Expect.True(making.IsDone, "the ground is made");
-            var wide = 0;
-            foreach (var crater in fake.Craters)
-            {
-                wide += crater[2] > 128f ? 1 : 0;
-            }
-
-            Expect.True(fake.Craters.Count < Side * Side / 5, "far fewer craters than the 22,500 corners: " + fake.Craters.Count + ", " + wide + " of them wide");
-            Expect.True(wide > 1000, "most of them wide: " + wide);
+            Expect.True(fake.Raised.Count <= 3 * Side * Side, "the steps' wide raises meet at corners, so a corner gets up to a few craters: " + fake.Raised.Count + " for " + Side * Side + " corners");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height at every corner");
             var worst = 0f;
             for (var row = 0; row < Side; row++)
             {
@@ -210,10 +204,10 @@ namespace Moonwell.Testing
                 }
             }
 
-            Expect.True(worst < 0.13f, "the ground is the plan's at every corner, within the 0.125 a crater a corner is rounded by, worst " + worst + " off");
+            Expect.True(worst < 0.5f, "the ground is the plan's at every corner, within the eighth each raise that meets there is rounded by, worst " + worst + " off");
             Expect.Near(0f, Terrain.Height(Side * 128f, 75 * 128f), "nothing past the area's edge");
             holder.End();
-            Expect.Equal(fake.Craters.Count, fake.Stopped.Count, "the end stops every crater");
+            Expect.Equal(0, Disagree(fake), "the end takes back every crater: the game's ground is Height");
             var moved = 0;
             for (var row = 0; row < 160; row++)
             {
@@ -224,6 +218,21 @@ namespace Moonwell.Testing
             }
 
             Expect.Equal(0, moved, "and the ground is as before, within a thousandth (raises that overlap add up in another order than they come off)");
+        }
+
+        /// <summary>The corners of the area where the fake game's ground is not Height, exactly.</summary>
+        private static int Disagree(FakeTerrainWorld fake)
+        {
+            var off = 0;
+            for (var row = 0; row < Side; row++)
+            {
+                for (var column = 0; column < Side; column++)
+                {
+                    off += fake.LocationZ(column * 128f, row * 128f) == Terrain.Height(column * 128f, row * 128f) ? 0 : 1;
+                }
+            }
+
+            return off;
         }
 
         /// <summary>Applying a big plan makes its ground at once, a change made to its heights before too.</summary>
@@ -243,7 +252,7 @@ namespace Moonwell.Testing
                 }
             }
 
-            Expect.True(worst < 0.13f, "the ground is the plan's at every corner, the changed one too, within the 0.125 a crater a corner is rounded by, worst " + worst + " off");
+            Expect.True(worst < 0.5f, "the ground is the plan's at every corner, the changed one too, within the eighth each raise that meets there is rounded by, worst " + worst + " off");
             holder.End();
             Expect.Near(0f, Terrain.Height(40 * 128f, 40 * 128f), "ending the scope takes it back");
         }
@@ -262,14 +271,14 @@ namespace Moonwell.Testing
             {
                 world.Advance(0.02f);
                 ticks++;
-                if (fake.Craters.Count > before)
+                if (fake.Raised.Count > before)
                 {
-                    counts.Add(fake.Craters.Count - before);
-                    before = fake.Craters.Count;
+                    counts.Add(fake.Raised.Count - before);
+                    before = fake.Raised.Count;
                 }
             }
 
-            Expect.Equal(120 * 120, fake.Craters.Count, "a crater a corner below 20,000 corners");
+            Expect.True(fake.Raised.Count > 100 * 100 && fake.Raised.Count <= 120 * 120, "a crater a corner below 20,000 corners, none for a corner moved by 0: " + fake.Raised.Count);
             Expect.True(counts.Count > 10, "over many steps: " + counts.Count);
             var early = counts[1];
             var late = counts[counts.Count - 2];
