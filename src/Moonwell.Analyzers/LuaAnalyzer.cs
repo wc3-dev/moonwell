@@ -31,8 +31,7 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(HandleIsType, OperationKind.IsType);
         context.RegisterGameOperationAction(HandlePattern, OperationKind.DeclarationPattern, OperationKind.TypePattern, OperationKind.RecursivePattern);
         context.RegisterGameOperationAction(KeyedBySetup, OperationKind.ObjectCreation);
-        context.RegisterGameSyntaxNodeAction(LocalFunctionName, SyntaxKind.LocalFunctionStatement);
-        context.RegisterGameSyntaxNodeAction(HiddenMember, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
+        context.RegisterGameSyntaxNodeAction(SelfNamedStatic, SyntaxKind.SimpleMemberAccessExpression);
         context.RegisterGameSyntaxNodeAction(StructDefaults, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
     }
 
@@ -84,76 +83,29 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// MW0059: a local function named like a member CSharp.lua keeps in a Lua local of its class's code, or of an enclosing
-    /// class's, which the local function hides from the code around it. A static one too: the compiler moves it out of the
-    /// way only while its class has fewer than 150 members.
+    /// MW0063: a static member of a generic type named through that type inside its own code (Pool&lt;T&gt;.Take(), Pool&lt;T&gt;.count),
+    /// which the game's Lua reads from another table than the one the type's code keeps it in: a static method gets the
+    /// wrong arguments and stops, and a private static field, property or event reads nil or loses what is written.
     /// </summary>
-    private static void LocalFunctionName(SyntaxNodeAnalysisContext context)
+    private static void SelfNamedStatic(SyntaxNodeAnalysisContext context)
     {
-        var local = (LocalFunctionStatementSyntax)context.Node;
-        var name = local.Identifier.ValueText;
-        for (var type = context.SemanticModel.GetDeclaredSymbol(local, context.CancellationToken)?.ContainingType; type != null; type = type.ContainingType)
-        {
-            foreach (var member in type.GetMembers())
-            {
-                foreach (var (kept, shown) in Kept(member))
-                {
-                    if (kept == name)
-                    {
-                        context.ReportDiagnostic(Diagnostic.Create(Rules.LocalName, local.Identifier.GetLocation(), name,
-                            "is the name of " + shown + " in the game's Lua, which keeps it in a local of the class's code, so this local function hides it there: a use of "
-                            + member.ContainingType.Name + "." + member.Name + " here gets the local function; give the local function another name"));
-                        return;
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// MW0059: Case.count or this.V(3) where a local or parameter of the name CSharp.lua gives the member is a Lua local,
-    /// which hides the class's local of that name. A bare name reads the member only where no such local is in scope, so
-    /// only a name after a dot is looked at. A local function is reported where it is declared.
-    /// </summary>
-    private static void HiddenMember(SyntaxNodeAnalysisContext context)
-    {
-        var name = (SimpleNameSyntax)context.Node;
-        if (name.Parent is not (MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } or MemberBindingExpressionSyntax)
-            || (name.Parent is MemberAccessExpressionSyntax access && access.Name != name))
-        {
-            return;
-        }
-
+        var access = (MemberAccessExpressionSyntax)context.Node;
         var model = context.SemanticModel;
-        var member = model.GetSymbolInfo(name, context.CancellationToken).Symbol;
-        if (member is IMethodSymbol { ReducedFrom: { } extension })
-        {
-            member = extension;
-        }
-
-        if (member?.OriginalDefinition.ContainingType is not { } owner || !Reaches(context.ContainingSymbol, owner)
-            || (name.FirstAncestorOrSelf<InvocationExpressionSyntax>(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }) is { } nameOf
-                && model.GetOperation(nameOf, context.CancellationToken) is INameOfOperation))
+        if (model.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol is not INamedTypeSymbol { Arity: > 0 } named
+            || model.GetSymbolInfo(access.Name, context.CancellationToken).Symbol is not { IsStatic: true } member
+            || !Inside(context.ContainingSymbol, named.OriginalDefinition) || !KeptApart(member))
         {
             return;
         }
 
-        foreach (var (kept, shown) in Kept(member.OriginalDefinition))
-        {
-            var hider = model.LookupSymbols(name.SpanStart, name: kept).FirstOrDefault(symbol => symbol is ILocalSymbol or IParameterSymbol);
-            if (hider != null && InLuaScope(hider, name))
-            {
-                var kind = hider is IParameterSymbol ? "parameter" : "local";
-                var reported = name.Parent is MemberAccessExpressionSyntax ? name.Parent : name;
-                context.ReportDiagnostic(Diagnostic.Create(Rules.LocalName, reported.GetLocation(), reported.ToString(),
-                    "gets the " + kind + " " + kept + " in the game's Lua, which keeps " + shown + " in a local of the class's code that the " + kind + " hides; give the " + kind + " another name"));
-                return;
-            }
-        }
+        context.ReportDiagnostic(Diagnostic.Create(Rules.SelfNamedStatic, access.GetLocation(), access.ToString(),
+            "names a static member of the generic " + (named.TypeKind == TypeKind.Struct ? "struct " : "class ") + named.Name + " through its type inside its own code, which the game's Lua cannot: "
+            + (member is IMethodSymbol ? "the call gets the wrong arguments and stops" : "it reads nil there, and a write is lost")
+            + "; write the bare name, " + access.Name.Identifier.ValueText + (member is IMethodSymbol ? "(...)" : "")));
     }
 
-    // Whether code in a symbol (a method, a field's value, a type) sees the Lua locals of a class: its own class's or an enclosing one's.
-    private static bool Reaches(ISymbol? code, INamedTypeSymbol owner)
+    // Whether code in a symbol (a method, a field's value, a type) is written inside a type: its own or a nested one's.
+    private static bool Inside(ISymbol? code, INamedTypeSymbol owner)
     {
         for (var type = code as INamedTypeSymbol ?? code?.ContainingType; type != null; type = type.ContainingType)
         {
@@ -166,75 +118,16 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    // Whether a local or parameter is a Lua local where a name is read: a parameter in all its body, a local from the end of
-    // its declaration (var count = Case.count reads the class's, as Lua makes the local after its value), a foreach's
-    // variable in its body only.
-    private static bool InLuaScope(ISymbol hider, SyntaxNode at)
+    // The static members a generic type's code reads from the chunk it is written in (seen 2026-12-01 with 2.0.4-moonwell.32):
+    // its methods, and its private fields, properties and events. A public field, a public property and a constant are read
+    // from the type's table, which the type names right.
+    private static bool KeptApart(ISymbol member) => member switch
     {
-        if (hider is IParameterSymbol)
-        {
-            return true;
-        }
-
-        var declared = hider.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
-        return declared switch
-        {
-            VariableDeclaratorSyntax variable => at.SpanStart >= variable.Span.End,
-            CommonForEachStatementSyntax loop => loop.Statement.Span.Contains(at.Span),
-            null => false,
-            _ => at.SpanStart > declared.SpanStart,
-        };
-    }
-
-    // The names CSharp.lua gives a member of a map's class in Lua locals of the class's code, each with how a message shows
-    // it: a method's own (static or instance, an extension, generic), a private static field's or auto-property's, a
-    // property's get and set when it has a body, and an event's add and remove when it has them. A field or auto-property
-    // that is not private, an instance one, a constant, a field-like event and a nested type are read through the class
-    // or the object (seen 2026-12-01).
-    private static IEnumerable<(string Name, string Shown)> Kept(ISymbol member)
-    {
-        if (member.IsImplicitlyDeclared)
-        {
-            yield break;
-        }
-
-        var shown = member.ContainingType.Name + "." + member.Name;
-        switch (member)
-        {
-            case IMethodSymbol { MethodKind: MethodKind.Ordinary }:
-            case IFieldSymbol { IsStatic: true, IsConst: false, DeclaredAccessibility: Accessibility.Private }:
-                yield return (member.Name, shown);
-                break;
-            case IPropertySymbol { IsIndexer: false } property when IsAuto(property):
-                if (property is { IsStatic: true, DeclaredAccessibility: Accessibility.Private })
-                {
-                    yield return (member.Name, shown);
-                }
-
-                break;
-            case IPropertySymbol { IsIndexer: false } property:
-                if (property.GetMethod != null)
-                {
-                    yield return ("get" + member.Name, shown + "'s get");
-                }
-
-                if (property.SetMethod != null)
-                {
-                    yield return ("set" + member.Name, shown + "'s set");
-                }
-
-                break;
-            case IEventSymbol when member.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is EventDeclarationSyntax):
-                yield return ("add" + member.Name, shown + "'s add");
-                yield return ("remove" + member.Name, shown + "'s remove");
-                break;
-        }
-    }
-
-    // A property whose accessors have no bodies, which CSharp.lua writes as a field.
-    private static bool IsAuto(IPropertySymbol property) =>
-        property.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors }
-            && accessors.Accessors.All(accessor => accessor.Body == null && accessor.ExpressionBody == null));
+        IMethodSymbol method => method.MethodKind == MethodKind.Ordinary,
+        IFieldSymbol field => !field.IsConst && field.DeclaredAccessibility == Accessibility.Private,
+        IPropertySymbol or IEventSymbol => member.DeclaredAccessibility == Accessibility.Private,
+        _ => false,
+    };
 
     /// <summary>
     /// MW0056: a new of a Dictionary, or of Moonwell's OrderedMap, which holds one, keyed by a class of the map's with static
