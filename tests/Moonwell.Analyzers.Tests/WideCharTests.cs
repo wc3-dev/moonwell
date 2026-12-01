@@ -52,4 +52,17 @@ public class WideCharTests
             "''é'' is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"é\" (text.Split(\"é\"), text.Contains(\"é\"), sb.Append(\"é\"))",
             MapCode.Message("var b = \"x\".Contains('é');"));
     }
+
+    [Theory]
+    [InlineData(0x80, true)]
+    [InlineData(0xDC00, true)]
+    [InlineData(0xA0, true)]
+    [InlineData(0xE9, false)]
+    [InlineData(0xFFFD, false)]
+    public void the_message_writes_a_char_that_does_not_show_as_its_escape(int code, bool escaped)
+    {
+        var shown = escaped ? "\\u" + code.ToString("X4", System.Globalization.CultureInfo.InvariantCulture) : ((char)code).ToString();
+        var message = MapCode.Message("var t = ((char)" + code + ").ToString();");
+        Assert.Contains("write it as a string, \"" + shown + "\" (", message);
+    }
 }

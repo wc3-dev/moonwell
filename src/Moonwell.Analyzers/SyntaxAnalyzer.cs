@@ -506,10 +506,19 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        var shown = Printable(value) ? value.ToString() : "\\u" + ((int)value).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
         context.ReportDiagnostic(Diagnostic.Create(Rules.WideChar, node.GetLocation(), node.ToString(),
-            "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"" + value
-            + "\" (text.Split(\"" + value + "\"), text.Contains(\"" + value + "\"), sb.Append(\"" + value + "\"))"));
+            "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"" + shown
+            + "\" (text.Split(\"" + shown + "\"), text.Contains(\"" + shown + "\"), sb.Append(\"" + shown + "\"))"));
     }
+
+    // Whether a char shows as itself in a message: not a control char, half a surrogate, a format char, a space other than
+    // the space, or one with no letter assigned, which show as "?" or nothing.
+    private static bool Printable(char value) =>
+        !char.IsControl(value) && !char.IsSurrogate(value) && char.GetUnicodeCategory(value) is not (System.Globalization.UnicodeCategory.Format
+            or System.Globalization.UnicodeCategory.SpaceSeparator or System.Globalization.UnicodeCategory.LineSeparator
+            or System.Globalization.UnicodeCategory.ParagraphSeparator or System.Globalization.UnicodeCategory.PrivateUse
+            or System.Globalization.UnicodeCategory.OtherNotAssigned);
 
     private static void Enum(SyntaxNodeAnalysisContext context, SyntaxNode node, string message)
     {
