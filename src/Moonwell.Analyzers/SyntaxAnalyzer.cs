@@ -35,6 +35,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         context.RegisterGameSyntaxNodeAction(RefLocal, SyntaxKind.RefExpression);
         context.RegisterGameOperationAction(Boxed, OperationKind.Conversion);
         context.RegisterGameSyntaxNodeAction(BoxedLoop, SyntaxKind.ForEachStatement);
+        context.RegisterGameSyntaxNodeAction(WideChar, SyntaxKind.CharacterLiteralExpression, SyntaxKind.CastExpression, SyntaxKind.IdentifierName, SyntaxKind.SimpleMemberAccessExpression);
         context.RegisterGameSyntaxNodeAction(Name, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         context.RegisterGameSyntaxNodeAction(Await, SyntaxKind.AwaitExpression);
         context.RegisterGameSyntaxNodeAction(AwaitStatement, SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.UsingStatement, SyntaxKind.LocalDeclarationStatement);
@@ -483,6 +484,26 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(), "gives the char's number in the game's Lua; write \"\" + " + ((MemberAccessExpressionSyntax)invocation.Expression).Expression + " for its text"));
         }
+    }
+
+    // ---- MW0061 ----
+
+    /// <summary>
+    /// A char constant from 0x80 up: a literal, a cast of a constant, or a const char where it is used (Code.Accent once, at
+    /// the member access). An attribute's argument never runs in the game.
+    /// </summary>
+    private static void WideChar(SyntaxNodeAnalysisContext context)
+    {
+        var node = (ExpressionSyntax)context.Node;
+        if ((node.Parent is MemberAccessExpressionSyntax access && access.Name == node) || node.FirstAncestorOrSelf<AttributeSyntax>() != null
+            || context.SemanticModel.GetConstantValue(node, context.CancellationToken) is not { HasValue: true, Value: char value } || value < 0x80)
+        {
+            return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(Rules.WideChar, node.GetLocation(), node.ToString(),
+            "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"" + value
+            + "\" (text.Split(\"" + value + "\"), text.Contains(\"" + value + "\"), sb.Append(\"" + value + "\"))"));
     }
 
     private static void Enum(SyntaxNodeAnalysisContext context, SyntaxNode node, string message)

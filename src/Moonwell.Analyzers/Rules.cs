@@ -449,7 +449,13 @@ public static class Rules
         "'{0}' {1}",
         "The game's own Lua has floats of its own (the 0.3 gate, 10-27): dividing makes no NaN and no infinity, and a product past the float's range gives 0 or nonsense. float.NaN and double.NaN, which CSharp.lua writes 0 / 0, are 1 there; 1 / 0 is 2^127 (1.7e38), and inf - inf and 0 * inf are 0. So float.IsNaN is never true, IsInfinity, IsPositiveInfinity, IsNegativeInfinity and IsFinite test for what never happens, and PositiveInfinity and NegativeInfinity turn into plain numbers in arithmetic. Mark no value with a bool or a float?, use float.MaxValue for no limit, and test what could go wrong before it does (a length of 0 before dividing by it).");
 
+    public static readonly DiagnosticDescriptor WideChar = Syntax(
+        "MW0061",
+        "A char from 0x80 up",
+        "'{0}' {1}",
+        "The game's Lua holds text as bytes: a string's \"é\" is two bytes there, and text[i] is a byte, so a char read from a string and added to text again is right. A char written in C# as a letter from 0x80 up is one number: made into text it is a byte that is no letter ('é'.ToString() is not \"é\"), or above 255 the call stops ('→'.ToString()), and text[i] == 'é', text.Split('é'), text.Contains('é'), text.IndexOf('é') and sb.Append('é') never find or write it (seen 2026-12-01; \"a\" + Accent with a const char Accent happened to be right). So the rule rejects a char literal, a const char and any constant char expression ((char)233) from 0x80 up, also as a case label, and where a const char is used. A letter inside a string is right.");
+
     /// <summary>The rules for syntax and library CSharp.lua or its Lua core cannot do.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Syntaxes { get; } = ImmutableArray.Create(
-        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber);
+        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber, WideChar);
 }
