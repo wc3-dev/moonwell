@@ -19,7 +19,7 @@ namespace Moonwell.Build.Tests
             "Moonwell.Input", "Moonwell.Frames", "Moonwell.Kit", "Moonwell.Spells", "Moonwell.Json", "Moonwell.Simulation", "Moonwell.Analyzers",
         };
 
-        private static readonly Lazy<bool> Built = new Lazy<bool>(Build);
+        private static readonly Lazy<bool> Built = new Lazy<bool>(() => Build("Debug", "Release"));
 
         /// <summary>Builds the projects the first time a collection asks; a build that failed fails every collection that asks.</summary>
         public BuiltMoonwell()
@@ -34,9 +34,18 @@ namespace Moonwell.Build.Tests
             Environment.SetEnvironmentVariable("MoonwellBuiltSource", "true");
         }
 
+        /// <summary>
+        /// Builds the projects again as Release, with their own version: the packing (<see cref="PackedMoonwell"/>) rebuilt them
+        /// with the packages' test version, and a fixture's Release build after it would take that.
+        /// </summary>
+        internal static void RebuildRelease()
+        {
+            Build("Release");
+        }
+
         // One dotnet build of a solution filter naming the projects for each configuration, so MSBuild starts once for each.
         // It leaves no MSBuild node running; it compiles on the run's own compiler server (CompilerServer).
-        private static bool Build()
+        private static bool Build(params string[] configurations)
         {
             var repository = Path.GetFullPath(Path.Combine(TestFolders.Fixture("."), "..", "..", ".."));
             var root = Path.Combine(Path.GetTempPath(), "moonwell-built-" + Guid.NewGuid().ToString("N"));
@@ -46,7 +55,7 @@ namespace Moonwell.Build.Tests
                 var filter = Path.Combine(root, "built.slnf");
                 var projects = Projects.Select(name => Path.Combine("src", name, name + ".csproj"));
                 File.WriteAllText(filter, JsonSerializer.Serialize(new { solution = new { path = Path.Combine(repository, "Moonwell.slnx"), projects } }));
-                foreach (var configuration in new[] { "Debug", "Release" })
+                foreach (var configuration in configurations)
                 {
                     PackedMoonwell.Dotnet(repository, "build", filter, "-c", configuration, "-nologo", "-nodeReuse:false");
                 }

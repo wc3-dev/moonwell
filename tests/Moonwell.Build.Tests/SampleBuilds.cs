@@ -40,8 +40,9 @@ namespace Moonwell.Build.Tests
 
     /// <summary>
     /// The builds that must have the machine to themselves, run one at a time after every other collection is done: the
-    /// packing of Moonwell, which builds src's projects again with a version of its own, and the watch and run of the
-    /// command, which start a watcher and a stand-in for the game and wait on them for a set time.
+    /// packing of Moonwell, which builds src's projects again with a version of its own (and, when done, with Moonwell's
+    /// own again), the watch and run of the command, which start a watcher and a stand-in for the game and wait on them for
+    /// a set time, the runner's hidden desktop and job, and a test that sets the process's default cultures.
     /// </summary>
     [CollectionDefinition("Builds alone", DisableParallelization = true)]
     public sealed class BuildsAloneCollection : ICollectionFixture<BuiltMoonwell>, ICollectionFixture<SampleBuilds>, ICollectionFixture<FixtureBuilds>
