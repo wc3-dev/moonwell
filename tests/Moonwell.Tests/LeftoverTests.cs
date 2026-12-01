@@ -55,6 +55,43 @@ public class LeftoverTests
         Assert.Null(PathingHook.UnitChanged);
     }
 
+    /// <summary>A map that links a ready-made stat in its start code, as the guide shows: 10 most life a point of stamina.</summary>
+    private sealed class StaminaMap : Map
+    {
+        internal static readonly Stat Stamina = new Stat("Leftover stamina");
+
+        public StaminaMap()
+        {
+            Components.Add(new StaminaStart());
+        }
+    }
+
+    private sealed class StaminaStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            Stat.MaxLife.From(StaminaMap.Stamina, 10.0f);
+        }
+    }
+
+    /// <summary>The most life a point of stamina gives a footman in a fresh start of the map.</summary>
+    private static float LifeAPoint()
+    {
+        Simulation.Start(new StaminaMap());
+        var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+        var before = unit.Get(Stat.MaxLife);
+        unit.SetBase(StaminaMap.Stamina, 1.0f);
+        return unit.Get(Stat.MaxLife) - before;
+    }
+
+    [Fact]
+    public void A_link_the_maps_start_makes_is_made_once_a_simulation()
+    {
+        // Each start is a fresh game: the second does not add the link again on top of the first's.
+        Assert.Equal(10.0f, LifeAPoint());
+        Assert.Equal(10.0f, LifeAPoint());
+    }
+
     [Fact]
     public void A_kit_theme_set_in_a_case_is_not_the_next_cases()
     {
