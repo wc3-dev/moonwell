@@ -70,6 +70,7 @@ namespace Moonwell
             Transmission.Reset();
             FileLengths.Reset();
             LiveVisions.Reset();
+            PathingHook.Reset();
 #if DEBUG
             DebugSession.Reset();
             DebugViews.Reset();
