@@ -4643,9 +4643,12 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - A JSON file is typed from its shape: an object is a class of its keys (`Data.Quests.Intro.Title`), the objects in a
   list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A list at
   the top of the file is `All`.
-- Names are made of the letters a to z, digits and `_`, starting with a letter: the build stops at a file, column,
-  key or row name it can't make one from, at two that make the same, and at a CSV line with more values than columns.
-  Only the files directly in `data` are read.
+- Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
+  build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
+  type doesn't take are mistakes. The build reads on past each one, then stops and names every mistake of every file,
+  a CSV's with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole number`. A file it can't
+  read at all, as a CSV with a quote that is not closed or a file that is not JSON, is one mistake, and the other files
+  are still read. It names at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
 
@@ -5071,8 +5074,10 @@ names in it is warned of as missing, as for a file the map does not have.
   - An icon with a round row in its own table keeps that copy, and each other icon gets one copy, the first row's that
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
-  - A column the table does not have, a share outside 0 to 1, a colour that is not six hex digits, or a folder `Of`
-    names that is not there stops the build, naming the line. The table itself is not packed, and its texture is not listed as unused.
+  - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
+    for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
+    then stops. A folder `Of` names that is not there stops the build, naming the line. The table itself is not
+    packed, and its texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
   `Looks` is:

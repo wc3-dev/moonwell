@@ -29,11 +29,27 @@ namespace Moonwell.Build
 
         /// <summary>Writes <c>Models.g.cs</c> into the generated folder, or deletes one left from an earlier build when the assets hold no models table.</summary>
         /// <param name="project">The map project.</param>
-        /// <exception cref="BuildException">A table cannot be read; the message names it and its line.</exception>
+        /// <exception cref="BuildException">A table cannot be read; the message names every mistake of every table, and its line.</exception>
         public static void WriteNames(MapProject project)
         {
+            var mistakes = new DataMistakes();
+            WriteNames(project, mistakes);
+            mistakes.ThrowIfAny();
+        }
+
+        /// <summary>Writes <c>Models.g.cs</c> as <see cref="WriteNames(MapProject)"/> does, keeping every table's mistakes in <paramref name="mistakes"/>; with one, nothing is written.</summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="mistakes">Where the mistakes go.</param>
+        internal static void WriteNames(MapProject project, DataMistakes mistakes)
+        {
             var path = Path.Combine(project.GeneratedFolder, FileName);
-            var tables = Read(project);
+            var before = mistakes.Count;
+            var tables = Read(project, mistakes);
+            if (mistakes.Count > before)
+            {
+                return;
+            }
+
             if (tables.Count == 0)
             {
                 if (File.Exists(path))
@@ -84,8 +100,20 @@ namespace Moonwell.Build
         /// <summary>Reads every <c>.models.csv</c> in the assets, in the order of their paths.</summary>
         /// <param name="project">The map project.</param>
         /// <returns>The tables; none when there is no assets folder.</returns>
-        /// <exception cref="BuildException">A table cannot be read, or two make the same class.</exception>
+        /// <exception cref="BuildException">A table cannot be read, or two make the same class; the message names every mistake.</exception>
         public static List<Table> Read(MapProject project)
+        {
+            var mistakes = new DataMistakes();
+            var tables = Read(project, mistakes);
+            mistakes.ThrowIfAny();
+            return tables;
+        }
+
+        /// <summary>Reads every <c>.models.csv</c> in the assets as <see cref="Read(MapProject)"/> does, keeping every mistake in <paramref name="mistakes"/>.</summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="mistakes">Where the mistakes go.</param>
+        /// <returns>The tables read without a mistake.</returns>
+        internal static List<Table> Read(MapProject project, DataMistakes mistakes)
         {
             var tables = new List<Table>();
             if (!Directory.Exists(project.AssetsFolder))
@@ -96,6 +124,7 @@ namespace Moonwell.Build
             var classes = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var file in AssetFiles.Find(project.AssetsFolder, "*" + Extension))
             {
+                var inFile = mistakes.Of(@"assets\" + file);
                 string text;
                 try
                 {
@@ -103,13 +132,20 @@ namespace Moonwell.Build
                 }
                 catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
                 {
-                    throw new BuildException($@"cannot read assets\{file}: {failure.Message}");
+                    inFile.Add(0, $@"cannot read assets\{file}: {failure.Message}");
+                    continue;
                 }
 
-                var table = Parse(file, text);
+                var table = Parse(file, text, inFile);
+                if (table == null)
+                {
+                    continue;
+                }
+
                 if (classes.TryGetValue(table.ClassName, out var other))
                 {
-                    throw new BuildException($@"assets\{other} and assets\{file} both make Models.{table.ClassName}; rename one");
+                    inFile.Add(0, $@"assets\{other} and assets\{file} both make Models.{table.ClassName}; rename one");
+                    continue;
                 }
 
                 classes[table.ClassName] = file;
@@ -123,16 +159,37 @@ namespace Moonwell.Build
         /// <param name="file">Its path in the assets, <c>Portraits.models.csv</c>.</param>
         /// <param name="text">Its text.</param>
         /// <returns>The table.</returns>
-        /// <exception cref="BuildException">A column, name or value is wrong; the message names the line.</exception>
+        /// <exception cref="BuildException">A column, name or value is wrong; the message names each, at its line.</exception>
         public static Table Parse(string file, string text)
+        {
+            var mistakes = new DataMistakes();
+            var table = Parse(file, text, mistakes.Of(@"assets\" + file));
+            mistakes.ThrowIfAny();
+            return table!;
+        }
+
+        /// <summary>
+        /// Reads one table, keeping each mistake in <paramref name="mistakes"/> and going on with the next value and row. A
+        /// table that cannot be split into lines and cells, or has none, ends there; a column it does not take, a second of a
+        /// name, or one it lacks, is said once at the header and not again for each row.
+        /// </summary>
+        /// <returns>The table, or null when it has a mistake.</returns>
+        internal static Table? Parse(string file, string text, DataMistakes.InFile mistakes)
         {
             var shown = @"assets\" + file;
             var stem = file[..^Extension.Length];
-            var table = new Table(file, stem, DataWriter.Name(Path.GetFileName(stem), shown, "its file name"));
-            var lines = DataWriter.CsvTable.Parse(text, shown);
+            var before = mistakes.Count;
+            var className = mistakes.Check(0, () => DataWriter.Name(Path.GetFileName(stem), shown, "its file name"), string.Empty);
+            var lines = mistakes.Check<List<(int Line, List<string> Cells)>?>(0, () => DataWriter.CsvTable.Parse(text, shown), null);
+            if (lines == null)
+            {
+                return null;
+            }
+
             if (lines.Count == 0)
             {
-                throw new BuildException($"{shown} has no header line");
+                mistakes.Add(0, $"{shown} has no header line");
+                return null;
             }
 
             var header = lines[0];
@@ -142,12 +199,11 @@ namespace Moonwell.Build
                 var column = header.Cells[i].Trim();
                 if (!Columns.Contains(column, StringComparer.OrdinalIgnoreCase))
                 {
-                    throw new BuildException($"{shown}:{header.Line}: no column {column}; a models table has {string.Join(", ", Columns)}");
+                    mistakes.Add(header.Line, $"{shown}:{header.Line}: no column {column}; a models table has {string.Join(", ", Columns)}");
                 }
-
-                if (!at.TryAdd(column, i))
+                else if (!at.TryAdd(column, i))
                 {
-                    throw new BuildException($"{shown}:{header.Line}: two columns {column}");
+                    mistakes.Add(header.Line, $"{shown}:{header.Line}: two columns {column}");
                 }
             }
 
@@ -155,38 +211,41 @@ namespace Moonwell.Build
             {
                 if (!at.ContainsKey(needed))
                 {
-                    throw new BuildException($"{shown}:{header.Line}: no column {needed}");
+                    mistakes.Add(header.Line, $"{shown}:{header.Line}: no column {needed}");
                 }
             }
 
+            var table = new Table(file, stem, className);
             var members = new HashSet<string>(StringComparer.Ordinal);
             foreach (var (line, cells) in lines.Skip(1))
             {
                 var where = $"{shown}:{line}";
                 if (cells.Count > header.Cells.Count)
                 {
-                    throw new BuildException($"{where}: {cells.Count} values, and the header names {header.Cells.Count} columns");
+                    mistakes.Add(line, $"{where}: {cells.Count} values, and the header names {header.Cells.Count} columns");
                 }
 
                 string Cell(string column) => at.TryGetValue(column, out var index) && index < cells.Count ? cells[index].Trim() : string.Empty;
 
                 var name = Cell("Name");
-                var member = DataWriter.Name(name, where, "the name");
-                if (!members.Add(member))
+                var member = at.ContainsKey("Name") ? mistakes.Check<string?>(line, () => DataWriter.Name(name, where, "the name"), null) : null;
+                if (member != null && !members.Add(member))
                 {
-                    throw new BuildException($"{where}: two rows make the name {member}");
+                    mistakes.Add(line, $"{where}: two rows make the name {member}");
                 }
 
                 var model = Cell("Model").Replace('/', '\\');
-                if (!model.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase))
+                if (at.ContainsKey("Model") && !model.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new BuildException($@"{where}: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not {(model.Length == 0 ? "empty" : model)}");
+                    mistakes.Add(line, $@"{where}: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not {(model.Length == 0 ? "empty" : model)}");
                 }
 
-                table.Rows.Add(new Row(name, member, line, model, Facing(Cell("Facing"), where), Colour(Cell("Color"), where)));
+                var facing = mistakes.Check(line, () => Facing(Cell("Facing"), where), 0.0f);
+                var colour = mistakes.Check(line, () => Colour(Cell("Color"), where), 0);
+                table.Rows.Add(new Row(name, member ?? string.Empty, line, model, facing, colour));
             }
 
-            return table;
+            return mistakes.Count > before ? null : table;
         }
 
         /// <summary>Writes every table's copies into the staged map, from the game's own Classic models.</summary>
