@@ -145,8 +145,17 @@ public static class Rules
         isEnabledByDefault: true,
         description: "CSharp.lua runs a class's static setup the first time the class is read: a static field, auto-property or event given a value that is no constant, a static field or auto-property of a struct of the map's or Moonwell's with no value (it gets its default there), and a static constructor's statements. The Lua of Dictionary<TKey, TValue> reads its key class when the type is made, and so does Moonwell's OrderedMap, which holds one; CSharp.lua makes every type a file names while the script loads, wherever in the file the new is. So the key class's setup runs then, when the names its own file uses may not be filled in yet, and reading one stops the script with nothing on the screen (seen 2026-11-11 in the tests' Lua, also for a setup in a base class of the key). Whether it stops depends on the order of the files' names and on what the setup reads, so the rule rejects every new of such a type, also as a type argument (new List<Dictionary<Quest, int>>()). A constant (static int next = 1) is no setup. HashSet, OrderedSet, List, and the class as a dictionary's value, do not read the class, and Moonwell's own classes have no setup. Not seen: a key class of a library, a generic class of the map's own that makes a dictionary keyed by its type parameter, a type named without new (typeof, a cast), and EqualityComparer<T>.Default or Comparer<T>.Default of such a class, which read it the same way.");
 
+    public static readonly DiagnosticDescriptor LocalName = new(
+        "MW0059",
+        "A local named like a member of its class",
+        "'{0}' {1}",
+        LuaCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "CSharp.lua keeps a class's methods (static or instance, overloads, generic and extension methods), its private static fields and auto-properties, and the get and set of a property with a body (getQ, setQ) and the add and remove of an event with them (addChanged), in Lua locals of the code it writes the class in, and a nested class's code sees its enclosing classes' too. A local function of the same name hides that local in the code around it: Case.Abs(-5) there runs the local function, and this.V(3) or a private static field read fails (seen 2026-12-01). So the rule rejects a local function named like such a member of its class or of an enclosing class, a static one too, which the compiler moves out of the way only while the class has fewer than 150 members. A local, a parameter or a lambda's parameter hides it the same way, so one is rejected where the member is named in its scope (static void Set(int count) { Case.count = count; } sets nothing). A member of a base class or of another class, an instance field, a static field or auto-property that is not private, a constant and a nested type are read through the class, the object or their value, so names like theirs pass.");
+
     /// <summary>The rules of C# that CSharp.lua cannot compile.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop);
+    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop, LocalName);
 
     private const string ObjectsCategory = "Objects";
 
