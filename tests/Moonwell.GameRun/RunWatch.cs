@@ -58,6 +58,9 @@ public enum RunOutcome
 
     /// <summary>A game this run did not start ran during it: two games at once do not both report, so the run tells nothing.</summary>
     AnotherGame,
+
+    /// <summary>The game's crash dialog opened before the over line came.</summary>
+    Crashed,
 }
 
 /// <summary>The times and lines a run is watched by.</summary>
@@ -264,6 +267,18 @@ public sealed class RunWatch
         if (Outcome == RunOutcome.None)
         {
             Outcome = outcome;
+        }
+    }
+
+    /// <summary>
+    /// The game's crash dialog was seen: a run not yet ended, or ended as the game ended, ended by a crash. A run that is
+    /// over, or ended for another reason, keeps its outcome.
+    /// </summary>
+    public void SeeCrash()
+    {
+        if (Outcome is RunOutcome.None or RunOutcome.GameEnded)
+        {
+            Outcome = RunOutcome.Crashed;
         }
     }
 
