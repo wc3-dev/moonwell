@@ -11,7 +11,8 @@ namespace Moonwell.Testing
     /// Cases for the library members the fork's Lua core lacked or answered wrongly until CoreSystem 2.0.3-moonwell.9
     /// (backlog F2), which MW0030 rejected, and for the forms the compiler writes right since 2.0.4-moonwell.16 (F12, F14)
     /// and 2.0.4-moonwell.18 (F16, F17); and for the string members CoreSystem 2.0.3-moonwell.14 answers as .NET does (C66
-    /// to C68): the three that never ended each have a case of their own, so one that hangs cannot hide another.
+    /// to C68): the three that never ended each have a case of their own, so one that hangs cannot hide another; and for the
+    /// members CoreSystem 2.0.3-moonwell.15 answers as .NET does (C74 to C80).
     /// </summary>
     public static class LibraryCases
     {
@@ -263,6 +264,78 @@ namespace Moonwell.Testing
             Expect.True(built.ToString() == text, "a text's chars appended one by one");
         }
 
+        /// <summary>string.Join keeps a place for a null item, as empty text between its separators (C74, CoreSystem 2.0.3-moonwell.15): the item was left out.</summary>
+        public static void JoinNullItem(FakeWorld world)
+        {
+            Expect.Equal("a,,b", string.Join(",", new[] { "a", null, "b" }), "a null in an array");
+            Expect.Equal(",x", string.Join(",", new List<string?> { null, "x" }), "a null first in a list");
+            Expect.Equal("a||c", string.Join("|", "a", null, "c"), "a null among the texts given");
+            Expect.Equal("x,", string.Join(",", new[] { "x", null }), "a null last");
+        }
+
+        /// <summary>TakeLast of more than there are gives them all, from the first (C75, CoreSystem 2.0.3-moonwell.15): it gave the count asked for.</summary>
+        public static void TakeLastPastCount(FakeWorld world)
+        {
+            var numbers = new[] { 1, 2, 3, 4 };
+            Expect.Equal(4, numbers.TakeLast(9).Count(), "the count");
+            Expect.Equal(1, numbers.TakeLast(9).First(), "the first");
+            Expect.Equal("1,2,3,4", string.Join(",", numbers.TakeLast(9)), "the items");
+            Expect.Equal("3,4", string.Join(",", numbers.TakeLast(2)), "fewer than there are");
+        }
+
+        /// <summary>string.Format and AppendFormat given a provider first, and CultureInfo.CurrentCulture, which is null in the Lua (C76, CoreSystem 2.0.3-moonwell.15): the provider was taken for the format, which threw.</summary>
+        public static void FormatProvider(FakeWorld world)
+        {
+            Expect.Equal("1.50", string.Format(CultureInfo.InvariantCulture, "{0:F2}", 1.5f), "string.Format with a provider");
+            Expect.Equal("3-a", string.Format(CultureInfo.InvariantCulture, "{0}-{1}", 3, "a"), "two values");
+            Expect.Equal("1-a", new StringBuilder().AppendFormat(CultureInfo.InvariantCulture, "{0}-{1}", 1, "a").ToString(), "AppendFormat with a provider");
+            Expect.Equal("7", string.Format(CultureInfo.CurrentCulture, "{0}", 7), "string.Format with the current culture");
+        }
+
+        /// <summary>The Name of a nested type is its own, and of a generic one its name and count (C77, CoreSystem 2.0.3-moonwell.15): Outer+Inner, and the type arguments.</summary>
+        public static void TypeNames(FakeWorld world)
+        {
+            Expect.Equal("Nested", typeof(Nested).Name, "a nested type's Name");
+            Expect.Equal("Nested", new Nested().GetType().Name, "through GetType");
+            Expect.Equal("Deeper", typeof(Nested.Deeper).Name, "nested twice");
+            Expect.Equal("Couple`1", typeof(Couple<int>).Name, "a generic type of the map's");
+            Expect.Equal("List`1", typeof(List<int>).Name, "a generic type of the library");
+        }
+
+        /// <summary>
+        /// Strings compared and sorted by the culture's rule, a letter before its capital (C78, CoreSystem 2.0.3-moonwell.15),
+        /// and CompareOrdinal by the difference: they were compared by their bytes, capitals first, and CompareOrdinal gave a sign.
+        /// </summary>
+        public static void StringOrder(FakeWorld world)
+        {
+            Expect.True(string.Compare("a", "B") < 0, "string.Compare");
+            Expect.True("a".CompareTo("B") < 0, "CompareTo");
+            Expect.True(string.Compare("b", "A") > 0, "string.Compare the other way");
+            Expect.Equal("a,A,b,B", string.Join(",", new[] { "B", "b", "A", "a" }.OrderBy(text => text)), "OrderBy");
+            var sorted = new List<string> { "b", "B", "a", "A" };
+            sorted.Sort(string.CompareOrdinal);
+            Expect.Equal("A,B,a,b", string.Join(",", sorted), "sorted by CompareOrdinal, capitals first");
+            Expect.Equal(31, string.CompareOrdinal("a", "B"), "CompareOrdinal's difference");
+            Expect.Equal(-32, string.CompareOrdinal("A", "a"), "a negative difference");
+        }
+
+        /// <summary>A record's ToString shows a property with a body, and a null last member as .NET writes it (C79, CoreSystem 2.0.3-moonwell.15).</summary>
+        public static void RecordText(FakeWorld world)
+        {
+            Expect.Equal("Doubled { A = 4, Twice = 8 }", new Doubled(4).ToString(), "a property with a body");
+            Expect.Equal("NullLast { A = 1, B =  }", new NullLast(1, null).ToString(), "a null last member");
+        }
+
+        /// <summary>Equal anonymous objects have equal hash codes (C80, CoreSystem 2.0.3-moonwell.15).</summary>
+        public static void AnonymousHash(FakeWorld world)
+        {
+            var a = new { X = 1, Y = "s" };
+            var b = new { X = 1, Y = "s" };
+            Expect.True(a.Equals(b), "Equals");
+            Expect.True(a.GetHashCode() == b.GetHashCode(), "GetHashCode");
+            Expect.Equal(1, new[] { a, b }.Distinct().Count(), "Distinct");
+        }
+
         // A split's parts as their count and the parts between bars, so an empty part shows.
         private static string Parts(string[] parts) => parts.Length + ":" + string.Join("|", parts);
 
@@ -326,5 +399,23 @@ namespace Moonwell.Testing
         {
             public Named? Value { get; set; }
         }
+
+        private sealed class Nested
+        {
+            public sealed class Deeper
+            {
+            }
+        }
+
+        private sealed class Couple<T>
+        {
+        }
+
+        private sealed record Doubled(int A)
+        {
+            public int Twice => A * 2;
+        }
+
+        private sealed record NullLast(int A, string? B);
     }
 }
