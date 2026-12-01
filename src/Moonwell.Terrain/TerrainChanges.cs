@@ -26,7 +26,8 @@ namespace Moonwell
         /// <summary>
         /// Raises the ground in a circle for as long as the scope holds it: by <paramref name="by"/> at the centre, less
         /// out to the radius, as the game's lasting crater does. <c>Height</c>, <c>Normal</c>, <c>Raycast</c> and physics
-        /// follow it on every machine, from the call; the game draws it from the next moment, at each corner rounded down
+        /// follow it on every machine, from the call; the game draws it from the next moment (one made as the game starts,
+        /// within a second), at each corner rounded down
         /// to a multiple of 0.25. Raises add up where they meet, and ending one takes off its own, leaving the game's ground
         /// up to 0.25 under where it was at a corner whose amount was not a multiple of 0.25. A radius of 0 or less is
         /// refused.
