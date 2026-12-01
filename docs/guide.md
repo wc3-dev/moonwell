@@ -2880,6 +2880,10 @@ public class GuardTests
 - `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
+- Each start is a fresh game. It puts the ready-made stats (`Stat.MaxLife` and the rest) back as they were made, without
+  the links, bases and limits given them before, and turns `StatsSystem.ShowTexts` back on. Set stats up in the map's
+  start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a test's
+  second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.

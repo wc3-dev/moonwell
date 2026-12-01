@@ -11,6 +11,13 @@ namespace Moonwell.Engine
         /// <summary>Called with a unit Moonwell took in or forgot, so the package can tell when a building comes or goes.</summary>
         internal static Action<unit>? UnitChanged;
 
+        /// <summary>Stops telling the package; Runtime.Reset calls it, and the package's Install, which a map runs after, listens again.</summary>
+        internal static void Reset()
+        {
+            Changed = null;
+            UnitChanged = null;
+        }
+
         /// <summary>Tells the pathing package, when it listens, that what blocks paths changed at a place.</summary>
         internal static void Tell(float x, float y)
         {

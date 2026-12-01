@@ -545,6 +545,57 @@ namespace Moonwell
 
             return found;
         }
+
+#if !MOONWELL_LUA
+        /// <summary>
+        /// Puts every ready-made and game stat made so far back as its first use made it, the same object, and forgets which
+        /// game stats have a base for a type, on .NET only: FakeWorld.Install calls it, so what one case or simulation set on
+        /// them (From, Formula, CappedBy, SetBase, Least, Most, Whole) does not reach the next. A map's own stats are its static
+        /// fields, made once in a process, and keep their place in Named. The game never resets, so a map has none of this.
+        /// </summary>
+        internal static void PutBackReadyMade()
+        {
+            gameWithBases = null;
+            foreach (var field in typeof(Stat).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic))
+            {
+                if (field.FieldType == typeof(Stat) && field.GetValue(null) is Stat old)
+                {
+                    // Made again by its own property, as at its first use, and copied into the object everything else holds.
+                    field.SetValue(null, null);
+                    made!.Remove(old.Name);
+                    old.PutBack(ReadyMade(old.Name)!);
+                    field.SetValue(null, old);
+                    made[old.Name] = old;
+                }
+            }
+
+            if (resistances != null)
+            {
+                foreach (var kind in new List<int>(resistances.Keys))
+                {
+                    var old = resistances[kind];
+                    resistances.Remove(kind);
+                    made!.Remove(old.Name);
+                    old.PutBack(Resistance((DamageKind)kind));
+                    resistances[kind] = old;
+                    made[old.Name] = old;
+                }
+            }
+        }
+
+        /// <summary>Takes a freshly made stat's settings and drops every link and base.</summary>
+        private void PutBack(Stat fresh)
+        {
+            Least = fresh.Least;
+            Most = fresh.Most;
+            Whole = fresh.Whole;
+            cappedBy = null;
+            classBases = null;
+            typeBases = null;
+            formulas = null;
+            readers = null;
+        }
+#endif
     }
 
     /// <summary>One From or Formula of a stat: what it reads, and the stats it lists as read.</summary>

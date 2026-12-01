@@ -384,6 +384,10 @@ namespace Moonwell
             // A world a Simulation made the interactions package's is let go, so no later case reads a world gone by.
             Interactions.native = null;
             Physics.ResetSettings();
+            StatsSystem.ShowTexts = true;
+#if !MOONWELL_LUA
+            Stat.PutBackReadyMade();
+#endif
             Runtime.ListenForCarriers();
             return world;
         }
