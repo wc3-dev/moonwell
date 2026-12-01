@@ -25,11 +25,11 @@ namespace Moonwell.Hosting
         /// <summary>The playable area: the map's bounds less the camera's margins.</summary>
         void PlayableArea(out float minX, out float minY, out float maxX, out float maxY);
 
-        /// <summary>Makes a lasting crater, and gives it to stop it by: the ground at a corner a distance d from the centre goes down by depth x cos(90 degrees x d / radius) inside the radius, from the next moment. A negative depth raises it.</summary>
-        object Crater(float x, float y, float radius, float depth);
+        /// <summary>Moves the ground at one corner, and no other, by a whole number of quarters (a negative amount lowers it), from the next moment, for good: the game draws it, and the opposite amount takes it back exactly.</summary>
+        void RaiseCorner(float x, float y, float by);
 
-        /// <summary>Takes a lasting crater out of the game at once: the ground it moved goes back.</summary>
-        void StopCrater(object crater);
+        /// <summary>Moves one corner by whole quarters, as RaiseCorner, on this machine alone: a load's look setting this machine's own ground right by what it read there. Nothing the machines share may follow from it.</summary>
+        void SetRightCorner(float x, float y, float by);
 
         /// <summary>Plays rings that run out from a point over some seconds; the ground is as before after.</summary>
         void Ripple(float x, float y, float radius, float depth, float seconds);
