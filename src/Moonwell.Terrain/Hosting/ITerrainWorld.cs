@@ -28,6 +28,9 @@ namespace Moonwell.Hosting
         /// <summary>Moves the ground at one corner, and no other, by a whole number of quarters (a negative amount lowers it), from the next moment, for good: the game draws it, and the opposite amount takes it back exactly.</summary>
         void RaiseCorner(float x, float y, float by);
 
+        /// <summary>Moves one corner by whole quarters, as RaiseCorner, on this machine alone: a load's look setting this machine's own ground right by what it read there. Nothing the machines share may follow from it.</summary>
+        void SetRightCorner(float x, float y, float by);
+
         /// <summary>Plays rings that run out from a point over some seconds; the ground is as before after.</summary>
         void Ripple(float x, float y, float radius, float depth, float seconds);
 

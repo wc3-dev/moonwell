@@ -235,6 +235,96 @@ namespace Moonwell.Testing
             Expect.Near(70.75f, fake.LocationZ(1408f, 1280f), "and the raise's other corners");
         }
         /// <summary>
+        /// Two machines that read the ground differently at a load (here the second's load dropped the raises, the first's
+        /// kept them): each sets its own ground right, and both end with the same craters waiting, the same timers started
+        /// (the twin run checks those) and the same making's state, as the look's pace follows shared state only.
+        /// </summary>
+        public static void LoadReadsDifferByMachine(FakeWorld world)
+        {
+            var fake = Flat();
+            Terrain.Raise(1280f, 1280f, 256f, 100f, Game.Instance);
+            Terrain.Raise(0f, 0f, 20, new float[400], Game.Instance);
+            var land = new Moonwell.Procgen.TerrainGenerator(4) { Lowest = 0f, Highest = 100f, EdgeFade = 0f };
+            var making = land.Make(Bounds.FromCorners(new Vector2(0f, 1536f), new Vector2(2432f, 2432f)), Game.Instance, msPerStep: 1f);
+            world.Advance(0.1f);
+            if (FakeWorld.MachineShift == 1)
+            {
+                fake.Flatten();
+            }
+
+            Inbound.GameLoaded();
+            for (var k = 0; k < 2000 && !making.IsDone; k++)
+            {
+                world.Advance(0.02f);
+            }
+
+            world.Advance(6f);
+            Expect.True(making.IsDone, "the making ends on both machines");
+            Expect.Equal(0, Terrain.CratersWaiting, "no crater waits on either");
+            Expect.Equal(3, Moonwell.Engine.Changes.SetRightByLook.Count, "three looks on either");
+            Expect.Equal(0, Disagree(fake), "each machine's ground is Height");
+        }
+
+        /// <summary>A load while craters still wait their turn: the look starts only once none waits and the last has had a second to show.</summary>
+        public static void LoadWaitsForCraters(FakeWorld world)
+        {
+            var fake = Flat();
+            var by = new float[400];
+            for (var k = 0; k < by.Length; k++)
+            {
+                by[k] = 10f;
+            }
+
+            Terrain.Raise(0f, 0f, 20, by, Game.Instance);
+            Terrain.Raise(0f, 0f, 20, by, Game.Instance);
+            Expect.True(Terrain.CratersWaiting > 0, "past the 500 at once, some wait: " + Terrain.CratersWaiting);
+            Inbound.GameLoaded();
+            Expect.Equal(0, Moonwell.Engine.Changes.SetRightByLook.Count, "no look while craters wait");
+            CatchUp(world);
+            world.Advance(0.5f);
+            Expect.Equal(0, Moonwell.Engine.Changes.SetRightByLook.Count, "nor in the second after the last");
+            world.Advance(2f);
+            Expect.True(Moonwell.Engine.Changes.SetRightByLook.Count > 0, "then it looks");
+            Expect.Equal(0, Moonwell.Engine.Changes.SetRightByLook[0], "and finds the ground right");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+        }
+
+        /// <summary>A look and raises made while it walks never ask the game for more than 50 craters in a step of 0.01 s, 5,000 a second, once the first moment's 500 are spent.</summary>
+        public static void LookKeepsThePace(FakeWorld world)
+        {
+            var fake = Flat();
+            var by = new float[400];
+            for (var k = 0; k < 200; k++)
+            {
+                by[k] = 10f;
+            }
+
+            // The bottom ten rows held, 200 corners; the raises made while the look walks are well above them.
+            Terrain.Raise(0f, 0f, 20, by, Game.Instance);
+            world.Advance(2f);
+            fake.Flatten();
+            Inbound.GameLoaded();
+            var worst = 0;
+            var steps = 0;
+            for (var k = 0; k < 300; k++)
+            {
+                var before = fake.Raised.Count;
+                Terrain.Raise(1280f, 2048f, 256f, 30f, Game.Instance).End();
+                world.Advance(0.01f);
+                if (k > 0)
+                {
+                    worst = System.Math.Max(worst, fake.Raised.Count - before);
+                }
+
+                steps += Moonwell.Engine.Changes.SetRightByLook.Count == 0 ? 1 : 0;
+            }
+
+            Expect.True(worst <= 50, "at most 50 craters a step: " + worst);
+            Expect.True(steps >= (200 - 50) / 32, "the look took its share of the steps, 50 at first and 32 after, 18 going to the raises: " + steps);
+            world.Advance(5f);
+            Expect.Equal(0, Disagree(fake), "and the ground is Height");
+        }
+        /// <summary>
         /// A game that drops the raised ground a moment after the load, as it once dropped the old craters, reads right at
         /// the load and wrong after: the second look, a second later, sets it right. A raise made in the second before a
         /// look is left by it, as its craters may not show yet.

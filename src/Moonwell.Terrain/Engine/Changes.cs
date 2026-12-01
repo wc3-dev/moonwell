@@ -40,8 +40,6 @@ namespace Moonwell.Engine
         /// <summary>How many times a load looks again after the first, each once the raises have settled.</summary>
         private const int LoadLooks = 2;
 
-        /// <summary>How many corners a look reads in one step; about 9 µs a read, so about 20 ms a step.</summary>
-        private const int LookStep = 2000;
 
         /// <summary>The game time a step of a look waits for the next.</summary>
         private const float StepWait = 0.01f;
@@ -52,7 +50,11 @@ namespace Moonwell.Engine
         /// <summary>When each of recentCorners was asked to move, in game time.</summary>
         private static readonly List<float> recentTimes = new List<float>();
 
-        /// <summary>For each corner a raise ever moved: the game's own ground there, read once, when Moonwell first raised it.</summary>
+        /// <summary>
+        /// For each corner a raise ever moved: the game's own ground there, read once, when Moonwell first raised it. This
+        /// machine's own reading (GetLocationZ), so only a load's look reads it, and only to choose this machine's own
+        /// corrections; nothing the machines share depends on it.
+        /// </summary>
         private static readonly Dictionary<int, float> ownGround = new Dictionary<int, float>();
 
         /// <summary>For each corner a raise ever moved: Height there then, the map's own height, which only raises change.</summary>
@@ -90,6 +92,12 @@ namespace Moonwell.Engine
         /// <summary>How many corner craters wait their turn; Height has them all already.</summary>
         internal static int Waiting => (waiting.Count - waitingNext) / 3;
 
+        /// <summary>How many corner craters the limiter has asked of the game in all: a load's look reads it to leave the game its pace.</summary>
+        private static int asked;
+
+        /// <summary>asked when the look under way took its last step.</summary>
+        private static int askedAtStep;
+
         /// <summary>The looks a load still has to start, the one under way included.</summary>
         private static int looksLeft;
 
@@ -108,10 +116,10 @@ namespace Moonwell.Engine
         /// <summary>The corners the look under way has read, so a corner two raises share is read once.</summary>
         private static readonly HashSet<int> walked = new HashSet<int>();
 
-        /// <summary>What the look under way has set right so far.</summary>
+        /// <summary>What the look under way has set right so far: this machine's own count, as its corrections are.</summary>
         private static int walkSet;
 
-        /// <summary>How many corners each finished look of the last load set right, in order, for a check map to read.</summary>
+        /// <summary>How many corners each finished look of the last load set right on this machine, in order, for a check map to read.</summary>
         internal static readonly List<int> SetRightByLook = new List<int>();
 
         /// <summary>
@@ -121,7 +129,7 @@ namespace Moonwell.Engine
         /// where it reads the game's own ground there (read when Moonwell first raised it) with none of the raises held:
         /// there the load dropped them, and they are made again at that corner. A corner reading anything else is left as
         /// it is: kept by the load, or changed by the map's own code, which Moonwell can't tell apart and does not touch. A
-        /// save reads nothing. It looks three times, at once and a second apart after, in case the game changes its ground a moment
+        /// save reads nothing. It looks three times, each once no crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
         /// after the load, as it did with the old craters (game facts, 11-11). A look on a big map is spread over steps, and
         /// leaves the corners of a raise made or ended in the last second, whose craters may not show yet. Pathing, blight
         /// and the water's tint set by code last through a load. The first raise or tile change asks for the load to be heard.
@@ -148,6 +156,7 @@ namespace Moonwell.Engine
             if (Waiting == 0 && allowance >= 1f)
             {
                 allowance -= 1f;
+                asked++;
                 Terrain.World.RaiseCorner(x, y, by);
                 return;
             }
@@ -177,6 +186,7 @@ namespace Moonwell.Engine
             while (Waiting > 0 && allowance >= 1f)
             {
                 allowance -= 1f;
+                asked++;
                 Terrain.World.RaiseCorner(waiting[waitingNext], waiting[waitingNext + 1], waiting[waitingNext + 2]);
                 waitingNext += 3;
             }
@@ -217,15 +227,20 @@ namespace Moonwell.Engine
             walkCorner = 0;
             walkSet = 0;
             walked.Clear();
+            askedAtStep = asked;
             lookNumber++;
             Walk(lookNumber);
         }
 
         /// <summary>
-        /// One step of a look: reads up to LookStep corners and moves each that is off from Height by the difference, in
-        /// quarters, with a crater at that corner alone. These craters belong to no raise: they only bring the game's ground
-        /// to Height, so a raise's end still takes off exactly its own. The read is this machine's own; every machine loaded
-        /// the same save, so each sets its own ground right the same way.
+        /// One step of a look, every StepWait. It reads as many corners as the game's pace leaves after the craters the
+        /// limiter asked since the last step (CratersPerSecond x StepWait, 50, less those), so the look and the raises
+        /// together ask at most that pace; every corner read counts, whether or not it needed setting right, so how many
+        /// steps and timers a look takes depends on shared state alone and is the same on every machine. A whole 480 map's
+        /// 220,000 corners take about 44 s a look. A corner the load dropped is set right with a crater at that corner
+        /// alone, asked of the game directly, outside the limiter: the read is this machine's own, and two machines can read
+        /// a corner differently (another deformation passing there at the save), so a correction must change nothing the
+        /// machines share. These craters belong to no raise, so a raise's end still takes off exactly its own.
         /// </summary>
         private static void Walk(int look)
         {
@@ -248,7 +263,9 @@ namespace Moonwell.Engine
 
             var grid = Terrain.Grid;
             var read = 0;
-            while (walkRaise < walking.Length && read < LookStep)
+            var share = (int)(CratersPerSecond * StepWait) - (asked - askedAtStep);
+            askedAtStep = asked;
+            while (walkRaise < walking.Length && read < share)
             {
                 var corners = walking[walkRaise].Corners;
                 if (corners == null || walkCorner >= corners.Length)
@@ -281,7 +298,7 @@ namespace Moonwell.Engine
                 var off = Quarter(own + raised - Terrain.World.LocationZ(x, y));
                 if (off != 0f && off == raised)
                 {
-                    Crater(x, y, off);
+                    Terrain.World.SetRightCorner(x, y, off);
                     walkSet++;
                 }
             }
@@ -345,6 +362,8 @@ namespace Moonwell.Engine
             filledAt = 0f;
             draining = false;
             drainedAt = -1000f;
+            asked = 0;
+            askedAtStep = 0;
             looksLeft = 0;
             lookNumber = 0;
             walking = new TerrainChange[0];

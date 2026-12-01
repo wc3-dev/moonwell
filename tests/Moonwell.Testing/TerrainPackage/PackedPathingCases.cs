@@ -63,6 +63,10 @@ namespace Moonwell.Testing
         {
         }
 
+        public void SetRightCorner(float x, float y, float by)
+        {
+        }
+
         public void Ripple(float x, float y, float radius, float depth, float seconds)
         {
         }

@@ -32,6 +32,7 @@ internal static class GameChanging
         ["EndText"] = "DestroyTextTag: ends a text made on this machine only (decision 201)",
         ["IFramesWorld.ClickFrame"] = "BlzFrameClick on the game's top bar buttons: opens the menu, allies, quests or log dialog on that player's screen (J162; the map's own click, seen 11-20)",
         ["ReadPreload"] = "Preloader, through an ability's tooltips: a player's file is read on that player's machine, and what it holds is shared after",
+        ["ITerrainWorld.SetRightCorner"] = "TerrainDeformCrater: a load's look sets this machine's ground right by what this machine read; a crater took no handle id (duration 0, 11-14), and the look's pace and timers follow shared state only",
     };
 
     /// <summary>

@@ -1808,7 +1808,9 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   at every corner its raises hold. Where a corner reads the game's own ground there (read once, when Moonwell first
   raised it) with none of its raises, the load dropped them, and they are made again there; a corner reading anything
   else is left as the game has it: kept by the load, or changed by the map's own code, which Moonwell can't tell apart.
-  It looks three times, at the load and a second apart after, spread over steps on a big map. It also paints its tiles
+  It looks three times, once no crater waits and a second apart after, reading corners at the game's pace (the
+  5,000 a second it shares with raises), so a whole 480 map's look takes about 44 s; what it sets right is each
+  machine's own, and changes nothing the machines share. It also paints its tiles
   again at a load, before `OnGameLoaded`, as a load shows the map's own. Pathing, blight and the water's tint last by
   themselves (the tint was seen in classic graphics only). Craters and tiles a map makes with natives are not looked
   after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only

@@ -165,6 +165,9 @@ namespace Moonwell.Testing
         /// <summary>Runs as each crater is asked: a case's stand-in for the time the game takes.</summary>
         public Action? Asked;
 
+        /// <summary>A load's look setting a corner right on this machine: recorded and moved as RaiseCorner.</summary>
+        public void SetRightCorner(float x, float y, float by) => RaiseCorner(x, y, by);
+
         /// <summary>Records a corner raised and moves it at once, as the game's crater a corner does from the next moment.</summary>
         public void RaiseCorner(float x, float y, float by)
         {

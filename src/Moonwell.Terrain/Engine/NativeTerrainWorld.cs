@@ -79,6 +79,12 @@ namespace Moonwell.Engine
             Natives.TerrainDeformCrater(x, y, 128f, -by, 1, true);
         }
 
+        /// <summary>The same crater, asked by a load's look on this machine alone: a crater took no handle id (seen with duration 0, 11-14), so one machine's correction is taken to change nothing the machines share.</summary>
+        public void SetRightCorner(float x, float y, float by)
+        {
+            Natives.TerrainDeformCrater(x, y, 128f, -by, 1, true);
+        }
+
         /// <summary>One ripple, as Blizzard.j's TerrainDeformationRippleBJ makes it from the centre out, with waves 128 wide passing twice a second.</summary>
         public void Ripple(float x, float y, float radius, float depth, float seconds)
         {
