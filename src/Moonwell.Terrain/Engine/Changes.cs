@@ -136,7 +136,8 @@ namespace Moonwell.Engine
         /// crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
         /// after the load, as it did with the old craters (game facts, 11-11). A look leaves the corners of a raise made or
         /// ended in the last second, whose craters may not show yet. Pathing, blight and the water's tint set by code last
-        /// through a load. The first raise or tile change asks for the load to be heard.        /// </summary>
+        /// through a load. The first raise or tile change asks for the load to be heard.
+        /// </summary>
         internal static void Loaded()
         {
             for (var k = 0; k < held.Count; k++)
