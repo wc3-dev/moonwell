@@ -14,11 +14,18 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Moonwell.TestLua" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Remove="Fixtures/**" />
     <None Remove="Fixtures/**" />
+  </ItemGroup>
+
+  <!-- The game stand-in a built script runs in, and the generator's reader of the game's script files it is made from. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\GameStandIn.cs" Link="Shared\GameStandIn.cs" />
+    <Compile Include="..\..\generator\Moonwell.Generator\Jass.cs" Link="Shared\Jass.cs" />
   </ItemGroup>
 
   <ItemGroup>

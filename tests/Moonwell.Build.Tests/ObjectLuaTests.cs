@@ -11,6 +11,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     [Collection("Sample")]
+    [Trait("Loads", "BuiltMap")]
     public sealed class ObjectLuaTests : IClassFixture<ObjectLuaTests.CompiledObjects>
     {
         private readonly CompiledObjects compiled;
@@ -38,44 +39,44 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void declared_shared_value_reads_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // The Paladin's total life is 100 + 22 * 25, which Arthas doubles; his mana starts full at 0 + 17 * 15. The values are
             // the totals the build wrote, read through the kind base's hooks with no handle.
-            Assert.Equal("1300 255 1300 Arthas", Query(lua, "return Objects.Report.Shared()"));
-            Assert.Equal("1300.0 Arthas", Query(lua, "local a = Objects.Arthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
-            Assert.Equal("1300.0 Dark Arthas", Query(lua, "local a = Objects.DarkArthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
-            Assert.Equal("600.0", Query(lua, "return tostring(Objects.StrongFootman():getMaxLife())"));
+            Assert.Equal("1300 255 1300 Arthas", Query(game, "return Objects.Report.Shared()"));
+            Assert.Equal("1300.0 Arthas", Query(game, "local a = Objects.Arthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
+            Assert.Equal("1300.0 Dark Arthas", Query(game, "local a = Objects.DarkArthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
+            Assert.Equal("600.0", Query(game, "return tostring(Objects.StrongFootman():getMaxLife())"));
             Assert.Contains("[\"uhpm\"] = 1300", Regex.Match(CompiledObjects.ValuesOf(compiled.Script), "\\[\"Objects\\.Arthas\"\\] = \\{[^\\n]*").Value);
         }
 
         [Fact]
         public void an_abilitys_declared_value_reads_on_the_object_a_unit_has_of_it()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            Assert.Equal("200", Query(lua, "return Objects.Report.BoltDamage(Objects.Arthas())"));
+            Assert.Equal("200", Query(game, "return Objects.Report.BoltDamage(Objects.Arthas())"));
         }
 
         [Fact]
         public void the_default_object_is_the_same_object_from_a_unit_and_from_its_class()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            Assert.True(Truth(lua, "return Objects.Report.SameDefault()"));
-            Assert.True(Truth(lua, "return System.is(Moonwell.Widget.Default(Objects.Arthas), Objects.Arthas)"));
+            Assert.True(Truth(game, "return Objects.Report.SameDefault()"));
+            Assert.True(Truth(game, "return System.is(Moonwell.Widget.Default(Objects.Arthas), Objects.Arthas)"));
         }
 
         [Fact]
         public void shared_members_in_a_constructor_call_no_native_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            // Every global the game would give is logged from here: a native called with no handle would show.
-            lua.DoString("natives = {}; setmetatable(_G, { __index = function(_, name) return function() natives[#natives + 1] = name; return nil end end })");
-            lua.DoString("for _, id in ipairs({ 'H001', 'H002', 'hfoo' }) do Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC(id))() end");
+            // Every native called from here is recorded: one called with no handle would show.
+            game.ClearCalls();
+            game.Run("for _, id in ipairs({ 'H001', 'H002', 'hfoo' }) do Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC(id))() end");
 
-            Assert.Equal(string.Empty, Query(lua, "return table.concat(natives, ',')"));
+            Assert.Empty(game.Calls);
         }
 
         [Fact]
@@ -96,15 +97,15 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_plain_footmans_default_reads_its_standard_value()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // The Objects map's StrongFootman replaces the footman; the knight and the archmage have no class of the map's. A unit
             // the game made has its type id and a plain class; its default object has neither handle nor class of the map's.
             // The game gives a unit's type (decision 274), so each unit here has a handle the game answers for.
-            lua.DoString("GetUnitTypeId = function(handle) return Moonwell.ObjectTypes.FourCC(handle.type) end");
-            Assert.Equal("885 Knight", Query(lua, "local u = Moonwell.Unit(); u.Handle = { type = 'hkni' }; return Objects.Report.DefaultOf(u)"));
-            Assert.Equal("450 Archmage", Query(lua, "local h = Moonwell.Hero(); h.Handle = { type = 'Hamg' }; return Objects.Report.DefaultOf(h)"));
-            Assert.Equal("600 Footman", Query(lua, "local u = Moonwell.Unit(); u.Handle = { type = 'hfoo' }; return Objects.Report.DefaultOf(u)"));
+            game.Give("GetUnitTypeId", "function(handle) return Moonwell.ObjectTypes.FourCC(handle.type) end");
+            Assert.Equal("885 Knight", Query(game, "local u = Moonwell.Unit(); u.Handle = { type = 'hkni' }; return Objects.Report.DefaultOf(u)"));
+            Assert.Equal("450 Archmage", Query(game, "local h = Moonwell.Hero(); h.Handle = { type = 'Hamg' }; return Objects.Report.DefaultOf(h)"));
+            Assert.Equal("600 Footman", Query(game, "local u = Moonwell.Unit(); u.Handle = { type = 'hfoo' }; return Objects.Report.DefaultOf(u)"));
         }
 
         [Fact]
@@ -358,128 +359,128 @@ namespace Moonwell.Build.Tests
                 Assert.Contains($"global::{full}>(global::Moonwell.ObjectTypes.FourCC(\"{id}\")", compiled.Registry);
             }
 
-            using var lua = compiled.Start();
-            Assert.True(Truth(lua, "local made = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('hrif'))(); return System.is(made, Moonwell.Objects.Human.Units.Rifleman)"));
+            using var game = compiled.Start();
+            Assert.True(Truth(game, "local made = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('hrif'))(); return System.is(made, Moonwell.Objects.Human.Units.Rifleman)"));
             Assert.Equal(
                 "hrif",
-                Query(lua, "local id = Moonwell.ObjectTypes.IdOf(Moonwell.Objects.Human.Units.Rifleman); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+                Query(game, "local id = Moonwell.ObjectTypes.IdOf(Moonwell.Objects.Human.Units.Rifleman); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
         }
 
         [Fact]
         public void setter_does_nothing_in_lua()
         {
             var paladin = int.Parse(compiled.Standard.Value("Hpal", "ugol", 0, null)!, CultureInfo.InvariantCulture);
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Arthas's constructor runs GoldCost = GoldCost * 2: the value read is the declared one, and stays it.
             Assert.Equal(
                 (2 * paladin).ToString(CultureInfo.InvariantCulture),
-                Query(lua, "local a = Objects.Arthas(); return tostring(a:getGoldCost())"));
+                Query(game, "local a = Objects.Arthas(); return tostring(a:getGoldCost())"));
             Assert.Equal(
                 (2 * paladin).ToString(CultureInfo.InvariantCulture),
-                Query(lua, "local a = Objects.Arthas(); a:setGoldCost(5); return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"));
+                Query(game, "local a = Objects.Arthas(); a:setGoldCost(5); return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"));
         }
 
         [Fact]
         public void a_setup_helpers_set_does_nothing_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Veteran's constructor hands itself to Costs.Put, which sets GoldCost: the helper runs again here, calls no native and changes nothing.
-            lua.DoString("natives = {}; setmetatable(_G, { __index = function(_, name) return function() natives[#natives + 1] = name; return nil end end })");
-            Assert.Equal("250", Query(lua, "local v = Objects.Veteran(); Objects.Costs.Put(v, 5); return tostring(v:getGoldCost())"));
-            Assert.Equal(string.Empty, Query(lua, "return table.concat(natives, ',')"));
+            game.ClearCalls();
+            Assert.Equal("250", Query(game, "local v = Objects.Veteran(); Objects.Costs.Put(v, 5); return tostring(v:getGoldCost())"));
+            Assert.Empty(game.Calls);
         }
 
         [Fact]
         public void constructor_with_levels_per_level_and_set_runs()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Tuned's constructor runs Firebolt's (Levels and PerLevel), then Set by level and Set of a whole field.
             // The damage is a float, so Lua prints it with its point (C18); the count is an int.
-            Assert.Equal("100.0 250.0 300.0 3", Query(lua, "local t = Objects.Tuned(); local d = t:getDamage(); return d:get(1) .. ' ' .. d:get(2) .. ' ' .. d:get(3) .. ' ' .. d:getCount()"));
+            Assert.Equal("100.0 250.0 300.0 3", Query(game, "local t = Objects.Tuned(); local d = t:getDamage(); return d:get(1) .. ' ' .. d:get(2) .. ' ' .. d:get(3) .. ' ' .. d:getCount()"));
         }
 
         [Fact]
         public void one_value_for_every_level_runs_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Steady's constructor puts ManaCost = 60 and Duration = 30f: Levels' implicit conversion, whose value the setter drops.
             var errors = compiled.Run().Errors;
             Assert.True(errors.Count == 0, string.Join(" | ", errors));
-            Assert.True(Truth(lua, "return System.is(Moonwell.ObjectTypes.AbilityMaker(Moonwell.ObjectTypes.FourCC('A007'))(), Objects.Steady)"));
+            Assert.True(Truth(game, "return System.is(Moonwell.ObjectTypes.AbilityMaker(Moonwell.ObjectTypes.FourCC('A007'))(), Objects.Steady)"));
         }
 
         [Fact]
         public void a_constructor_reads_the_default_of_a_class_registered_after_it_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Recruiter is registered before Veteran, and its constructor reads Veteran's default object.
             var errors = compiled.Run().Errors;
             Assert.True(errors.Count == 0, string.Join(" | ", errors));
-            Assert.True(Truth(lua, "return System.is(Moonwell.Widget.Default(Objects.Veteran), Objects.Veteran)"));
-            Assert.Equal("255", Query(lua, "return tostring(MoonwellObjectValues['Objects.Recruiter']['ugol'])"));
+            Assert.True(Truth(game, "return System.is(Moonwell.Widget.Default(Objects.Veteran), Objects.Veteran)"));
+            Assert.Equal("255", Query(game, "return tostring(MoonwellObjectValues['Objects.Recruiter']['ugol'])"));
         }
 
         [Fact]
         public void a_class_reads_its_default_in_its_own_methods_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Sentinel's OnDeath and Flask's OnPickedUp read Default bare and through this (Flask's through base too): the class's
             // one default object. An int read bare and made a float (Sentinel's gold, Flask's charges, kept and passed to a float)
             // gets both its receiver and its conversion.
-            Assert.Equal("500 500 same 135", Query(lua, "local s = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('h006'))(); s:OnDeath(nil); return Objects.Sentinel.Read"));
-            Assert.Equal("3 3 same 3 1.5", Query(lua, "local f = Moonwell.ObjectTypes.ItemMaker(Moonwell.ObjectTypes.FourCC('I002'))(); f:OnPickedUp(nil); return Objects.Flask.Read"));
+            Assert.Equal("500 500 same 135", Query(game, "local s = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('h006'))(); s:OnDeath(nil); return Objects.Sentinel.Read"));
+            Assert.Equal("3 3 same 3 1.5", Query(game, "local f = Moonwell.ObjectTypes.ItemMaker(Moonwell.ObjectTypes.FourCC('I002'))(); f:OnPickedUp(nil); return Objects.Flask.Read"));
         }
 
         [Fact]
         public void a_destructable_class_reads_the_most_life_it_declares_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Gate's constructor sets MaxLife and reads it back with no handle, through the kind base's hooks.
-            Assert.Equal("5000", Query(lua, "Moonwell.ObjectTypes.DestructableMaker(Moonwell.ObjectTypes.FourCC('B001'))(); return Objects.Gate.Read"));
+            Assert.Equal("5000", Query(game, "Moonwell.ObjectTypes.DestructableMaker(Moonwell.ObjectTypes.FourCC('B001'))(); return Objects.Gate.Read"));
         }
 
         [Fact]
         public void every_list_call_runs_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Drilled's constructor calls Set with one to eight classes, Replace, Add and Remove; in the game they do nothing.
             // The list the build wrote: Firebolt, Elemental, Defend.
-            Assert.Equal("3", Query(lua, "return tostring(Objects.Drilled():getAbilities():getCount())"));
+            Assert.Equal("3", Query(game, "return tostring(Objects.Drilled():getAbilities():getCount())"));
         }
 
         [Fact]
         public void lists_and_references_read_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            Assert.True(Truth(lua, "return Objects.Duelist():getAbilities():Contains(Objects.Firebolt)"));
-            Assert.True(Truth(lua, "return Objects.Duelist():getAbilities():Contains(Moonwell.Objects.Human.Abilities.Defend)"));
-            Assert.False(Truth(lua, "return Objects.Arthas():getHeroAbilities():Contains(Moonwell.Objects.Human.Abilities.DevotionAura)"));
+            Assert.True(Truth(game, "return Objects.Duelist():getAbilities():Contains(Objects.Firebolt)"));
+            Assert.True(Truth(game, "return Objects.Duelist():getAbilities():Contains(Moonwell.Objects.Human.Abilities.Defend)"));
+            Assert.False(Truth(game, "return Objects.Arthas():getHeroAbilities():Contains(Moonwell.Objects.Human.Abilities.DevotionAura)"));
             // Arthas's hero abilities hold the ids of the standard objects in the order the declaration left them.
-            Assert.True(Truth(lua, "local list = Objects.Arthas():getHeroAbilities(); return list:getCount() == 3 and list[1] == Moonwell.ObjectTypes.FourCC('AHhb')"));
-            Assert.True(Truth(lua, "return Objects.Duelist():getDefaultActiveAbility():Is(Objects.Firebolt)"));
-            Assert.False(Truth(lua, "return Objects.Duelist():getDefaultActiveAbility():Is(Moonwell.Objects.Human.Abilities.Defend)"));
-            Assert.Equal("3", Query(lua, "return tostring(Objects.Duelist():getAbilities():getCount())"));
+            Assert.True(Truth(game, "local list = Objects.Arthas():getHeroAbilities(); return list:getCount() == 3 and list[1] == Moonwell.ObjectTypes.FourCC('AHhb')"));
+            Assert.True(Truth(game, "return Objects.Duelist():getDefaultActiveAbility():Is(Objects.Firebolt)"));
+            Assert.False(Truth(game, "return Objects.Duelist():getDefaultActiveAbility():Is(Moonwell.Objects.Human.Abilities.Defend)"));
+            Assert.Equal("3", Query(game, "return tostring(Objects.Duelist():getAbilities():getCount())"));
         }
 
         [Fact]
         public void values_are_found_through_the_base_chain()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // A class with no entry of its own reads the entry of the nearest base that has one; a nested class's name has a +.
-            lua.DoString("System.define('Test.Outer+Inner', { base = { Objects.Arthas } })");
+            game.Run("System.define('Test.Outer+Inner', { base = { Objects.Arthas } })");
             Assert.Equal(
-                Query(lua, "return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"),
-                Query(lua, "return tostring(Test.Outer.Inner():getGoldCost())"));
+                Query(game, "return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"),
+                Query(game, "return tostring(Test.Outer.Inner():getGoldCost())"));
         }
 
         [Fact]
@@ -681,26 +682,26 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void unset_string_reads_empty_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // Arthas's description has no value; it reads as the empty text, in compiled code (Description + "!") and in plain Lua.
-            Assert.Equal("!", Query(lua, "return Objects.Report.Described(Objects.Arthas())"));
-            Assert.True(Truth(lua, "return Objects.Arthas():getDescription() == ''"));
-            Assert.Equal("!", Query(lua, "return Objects.Arthas():getDescription() .. '!'"));
+            Assert.Equal("!", Query(game, "return Objects.Report.Described(Objects.Arthas())"));
+            Assert.True(Truth(game, "return Objects.Arthas():getDescription() == ''"));
+            Assert.Equal("!", Query(game, "return Objects.Arthas():getDescription() .. '!'"));
         }
 
         [Fact]
         public void choices_read_in_lua_as_their_numbers()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // The mage's declared choices, the footman's standard ones (Metal armor, targeted as ground) and the zap's levels.
-            Assert.Equal("6", Query(lua, "return tostring(Objects.Mage():getAttackType())"));
-            Assert.Equal("6", Query(lua, "return tostring(Objects.Mage():getDefenseType())"));
-            Assert.Equal("33", Query(lua, "return tostring(Objects.Mage():getAttack1TargetsAllowed())"));
-            Assert.Equal("1", Query(lua, "return tostring(Objects.Mage():getArmorType())"));
-            Assert.Equal("64", Query(lua, "return tostring(Objects.Mage():getTargetedAs())"));
-            Assert.Equal("yes yes 1048640", Query(lua, "return Objects.Report.Chosen(Objects.Mage(), Objects.Zap())"));
+            Assert.Equal("6", Query(game, "return tostring(Objects.Mage():getAttackType())"));
+            Assert.Equal("6", Query(game, "return tostring(Objects.Mage():getDefenseType())"));
+            Assert.Equal("33", Query(game, "return tostring(Objects.Mage():getAttack1TargetsAllowed())"));
+            Assert.Equal("1", Query(game, "return tostring(Objects.Mage():getArmorType())"));
+            Assert.Equal("64", Query(game, "return tostring(Objects.Mage():getTargetedAs())"));
+            Assert.Equal("yes yes 1048640", Query(game, "return Objects.Report.Chosen(Objects.Mage(), Objects.Zap())"));
 
             // The enums are ignored: CSharp.lua writes their members as numbers (a debug build names them in a comment) and no Lua of their own.
             Assert.Contains("33 --[[Moonwell.Objects.Targets.Air | Moonwell.Objects.Targets.Enemies]]", compiled.Script);
@@ -712,40 +713,40 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void enum_methods_on_a_choice_in_game_code()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // The enums are ignored, so the Lua has no type of theirs: a name is the number (on .NET it is "Magic"), and
             // Enum.GetValues stops. HasFlag needs only the numbers. MW0010 rejects the first two in map code.
-            Assert.Equal("1", Outcome(lua, "return Objects.Report.Named(Objects.Mage())"));
-            Assert.Equal("death 1 1", Outcome(lua, "return Objects.Report.Joined(Objects.Mage())"));
-            Assert.Equal("True", Outcome(lua, "return Objects.Report.Flagged(Objects.Mage())"));
-            Assert.StartsWith("error: ", Outcome(lua, "return Objects.Report.Counted()"));
+            Assert.Equal("1", Outcome(game, "return Objects.Report.Named(Objects.Mage())"));
+            Assert.Equal("death 1 1", Outcome(game, "return Objects.Report.Joined(Objects.Mage())"));
+            Assert.Equal("True", Outcome(game, "return Objects.Report.Flagged(Objects.Mage())"));
+            Assert.StartsWith("error: ", Outcome(game, "return Objects.Report.Counted()"));
         }
 
         [Fact]
         public void a_core_choice_has_its_names_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // AttackType and DefenseType are core Moonwell's: CSharp.lua compiles them, so MW0010 lets their names be read.
-            Assert.Equal("Magic Divine Hero", Outcome(lua, "return Objects.Report.CoreNamed(Objects.Mage())"));
+            Assert.Equal("Magic Divine Hero", Outcome(game, "return Objects.Report.CoreNamed(Objects.Mage())"));
         }
 
         [Fact]
         public void a_weapon_sound_reads_as_the_enum_a_hit_takes()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
             // The mage is a footman, whose attack sounds metal and medium, and which has no second attack.
-            Assert.Equal("MetalMediumSlice 5 None", Outcome(lua, "return Objects.Report.Sounded(Objects.Mage())"));
+            Assert.Equal("MetalMediumSlice 5 None", Outcome(game, "return Objects.Report.Sounded(Objects.Mage())"));
         }
 
         // What a chunk returns, or "error: " and the error it raises.
-        private static string Outcome(NLua.Lua lua, string chunk)
+        private static string Outcome(GameStandIn game, string chunk)
         {
             try
             {
-                return Query(lua, chunk);
+                return Query(game, chunk);
             }
             catch (NLua.Exceptions.LuaException error)
             {
@@ -756,10 +757,10 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void ctor_runs_runtime_base()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            Assert.Equal("1", Query(lua, "local a = Objects.Arthas(); return tostring(a.Components:getCount())"));
-            Assert.True(Truth(lua, "local a = Objects.Arthas(); return System.is(a.Components:get(0), Objects.Rage)"));
+            Assert.Equal("1", Query(game, "local a = Objects.Arthas(); return tostring(a.Components:getCount())"));
+            Assert.True(Truth(game, "local a = Objects.Arthas(); return System.is(a.Components:get(0), Objects.Rage)"));
         }
 
         [Fact]
@@ -795,10 +796,10 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void registrations_run_in_lua()
         {
-            using var lua = compiled.Start();
+            using var game = compiled.Start();
 
-            Assert.True(Truth(lua, "local made = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('hfoo'))(); return System.is(made, Objects.StrongFootman)"));
-            Assert.Equal(compiled.Ids["Objects.Burn"], Query(lua, "local id = Moonwell.ObjectTypes.IdOf(Objects.Burn); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+            Assert.True(Truth(game, "local made = Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('hfoo'))(); return System.is(made, Objects.StrongFootman)"));
+            Assert.Equal(compiled.Ids["Objects.Burn"], Query(game, "local id = Moonwell.ObjectTypes.IdOf(Objects.Burn); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
         }
 
         [Fact]
@@ -807,13 +808,13 @@ namespace Moonwell.Build.Tests
             // A map that references Moonwell.Objects loads its ignored files' preambles, even with no class used.
             var definitions = ObjectLua.Definitions(Array.Empty<UsedClass>());
 
-            using var lua = new NLua.Lua();
-            lua.DoString("Moonwell = {}");
-            lua.DoString(definitions);
-            Assert.Equal("table", Query(lua, "return type(Moonwell.Objects.Levels_1(1))"));
-            Assert.Equal("nil", Query(lua, "return type(Moonwell.Objects.Levels_1(1).op_Implicit(60))"));
-            Assert.Equal("table", Query(lua, "return type(Moonwell.Objects.ObjectList_1(1))"));
-            Assert.Equal("table", Query(lua, "return type(Moonwell.Objects.ObjectRef_1(1))"));
+            using var game = new GameStandIn();
+            game.Run("Moonwell = {}");
+            game.Run(definitions);
+            Assert.Equal("table", Query(game, "return type(Moonwell.Objects.Levels_1(1))"));
+            Assert.Equal("nil", Query(game, "return type(Moonwell.Objects.Levels_1(1).op_Implicit(60))"));
+            Assert.Equal("table", Query(game, "return type(Moonwell.Objects.ObjectList_1(1))"));
+            Assert.Equal("table", Query(game, "return type(Moonwell.Objects.ObjectRef_1(1))"));
         }
 
         // The ids the build gives Values: the standard classes' and the declared classes'.
@@ -875,14 +876,14 @@ namespace Moonwell.Build.Tests
             writer.Write(data);
         }
 
-        private static bool Truth(NLua.Lua lua, string chunk)
+        private static bool Truth(GameStandIn game, string chunk)
         {
-            return (bool)lua.DoString(chunk)[0];
+            return (bool)game.Run(chunk)[0];
         }
 
-        private static string Query(NLua.Lua lua, string chunk)
+        private static string Query(GameStandIn game, string chunk)
         {
-            return Convert.ToString(lua.DoString(chunk)[0], CultureInfo.InvariantCulture)!;
+            return Convert.ToString(game.Run(chunk)[0], CultureInfo.InvariantCulture)!;
         }
 
         /// <summary>The Objects fixture, copied and compiled to Lua with its objects' library, values and registry.</summary>
@@ -955,31 +956,28 @@ namespace Moonwell.Build.Tests
             /// Loads the script with the game's globals stubbed, runs main (which defines the classes and starts the runtime), then runs the
             /// timers the start asked for once: the runtime's setup registers the objects and starts the game.
             /// </summary>
-            public NLua.Lua Start()
+            public GameStandIn Start()
             {
-                var lua = new NLua.Lua();
-                lua.DoString("lines = {}; pending = {}");
-                lua.DoString("print = function(...) end");
-                lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
-                lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
-                lua.DoString("TimerStart = function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
-                lua.DoString("DisplayTextToPlayer = function(p, x, y, text) lines[#lines + 1] = text end");
-                lua.DoString("DisplayTimedTextToPlayer = function(p, x, y, duration, text) lines[#lines + 1] = 'error: ' .. text end");
-                lua.DoString(Script);
-                lua.DoString("main()");
-                lua.DoString("local due = pending; pending = {}; for i = 1, #due do due[i]() end");
-                return lua;
+                var game = new GameStandIn();
+                game.Run("lines = {}; pending = {}");
+                game.Give("TimerStart", "function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
+                game.Give("DisplayTextToPlayer", "function(p, x, y, text) lines[#lines + 1] = text end");
+                game.Give("DisplayTimedTextToPlayer", "function(p, x, y, duration, text) lines[#lines + 1] = 'error: ' .. text end");
+                game.Run(Script);
+                game.Run("main()");
+                game.Run("local due = pending; pending = {}; for i = 1, #due do due[i]() end");
+                return game;
             }
 
             /// <summary>Starts the map and gives what it showed.</summary>
             public LuaRun Run()
             {
-                using var lua = Start();
-                var count = Convert.ToInt32(lua.DoString("return #lines")[0], CultureInfo.InvariantCulture);
+                using var game = Start();
+                var count = Convert.ToInt32(game.Run("return #lines")[0], CultureInfo.InvariantCulture);
                 var lines = new List<string>();
                 for (var i = 1; i <= count; i++)
                 {
-                    lines.Add((string)lua.DoString($"return lines[{i}]")[0]);
+                    lines.Add((string)game.Run($"return lines[{i}]")[0]);
                 }
 
                 return new LuaRun(lines.Where(line => !line.StartsWith("error: ", StringComparison.Ordinal)).ToList(), lines.Where(line => line.StartsWith("error: ", StringComparison.Ordinal)).ToList());
