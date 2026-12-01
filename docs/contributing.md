@@ -1,0 +1,97 @@
+# Working on Moonwell
+
+How to build Moonwell, run its tests and regenerate what it generates from the game. The map maker's side is in the
+[guide](guide.md).
+
+## Build
+
+Moonwell needs the .NET 10 SDK. From the repository's root:
+
+```
+dotnet build Moonwell.slnx
+```
+
+`Directory.Build.props` makes every warning an error, so a build with a warning fails. The projects whose code ends up
+inside a map (the runtime, the natives, the standard objects, the packages, and `tests/Moonwell.Testing`) are compiled
+to Lua by CSharp.lua, whose Roslyn reads C# 13: they are held to C# 13 and take no implicit usings, so every name they
+use is one the map's Lua must carry.
+
+On the machine this page was written on, the build took 50 s with some of the projects built before; a build from
+nothing was not timed.
+
+## Tests
+
+Each project under `tests/` runs on its own, as `dotnet test tests/Moonwell.Analyzers.Tests`; `--filter
+"FullyQualifiedName~GuideRulesTests"` runs some of it. Every run takes its settings from `tests/Tests.runsettings`: a
+run where no test finishes for 10 minutes is stopped and fails with "Test Run Aborted", as the Build tests' nested
+builds would otherwise wait forever.
+
+| Project | What it tests | Needs | Time here |
+|---|---|---|---|
+| `Moonwell.Analyzers.Tests` | The analyzer's rules: C# snippets compiled against Moonwell's projects, with every analyzer run on them. Also the guide's contents and its list of rules | nothing | 36 s (874 tests) |
+| `Moonwell.Objects.Tests` | The generated standard objects of `Moonwell.Objects` | nothing | 36 s (153) |
+| `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids (`Moonwell.MapFiles`), on files in its `Fixtures` | nothing | 10 s (297) |
+| `Moonwell.Generator.Tests` | The generator's parts, on files in its `Fixtures` | the game for the tests marked `[InstallFact]`, which are skipped without it | 53 s (457) |
+| `Moonwell.Tests` | Every case of `tests/Moonwell.Testing` run on .NET, on the fake world of `src/Moonwell.Simulation`; each case again on two machines, which must stay the same (`TwinTests`); checks of Moonwell's own code | nothing | 61 s (5,005) |
+| `Moonwell.Lua.Tests` | The same cases compiled to Lua as a map build compiles a map, and run in Lua (NLua) | the game: the compile reads its `common.j` and `Blizzard.j` (`src/Moonwell.Build/GameScripts.cs`). `LuaInTheGameTests` play the cases in the game, only with `MOONWELL_LAUNCH=1` | 7 min 24 s (4,744) |
+| `Moonwell.Build.Tests` | `moonwell` and the build, on the maps in its `Fixtures`, with nested `dotnet build`s | the game: a map's Lua step reads its `common.j` and `Blizzard.j`; the tests marked `[InstallFact]` read the install and are skipped without it; `GameRunTests` start the game, only with `MOONWELL_LAUNCH=1` | not measured |
+
+The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
+names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
+keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
+`MOONWELL_LAUNCH` no test starts the game.
+
+The times are those of `dotnet test --no-build` on the machine this page was written on, with the game installed and
+`MOONWELL_LAUNCH` not set, so each project ran all its tests but those that start the game (two in
+`Moonwell.Lua.Tests`).
+
+Which to run:
+
+| A change to | Run |
+|---|---|
+| An analyzer rule (`src/Moonwell.Analyzers`) | `Moonwell.Analyzers.Tests`; a new or renamed rule also needs its row in the guide's [list of rules](guide.md#the-analyzers-rules), which `GuideRulesTests` checks |
+| The runtime or a package that runs in the map | a case in `tests/Moonwell.Testing`, then `Moonwell.Tests` and `Moonwell.Lua.Tests`, which run every case on .NET and in Lua |
+| The standard objects or the generator | `Moonwell.Objects.Tests` and `Moonwell.Generator.Tests` |
+| `Moonwell.MapFiles` | `Moonwell.MapFiles.Tests` |
+| The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |
+| The guide's headings or its list of rules | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`) |
+
+## What is generated from the game
+
+`generator/Moonwell.Generator` writes the files that come from the game's own data. The C# and Lua files it writes
+start with a line that names the game version they were read from and says not to edit them. Run it from the repository's root, with the root as its
+second argument:
+
+```
+dotnet run --project generator/Moonwell.Generator -- natives .
+```
+
+| Command | Reads | Writes |
+|---|---|---|
+| `natives` | `common.j`, `blizzard.j` and `common.ai` | `src/Moonwell.Natives/Generated/`: `Types.g.cs`, `Natives.g.cs` and `types.lua` |
+| `objects` | the game's object tables, in English | `src/Moonwell.Objects/Generated/`, deleted and written again |
+| `tiles` | `TerrainArt/Terrain.slk` | `src/Moonwell.Terrain/Generated/Tile.g.cs` |
+| `frames` | the game's `.fdf` files | `src/Moonwell.Analyzers/Generated/GameFrameParts.g.cs`, the names MW0057 knows |
+| `footprints` | the game's pathing textures | `src/Moonwell.GameData/path-textures.txt` |
+
+Each reads the install in `MOONWELL_WAR3`, else the usual folder; `--install <game folder>` names another. `natives`
+also takes `--scripts <folder> <game version>`, a folder with the three scripts, and `objects` takes `--export
+<war3.w3mod folder> <game version>`, so neither needs an install. `objects` names the classes from the English text
+whatever the install's language, and stops if the install has no English; it also reads `Moonwell.dll` from
+`src/Moonwell/bin`, so build the solution first.
+
+After a game patch, run the five commands, build, and run the tests. The diff of the generated files shows what the
+patch changed.
+
+## The compiler
+
+Moonwell builds maps with its own forks of CSharp.lua and War3Net, through their packages: `Moonwell.CSharpLua` and
+`Moonwell.CSharpLua.CoreSystem`, and the `Moonwell.War3Net` packages. [upstream.md](upstream.md) lists what each fork fixes, what Moonwell still works around and when
+each workaround can go. When a workaround is added or removed, that list changes in the same commit.
+
+## Conventions
+
+- A deliberate limit in the code is marked with a `shortcut:` comment that says what it does not cover and when to
+  revisit it, as in `src/Moonwell.Analyzers/LuaAnalyzer.cs`.
+- A commit message is one short line in the imperative, with no body: `Add squads that stand in spots and march
+  together`.
