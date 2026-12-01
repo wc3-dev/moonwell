@@ -11,7 +11,10 @@ namespace Moonwell.Testing
     /// function used above its declaration (C36), a return after a using declaration (C37), a nullable struct compared
     /// with null (C38), patterns in a switch statement (C39) and the negation of a negative constant (C40); and until
     /// 2.0.4-moonwell.13, a conditional added to an element or a property (C42). PatternCases and UsingCases hold those of
-    /// 2.0.4-moonwell.14.
+    /// 2.0.4-moonwell.14. Until 2.0.4-moonwell.31: a using declaration and then a local function in a loop left by break or
+    /// continue (C69), a generic local function called with its type arguments (C70), named arguments run in the order
+    /// written (C71), an int's &lt;&lt; by 32 or more and its &gt;&gt;&gt; (C72), and a generic class written before its
+    /// generic base from another namespace (C73).
     /// The build's line marks put a comment after a loop body's last return, which is the shape C29 was found in.
     /// </summary>
     public static class CompilerCases
@@ -190,9 +193,123 @@ namespace Moonwell.Testing
             log.Add("body");
         }
 
+        /// <summary>A loop body with a using declaration and then a local function, left by break or continue (C69, 2.0.4-moonwell.31).</summary>
+        public static void UsingThenLocalFunctionInLoop(FakeWorld world)
+        {
+            var log = new List<string>();
+            for (var i = 0; i < 5; i++)
+            {
+                using var logged = new Labelled(log, "d" + i);
+                int Twice() => i * 2;
+                if (i == 1)
+                {
+                    continue;
+                }
+
+                if (i == 3)
+                {
+                    break;
+                }
+
+                log.Add("b" + Twice());
+            }
+
+            Expect.Equal("b0,d0,d1,b4,d2,d3", string.Join(",", log), "a for loop with continue and break");
+            log.Clear();
+            foreach (var n in new[] { 1, 2, 3 })
+            {
+                using var logged = new Labelled(log, "d" + n);
+                string Name() => "f" + n;
+                if (n == 2)
+                {
+                    continue;
+                }
+
+                log.Add(Name());
+            }
+
+            Expect.Equal("f1,d1,d2,f3,d3", string.Join(",", log), "a foreach with continue");
+        }
+
+        /// <summary>A generic local function called with its type arguments (C70, 2.0.4-moonwell.31), and a static one.</summary>
+        public static void GenericLocalFunction(FakeWorld world)
+        {
+            T Pick<T>(T a, T b) => a;
+
+            static T Second<T>(T a, T b) => b;
+
+            Expect.Equal(1, Pick<int>(1, 2), "called with its type argument");
+            Expect.Equal("x", Pick<string>("x", "y"), "with another type argument");
+            Func<int> later = () => Pick<int>(3, 4);
+            Expect.Equal(3, later(), "inside a lambda");
+            Expect.Equal(6, Second<int>(5, 6), "a static one with its type argument");
+            Expect.Equal(8, Second(7, 8), "a static one with its type argument inferred");
+        }
+
+        /// <summary>Named arguments written out of order run in the order written (C71, 2.0.4-moonwell.31): they ran in the parameters' order.</summary>
+        public static void NamedArgumentOrder(FakeWorld world)
+        {
+            var log = new List<string>();
+            int Next(string tag)
+            {
+                log.Add(tag);
+                return log.Count - 1;
+            }
+
+            Expect.Equal("1,0", Joined(b: Next("b"), a: Next("a")), "a method's");
+            Expect.Equal("b,a", string.Join(",", log), "a method's, in the order written");
+            log.Clear();
+            Expect.Equal("1,2,0", Joined3(c: Next("c"), a: Next("a"), b: Next("b")), "three");
+            Expect.Equal("c,a,b", string.Join(",", log), "three, in the order written");
+            log.Clear();
+            Expect.Equal(11, Math.Max(val2: Next("b"), val1: Next("a") + 10), "a library method's");
+            Expect.Equal("b,a", string.Join(",", log), "a library method's, in the order written");
+            log.Clear();
+            Expect.Equal("1,0", new Ordered(b: Next("b"), a: Next("a")).Text, "a constructor's");
+            Expect.Equal("b,a", string.Join(",", log), "a constructor's, in the order written");
+        }
+
+        /// <summary>An int's &lt;&lt; takes its count mod 32 (C72, 2.0.4-moonwell.31), as its &gt;&gt; does since 2.0.4-moonwell.18.</summary>
+        public static void ShiftLeftCount(FakeWorld world)
+        {
+            int one = 1, three = 3, n = 33, big = 68, minus = -30, whole = 32;
+            Expect.Equal(2, one << n, "a count of 33");
+            Expect.Equal(16, one << big, "a count of 68");
+            Expect.Equal(4, one << minus, "a negative count");
+            Expect.Equal(3, three << whole, "a count of 32");
+            var f = 1;
+            f <<= n;
+            Expect.Equal(2, f, "<<=");
+        }
+
+        /// <summary>An int's &gt;&gt;&gt; shifts in zeros from bit 31, its count mod 32 (C72, 2.0.4-moonwell.31): it was written into the Lua as it stands, which did not load.</summary>
+        public static void UnsignedShift(FakeWorld world)
+        {
+            int negative = -8, positive = 100, n = 33, zero = 0;
+            Expect.Equal(2147483644, negative >>> 1, "a negative by 1");
+            Expect.Equal(15, negative >>> 28, "by 28");
+            Expect.Equal(2147483644, negative >>> n, "a count of 33");
+            Expect.Equal(-8, negative >>> zero, "a count of 0");
+            Expect.Equal(25, positive >>> 2, "a positive");
+            var h = -16;
+            h >>>= 2;
+            Expect.Equal(1073741820, h, ">>>=");
+        }
+
+        /// <summary>A generic class written before its generic base from another namespace (C73, 2.0.4-moonwell.31): the script stopped as it set its types up.</summary>
+        public static void GenericBaseFromAnotherNamespace(FakeWorld world)
+        {
+            Expect.Equal("TaggedNumber:Tagged:Pair number", new TaggedNumber().Name(), "the class and its bases");
+            Expect.True(TaggedPlain.Made(), "a type of the base's namespace made below them");
+        }
+
         private const float NegativeSingle = -2f;
 
         private const int NegativeInteger = -5;
+
+        private static string Joined(int a, int b) => a + "," + b;
+
+        private static string Joined3(int a, int b, int c) => a + "," + b + "," + c;
 
         private static int ReturnInIf(List<string> log, bool early)
         {
@@ -363,6 +480,15 @@ namespace Moonwell.Testing
             }
         }
 
+        private sealed class Ordered
+        {
+            public Ordered(int a, int b)
+            {
+                Text = a + "," + b;
+            }
+
+            public string Text { get; }
+        }
         private sealed class Initialized(int value)
         {
             public int Value = value;
@@ -396,5 +522,56 @@ namespace Moonwell.Testing
 
             public int Own => count;
         }
+    }
+
+    /// <summary>
+    /// A generic class whose generic base is in another namespace, written before that base (C73): CompilerCases.GenericBaseFromAnotherNamespace.
+    /// </summary>
+    internal sealed class TaggedNumber : Tagged<int>
+    {
+        public TaggedNumber()
+            : base("number")
+        {
+        }
+
+        public override string Name() => "TaggedNumber:" + base.Name();
+    }
+
+    /// <summary>The generic class between TaggedNumber and its base in another namespace, with its own type parameter in that base.</summary>
+    internal abstract class Tagged<T> : MoonwellCompilerBases.Pair<T, MoonwellCompilerBases.Plain>
+    {
+        protected Tagged(string tag)
+            : base(tag)
+        {
+        }
+
+        public override string Name() => "Tagged:" + base.Name();
+    }
+
+    /// <summary>Code below Tagged that names the base's namespace, so the file keeps a local of it: Tagged read its base through that local before it was set (C73).</summary>
+    internal static class TaggedPlain
+    {
+        public static bool Made() => new MoonwellCompilerBases.Plain() != null;
+    }
+}
+
+namespace MoonwellCompilerBases
+{
+    /// <summary>A generic base in a namespace of its own, apart from Moonwell, written after the classes that inherit it (C73): the Lua reads it through a local of the file.</summary>
+    internal abstract class Pair<TA, TB>
+    {
+        private readonly string tag;
+
+        protected Pair(string tag)
+        {
+            this.tag = tag;
+        }
+
+        public virtual string Name() => "Pair " + tag;
+    }
+
+    /// <summary>A type argument of the base from its own namespace.</summary>
+    internal sealed class Plain
+    {
     }
 }
