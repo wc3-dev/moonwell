@@ -26,6 +26,7 @@ namespace Moonwell
         internal bool redrawing;
 
         /// <summary>The text ShowLocal shows on this machine, until Text is set; null for the shared text.</summary>
+        [MachineLocal]
         internal string? local;
 
         internal float size;

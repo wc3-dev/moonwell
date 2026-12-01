@@ -29,14 +29,18 @@ namespace Moonwell
         private static HudFrames? hud;
 
         /// <summary>Whether this machine has given the minimap its parent since the start or the last load. It may differ between machines, as a move gives it on the piece's player's only.</summary>
+        [MachineLocal]
         private static bool minimapWide;
 
         /// <summary>Whether this machine's screen had a letterbox at the last change of one, and how many have gone from it. Both may differ between machines, as a cinematic can be one player's, so they decide only what this machine draws.</summary>
+        [MachineLocal]
         private static bool hadLetterbox;
 
+        [MachineLocal]
         private static int letterboxesGone;
 
         /// <summary>Whether this machine's HUD fades back after its letterbox, so the frames over the minimap are hidden; it may differ between machines too.</summary>
+        [MachineLocal]
         private static bool hudFadesBack;
 
         /// <summary>The frames added to the screen that have not ended, in the order added: the trees made again when a saved game loads.</summary>
@@ -46,6 +50,7 @@ namespace Moonwell
         private static Dictionary<int, GameUi> gameUis = new Dictionary<int, GameUi>();
 
         /// <summary>The window the screen root was last spanned to, in pixels; 0 until it is.</summary>
+        [MachineLocal]
         private static int windowWidth, windowHeight;
 
         /// <summary>How often the window is checked for a new size, in seconds.</summary>
@@ -301,6 +306,7 @@ namespace Moonwell
         /// later one in a window of a new size, too narrow (seen 11-30). It differs between machines, and decides only what
         /// this one shows.
         /// </summary>
+        [MachineLocal]
         private static bool autoPositionStopped;
 
         /// <summary>A piece of the HUD moves on this machine: turns auto position off, or in this machine's letterbox leaves it on until that goes.</summary>

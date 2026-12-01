@@ -23,6 +23,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>The ground's height at a point, as the game gives it on this machine.</summary>
+        [InStep("moves the world's own location, made at install on every machine, which nothing reads but this, right before it reads the height there")]
         public float LocationZ(float x, float y)
         {
             Natives.MoveLocation(spot, x, y);
@@ -65,16 +66,23 @@ namespace Moonwell.Engine
             maxY = Natives.GetCameraBoundMaxY() + Natives.GetCameraMargin(Natives.CAMERA_MARGIN_TOP);
         }
 
-        /// <summary>A lasting crater of the game's, made at once (duration 0).</summary>
-        public object Crater(float x, float y, float radius, float depth)
+        /// <summary>
+        /// A permanent crater of duration 1 and radius 128 at the corner, which moves that corner alone (the next ones are at
+        /// its radius) and which both graphics modes draw; one of duration 0 reads the same in GetLocationZ but is often
+        /// drawn flat (J49). The game rounds what a crater moves a corner by down to a quarter, so a whole number of quarters
+        /// moves it exactly, and its opposite takes it back exactly; TerrainDeformStop takes back nothing of a crater of
+        /// duration 1 (game facts, 12-01). A crater took no handle id (seen with duration 0, 11-14), so the craters a
+        /// load's look makes on one machine alone are taken to change nothing the machines share.
+        /// </summary>
+        public void RaiseCorner(float x, float y, float by)
         {
-            return Natives.TerrainDeformCrater(x, y, radius, depth, 0, true);
+            Natives.TerrainDeformCrater(x, y, 128f, -by, 1, true);
         }
 
-        /// <summary>Stops a crater at once: a settled one of 300 read 0 a second after (game facts, 11-11).</summary>
-        public void StopCrater(object crater)
+        /// <summary>The same crater, asked by a load's look on this machine alone: a crater took no handle id (seen with duration 0, 11-14), so one machine's correction is taken to change nothing the machines share.</summary>
+        public void SetRightCorner(float x, float y, float by)
         {
-            Natives.TerrainDeformStop((terraindeformation)crater, 0);
+            Natives.TerrainDeformCrater(x, y, 128f, -by, 1, true);
         }
 
         /// <summary>One ripple, as Blizzard.j's TerrainDeformationRippleBJ makes it from the centre out, with waves 128 wide passing twice a second.</summary>

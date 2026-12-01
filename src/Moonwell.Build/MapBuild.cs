@@ -329,6 +329,13 @@ namespace Moonwell.Build
                 loading.Add("global::Moonwell.Runtime.ShareStartDate();");
             }
 
+            // The runtime's start watches every player's gold and lumber, 56 triggers that run on every point order and unit death
+            // too, only when told to before it, so the totals count from the first moment.
+            if (ReadsSpending(targetPath))
+            {
+                loading.Add("global::Moonwell.Runtime.WatchSpending();");
+            }
+
             return loading;
         }
 
@@ -529,16 +536,18 @@ namespace Moonwell.Build
             return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_LastOrder", "Reissue"));
         }
 
-        /// <summary>
-        /// Whether a map's code reads a player's selection (a member reference to <c>Player.Selection</c>), which only listening
-        /// for every player's selections from the start fills (decision 203). A library of the map's own counts as its code.
-        /// </summary>
+        /// <summary>Whether a map's code reads a unit's summoner or summons (Unit.Summoner or Unit.Summons), which only listening for the game's summons from the start fills. A library of the map's own counts as its code.</summary>
         /// <param name="assemblyPath">The map's built assembly.</param>
         internal static bool ReadsSummons(string assemblyPath)
         {
             return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_Summoner", "get_Summons"));
         }
 
+        /// <summary>
+        /// Whether a map's code reads a player's selection (a member reference to <c>Player.Selection</c>), which only listening
+        /// for every player's selections from the start fills (decision 203). A library of the map's own counts as its code.
+        /// </summary>
+        /// <param name="assemblyPath">The map's built assembly.</param>
         internal static bool ReadsSelection(string assemblyPath)
         {
             return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Player", "get_Selection", "get_Selection"));
@@ -549,6 +558,17 @@ namespace Moonwell.Build
         internal static bool ReadsTransports(string assemblyPath)
         {
             return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_Transport", "get_Cargo"));
+        }
+
+        /// <summary>
+        /// Whether a map's code reads what a player spent (Player.GoldSpent or Player.LumberSpent), which only watching every
+        /// player's gold and lumber from the start counts. A library of the map's own counts as its code; no package of
+        /// Moonwell's reads them.
+        /// </summary>
+        /// <param name="assemblyPath">The map's built assembly.</param>
+        internal static bool ReadsSpending(string assemblyPath)
+        {
+            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Player", "get_GoldSpent", "get_LumberSpent"));
         }
 
         /// <summary>Whether an assembly refers to either of two members of a Moonwell class.</summary>

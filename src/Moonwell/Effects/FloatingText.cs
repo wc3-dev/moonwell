@@ -355,6 +355,7 @@ namespace Moonwell
             return follows || duration > 0.0f;
         }
 
+        [InStep("makes a text shown to one player on that player's machine only, as a text takes no handle id (seen 11-06, the class's summary); every machine adopts it, joins the steps and keeps what was set")]
         private static FloatingText Make(FloatingText text, Scope scope)
         {
             scope.Adopt(text);

@@ -41,8 +41,24 @@ public sealed record GameRunOptions
     /// <summary>Where the runner says what it does, as it does it; null for nowhere.</summary>
     public Action<string>? Progress { get; init; }
 
+    /// <summary>
+    /// Whether the game plays on a hidden desktop of the runner's own (<see cref="HiddenDesktop"/>), off by default: it then
+    /// neither shows on the screen nor takes or loses the focus to the windows there. Its picture cannot be taken there
+    /// (game facts), and a crash dialog there cannot be seen or answered: the run fails with the crash.
+    /// </summary>
+    public bool Hidden { get; init; }
+
+    /// <summary>Whether the launch tests play on a hidden desktop: only with MOONWELL_LAUNCH_HIDDEN=1.</summary>
+    public static bool LaunchHidden => HiddenFrom(Environment.GetEnvironmentVariable("MOONWELL_LAUNCH_HIDDEN"));
+
     /// <summary>The game's program in the install Moonwell finds (MOONWELL_WAR3, else the usual folder).</summary>
     public static string DefaultProgram => Path.Combine(GameInstall.Places()[0], "_retail_", "x86_64", "Warcraft III.exe");
+
+    /// <summary>Whether a value of MOONWELL_LAUNCH_HIDDEN asks for hidden runs: only "1" does.</summary>
+    public static bool HiddenFrom(string? value)
+    {
+        return value == "1";
+    }
 
     /// <summary>Why a launch test cannot play here, or null when it can: it plays only with MOONWELL_LAUNCH=1, on Windows, with the game installed.</summary>
     public static string? WhyNoLaunch()
@@ -76,6 +92,7 @@ public sealed record GameRunOptions
 /// <param name="ResumedEarly">Whether it was resumed after <see cref="RunRules.FocusStall"/>, as it had lost the focus before its start.</param>
 /// <param name="FocusLostAt">When the game was seen to lose the focus before its start was seen (<see cref="RunWatch.FocusLostAt"/>).</param>
 /// <param name="FocusBackAt">When it was seen with the focus again before that (<see cref="RunWatch.FocusBackAt"/>).</param>
+/// <param name="Hidden">Whether the game played on a hidden desktop.</param>
 public sealed record GameRunResult(
     RunOutcome Outcome,
     IReadOnlyList<string> Lines,
@@ -87,7 +104,8 @@ public sealed record GameRunResult(
     int LinesAtResume = 0,
     bool ResumedEarly = false,
     TimeSpan? FocusLostAt = null,
-    TimeSpan? FocusBackAt = null)
+    TimeSpan? FocusBackAt = null,
+    bool Hidden = false)
 {
     /// <summary>
     /// Whether the run passed: it is over, no line fails, and the game was not resumed. What a map measures after a
@@ -111,6 +129,8 @@ public sealed record GameRunResult(
                 RunOutcome.TimedOut => "the time limit was over before the run was",
                 RunOutcome.GameEnded => "the game ended before the run was over (a crash? see Documents\\Warcraft III\\Errors)",
                 RunOutcome.AnotherGame => "another Warcraft III ran during this run, so this run tells nothing; it was not ended: run again when no other program starts the game",
+                RunOutcome.Crashed when Hidden => $"the game crashed: its crash dialog ({GameJob.CrashDialog}) opened on the hidden desktop, where nobody can see or answer it, and was closed with the game; its report is in Documents\\Warcraft III\\Errors",
+                RunOutcome.Crashed => $"the game crashed: its crash dialog ({GameJob.CrashDialog}) opened and was closed with the game; its report is in Documents\\Warcraft III\\Errors",
                 _ => "not run",
             };
             var quiet = ResumedEarly ? "--focus-stall, or 0 to turn it off," : "--stall";
@@ -144,8 +164,8 @@ public sealed record GameRunResult(
 /// Warcraft III runs (two games at once do not both report), unless it is asked to wait for it to end. It starts the game
 /// on the map in a job of its own, posts space from the moment the game opens the map until the run's file shows the game
 /// started (no file yet, or only the loading line), resumes a game whose file stops changing once (such a run never
-/// passes), and ends the game and what it started as soon as the file holds the over line, the game ends, another game
-/// starts, or a limit is over.
+/// passes), and ends the game and what it started as soon as the file holds the over line, the game ends, its crash dialog
+/// opens, another game starts, or a limit is over. Asked to, it plays the game on a hidden desktop of its own.
 /// </summary>
 public static class GameRunner
 {
@@ -215,8 +235,12 @@ public static class GameRunner
         return lines.Where(line => starts.Any(start => line.StartsWith(start, StringComparison.Ordinal))).ToList();
     }
 
-    /// <summary>The focus before the start was seen, for the detail line: the first 8 readings that differ from the one before, then how many more.</summary>
-    public static string FocusText(IReadOnlyList<FocusChange> changes)
+    /// <summary>
+    /// The focus before the start was seen, for the detail line: the first 8 readings that differ from the one before, then
+    /// how many more. On a hidden desktop the game cannot have the focus of the screen's desktop, where it is read, so
+    /// only whether it was ever seen there is said, with the readings if it was.
+    /// </summary>
+    public static string FocusText(IReadOnlyList<FocusChange> changes, bool hidden = false)
     {
         const int Shown = 8;
         if (changes.Count == 0)
@@ -227,7 +251,15 @@ public static class GameRunner
         var text = string.Join(", ", changes.Take(Shown).Select(change => string.Create(
             CultureInfo.InvariantCulture,
             $"{(change.Focus switch { GameFocus.Game => "the game", GameFocus.Another => "another window", _ => "not known" })} at {change.At.TotalSeconds:0.0} s")));
-        return "focus before the start was seen: " + text + (changes.Count > Shown ? $", and {changes.Count - Shown} more change(s)" : "");
+        var more = changes.Count > Shown ? $", and {changes.Count - Shown} more change(s)" : "";
+        if (hidden)
+        {
+            return changes.Any(change => change.Focus == GameFocus.Game)
+                ? "played on a hidden desktop, yet the game was seen with the focus on the screen's desktop before its start: " + text + more
+                : "played on a hidden desktop: the game never had the focus on the screen's desktop before its start, so it could not lose it to a window there";
+        }
+
+        return "focus before the start was seen: " + text + more;
     }
 
     private static GameRunResult Play(GameRunOptions options, string map, Action<string> say)
@@ -237,8 +269,40 @@ public static class GameRunner
         var version = FileVersionInfo.GetVersionInfo(options.Program).FileVersion;
         var started = DateTime.UtcNow;
         var clock = Stopwatch.StartNew();
-        say($"starting the game on {map}; the run's file is {path}");
-        using (var game = GameJob.Start(options.Program, $"-launch -nowfpause -windowmode windowedfullscreen -loadfile \"{map}\""))
+        var desktop = options.Hidden ? HiddenDesktop.Create() : null;
+        say($"starting the game on {map}{(desktop != null ? ", on a hidden desktop" : "")}; the run's file is {path}");
+        try
+        {
+            Watch(options, map, say, watch, path, started, clock, desktop);
+        }
+        finally
+        {
+            desktop?.Dispose();
+        }
+
+        // The game and all in its job have ended: nothing should hold the desktop any more.
+        var desktopLeft = desktop != null && !desktop.WaitGone(TimeSpan.FromSeconds(5));
+        var lines = watch.Lines;
+        var detail = string.Join(
+            "; ",
+            new[]
+            {
+                $"map opened {Seconds(watch.MapOpenedAt)}",
+                $"file {Seconds(watch.FileAt)}",
+                $"game started {Seconds(watch.StartedAt)}",
+                $"{watch.Spaces} space(s) posted",
+                watch.ResumedAt.HasValue ? $"resumed once, {Seconds(watch.ResumedAt)}" : "not resumed",
+                FocusText(watch.FocusBeforeStart, desktop != null),
+                desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
+                $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
+            }.OfType<string>());
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null);
+    }
+
+    // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
+    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop)
+    {
+        using (var game = GameJob.Start(options.Program, $"-launch -nowfpause -windowmode windowedfullscreen -loadfile \"{map}\"", desktop))
         {
             var lastOtherLook = TimeSpan.Zero;
             while (true)
@@ -255,6 +319,13 @@ public static class GameRunner
 
                 if (action == RunAction.Stop)
                 {
+                    // A crashed game ends by itself and leaves its crash dialog open, in the job; it is given 2 s to show.
+                    if (watch.Outcome == RunOutcome.GameEnded && CrashDialogWithin(game, TimeSpan.FromSeconds(2)))
+                    {
+                        say("the game ended, and its crash dialog is open: it crashed");
+                        watch.SeeCrash();
+                    }
+
                     break;
                 }
 
@@ -274,9 +345,16 @@ public static class GameRunner
                 if (elapsed - lastOtherLook >= TimeSpan.FromSeconds(2))
                 {
                     lastOtherLook = elapsed;
-                    if (OtherGame(game) is { } other)
+                    if (game.CrashDialogOpen)
                     {
-                        say($"another Warcraft III (process {other}) runs: this run tells nothing, and the other game is left running");
+                        say("the game's crash dialog is open: it crashed");
+                        watch.SeeCrash();
+                        break;
+                    }
+
+                    if (OtherGame(game))
+                    {
+                        say("another Warcraft III runs: this run tells nothing, and the other game is left running");
                         watch.End(RunOutcome.AnotherGame);
                         break;
                     }
@@ -285,18 +363,6 @@ public static class GameRunner
                 Thread.Sleep(250);
             }
         }
-
-        var lines = watch.Lines;
-        var detail = string.Join(
-            "; ",
-            $"map opened {Seconds(watch.MapOpenedAt)}",
-            $"file {Seconds(watch.FileAt)}",
-            $"game started {Seconds(watch.StartedAt)}",
-            $"{watch.Spaces} space(s) posted",
-            watch.ResumedAt.HasValue ? $"resumed once, {Seconds(watch.ResumedAt)}" : "not resumed",
-            FocusText(watch.FocusBeforeStart),
-            $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s");
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt);
     }
 
     // Whether another process holds the file open: the game holds the map from the moment it opens it (once it has logged in).
@@ -318,22 +384,37 @@ public static class GameRunner
         return at is { } value ? "after " + value.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s" : "never";
     }
 
-    // A Warcraft III that is not in this run's job, or null.
-    private static int? OtherGame(GameJob game)
+    // Whether the game's crash dialog is open in its job, or opens within the time.
+    private static bool CrashDialogWithin(GameJob game, TimeSpan limit)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!game.CrashDialogOpen)
+        {
+            if (waited.Elapsed >= limit)
+            {
+                return false;
+            }
+
+            Thread.Sleep(100);
+        }
+
+        return true;
+    }
+
+    // Whether a Warcraft III that is not in this run's job runs; which one is not said.
+    private static bool OtherGame(GameJob game)
     {
         var own = game.ProcessIds;
+        var other = false;
         foreach (var process in Process.GetProcessesByName(ProcessName))
         {
             using (process)
             {
-                if (process.Id != game.ProcessId && !own.Contains(process.Id))
-                {
-                    return process.Id;
-                }
+                other |= process.Id != game.ProcessId && !own.Contains(process.Id);
             }
         }
 
-        return null;
+        return other;
     }
 
     // Waits until no Warcraft III runs, saying so once; a game this runner did not start is never ended.

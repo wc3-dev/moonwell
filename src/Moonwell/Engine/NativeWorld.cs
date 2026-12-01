@@ -403,6 +403,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Adds a line to the log, and rewrites the log file now or once the second since its last write is up.</summary>
+        [InStep("keeps and writes this machine's own log file; only that file's writing reads what it keeps")]
         public void Log(string text)
         {
             if (log.Add(text, GameNow()))
@@ -517,6 +518,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Reads a player file: every tooltip of the store ability is set to a mark no piece holds, Preloader runs the file's lines, and the pieces are read until a mark.</summary>
+        [InStep("writes and reads the tooltips of Moonwell's own store ability, which no unit shows and nothing else reads, as reading a file with Preloader needs, on this machine only")]
         public List<string>? ReadPreload(string path)
         {
             const string Mark = "\u0001";
@@ -1985,6 +1987,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>UnitCanSleep.</summary>
+        [InStep("UnitCanSleep only reads whether the unit may sleep, though the native layer marks it [ChangesState]")]
         public bool CanSleep(unit unit)
         {
             return Natives.UnitCanSleep(unit);
@@ -2040,6 +2043,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Whether a unit has an item in its inventory: UnitHasItem.</summary>
+        [InStep("UnitHasItem only reads whether the unit holds the item, though the native layer marks it [ChangesState]")]
         public bool CarriesItem(unit unit, item item)
         {
             return Natives.UnitHasItem(unit, item);
@@ -2627,6 +2631,7 @@ namespace Moonwell.Engine
         public void UserControl(bool on) => Natives.EnableUserControl(on);
 
         /// <summary>SetCineModeVolumeGroupsBJ, or VolumeGroupReset.</summary>
+        [InStep("sets this machine's sound volumes only, as Blizzard.j's CinematicModeBJ calls them inside its own GetLocalPlayer test")]
         public void CinematicSounds(bool on)
         {
             if (on)
@@ -3131,7 +3136,7 @@ namespace Moonwell.Engine
             }
         }
 
-        /// <summary>Tells Spending every change of a player's gold and lumber, and what makes a rise a refund: the cancel events, the death of a building, and the build orders and their starts (seen 11-29). Kept apart from Listen, as every map has it.</summary>
+        /// <summary>Tells Spending every change of a player's gold and lumber, and what makes a rise a refund: the cancel events, the death of a building, and the build orders and their starts (seen 11-29). Kept apart from Listen: Runtime.Start runs it when the map's code names GoldSpent or LumberSpent.</summary>
         internal static void WatchSpending()
         {
             for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)

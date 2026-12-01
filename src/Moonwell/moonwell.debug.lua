@@ -144,34 +144,124 @@ local handleKinds = {
   { "trigger", { "CreateTrigger" }, { "DestroyTrigger" } },
   { "condition", { "Condition", "Filter", "And", "Or", "Not" }, { "DestroyCondition", "DestroyFilter", "DestroyBoolExpr" } },
 }
+
+-- The check of Local.For: the natives that Moonwell's worlds reach and that make a handle (guardMade) or change the
+-- game (guardChanged), by their tags, are wrapped as well, and one called while a Local.For action runs is reported at
+-- the map's line inside the block (Local.Changed), as only this machine makes the change. A native both jobs want gets
+-- one wrapper. LocalGuardListTests keeps the lists in step with the worlds. Left out, as Moonwell calls them on one
+-- machine on purpose:
+--   CreateTextTag: one player's floating text is made on their machine only (decision 201)
+--   DestroyTextTag: ends a text made on this machine only (decision 201)
+--   SetCineModeVolumeGroupsBJ: a cinematic changes only its watchers' sound mix (decision 208)
+--   BlzFrameClick: opens a dialog of the game's top bar on one player's screen (J162)
+--   Preloader: reads a player's file on that player's machine; what it holds is shared after
+--   BlzSetAbilityTooltip: a tooltip Preloader reads a player's file through, on that machine
+--   BlzSetAbilityExtendedTooltip: the same
+--   MoveLocation: moves the location Moonwell reads heights through (Terrain.LocalHeight, inside Local.For); its place
+--     is read back only by GetLocationZ, which is machine-local anyway
+local guardMade = {
+  "AddLightningEx", "AddSpecialEffect", "AddSpecialEffectTarget", "AddWeatherEffect", "BlzCreateFrame",
+  "BlzCreateFrameByType", "BlzFrameGetChild", "BlzFrameGetParent", "BlzGetFrameByName", "BlzGetOriginFrame",
+  "BlzTriggerRegisterFrameEvent", "BlzTriggerRegisterPlayerKeyEvent", "BlzTriggerRegisterPlayerSyncEvent",
+  "CreateCameraSetup", "CreateDestructable", "CreateDestructableZ", "CreateFogModifierRadius", "CreateFogModifierRect",
+  "CreateGroup", "CreateImage", "CreateItem", "CreateLeaderboard", "CreateMinimapIcon", "CreateMinimapIconOnUnit",
+  "CreateMultiboard", "CreateQuest", "CreateRegion", "CreateSound", "CreateTimer", "CreateTrigger", "CreateUnit",
+  "CustomDefeatBJ", "CustomVictoryBJ", "DialogAddButton", "DialogCreate", "GetWorldBounds", "Location",
+  "MultiboardGetItem", "QuestCreateItem", "Rect", "TerrainDeformCrater", "TerrainDeformRandom", "TerrainDeformRipple",
+  "TerrainDeformWave", "TriggerAddAction", "TriggerRegisterDeathEvent", "TriggerRegisterDialogButtonEvent",
+  "TriggerRegisterEnterRegion", "TriggerRegisterGameEvent", "TriggerRegisterLeaveRegion",
+  "TriggerRegisterPlayerAllianceChange", "TriggerRegisterPlayerChatEvent", "TriggerRegisterPlayerEvent",
+  "TriggerRegisterPlayerStateEvent", "TriggerRegisterPlayerUnitEvent", "TriggerRegisterUnitEvent"
+}
+local guardChanged = {
+  "AddHeroXP", "AddItemToStock", "AddUnitAnimationProperties", "AttachSoundToUnit", "BlzCameraSetupSetCameraType",
+  "BlzEndUnitAbilityCooldown", "BlzLoadTOCFile", "BlzPlaySpecialEffect", "BlzQueueSpecialEffectAnimation",
+  "BlzRemoveEffect", "BlzSetAbilityIntegerLevelField", "BlzSetAbilityRealLevelField", "BlzSetEventAttackType",
+  "BlzSetEventDamage", "BlzSetEventDamageType", "BlzSetEventWeaponType", "BlzSetHeroProperName",
+  "BlzSetUnitAbilityCooldown", "BlzSetUnitAbilityManaCost", "BlzSetUnitArmor", "BlzSetUnitBaseDamage",
+  "BlzSetUnitFacingEx", "BlzSetUnitIntegerField", "BlzSetUnitMaxHP", "BlzSetUnitMaxMana", "BlzSetUnitName",
+  "BlzSetUnitRealField", "BlzSetUnitWeaponRealField", "BlzSpecialEffectAddSubAnimation",
+  "BlzSpecialEffectClearSubAnimations", "BlzSpecialEffectRemoveSubAnimation", "BlzStartUnitAbilityCooldown",
+  "BlzUnitHideAbility", "DestroyEffect", "DestroyFogModifier", "DestroyGroup", "DestroyImage", "DestroyLeaderboard",
+  "DestroyLightning", "DestroyMinimapIcon", "DestroyMultiboard", "DestroyQuest", "DestroyTimer", "DestroyTrigger",
+  "DestructableRestoreLife", "DialogDestroy", "DialogDisplay", "DialogSetMessage", "EnumDestructablesInRect",
+  "EnumItemsInRect", "FogEnable", "FogMaskEnable", "FogModifierStart", "FogModifierStop", "GetRandomInt", "GroupClear",
+  "GroupEnumUnitsInRange", "GroupEnumUnitsInRect", "GroupEnumUnitsOfPlayer", "GroupRemoveUnit", "IssueBuildOrderById",
+  "IssueImmediateOrder", "IssueImmediateOrderById", "IssuePointOrder", "IssueTargetOrder", "KillDestructable",
+  "KillSoundWhenDone", "KillUnit", "LeaderboardAddItem", "LeaderboardRemovePlayerItem", "LeaderboardSetItemLabel",
+  "LeaderboardSetItemValue", "LeaderboardSetLabel", "LeaderboardSetSizeByItemCount", "LeaderboardSetStyle",
+  "LeaderboardSortItemsByValue", "MoveLightningEx", "MultiboardReleaseItem", "MultiboardSetColumnCount",
+  "MultiboardSetItemIcon", "MultiboardSetItemStyle", "MultiboardSetItemValue", "MultiboardSetItemValueColor",
+  "MultiboardSetItemWidth", "MultiboardSetRowCount", "MultiboardSetTitleText", "PauseTimer", "PauseUnit",
+  "PlayerSetLeaderboard", "QuestItemSetCompleted", "QuestItemSetDescription", "QuestSetCompleted",
+  "QuestSetDescription", "QuestSetDiscovered", "QuestSetEnabled", "QuestSetFailed", "QuestSetIconPath",
+  "QuestSetRequired", "QuestSetTitle", "QueueDestructableAnimation", "QueueUnitAnimation", "RegionAddCell",
+  "RegionAddRect", "RemoveDestructable", "RemoveItem", "RemoveItemFromStock", "RemoveRect", "RemoveRegion",
+  "RemoveUnit", "RemoveWeatherEffect", "ReviveHero", "SetBlight", "SetBlightRect", "SetDestructableAnimation",
+  "SetDestructableAnimationSpeed", "SetDestructableInvulnerable", "SetDestructableLife", "SetDestructableMaxLife",
+  "SetDestructableOccluderHeight", "SetDestructableVertexColor", "SetDoodadAnimation", "SetDoodadAnimationRect",
+  "SetFloatGameState", "SetHeroAgi", "SetHeroInt", "SetHeroLevel", "SetHeroStr", "SetHeroXP", "SetImageColor",
+  "SetImagePosition", "SetImageRenderAlways", "SetItemCharges", "SetItemPlayer", "SetItemPosition", "SetItemVisible",
+  "SetPlayerAbilityAvailable", "SetPlayerAlliance", "SetPlayerColor", "SetPlayerName", "SetPlayerState",
+  "SetPlayerTeam", "SetPlayerTechMaxAllowed", "SetPlayerTechResearched", "SetRect", "SetResourceAmount",
+  "SetTerrainPathable", "SetTerrainType", "SetTimeOfDayScale", "SetUnitAbilityLevel", "SetUnitAcquireRange",
+  "SetUnitAnimation", "SetUnitAnimationByIndex", "SetUnitColor", "SetUnitFacing", "SetUnitFlyHeight",
+  "SetUnitInvulnerable", "SetUnitMoveSpeed", "SetUnitOwner", "SetUnitPosition", "SetUnitScale", "SetUnitState",
+  "SetUnitTimeScale", "SetUnitVertexColor", "SetUnitX", "SetUnitY", "SetWaterBaseColor", "SetWidgetLife",
+  "ShowDestructable", "ShowUnit", "SuspendTimeOfDay", "TimerStart", "UnitAddAbility",
+  "UnitAddItem", "UnitAddSleep", "UnitAddType", "UnitApplyTimedLife", "UnitCanSleep", "UnitDamageTarget",
+  "UnitDropItemSlot", "UnitEquipItem", "UnitExtendedInventorySize", "UnitHasItem", "UnitMakeAbilityPermanent",
+  "UnitModifySkillPoints", "UnitRemoveAbility", "UnitRemoveBuffs", "UnitRemoveItem", "UnitStripHeroLevel",
+  "UnitUnequipItem", "UnitUseItem", "UnitUseItemPoint", "UnitUseItemTarget"
+}
+
 local handlesMade, handlesDestroyed = {}, {}
 local handlesInstalled = false
+
+-- One wrapper a native, doing each job asked of it: count a made handle of a kind, count a destroyed one, report a call
+-- inside Local.For with what. A native gives at most one value.
+local function wrap(native, madeKind, destroyedKind, what)
+  local original = _G[native]
+  if type(original) ~= "function" then return end
+  local block = Moonwell.Local
+  if madeKind == nil and destroyedKind == nil then
+    _G[native] = function (...)
+      if block.Depth > 0 then block.Changed(what) end
+      return original(...)
+    end
+    return
+  end
+  _G[native] = function (handle, ...)
+    if what ~= nil and block.Depth > 0 then block.Changed(what) end
+    if destroyedKind ~= nil and handle ~= nil then handlesDestroyed[destroyedKind] = handlesDestroyed[destroyedKind] + 1 end
+    local result = original(handle, ...)
+    if madeKind ~= nil and result ~= nil then handlesMade[madeKind] = handlesMade[madeKind] + 1 end
+    return result
+  end
+end
 
 function MoonwellHandlesInstall()
   if handlesInstalled then return end
   handlesInstalled = true
+  local jobs, order = {}, {}
+  local function job(native)
+    if jobs[native] == nil then
+      jobs[native] = {}
+      order[#order + 1] = native
+    end
+    return jobs[native]
+  end
   for _, kind in ipairs(handleKinds) do
     local name = kind[1]
     handlesMade[name], handlesDestroyed[name] = 0, 0
-    for _, native in ipairs(kind[2]) do
-      local original = _G[native]
-      if type(original) == "function" then
-        _G[native] = function (...)
-          local handle = original(...)
-          if handle ~= nil then handlesMade[name] = handlesMade[name] + 1 end
-          return handle
-        end
-      end
-    end
-    for _, native in ipairs(kind[3]) do
-      local original = _G[native]
-      if type(original) == "function" then
-        _G[native] = function (handle, ...)
-          if handle ~= nil then handlesDestroyed[name] = handlesDestroyed[name] + 1 end
-          return original(handle, ...)
-        end
-      end
-    end
+    for _, native in ipairs(kind[2]) do job(native).made = name end
+    for _, native in ipairs(kind[3]) do job(native).destroyed = name end
+  end
+  for _, native in ipairs(guardMade) do job(native).what = native .. " made a handle" end
+  for _, native in ipairs(guardChanged) do job(native).what = native .. " changed the game" end
+  for _, native in ipairs(order) do
+    local j = jobs[native]
+    wrap(native, j.made, j.destroyed, j.what)
   end
 end
 
