@@ -33,5 +33,37 @@ namespace Moonwell.Build.Tests
 
             Assert.StartsWith(message, failure.Message);
         }
+
+        [Fact]
+        public void every_wrong_line_of_a_table_is_named_and_a_column_it_lacks_once()
+        {
+            var failure = Assert.Throws<BuildException>(() => Parse("P.models.csv", "Name,Model,Facing,Color,Scale\nA,a.mdx,left,mauve,2\na,b.mdx,,,2\nB,Footman,400,,2\n"));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\P.models.csv:1: no column Scale; a models table has Name, Model, Facing, Color",
+                    @"assets\P.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                    @"assets\P.models.csv:2: Color is a player colour, not mauve: Red, Blue, Cyan, Purple, Yellow, Orange, Green, Pink, LightGray, LightBlue, Aqua, Brown, Maroon, Navy, Turquoise, Violet, Wheat, Peach, Mint, Lavender, Coal, Snow, Emerald, Peanut",
+                    @"assets\P.models.csv:3: two rows make the name A",
+                    @"assets\P.models.csv:4: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                    @"assets\P.models.csv:4: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not 400",
+                },
+                failure.Message.Split(Environment.NewLine));
+        }
+
+        [Fact]
+        public void without_a_model_column_no_row_is_named_wrong_for_it()
+        {
+            var failure = Assert.Throws<BuildException>(() => Parse("P.models.csv", "Name,Facing\nA,left\nB,10\n"));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\P.models.csv:1: no column Model",
+                    @"assets\P.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                },
+                failure.Message.Split(Environment.NewLine));
+        }
     }
 }

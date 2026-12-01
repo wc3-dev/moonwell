@@ -117,6 +117,39 @@ namespace Moonwell.Build.Tests
             Assert.Equal(message, error.Message);
         }
 
+        [Fact]
+        public void every_wrong_line_of_a_table_is_named_and_a_column_it_lacks_once()
+        {
+            var error = Assert.Throws<BuildException>(() => Parse("a.looks.csv", "Name,Size,Left,Top,Right,Bottom,Color,Round\nA,9,0,0,1.5,1,green,maybe\na,9,,,,,,\nB,9,0,0,,,,\nC,9,0,0,1,1,,,extra\n"));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\a.looks.csv:1: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of",
+                    @"assets\a.looks.csv:2: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords",
+                    @"assets\a.looks.csv:2: the colour green is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\a.looks.csv:2: Round is yes, no or empty, not maybe",
+                    @"assets\a.looks.csv:3: two rows make the name A",
+                    @"assets\a.looks.csv:4: a piece needs all of Left, Top, Right and Bottom",
+                    @"assets\a.looks.csv:5: 9 values, and the header names 8 columns",
+                },
+                error.Message.Split(Environment.NewLine));
+        }
+
+        [Fact]
+        public void without_a_name_column_no_row_is_named_wrong()
+        {
+            var error = Assert.Throws<BuildException>(() => Parse("a.looks.csv", "Color\n00ff00\nred\n"));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\a.looks.csv:1: no column Name",
+                    @"assets\a.looks.csv:3: the colour red is not six hex digits, red, green and blue, as 00ff00",
+                },
+                error.Message.Split(Environment.NewLine));
+        }
+
         private static LookFiles.Row RowOf(Region? region, Rgb? color = null, bool round = false)
         {
             return new LookFiles.Row("A", "A", 2, region, color, round, false);
