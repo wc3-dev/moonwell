@@ -1,8 +1,9 @@
 namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
-/// MW0061: a char constant from 0x80 up. The game's Lua holds text as bytes, so such a char made into text is one wrong
-/// byte or stops the script, and compared with a char of a string it never matches (seen in Lua, 2026-12-01).
+/// MW0061: a char constant from 0x80 up. The game's Lua holds text as bytes, so such a char from 0x80 to 0xFF made into
+/// text is one wrong byte, and compared with a char of a string it never matches (seen in Lua, 2026-12-01); one from 256
+/// up is made into text as its UTF-8 since the fork's CoreSystem 2.0.3-moonwell.14.
 /// </summary>
 public class WideCharTests
 {
@@ -49,7 +50,7 @@ public class WideCharTests
     public void the_message_says_to_write_a_string()
     {
         Assert.Equal(
-            "''é'' is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: made into text it is a wrong byte or stops the script, and it never equals a char read from a string; write it as a string, \"é\" (text.Split(\"é\"), text.Contains(\"é\"), sb.Append(\"é\"))",
+            "''é'' is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: from 0x80 to 0xFF it is made into text as one wrong byte, and it never equals a char read from a string; write it as a string, \"é\" (text.Split(\"é\"), text.Contains(\"é\"), sb.Append(\"é\"))",
             MapCode.Message("var b = \"x\".Contains('é');"));
     }
 
