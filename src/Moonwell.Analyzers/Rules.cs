@@ -145,15 +145,6 @@ public static class Rules
         isEnabledByDefault: true,
         description: "CSharp.lua runs a class's static setup the first time the class is read: a static field, auto-property or event given a value that is no constant, a static field or auto-property of a struct of the map's or Moonwell's with no value (it gets its default there), and a static constructor's statements. The Lua of Dictionary<TKey, TValue> reads its key class when the type is made, and so does Moonwell's OrderedMap, which holds one; CSharp.lua makes every type a file names while the script loads, wherever in the file the new is. So the key class's setup runs then, when the names its own file uses may not be filled in yet, and reading one stops the script with nothing on the screen (seen 2026-11-11 in the tests' Lua, also for a setup in a base class of the key). Whether it stops depends on the order of the files' names and on what the setup reads, so the rule rejects every new of such a type, also as a type argument (new List<Dictionary<Quest, int>>()). A constant (static int next = 1) is no setup. HashSet, OrderedSet, List, and the class as a dictionary's value, do not read the class, and Moonwell's own classes have no setup. Not seen: a key class of a library, a generic class of the map's own that makes a dictionary keyed by its type parameter, a type named without new (typeof, a cast), and EqualityComparer<T>.Default or Comparer<T>.Default of such a class, which read it the same way.");
 
-    public static readonly DiagnosticDescriptor LocalName = new(
-        "MW0059",
-        "A local named like a member of its class",
-        "'{0}' {1}",
-        LuaCategory,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "CSharp.lua keeps a class's methods (static or instance, overloads, generic and extension methods), its private static fields and auto-properties, and the get and set of a property with a body (getQ, setQ) and the add and remove of an event with them (addChanged), in Lua locals of the code it writes the class in, and a nested class's code sees its enclosing classes' too. A local function of the same name hides that local in the code around it: Case.Abs(-5) there runs the local function, and this.V(3) or a private static field read fails (seen 2026-12-01). So the rule rejects a local function named like such a member of its class or of an enclosing class, a static one too, which the compiler moves out of the way only while the class has fewer than 150 members. A local, a parameter or a lambda's parameter hides it the same way, so one is rejected where the member is named in its scope (static void Set(int count) { Case.count = count; } sets nothing). A member of a base class or of another class, an instance field, a static field or auto-property that is not private, a constant and a nested type are read through the class, the object or their value, so names like theirs pass.");
-
     public static readonly DiagnosticDescriptor StructDefault = new(
         "MW0060",
         "A struct's value set where its field is declared, or its constructor without parameters",
@@ -163,8 +154,35 @@ public static class Rules
         isEnabledByDefault: true,
         description: "C# 10 lets a struct give a field or auto-property a value where it is declared (public int X = 5;) and declare a constructor without parameters. In .NET the value is set when a constructor runs, and default(S), a new array's items and a field of type S left unset have 0 or null. CSharp.lua puts the value in the struct's defaults, so every S has it in the game's Lua, and new S() and this() skip the body of S() (seen 2026-12-01: default(S).X is 5 there; a record struct's S() : this(5) loops until the stack runs out). A static field and a constant are left alone, and so are a record struct's positional parameters and a readonly struct made by a constructor with parameters, which behave as in .NET.");
 
+    public static readonly DiagnosticDescriptor LuaComment = new(
+        "MW0062",
+        "A block comment CSharp.lua writes as Lua",
+        "'{0}' {1}",
+        LuaCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "CSharp.lua writes the text of a /* */ comment between [[ and ]] (or [=[ and ]=]) into the script as Lua: a comment whose first [ starts such a pair puts what stands between the brackets in the script as code, so /* read t[[1]] here */ stops the script from loading (seen 2026-12-01: \"unexpected symbol near '1'\") and Lua that happens to be valid runs in the game and not in .NET. It does so for a comment before or after a statement, at a block's brace or a switch section's label, and outside every type (seen 2026-12-01); one between a type's members, inside an expression or in an expression-bodied member is not written, and the rule leaves it alone. A // comment, a /** */ documentation comment and a comment whose first [ is not followed by [ or [= are left as comments.");
+
+    public static readonly DiagnosticDescriptor SelfNamedStatic = new(
+        "MW0063",
+        "A generic type's static member named through the type inside it",
+        "'{0}' {1}",
+        LuaCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "CSharp.lua keeps a type's static methods, and its private static fields, auto-properties, properties and events, in locals of the code it writes the type in. Inside a generic type, a static member named through the type (Pool<T>.Take(), Pool<T>.count, also Pool<int>.count or from a nested type) is read from another table: a static method gets the wrong arguments and stops, a private static field, property or event reads nil and a write to it is lost (seen 2026-12-01 with 2.0.4-moonwell.32; the same in a class that is not generic was fixed there). The bare name (Take(), count) reads the type's own. A public static field or property and a constant are read right, and so is any static member named from outside the type.");
+
+    public static readonly DiagnosticDescriptor TypeInRecord = new(
+        "MW0066",
+        "A type declared inside a record",
+        "'{0}' {1}",
+        LuaCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "CSharp.lua does not make a class, struct, record, interface or enum declared inside a record (a record class or a record struct): new Outer.Inner() and a static member of it fail with \"attempt to call a nil value\" or \"attempt to index a nil value\", from inside the record too, and a field of an enum declared there shows its number (seen 2026-12-01 with 2.0.4-moonwell.31 and .32). A type declared inside a class or struct, a record among them, is made.");
+
     /// <summary>The rules of C# that CSharp.lua cannot compile.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop, LocalName, StructDefault);
+    public static ImmutableArray<DiagnosticDescriptor> Lua { get; } = ImmutableArray.Create(StaticNatives, ChoiceNames, HandleCheck, LoadStop, StructDefault, LuaComment, SelfNamedStatic, TypeInRecord);
 
     private const string ObjectsCategory = "Objects";
 
@@ -282,7 +300,7 @@ public static class Rules
         LuaCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "CSharp.lua keeps a map's names in Lua's own scopes, where the game's natives are globals of the same names. A namespace's first name is a global, so one named like a native or a function of Lua stops the script while it loads, and so does a type in no namespace named like any global of the game's Lua. The script holds one type of a full name, so a type with the full name of one of Moonwell's stops the Lua step or the script. A type in a namespace passes. A native is written _G.Cos(x), so a method, local or parameter called Cos takes nothing's place. CSharp.lua's runtime keeps its own keys in each type's table, and the compiler renames some (__index, __ctor__) but not these (seen 2026-12-01): a field, method, property or event of a class, struct or interface named @base stops the script while it loads, and one named @static, @interface, __assembly__ or __metatable fails where it is used, as does an event named @class and a struct's member named __pairs (its Equals and GetHashCode fail); a nested type named __assembly__, __call, __index, __name__ or __metatable stops the script or fails is, and an enum member named @class, __assembly__, __ctor__, __metadata__ or __name__ loses its name or stops the script.");
+        description: "CSharp.lua keeps a map's names in Lua's own scopes, where the game's natives are globals of the same names. A namespace's first name is a global, so one named like a native or a function of Lua stops the script while it loads, and so does a type in no namespace named like any global of the game's Lua. The script holds one type of a full name, so a type with the full name of one of Moonwell's stops the Lua step or the script. A type in a namespace passes. A native is written _G.Cos(x), so a method, local or parameter called Cos takes nothing's place. CSharp.lua's runtime keeps its own keys in each type's table. Since the fork's 2.0.4-moonwell.32 the compiler gives a field, method, property or event of a class, struct or interface named like one (@base, @static, @interface, @class, @default, __assembly__, __metatable, __pairs and the rest) another name, which is right (seen 2026-12-01), but not these: a nested type named __assembly__, __call, __index, __name__ or __metatable stops the script or fails is, an enum member named @class, __assembly__, __ctor__, __metadata__ or __name__ loses its name or stops the script, and a primary constructor's parameter named @base, @static or __metadata__ stops the script or fails where the type is made. A record does not follow the names the compiler gives: a record's property named like a key or a metamethod of Lua (__index, __eq, __call) reads nil if it is positional, and ToString shows the other name (base1); and a positional parameter named like a member the Lua keeps in a local of the code around the record (a method of an enclosing type, a static field, property or event of one, or the getQ of a property with a body) is renamed, so its property reads nil, deconstruction gives nil and ToString leaves it out.");
 
     /// <summary>The rule for a map's names in the game's Lua.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Names { get; } = ImmutableArray.Create(LuaName);
@@ -455,7 +473,19 @@ public static class Rules
         "'{0}' {1}",
         "The game's Lua holds text as bytes: a string's \"é\" is two bytes there, and text[i] is a byte, so a char read from a string and added to text again is right. A char written in C# as a letter from 0x80 up is one number. From 0x80 to 0xFF, made into text it is one byte that is no letter ('é'.ToString() is not \"é\"), and text.Split('é'), text.Contains('é'), text.IndexOf('é') and sb.Append('é') never find or write it (seen 2026-12-01; \"a\" + Accent with a const char Accent happened to be right). From 256 up it is made into text as its UTF-8 since the fork's CoreSystem 2.0.3-moonwell.14 ('→'.ToString() is \"→\"; before, the call stopped the script). Either way text[i] is a byte, so text[i] == 'é' never matches. So the rule rejects a char literal, a const char and any constant char expression ((char)233) from 0x80 up, also as a case label, and where a const char is used. A letter inside a string is right.");
 
+    public static readonly DiagnosticDescriptor GenericText = Syntax(
+        "MW0064",
+        "An enum or char made into text through a generic type parameter",
+        "'{0}' {1}",
+        "In the game's Lua an enum or a char is only its number, and the compiler writes its name or letter only where the code names its type: string + green, $\"{green}\" and green.ToString() show Green. In a generic method or type the code has only the type parameter, so there they show the number (seen 2026-12-01: Show<T>(T v) => \"v=\" + v gives v=5 for Color.Green and v=97 for 'a', and with where T : Enum it stops the script). So the rule rejects an enum or a char (or its nullable) given to a type parameter of a generic method or type of the map's own whose code makes a value of that type parameter into text: an interpolation hole, + with a string, ToString(), or the value or a collection of them given to string's, StringBuilder's or Console's text methods. It looks where the method is called or the type is made or named for a static call. Not seen: a value the generic code gives on to another generic method of the map's own that makes it into text. .NET's own generic types (List<Color>, a LINQ Select) show the name.");
+
+    public static readonly DiagnosticDescriptor BuilderInHole = Syntax(
+        "MW0065",
+        "An interpolated string that reads the StringBuilder it is appended to",
+        "'{0}' {1}",
+        "C# gives an interpolated string to StringBuilder's Append and AppendLine through a handler, which appends each literal and hole to the builder in turn, so a hole that reads the builder (sb.Length, sb.ToString()) sees what was appended before it. The game's Lua makes the whole string and then appends it, so the hole sees the builder as it was before the call (seen 2026-12-01: sb.Append($\"[{sb.Length}]{sb.Length}\") on \"ab\" gives ab[3]5 in .NET, ab[2]2 there). The rule rejects such a hole after other text of the string; a first hole that reads it is read before anything is appended in both. Insert, and an interpolated string given to a string, are made whole in both.");
+
     /// <summary>The rules for syntax and library CSharp.lua or its Lua core cannot do.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Syntaxes { get; } = ImmutableArray.Create(
-        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber, WideChar);
+        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber, WideChar, GenericText, BuilderInHole);
 }

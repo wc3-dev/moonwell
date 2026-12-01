@@ -44,6 +44,18 @@ public class SyntaxTests
     [InlineData("MW0030", "var m = int.Max(5, 3);", "Max")]
     [InlineData("MW0030", "var l = float.Lerp(0f, 1f, 0.5f);", "Lerp")]
     [InlineData("MW0030", "var a = float.Abs(-1f);", "Abs")]
+    // MW0030: members the core lacks, and attributes, which the game's Lua keeps none of (seen 2026-12-01)
+    [InlineData("MW0030", "var s = char.ConvertFromUtf32(0x263A);", "ConvertFromUtf32")]
+    [InlineData("MW0030", "var o = Enum.ToObject(typeof(Color), 5);", "ToObject")]
+    [InlineData("MW0030", "var b = Enum.IsDefined(Color.Green);", "IsDefined")]
+    [InlineData("MW0030", "var n = Enum.GetName(Color.Green);", "GetName")]
+    [InlineData("MW0030", "var n = typeof(Box).GetCustomAttributes(false).Length;", "GetCustomAttributes")]
+    [InlineData("MW0030", "var d = typeof(Box).IsDefined(typeof(ObsoleteAttribute), false);", "IsDefined")]
+    [InlineData("MW0030", "var d = Attribute.IsDefined(typeof(Box), typeof(ObsoleteAttribute));", "IsDefined")]
+    [InlineData("MW0030", "var a = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<ObsoleteAttribute>(typeof(Box));", "GetCustomAttribute<ObsoleteAttribute>")]
+    // MW0028: Array's own GetValue and GetEnumerator give the items as objects
+    [InlineData("MW0028", "var cs = new[] { Color.Red }; var v = cs.GetValue(0);", "cs.GetValue(0)")]
+    [InlineData("MW0028", "var cs = new[] { 'a' }; var e = cs.GetEnumerator();", "cs.GetEnumerator()")]
     // MW0030: .NET's dates, whose 64-bit ticks the game's integers cannot hold (game facts, 11-03)
     [InlineData("MW0030", "var y = DateTime.UtcNow.Year;", "DateTime")]
     [InlineData("MW0030", "var t = new TimeSpan(1, 2, 3);", "TimeSpan")]
@@ -66,6 +78,32 @@ public class SyntaxTests
     {
         var found = MapCode.Check(body, Types + "\n" + members);
         Assert.Contains(id + ": " + pointsAt, found.Where(f => f.StartsWith(id)).Select(f => f.Replace("\r", "")));
+    }
+
+    [Fact]
+    public void the_forms_beside_the_new_library_rules_are_accepted()
+    {
+        // Enum's IsDefined and GetName given the type, an array of numbers as an Array, and an array of enums indexed (seen 2026-12-01).
+        Assert.Empty(MapCode.Check("""
+            var ok = Enum.IsDefined(typeof(Color), Color.Green);
+            var name = Enum.GetName(typeof(Color), Color.Green);
+            var v = new[] { 1, 2 }.GetValue(0);
+            var e = new[] { 1, 2 }.GetEnumerator();
+            var cs = new[] { Color.Red };
+            var first = cs[0];
+            var s = "☺" + char.ToUpper('a');
+            """, Types));
+    }
+
+    [Fact]
+    public void the_messages_of_the_new_library_rules_say_what_to_write()
+    {
+        Assert.Equal(new[]
+        {
+            "'IsDefined' is not in the game's Lua core in its generic form, which takes the value alone; it fails when it runs. Give the type: Enum.IsDefined(typeof(Color), value)",
+            "'GetCustomAttributes' finds no attribute in the game's Lua, which keeps no metadata of the map's types, so it gives none or false; keep the value in a field or a const",
+            "'colors.GetValue(0)' gives each Color as an object, which in the game's Lua is only its number; index the array for a Color",
+        }, MapCode.Messages("var b = Enum.IsDefined(Color.Green); var n = typeof(Box).GetCustomAttributes(false); var colors = new[] { Color.Red }; var v = colors.GetValue(0);", Types));
     }
 
     [Fact]
