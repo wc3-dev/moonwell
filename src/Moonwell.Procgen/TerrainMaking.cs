@@ -43,6 +43,12 @@ namespace Moonwell.Procgen
 
         private void Next()
         {
+            if (finishing)
+            {
+                Finish();
+                return;
+            }
+
 #if DEBUG
             var step = work.Step;
             var started = DebugSession.Clock();
@@ -59,10 +65,25 @@ namespace Moonwell.Procgen
             }
 #endif
 
+            finishing = true;
+            Finish();
+        }
+
+        /// <summary>Ends the making once the game has asked every corner crater the steps put in line (Terrain.CratersWaiting).</summary>
+        private void Finish()
+        {
+            if (Terrain.CratersWaiting > 0)
+            {
+                return;
+            }
+
             IsDone = true;
             timer.End();
             Done?.Invoke();
         }
+
+        /// <summary>Whether the steps are all done and the making waits for the corner craters in line.</summary>
+        private bool finishing;
 
 #if DEBUG
         /// <summary>A step longer than this, in real seconds, is reported once a making (decision 344).</summary>
@@ -80,7 +101,7 @@ namespace Moonwell.Procgen
 
             reportedSlow = true;
             var craters = work.Craters != null ? work.Craters() : 0;
-            Dev.Report("TerrainGenerator.Make", "a step of \"" + step + "\" took " + DebugPanel.Tenths(seconds) + " s of real time, with " + DebugPanel.Count(craters) + " craters made; the game makes each crater slower the more it holds, so make less at once, or grow the world (Grow)");
+            Dev.Report("TerrainGenerator.Make", "a step of \"" + step + "\" took " + DebugPanel.Tenths(seconds) + " s of real time, with " + DebugPanel.Count(craters) + " craters made; make less a step (msPerStep), or grow the world (Grow)");
         }
 #endif
     }
