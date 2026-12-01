@@ -1469,6 +1469,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.change.grid-quarters", Run = GridChangeCases.Quarters });
             list.Add(new Case { Name = "terrain.change.save-and-load", Run = ChangeCases.SaveAndLoad });
             list.Add(new Case { Name = "terrain.change.load-drops-later", Run = ChangeCases.LoadDropsLater });
+            list.Add(new Case { Name = "terrain.change.load-on-other-ground", Run = ChangeCases.LoadOnOtherGround });
+            list.Add(new Case { Name = "terrain.change.load-after-map-change", Run = ChangeCases.LoadAfterMapChange });
             list.Add(new Case { Name = "terrain.change.hundred-cycles", Run = ChangeCases.HundredCycles });
             list.Add(new Case { Name = "terrain.change.grid-save-and-load", Run = GridChangeCases.SaveAndLoad });
             list.Add(new Case { Name = "terrain.raycast.not-installed", Run = GroundRayCases.NotInstalled });

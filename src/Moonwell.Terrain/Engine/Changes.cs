@@ -52,6 +52,13 @@ namespace Moonwell.Engine
         /// <summary>When each of recentCorners was asked to move, in game time.</summary>
         private static readonly List<float> recentTimes = new List<float>();
 
+        /// <summary>
+        /// For each corner a raise ever moved: the game's own ground there less Height's, read when Moonwell first raised it
+        /// and again at each save. A load's look holds the game's ground to Height plus this, so it moves only Moonwell's
+        /// raises and leaves a cliff, water or a corner the map's own code changed before the save as the game has it.
+        /// </summary>
+        private static readonly Dictionary<int, float> offsets = new Dictionary<int, float>();
+
         /// <summary>The looks a load still has to start, the one under way included.</summary>
         private static int looksLeft;
 
@@ -80,7 +87,8 @@ namespace Moonwell.Engine
         /// A saved game was loaded. The game shows the map's own tiles again, so every tile change held paints its corners
         /// again. What a load does to the ground the raises' craters wrote is not known, and the craters can't be stopped
         /// before a save, so the save may hold the raised ground. So every corner a raise holds is read and moved by
-        /// whatever the game's ground is off from Height: nothing where the load kept the ground, the whole raise where it
+        /// whatever the game's ground is off from what it should be: Height, plus what the game held there besides
+        /// Moonwell's raises at the save (see offsets). Nothing moves where the load kept the ground, the whole raise where it
         /// dropped it. It looks three times, at once and a second apart after, in case the game changes its ground a moment
         /// after the load, as it did with the old craters (game facts, 11-11). A look on a big map is spread over steps, and
         /// leaves the corners of a raise made or ended in the last second, whose craters may not show yet. Pathing, blight
@@ -171,7 +179,8 @@ namespace Moonwell.Engine
                 var j = at / grid.Columns;
                 var x = grid.Left + i * TileSize;
                 var y = grid.Bottom + j * TileSize;
-                var off = Quarter(grid.Z(i, j) - Terrain.World.LocationZ(x, y));
+                offsets.TryGetValue(at, out var offset);
+                var off = Quarter(grid.Z(i, j) + offset - Terrain.World.LocationZ(x, y));
                 if (off != 0f)
                 {
                     Terrain.World.RaiseCorner(x, y, off);
@@ -230,6 +239,7 @@ namespace Moonwell.Engine
             variationsBefore.Clear();
             recentCorners.Clear();
             recentTimes.Clear();
+            offsets.Clear();
             looksLeft = 0;
             lookNumber = 0;
             walking = new TerrainChange[0];
@@ -260,6 +270,7 @@ namespace Moonwell.Engine
             {
                 case TerrainChange.Raise:
                     held.Add(change);
+                    Events.Listen(GameEvent.Saving);
                     Events.Listen(GameEvent.Loaded);
                     Raise(change, 1f);
                     break;
@@ -450,12 +461,62 @@ namespace Moonwell.Engine
             {
                 var i = corners[k] % grid.Columns;
                 var j = corners[k] / grid.Columns;
+                var x = grid.Left + i * TileSize;
+                var y = grid.Bottom + j * TileSize;
+                if (sign > 0f && !offsets.ContainsKey(corners[k]))
+                {
+                    // The game's own ground here before Moonwell first raised it, against Height's.
+                    offsets[corners[k]] = Terrain.World.LocationZ(x, y) - grid.Z(i, j);
+                }
+
                 var by = moves[k] * sign;
                 grid.Raise(i, j, by);
-                Terrain.World.RaiseCorner(grid.Left + i * TileSize, grid.Bottom + j * TileSize, by);
+                Terrain.World.RaiseCorner(x, y, by);
             }
 
             Moved(corners);
+        }
+
+        /// <summary>
+        /// The game is about to write a saved game: the game's ground at every corner a raise holds is read again against
+        /// Height, so what the game holds there besides Moonwell's raises (a cliff, water, the map's own craters, ground the
+        /// map changed since) is what a load's looks will keep. A corner a raise moved in the last second is left as it
+        /// was read before, as its craters may not show yet. It reads every corner held at once (about 10 µs a corner), as
+        /// the save is written in the same moment.
+        /// </summary>
+        internal static void Saving()
+        {
+            Forget();
+            var skip = new HashSet<int>();
+            for (var r = 0; r < recentCorners.Count; r++)
+            {
+                var recent = recentCorners[r];
+                for (var c = 0; c < recent.Length; c++)
+                {
+                    skip.Add(recent[c]);
+                }
+            }
+
+            var grid = Terrain.Grid;
+            for (var k = 0; k < held.Count; k++)
+            {
+                var corners = held[k].Corners;
+                if (held[k].Kind != TerrainChange.Raise || corners == null)
+                {
+                    continue;
+                }
+
+                for (var c = 0; c < corners.Length; c++)
+                {
+                    var at = corners[c];
+                    if (skip.Add(at))
+                    {
+                        var i = at % grid.Columns;
+                        var j = at / grid.Columns;
+                        offsets[at] = Terrain.World.LocationZ(grid.Left + i * TileSize, grid.Bottom + j * TileSize) - grid.Z(i, j);
+                    }
+                }
+            }
         }
 
         /// <summary>The first and last corner of a grid's columns or rows from min to max, kept inside the grid (an area outside it gives an edge corner, which the area then does not hold).</summary>

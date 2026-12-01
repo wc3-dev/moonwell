@@ -80,7 +80,7 @@ namespace Moonwell.Procgen
 
             reportedSlow = true;
             var craters = work.Craters != null ? work.Craters() : 0;
-            Dev.Report("TerrainGenerator.Make", "a step of \"" + step + "\" took " + DebugPanel.Tenths(seconds) + " s of real time, with " + DebugPanel.Count(craters) + " craters made; the game makes each crater slower the more it holds, so make less at once, or grow the world (Grow)");
+            Dev.Report("TerrainGenerator.Make", "a step of \"" + step + "\" took " + DebugPanel.Tenths(seconds) + " s of real time, with " + DebugPanel.Count(craters) + " craters made; make less a step (msPerStep), or grow the world (Grow)");
         }
 #endif
     }
