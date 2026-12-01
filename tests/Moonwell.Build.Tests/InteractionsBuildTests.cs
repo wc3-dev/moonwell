@@ -36,6 +36,7 @@ namespace Moonwell.Build.Tests
             using var lua = new NLua.Lua();
             lua.DoString("print = function() end");
             lua.DoString("setmetatable(_G, { __index = function(_, name) return function() return nil end end })");
+            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
             lua.DoString(script);
             Assert.True((bool)lua.DoString($"return MoonwellTrees[{ObjectLua.FourCC("LTlt")}] == true")[0]);
             Assert.True((bool)lua.DoString($"return MoonwellTrees[{ObjectLua.FourCC("LTbr")}] == nil")[0]);
@@ -100,6 +101,7 @@ namespace Moonwell.Build.Tests
             lua.DoString("print = function() end");
             lua.DoString("called = {}");
             lua.DoString("setmetatable(_G, { __index = function(_, name) return function() called[#called + 1] = name; return nil end end })");
+            lua.DoString("bj_MAX_PLAYERS = 0; bj_MAX_PLAYER_SLOTS = 0");
             lua.DoString(script);
             lua.DoString("main()");
             // The script loads with the package's types in it and main runs under the stubbed natives; the game check covers the rest.
