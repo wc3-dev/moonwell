@@ -1956,9 +1956,8 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   amount of work counted in corners, never timed, so every machine makes the same corners at the same moment.
   `msPerStep` (4 unless set) is how much: more finishes sooner and costs smooth frames, as suits a loading screen that
   holds play. It takes the settings as they are at the call, so a plan made this way cannot be changed before it is
-  made. Ending the scope stops it and takes back what was made so far. A crater counts as costlier the more are held,
-  as the game makes them, so late steps of the heights stay near `msPerStep`. A development build reports the first
-  step that took over a second of real time, with how many craters the making had asked for by then.
+  made. Ending the scope stops it and takes back what was made so far. A development build reports the first step that
+  took over a second of real time, with how many craters the making had asked for by then.
 - Heights stay between `Lowest` and `Highest` (150 below to 150 above, unless set), measured from the ground as it
   was; most areas reach close to both, and a few corners sit flat on them. A range all above 0 makes a plateau with
   a steep rim. `EdgeFade` (512 unless set) brings the heights back to the ground at the area's edge, so an area
@@ -1969,17 +1968,14 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   the cells past the area's edge fade to 0 (with an `EdgeFade` of 0 they are read, and hills there bring the heights
   back). A whole 480 by 480 map of flat `SnowyForest` with a road takes 411 steps instead of 986, about 8 s instead of
   20 at 20 ms a step (counted in .NET).
-- An area of up to 20,000 corners is raised a crater a corner. A bigger one, as a whole 480 by 480 map, would need
-  more craters than the game can hold (see Terrain), so `Plan`, `Make` and `Apply` raise it with one wide crater every
-  4 by 4 corners, fitted to the hills, and the plan's heights are what those craters make, so tiles, blocking and trees
-  follow the ground as it is. Its hills are a little smoother than a small area's: on `SnowyForest`'s settings typically
-  16 to 18 off, and most of the steep rocky corners gone. Level places and roads keep their heights exactly, with a
-  crater a corner. Its heights come down to the ground as it was at its edge, whatever `EdgeFade` is, so big areas
-  don't meet seamlessly. A whole 480 by 480 map of `SnowyForest` with a road was made at 20 ms a step in 19 s
-  (3.0.1.24371) when raises were single craters; now that each wide crater's ground takes a crater at every corner it
-  reaches, the same map's heights ran into steps of seconds past half way and then stalled the game, so `Make` and
-  `Apply` over a whole 480 map are not to be used until that is fixed. For every bump of the plan over a map that size,
-  grow the world instead (`Grow`).
+- Every area is raised a crater a corner, each corner once, by its height rounded to the nearest quarter, so the plan's
+  heights are the ground's exactly, the game's own too. Big areas are the same ground as the pieces they are made of.
+  On a whole 480 by 480 map of `SnowyForest` with a road, the heights ran into steps of a second and then stalled the
+  game at about 47% (some 120,000 craters made, 3.0.1.24371), so `Make` and `Apply` over an area that big are not to
+  be used until that is found and fixed; grow the world instead (`Grow`). Before
+  0.25, raises were single craters the game made slower the more it held, so an area past 20,000 corners was fitted
+  with wide craters, smoother hills and 19 s for a whole 480 map; those are gone, and the same seed now gives a big
+  area its hills exactly.
 - Since 0.15, the same seed gives other ground than in 0.13 and 0.14: the ground follows the world, an area's
   heights are no longer stretched to its own lowest and highest, and a `Level` place is level at the ground as it was.
 - A rule's heights are a share of the range (0 lowest, 1 highest) and its slopes are degrees. Slopes are read from the
@@ -2185,9 +2181,8 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   - Each tree made and taken back leaves about 5 KB and a handle id behind (3.0.1.24371), so a chunk of 50 trees taken
     back and made again 100 times grows the game by about 25 MB. The gap between `Near` and `Far` keeps a hero walking
     along a chunk's edge from making it again and again; keep it at least a chunk wide.
-  - It holds only the craters of the chunks near heroes, a crater a corner, so the game stays quick over a long game:
-    holding 8 chunks of 16 by 16 and making and taking back 100,000 craters cost 20 to 27 µs a crater the whole way
-    (3.0.1.24371). Chunks never take a big area's wide craters.
+  - Its chunks are raised a crater a corner and taken back with as many again: a chunk of 16 by 16 is about 256 craters
+    each way, about 3 ms of the game's work at 12 µs a crater, which stays the same however many were made (3.0.1.24371).
 - `Noise` and `Field` are the numbers under it, for a map's own generators: `Noise.At(seed, x, y)` is smooth noise
   from 0 to 1, `Noise.Layered` adds finer layers, and a `Field` is a grid of numbers to fill (`Field.FromNoise`),
   `Normalize`, `FadeEdges` and `Smooth`.
