@@ -41,8 +41,15 @@ namespace Moonwell.Build.Tests
                         Local.For(Player.One, () =>
                         {
                             var read = Player.One.Gold;
-                            Runtime.ListenForSummons(); // reported: ListensForEvent
+                            Game.Instance.Add(new HearsLoads()); // reported: ListensForEvent
                         });
+                    }
+                }
+
+                public sealed class HearsLoads : GameComponent
+                {
+                    public override void OnGameLoaded()
+                    {
                     }
                 }
 
@@ -74,7 +81,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     Red + "Moonwell: Local.For failed:|r a timer was started" + Tail + " (Guarded.cs:" + LineOf("StartsTimer") + ")",
-                    Red + "Moonwell: Local.For failed:|r the game's Summon event was listened for" + Tail + " (Guarded.cs:" + LineOf("ListensForEvent") + ")",
+                    Red + "Moonwell: Local.For failed:|r the game's Loaded event was listened for" + Tail + " (Guarded.cs:" + LineOf("ListensForEvent") + ")",
                 },
                 runs.Development.Screen.Where(line => line.StartsWith(Red, StringComparison.Ordinal)));
             Assert.Contains("Moonwell: Local.For failed: a timer was started" + Tail + " (Guarded.cs:" + LineOf("StartsTimer") + ", from ", runs.Development.Log[0], StringComparison.Ordinal);
