@@ -39,6 +39,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Makes the read-only view of an interaction's pairs and keeps it on the interaction; the interaction's constructor calls it, so a read of Pairs makes nothing.</summary>
+        [InStep("gives an interaction its own view, from the interaction's constructor, so it writes only the object being made")]
         public static void MakeView<H, O>(Interaction interaction)
             where H : Actor
             where O : Actor
