@@ -92,6 +92,51 @@ public class LeftoverTests
         Assert.Equal(10.0f, LifeAPoint());
     }
 
+    /// <summary>A map whose start links its own stats: two kept in static fields, one made at its first use, one made in the start itself.</summary>
+    private sealed class RageMap : Map
+    {
+        internal static readonly Stat Rage = new Stat("Leftover rage");
+
+        internal static readonly Stat Power = new Stat("Leftover power");
+
+        private static Stat? fury;
+
+        internal static Stat Fury => fury ??= new Stat("Leftover fury");
+
+        internal static Stat? Made;
+
+        public RageMap()
+        {
+            Components.Add(new RageStart());
+        }
+    }
+
+    private sealed class RageStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            RageMap.Power.From(RageMap.Rage, 2.0f);
+            RageMap.Fury.Formula(read => read(RageMap.Rage) * 3.0f, RageMap.Rage);
+            RageMap.Made = new Stat("Leftover made").From(RageMap.Rage, 5.0f);
+        }
+    }
+
+    /// <summary>What a point of rage gives a footman's power, fury and the stat the start made, in a fresh start of the map, and whether Stat.Named finds that start's stat.</summary>
+    private static (float Power, float Fury, float Made, bool Named) RageAPoint()
+    {
+        Simulation.Start(new RageMap());
+        var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+        unit.SetBase(RageMap.Rage, 1.0f);
+        return (unit.Get(RageMap.Power), unit.Get(RageMap.Fury), unit.Get(RageMap.Made!), ReferenceEquals(Stat.Named("Leftover made"), RageMap.Made));
+    }
+
+    [Fact]
+    public void A_link_the_maps_start_gives_its_own_stats_is_made_once_a_simulation()
+    {
+        Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
+        Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
+    }
+
     [Fact]
     public void A_kit_theme_set_in_a_case_is_not_the_next_cases()
     {
