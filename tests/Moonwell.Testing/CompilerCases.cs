@@ -25,7 +25,9 @@ namespace Moonwell.Testing
     /// StringBuilder.Append(provider, $"...") (C91). Until 2.0.4-moonwell.33: a record's members named as the Lua could not
     /// hold them (C93), a primary constructor's parameters, nested types and enum members named like the core's keys (C87),
     /// types declared inside a record (C100), a generic type's statics named through it (C92), and a char or enum cast to
-    /// object and joined to text (C101).
+    /// object and joined to text (C101). Until 2.0.4-moonwell.34: a generic type naming itself in its base list (C107), a
+    /// generic type's nested type reading the outer's statics (C115) and a primary constructor's parameter whose default is no
+    /// literal (C116).
     /// The build's line marks put a comment after a loop body's last return, which is the shape C29 was found in.
     /// </summary>
     public static class CompilerCases
@@ -579,6 +581,52 @@ namespace Moonwell.Testing
             Expect.True(Enum.IsDefined(typeof(KeyMembers), KeyMembers.__name__) && (int)KeyMembers.__assembly__ == 5, "defined, with their numbers");
         }
 
+        /// <summary>
+        /// A generic type that names itself in its base list (C107, 2.0.4-moonwell.34): every generic record, and a class
+        /// implementing IEquatable or IComparable of itself or deriving from a base of itself, overflowed the stack when made.
+        /// </summary>
+        public static void GenericSelfNaming(FakeWorld world)
+        {
+            var pair = new SelfPair<string>("a", 2);
+            var (first, second) = pair;
+            Expect.Equal("SelfPair { First = a, Second = 2 } True a2 5", pair + " " + (pair == new SelfPair<string>("a", 2)) + " " + first + second + " " + (pair with { Second = 5 }).Second, "a generic record");
+            Expect.Equal("SelfSpot { X = 1 } True", new SelfSpot<int>(1) + " " + (new SelfSpot<int>(1) == new SelfSpot<int>(1)), "a generic record struct");
+            Expect.Equal("SelfDerived { First = 1, Second = 2, Third = 3 }", new SelfDerived<int>(1, 2, 3).ToString(), "a derived generic record");
+            Expect.Equal("Kept { Value = 4 }", SelfHolder<int>.Make(4), "a record in a generic class");
+            var ranked = new List<SelfRank<int>> { new SelfRank<int>(3), new SelfRank<int>(1), new SelfRank<int>(2) };
+            ranked.Sort();
+            Expect.Equal("1,2,3", ranked[0].N + "," + ranked[1].N + "," + ranked[2].N, "IComparable of itself, sorted");
+            var keyed = new Dictionary<SelfPair<int>, string> { [new SelfPair<int>(1, 1)] = "one" };
+            Expect.Equal("one True", keyed[new SelfPair<int>(1, 1)] + " " + new List<SelfPair<int>> { new SelfPair<int>(2, 2) }.Contains(new SelfPair<int>(2, 2)), "a dictionary key and List.Contains");
+            var root = new SelfNode<int> { Value = 1 };
+            root.Kids.Add(new SelfNode<int> { Value = 2 });
+            Expect.Equal("1 2", root.Value + " " + root.Kids[0].Value, "a node deriving from a tree of itself");
+        }
+
+        /// <summary>
+        /// A generic type's nested types reading the outer's statics, and two generic types naming each other (C115,
+        /// 2.0.4-moonwell.34): a nested class made inside the outer overflowed the stack, and Ping/Pong stopped the compiler.
+        /// </summary>
+        public static void GenericNestedReadsOuter(FakeWorld world)
+        {
+            NestingPool<int>.Reset();
+            NestingPool<string>.Reset();
+            Expect.Equal("12 13", NestingPool<int>.Read() + " " + NestingPool<int>.Read(), "a nested class made inside, reading a static, a constant and a static method");
+            Expect.Equal("6 6", NestingPool<int>.ReadStruct() + " " + NestingPool<string>.ReadStruct(), "a nested struct, each instantiation with its own statics");
+            Expect.Equal("14", new NestingPool<int>.Reader().Read().ToString(), "made outside");
+            Expect.Equal("4 3", PingStatics<int>.Read() + " " + PongStatics<int>.Read(), "two generic types reading each other's statics");
+        }
+
+        /// <summary>
+        /// A primary constructor's parameter whose default is no literal, a type parameter or a struct (C116,
+        /// 2.0.4-moonwell.34): its value was overwritten with the default.
+        /// </summary>
+        public static void PrimaryParameterNonLiteralDefault(FakeWorld world)
+        {
+            Expect.Equal("3 a", new HolderOf<int>(3).Value + " " + new HolderOf<string>("a").Value, "a type parameter");
+            Expect.Equal(7, new SpotRecord(new SelfFree { X = 7 }).Pos.X, "a struct in a record");
+            Expect.Equal(5, new BoxOf<int>(5).Value, "a property set from it");
+        }
         /// <summary>A char or enum cast to object and joined to text shows its text (2.0.4-moonwell.33): it showed its number.</summary>
         public static void BoxedJoinedAsText(FakeWorld world)
         {
@@ -1470,7 +1518,101 @@ namespace Moonwell.Testing
             __ctor__,
             __assembly__,
         }
-    }
+
+        private sealed record SelfPair<T>(T First, int Second);
+
+        private record struct SelfSpot<T>(T X);
+
+        private record SelfBase<T>(T First, int Second);
+
+        private sealed record SelfDerived<T>(T First, int Second, int Third) : SelfBase<T>(First, Second);
+
+        private static class SelfHolder<T>
+        {
+            public static string Make(T value) => new Kept(value).ToString();
+
+            private sealed record Kept(T Value);
+        }
+
+        private sealed class SelfRank<T>(int n) : IComparable<SelfRank<T>>
+        {
+            public int N => n;
+
+            public int CompareTo(SelfRank<T>? other) => N.CompareTo(other!.N);
+        }
+
+        private class SelfTree<T>
+        {
+            public List<T> Kids = new List<T>();
+        }
+
+        private sealed class SelfNode<T> : SelfTree<SelfNode<T>>
+        {
+            public T? Value;
+        }
+
+        /// <summary>A generic class whose nested class and struct read its statics (C115).</summary>
+        private sealed class NestingPool<T>
+        {
+            private const int Max = 9;
+
+            private static int count;
+
+            private static int start = 5;
+
+            public static void Reset()
+            {
+                count = 0;
+                start = 5;
+            }
+
+            public static int Read() => new Reader().Read();
+
+            public static int ReadStruct() => new Counter().Next();
+
+            private static int Twice(int value) => value * 2;
+
+            public sealed class Reader
+            {
+                public int Read() => ++count + Max + Twice(1);
+            }
+
+            private struct Counter
+            {
+                public int Next() => ++start;
+            }
+        }
+
+        private static class PingStatics<T>
+        {
+            public static int N = 3;
+
+            public static int Read() => PongStatics<T>.M;
+        }
+
+        private static class PongStatics<T>
+        {
+            public static int M = 4;
+
+            public static int Read() => PingStatics<T>.N;
+        }
+
+        private sealed class HolderOf<T>(T value)
+        {
+            public T Value => value;
+        }
+
+        private struct SelfFree
+        {
+            public int X;
+        }
+
+        private sealed record SpotRecord(SelfFree Pos);
+
+        private sealed class BoxOf<T>(T value)
+        {
+            public T Value { get; } = value;
+        }    }
 
     /// <summary>
     /// A generic class whose generic base is in another namespace, written before that base (C73): CompilerCases.GenericBaseFromAnotherNamespace.
