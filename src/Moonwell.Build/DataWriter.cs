@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Moonwell.Build
@@ -32,7 +33,7 @@ namespace Moonwell.Build
 
         /// <summary>Writes <c>Data.g.cs</c> into the generated folder, or deletes one left from an earlier build when <c>data</c> holds no CSV or JSON file.</summary>
         /// <param name="project">The map project.</param>
-        /// <exception cref="BuildException">A file cannot be read or made into C#; the message names every mistake of every file, and for a CSV its line.</exception>
+        /// <exception cref="BuildException">A file cannot be read or made into C#; the message names every mistake of every file, each with its line.</exception>
         public static void Write(MapProject project)
         {
             var mistakes = new DataMistakes();
@@ -303,54 +304,65 @@ namespace Moonwell.Build
 
         // A JSON file: an object as a static class of its keys, a list as All.
         // A give keeps each number's type (typed): one written with a decimal point is a float even when its value is whole.
-        // A file that is not JSON ends there; a key that makes no name or a taken one, and a list whose items differ, are kept
-        // and the rest read. Its mistakes name no line: the JSON reader gives the values without their places.
+        // A file that is not JSON ends there, at the line the reader stopped on; a key that makes no name or a taken one, and a
+        // list whose items differ, are kept at the line of the key or item and the rest read.
         private static void Json(Lines lines, string name, string shown, string text, bool typed, DataMistakes.InFile mistakes)
         {
+            var file = new JsonFile(shown, typed, mistakes);
             object? root;
+            int rootLine;
             try
             {
-                using var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-                root = Value(document.RootElement, typed);
+                (root, rootLine) = PlacedJson.Read(text, typed);
             }
             catch (JsonException failure)
             {
-                mistakes.Add(0, $"{shown} is not JSON: {failure.Message}");
+                if (typed)
+                {
+                    mistakes.Add(0, $"{shown} is not JSON: {failure.Message}");
+                    return;
+                }
+
+                // The reader counts lines from 0 and ends its message with its place, which the line now says.
+                // shortcut: the place is cut from System.Text.Json's English message by its wording; a runtime that words it
+                // otherwise leaves it in, which repeats the place but says nothing wrong. Revisit if a test shows it left in.
+                var problem = Regex.Replace(failure.Message, @"\s*LineNumber: \d+ \| BytePositionInLine: \d+\.\s*$", string.Empty);
+                file.Add((int)(failure.LineNumber ?? 0) + 1, $"the file is not JSON: {problem}");
                 return;
             }
 
             lines.Add($"/// <summary>What {shown} holds.</summary>");
             if (root is Fields fields)
             {
-                StaticClass(lines, name, fields, shown, mistakes);
+                StaticClass(lines, name, fields, file);
                 return;
             }
 
             lines.Open($"public static class {name}");
-            StaticMember(lines, "All", root, shown, new HashSet<string>(StringComparer.Ordinal) { name }, mistakes);
+            StaticMember(lines, "All", root, rootLine, new HashSet<string>(StringComparer.Ordinal) { name }, file);
             lines.Close();
         }
 
-        private static void StaticClass(Lines lines, string name, Fields fields, string shown, DataMistakes.InFile mistakes)
+        private static void StaticClass(Lines lines, string name, Fields fields, JsonFile file)
         {
             lines.Open($"public static class {name}");
             var names = new HashSet<string>(StringComparer.Ordinal) { name };
-            foreach (var (key, value) in fields)
+            foreach (var (key, value, line) in fields)
             {
                 // A key that makes no name is still read, under the key itself, for the mistakes inside it.
-                var member = mistakes.Check<string?>(0, () => Name(key, shown, "the key " + key), null);
+                var member = file.Name(line, key);
                 if (member != null && !names.Add(member))
                 {
-                    mistakes.Add(0, $"{shown}: the key {key} makes the name {member}, which " + (member == name ? "its class has" : "another key makes"));
+                    file.Add(line, $"the key {key} makes the name {member}, which " + (member == name ? "its class has" : "another key makes"));
                 }
 
                 if (value is Fields inner)
                 {
-                    StaticClass(lines, member ?? key, inner, shown, mistakes);
+                    StaticClass(lines, member ?? key, inner, file);
                 }
                 else
                 {
-                    StaticMember(lines, member ?? key, value, shown, names, mistakes);
+                    StaticMember(lines, member ?? key, value, line, names, file);
                 }
             }
 
@@ -358,21 +370,21 @@ namespace Moonwell.Build
         }
 
         // A static field: its value, with the classes of the objects in it beside it.
-        private static void StaticMember(Lines lines, string member, object? value, string shown, HashSet<string> names, DataMistakes.InFile mistakes)
+        private static void StaticMember(Lines lines, string member, object? value, int line, HashSet<string> names, JsonFile file)
         {
-            var shape = ShapeOf(value, shown, member, mistakes);
+            var shape = ShapeOf(value, line, member, file);
             foreach (var type in Classes(shape, member))
             {
                 if (!names.Add(type.Name))
                 {
-                    mistakes.Add(0, $"{shown}: the key {member} needs the class {type.Name}, which another key makes");
+                    file.Add(line, $"the key {member} needs the class {type.Name}, which another key makes");
                 }
 
                 InstanceClass(lines, type.Name, type.Shape);
             }
 
             // A value of a shape that was refused has no literal; nothing is written once the file has a mistake.
-            if (mistakes.Count == 0)
+            if (file.Mistakes.Count == 0)
             {
                 lines.Add($"public static readonly {TypeOf(shape, member)} {member} = {Literal(value, shape, member)};");
             }
@@ -427,72 +439,44 @@ namespace Moonwell.Build
             lines.Close();
         }
 
-        // A JSON value as long, double, bool, string, a list, Fields or null.
-        private static object? Value(JsonElement element, bool typed)
-        {
-            switch (element.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    // A give's empty list, written with a sample of its items' type to read the type from.
-                    if (typed && element.EnumerateObject().Select(property => property.Name).SequenceEqual(new[] { Moonwell.BuildTime.BuildStep.EmptyList }))
-                    {
-                        return new EmptyList(Value(element.EnumerateObject().First().Value, typed));
-                    }
-
-                    var fields = new Fields();
-                    foreach (var property in element.EnumerateObject())
-                    {
-                        fields.Add((property.Name, Value(property.Value, typed)));
-                    }
-
-                    return fields;
-                case JsonValueKind.Array:
-                    return element.EnumerateArray().Select(item => Value(item, typed)).ToList();
-                case JsonValueKind.Number:
-                    var number = element.GetDouble();
-                    return (typed ? element.GetRawText().IndexOfAny(new[] { '.', 'e', 'E' }) < 0 : Whole(number)) ? (object)(long)number : number;
-                case JsonValueKind.String:
-                    return element.GetString();
-                case JsonValueKind.True:
-                    return true;
-                case JsonValueKind.False:
-                    return false;
-                default:
-                    return null;
-            }
-        }
-
-        // The shape of a JSON value: what its lists' items and its objects' keys hold, merged; null for a null or an empty list's items.
-        // Its mistakes are kept: a key that makes no name is read under the key itself, a second key of a name is left out, and
-        // a list whose items differ takes the first item's shape, so each mistake is said once.
-        private static Shape? ShapeOf(object? value, string shown, string where, DataMistakes.InFile mistakes)
+        // The shape of a JSON value at a line: what its lists' items and its objects' keys hold, merged; null for a null or an
+        // empty list's items. Its mistakes are kept at the line of their key or item: a key that makes no name is read under the
+        // key itself, a second key of a name is left out, and a list whose items differ takes the first item's shape, so each
+        // item that differs from it is named once.
+        private static Shape? ShapeOf(object? value, int line, string where, JsonFile file)
         {
             switch (value)
             {
                 case long:
-                    return new Scalar(ScalarKind.Int);
+                    return new Scalar(ScalarKind.Int) { Line = line };
                 case double:
-                    return new Scalar(ScalarKind.Float);
+                    return new Scalar(ScalarKind.Float) { Line = line };
                 case bool:
-                    return new Scalar(ScalarKind.Bool);
+                    return new Scalar(ScalarKind.Bool) { Line = line };
                 case string:
-                    return new Scalar(ScalarKind.Text);
-                case List<object?> items:
-                    return new ListShape(items.Aggregate<object?, Shape?>(null, (merged, item) => Merge(merged, ShapeOf(item, shown, where, mistakes), shown, where, mistakes)));
-                case EmptyList empty:
-                    return new ListShape(ShapeOf(empty.Sample, shown, where, mistakes));
-                case Fields fields:
-                    var shape = new ObjectShape(new List<FieldShape>());
-                    foreach (var (key, inner) in fields)
+                    return new Scalar(ScalarKind.Text) { Line = line };
+                case Items items:
+                    Shape? merged = null;
+                    for (var at = 0; at < items.Count; at++)
                     {
-                        var name = mistakes.Check(0, () => Name(key, shown, "the key " + key), key);
+                        merged = Merge(merged, ShapeOf(items[at], items.Lines[at], where, file), where, file);
+                    }
+
+                    return new ListShape(merged) { Line = line };
+                case EmptyList empty:
+                    return new ListShape(ShapeOf(empty.Sample, line, where, file)) { Line = line };
+                case Fields fields:
+                    var shape = new ObjectShape(new List<FieldShape>()) { Line = line };
+                    foreach (var (key, inner, keyLine) in fields)
+                    {
+                        var name = file.Name(keyLine, key) ?? key;
                         if (shape.Fields.Any(field => field.Name == name))
                         {
-                            mistakes.Add(0, $"{shown}: two keys of an object in {where} make the name {name}");
+                            file.Add(keyLine, $"two keys of an object in {where} make the name {name}");
                             continue;
                         }
 
-                        shape.Fields.Add(new FieldShape(name, key, ShapeOf(inner, shown, where + "." + name, mistakes)));
+                        shape.Fields.Add(new FieldShape(name, key, ShapeOf(inner, keyLine, where + "." + name, file)));
                     }
 
                     return shape;
@@ -501,7 +485,8 @@ namespace Moonwell.Build
             }
         }
 
-        private static Shape? Merge(Shape? a, Shape? b, string shown, string where, DataMistakes.InFile mistakes)
+        // The shape of a list's items so far merged with the next item's, b, at whose line a mistake is kept.
+        private static Shape? Merge(Shape? a, Shape? b, string where, JsonFile file)
         {
             if (a == null || b == null)
             {
@@ -513,9 +498,9 @@ namespace Moonwell.Build
                 case (Scalar x, Scalar y) when x.Kind == y.Kind:
                     return x;
                 case (Scalar x, Scalar y) when x.Kind is ScalarKind.Int or ScalarKind.Float && y.Kind is ScalarKind.Int or ScalarKind.Float:
-                    return new Scalar(ScalarKind.Float);
+                    return new Scalar(ScalarKind.Float) { Line = x.Line };
                 case (ListShape x, ListShape y):
-                    return new ListShape(Merge(x.Element, y.Element, shown, where, mistakes));
+                    return new ListShape(Merge(x.Element, y.Element, where, file)) { Line = x.Line };
                 case (ObjectShape x, ObjectShape y):
                     var fields = x.Fields.Select(field => field with { }).ToList();
                     foreach (var field in y.Fields)
@@ -527,13 +512,13 @@ namespace Moonwell.Build
                         }
                         else
                         {
-                            fields[at] = fields[at] with { Shape = Merge(fields[at].Shape, field.Shape, shown, where + "." + field.Name, mistakes) };
+                            fields[at] = fields[at] with { Shape = Merge(fields[at].Shape, field.Shape, where + "." + field.Name, file) };
                         }
                     }
 
-                    return new ObjectShape(fields);
+                    return new ObjectShape(fields) { Line = x.Line };
                 default:
-                    mistakes.Add(0, $"{shown}: {where} holds {Describe(a)} in one place and {Describe(b)} in another; a list's items share one shape");
+                    file.Add(b.Line, $"{where} holds {Describe(a)} in one place and {Describe(b)} in another; a list's items share one shape");
                     return a;
             }
         }
@@ -629,7 +614,11 @@ namespace Moonwell.Build
             Text,
         }
 
-        private abstract record Shape;
+        /// <summary>What a value holds; for a JSON value, the line it starts on, else 0.</summary>
+        private abstract record Shape
+        {
+            public int Line { get; init; }
+        }
 
         private sealed record Scalar(ScalarKind Kind) : Shape;
 
@@ -644,9 +633,117 @@ namespace Moonwell.Build
         /// <summary>An empty list a build step gave, with a sample of what its items would hold.</summary>
         private sealed record EmptyList(object? Sample);
 
-        /// <summary>A JSON object's keys and values, in order.</summary>
-        private sealed class Fields : List<(string Key, object? Value)>
+        /// <summary>A JSON object's keys and values, in order, each with the line of its key.</summary>
+        private sealed class Fields : List<(string Key, object? Value, int Line)>
         {
+        }
+
+        /// <summary>A JSON list's items, with the line each starts on.</summary>
+        private sealed class Items : List<object?>
+        {
+            public List<int> Lines { get; } = new List<int>();
+        }
+
+        /// <summary>
+        /// A JSON file's mistakes, each named at its line in the file. A give's name none: its JSON is the build's own writing,
+        /// which no one reads, so they are kept at line 0 and named by the give alone, as the build code's Give("Trees").
+        /// </summary>
+        private sealed record JsonFile(string Shown, bool Given, DataMistakes.InFile Mistakes)
+        {
+            public void Add(int line, string message)
+            {
+                Mistakes.Add(Given ? 0 : line, $"{At(line)}: {message}");
+            }
+
+            // The name a key makes, or null with the mistake kept.
+            public string? Name(int line, string key)
+            {
+                return Mistakes.Check<string?>(Given ? 0 : line, () => DataWriter.Name(key, At(line), "the key " + key), null);
+            }
+
+            private string At(int line)
+            {
+                return Given ? Shown : $"{Shown}:{line}";
+            }
+        }
+
+        /// <summary>
+        /// Reads JSON as <see cref="JsonDocument"/> does, with its comments skipped and trailing commas taken, giving each key and
+        /// list item the line the reader found it on: the line of its first byte, from the reader's own place in the bytes.
+        /// </summary>
+        private static class PlacedJson
+        {
+            /// <summary>The value as long, double, bool, string, <see cref="Items"/>, <see cref="Fields"/>, <see cref="EmptyList"/> or null, and its line.</summary>
+            /// <param name="text">The JSON.</param>
+            /// <param name="typed">A give's: each number keeps its type, and an object of one key, <c>BuildStep.EmptyList</c>, is an empty list.</param>
+            /// <exception cref="JsonException">The text is not JSON; its line number is the reader's, from 0.</exception>
+            public static (object? Value, int Line) Read(string text, bool typed)
+            {
+                var bytes = Encoding.UTF8.GetBytes(text);
+                var starts = new List<int> { 0 };
+                for (var at = 0; at < bytes.Length; at++)
+                {
+                    if (bytes[at] == '\n')
+                    {
+                        starts.Add(at + 1);
+                    }
+                }
+
+                var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                reader.Read();
+                var line = LineOf(starts, reader.TokenStartIndex);
+                var value = Value(ref reader, starts, typed);
+
+                // Past the value only white space and comments: anything else the reader refuses here.
+                reader.Read();
+                return (value, line);
+            }
+
+            private static object? Value(ref Utf8JsonReader reader, List<int> starts, bool typed)
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.StartObject:
+                        var fields = new Fields();
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                        {
+                            var key = reader.GetString()!;
+                            var line = LineOf(starts, reader.TokenStartIndex);
+                            reader.Read();
+                            fields.Add((key, Value(ref reader, starts, typed), line));
+                        }
+
+                        // A give's empty list, written with a sample of its items' type to read the type from.
+                        return typed && fields.Count == 1 && fields[0].Key == Moonwell.BuildTime.BuildStep.EmptyList ? new EmptyList(fields[0].Value) : fields;
+                    case JsonTokenType.StartArray:
+                        var items = new Items();
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                        {
+                            items.Lines.Add(LineOf(starts, reader.TokenStartIndex));
+                            items.Add(Value(ref reader, starts, typed));
+                        }
+
+                        return items;
+                    case JsonTokenType.Number:
+                        var number = reader.GetDouble();
+                        return (typed ? reader.ValueSpan.IndexOfAny((byte)'.', (byte)'e', (byte)'E') < 0 : Whole(number)) ? (object)(long)number : number;
+                    case JsonTokenType.String:
+                        return reader.GetString();
+                    case JsonTokenType.True:
+                        return true;
+                    case JsonTokenType.False:
+                        return false;
+                    default:
+                        return null;
+                }
+            }
+
+            // The line, from 1, of a byte: how many lines start at or before it.
+            private static int LineOf(List<int> starts, long at)
+            {
+                var found = starts.BinarySearch((int)at);
+                return found >= 0 ? found + 1 : ~found;
+            }
         }
 
         /// <summary>Indented lines of C#.</summary>
