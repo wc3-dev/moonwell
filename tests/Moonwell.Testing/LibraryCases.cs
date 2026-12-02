@@ -12,7 +12,8 @@ namespace Moonwell.Testing
     /// (backlog F2), which MW0030 rejected, and for the forms the compiler writes right since 2.0.4-moonwell.16 (F12, F14)
     /// and 2.0.4-moonwell.18 (F16, F17); and for the string members CoreSystem 2.0.3-moonwell.14 answers as .NET does (C66
     /// to C68): the three that never ended each have a case of their own, so one that hangs cannot hide another; and for the
-    /// members CoreSystem 2.0.3-moonwell.15 answers as .NET does (C74 to C80).
+    /// members CoreSystem 2.0.3-moonwell.15 answers as .NET does (C74 to C80), and those 2.0.3-moonwell.16 does (C94, C95,
+    /// C102 to C104).
     /// </summary>
     public static class LibraryCases
     {
@@ -336,10 +337,90 @@ namespace Moonwell.Testing
             Expect.Equal(1, new[] { a, b }.Distinct().Count(), "Distinct");
         }
 
+        /// <summary>
+        /// float.Parse, double.Parse, TryParse and Convert keep the sign of a negative zero (C94, CoreSystem 2.0.3-moonwell.16):
+        /// they added 0.0 to make a float, which made it 0.
+        /// </summary>
+        public static void NegativeZeroParse(FakeWorld world)
+        {
+            var invariant = CultureInfo.InvariantCulture;
+            Expect.Equal("-0", float.Parse("-0.0", invariant).ToString(invariant), "float.Parse");
+            Expect.Equal("-0", double.Parse("-0", invariant).ToString(invariant), "double.Parse");
+            float.TryParse("-0.0", NumberStyles.Float, invariant, out var tried);
+            Expect.Equal("-0", tried.ToString(invariant), "float.TryParse");
+            Expect.Equal("-0 -0", Convert.ToSingle("-0.0", invariant).ToString(invariant) + " " + Convert.ToDouble("-0", invariant).ToString(invariant), "Convert");
+            Expect.Equal("0 -1.5", float.Parse("0", invariant).ToString(invariant) + " " + float.Parse("-1.5", invariant).ToString(invariant), "a zero and a negative number");
+        }
+
+        /// <summary>
+        /// A char from 256 up made at run time and joined to text is its UTF-8 (C95, CoreSystem 2.0.3-moonwell.16): joined with
+        /// +, in a hole, or given to string.Join or Concat it stopped the script ("bad argument #1 to 'char'").
+        /// </summary>
+        public static void WideCharJoined(FakeWorld world)
+        {
+            var code = 0x2192;
+            var arrow = (char)code;
+            Expect.True("a" + arrow + "b" == "a→b", "joined with +");
+            Expect.True($"[{arrow}]" == "[→]", "in a hole");
+            Expect.True(string.Join(",", new[] { arrow, 'x' }) == "→,x" && string.Join(arrow, new[] { "a", "b" }) == "a→b", "string.Join");
+            Expect.True(string.Concat("a", arrow) == "a→", "string.Concat");
+            char? held = arrow;
+            Expect.True("a" + held == "a→", "a char?");
+            Expect.True((arrow, 1).ToString() == "(→, 1)", "a tuple");
+            Expect.True("ab→".Contains(arrow) && "ab→c".IndexOf(arrow) == 2, "Contains and IndexOf");
+            Expect.True("ab".PadLeft(4, arrow) == "→→ab", "PadLeft");
+        }
+
+        /// <summary>A StringComparison that is none of the six throws ArgumentException (CoreSystem 2.0.3-moonwell.16): it was taken for one.</summary>
+        public static void BadStringComparison(FakeWorld world)
+        {
+            var thrown = 0;
+            foreach (var bad in new[] { (StringComparison)99, (StringComparison)(-1) })
+            {
+                try
+                {
+                    "a".Equals("A", bad);
+                }
+                catch (ArgumentException)
+                {
+                    thrown++;
+                }
+            }
+
+            Expect.Equal(2, thrown, "Equals with a value out of range");
+            Expect.True("a".Equals("A", StringComparison.OrdinalIgnoreCase), "a value in range");
+        }
+
+        /// <summary>Trim, Split and IsNullOrWhiteSpace take U+0085 and U+00A0 for white space (CoreSystem 2.0.3-moonwell.16): only the six ASCII ones were.</summary>
+        public static void LatinWhiteSpace(FakeWorld world)
+        {
+            Expect.Equal("ab", "\u00A0ab\u0085".Trim(), "Trim");
+            Expect.True(string.IsNullOrWhiteSpace("\u00A0\u0085 "), "IsNullOrWhiteSpace");
+            Expect.Equal("3:a|b|c", Parts("a\u00A0b\u0085c".Split()), "Split at white space");
+        }
+
+        /// <summary>
+        /// Spans as .NET has them (CoreSystem 2.0.3-moonwell.16): a span made of a range keeps its start and length, a default
+        /// or Empty span is empty, and a span given to a method and trimmed there is right.
+        /// </summary>
+        public static void SpanForms(FakeWorld world)
+        {
+            var numbers = new[] { 1, 2, 3, 4, 5 };
+            var range = new Span<int>(numbers, 1, 3);
+            Expect.Equal("3 2 4", range.Length + " " + range[0] + " " + range[2], "a span of a range");
+            var read = new ReadOnlySpan<int>(numbers, 2, 2);
+            Expect.Equal("2 3", read.Length + " " + read[0], "a read-only span of a range");
+            Span<int> none = default;
+            Expect.True(none.IsEmpty && none.Length == 0 && ReadOnlySpan<char>.Empty.IsEmpty && Span<byte>.Empty.Length == 0, "default and Empty");
+            Expect.Equal("[ab c]", "[" + Trimmed("  ab c  ".AsSpan()) + "]", "trimmed in a method");
+        }
+
         // A split's parts as their count and the parts between bars, so an empty part shows.
         private static string Parts(string[] parts) => parts.Length + ":" + string.Join("|", parts);
 
         private static int ShiftRight(int value, int count) => value >> count;
+
+        private static string Trimmed(ReadOnlySpan<char> text) => text.Trim().ToString();
 
         private static int FieldsInAnIf(bool set)
         {
