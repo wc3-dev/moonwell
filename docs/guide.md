@@ -93,6 +93,7 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 | `Map.cs` | The map's settings, and the components the game starts with |
 | `Start.cs` | The game's start: makes the Champion and the footmen |
 | `Heroes/` | One feature: the Champion, its spell and its kill counter |
+| `.gitattributes` | Marks `map.w3x/**` as `-text`, so git stores the map's files (the CRLF ones too) as they are, whatever `core.autocrlf` is |
 | `map.w3x/` | The World Editor map, saved as a folder |
 | `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` or `.models.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](#assets)) |
 | `buildtime/` | Code that runs while the map builds and reads the map's files; make it when you need it ([Code that runs while the map builds](#code-that-runs-while-the-map-builds)) |
@@ -1179,9 +1180,14 @@ seen in the landed stage (`OnUnitHurt`), where a hit blocked down to nothing sti
 The ability stats and cast speed take effect from the ability's next cast: a cooldown that is already running is not
 touched (`ResetCooldown` and `StartCooldown` stay yours). They work on each ability's own number, so setting a stat again
 never compounds, and a number the map sets itself (`ability.LiveCooldown = 12`, `LiveManaCost`, `LiveRange`) becomes
-that base, which the stat then works on. Moonwell puts them when one of the stats changes and when the unit's abilities
+that base, which the stat then works on. That number goes with the ability, as the game's own does: an ability removed
+and given back (by `RemoveAbility` or a native, a hero's skill learned again, one a morph takes and gives back) starts
+from its object data, times the stats, so set it again after (in `OnLearned`, or after `AddAbility`). An ability a morph
+keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
-ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. A unit that never had
+ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
+the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
+with the item too, and the next carrier's stats scale the scaled number. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
@@ -1272,7 +1278,11 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - Each of the three keeps the ability's own number for each level as its base, read from the game the first time it is
   needed. A number you set becomes that base, and a percent from a package (the cooldown reduction of
   `Moonwell.Stats`) multiplies the base into what the game gets, so putting a percent again never compounds it. What
-  the three read is always what the game has, scaled.
+  the three read is always what the game has, scaled. The game's numbers go with the ability: one removed and given
+  back has its object data's again (seen 12-02), so `RemoveAbility` forgets the bases, and a package's next put reads
+  the base again when the game no longer has the number last put (a removal by a native, a morph, the game's own
+  relearning, or a native that set it). That check costs no call to the game: a put reads the game's number anyway,
+  and a read checks nothing.
 - `ability.CanTarget(target)` asks whether the spell's order would take a unit, before trying it: its Targets Allowed at
   its level on this unit, level 1's when the unit lacks it (for a `CastOn`), read against the target live. A list with
   no owner takes any; neutral is Neutral Passive's units, Neutral Hostile's count as enemies, friend is the player's own
@@ -5022,11 +5032,19 @@ Lua.Knockback.push(hero, 300f);   // the class is the table's, or the file's (kn
 folder, so it plays as it did and its triggers move to C# one at a time:
 
 - The map's files go into `map`, all but its script, and its settings stay World Editor's, as `Map.cs` sets none.
+- A `.gitattributes` with `map.w3x/** -text` comes with the project, as with `moonwell new`, so git keeps the map's SLK, txt, fdf and toc files byte for byte.
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
+  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
+  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
+  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
+  shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
@@ -5278,6 +5296,14 @@ names in it is warned of as missing, as for a file the map does not have.
 - The build warns of a path that object data or the map's code names (a texture, model or sound) that neither the game
   nor the map has, naming the class and field (`Sample.Arthas: uico`) or the type whose code has it. As in the game, a file
   under another extension of its kind counts: `.mdl` and `.mdx`; `.blp`, `.dds` and `.tga`; `.wav`, `.flac` and `.ogg`.
+- The check splits a text that lists paths at its commas (`"a.mdl,b.mdl"`) and checks each. A destructable's or
+  doodad's model counts as there when the game has the path itself or every variation file: the variation's number goes
+  before the extension (`RuinsArchway0_.mdl` is read as `RuinsArchway0_0.mdx` up to `_2.mdx`, for the number of
+  variations the object sets in `bvar` or `dvar`; one that sets none is checked for variation 0 only; seen in a map,
+  not in the game facts). It also checks the objects the map keeps in its object files (`war3map.w3u` and the others)
+  that no class declares, naming the file, the object and the field (`war3map.w3u h000: umdl`), and the object data in
+  `assets/`: an `.slk` or `.txt` file at one of the game's paths (`assets\Units\HumanUnitFunc.txt`), which replaces the
+  game's file, naming the file, the row and the column or key.
 - It warns the same way of a texture that an `.mdx` model in the map names and neither the game nor the map has,
   naming the model: a model's textures must be in `assets/` at the exact paths the model has for them.
 - The build also lists the textures, models and sounds in `assets/` that nothing in the built map names: not the
@@ -5368,7 +5394,9 @@ that can be meant:
   on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
-  Editor's own objects, item tables).
+  Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that
+  lists the class's ability) counts as a use. An imported map ([Old maps](#old-maps)) whose old script could not be
+  read, a protected one, gets no such warning: what its script uses is unknown.
 
 The build ends by noting how many places turn a Moonwell rule off, and writes each place, as
 `Hud.cs:12: [SyncUnchecked] on Hud.Refresh`, to `build\silenced.txt`; `--verbose` prints them too, up to five. A map
@@ -5415,7 +5443,8 @@ Manager. World Editor reads a map's objects when it opens
 the map, so one left open lists none of the new ones, and its next save puts its own objects back. The objects
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
-build: kept when no class declares the object, dropped, with the fields named, when one does.
+build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each.
 
 ## Debug mode
 

@@ -95,6 +95,116 @@ namespace Moonwell.Build.Tests
             Build(project);
         }
 
+        [Fact]
+        public void a_new_buff_with_a_comma_in_its_inherited_extended_tooltip_gets_the_text_the_game_shows()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Buff, file =>
+            {
+                file.AddCustom("Bbsk", "B006").Set("fnam", 0, 0, new FieldValue.Text("Rage"));
+                var own = file.AddCustom("Bbsk", "B007");
+                own.Set("fnam", 0, 0, new FieldValue.Text("Fury"));
+                own.Set("fube", 0, 0, new FieldValue.Text("Fast, strong"));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 2 of 2 objects are C# classes in Objects", log.ToString());
+            var buffs = File.ReadAllText(Path.Combine(project, "Objects", "Buffs.cs"));
+            Assert.Contains("TooltipExtended = \"This unit is Berserk; it will deal more damage\";", buffs);
+            Assert.Contains("TooltipExtended = \"Fast\";", buffs);
+
+            Build(project);
+
+            var built = Path.Combine(project, "build", "Sample");
+            Assert.Equal(new FieldValue.Text("This unit is Berserk; it will deal more damage"), SkinEntry(built, Kind.Buff, "B006").Find("fube", 0)!.Value);
+        }
+
+        [Fact]
+        public void an_id_added_to_a_name_another_class_took_is_a_valid_identifier_and_stays_unique()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                foreach (var id in new[] { "A000", "A0-1", "AM0{", "AM0}" })
+                {
+                    file.AddCustom("AHbz", id).Set("anam", 0, 0, new FieldValue.Text("Blink"));
+                }
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 4 of 4 objects are C# classes in Objects", log.ToString());
+            var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
+            Assert.Contains("public sealed class Blink :", abilities);
+            Assert.Contains("public sealed class BlinkA0_1 :", abilities);
+            Assert.Contains("public sealed class BlinkAM0_ :", abilities);
+            Assert.Contains("public sealed class BlinkAM0_2 :", abilities);
+
+            Build(project);
+        }
+
+        [Fact]
+        public void an_object_with_a_value_the_build_refuses_even_with_beyond_limits_stays_in_the_files_with_the_classes_naming_it()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                var invisible = file.AddCustom("Apiv", "AM08");
+                invisible.Set("adur", 1, 0, new FieldValue.Unreal(-1));
+                invisible.Set("ahdu", 1, 0, new FieldValue.Unreal(-1));
+                file.AddCustom("Asal", "Asa2").Set("anam", 0, 0, new FieldValue.Text(string.Empty));
+                file.AddCustom("Apiv", "A001").Set("anam", 0, 0, new FieldValue.Text("Fine"));
+            });
+            Add(map, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("uabi", 0, 0, new FieldValue.Text("AM08,A001")));
+            Add(map, Kind.Doodad, file => file.AddCustom("YOac", "D000").Set("dmap", 0, 0, new FieldValue.Real(-5)));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: kept AM08 in the object files: its field adur holds -1, and the build allows 0 or more, even with [BeyondLimits]", told);
+            Assert.Contains("moonwell: kept Asa2 in the object files: its field anam holds \"\", and the build allows any text that is not empty", told);
+            Assert.Contains("moonwell: kept D000 in the object files: its field dmap holds -5", told);
+            Assert.Contains("moonwell: kept h000 in the object files", told);
+            Assert.Contains("moonwell: 1 of 5 objects are C# classes in Objects", told);
+            Assert.NotNull(Entry(map, Kind.Ability, "AM08"));
+            Assert.NotNull(Entry(map, Kind.Ability, "Asa2"));
+
+            Build(project);
+        }
+
+        [Fact]
+        public void a_hero_with_no_starting_mana_and_one_intelligence_builds_with_the_mana_it_had()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var hero = file.AddCustom("Hpal", "H000");
+                hero.Set("umpm", 0, 0, new FieldValue.Int(0));
+                hero.Set("umpi", 0, 0, new FieldValue.Int(0));
+                hero.Set("uint", 0, 0, new FieldValue.Int(1));
+                hero.Set("uhpm", 0, 0, new FieldValue.Int(500));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 1 of 1 objects are C# classes in Objects", log.ToString());
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "H000");
+            Assert.True(built.Find("umpm", 0) is null or { Value: FieldValue.Int { Value: 0 } });
+            Assert.Equal(new FieldValue.Int(500), built.Find("uhpm", 0)!.Value);
+        }
+
         // The Sample without its own object classes, so the ids and names are the test's alone.
         private string Project()
         {
@@ -109,6 +219,13 @@ namespace Moonwell.Build.Tests
             var table = SourceObjectFile.Read(path, kind);
             fill(table.File);
             table.Write(path);
+        }
+
+        // An object's half in the skin file, where its texts and art are.
+        private static ObjectEntry SkinEntry(string folder, Kind kind, string id)
+        {
+            var file = ObjectFile.ReadLenient(kind, File.ReadAllBytes(Path.Combine(folder, Kinds.SkinName(kind))), Kinds.SkinName(kind));
+            return file.Custom.Concat(file.Original).First(entry => SourceObjectFile.IdOf(entry) == id);
         }
 
         private static ObjectEntry Entry(string folder, Kind kind, string id) => EntryOrNull(folder, kind, id) ?? throw new InvalidOperationException($"no {id} in {folder}");

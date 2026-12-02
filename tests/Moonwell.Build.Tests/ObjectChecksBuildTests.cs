@@ -1,3 +1,6 @@
+using System.Text;
+using War3Net.Build.Extensions;
+using War3Net.Build.Object;
 using Xunit;
 
 namespace Moonwell.Build.Tests
@@ -229,9 +232,65 @@ namespace Moonwell.Build.Tests
             Assert.Equal(expected, error.Message);
         }
 
-        private string Build(string objects)
+        private const string SpareObjects = """
+            using Moonwell.Objects;
+
+            namespace Sample
+            {
+                [ObjectId("A002")]
+                public sealed class Spare : Moonwell.Objects.Human.Abilities.HolyLight
+                {
+                }
+            }
+            """;
+
+        private const string Unused = "Sample.Spare is declared but nothing uses it";
+
+        [Fact]
+        public void an_imported_map_whose_old_script_cannot_be_read_gets_no_nothing_uses_it()
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "local a = 1\nfunction f() end\n"));
+
+            Assert.DoesNotContain(Unused, log);
+        }
+
+        [Fact]
+        public void an_imported_map_whose_old_script_can_be_read_still_gets_it()
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "function InitGlobals()\nend\n"));
+
+            Assert.Contains(Unused, log);
+        }
+
+        [Fact]
+        public void a_class_an_object_the_files_keep_names_is_used()
+        {
+            var log = Build(SpareObjects, copy =>
+            {
+                // World Editor's unit h900, which no class declares, lists the ability A002 a class declares.
+                var source = new UnitObjectData(ObjectDataFormatVersion.v3);
+                var unit = new SimpleObjectModification { OldId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("hpea")), NewId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("h900")) };
+                unit.Unk.Add(0);
+                unit.Modifications.Add(new SimpleObjectDataModification { Id = BitConverter.ToInt32(Encoding.ASCII.GetBytes("uabi")), Type = ObjectDataType.String, Value = "A002,Aatk" });
+                source.NewUnits.Add(unit);
+                using var stream = File.Create(Path.Combine(copy, "map", "war3map.w3u"));
+                using var writer = new BinaryWriter(stream, Encoding.UTF8);
+                writer.Write(source);
+            });
+
+            Assert.DoesNotContain(Unused, log);
+        }
+
+        private static void WriteLibrary(string copy, string text)
+        {
+            Directory.CreateDirectory(Path.Combine(copy, "lua"));
+            File.WriteAllText(Path.Combine(copy, "lua", "old_map.lua"), text);
+        }
+
+        private string Build(string objects, Action<string>? prepare = null)
         {
             var copy = folders.TemporaryCopyOfSample();
+            prepare?.Invoke(copy);
             File.WriteAllText(Path.Combine(copy, "Objects.cs"), objects);
             var log = new StringWriter();
             MapBuild.Run(copy, new BuildOptions(), log);
