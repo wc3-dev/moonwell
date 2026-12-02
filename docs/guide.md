@@ -1179,9 +1179,14 @@ seen in the landed stage (`OnUnitHurt`), where a hit blocked down to nothing sti
 The ability stats and cast speed take effect from the ability's next cast: a cooldown that is already running is not
 touched (`ResetCooldown` and `StartCooldown` stay yours). They work on each ability's own number, so setting a stat again
 never compounds, and a number the map sets itself (`ability.LiveCooldown = 12`, `LiveManaCost`, `LiveRange`) becomes
-that base, which the stat then works on. Moonwell puts them when one of the stats changes and when the unit's abilities
+that base, which the stat then works on. That number goes with the ability, as the game's own does: an ability removed
+and given back (by `RemoveAbility` or a native, a hero's skill learned again, one a morph takes and gives back) starts
+from its object data, times the stats, so set it again after (in `OnLearned`, or after `AddAbility`). An ability a morph
+keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
-ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. A unit that never had
+ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
+the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
+with the item too, and the next carrier's stats scale the scaled number. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
@@ -1272,7 +1277,11 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - Each of the three keeps the ability's own number for each level as its base, read from the game the first time it is
   needed. A number you set becomes that base, and a percent from a package (the cooldown reduction of
   `Moonwell.Stats`) multiplies the base into what the game gets, so putting a percent again never compounds it. What
-  the three read is always what the game has, scaled.
+  the three read is always what the game has, scaled. The game's numbers go with the ability: one removed and given
+  back has its object data's again (seen 12-02), so `RemoveAbility` forgets the bases, and a package's next put reads
+  the base again when the game no longer has the number last put (a removal by a native, a morph, the game's own
+  relearning, or a native that set it). That check costs no call to the game: a put reads the game's number anyway,
+  and a read checks nothing.
 - `ability.CanTarget(target)` asks whether the spell's order would take a unit, before trying it: its Targets Allowed at
   its level on this unit, level 1's when the unit lacks it (for a `CastOn`), read against the target live. A list with
   no owner takes any; neutral is Neutral Passive's units, Neutral Hostile's count as enemies, friend is the player's own
