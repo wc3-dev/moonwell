@@ -7,7 +7,7 @@ namespace Moonwell.Build.Tests
     /// that reaches for the game through Moonwell's runtime: the build names the class, the line and what it called, and where
     /// the work goes, as it names a native. The fixture's constructors run the form MOONWELL_TEST_GAME_AT_BUILD asks for.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class GameAtBuildTests : IClassFixture<GameAtBuildTests.Built>
     {
         private const string Asked = "MOONWELL_TEST_GAME_AT_BUILD";
