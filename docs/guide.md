@@ -280,7 +280,12 @@ public sealed class Champion : Human.Units.Paladin
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
   id the class doesn't have are error MW0049. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
-- A constructor may compute, but must not call the game: the build fails at such a line. A live member with no declared
+- A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
+  game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
+  so a native, a timer (`After`), `Game.Print`, a player's gold or any other call that needs the game fails the build,
+  naming the line and the call. Such work goes in the class's `OnCreated` (a unit, hero, item or destructable),
+  `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
+  component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
