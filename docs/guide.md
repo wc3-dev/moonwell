@@ -5031,6 +5031,13 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
   `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+- A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
+  each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
+  `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,
+  `pairs`, `require`, `_G`...) and of Moonwell's compiled script (`System`, `typeof`, `CS`, and every name that begins
+  with `Moonwell`), whether a global, a function, a local or a parameter. Strings and comments are left alone, but
+  `ExecuteFunc("name")` follows the rename. Any other string that is a renamed name (a name given to a call as text) is
+  left as it is and `import` warns of it: change it by hand. In C# the property is `Lua.OldMap.old_os`.
 - A JASS map's variables are typed properties (`Lua.OldMap.udg_Gold`), and its own functions outside triggers typed
   methods; a trigger's functions, and every function of a Lua map but the three above, are `---@private`.
 
