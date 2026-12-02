@@ -27,13 +27,23 @@ namespace Moonwell
 
         internal readonly Action<Player> follow;
 
-        /// <summary>The game the board was made in. A test's new game leaves the old one without ending it, so a board of an older game lets go of its scores at their next change, as a map keeps a score in a static field across starts; the game itself never changes, so a board there follows its scores until it ends.</summary>
+#if !MOONWELL_LUA
+        /// <summary>
+        /// The game the board was made in, on .NET only. A test's new game leaves the old one without ending it, so a board of
+        /// an older game lets go of its scores at their next change, as a map keeps a score in a static field across starts. The
+        /// game has one game, so its script has none of this; the Lua-hosted cases run many games in one script, but none keeps
+        /// a score across them.
+        /// </summary>
         internal readonly Game madeIn;
 
+#endif
         /// <summary>Makes a scoreboard titled Scores with no columns, to be given columns and added to the screen: Screen.Add(board, Game.Instance).</summary>
         public Scoreboard()
         {
             Title = "Scores";
+            follow = who => Refresh();
+#if !MOONWELL_LUA
+            // Replaces the game's follow on .NET, so the game's script keeps the line above as it was.
             madeIn = Game.Instance;
             follow = who =>
             {
@@ -46,6 +56,7 @@ namespace Moonwell
                     LetGo();
                 }
             };
+#endif
             Refresh();
         }
 
@@ -154,10 +165,14 @@ namespace Moonwell
         /// <summary>Takes the scoreboard off the scores it follows.</summary>
         protected override void OnEnd()
         {
-            LetGo();
+            for (var i = 0; i < scores.Count; i++)
+            {
+                scores[i].changed?.Remove(follow);
+            }
         }
 
-        /// <summary>Takes the board off every score it follows; Score.Set runs a copy of its list, so this may run inside it.</summary>
+#if !MOONWELL_LUA
+        /// <summary>Takes the board of an older game off every score it follows, as OnEnd does; Score.Set runs a copy of its list, so this may run inside it.</summary>
         private void LetGo()
         {
             for (var i = 0; i < scores.Count; i++)
@@ -166,6 +181,7 @@ namespace Moonwell
             }
         }
 
+#endif
         private BoardColumn? SortColumn()
         {
             for (var c = 0; c < columns.Count; c++)
