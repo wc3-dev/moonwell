@@ -44,6 +44,26 @@ namespace Moonwell.Build
 
         private static readonly Regex LuaGlobal = new Regex(@"^(\w+)\s*=(?!=)", RegexOptions.Compiled);
 
+        /// <summary>Whether the project was made by <c>moonwell import</c>: it has the library the old script became.</summary>
+        /// <param name="project">The map project.</param>
+        /// <returns>True when <c>lua/old_map.lua</c> exists.</returns>
+        public static bool IsImported(MapProject project)
+        {
+            return File.Exists(Path.Combine(project.Folder, "lua", LibraryName));
+        }
+
+        /// <summary>
+        /// Whether the imported map's old script could not be read: its library defines none of the three functions
+        /// <c>OldScript</c> starts, as a protected (obfuscated) script does, so what it makes and uses is unknown to the build.
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <returns>True for an imported map whose library starts nothing; false for another project.</returns>
+        public static bool OldScriptIsHidden(MapProject project)
+        {
+            var path = Path.Combine(project.Folder, "lua", LibraryName);
+            return File.Exists(path) && !Regex.IsMatch(File.ReadAllText(path), @"^function (?:InitGlobals|InitCustomTriggers|RunInitializationTriggers)\s*\(", RegexOptions.Multiline);
+        }
+
         /// <summary>Fills a project <c>moonwell new</c> made with an existing map, in place of the template's map and code.</summary>
         /// <param name="source">The map: a <c>.w3x</c> or <c>.w3m</c> archive, or a map saved as a folder.</param>
         /// <param name="projectFolder">The new project's folder.</param>
