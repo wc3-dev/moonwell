@@ -5361,7 +5361,9 @@ that can be meant:
   on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
-  Editor's own objects, item tables).
+  Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that
+  lists the class's ability) counts as a use. An imported map ([Old maps](#old-maps)) whose old script could not be
+  read, a protected one, gets no such warning: what its script uses is unknown.
 
 The build ends by noting how many places turn a Moonwell rule off, and writes each place, as
 `Hud.cs:12: [SyncUnchecked] on Hud.Refresh`, to `build\silenced.txt`; `--verbose` prints them too, up to five. A map
@@ -5408,7 +5410,8 @@ Manager. World Editor reads a map's objects when it opens
 the map, so one left open lists none of the new ones, and its next save puts its own objects back. The objects
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
-build: kept when no class declares the object, dropped, with the fields named, when one does.
+build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each.
 
 ## Debug mode
 
