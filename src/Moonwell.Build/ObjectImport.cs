@@ -216,6 +216,10 @@ namespace Moonwell.Build
             log.WriteLine($"moonwell: {converted} of {objects.Count} objects are C# classes in {Folder}");
         }
 
+        // A field id as the standard fields and a class's Set("Crs", ...) have it: an object file holds a three-character id with a
+        // NUL byte after it. Trimmed here only, because FieldMod.Field stays four characters for its setter and the other readers.
+        private static string FieldId(string stored) => stored.TrimEnd('\0');
+
         // One class, or null with why when a field cannot be said.
         private static string? Body(MapObject one, Standards standards, IReadOnlyDictionary<string, string> classes, IReadOnlyDictionary<uint, string> texts, out string? why)
         {
@@ -228,15 +232,16 @@ namespace Moonwell.Build
             foreach (var mod in one.Entries.SelectMany(part => part.Entry.Mods))
             {
                 var given = mod.Value;
-                if (!fields.TryGetValue(mod.Field, out var field))
+                var fieldId = FieldId(mod.Field);
+                if (!fields.TryGetValue(fieldId, out var field))
                 {
-                    why = $"{one.Base!.Name} has no field {mod.Field}";
+                    why = $"{one.Base!.Name} has no field {fieldId}";
                     return null;
                 }
 
                 // The game shows a buff's extended tooltip only up to its first comma, and the build refuses a text with one: a
                 // map's own buff gets the text the game showed, and a changed standard buff, which the game may show whole, stays.
-                if (one.Kind == Kind.Buff && mod.Field == ExtendedTooltip && given is FieldValue.Text tip)
+                if (one.Kind == Kind.Buff && fieldId == ExtendedTooltip && given is FieldValue.Text tip)
                 {
                     ownTooltip = true;
                     var shown = MapTypes.TextOf(tip.Value, texts);
@@ -244,7 +249,7 @@ namespace Moonwell.Build
                     {
                         if (!one.IsNew)
                         {
-                            why = $"its field {mod.Field} holds {Show(new FieldValue.Text(shown))}, and the game shows a buff's extended tooltip only up to its first comma, which the build refuses";
+                            why = $"its field {fieldId} holds {Show(new FieldValue.Text(shown))}, and the game shows a buff's extended tooltip only up to its first comma, which the build refuses";
                             return null;
                         }
 
@@ -257,10 +262,10 @@ namespace Moonwell.Build
                 if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Levels", StringComparison.Ordinal))
                 {
                     var element = field.Held.GetGenericArguments()[0];
-                    line = Literal(element, given, texts, standards) is { } value ? $"Set(\"{mod.Field}\", {Math.Max(1, mod.Level)}, {value});" : null;
+                    line = Literal(element, given, texts, standards) is { } value ? $"Set(\"{fieldId}\", {Math.Max(1, mod.Level)}, {value});" : null;
                     if (line != null && Refusal(field, element, given, texts, standards, ref lifts) is { } refused)
                     {
-                        why = $"its field {mod.Field} holds {Show(given)}, and the build allows {refused}";
+                        why = $"its field {fieldId} holds {Show(given)}, and the build allows {refused}";
                         return null;
                     }
 
@@ -280,24 +285,24 @@ namespace Moonwell.Build
                 else
                 {
                     var written = given;
-                    if (hero && HeroBonus.AttributeOf(mod.Field) is { } attribute && field.Property != null && standards.Data != null && ToInt(given) is { } baseValue)
+                    if (hero && HeroBonus.AttributeOf(fieldId) is { } attribute && field.Property != null && standards.Data != null && ToInt(given) is { } baseValue)
                     {
                         // A hero's MaxLife, MaxMana and Mana in a class are the totals it starts with, which the build brings back to the
                         // base field: the file's base plus what the hero's attribute adds.
-                        var own = one.Entries.SelectMany(part => part.Entry.Mods).FirstOrDefault(other => other.Field == attribute);
+                        var own = one.Entries.SelectMany(part => part.Entry.Mods).FirstOrDefault(other => FieldId(other.Field) == attribute);
                         var points = (own != null ? ToInt(own.Value) : ToInt(new FieldValue.Text(standards.Data.Value(one.BaseId, attribute, 0, standards.Set) ?? "0"))) ?? 0;
-                        written = new FieldValue.Int(HeroBonus.Total(baseValue, points, standards.Bonus.PerPoint(mod.Field)));
+                        written = new FieldValue.Int(HeroBonus.Total(baseValue, points, standards.Bonus.PerPoint(fieldId)));
 
                         // The build also holds the base to the field's limits.
                         Refusal(field, typeof(int), given, texts, standards, ref lifts);
                     }
 
                     line = Literal(field.Held, written, texts, standards) is { } value
-                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{mod.Field}\", {value});"
+                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{fieldId}\", {value});"
                         : null;
                     if (line != null && Refusal(field, field.Held, written, texts, standards, ref lifts) is { } refused)
                     {
-                        why = $"its field {mod.Field} holds {Show(given)}, and the build allows {refused}";
+                        why = $"its field {fieldId} holds {Show(given)}, and the build allows {refused}";
                         return null;
                     }
 
@@ -314,7 +319,7 @@ namespace Moonwell.Build
 
                 if (line == null)
                 {
-                    why = $"its field {mod.Field} holds {Show(given)}, which {field.Held.Name} cannot say";
+                    why = $"its field {fieldId} holds {Show(given)}, which {field.Held.Name} cannot say";
                     return null;
                 }
             }

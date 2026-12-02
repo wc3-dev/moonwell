@@ -205,6 +205,48 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new FieldValue.Int(500), built.Find("uhpm", 0)!.Value);
         }
 
+        [Fact]
+        public void a_field_whose_id_has_three_characters_is_found_and_builds_back_with_its_value()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                // An object file holds a three-character id followed by a NUL byte.
+                var curse = file.AddCustom("Acrs", "A01G");
+                curse.Set("anam", 0, 0, new FieldValue.Text("Wide Curse"));
+                curse.Set("Crs\0", 1, 1, new FieldValue.Unreal(0.5f));
+            });
+            Add(map, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("uabi", 0, 0, new FieldValue.Text("Adef,A01G")));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.DoesNotContain('\0', log.ToString());
+            Assert.Contains("moonwell: 2 of 2 objects are C# classes in Objects", log.ToString());
+            Assert.Contains("Set(\"Crs\", 1, 0.5f);", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Ability, "A01G").Find("Crs\0", 1)!;
+            Assert.Equal(new FieldValue.Unreal(0.5f), built.Value);
+            Assert.Equal(1, built.Pointer);
+        }
+
+        [Fact]
+        public void a_note_for_a_three_character_field_that_does_not_exist_shows_no_nul()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file => file.AddCustom("Acrs", "A01G").Set("Zzz\0", 1, 0, new FieldValue.Int(1)));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("Curse has no field Zzz", log.ToString());
+            Assert.DoesNotContain('\0', log.ToString());
+        }
+
         // The Sample without its own object classes, so the ids and names are the test's alone.
         private string Project()
         {
