@@ -2565,6 +2565,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.ability-unit-without-stats-untouched", Run = StatAbilityCases.UnitWithoutStatsUntouched });
             list.Add(new Case { Name = "stats-package.ability-cast-speed", Run = StatAbilityCases.CastSpeed });
             list.Add(new Case { Name = "stats-package.ability-skill-learned-later", Run = StatAbilityCases.SkillLearnedLater });
+            list.Add(new Case { Name = "stats-package.ability-relearned-starts-from-data", Run = StatAbilityCases.RelearnedStartsFromData });
+            list.Add(new Case { Name = "stats-package.ability-skill-relearned-starts-from-data", Run = StatAbilityCases.SkillRelearnedStartsFromData });
             list.Add(new Case { Name = "stats-package.gain-experience", Run = StatGainCases.ExperienceGain });
             list.Add(new Case { Name = "stats-package.gain-gold-bonus", Run = StatGainCases.GoldBonus });
             list.Add(new Case { Name = "stats-package.gain-unit-and-player-add", Run = StatGainCases.UnitAndPlayerAdd });
