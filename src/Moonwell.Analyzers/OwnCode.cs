@@ -24,6 +24,9 @@ internal sealed class OwnCodeReport
     /// <summary>The branches on a value of this machine's that were checked.</summary>
     public int Branches { get; set; }
 
+    /// <summary>The calls and news given a value of this machine's that were checked.</summary>
+    public int Calls { get; set; }
+
     /// <summary>The seconds the members, constructors and static parts took, and the branches.</summary>
     public double MembersSeconds { get; set; }
 
@@ -44,10 +47,12 @@ public sealed partial class SyncAnalyzer
     /// a field or collection every machine holds, or call a member of Moonwell's that does, which is followed into as a
     /// map's own member is. Second, a branch outside any block on a value that differs between machines (a [MachineLocal]
     /// member, or what gives one back, as the local player, the window, the camera, or a field given one or written inside
-    /// a block) may not do any of that on one side: some machines would and the others would not. A member or field marked
-    /// [InStep] is taken on the reason it gives. The patterns taken without a mark: a cache filled once (FillsOnce), a
-    /// constructor's writes to the fields of objects (MakersOwn), a struct's or a changing collection's writes to itself
-    /// (OwnObject), and code a test of Local.Depth keeps from running where it is read (Unreached).
+    /// a block, or what a helper of Moonwell's or a library gives back from one) may not do any of that on one side: some
+    /// machines would and the others would not. A loop on one may not do it in its body, and a call given one may not do it
+    /// with the value (Uses). A member or field marked [InStep] is taken on the reason it gives. The patterns taken without
+    /// a mark: a cache filled once (FillsOnce), a constructor's writes to the fields of objects (MakersOwn), a struct's or a
+    /// changing collection's writes to itself (OwnObject), and code a test of Local.Depth keeps from running where it is
+    /// read (Unreached).
     /// </summary>
     internal static OwnCodeReport CheckOwnCode(Compilation compilation) =>
         new Checker(compilation, ownCode: true).OwnCode(new Checker(compilation, ownCode: true, makers: true), new Checker(compilation, ownCode: true, outside: true));
@@ -263,7 +268,10 @@ public sealed partial class SyncAnalyzer
         /// <summary>
         /// Reports each branch outside a block, in a member that is not checked as a block, on a value that differs between
         /// machines, one of whose sides does what code of one machine may not: an if and its else, or the code after an
-        /// if that leaves (return, throw, break, continue), and the two values of a ?:.
+        /// if that leaves (return, throw, break, continue), the two values of a ?:, and the body of a while, do or for loop,
+        /// which runs more or fewer times. And each call or new given such a value, whose code does what code of one
+        /// machine may not: what it does may follow from that value. The code is every file's, so a path that starts at an
+        /// event or a timer is read as one that starts at a call of the map's.
         /// </summary>
         private void Branches(OwnCodeReport report)
         {
@@ -272,29 +280,54 @@ public sealed partial class SyncAnalyzer
                 SemanticModel? model = null;
                 foreach (var node in tree.GetRoot().DescendantNodes())
                 {
-                    if (node is not (IfStatementSyntax or ConditionalExpressionSyntax))
+                    if (node is not (IfStatementSyntax or ConditionalExpressionSyntax or WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax
+                        or InvocationExpressionSyntax { ArgumentList.Arguments.Count: > 0 } or BaseObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: > 0 }))
                     {
                         continue;
                     }
 
-                    model ??= compilation.GetSemanticModel(tree);
+                    model ??= Model(tree);
                     var declaration = node.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
                     if (declaration == null || model.GetDeclaredSymbol(declaration) is not { } container || Checked(container, declaration, node, model))
                     {
                         continue;
                     }
 
-                    var condition = node is IfStatementSyntax ifs ? ifs.Condition : ((ConditionalExpressionSyntax)node).Condition;
-                    if (model.GetOperation(condition) is not { } read || IsLocal(condition, model, localParameters.Value, null)
-                        || LocalRead(read, new HashSet<ISymbol>(SymbolEqualityComparer.Default)) is not { } local)
+                    var call = node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax;
+                    var given = call ? GivenLocal(node, model) : new List<(string Local, IArgumentOperation Argument)>();
+                    var local = call ? given.Select(one => one.Local).FirstOrDefault() : Condition(node) is { } condition && !IsLocal(condition, model, localParameters.Value, null)
+                        && model.GetOperation(condition) is { } read ? LocalRead(read, new HashSet<ISymbol>(SymbolEqualityComparer.Default)) : null;
+                    if (local == null)
                     {
                         continue;
                     }
 
-                    report.Branches++;
+                    if (call)
+                    {
+                        report.Calls++;
+                    }
+                    else
+                    {
+                        report.Branches++;
+                    }
+
                     if (InStep(container, false))
                     {
-                        report.Accepted.Add(Display(container) + " (branch at " + Where(node.GetLocation()) + "): " + Reason(container));
+                        report.Accepted.Add(Display(container) + " (" + (call ? "call" : "branch") + " at " + Where(node.GetLocation()) + "): " + Reason(container));
+                        continue;
+                    }
+
+                    if (call)
+                    {
+                        foreach (var (value, argument) in given)
+                        {
+                            if (Uses(argument, new Walk(declaration)) is { } used)
+                            {
+                                report.Faults.Add(Where(node.GetLocation()) + ": " + Display(container) + " gives " + value + ", read on this machine, to " + used.Path + ", which " + used.What);
+                                break;
+                            }
+                        }
+
                         continue;
                     }
 
@@ -310,6 +343,177 @@ public sealed partial class SyncAnalyzer
                     }
                 }
             }
+        }
+
+        /// <summary>The semantic model of each file, made once, so what one binds is kept for the next question.</summary>
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<SyntaxTree, SemanticModel> models = new();
+
+        private SemanticModel Model(SyntaxTree tree) => models.GetOrAdd(tree, made => compilation.GetSemanticModel(made));
+
+        /// <summary>
+        /// What code of every machine does with a value of one machine's given to a call or a new, that code of one machine
+        /// may not do: a native marked [ChangesState] given it (a handle made with it is made on every machine, and holds
+        /// what it is given only as a look: a model path, a height); a library's call that changes a shared value with it
+        /// (waiting.Add(by)); and in Moonwell's own code, the parameter it is given deciding a branch one of whose sides
+        /// may not run on one machine, given on to such a call, or given to a shared field or auto-property. A member a
+        /// map may call inside a block is checked as a block already, and one marked [InStep] is taken on its reason.
+        /// shortcut: the value is followed as it is given, read and handed on, not through a local or field given another
+        /// value under a branch on it, nor into a new class object; and a call under a test that only one machine passes
+        /// (GetLocalPlayer() == p &amp;&amp; ...) is read as one every machine makes. Revisit if a flow is seen missed that way.
+        /// </summary>
+        private Finding? Uses(IArgumentOperation argument, Walk walk)
+        {
+            var call = argument.Parent;
+            var target = call switch
+            {
+                IInvocationOperation invocation => invocation.TargetMethod,
+                IObjectCreationOperation creation => creation.Constructor,
+                _ => null,
+            };
+            if (target == null || argument.Parameter == null)
+            {
+                return null;
+            }
+
+            if (IsNative(target))
+            {
+                return Has(target, changesState) ? new Finding(Name(target), "changes game state with it") : null;
+            }
+
+            if (!IsMap(target))
+            {
+                return call is IInvocationOperation changing ? Written(changing, walk) : null;
+            }
+
+            return Uses(target, argument.Parameter);
+        }
+
+        /// <summary>What each parameter of Moonwell's own code given a value of one machine's leads to (Uses), found once.</summary>
+        private readonly Dictionary<ISymbol, Finding?> uses = new(SymbolEqualityComparer.Default);
+
+        /// <summary>The parameters Uses is answering now: one met again adds nothing.</summary>
+        private readonly HashSet<ISymbol> answering = new(SymbolEqualityComparer.Default);
+
+        // What a method of Moonwell's own code does with a value of one machine's given to one of its parameters (Uses).
+        private Finding? Uses(IMethodSymbol method, IParameterSymbol parameter)
+        {
+            method = method.OriginalDefinition;
+            parameter = parameter.OriginalDefinition;
+            if (Covered(method) || InStep(method, false) || (method.MethodKind == MethodKind.Constructor && MapMakes(method)))
+            {
+                return null;
+            }
+
+            if (uses.TryGetValue(parameter, out var known))
+            {
+                return known;
+            }
+
+            if (!answering.Add(parameter))
+            {
+                return null;
+            }
+
+            Finding? found = null;
+            foreach (var runs in Overriders(method, new Reach(method, false, null, true)).Prepend(method))
+            {
+                var given = SymbolEqualityComparer.Default.Equals(runs, method) ? parameter : runs.Parameters.ElementAtOrDefault(parameter.Ordinal);
+                if (given != null && !Covered(runs) && !InStep(runs, false) && UsesIn(runs, given) is { } inner)
+                {
+                    found = SymbolEqualityComparer.Default.Equals(runs, method) ? inner.Through(Display(method)) : inner.Through(Display(runs)).Through(Display(method));
+                    break;
+                }
+            }
+
+            answering.Remove(parameter);
+            uses[parameter] = found;
+            return found;
+        }
+
+        // What a method's own body does with a parameter given a value of one machine's (Uses).
+        private Finding? UsesIn(IMethodSymbol method, IParameterSymbol parameter)
+        {
+            foreach (var syntax in Syntax(method))
+            {
+                var model = Model(syntax.SyntaxTree);
+                if (model.GetOperation(syntax) is not { } body)
+                {
+                    continue;
+                }
+
+                var declaration = syntax.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+                var outside = Unreached(body, inBlock: false);
+                foreach (var code in body.Descendants())
+                {
+                    if (outside.Any(span => span.Contains(code.Syntax.Span)))
+                    {
+                        continue;
+                    }
+
+                    var walk = new Walk(declaration) { Fresh = method.MethodKind == MethodKind.Constructor };
+                    switch (code)
+                    {
+                        case IConditionalOperation or IWhileLoopOperation or IForLoopOperation
+                            when Condition(code.Syntax) is { } condition && model.GetOperation(condition) is { } decides && Holds(decides, parameter):
+                            foreach (var side in Sides(code.Syntax))
+                            {
+                                if (FollowSide(side, model, walk) is { } finding)
+                                {
+                                    return new Finding("branches on " + parameter.Name + ", and one side: " + finding.Path, finding.What);
+                                }
+                            }
+
+                            break;
+                        case IArgumentOperation argument when Holds(argument.Value, parameter):
+                            if (Uses(argument, walk) is { } passed)
+                            {
+                                return passed;
+                            }
+
+                            break;
+                        case IAssignmentOperation { Value: var value } when Holds(value, parameter):
+                            foreach (var written in WrittenBy(code))
+                            {
+                                if (Landed(written, walk) is { } landed && !MakersOwn(landed))
+                                {
+                                    return new Finding(landed.Path, "is given it");
+                                }
+                            }
+
+                            break;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        // The condition of an if, ?: or loop; null for a for loop without one.
+        private static ExpressionSyntax? Condition(SyntaxNode branch) => branch switch
+        {
+            IfStatementSyntax ifs => ifs.Condition,
+            ConditionalExpressionSyntax choice => choice.Condition,
+            WhileStatementSyntax loop => loop.Condition,
+            DoStatementSyntax loop => loop.Condition,
+            ForStatementSyntax loop => loop.Condition,
+            _ => null,
+        };
+
+        // The values of this machine's a call or new outside a block is given, each as the code names it, with its argument.
+        private List<(string Local, IArgumentOperation Argument)> GivenLocal(SyntaxNode call, SemanticModel model)
+        {
+            var given = new List<(string Local, IArgumentOperation Argument)>();
+            var arguments = call is InvocationExpressionSyntax invocation ? invocation.ArgumentList.Arguments : ((BaseObjectCreationExpressionSyntax)call).ArgumentList!.Arguments;
+            foreach (var argument in arguments)
+            {
+                if (!IsLocal(argument.Expression, model, localParameters.Value, null) && model.GetOperation(argument) is IArgumentOperation operation
+                    && LocalRead(operation.Value, new HashSet<ISymbol>(SymbolEqualityComparer.Default)) is { } local)
+                {
+                    given.Add((local, operation));
+                }
+            }
+
+            return given;
         }
 
         // Whether code is in a member checked as a block already: a constructor a map may make objects with, a static part, or a member a map may call inside a block.
@@ -341,6 +545,19 @@ public sealed partial class SyncAnalyzer
                 yield return new[] { choice.WhenTrue };
                 yield return new[] { choice.WhenFalse };
                 yield break;
+            }
+
+            switch (branch)
+            {
+                case WhileStatementSyntax loop:
+                    yield return new[] { loop.Statement };
+                    yield break;
+                case DoStatementSyntax loop:
+                    yield return new[] { loop.Statement };
+                    yield break;
+                case ForStatementSyntax loop:
+                    yield return new SyntaxNode[] { loop.Statement }.Concat(loop.Incrementors).ToList();
+                    yield break;
             }
 
             var ifs = (IfStatementSyntax)branch;
@@ -554,11 +771,9 @@ public sealed partial class SyncAnalyzer
                 return null;
             }
 
-            var opaque = code is IInvocationOperation { TargetMethod: var target } && (IsMap(target) || IsNative(target))
-                || code is IObjectCreationOperation;
             foreach (var child in code.ChildOperations)
             {
-                if (opaque && child is IArgumentOperation)
+                if (child is IArgumentOperation argument && !GivesBack(code, argument))
                 {
                     continue;
                 }
@@ -570,6 +785,145 @@ public sealed partial class SyncAnalyzer
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Whether what a call or a new gives back may hold the value of an argument: a library's call, as Math.Max; a call
+        /// of Moonwell's own code whose returned value reads that parameter (Changes.Quarter rounds what it is given); a new
+        /// struct, which holds what it is made of (my call: a new class object is still taken to give back none of it). A
+        /// native's call gives back what its own mark says.
+        /// </summary>
+        private bool GivesBack(IOperation code, IArgumentOperation argument) => code switch
+        {
+            IInvocationOperation { TargetMethod: var target } when IsNative(target) => false,
+            IInvocationOperation { TargetMethod: var target } when IsMap(target) => argument.Parameter is { } parameter && Returns(target, parameter),
+            IObjectCreationOperation creation => creation.Type?.IsValueType == true,
+            _ => true,
+        };
+
+        /// <summary>Whether what each parameter's method gives back may hold the parameter's value, found once.</summary>
+        private readonly Dictionary<ISymbol, bool> returnsParameter = new(SymbolEqualityComparer.Default);
+
+        /// <summary>The parameters and locals Returns is answering now: one met again adds nothing.</summary>
+        private readonly HashSet<ISymbol> returning = new(SymbolEqualityComparer.Default);
+
+        /// <summary>
+        /// Whether what a method gives back may hold a parameter's value: a value it returns reads it, or a return is under
+        /// a condition that does, or an override's or implementation's does. shortcut: as for localValues, an answer met
+        /// again while it is being answered adds nothing, and is kept; revisit if a flow is seen missed through such a loop.
+        /// </summary>
+        private bool Returns(IMethodSymbol method, IParameterSymbol parameter)
+        {
+            method = method.OriginalDefinition;
+            parameter = parameter.OriginalDefinition;
+            if (returnsParameter.TryGetValue(parameter, out var known))
+            {
+                return known;
+            }
+
+            if (method.ReturnsVoid || !returning.Add(parameter))
+            {
+                return false;
+            }
+
+            var answer = Returned(method).Any(returned => Holds(returned, parameter) || Conditions(returned).Any(condition => Holds(condition, parameter)))
+                || Overriders(method, new Reach(method, false, null, true))
+                    .Any(runs => runs.Parameters.Length > parameter.Ordinal && Returns(runs, runs.Parameters[parameter.Ordinal]));
+            returning.Remove(parameter);
+            returnsParameter[parameter] = answer;
+            return answer;
+        }
+
+        // Whether code reads a parameter's value, itself, through a local given it, or through what a call gives back.
+        private bool Holds(IOperation code, IParameterSymbol parameter)
+        {
+            switch (code)
+            {
+                case IParameterReferenceOperation reference:
+                    return SymbolEqualityComparer.Default.Equals(reference.Parameter.OriginalDefinition, parameter);
+                case ILocalReferenceOperation variable when !IsWritten(variable) && HeldBy(variable.Local, parameter):
+                    return true;
+                case IAnonymousFunctionOperation or ILocalFunctionOperation:
+                    return false;
+            }
+
+            foreach (var child in code.ChildOperations)
+            {
+                if (child is IArgumentOperation argument && !GivesBack(code, argument))
+                {
+                    continue;
+                }
+
+                if (Holds(child, parameter))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Whether a local may hold a parameter's value: one it is given in its body reads it.
+        private bool HeldBy(ILocalSymbol local, IParameterSymbol parameter)
+        {
+            if (!returning.Add(local))
+            {
+                return false;
+            }
+
+            try
+            {
+                return GivenTo(local).Any(given => Holds(given, parameter));
+            }
+            finally
+            {
+                returning.Remove(local);
+            }
+        }
+
+        // The values a local is given in its body: its initializer and each assignment to it.
+        private IEnumerable<IOperation> GivenTo(ILocalSymbol local)
+        {
+            foreach (var declared in local.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()))
+            {
+                var model = Model(declared.SyntaxTree);
+                if (declared is VariableDeclaratorSyntax { Initializer.Value: { } initial } && model.GetOperation(initial) is { } value)
+                {
+                    yield return value;
+                }
+
+                if (BodyOf(declared) is not { } body)
+                {
+                    continue;
+                }
+
+                foreach (var assignment in body.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local) && model.GetOperation(assignment.Right) is { } given)
+                    {
+                        yield return given;
+                    }
+                }
+            }
+        }
+
+        // The conditions of the ifs, ?:s and loops a return is under, up to its method's body.
+        private static IEnumerable<IOperation> Conditions(IOperation returned)
+        {
+            for (var up = returned.Parent; up != null && up is not (IMethodBodyOperation or IBlockOperation { Parent: null }); up = up.Parent)
+            {
+                var condition = up switch
+                {
+                    IConditionalOperation choice => choice.Condition,
+                    IWhileLoopOperation loop => loop.Condition,
+                    IForLoopOperation loop => loop.Condition,
+                    _ => null,
+                };
+                if (condition != null)
+                {
+                    yield return condition;
+                }
+            }
         }
 
         /// <summary>
@@ -630,24 +984,9 @@ public sealed partial class SyncAnalyzer
 
             foreach (var returned in Returned(method))
             {
-                if (LocalRead(returned, seen) != null)
+                if (LocalRead(returned, seen) != null || Conditions(returned).Any(condition => LocalRead(condition, seen) != null))
                 {
                     return true;
-                }
-
-                for (var up = returned.Parent; up != null && up is not (IMethodBodyOperation or IBlockOperation { Parent: null }); up = up.Parent)
-                {
-                    var condition = up switch
-                    {
-                        IConditionalOperation choice => choice.Condition,
-                        IWhileLoopOperation loop => loop.Condition,
-                        IForLoopOperation loop => loop.Condition,
-                        _ => null,
-                    };
-                    if (condition != null && LocalRead(condition, seen) != null)
-                    {
-                        return true;
-                    }
                 }
             }
 
@@ -669,18 +1008,7 @@ public sealed partial class SyncAnalyzer
 
             try
             {
-                return localValues[local] = local.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).Any(declared =>
-                {
-                    var model = compilation.GetSemanticModel(declared.SyntaxTree);
-                    if (declared is VariableDeclaratorSyntax { Initializer.Value: { } initial } && model.GetOperation(initial) is { } value && LocalRead(value, seen) != null)
-                    {
-                        return true;
-                    }
-
-                    return BodyOf(declared) is { } body && body.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(assignment =>
-                        SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local)
-                        && model.GetOperation(assignment.Right) is { } given && LocalRead(given, seen) != null);
-                });
+                return localValues[local] = GivenTo(local).Any(given => LocalRead(given, seen) != null);
             }
             finally
             {
@@ -746,7 +1074,7 @@ public sealed partial class SyncAnalyzer
                             continue;
                         }
 
-                        model ??= compilation.GetSemanticModel(tree);
+                        model ??= Model(tree);
                         if (model.GetSymbolInfo(target!).Symbol?.OriginalDefinition is { } member && member is IFieldSymbol or IPropertySymbol)
                         {
                             if (!writes.TryGetValue(member, out var list))

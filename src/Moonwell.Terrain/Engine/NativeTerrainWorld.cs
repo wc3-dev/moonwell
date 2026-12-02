@@ -80,6 +80,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>The same crater, asked by a load's look on this machine alone: a crater took no handle id (seen with duration 0, 11-14), so one machine's correction is taken to change nothing the machines share.</summary>
+        [InStep("a lasting crater took no handle id (game facts, 11-14), so a crater asked on one machine alone, by a load's look setting this machine's own ground right, leaves the handles every machine makes the same; nothing the machines share reads the ground it moves")]
         public void SetRightCorner(float x, float y, float by)
         {
             Natives.TerrainDeformCrater(x, y, 128f, -by, 1, true);

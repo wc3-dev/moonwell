@@ -35,6 +35,22 @@ public class JsonWriteTests
     }
 
     [Fact]
+    public void a_shared_node_taken_into_a_tree_made_inside_is_rejected_as_its_parent_changes()
+    {
+        var found = MapCode.Check("""
+            Local.For(p, () =>
+            {
+                var tree = new Moonwell.Json.JsonObject();
+                tree["settings"] = Settings;
+                new Moonwell.Json.JsonArray().Add(Items);
+                tree["made"] = new Moonwell.Json.JsonArray();
+            });
+            """, Shared);
+
+        Assert.Equal(new[] { "MW0048: Settings", "MW0048: Items" }, found);
+    }
+
+    [Fact]
     public void reading_a_shared_tree_or_changing_one_made_inside_is_allowed()
     {
         Assert.Empty(MapCode.Check("""

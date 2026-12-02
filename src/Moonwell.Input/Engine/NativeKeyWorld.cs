@@ -32,13 +32,20 @@ namespace Moonwell.Engine
         /// <summary>The code of each key's handle, filled at the first ListenKeys.</summary>
         private readonly Dictionary<oskeytype, int> codes = new Dictionary<oskeytype, int>();
 
-        /// <summary>When this machine last sent a release message for each key; this machine's alone, and read only to send.</summary>
+        /// <summary>
+        /// When this machine last sent a release message for each key; this machine's alone, and read only to send. It and
+        /// the two below are written and read by Due only, which SendIfLetGo runs on the player's machine alone: they decide
+        /// only whether that machine sends a sync message.
+        /// </summary>
+        [MachineLocal]
         private readonly float[] sentAt = new float[256];
 
         /// <summary>The count of downs each key's last release message from this machine was sent with.</summary>
+        [MachineLocal]
         private readonly int[] sentDowns = new int[256];
 
         /// <summary>The count of downs each key had at the last check that found this machine not holding it; 0 once a check finds it held.</summary>
+        [MachineLocal]
         private readonly int[] unheldDowns = new int[256];
 
         /// <summary>The key of the release message being delivered.</summary>
