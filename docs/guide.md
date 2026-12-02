@@ -2962,7 +2962,8 @@ public class GuardTests
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
 - Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
   map's own stats in static fields too, puts the ready-made stats' limits back as they were made, and turns
-  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. Set stats up in the
+  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. A `Choice` kept in a static
+  field starts with no current option, and a scoreboard of an earlier start lets go of a `Score` kept in one. Set stats up in the
   map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
   test's second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the

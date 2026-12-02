@@ -1,3 +1,4 @@
+using Moonwell.AI;
 using Moonwell.Engine;
 using Moonwell.Testing;
 
@@ -135,6 +136,69 @@ public class LeftoverTests
     {
         Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
         Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
+    }
+
+    /// <summary>A map that counts kills in a score kept in a static field, shown on a scoreboard its start makes.</summary>
+    private sealed class KillsMap : Map
+    {
+        internal static readonly Score Kills = new Score("Leftover kills");
+
+        internal static readonly List<Scoreboard> Boards = new List<Scoreboard>();
+
+        public KillsMap()
+        {
+            Components.Add(new KillsStart());
+        }
+    }
+
+    private sealed class KillsStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            // The test's stand-in for the game's frames, which a simulation leaves out.
+            FrameCases.Installed();
+            var board = Screen.Add(new Scoreboard(), Game.Instance);
+            board.Column(KillsMap.Kills);
+            KillsMap.Boards.Add(board);
+        }
+    }
+
+    [Fact]
+    public void A_scoreboard_of_an_earlier_start_does_not_follow_a_score_the_map_keeps()
+    {
+        KillsMap.Boards.Clear();
+        Simulation.Start(new KillsMap());
+        KillsMap.Kills.Add(Player.One, 1);
+        var first = KillsMap.Boards[0];
+        Assert.Equal("1", first.cells[3].Text);
+
+        Simulation.Start(new KillsMap());
+        KillsMap.Kills.Add(Player.One, 5);
+        Assert.Equal("5", KillsMap.Boards[1].cells[3].Text);
+        Assert.Equal("1", first.cells[3].Text);
+        Assert.Single(KillsMap.Kills.changed!);
+    }
+
+    /// <summary>A choice kept in a static field, of two options with no inputs, so each scores its weight.</summary>
+    private static readonly Option Hold = new Option("Leftover hold", () => { });
+
+    private static readonly Option Push = new Option("Leftover push", () => { });
+
+    private static readonly Choice Plan = new Choice { Hold, Push };
+
+    [Fact]
+    public void A_choice_the_map_keeps_starts_with_no_current_option_in_a_new_start()
+    {
+        Simulation.Start();
+        Hold.Weight = 1.0f;
+        Push.Weight = 0.5f;
+        Assert.Same(Hold, Plan.Pick(Game.Instance.Blackboard()));
+
+        // A fresh pick between 1 and 1.05 gives the best; a current Hold kept from before would stay, as 1.05 is under 1.1.
+        Simulation.Start();
+        Assert.Null(Plan.Current);
+        Push.Weight = 1.05f;
+        Assert.Same(Push, Plan.Pick(Game.Instance.Blackboard()));
     }
 
     [Fact]
