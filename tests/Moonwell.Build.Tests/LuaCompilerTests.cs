@@ -311,6 +311,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_csharplua_stop_with_no_line_keeps_its_reason()
+        {
+            var folder = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(folder, "Door.cs"),
+                "namespace Sample\n"
+                + "{\n"
+                + "    public sealed class Door : Door.IOpen\n"
+                + "    {\n"
+                + "        public interface IOpen\n"
+                + "        {\n"
+                + "        }\n"
+                + "    }\n"
+                + "}\n");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(folder, new BuildOptions(), TextWriter.Null));
+
+            // A type implementing an interface declared inside it (upstream C109): CSharp.lua names the two types, not a line.
+            Assert.StartsWith("CSharp.lua cannot compile this code (check depend failed, Sample.Door,Sample.Door.IOpen); write it another way", error.Message);
+        }
+        [Fact]
         public void an_error_only_the_lua_sees_has_the_files_own_column()
         {
             var folder = folders.TemporaryCopyOfSample();
