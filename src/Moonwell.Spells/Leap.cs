@@ -22,12 +22,15 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The speed it jumps at, which sets how high and how far it can go (Speed squared over gravity); 800 unless set.</summary>
+        [LocalSafe]
         public float Speed { get; set; } = 800.0f;
 
         /// <summary>How near the landing a unit is hit; 250 unless set.</summary>
+        [LocalSafe]
         public float Radius { get; set; } = 250.0f;
 
         /// <summary>The model played where it lands; none unless set.</summary>
+        [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
         /// <summary>Knocks the caster towards the place and lifts it, and slams when it lands; held by this ability.</summary>

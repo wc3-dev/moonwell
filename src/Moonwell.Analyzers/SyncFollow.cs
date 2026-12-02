@@ -1504,7 +1504,7 @@ public sealed partial class SyncAnalyzer
         private IEnumerable<IOperation> WrittenBy(IOperation operation) => operation switch
         {
             IDeconstructionAssignmentOperation deconstruction => Elements(deconstruction.Target),
-            IAssignmentOperation assignment => new[] { assignment.Target },
+            IAssignmentOperation assignment => new[] { assignment.Target }.Concat(Adopted(assignment.Target, new[] { assignment.Value })),
             IIncrementOrDecrementOperation increment => new[] { increment.Target },
             IEventAssignmentOperation handler => new[] { handler.EventReference },
             IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } argument => new[] { argument.Value },
@@ -1547,7 +1547,42 @@ public sealed partial class SyncAnalyzer
                 return Enumerable.Empty<IOperation>();
             }
 
-            return method.Name == "Shuffle" ? new[] { invocation.Instance }.Concat(filled) : new[] { invocation.Instance };
+            var changed = method.Name == "Shuffle" ? new[] { invocation.Instance }.Concat(filled) : new[] { invocation.Instance };
+            return changed.Concat(Adopted(invocation, invocation.Arguments.Select(argument => argument.Value)));
+        }
+
+        /// <summary>
+        /// The JSON nodes a change to a JSON tree takes in: the values given to a JSON object's or array's Add or indexer,
+        /// whose Parent the tree sets (a node is in one tree at most). None for any other change.
+        /// </summary>
+        private IEnumerable<IOperation> Adopted(IOperation change, IEnumerable<IOperation> values)
+        {
+            var member = change switch
+            {
+                IInvocationOperation invocation => (ISymbol)invocation.TargetMethod,
+                IPropertyReferenceOperation { Property.IsIndexer: true } indexer => indexer.Property,
+                _ => null,
+            };
+            if (jsonNode == null || member == null || !IsJson(member.ContainingType))
+            {
+                return Enumerable.Empty<IOperation>();
+            }
+
+            return values.Where(value => IsJson(value.Type));
+        }
+
+        // Whether a type is a JSON node, or one of its kinds.
+        private bool IsJson(ITypeSymbol? type)
+        {
+            for (var at = type; at != null; at = at.BaseType)
+            {
+                if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, jsonNode))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

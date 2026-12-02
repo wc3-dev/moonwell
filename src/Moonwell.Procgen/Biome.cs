@@ -29,21 +29,27 @@ namespace Moonwell.Procgen
         /// every area, so plans of one generator meet. With a range around 0, as it starts, the ground stays at its level on
         /// the whole and the edge fade is gentle; a range all above 0 makes a plateau, with a steep rim where it fades.
         /// </summary>
+        [LocalSafe]
         public float Lowest { get; set; } = -150f;
 
         /// <summary>How far above the ground as it was the ground goes at most. Most areas reach close to Lowest and Highest, and a few corners sit flat on them.</summary>
+        [LocalSafe]
         public float Highest { get; set; } = 150f;
 
         /// <summary>How far across a hill is, in the game's units.</summary>
+        [LocalSafe]
         public float FeatureSize { get; set; } = 1536f;
 
         /// <summary>The layers of noise: each adds bumps half the size of the one before.</summary>
+        [LocalSafe]
         public int Layers { get; set; } = 4;
 
         /// <summary>How strong each layer is beside the one before, from 0 (smooth) to 1 (rough).</summary>
+        [LocalSafe]
         public float Roughness { get; set; } = 0.5f;
 
         /// <summary>The tiles its paint rules paint, each once, in order: the map declares them in its <c>Tiles</c> (<c>Tiles.AddRange(new SnowyForest().Tiles)</c>).</summary>
+        [LocalSafe]
         public IReadOnlyList<int> Tiles
         {
             get

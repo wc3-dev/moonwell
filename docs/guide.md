@@ -231,7 +231,8 @@ public sealed class Champion : Human.Units.Paladin
   named apart: `Inferno.InfernalDuration`, `Taunt.PreferHostiles` and `PreferFriendlies`, `WindWalk.BackstabDamage` and
   `Backstab`, `HealingModifier.HealingPercent`.
 - A field with no live value (`Model`, `Tooltip`, `GoldCost`) keeps World Editor's name, is set only in the constructor
-  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere.
+  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere,
+  inside `Local.For` too, as do a `Levels` value, a field's `Is<T>()` and a list field's `Count` and `Contains<T>()`.
   A set anywhere else fails the build, which names the class and method but no line:
   `MyMap.Heroes.Champion.OnKill sets GoldCost; declared fields are set only in the constructor, or in a method that only
   constructors call`. C# itself accepts `unit.GoldCost = 5` in any code, as the setter is public for such a method to
@@ -1920,7 +1921,8 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - While a worker walks to lay a building down, `unit.CurrentOrder` (and the order reactions' `order.Name`) is the
   building's four-character id, `"hhou"` for a Farm: the game gives that order no name of its own.
 - These calls move a hidden helper or item, so they change game state and are not for `Local.For`; `BuildPlace` only
-  reads the table.
+  reads the table, and so do `CollisionOf` and `MovementOf`. `Refresh` and `Wall` change what every machine shares, and
+  are not for `Local.For` either.
 
 ## Procedural terrain
 
@@ -2195,6 +2197,10 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
 - `Noise` and `Field` are the numbers under it, for a map's own generators: `Noise.At(seed, x, y)` is smooth noise
   from 0 to 1, `Noise.Layered` adds finer layers, and a `Field` is a grid of numbers to fill (`Field.FromNoise`),
   `Normalize`, `FadeEdges` and `Smooth`.
+- Inside `Local.For` a generator, a biome and its rules, a plan, a place, a road, a field and `Noise` are read, and
+  `Plan` and `Field.FromNoise` make what only the block holds. Setting a number, adding a rule, a place or a road,
+  `Make`, `Grow`, `Apply` and a field's `Normalize`, `FadeEdges` and `Smooth` change an object every machine holds or
+  the game, and are not for `Local.For` (MW0001).
 - A plan of 53 by 53 corners took 62 ms to work out in the game, and its 2,601 craters 14 ms to make (3.0.1.24371).
   Planned and made in one go with tiles and blocked corners it took 132 ms, a frozen frame; made in steps of 1 to
   8 ms no frame was longer than the game's own (about 30 ms), and at 4 ms a step it took 1 s (3.0.1.24371).
@@ -3268,6 +3274,8 @@ public sealed class Firebolt : Bolt
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
+- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
+  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas
 
@@ -4500,6 +4508,10 @@ which is in each player's language. The build rejects, as compile errors:
   of your own (`ShowTo(p, () => ...)`, where `ShowTo` gives it to `Local.For`) is checked as part of the block; calling
   that parameter outside `Local.For` too is MW0040. A delegate it cannot follow (a list's element, a library's
   result) is MW0039: write the lambda in place.
+- A member of Moonwell's inside it that its package does not mark safe (MW0001 too), in every package: a member is
+  allowed there only when it reads, or changes only what one player sees or hears, as each section says. A unit's or
+  item's `Default` is made at its first read by its class's constructor, so inside a block the constructor of each class
+  of yours the object may be is checked, as a `new` is.
 - A library's method, property, constructor or operator inside it (MW0039 too): a library project of your own, or a
   NuGet package. The analyzer cannot see a library's code, so the library says what a block may call, with
   `[LocalSafe]` or `[MachineLocal]` (below). .NET's own classes need no mark.
@@ -4706,6 +4718,9 @@ A number is an `int` when it is whole and within `int`, else a `float`, as the g
 gold)` says whether it is one. A missing key reads as null. An object's keys keep the order they were added or read in,
 so a loop over one goes the same way on every machine. `ToJsonString()` writes compact JSON with letters outside ASCII as
 they are. A node is in one object or array at most, as in .NET.
+
+All of it may be used inside `Local.For` on a tree made there. Changing a tree every machine holds there is MW0048, and
+so is taking a node of one into a tree made there, as that sets the node's parent.
 
 `JsonNode.Parse` throws a `JsonException`, whose `Position` says where, for text that is no JSON or nests deeper than 64,
 and a file a player edited can be either: catch it where you read one.

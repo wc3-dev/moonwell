@@ -91,6 +91,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         /// <summary>The classes outside System.Collections whose objects a changing call changes.</summary>
         private readonly INamedTypeSymbol?[] changingTypes;
         private readonly INamedTypeSymbol? handle;
+        /// <summary>A JSON node, which a tree's Add or indexer takes in as its child, changing the node's Parent.</summary>
+        private readonly INamedTypeSymbol? jsonNode;
 
         /// <summary>What each followed node of the map reaches; a node that reaches nothing rejected maps to null.</summary>
         private readonly ConcurrentDictionary<object, Finding?> followed = new(new NodeComparer());
@@ -121,7 +123,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             statFormula = compilation.GetTypeByMetadataName("Moonwell.Stat")?.GetMembers("Formula").OfType<IMethodSymbol>().FirstOrDefault();
             runtime = local?.ContainingAssembly;
             // Each package is found by one of its types.
-            packages = new[] { "Moonwell.DamageSystem", "Moonwell.StatsSystem", "Moonwell.Vector2", "Moonwell.Find", "Moonwell.Terrain", "Moonwell.Area", "Moonwell.Mouse", "Moonwell.Missile", "Moonwell.Frame", "Moonwell.SlotGrid", "Moonwell.AI.Blackboard", "Moonwell.AI.Combat.Fighter" }
+            packages = new[] { "Moonwell.DamageSystem", "Moonwell.StatsSystem", "Moonwell.Vector2", "Moonwell.Find", "Moonwell.Terrain", "Moonwell.Area", "Moonwell.Mouse", "Moonwell.Missile", "Moonwell.Frame", "Moonwell.SlotGrid", "Moonwell.AI.Blackboard", "Moonwell.AI.Combat.Fighter",
+                    "Moonwell.Spells.SpellTemplate", "Moonwell.Procgen.TerrainGenerator", "Moonwell.Json.JsonNode", "Moonwell.Paths", "Moonwell.Objects.ObjectRef`1" }
                 .Select(name => compilation.GetTypeByMetadataName(name)?.ContainingAssembly)
                 .Where(assembly => assembly != null)
                 .Select(assembly => assembly!)
@@ -163,7 +166,10 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 compilation.GetTypeByMetadataName("Moonwell.OrderedSet`1"),
                 compilation.GetTypeByMetadataName("Moonwell.Json.JsonObject"),
                 compilation.GetTypeByMetadataName("Moonwell.Json.JsonArray"),
+                // Its indexers set an object's or an array's item.
+                compilation.GetTypeByMetadataName("Moonwell.Json.JsonNode"),
             };
+            jsonNode = compilation.GetTypeByMetadataName("Moonwell.Json.JsonNode");
             handle = compilation.GetTypeByMetadataName("Moonwell.handle");
             overriders = new(FindOverriders, LazyThreadSafetyMode.ExecutionAndPublication);
             memberValues = new(FindMemberValues, LazyThreadSafetyMode.ExecutionAndPublication);
