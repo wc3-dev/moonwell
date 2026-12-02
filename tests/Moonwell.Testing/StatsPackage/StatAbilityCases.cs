@@ -135,6 +135,76 @@ namespace Moonwell.Testing
             Expect.Near(10.0f, slow.LiveCooldown, "half of 20");
         }
 
+        /// <summary>
+        /// An ability that is removed and comes back starts from its object data's numbers, as the game gives it back (seen
+        /// 12-02), times the stats: a number the map set before goes with the ability, whether a stat was set or not, and
+        /// whether Moonwell removed it or something it does not see did. A map's number set after the return is the new base,
+        /// and an ability a morph keeps keeps the map's number.
+        /// </summary>
+        public static void RelearnedStartsFromData(FakeWorld world)
+        {
+            StatsSystem.Install();
+            world.SetAbilityData(Fireball, 0, 8.0f, 30, 500.0f);
+            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            var fireball = unit.AddAbility(Fireball);
+            fireball.LiveCooldown = 4.0f;
+            fireball.LiveManaCost = 12;
+            fireball.LiveRange = 1200.0f;
+            Expect.True(unit.RemoveAbility(Fireball), "removed");
+            unit.AddAbility(Fireball);
+            Expect.Near(8.0f, fireball.LiveCooldown, "back with its data's cooldown, as in the game");
+            unit.SetBase(Stat.CooldownReduction, 50.0f);
+            unit.SetBase(Stat.ManaCostReduction, 50.0f);
+            unit.SetBase(Stat.CastRange, 50.0f);
+            Expect.Near(4.0f, fireball.LiveCooldown, "a stat set later works on the data's 8, not on the 4 the map set before the removal");
+            Expect.Equal(15, fireball.LiveManaCost, "half of the data's 30, not of 12");
+            Expect.Near(750.0f, fireball.LiveRange, "half again the data's 500, not 1200");
+
+            fireball.LiveCooldown = 6.0f;
+            Expect.Near(3.0f, fireball.LiveCooldown, "a map's number is the base again");
+            unit.RemoveAbility(Fireball);
+            unit.AddAbility(Fireball);
+            Expect.Near(4.0f, fireball.LiveCooldown, "with a stat set, the ability comes back with the data's number, scaled");
+            Expect.Equal(15, fireball.LiveManaCost, "the mana too");
+            Expect.Near(750.0f, fireball.LiveRange, "and the range");
+
+            fireball.LiveCooldown = 6.0f;
+            world.RemoveAbility(unit.Handle, Fireball);
+            world.AddAbility(unit.Handle, Fireball);
+            Expect.Near(8.0f, fireball.LiveCooldown, "removed and added by the natives, which Moonwell does not see: the game's data, unscaled");
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            Expect.Near(6.0f, fireball.LiveCooldown, "the next scale finds the game's number changed and works on it: 25 percent off 8, not off 6");
+            fireball.LiveCooldown = 10.0f;
+            Expect.Near(7.5f, fireball.LiveCooldown, "a number the map sets then is the base, though the game's changed");
+            world.RemoveAbility(unit.Handle, Fireball);
+            world.AddAbility(unit.Handle, Fireball);
+            fireball.LiveCooldown = 12.0f;
+            Expect.Near(9.0f, fireball.LiveCooldown, "also when the last change the game saw came before a removal Moonwell did not see");
+
+            var kept = unit.AddAbility(Slow);
+            kept.LiveCooldown = 16.0f;
+            world.Morph(unit.Handle);
+            unit.SetBase(Stat.CooldownReduction, 50.0f);
+            Expect.Near(8.0f, kept.LiveCooldown, "an ability added by AddAbility is permanent, so a morph keeps it and the map's 16 with it");
+        }
+
+        /// <summary>A hero's skill that the game takes away and the hero learns again starts from its data, scaled at the learning.</summary>
+        public static void SkillRelearnedStartsFromData(FakeWorld world)
+        {
+            StatsSystem.Install();
+            world.SetAbilityData(Slow, 0, 10.0f, 50, 600.0f);
+            var hero = Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), slot: 0, hero: true))!;
+            world.SetSkillPoints(hero.Handle, 2);
+            hero.SetBase(Stat.CooldownReduction, 50.0f);
+            Expect.True(world.LearnSkill(hero.Handle, Slow), "learned");
+            var slow = hero.AbilityOf(Slow);
+            slow.LiveCooldown = 4.0f;
+            Expect.Near(2.0f, slow.LiveCooldown, "the map's number, halved");
+            world.RemoveAbility(hero.Handle, Slow);
+            Expect.True(world.LearnSkill(hero.Handle, Slow), "learned again after a removal by the native");
+            Expect.Near(5.0f, slow.LiveCooldown, "half of the data's 10, not of the 4 set before");
+        }
+
         /// <summary>A unit that never had one of the three stats is never walked: no sheet of stats, and its abilities keep their numbers when they change.</summary>
         public static void UnitWithoutStatsUntouched(FakeWorld world)
         {
