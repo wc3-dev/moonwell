@@ -5,7 +5,7 @@ namespace Moonwell.Build.Tests
     /// rule, is built as a map and is run in Lua, with the natives it meets as functions, as the game has them. If the fork
     /// stops any of these, that part of the rule can go.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     [Trait("Loads", "BuiltMap")]
     public sealed class NameClashTests : IDisposable
     {

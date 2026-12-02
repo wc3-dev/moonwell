@@ -7,7 +7,7 @@ namespace Moonwell.Build.Tests
     /// that build in turn, and a worker process MSBuild starts, or a compiler started cold, costs more than the build it helps with
     /// (a test run makes about 175 builds). The tests' builds compile on the test run's own server.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class DotnetBuildTests : IClassFixture<DotnetBuildTests.ShownProperties>
     {
         private readonly ShownProperties shown;

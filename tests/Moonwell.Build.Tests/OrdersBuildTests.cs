@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code reads a unit's last orders listens for orders from the start; one that doesn't is not made to.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class OrdersBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

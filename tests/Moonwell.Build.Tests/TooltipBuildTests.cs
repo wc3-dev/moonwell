@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The tooltips <c>Describe</c> writes (decision 258), built through CSharp.lua with the kind bases' stubs.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class TooltipBuildTests : IDisposable
     {
         private const string Gold = "|cffffcc00";
