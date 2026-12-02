@@ -27,11 +27,25 @@ namespace Moonwell
 
         internal readonly Action<Player> follow;
 
+        /// <summary>The game the board was made in. A test's new game leaves the old one without ending it, so a board of an older game lets go of its scores at their next change, as a map keeps a score in a static field across starts; the game itself never changes, so a board there follows its scores until it ends.</summary>
+        internal readonly Game madeIn;
+
         /// <summary>Makes a scoreboard titled Scores with no columns, to be given columns and added to the screen: Screen.Add(board, Game.Instance).</summary>
         public Scoreboard()
         {
             Title = "Scores";
-            follow = who => Refresh();
+            madeIn = Game.Instance;
+            follow = who =>
+            {
+                if (madeIn == Game.Instance)
+                {
+                    Refresh();
+                }
+                else
+                {
+                    LetGo();
+                }
+            };
             Refresh();
         }
 
@@ -139,6 +153,12 @@ namespace Moonwell
 
         /// <summary>Takes the scoreboard off the scores it follows.</summary>
         protected override void OnEnd()
+        {
+            LetGo();
+        }
+
+        /// <summary>Takes the board off every score it follows; Score.Set runs a copy of its list, so this may run inside it.</summary>
+        private void LetGo()
         {
             for (var i = 0; i < scores.Count; i++)
             {
