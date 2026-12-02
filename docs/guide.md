@@ -2954,10 +2954,11 @@ public class GuardTests
 - `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
-- Each start is a fresh game. It puts the ready-made stats (`Stat.MaxLife` and the rest) back as they were made, without
-  the links, bases and limits given them before, and turns `StatsSystem.ShowTexts` back on. Set stats up in the map's
-  start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a test's
-  second start would not see it.
+- Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
+  map's own stats in static fields too, puts the ready-made stats' limits back as they were made, and turns
+  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. Set stats up in the
+  map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
+  test's second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
@@ -4741,10 +4742,12 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
   the top of the file is `All`.
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
-  type doesn't take are mistakes. The build reads on past each one, then stops and names every mistake of every file,
-  a CSV's with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole number`. A file it can't
-  read at all, as a CSV with a quote that is not closed or a file that is not JSON, is one mistake, and the other files
-  are still read. It names at most 50 for a file and counts the rest. Only the files directly in `data` are read.
+  type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
+  every mistake of every file, each with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole
+  number`, and a JSON file's at its key or list item, `data\quests.json:6: Rates holds a number in one place and text in
+  another; a list's items share one shape`. A file it can't read at all, as a CSV with a quote that is not closed or a
+  file that is not JSON, is one mistake, at the line where reading stopped, and the other files are still read. It names
+  at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
 
@@ -5129,7 +5132,9 @@ names in it is warned of as missing, as for a file the map does not have.
 
 - A PNG goes in as a BLP, the game's texture format, at the same path: code and object data name
   `war3mapImported\BTNFire.blp` for `assets\war3mapImported\BTNFire.png`. Each side must be a power of two (64 by 64
-  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused.
+  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused. A name that
+  is not ASCII, a PNG the build can't read or whose side is not a power of two, and a second file of one name in the map
+  are each a mistake: the build copies on past each one, then stops and names them all.
 - An icon whose name starts with `BTN` or `PASBTN`, a PNG or a BLP, gets the grey copy a disabled button shows: the
   game reads it from `ReplaceableTextures\CommandButtonsDisabled\DIS` and the icon's file name, wherever the icon is,
   and without one shows the icon in colour (seen). The build makes it the way the game's HD copies are, unless
@@ -5187,8 +5192,8 @@ names in it is warned of as missing, as for a file the map does not have.
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
     for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
-    then stops. A folder `Of` names that is not there stops the build, naming the line. The table itself is not
-    packed, and its texture is not listed as unused.
+    then stops. A folder `Of` names that is not there is one of them too. The table itself is not packed, and its
+    texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
   `Looks` is:
