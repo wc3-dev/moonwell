@@ -34,7 +34,7 @@ builds would otherwise wait forever.
 | `Moonwell.Generator.Tests` | The generator's parts, on files in its `Fixtures` | the game for the tests marked `[InstallFact]`, which are skipped without it | 53 s (457) |
 | `Moonwell.Tests` | Every case of `tests/Moonwell.Testing` run on .NET, on the fake world of `src/Moonwell.Simulation`; each case again on two machines, which must stay the same (`TwinTests`); checks of Moonwell's own code | nothing | 61 s (5,005) |
 | `Moonwell.Lua.Tests` | The same cases compiled to Lua as a map build compiles a map, and run in Lua (NLua) | the game: the compile reads its `common.j` and `Blizzard.j` (`src/Moonwell.Build/GameScripts.cs`). `LuaInTheGameTests` play the cases in the game, only with `MOONWELL_LAUNCH=1` | 7 min 24 s (4,744) |
-| `Moonwell.Build.Tests` | `moonwell` and the build, on the maps in its `Fixtures`, with nested `dotnet build`s | the game: a map's Lua step reads its `common.j` and `Blizzard.j`; the tests marked `[InstallFact]` read the install and are skipped without it; `GameRunTests` start the game, only with `MOONWELL_LAUNCH=1` | not measured |
+| `Moonwell.Build.Tests` | `moonwell` and the build, on the maps in its `Fixtures`, with nested `dotnet build`s | the game: a map's Lua step reads its `common.j` and `Blizzard.j`; the tests marked `[InstallFact]` read the install and are skipped without it; `GameRunTests` start the game, only with `MOONWELL_LAUNCH=1` | 18 min 53 s (1,128) on a nearly idle machine (9% CPU at the start); 17 to 26 min under load (another project's tests running beside it, 44% to 82% CPU at the start). Before its builds ran side by side: 26 min 53 s on a quiet machine, 59 min under load (100% CPU at the start) |
 
 `Moonwell.Analyzers.Tests` also checks Moonwell's own code as the analyzer checks a map's (`OwnCodeTests`): the code of
 every member a map may call inside `Local.For` and of every constructor a map may run there, every branch and loop on a
@@ -43,6 +43,14 @@ from (an event or a timer too). It compiles the source of every package, which t
 "Checks!=OwnCode"` leaves it out while working on an unrelated rule. Run it whole before a pull request that touches
 anything under `src/`. A place it reports is fixed, or marked `[InStep("...")]` with why every machine still ends up the
 same (`src/Moonwell.Natives/Tags.cs`).
+
+`Moonwell.Build.Tests` builds Moonwell's projects once at its start (`BuiltMoonwell.cs`), and the fixtures' builds take
+them as built, so they write nothing under `src` and run side by side in five collections, "Builds 1" to "Builds 5",
+spread by how long each class takes. "Builds alone" runs after them, one class at a time, for what must not share the
+machine: the packing, which rebuilds `src`, fixed waits, and process-wide settings. All are defined in
+`tests/Moonwell.Build.Tests/SampleBuilds.cs`. A new class that builds a fixture names one of the five in
+`[Collection("...")]`, or "Builds alone" if it writes under `src`, waits a set time, or changes something of the whole
+process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the

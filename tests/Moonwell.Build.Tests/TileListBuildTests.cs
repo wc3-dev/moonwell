@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The tiles a map class declares join the end of the built map's tile list, past the game's limit an error (decision 283).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class TileListBuildTests : IDisposable
     {
         // The Terrain fixture's w3e lists Ldrt, Ldro, Ldrg, Lrok, Lgrs and Lgrd.

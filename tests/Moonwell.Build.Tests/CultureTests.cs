@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A build writes numbers as the game reads them, whatever the machine's regional format.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class CultureTests : IDisposable
     {
         private readonly TestFolders folders = new TestFolders();

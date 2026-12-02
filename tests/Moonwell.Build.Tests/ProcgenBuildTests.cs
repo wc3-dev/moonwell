@@ -3,7 +3,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose project references only the procgen package builds (decision 269): its script loads with the package's code, and the terrain package that comes with it is installed.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     [Trait("Loads", "BuiltMap")]
     public sealed class ProcgenBuildTests
     {

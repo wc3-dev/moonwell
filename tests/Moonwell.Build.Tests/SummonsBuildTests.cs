@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code reads a unit's summons listens for the game's summons from the start; one that doesn't is not made to (decision 227).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class SummonsBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;
