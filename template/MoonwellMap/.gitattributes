@@ -1,0 +1,2 @@
+# The map folder's files are stored exactly as World Editor wrote them, so a checkout matches the map's bytes.
+map.w3x/** -text
