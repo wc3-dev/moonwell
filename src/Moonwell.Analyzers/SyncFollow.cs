@@ -393,6 +393,15 @@ public sealed partial class SyncAnalyzer
                 return making.Through(Name(((IInvocationOperation)operation).TargetMethod));
             }
 
+            // A unit's or item's Default is made the same way, by the constructor of the class the object came in as.
+            foreach (var defaultMaker in DefaultsMade(operation))
+            {
+                if (Rejected(new Reach(defaultMaker), walk, from) is { } madeHere)
+                {
+                    return madeHere.Through(Name(((IPropertyReferenceOperation)operation).Property));
+                }
+            }
+
             // In Moonwell's own code a delegate field marked [InStep] is taken on its reason: what the map gives it is checked there.
             if (Slot(operation) is { } slot && !(ownCode && Has(slot, inStep)) && FollowValues(slot, walk) is { } values)
             {
@@ -415,8 +424,7 @@ public sealed partial class SyncAnalyzer
         /// <summary>
         /// The constructor that makes the default object Unit.Default&lt;T&gt;() (and Item's, Widget's) gives for a class of
         /// the map, its parameterless one: the default object is made at the first read, wherever that is. Null for any other
-        /// operation. shortcut: a unit's or item's Default property is the default object of the class the object came in
-        /// as, which is not known here; revisit if a map is seen making a default object first that way inside a block.
+        /// operation. A unit's or item's Default property is DefaultsMade's.
         /// </summary>
         // Whether the code being read now is the body of a declared class's constructor (DeclaredAnalyzer.IsDeclared).
         private bool InDeclaredConstructor(Walk walk) =>
@@ -430,6 +438,30 @@ public sealed partial class SyncAnalyzer
             && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made)
                 ? made.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0)
                 : null;
+
+        /// <summary>
+        /// The constructors that may make the default object a unit's or item's Default property gives in a map: the
+        /// parameterless one of each class of the map's an object of the receiver's type may be. The default object is the
+        /// one of the class the object came in as, made at the first read wherever that is, and which class that is is not
+        /// known here. None in Moonwell's own code, whose check takes the map's constructors as the map's (ObjectTypes.DefaultUnit).
+        /// </summary>
+        private IEnumerable<IMethodSymbol> DefaultsMade(IOperation operation)
+        {
+            if (ownCode || operation is not IPropertyReferenceOperation { Property: { Name: "Default", IsStatic: false } property, Instance.Type: INamedTypeSymbol receiver } reference
+                || IsWritten(reference) || !IsRuntimeObject(property.ContainingType))
+            {
+                return Enumerable.Empty<IMethodSymbol>();
+            }
+
+            return (mapClasses ??= CodeTypes.Where(type => type.TypeKind == TypeKind.Class && !type.IsAbstract).ToList())
+                .Where(type => Converts(type, receiver))
+                .Select(type => type.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0))
+                .Where(constructor => constructor != null)
+                .Select(constructor => constructor!);
+        }
+
+        /// <summary>The classes of the code that may be made, found once (DefaultsMade).</summary>
+        private List<INamedTypeSymbol>? mapClasses;
 
         /// <summary>
         /// Why a member may not be called on one machine; null when it may. The code that calls it is code of the class
