@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code uses player files gets Moonwell's store ability, whose tooltips hold a file's pieces when it is read back, and its save folder.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class FileStoreBuildTests : IDisposable
     {
         private const string UsesFiles = "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Settings : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            PlayerFile.Write(Player.One, \"settings.txt\", \"x\");\n        }\n    }\n}\n";

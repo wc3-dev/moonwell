@@ -1,9 +1,10 @@
 namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
-/// MW0063: a static member of a generic type named through the type inside its own code. In Lua with 2.0.4-moonwell.32
-/// (2026-12-01) G&lt;T&gt;.V(3) stopped ("attempt to perform arithmetic on a table value"), and G&lt;T&gt;.count, a private
-/// static auto-property, readonly field or event through the type read nil or lost what was written.
+/// MW0063: a private static member of a generic type named through the type with other type arguments than its own, inside
+/// its code. In Lua with 2.0.4-moonwell.33 (2026-12-02) Pool&lt;int&gt;.count, .Count, .Moved and .Bump() inside Pool&lt;T&gt;
+/// stopped the script ("attempt to index a nil value", "attempt to call a nil value"); through Pool&lt;T&gt; each was right,
+/// and so was an internal, protected or public member through other type arguments.
 /// </summary>
 public class SelfNamedStaticTests
 {
@@ -12,28 +13,32 @@ public class SelfNamedStaticTests
             .Where(found => found.StartsWith("MW0063", StringComparison.Ordinal)).ToList();
 
     [Theory]
-    [InlineData("public class G<T> { static int V(int n) => n * 2; public static int Go() => G<T>.V(3); }", "G<T>.V")]
-    [InlineData("public class G<T> { public static int V(int n) => n * 2; public int Go() => G<T>.V(3); }", "G<T>.V")]
-    [InlineData("public class G<T> { static int count = 7; public static int Go() => G<T>.count; }", "G<T>.count")]
-    [InlineData("public class G<T> { static int count = 7; public static void Go() { G<T>.count = 9; } }", "G<T>.count")]
     [InlineData("public class G<T> { static int count = 7; public static int Go() => G<string>.count; }", "G<string>.count")]
-    [InlineData("public class G<T> { static int P { get; set; } = 4; public static int Go() => G<T>.P; }", "G<T>.P")]
-    [InlineData("public class G<T> { static int Q => 8; public static int Go() => G<T>.Q; }", "G<T>.Q")]
-    [InlineData("public class G<T> { static readonly List<T> items = new(); public static int Go() => G<T>.items.Count; }", "G<T>.items")]
-    [InlineData("public class G<T> { static event Action? Moved; public static void Go() { G<T>.Moved += () => { }; } }", "G<T>.Moved")]
-    [InlineData("public struct G<T> { static int count = 7; public static int Go() => G<T>.count; }", "G<T>.count")]
-    [InlineData("public class G<TA, TB> { static int count = 7; public static int Go() => G<TA, TB>.count; }", "G<TA, TB>.count")]
-    [InlineData("public class G<T> { static int count = 7; public static class Inner { public static int Go() => G<T>.count; } }", "G<T>.count")]
-    public void a_static_member_named_through_its_generic_type_inside_it_is_refused(string source, string at)
+    [InlineData("public class G<T> { static int count = 7; public static void Go() { G<int>.count = 9; } }", "G<int>.count")]
+    [InlineData("public class G<T> { static int V(int n) => n * 2; public static int Go() => G<int>.V(3); }", "G<int>.V")]
+    [InlineData("public class G<T> { static int P { get; set; } = 4; public static int Go() => G<int>.P; }", "G<int>.P")]
+    [InlineData("public class G<T> { static int Q => 8; public static int Go() => G<int>.Q; }", "G<int>.Q")]
+    [InlineData("public class G<T> { static readonly int seed = 4; public static int Go() => G<int>.seed; }", "G<int>.seed")]
+    [InlineData("public class G<T> { static event Action? Moved; public static void Go() { G<int>.Moved += () => { }; } }", "G<int>.Moved")]
+    [InlineData("public struct G<T> { static int count = 7; public static int Go() => G<int>.count; }", "G<int>.count")]
+    [InlineData("public class G<TA, TB> { static int count = 7; public static int Go() => G<TB, TA>.count; }", "G<TB, TA>.count")]
+    [InlineData("public class G<T> { static int count = 7; public static int Go() => G<List<T>>.count; }", "G<List<T>>.count")]
+    [InlineData("public class G<T> { static int count = 7; public static int Go<U>() => G<U>.count; }", "G<U>.count")]
+    [InlineData("public class G<T> { static int count = 7; public class Inner<U> { public int Go() => G<U>.count; } }", "G<U>.count")]
+    [InlineData("public class G<T> { static int count = 7; public static class Inner { public static int Go() => G<int>.count; } }", "G<int>.count")]
+    public void a_private_static_member_named_through_other_type_arguments_is_refused(string source, string at)
     {
         Assert.Equal(new[] { "MW0063: " + at }, Found(source));
     }
 
     [Theory]
-    // The bare name; a public field, auto-property or property and a constant through the type; the type named from outside;
-    // a class that is not generic; a type nested in a generic one named by itself; an instance member through this.
+    // Through the type's own type parameters, also from a nested type; a member that is not private, or a constant, through
+    // any type arguments; the bare name; the type named from outside; a class that is not generic; an instance member
+    // through this.
+    [InlineData("public class G<T> { static int count = 7; static int V(int n) => n; static int P { get; set; } static event Action? Moved; public static int Go() { G<T>.Moved += () => { }; return G<T>.count + G<T>.V(1) + G<T>.P; } }")]
+    [InlineData("public class G<TA, TB> { static int count = 7; public static int Go() => G<TA, TB>.count; public static class Inner { public static int Go() => G<TA, TB>.count; } }")]
+    [InlineData("public class G<T> { internal static int count = 7; protected static int V(int n) => n; public static int P { get; set; } const int Max = 9; public static int Go() => G<int>.count + G<int>.V(1) + G<int>.P + G<int>.Max; }")]
     [InlineData("public class G<T> { static int count = 7; static int V(int n) => n; static int P { get; set; } public static int Go() => count + V(1) + P; }")]
-    [InlineData("public class G<T> { public static int count = 7; public static int P { get; set; } public static int Q => 8; const int Max = 9; public static int Go() => G<T>.count + G<T>.P + G<T>.Q + G<T>.Max; }")]
     [InlineData("public class G<T> { public static int count = 7; public static int V(int n) => n; } public static class Use { public static int Go() => G<int>.count + G<int>.V(3); }")]
     [InlineData("public class K { static int count = 7; static int V(int n) => n; static int P { get; set; } public static int Go() => K.count + K.V(1) + K.P; }")]
     [InlineData("public class G<T> { public class N { static int count = 7; public static int Go() => N.count; } }")]
@@ -44,12 +49,12 @@ public class SelfNamedStaticTests
     }
 
     [Fact]
-    public void the_message_says_to_write_the_bare_name()
+    public void the_message_says_what_stops_and_what_to_do()
     {
         Assert.Equal(new[]
         {
-            "'Pool<T>.Take' names a static member of the generic class Pool through its type inside its own code, which the game's Lua cannot: the call gets the wrong arguments and stops; write the bare name, Take(...)",
-            "'Pool<T>.count' names a static member of the generic class Pool through its type inside its own code, which the game's Lua cannot: it reads nil there, and a write is lost; write the bare name, count",
+            "'Pool<int>.Take' names a private static member of the generic class Pool through other type arguments than its own (Pool<T>), which the game's Lua keeps only in the code of the type's own: the call stops the script; make Take internal",
+            "'Pool<int>.count' names a private static member of the generic class Pool through other type arguments than its own (Pool<T>), which the game's Lua keeps only in the code of the type's own: the read or write stops the script; make count internal",
         }, MapCode.MessagesOfFile("""
             namespace Map
             {
@@ -57,7 +62,7 @@ public class SelfNamedStaticTests
                 {
                     static int count;
                     static int Take() => 1;
-                    public static int Go() => Pool<T>.Take() + Pool<T>.count;
+                    public static int Go() => Pool<int>.Take() + Pool<int>.count;
                 }
             }
             """));

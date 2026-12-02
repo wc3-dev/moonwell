@@ -15,7 +15,7 @@ namespace Moonwell.Build.Tests
     /// The game makes a preplaced destructable from <c>war3map.doo</c> unless World Editor cleared its state's visible and solid
     /// bits, which it does for the ones its script makes (triggers name them, or they drop items). A built map makes each once.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     [Trait("Loads", "BuiltMap")]
     public sealed class DestructablesBuildTests : IDisposable
     {

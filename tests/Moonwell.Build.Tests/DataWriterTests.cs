@@ -6,7 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The C# the build writes from the files in data\ (decision 259), and a map built with it.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class DataWriterTests : IDisposable
     {
         private readonly TestFolders folders;

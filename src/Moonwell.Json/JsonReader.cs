@@ -312,13 +312,6 @@ namespace Moonwell.Json
                 throw Error(start, "the number is too large for a float");
             }
 
-            // shortcut: CoreSystem 2.0.3-moonwell.15's float.Parse gives 0 for "-0.0" in the game's Lua, as it adds 0.0 to make a
-            // float (upstream C94); the sign is put back here. Remove when the fork keeps it.
-            if (number == 0f && token[0] == '-')
-            {
-                number = -System.Math.Abs(number);
-            }
-
             return JsonValue.Create(number);
         }
 

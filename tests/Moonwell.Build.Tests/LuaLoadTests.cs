@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class LuaLoadTests
     {
         private static readonly string[] Files = { "Probe.cs" };

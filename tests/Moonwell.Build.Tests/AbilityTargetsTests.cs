@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Moonwell.Build.Tests
 {
     /// <summary>What the build registers for Ability.CanTarget (J100): each ability's Targets Allowed at each level, which the natives cannot read.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class AbilityTargetsTests : IClassFixture<DeclarationsTests.BuiltObjects>
     {
         private readonly DeclarationsTests.BuiltObjects built;

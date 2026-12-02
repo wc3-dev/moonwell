@@ -37,7 +37,7 @@ namespace Moonwell.Build.Tests
         }
     }
 
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class StageTests : IClassFixture<StagedSample>, IDisposable
     {
         private static readonly string[] DroppedFiles = { "war3map.j" };

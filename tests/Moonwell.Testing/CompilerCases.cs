@@ -22,7 +22,10 @@ namespace Moonwell.Testing
     /// in five calls (C83), an int made a float in four places (C84), a type parameter's struct value copied (C85), an
     /// overriding field-like event (C86), members named like the core's keys (C87), an operator taking nullables (C88), an
     /// interpolated string handler of the map's own (C89), a derived record's deconstruction (C90) and
-    /// StringBuilder.Append(provider, $"...") (C91).
+    /// StringBuilder.Append(provider, $"...") (C91). Until 2.0.4-moonwell.33: a record's members named as the Lua could not
+    /// hold them (C93), a primary constructor's parameters, nested types and enum members named like the core's keys (C87),
+    /// types declared inside a record (C100), a generic type's statics named through it (C92), and a char or enum cast to
+    /// object and joined to text (C101).
     /// The build's line marks put a comment after a loop body's last return, which is the shape C29 was found in.
     /// </summary>
     public static class CompilerCases
@@ -493,6 +496,96 @@ namespace Moonwell.Testing
             var ordered = new StringBuilder();
             ordered.Append(Provider(), $"[{Hole()}]");
             Expect.Equal("[7] p,h", ordered + " " + string.Join(",", log), "the provider runs before the holes");
+        }
+
+        /// <summary>
+        /// A record's members named as the Lua could not hold them (C93, 2.0.4-moonwell.33): a property named like a key of the
+        /// core or a metamethod of Lua read nil if positional and showed another name, and a positional parameter named like a
+        /// member the Lua keeps in a local of the code around the record (here CompilerCases' methods Grows and Joined) read nil.
+        /// </summary>
+        public static void RecordRenamedNames(FakeWorld world)
+        {
+            var keyed = new KeyNamedRecord(1, 2, 3);
+            Expect.Equal("1 2 3", keyed.@base + " " + keyed.__index + " " + keyed.Y, "positional properties named base and __index");
+            Expect.Equal("KeyNamedRecord { base = 1, __index = 2, Y = 3 }", keyed.ToString(), "their ToString");
+            var (b, i, y) = keyed;
+            Expect.Equal("123", "" + b + i + y, "their deconstruction");
+            Expect.True(keyed == new KeyNamedRecord(1, 2, 3) && keyed != new KeyNamedRecord(9, 2, 3), "their equality");
+            Expect.Equal("5 2", (keyed with { @base = 5 }).@base + " " + (keyed with { @base = 5 }).__index, "with");
+            var shown = new KeyNamedProperties { @static = 4, __eq = 6 };
+            Expect.Equal("KeyNamedProperties { static = 4, __eq = 6 } True", shown + " " + (shown == new KeyNamedProperties { @static = 4, __eq = 6 }), "init properties named static and __eq");
+            var clash = new GrowsRecord(7, 8);
+            Expect.Equal("7 8", clash.Grows + " " + clash.Depth, "a parameter named like a method of the class around the record");
+            Expect.Equal("GrowsRecord { Grows = 7, Depth = 8 }", clash.ToString(), "its ToString");
+            var (grows, depth) = clash;
+            Expect.Equal("78 9", "" + grows + depth + " " + (clash with { Grows = 9 }).Grows, "its deconstruction and with");
+            var (g, d, j) = new GrowsCube(1, 2, 3);
+            Expect.Equal("123", "" + g + d + j, "a derived record deconstructs its own members");
+            Expect.Equal("GrowsCube { Grows = 1, Depth = 2, Joined = 3 }", new GrowsCube(1, 2, 3).ToString(), "and shows them");
+        }
+
+        /// <summary>
+        /// A class's or struct's primary constructor parameter named base, static or __metadata__ (2.0.4-moonwell.33): base
+        /// stopped the script while it loaded, static and __metadata__ failed where the type was made.
+        /// </summary>
+        public static void PrimaryParameterKeyNames(FakeWorld world)
+        {
+            Expect.Equal(123, new PrimaryKeyNames(1, 2, 3).Sum, "a class's");
+            Expect.Equal(45, new PrimaryKeyStruct(4, 5).Sum, "a struct's");
+        }
+
+        /// <summary>
+        /// A class, struct, record, interface and enum declared inside a record or a record struct are made (C100,
+        /// 2.0.4-moonwell.33): new Outer.Inner() and a static member of one failed, and an enum of one showed its number.
+        /// </summary>
+        public static void TypesInRecord(FakeWorld world)
+        {
+            Expect.Equal("5 4", new Holding(1).Read() + " " + new Holding.Inner().V, "a class, from inside the record and outside");
+            Holding.Inner.Made = 2;
+            Expect.Equal("2 7 6", Holding.Inner.Made + " " + Holding.Mid.Deep.Seven + " " + Holding.Tools.Twice(3), "statics, of a type two deep and of a static class");
+            Expect.Equal("Shut 1", Holding.Kind.Shut + " " + (int)Holding.Kind.Shut, "an enum");
+            Expect.Equal("2 Note { Text = a }", new Holding.Spot { Z = 2 }.Z + " " + new Holding.Note("a"), "a struct and a record");
+            Holding.IShow shown = new Holding.Shown(5);
+            Expect.Equal("x5", shown.Show(), "an interface, implemented by another type");
+            Expect.Equal("4 B", new HoldingPair.Inner().V + " " + HoldingPair.Kind.B, "a class and an enum inside a record struct");
+        }
+
+        /// <summary>
+        /// A generic type's static members named through the type inside it (C92, 2.0.4-moonwell.33): the method got the
+        /// wrong arguments and stopped, and the private static field, property and event read nil or lost what was written.
+        /// </summary>
+        public static void GenericOwnStatics(FakeWorld world)
+        {
+            OwnPool<int>.Reset();
+            OwnPool<string>.Reset();
+            Expect.Equal("3 3 5 3", OwnPool<int>.Run(), "a method, and a private field, property and event");
+            Expect.Equal("4:4", new OwnPool<int>.Inner().Read(), "from a nested type");
+            Expect.Equal("1", OwnPool<string>.Take().ToString(), "another closed type keeps its own");
+        }
+
+        /// <summary>
+        /// Nested types and enum members named like keys the core keeps (2.0.4-moonwell.33): a nested type of such a name
+        /// stopped the script or failed, and an enum member lost its name or stopped the script.
+        /// </summary>
+        public static void NestedAndEnumKeyNames(FakeWorld world)
+        {
+            Expect.Equal("1 2 3 B", new KeyNests.__index().V + " " + KeyNests.__name__.Two + " " + new KeyNests.__metatable { V = 3 }.V + " " + KeyNests.__call.B,
+                "nested types named __index, __name__, __metatable and __call");
+            Expect.Equal("4", new KeyNests.__assembly__().Four.ToString(), "one named __assembly__");
+            var member = KeyMembers.@class;
+            Expect.Equal("class __name__ __metadata__", member + " " + $"{KeyMembers.__name__}" + " " + KeyMembers.__metadata__.ToString(), "enum members named class, __name__ and __metadata__");
+            Expect.Equal("Plain,class,__name__,__metadata__,__ctor__,__assembly__", string.Join(",", Enum.GetNames<KeyMembers>()), "their names");
+            Expect.Equal("__ctor__ __assembly__", Enum.Parse<KeyMembers>("__ctor__") + " " + Enum.Parse<KeyMembers>("__assembly__"), "parsed");
+            Expect.True(Enum.IsDefined(typeof(KeyMembers), KeyMembers.__name__) && (int)KeyMembers.__assembly__ == 5, "defined, with their numbers");
+        }
+
+        /// <summary>A char or enum cast to object and joined to text shows its text (2.0.4-moonwell.33): it showed its number.</summary>
+        public static void BoxedJoinedAsText(FakeWorld world)
+        {
+            var level = FloatLevel.High;
+            var letter = 'a';
+            Expect.Equal("xHigh|a", "x" + (object)level + "|" + (object)letter, "joined with +");
+            Expect.Equal("High a", $"{(object)level} {(object)letter}", "in interpolation holes");
         }
 
         // Whether a float grows past an int's range, where an integer wraps (C84).
@@ -1205,6 +1298,178 @@ namespace Moonwell.Testing
         private record SquareShape(int Sides, int Width) : PlainShape(Sides);
 
         private sealed record CubeShape(int Sides, int Width, int Depth) : SquareShape(Sides, Width);
+
+        /// <summary>A record's positional properties named like keys of the core (C93).</summary>
+        private sealed record KeyNamedRecord(int @base, int __index, int Y);
+
+        /// <summary>A record's init properties named like a key of the core and a metamethod of Lua (C93).</summary>
+        private sealed record KeyNamedProperties
+        {
+            public int @static { get; init; }
+
+            public int __eq { get; init; }
+        }
+
+        /// <summary>A positional parameter named like CompilerCases' method Grows, which the Lua keeps in a local (C93).</summary>
+        private record GrowsRecord(int Grows, int Depth);
+
+        /// <summary>Derived, with a parameter named like the method Joined (C93).</summary>
+        private sealed record GrowsCube(int Grows, int Depth, int Joined) : GrowsRecord(Grows, Depth);
+
+        /// <summary>A primary constructor's parameters named base, static and __metadata__.</summary>
+        private sealed class PrimaryKeyNames(int @base, int @static, int __metadata__)
+        {
+            public int Sum => (@base * 100) + (@static * 10) + __metadata__;
+        }
+
+        private struct PrimaryKeyStruct(int @static, int __metadata__)
+        {
+            public int Sum => (@static * 10) + __metadata__;
+        }
+
+        /// <summary>Types declared inside a record (C100).</summary>
+        private sealed record Holding(int X)
+        {
+            public interface IShow
+            {
+                string Show();
+            }
+
+            public enum Kind
+            {
+                Open,
+                Shut,
+            }
+
+            public int Read() => new Inner().V + X;
+
+            public sealed class Inner
+            {
+                public static int Made;
+
+                public int V = 3;
+
+                public Inner()
+                {
+                    V++;
+                }
+            }
+
+            public struct Spot
+            {
+                public int Z;
+            }
+
+            public sealed record Note(string Text);
+
+            public sealed class Shown(int x) : IShow
+            {
+                public string Show() => "x" + x;
+            }
+
+            public static class Tools
+            {
+                public static int Twice(int value) => value * 2;
+            }
+
+            public static class Mid
+            {
+                public static class Deep
+                {
+                    public static int Seven = 7;
+                }
+            }
+        }
+
+        /// <summary>Types declared inside a record struct (C100).</summary>
+        private record struct HoldingPair(int X)
+        {
+            public enum Kind
+            {
+                A,
+                B,
+            }
+
+            public sealed class Inner
+            {
+                public int V = 4;
+            }
+        }
+
+        /// <summary>A generic class whose code names its own statics through the type (C92).</summary>
+        private sealed class OwnPool<T>
+        {
+            private static int count;
+
+            private static event Action<int>? Moved;
+
+            private static int Made { get; set; }
+
+            public static void Reset()
+            {
+                count = 0;
+                Made = 0;
+                Moved = null;
+            }
+
+            public static int Take() => ++count;
+
+            public static string Run()
+            {
+                OwnPool<T>.count += 2;
+                OwnPool<T>.Made = 5;
+                var seen = 0;
+                OwnPool<T>.Moved += n => seen += n;
+                OwnPool<T>.Moved?.Invoke(3);
+                return OwnPool<T>.Take() + " " + OwnPool<T>.count + " " + OwnPool<T>.Made + " " + seen;
+            }
+
+            public sealed class Inner
+            {
+                public string Read() => OwnPool<T>.Take() + ":" + OwnPool<T>.count;
+            }
+        }
+
+        /// <summary>Nested types named like keys of the core.</summary>
+        private static class KeyNests
+        {
+            public enum __call
+            {
+                A,
+                B,
+            }
+
+            public sealed class __index
+            {
+                public int V = 1;
+            }
+
+            public static class __name__
+            {
+                public static int Two = 2;
+            }
+
+            public struct __metatable
+            {
+                public int V;
+            }
+
+            public sealed class __assembly__
+            {
+                public int Four = 4;
+            }
+        }
+
+        /// <summary>Enum members named like keys of the core.</summary>
+        private enum KeyMembers
+        {
+            Plain,
+            @class,
+            __name__,
+            __metadata__,
+            __ctor__,
+            __assembly__,
+        }
     }
 
     /// <summary>
