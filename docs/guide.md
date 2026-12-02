@@ -5027,6 +5027,13 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
+  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
+  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
+  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
+  shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
