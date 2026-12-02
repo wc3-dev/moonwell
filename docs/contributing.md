@@ -37,8 +37,9 @@ builds would otherwise wait forever.
 | `Moonwell.Build.Tests` | `moonwell` and the build, on the maps in its `Fixtures`, with nested `dotnet build`s | the game: a map's Lua step reads its `common.j` and `Blizzard.j`; the tests marked `[InstallFact]` read the install and are skipped without it; `GameRunTests` start the game, only with `MOONWELL_LAUNCH=1` | 17 to 26 min (1,128), with another project's tests running beside it; 59 min before its builds ran side by side, under like load |
 
 `Moonwell.Analyzers.Tests` also checks Moonwell's own code as the analyzer checks a map's (`OwnCodeTests`): the code of
-every member a map may call inside `Local.For` and of every constructor a map may run there, and every branch on a value
-of one machine. It compiles the source of every package, which takes about a minute of the project's time, so `--filter
+every member a map may call inside `Local.For` and of every constructor a map may run there, every branch and loop on a
+value of one machine, and every call given one, followed into what the call does with it, wherever the code is reached
+from (an event or a timer too). It compiles the source of every package, which takes about a minute of the project's time, so `--filter
 "Checks!=OwnCode"` leaves it out while working on an unrelated rule. Run it whole before a pull request that touches
 anything under `src/`. A place it reports is fixed, or marked `[InStep("...")]` with why every machine still ends up the
 same (`src/Moonwell.Natives/Tags.cs`).

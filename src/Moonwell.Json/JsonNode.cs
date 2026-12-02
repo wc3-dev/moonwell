@@ -7,6 +7,7 @@ namespace Moonwell.Json
     /// A JSON value: an object, an array, a number, a bool or a string, with System.Text.Json.Nodes' names (decision 178).
     /// A JSON null is a null node. A number is an int when it is whole and within int, else a float.
     /// </summary>
+    [LocalSafe]
     public abstract class JsonNode
     {
         internal JsonNode()
@@ -14,6 +15,7 @@ namespace Moonwell.Json
         }
 
         /// <summary>The object or array that holds this node; null for a node in none. A node is in one place at most.</summary>
+        [InStep("changes only as a tree takes the node in or lets it go (Adopt, Remove, a replaced value): a map's check counts such a call on a tree as a change to that tree, and the node given to Add or to the indexer as a change to that node, so a node every machine holds is not taken into a tree inside Local.For unseen")]
         public JsonNode? Parent { get; internal set; }
 
         /// <summary>An object's value for a key, null when it has none; setting it adds the key or replaces its value.</summary>

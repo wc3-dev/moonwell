@@ -36,6 +36,7 @@ namespace Moonwell.Objects
         }
 
         /// <summary>Whether the field points to this class.</summary>
+        [LocalSafe]
         public bool Is<TObject>()
             where TObject : T
         {

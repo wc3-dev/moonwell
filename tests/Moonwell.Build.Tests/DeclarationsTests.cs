@@ -583,7 +583,7 @@ namespace Moonwell.Build.Tests
             // Life is the unit's life in the game, with no field to declare: its setter reaches for the game that is not there yet (MW0012 turned off).
             AssertFails(
                 "LiveMember",
-                "Objects.cs:13: LiveMember.Caster calls the game while it is declared; game work starts from a reaction or the game's start");
+                "Objects.cs:13: LiveMember.Caster calls the game while it is declared: Unit.Life needs the game, which is not there while the build reads the class; a unit's game work goes in its class's OnCreated, which runs for each unit in the game");
         }
 
         [Fact]

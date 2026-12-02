@@ -8,6 +8,7 @@ namespace Moonwell.Objects
 {
     /// <summary>The fields of an upgrade, which every standard upgrade class has.</summary>
     /// @CSharpLua.Ignore
+    [global::Moonwell.LocalSafe]
     public abstract class StandardUpgrade : global::Moonwell.Upgrade
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =

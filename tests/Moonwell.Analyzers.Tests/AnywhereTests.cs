@@ -170,6 +170,86 @@ public class AnywhereTests
     }
 
     [Fact]
+    public void a_library_member_that_gives_a_number_type_is_rejected_by_its_type()
+    {
+        // No word or literal of the type is written: the member's type is what the game's Lua cannot carry.
+        var found = MapCode.Check("""
+            var a = "pi " + Math.PI;
+            var b = $"{Math.Sin(1f)} {Math.E}";
+            var c = (int)long.Parse("9000000001");
+            var d = ulong.Parse("1").ToString();
+            var e = (float)(Math.PI * 2f);
+            var f = double.MaxValue.ToString();
+            var g = (float)decimal.MaxValue;
+            var h = (int)decimal.Parse("1.5");
+            var i = new[] { 1, 2 }.Average().ToString();
+            """);
+
+        Assert.Equal(new[]
+        {
+            "MW0005: Math.PI",
+            "MW0005: Math.Sin(1f)",
+            "MW0005: Math.E",
+            "MW0005: long.Parse(\"9000000001\")",
+            "MW0005: ulong.Parse(\"1\")",
+            "MW0005: Math.PI",
+            "MW0005: double.MaxValue",
+            "MW0005: decimal.MaxValue",
+            "MW0005: decimal.Parse(\"1.5\")",
+            "MW0005: new[] { 1, 2 }.Average()",
+        }, found);
+    }
+
+    [Fact]
+    public void a_double_cast_straight_to_float_or_int_and_members_of_types_the_game_carries_are_allowed()
+    {
+        Assert.Empty(MapCode.Check(
+            """
+            float a = (float)Math.Sqrt(4f);
+            int b = (int)Math.Floor(2.5f);
+            float c = (float)Math.PI;
+            int d = (int)Math.Round(p.StartX);
+            float e = Math.Abs(-1f) + Math.Max(1f, 2f) + Math.Clamp(3f, 0f, 1f) + MathF.PI + float.MaxValue;
+            int f = Math.Sign(-2f) + int.Parse("5") + Math.Max(1, 2) + new[] { 1, 2 }.Sum();
+            var g = nameof(Math.PI);
+            var h = new List<int> { 1 }.Average(x => (float)x);
+            var i = (float)Rate() + Rate2();
+            var j = (int)Math.Pow(2, 3) + (float)new Random(1).NextDouble();
+            """,
+            """
+                [SyncUnchecked]
+                private static double Rate() => 0;
+
+                private static float Rate2() => (float)Math.Sqrt(2);
+            """));
+    }
+
+    [Fact]
+    public void a_number_member_in_a_sync_unchecked_method_is_allowed_but_decimal()
+    {
+        Assert.Equal(new[] { "MW0005: decimal.MaxValue" }, MapCode.Check(
+            "",
+            """
+                [SyncUnchecked]
+                private static string Show() => Math.PI + " " + long.Parse("5") + " " + decimal.MaxValue;
+            """));
+    }
+
+    [Fact]
+    public void a_number_member_message_names_the_member_and_what_to_use()
+    {
+        Assert.Equal(
+            "'Math.PI' gives a double, which is a single-precision float in the game's Lua; use MathF.PI, or cast the double straight to float or int",
+            MapCode.Message("var text = \"\" + Math.PI;"));
+        Assert.Equal(
+            "'long.Parse' gives a long, which is a 32-bit integer in the game's Lua; use int.Parse",
+            MapCode.Message("var text = \"\" + long.Parse(\"5\");"));
+        Assert.Equal(
+            "'Enumerable.Average' gives a double, which is a single-precision float in the game's Lua; use float, or cast the double straight to float or int",
+            MapCode.Message("var text = \"\" + new[] { 1 }.Average();"));
+    }
+
+    [Fact]
     public void a_number_type_message_says_what_to_use()
     {
         Assert.Equal("'uint' arithmetic becomes a float in the game's Lua; use int", MapCode.Message("", "private static uint count;"));

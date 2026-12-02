@@ -117,9 +117,11 @@ namespace Moonwell.Engine
         private static readonly HashSet<int> walked = new HashSet<int>();
 
         /// <summary>What the look under way has set right so far: this machine's own count, as its corrections are.</summary>
+        [MachineLocal]
         private static int walkSet;
 
         /// <summary>How many corners each finished look of the last load set right on this machine, in order, for a check map to read.</summary>
+        [MachineLocal]
         internal static readonly List<int> SetRightByLook = new List<int>();
 
         /// <summary>

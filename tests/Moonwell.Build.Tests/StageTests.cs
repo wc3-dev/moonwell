@@ -224,6 +224,31 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_build_names_every_file_the_copy_refuses_in_one_list_and_writes_no_map()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var project = MapProject.Find(copy);
+            CopyImage("wide-100x64.png", project, "Wide.png");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "Broken.png"), "not an image");
+            CopyImage("red-64x32.png", project, "Fire.png");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "fire.blp"), "x");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "Pris€.txt"), "x");
+            File.WriteAllText(Path.Combine(project.MapFolder, "Öga.txt"), "x");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            // The names first, the map's files then the assets', then each other mistake in the order of the assets' paths.
+            var lines = error.Message.Split(Environment.NewLine);
+            Assert.Equal(5, lines.Length);
+            Assert.Equal($@"{project.MapName}\Öga.txt has ""Ö"" in its name; a file in the map must be named with ASCII characters only, so rename it", lines[0]);
+            Assert.Equal(@"assets\Pris€.txt has ""€"" in its name; a file in the map must be named with ASCII characters only, so rename it", lines[1]);
+            Assert.StartsWith(@"assets\Broken.png is not a PNG the build can read (", lines[2]);
+            Assert.Equal(@"assets\Wide.png is 100x64; each side of a texture must be a power of two (32, 64, 128, 256...), so resize it", lines[3]);
+            Assert.Equal(@"assets\Fire.png and assets\fire.blp are both fire.blp in the map; keep one", lines[4]);
+            Assert.False(File.Exists(project.ArchivePath));
+        }
+
+        [Fact]
         public void an_icon_gets_its_grey_copy_where_the_game_reads_it()
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());

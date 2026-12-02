@@ -24,9 +24,11 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The damage of each hit, by the cast's level; 0 unless set.</summary>
+        [LocalSafe]
         public PerLevel Damage { get; set; } = 0.0f;
 
         /// <summary>The kind of the damage; magic unless set.</summary>
+        [LocalSafe]
         public DamageKind DamageKind { get; set; } = DamageKind.Magic;
 
         /// <summary>Whether the cast hits a unit: a living enemy of the caster's player, unless overridden.</summary>

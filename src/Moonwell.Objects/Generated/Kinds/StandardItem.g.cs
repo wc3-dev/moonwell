@@ -9,6 +9,7 @@ namespace Moonwell.Objects
     /// <summary>The fields of an item, which every standard item class has.</summary>
     /// @CSharpLua.Ignore
     [global::Moonwell.Objects.SharedField("iuse", "Charges", Label = "Number of Charges", Min = 0, Max = 1000, HasLimits = true, Holds = typeof(int))]
+    [global::Moonwell.LocalSafe]
     public abstract class StandardItem : global::Moonwell.Item
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =
