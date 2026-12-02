@@ -5444,7 +5444,9 @@ the map, so one left open lists none of the new ones, and its next save puts its
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
 build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
-hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each.
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each. A map that
+declares no class of its own and needs no object written (it only names standard classes, such as
+`unit.AddAbility<Invulnerable>()`) gets the source map's object files as they are, with no such warning.
 
 ## Debug mode
 
