@@ -1820,11 +1820,14 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   once. What it sets right is each machine's own and changes nothing the machines share. It looks three times, once no
   crater waits and a second apart after. It also paints its tiles again at a load, before `OnGameLoaded`, as a load
   shows the map's own. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
-  only). Craters and tiles a map makes with natives are not looked after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+  only). Craters and tiles a map makes with natives are not looked after.
+- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
-  end, painted ground unchanged. The game draws up to 64 (16 in a map saved before patch 2.0.3); past that the build
-  fails.
+  end, painted ground unchanged, and marks the list custom as World Editor does when its list is changed: Reforged
+  graphics draw a listed tile of another tileset than the map's as the map's own ground without that mark (Winter snow
+  on a Summer map as dirt), while classic graphics draw it either way (3.0.1.24371). The game draws up to 64 (16 in a
+  map saved before patch 2.0.3); past that the build fails.
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
