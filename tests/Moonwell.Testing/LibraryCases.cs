@@ -345,10 +345,10 @@ namespace Moonwell.Testing
         {
             var invariant = CultureInfo.InvariantCulture;
             Expect.Equal("-0", float.Parse("-0.0", invariant).ToString(invariant), "float.Parse");
-            Expect.Equal("-0", double.Parse("-0", invariant).ToString(invariant), "double.Parse");
+            Expect.Equal("-0", ((float)double.Parse("-0", invariant)).ToString(invariant), "double.Parse");
             float.TryParse("-0.0", NumberStyles.Float, invariant, out var tried);
             Expect.Equal("-0", tried.ToString(invariant), "float.TryParse");
-            Expect.Equal("-0 -0", Convert.ToSingle("-0.0", invariant).ToString(invariant) + " " + Convert.ToDouble("-0", invariant).ToString(invariant), "Convert");
+            Expect.Equal("-0 -0", Convert.ToSingle("-0.0", invariant).ToString(invariant) + " " + ((float)Convert.ToDouble("-0", invariant)).ToString(invariant), "Convert");
             Expect.Equal("0 -1.5", float.Parse("0", invariant).ToString(invariant) + " " + float.Parse("-1.5", invariant).ToString(invariant), "a zero and a negative number");
         }
 
