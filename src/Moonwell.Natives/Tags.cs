@@ -32,7 +32,8 @@ namespace Moonwell
     /// nothing else may read it. On a field of Moonwell's own code (what this machine's screen shows: a piece moved, the
     /// window's size, a letterbox here) code of one machine may write it, and it may be read anywhere to decide what this
     /// machine shows, but never to decide what is made, started or changed: the check of Moonwell's own code
-    /// (OwnCodeTests) reports a branch on it that does one of those on one side.
+    /// (OwnCodeTests) reports a branch or loop on it that does one of those on one side, and a call given it that does one
+    /// of those with it.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor | AttributeTargets.Field)]
     public sealed class MachineLocalAttribute : Attribute

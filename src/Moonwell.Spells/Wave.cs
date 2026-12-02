@@ -16,15 +16,19 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The wave's model; none unless set.</summary>
+        [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
         /// <summary>The wave's speed; 900 unless set.</summary>
+        [LocalSafe]
         public float Speed { get; set; } = 900.0f;
 
         /// <summary>How far it goes, whatever the place's distance; 800 unless set.</summary>
+        [LocalSafe]
         public float Distance { get; set; } = 800.0f;
 
         /// <summary>How wide it hits, from its middle; 100 unless set.</summary>
+        [LocalSafe]
         public float Radius { get; set; } = 100.0f;
 
         /// <summary>Sends the wave, held by this ability so that it goes on after an instant cast has ended.</summary>

@@ -19,14 +19,19 @@ namespace Moonwell.Procgen
             Trees = Scatter(ObjectTypes.FourCC("LTlt"), chance: 0.01f, toSlope: 20f);
         }
 
+        [LocalSafe]
         public PaintRule Grass { get; }
 
+        [LocalSafe]
         public PaintRule DarkGrass { get; }
 
+        [LocalSafe]
         public PaintRule Rock { get; }
 
+        [LocalSafe]
         public ForestRule Groves { get; }
 
+        [LocalSafe]
         public ScatterRule Trees { get; }
     }
 
@@ -50,14 +55,19 @@ namespace Moonwell.Procgen
             Trees = Scatter(ObjectTypes.FourCC("LTlt"), chance: 0.015f, toSlope: 20f);
         }
 
+        [LocalSafe]
         public PaintRule Dirt { get; }
 
+        [LocalSafe]
         public PaintRule Grass { get; }
 
+        [LocalSafe]
         public PaintRule Rock { get; }
 
+        [LocalSafe]
         public BlockRule Cliffs { get; }
 
+        [LocalSafe]
         public ScatterRule Trees { get; }
     }
 
@@ -79,14 +89,19 @@ namespace Moonwell.Procgen
             Single = Scatter(ObjectTypes.FourCC("WTst"), chance: 0.01f, toSlope: 25f);
         }
 
+        [LocalSafe]
         public PaintRule Snow { get; }
 
+        [LocalSafe]
         public PaintRule GrassySnow { get; }
 
+        [LocalSafe]
         public PaintRule Rock { get; }
 
+        [LocalSafe]
         public ForestRule Trees { get; }
 
+        [LocalSafe]
         public ScatterRule Single { get; }
     }
 
@@ -109,14 +124,19 @@ namespace Moonwell.Procgen
             Trees = Scatter(ObjectTypes.FourCC("BTtw"), chance: 0.004f, toSlope: 15f);
         }
 
+        [LocalSafe]
         public PaintRule Sand { get; }
 
+        [LocalSafe]
         public PaintRule DarkSand { get; }
 
+        [LocalSafe]
         public PaintRule Pebbles { get; }
 
+        [LocalSafe]
         public PaintRule Rock { get; }
 
+        [LocalSafe]
         public ScatterRule Trees { get; }
     }
 }

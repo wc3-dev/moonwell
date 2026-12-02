@@ -20,15 +20,19 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The seconds between pulses; 1 unless set.</summary>
+        [LocalSafe]
         public float Interval { get; set; } = 1.0f;
 
         /// <summary>How far from its middle a pulse hits; 250 unless set.</summary>
+        [LocalSafe]
         public float Radius { get; set; } = 250.0f;
 
         /// <summary>The model played at each pulse; none unless set.</summary>
+        [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
         /// <summary>Whether it pulses around the caster, with no target, instead of at a place; false unless set.</summary>
+        [LocalSafe]
         public bool AroundCaster
         {
             get => aroundCaster;
