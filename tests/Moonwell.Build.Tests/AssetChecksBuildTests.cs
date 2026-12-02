@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The paths the map names that neither the game nor the map has (decision 251), and the assets nothing names (decision 252).</summary>
-    [Collection("Builds 4")]
+    [Collection("Builds 1")]
     public sealed class AssetChecksBuildTests : IDisposable
     {
         private readonly TestFolders folders;
