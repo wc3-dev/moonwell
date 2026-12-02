@@ -31,6 +31,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             start.RegisterGameOperationAction(checker.Loop, OperationKind.Loop, OperationKind.Spread);
             start.RegisterGameOperationAction(checker.Conversion, OperationKind.Conversion);
             start.RegisterGameOperationAction(checker.Literal, OperationKind.Literal);
+            start.RegisterGameOperationAction(checker.MemberNumber, OperationKind.Invocation, OperationKind.PropertyReference, OperationKind.FieldReference);
             start.RegisterGameOperationAction(checker.Declarator, OperationKind.VariableDeclarator);
             start.RegisterGameOperationAction(checker.DeclaredLocal, OperationKind.LocalReference, OperationKind.DeclarationPattern, OperationKind.RecursivePattern);
             start.RegisterGameOperationAction(checker.LocalFunction, OperationKind.LocalFunction);

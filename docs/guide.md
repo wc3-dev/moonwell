@@ -4519,7 +4519,9 @@ which is in each player's language. The build rejects, as compile errors:
   clock. Use `Game.Random`, or `new Dice(seed)` with a seed every machine shares (see Random numbers).
 - `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
   `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
-  (MW0005).
+  (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
+  `Average()`); use `MathF`, `int.Parse` and `float`. A `double` cast straight to `float` or `int`
+  (`(float)Math.Sqrt(x)`, `(int)Math.Floor(x)`) is fine.
 - A blizzard.j function that changes the game inside its own `GetLocalPlayer()` block, such as
   `SelectGroupForPlayerBJ`, which desyncs wherever it runs (MW0006).
 
@@ -5108,7 +5110,6 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | `==` or `!=` on two values held as `object` (`object a = 1, b = 1; a == b`) | compares the values: two equal numbers, bools or strings are equal, where .NET compares the references (`false` for two boxed `1`s) | `Equals`, or the typed values compared |
 | `Max` or `Min` with a selector to a nullable (`xs.Max(x => (int?)x.Level)`) of an empty sequence | throws "NoElements" where .NET gives `null` | `xs.Any()` tested first |
 | `int.MinValue / -1` | gives a number where .NET throws `OverflowException` | a test for `-1` before dividing |
-| a `double`, `long` or `decimal` the analyzer does not see by its word (MW0005 sees the words and literals): `Math.PI`, `Math.E`, `Math.Tau` or another `Math` result made into text, `long.Parse` or `ulong.Parse` of a number past `int`'s range, `decimal.MaxValue`, `decimal.Parse` | not .NET's digits (`3.1415926535898` in desktop Lua), an `OverflowException`, `-1` | `MathF.PI`, `int.Parse`, `float` |
 | an expression tree or `IQueryable` (`Expression<Func<int, int>> e = x => x + 1`, `AsQueryable()`) | the lambda is a plain function, so `e.Compile()` fails, and `Queryable` is missing | a `Func<...>` and `IEnumerable` |
 
 What works is most of the language: classes, structs, records, primary constructors, interfaces and default methods,
