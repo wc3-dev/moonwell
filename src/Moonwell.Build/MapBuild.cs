@@ -150,7 +150,17 @@ namespace Moonwell.Build
 
             var sourceMapIds = MapObjectIds.Defined(project);
             var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds);
-            ObjectChecks.Run(declarations, ids, standard, data.ValueSet, sourceMapIds, PlacedIds(map), ObjectChecks.Read(targetPath), log);
+            ObjectChecks.Run(
+                declarations,
+                ids,
+                standard,
+                data.ValueSet,
+                sourceMapIds,
+                PlacedIds(map),
+                ObjectChecks.Read(targetPath),
+                log,
+                MapObjectIds.NamedByKept(project, ids.Values.ToHashSet(StringComparer.Ordinal)),
+                OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, log);

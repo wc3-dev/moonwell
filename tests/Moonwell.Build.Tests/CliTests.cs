@@ -286,6 +286,17 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void new_and_import_write_a_gitattributes_that_keeps_the_maps_files_as_they_are()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+
+            var folder = NewMap.Write("MyMap", parent, "1.2.3");
+
+            var attributes = File.ReadAllText(Path.Combine(folder, ".gitattributes"));
+            Assert.Contains("map.w3x/** -text", attributes.Split('\n').Select(line => line.Trim()));
+        }
+
+        [Fact]
         public void new_writes_the_template_under_the_maps_name()
         {
             var parent = folders.TemporaryFolderOutsideRepository();
