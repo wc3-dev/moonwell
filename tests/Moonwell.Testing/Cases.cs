@@ -415,6 +415,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "teams.move-to-unlisted-refused", Run = TeamCases.MoveToUnlistedRefused });
             list.Add(new Case { Name = "teams.win-and-lose", Run = TeamCases.WinAndLose });
             list.Add(new Case { Name = "teams.second-result-refused", Run = TeamCases.SecondResultRefused });
+            list.Add(new Case { Name = "teams.seated-bot-takes-result", Run = TeamCases.SeatedBotTakesResult });
+            list.Add(new Case { Name = "teams.draw-ends-neutral", Run = TeamCases.DrawEndsNeutral });
+            list.Add(new Case { Name = "teams.game-draw", Run = TeamCases.GameDraw });
+            list.Add(new Case { Name = "teams.box-pauses", Run = TeamCases.BoxPauses });
+            list.Add(new Case { Name = "teams.kept-running-behind-box", Run = TeamCases.KeptRunningBehindBox });
             list.Add(new Case { Name = "teams.over-team", Run = TeamCases.OverTeam });
             list.Add(new Case { Name = "teams.over-player", Run = TeamCases.OverPlayer });
             list.Add(new Case { Name = "teams.end-refusal-names-over", Run = TeamCases.EndRefusalNamesOver });
@@ -2298,6 +2303,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "sounds.music-playlist-loops", Run = SoundCases.MusicPlaylistLoops });
             list.Add(new Case { Name = "sounds.music-replaced-and-stopped", Run = SoundCases.MusicReplacedAndStopped });
             list.Add(new Case { Name = "sounds.music-missing-file", Run = SoundCases.MusicMissingFile });
+            list.Add(new Case { Name = "sounds.music-label", Run = SoundCases.MusicLabel });
             list.Add(new Case { Name = "sounds.music-play-once", Run = SoundCases.MusicPlayOnce });
         }
 
