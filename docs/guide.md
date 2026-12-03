@@ -4666,7 +4666,20 @@ public sealed class Goblin : Other.Units.GoblinMerchant
 
 market.AddStock<Items.PotionOfMana>(count: 2, max: 3);           // a shop with Sell Items (Asid), as the Marketplace has
 market.RemoveStock<Items.PotionOfMana>();
+
+bool taken = market.Sell<Items.PotionOfMana>(player);  // as a click on the shop's button: the game's answer
+bool hired = camp.SellUnit<Units.Footman>(player);     // a mercenary, from a shop whose data lists the unit
+bool byId = market.Sell(ObjectTypes.FourCC("pman"), player); // an object known only from data
 ```
+
+- `Sell` buys for a player as a click does (`IssueNeutralImmediateOrderById`): the gold and lumber are taken, the shop's
+  `OnItemSold` (or `OnUnitSold`) runs inside the call, then the buyer picks the item up. It answers whether the game took
+  the order; false takes nothing and runs nothing. The game needs a unit of the player's beside the shop (sold to at
+  300, refused at 350), with a free slot for an item, the gold and lumber, and the good on sale with some in stock, after
+  its stock start delay and the shop's first 2 s. Which unit gets the item when several are near is not known, nor
+  where a hired unit stands or whether it needs food. A simulation sells as the game does for what it knows: set a shop's
+  own goods with `world.SetSold(shop, typeId, stock)` (`isUnit: true` for a mercenary) and prices with
+  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s.
 
 - The reactions run for a shop Moonwell knows: one of a class of the map's, or one with components.
 - `AddStock` works only on a shop with Sell Items, and only on goods it added: a good of the shop's own data (Items
