@@ -2244,9 +2244,19 @@ namespace Moonwell
         /// <summary>The items in a unit's 3.0 equipment slots, which are also in <see cref="bagged"/>, as both are held.</summary>
         private readonly HashSet<item> equipped = new HashSet<item>();
 
-        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots.</summary>
+        /// <summary>The item type ids that are powerups: the game uses one up as a unit picks it up.</summary>
+        public HashSet<int> PowerupTypes { get; } = new HashSet<int>();
+
+        /// <summary>Whether an item is a powerup: its type id is one of <see cref="PowerupTypes"/>.</summary>
+        public bool IsPowerup(item item)
+        {
+            return itemTypes.TryGetValue(item, out var typeId) && PowerupTypes.Contains(typeId);
+        }
+
+        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots. Throws for a powerup, as the game crashes on it (seen 12-03).</summary>
         public bool IsInBag(item item)
         {
+            RefusePowerup(item, "IsItemInBag");
             return bagged.Contains(item) && !equipped.Contains(item);
         }
 
@@ -2309,6 +2319,7 @@ namespace Moonwell
         /// <summary>Whether an item is in a unit's equipment slots.</summary>
         public bool IsEquipped(item item)
         {
+            RefusePowerup(item, "IsItemEquipped");
             return equipped.Contains(item);
         }
 
@@ -3524,6 +3535,19 @@ namespace Moonwell
                 }
             }
 
+            if (IsPowerup(item))
+            {
+                // A powerup is used up: the pick-up fires and no slot holds it; its type id still reads after the call (seen 12-03).
+                InventoryCalls.Add("give");
+                TakeFromHolder(item);
+                if (Listening.Contains(GameEvent.PickUp))
+                {
+                    Inbound.PickedUp(unit, item);
+                }
+
+                return true;
+            }
+
             for (var i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null)
@@ -3547,6 +3571,15 @@ namespace Moonwell
             }
 
             return false;
+        }
+
+        /// <summary>Stands in for the game's crash when a native is asked about a powerup (ACCESS_VIOLATION, seen 12-03).</summary>
+        private void RefusePowerup(item item, string native)
+        {
+            if (IsPowerup(item))
+            {
+                throw new InvalidOperationException(native + " on a powerup: the game crashes (reads address 0)");
+            }
         }
 
         /// <summary>Whether an item is in some unit's slots.</summary>

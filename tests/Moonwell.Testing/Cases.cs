@@ -636,6 +636,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "buff.strongest-holder-ends-in-onapply", Run = HoldCases.StrongestHolderEndsInOnApply });
             list.Add(new Case { Name = "item.carry-gift", Run = CarryCases.Gift });
             list.Add(new Case { Name = "item.carry-two-boots", Run = CarryCases.TwoBoots });
+            list.Add(new Case { Name = "item.powerup-pickup", Run = CarryCases.PowerupPickUp });
             list.Add(new Case { Name = "item.carry-bag-then-equip", Run = CarryCases.BagThenEquip });
             list.Add(new Case { Name = "item.carry-death", Run = CarryCases.Death });
             list.Add(new Case { Name = "item.carry-item-gone", Run = CarryCases.ItemGone });
