@@ -164,6 +164,53 @@ A `moonwell run` game seats the computers World Editor's players set up on a map
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
 
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Blp`, the default, writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side, which
+    the model shows at full resolution.
+  - `LoadingTexture.Pieces` cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the game's own
+    loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Keep `Blp` or `Pieces` for a picture of soft gradients.
+  - All three, at 1920 by 1080 and one BLP or DDS at 4096 by 2304, were seen in classic and Reforged graphics.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
+  picture, above the texts; Selectable and none draw none (seen). The build notes it and leaves the HUD race as it is,
+  as it picks the game's HUD too; set the map's HUD race to none in World Editor for the picture alone.
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
 ## Objects
 
 A unit, hero, item, ability, buff, destructable, doodad or upgrade is a class that inherits one of the game's own,

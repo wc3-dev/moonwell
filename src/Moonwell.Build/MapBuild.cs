@@ -252,11 +252,11 @@ namespace Moonwell.Build
             // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
             if (written.Count == 0)
             {
-                StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds));
+                StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen));
             }
             else
             {
-                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds));
+                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen));
             }
 
             return declarations.Objects;
@@ -329,7 +329,7 @@ namespace Moonwell.Build
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release);
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds));
+            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen));
         }
 
         // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for
