@@ -46,6 +46,7 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddSimulationFrames(list);
             AddLetterbox(list);
             AddAutoPosition(list);
             AddScaledMinimap(list);
@@ -1891,6 +1892,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.inventory", Run = ItemCases.Inventory });
             list.Add(new Case { Name = "units.inventory-limits", Run = ItemCases.InventoryLimits });
             list.Add(new Case { Name = "units.inventory-gone", Run = ItemCases.InventoryGone });
+        }
+
+        /// <summary>Adds the cases for the frames world a Simulation installs.</summary>
+        private static void AddSimulationFrames(List<Case> list)
+        {
+            list.Add(new Case { Name = "frames.simulation-start-screen", Run = SimulationFramesCases.StartScreen });
+            list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
+            list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
         }
 
         /// <summary>Adds the frames package's cases.</summary>
