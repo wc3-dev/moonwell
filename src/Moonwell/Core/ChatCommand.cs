@@ -16,10 +16,13 @@ namespace Moonwell
 
         private readonly Action<Player, string> heard;
 
-        private ChatCommand(string name, Action<Player, string> heard)
+        private readonly bool prefix;
+
+        private ChatCommand(string name, Action<Player, string> heard, bool prefix = false)
         {
             Name = name;
             this.heard = heard;
+            this.prefix = prefix;
         }
 
         /// <summary>How many commands are kept: those not ended, and those ended while a line is heard.</summary>
@@ -30,7 +33,7 @@ namespace Moonwell
         public string Name { get; }
 
         /// <summary>Makes a command in a scope, and listens for every person's chat from the first one on.</summary>
-        internal static ChatCommand Make(Scope scope, string name, Action<Player, string> heard)
+        internal static ChatCommand Make(Scope scope, string name, Action<Player, string> heard, CommandOptions? options = null)
         {
             if (name.Length == 0 || name.IndexOf(' ') >= 0 || name[0] == '-')
             {
@@ -40,7 +43,7 @@ namespace Moonwell
                 return refused;
             }
 
-            var command = new ChatCommand(name.ToLower(), heard);
+            var command = new ChatCommand(name.ToLower(), heard, options != null && options.Prefix);
             if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats")
             {
                 Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command, so in a development build both run");
@@ -58,6 +61,14 @@ namespace Moonwell
             }
 
             made.Add(command);
+            Listen();
+            scope.Adopt(command);
+            return command;
+        }
+
+        /// <summary>Starts listening for every person's chat, once, as the first command or chat listener is made.</summary>
+        internal static void Listen()
+        {
             if (!listening)
             {
                 listening = true;
@@ -66,16 +77,19 @@ namespace Moonwell
                     Runtime.World.ListenChat(person.Handle);
                 }
             }
-
-            scope.Adopt(command);
-            return command;
         }
 
         /// <summary>
-        /// A person typed a chat line with a dash in it, anywhere, as the game's chat event gives it: when it starts with the
-        /// dash, each command of its word runs, the oldest first.
+        /// A person typed a chat line, as the game's chat event gives it: when it starts with the dash, each command of its word
+        /// runs, the oldest first; then every chat listener runs, the oldest first, whether the line was a command or not.
         /// </summary>
         internal static void Heard(Player from, string text)
+        {
+            RunCommands(from, text);
+            ChatListener.Heard(from, text);
+        }
+
+        private static void RunCommands(Player from, string text)
         {
             if (made == null || text.Length < 2 || text[0] != '-')
             {
@@ -94,14 +108,14 @@ namespace Moonwell
                 for (var i = 0; i < count; i++)
                 {
                     var command = made[i];
-                    if (command.Name != word || command.HasEnded)
+                    if (command.HasEnded || !command.Matches(word))
                     {
                         continue;
                     }
 
                     try
                     {
-                        command.heard(from, rest);
+                        command.heard(from, command.prefix ? text.Substring(1 + command.Name.Length).Trim() : rest);
                     }
                     catch (Exception error)
                     {
@@ -135,7 +149,13 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether a command of that word, in lower case, is live.</summary>
+        /// <summary>Whether the word after the dash, in lower case, is this command's: its name, or for a prefix command one that starts with it.</summary>
+        private bool Matches(string word)
+        {
+            return prefix ? word.StartsWith(Name) : word == Name;
+        }
+
+        /// <summary>Whether a live command hears that word, in lower case.</summary>
         internal static bool Has(string word)
         {
             if (made == null)
@@ -145,7 +165,7 @@ namespace Moonwell
 
             for (var i = 0; i < made.Count; i++)
             {
-                if (made[i].Name == word && !made[i].HasEnded)
+                if (!made[i].HasEnded && made[i].Matches(word))
                 {
                     return true;
                 }

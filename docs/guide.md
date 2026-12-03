@@ -4387,6 +4387,19 @@ them all, and ends with its scope, or when the `ChatCommand` it gives back ends.
 name that is empty, holds a space or starts with the dash is reported and refused in every build, and a development
 build reports `debug`, `step`, `speed` and `stats`, the debug mode's own commands, since both would run there.
 
+A command hears the whole word after the dash. `Command("rr", (player, rest) => ..., new CommandOptions { Prefix = true })`
+hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest` as `""`, `"1"` and `"5"`, and
+`-pg3` for `Command("pg", ..., prefix)` gives `"3"`. The name still matches in any case, and `rest` is what follows the
+name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
+
+`Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
+machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,
+untrimmed. A line that starts with a dash reaches both kinds: the commands run first, the oldest first, then the chat
+listeners, the oldest first; plain text reaches only the listeners. A handler made during a line hears from the next
+line, and one that throws is reported while the rest still run. The game tells nothing of whether a line went to allies
+or to all, so the listener gets no such flag. The game's own chat box (its text, Enter) is not reachable from `GameUi`.
+In the simulation, `world.Chat(player, text)` sends a line of either kind.
+
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`
 lets `b` see what `a` sees, `a.HideVisionFrom(b)` stops it and `a.ShowsVisionTo(b)` reads it: these go one way and leave
