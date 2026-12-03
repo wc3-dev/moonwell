@@ -667,7 +667,7 @@ quarter second before Moonwell notices a removal, a read that gives 0 on a remov
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
-| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle; whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
+| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
 | `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
@@ -782,6 +782,42 @@ regrows is a component of Moonwell.Interactions: `tree.Add(new Regrow(30f))` bri
 The game gives no handle to a doodad, so code can only play an animation on the doodads of a type in a place:
 `Doodad.PlayAnimation<T>(x, y, radius, "death")`, with `nearestOnly: true` for the nearest one, and
 `Doodad.PlayAnimationIn<T>(left, bottom, right, top, name)` inside a rect.
+
+### Weapons
+
+A unit has two weapons, as its type's Attack 1 and Attack 2. `unit.Weapon(0)` is the first and `unit.Weapon(1)` the
+second; each is a view that reads and sets the game's numbers when you use it:
+
+```csharp
+var sword = unit.Weapon(0);
+sword.BaseDamage = 30;    // before its dice and bonuses
+sword.DiceCount = 2;      // 2 dice of DiceSides sides on top
+sword.Cooldown = 1.2f;    // seconds between attacks, before attack speed
+sword.Range = 150;        // how far it reaches, centre to centre
+unit.AcquireRange = 700;  // how far the idle unit looks for an enemy; one number for both weapons
+```
+
+`BaseDamage`, `DiceCount`, `DiceSides` and `Cooldown` are read and set on either weapon. `Range` is read on either and
+set on the first only: the game sets a weapon's range as an add to the first weapon's, so a set on the second is refused
+with an error and changes nothing. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
+its primary attribute, and a number set takes the place of all of it, so a later attribute gain adds on top (seen
+11-20). Only the first weapon's numbers have been seen in the game; the second weapon's are read and set with the
+same natives and weapon index 1, which no probe has run on.
+Once the unit is removed, a read gives 0 and a set does nothing.
+
+These are the weapon's own numbers, the bases the stats work on, so a stat's bonus never appears in them and a set never
+removes one:
+
+| Weapon | Stat | How they sit together |
+|---|---|---|
+| `BaseDamage`, `DiceCount`, `DiceSides` of the first weapon | `Stat.Damage` | `Stat.Damage` reads the middle of the white damage, the base and the middle of the dice, and puts its bonus as the green number. A set here moves the white damage and the stat's flat, percent and multiplier follow it (a +100% on 17 reads 34, and on a base set to 20 with the same dice 54). A base owned with `SetBase(Stat.Damage, ...)` moves by the amount the set changed the white damage by, so it is not put back over the set. The second weapon's numbers have no stat |
+| `Range` of the first weapon | `Stat.AttackRange` | the number set is the base the stat works on: its bonus stays on top (a +400 stat on a range set to 150 reads 550), and `GetBase(Stat.AttackRange)` reads the number set. A base owned with `SetBase(Stat.AttackRange, ...)` is replaced by it. A negative number is 0 |
+| `AcquireRange` | `Stat.AttackRange` | a stat that raises the attack range past the acquisition range raises the acquisition range with it, and reads as the raised number; a number set meanwhile is the unit's own, which comes back when the stat's part ends. The game takes a number above 50 only |
+| `Cooldown` | `Stat.AttackSpeed` | separate numbers: the game divides the cooldown by 1 plus the attack speed bonus, and the cooldown read never includes the bonus. A cooldown of 1.2 at +100% attack speed is a hit every 0.6 seconds |
+
+In a simulation each weapon reads what its unit type declares (the second weapon's from `Attack2Damage` and the other Attack 2
+fields, or `UnitNumbers.SecondDamage` and the like), and a played unit's swings follow its first weapon's damage, dice,
+cooldown and range; the second weapon is read and set but never swings.
 
 ### Transports
 
@@ -993,7 +1029,7 @@ The game's stats are units' only, and change the unit in the game:
 | `MoveSpeed` | the unit's own, held to the map's least and most speed (150 to 400 unless its gameplay constants say otherwise) |
 | `LifeRegen`, `ManaRegen` | the unit's own a second, to which a hero's strength and intelligence add |
 | `Strength`, `Agility`, `Intelligence` | a hero's base, shown white; whole numbers, in `Get` too: a base of 10.5 reads 11, as the hero has |
-| `AttackRange` | the first weapon's range, in game units; the game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read |
+| `AttackRange` | the first weapon's range, in game units; the game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read. `unit.Weapon(0).Range` sets the base it works on ([Weapons](#weapons)) |
 
 A unit picks no target past its acquisition range by itself, so when the attack range Moonwell puts is above the unit's
 acquisition range, the acquisition range is raised to it, and the unit's own is put back when the range falls under it
