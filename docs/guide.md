@@ -795,7 +795,8 @@ unit.AcquireRange = 700;  // how far the idle unit looks for an enemy; one numbe
 set on the first only: the game sets a weapon's range as an add to the first weapon's, so a set on the second is refused
 with an error and changes nothing. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
 its primary attribute, and a number set takes the place of all of it, so a later attribute gain adds on top (seen
-11-20); the second weapon's numbers and a second weapon's cooldown through these members were not seen in the game.
+11-20). Only the first weapon's numbers have been seen in the game; the second weapon's are read and set with the
+same natives and weapon index 1, which no probe has run on.
 Once the unit is removed, a read gives 0 and a set does nothing.
 
 These are the weapon's own numbers, the bases the stats work on, so a stat's bonus never appears in them and a set never
