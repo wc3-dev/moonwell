@@ -42,7 +42,7 @@ namespace Moonwell
         /// <summary>A unit in the map dies.</summary>
         internal const int OnUnitDied = 2048;
 
-        /// <summary>A unit in the map's spell takes effect.</summary>
+        /// <summary>A spell of a unit in the map takes effect.</summary>
         internal const int OnUnitCast = 4096;
 
         /// <summary>The game starts.</summary>
