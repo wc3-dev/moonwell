@@ -650,6 +650,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "buff.strongest-holder-ends-in-onapply", Run = HoldCases.StrongestHolderEndsInOnApply });
             list.Add(new Case { Name = "item.carry-gift", Run = CarryCases.Gift });
             list.Add(new Case { Name = "item.carry-two-boots", Run = CarryCases.TwoBoots });
+            list.Add(new Case { Name = "item.powerup-pickup", Run = CarryCases.PowerupPickUp });
             list.Add(new Case { Name = "item.carry-bag-then-equip", Run = CarryCases.BagThenEquip });
             list.Add(new Case { Name = "item.carry-death", Run = CarryCases.Death });
             list.Add(new Case { Name = "item.carry-item-gone", Run = CarryCases.ItemGone });
@@ -1785,6 +1786,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.show-vision", Run = PlayerCases.PlayersShowVision });
             list.Add(new Case { Name = "players.tech", Run = PlayerCases.PlayersTech });
             list.Add(new Case { Name = "players.no-limit", Run = PlayerCases.PlayersNoLimit });
+            list.Add(new Case { Name = "players.max-allowed-by-id", Run = PlayerCases.PlayersMaxAllowedById });
             list.Add(new Case { Name = "players.ability-available", Run = PlayerCases.PlayersAbilityAvailable });
             list.Add(new Case { Name = "local.runs-for-local-player", Run = LocalCases.RunsForLocalPlayer });
             list.Add(new Case { Name = "local.skips-other-players", Run = LocalCases.SkipsOtherPlayers });

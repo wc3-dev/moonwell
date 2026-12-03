@@ -158,6 +158,55 @@ namespace Moonwell.Tests
             }
         }
 
+        /// <summary>A map that asks for a class's id in a static field, which the game sets while it makes the map, before any class is registered.</summary>
+        private sealed class IdInStaticMap : Map
+        {
+            private static readonly int King = ObjectTypes.IdOf<SteadyKing>();
+
+            public int KingId => King;
+        }
+
+        /// <summary>A map whose game component asks for a class's id when the game starts, after the classes are registered.</summary>
+        private sealed class IdAtStartMap : Map
+        {
+            public static int Seen;
+
+            public IdAtStartMap()
+            {
+                Components.Add(new IdAtStart());
+            }
+        }
+
+        /// <summary>Asks for a class's id at the start of the game.</summary>
+        private sealed class IdAtStart : GameComponent
+        {
+            public override void OnGameStart()
+            {
+                IdAtStartMap.Seen = ObjectTypes.IdOf<SteadyKing>();
+            }
+        }
+
+        /// <summary>Start&lt;Map&gt;() makes the map as the game does, before the map's classes are registered: a static field set from ObjectTypes.IdOf throws (J294).</summary>
+        [Fact]
+        public void AStaticFieldReadingAnIdThrowsBeforeTheClassesAreRegistered()
+        {
+            Simulation.Start<EmptyMap>();
+            var error = Record.Exception(() => Simulation.Start<IdInStaticMap>());
+
+            var failed = Assert.IsType<TypeInitializationException>(error);
+            var inner = Assert.IsType<MoonwellException>(failed.InnerException);
+            Assert.Contains("SteadyKing has no object id", inner.Message);
+        }
+
+        /// <summary>The same id asked for in a reaction, once the game has started, is there: the classes are registered before the start.</summary>
+        [Fact]
+        public void AnIdAskedForAtTheStartIsThere()
+        {
+            Simulation.Start<IdAtStartMap>();
+
+            Assert.Equal(ObjectTypes.FourCC("H0K1"), IdAtStartMap.Seen);
+        }
+
         /// <summary>The error a simulation throws for a raw native: named, with the reaction it failed in and the way round it.</summary>
         private static void ExpectExplained(Exception error, string where)
         {
@@ -274,6 +323,40 @@ namespace Moonwell.Tests
             Expect.Equal(0, rifleman.Resources, "a unit with no Gold Mine ability holds none");
             Expect.Equal(sim.Alive(Player.One), Player.One.Units.Count, "a player's units are those the simulation counts");
             Expect.True(Player.One.Units.Contains(tower) && !Player.One.Units.Contains(mine), "its own only");
+        }
+
+        /// <summary>Unit.InRange finds the units whose origin is in range, in the order made, not counting size, dead ones too; leaves out hidden, loaded and Locust units and a negative radius; keeps what a filter accepts; clears the list it fills; and takes in a unit it has not met.</summary>
+        [Fact]
+        public void UnitInRangeIsTheGamesQuery()
+        {
+            var sim = Simulation.Start();
+            var near = Unit.Create(Footman, Player.One, 100.0f, 0.0f, Game.Instance);
+            var edge = Unit.Create(Footman, Player.Two, 300.0f, 0.0f, Game.Instance);
+            var far = Unit.Create(Footman, Player.One, 301.0f, 0.0f, Game.Instance);
+            var hidden = Unit.Create(Footman, Player.One, 10.0f, 0.0f, Game.Instance);
+            var locust = Unit.Create(Footman, Player.One, 20.0f, 0.0f, Game.Instance);
+            var dead = Unit.Create(Footman, Player.One, 30.0f, 0.0f, Game.Instance);
+            sim.World.SetUnitShown(hidden.Handle, false);
+            sim.World.AddAbility(locust.Handle, ObjectTypes.FourCC("Aloc"));
+            dead.Kill();
+
+            var found = Unit.InRange(0.0f, 0.0f, 300.0f);
+            Expect.Equal(3, found.Count, "near, the one on the edge and the corpse");
+            Expect.True(found[0] == near && found[1] == edge && found[2] == dead, "in the order made, the edge included");
+            Expect.True(!found.Contains(far) && !found.Contains(hidden) && !found.Contains(locust), "not the far, hidden or Locust unit");
+            Expect.Equal(0, Unit.InRange(0.0f, 0.0f, -1.0f).Count, "a negative radius finds nothing");
+
+            var kept = new List<Unit> { far };
+            var count = Unit.InRange(0.0f, 0.0f, 300.0f, kept, unit => unit.IsAlive && unit.Owner == Player.One);
+            Expect.Equal(1, count, "the filter keeps the living of player one");
+            Expect.True(kept.Count == 1 && kept[0] == near, "the list was cleared first");
+
+            Expect.Equal(1, Unit.InRange(0.0f, 0.0f, 300.0f, unit => unit == edge).Count, "a filter alone");
+
+            var raw = sim.World.NewUnit(Footman, 0);
+            sim.World.MoveUnit(raw, -50.0f, 0.0f);
+            var taken = Unit.InRange(-50.0f, 0.0f, 1.0f);
+            Expect.True(taken.Count == 1 && taken[0] == Unit.Of(raw), "a unit the runtime had not met is taken in");
         }
 
         /// <summary>Two footmen of enemy players, made by their id near each other, acquire each other and fight until one dies.</summary>
