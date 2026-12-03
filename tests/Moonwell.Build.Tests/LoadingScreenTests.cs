@@ -117,7 +117,7 @@ namespace Moonwell.Build.Tests
 
             AssertPiece(project, "TopLeft", 1024, 512, Red);
             AssertPiece(project, "BotRight", 1024, 512, White);
-            Assert.Contains(@"note: assets\Large.png is 3000x1500; a loading screen holds at most 2048 pixels on a side, so it goes in at 2048x1024", log.ToString());
+            Assert.Contains(@"note: assets\Large.png is 3000x1500; a loading screen of four pieces holds at most 2048 pixels on a side, so it goes in at 2048x1024", log.ToString());
         }
 
         [Fact]
@@ -134,7 +134,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 string.Join(
                     Environment.NewLine,
-                    @"assets\LoadingScreen-TopLeft.blp is where the build puts a piece of the loading screen; rename or remove it",
+                    @"assets\LoadingScreen-TopLeft.blp is where the build puts the loading screen's picture; rename or remove it",
                     @"assets\LoadingScreen.mdx is where the build puts the loading screen's model; rename or remove it",
                     @"assets\Small.png is 200x300; a loading screen's picture is at least 256 pixels on each side, so use a larger one"),
                 error.Message);
@@ -142,7 +142,7 @@ namespace Moonwell.Build.Tests
 
         [Theory]
         [InlineData(@"loading\Missing.png", @"the map class's LoadingScreen names assets\loading\Missing.png, which is not there; put the picture there or fix its path")]
-        [InlineData(@"loading\Siege.bmp", @"assets\loading\Siege.bmp is no PNG or JPG; a loading screen's picture is one of the two")]
+        [InlineData(@"loading\Siege.bmp", @"assets\loading\Siege.bmp is no PNG, JPG or DDS; a loading screen's picture is one of the three")]
         [InlineData(@"loading\Broken.png", @"assets\loading\Broken.png is not a picture the build can read")]
         public void a_picture_that_is_not_there_or_not_read_is_refused_naming_it(string picture, string message)
         {
@@ -257,9 +257,137 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Sample.SampleMap.LoadingScreen names no picture; give the path of a PNG or JPG in assets\\", error.Message);
         }
 
+        [Fact]
+        public void the_model_of_one_texture_is_one_part_across_the_frame_at_full_resolution()
+        {
+            var model = MdxFile.Read(LoadingScreens.Model(new[] { "LoadingScreen.blp" }));
+
+            Assert.Equal(new[] { "LoadingScreen.blp" }, TexturePaths(model));
+            Assert.Single(model.Geosets());
+            var data = model.Get("GEOS")!;
+            Assert.Equal(new[] { 0f, 0.6f, 0f, 0f, 0f, 0f, 0.8f, 0.6f, 0f, 0.8f, 0f, 0f }, Enumerable.Range(0, 12).Select(i => Rounded(MdxFile.F32(data, 12 + (4 * i)))));
+
+            // The material's FullResolution flag, which a texture over 1024 needs to draw.
+            Assert.Equal(0x20u, MdxFile.U32(model.Get("MTLS")!, 8));
+        }
+
+        [Fact]
+        public void a_picture_as_one_blp_is_written_whole_with_the_one_part_model()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            CopyImage("loading-3000x1500.png", project, "Large.png");
+            var log = new StringWriter();
+
+            Stage.WriteWithoutObjects(project, map, log, loadingScreen: new LoadingScreenSetting("Large.png", Texture: LoadingScreens.Blp));
+
+            using (var blp = new War3Net.Drawing.Blp.BlpFile(File.OpenRead(Path.Combine(project.StagedFolder, "LoadingScreen.blp"))))
+            {
+                var pixels = blp.GetPixels(0, out var width, out var height);
+                Assert.Equal((3000, 1500), (width, height));
+                AssertColour(pixels, (375 * 3000) + 750, Red, 8);
+                AssertColour(pixels, (1125 * 3000) + 2250, White, 8);
+            }
+
+            Assert.Equal(new[] { "LoadingScreen.blp" }, TexturePaths(MdxFile.Read(File.ReadAllBytes(Path.Combine(project.StagedFolder, "LoadingScreen.mdx")))));
+            Assert.All(LoadingScreens.PieceNames, piece => Assert.False(File.Exists(Path.Combine(project.StagedFolder, piece))));
+            Assert.DoesNotContain("note:", log.ToString());
+            Assert.Contains("LoadingScreen.blp", ImportedPaths(project));
+        }
+
+        [Fact]
+        public void a_picture_as_one_dds_is_dxt1_with_every_mipmap()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            CopyImage("loading-401x301.png", project, "Odd.png");
+
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting("Odd.png", Texture: LoadingScreens.Dds));
+
+            var bytes = File.ReadAllBytes(Path.Combine(project.StagedFolder, "LoadingScreen.dds"));
+            Assert.Equal((401, 301, (string?)null), DdsFiles.Check(bytes));
+            Assert.Equal("DXT1", Encoding.ASCII.GetString(bytes, 84, 4));
+
+            // 401x301 halves to 1x1 in eight steps; each level holds 8 bytes for each block of 4x4.
+            Assert.Equal(9u, BitConverter.ToUInt32(bytes, 28));
+            Assert.Equal(128 + new[] { (401, 301), (200, 150), (100, 75), (50, 37), (25, 18), (12, 9), (6, 4), (3, 2), (1, 1) }.Sum(size => ((size.Item1 + 3) / 4) * ((size.Item2 + 3) / 4) * 8), bytes.Length);
+
+            // DXT1 keeps 5 bits of red and blue and 6 of green, so a flat quarter comes back within a few steps.
+            var (width, _, pixels) = Images.ReadGame(bytes, "LoadingScreen.dds");
+            AssertColour(pixels, (75 * width) + 100, Red, 8);
+            AssertColour(pixels, (75 * width) + 300, Green, 8);
+            AssertColour(pixels, (225 * width) + 100, Blue, 8);
+            AssertColour(pixels, (225 * width) + 300, White, 8);
+        }
+
+        [Fact]
+        public void a_dds_of_the_projects_own_goes_in_as_it_is_and_one_the_game_does_not_show_is_refused()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            var own = Path.Combine(project.AssetsFolder, @"loading\Own.dds");
+            DdsFiles.WriteDxt1(own, 512, 256, new byte[512 * 256 * 4]);
+
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Own.dds"));
+
+            Assert.Equal(File.ReadAllBytes(own), File.ReadAllBytes(Path.Combine(project.StagedFolder, "LoadingScreen.dds")));
+            Assert.False(File.Exists(Path.Combine(project.StagedFolder, @"loading\Own.dds")));
+            Assert.Equal(new[] { "LoadingScreen.dds" }, TexturePaths(MdxFile.Read(File.ReadAllBytes(Path.Combine(project.StagedFolder, "LoadingScreen.mdx")))));
+
+            // Uncompressed, as the game's draws stayed black; and asked for as a BLP.
+            var bytes = File.ReadAllBytes(own);
+            BitConverter.GetBytes(0x41u).CopyTo(bytes, 80);
+            File.WriteAllBytes(own, bytes);
+            var error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Own.dds", Texture: LoadingScreens.Blp)));
+            Assert.Equal(
+                string.Join(
+                    Environment.NewLine,
+                    @"assets\loading\Own.dds is a DDS, which goes in as it is, and the map class's LoadingScreen asks for a BLP; leave Texture out, or give a PNG or JPG",
+                    @"assets\loading\Own.dds is an uncompressed DDS; the game shows a DXT1 or DXT5 one as a loading screen (an uncompressed one stayed black), so save it as DXT1 or DXT5"),
+                error.Message);
+
+            // Without mipmaps.
+            DdsFiles.WriteDxt1(own, 512, 256, new byte[512 * 256 * 4]);
+            bytes = File.ReadAllBytes(own);
+            BitConverter.GetBytes(1u).CopyTo(bytes, 28);
+            File.WriteAllBytes(own, bytes);
+            error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Own.dds")));
+            Assert.Equal(@"assets\loading\Own.dds has no mipmaps; save it with them, as the game's own DDS files and the ones seen to show as a loading screen have", error.Message);
+        }
+
+        [Fact]
+        public void a_texture_the_map_class_asks_for_is_read_and_one_it_does_not_know_is_an_error()
+        {
+            var folder = folders.TemporaryCopyOfSample();
+            var project = MapProject.Find(folder);
+            WriteMapClass(folder, "LoadingScreen = new LoadingScreen(\"Siege.png\") { Texture = LoadingTexture.Dds };");
+            Assert.Equal(new LoadingScreenSetting("Siege.png", Texture: LoadingScreens.Dds), MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project).LoadingScreen);
+
+            WriteMapClass(folder, "LoadingScreen = new LoadingScreen(\"Siege.png\") { Texture = (LoadingTexture)7 };");
+            var error = Assert.Throws<BuildException>(() => MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project));
+            Assert.Equal("Sample.SampleMap.LoadingScreen.Texture is 7, which this version of Moonwell does not know; use Pieces, Blp or Dds", error.Message);
+        }
+
         public void Dispose()
         {
             folders.Dispose();
+        }
+
+        private static void WriteMapClass(string folder, string loadingScreen)
+        {
+            File.WriteAllText(
+                Path.Combine(folder, "Map.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class SampleMap : Map\n    {\n        public SampleMap()\n        {\n"
+                + "            Components.Add(new Hello());\n            " + loadingScreen + "\n        }\n    }\n}\n");
+        }
+
+        // A pixel of blue, green, red and alpha (four bytes from its index) within the slack of the colour.
+        private static void AssertColour(byte[] pixels, int pixel, (byte R, byte G, byte B) colour, int slack)
+        {
+            var at = pixel * 4;
+            Assert.InRange(pixels[at + 2], Math.Max(0, colour.R - slack), Math.Min(255, colour.R + slack));
+            Assert.InRange(pixels[at + 1], Math.Max(0, colour.G - slack), Math.Min(255, colour.G + slack));
+            Assert.InRange(pixels[at], Math.Max(0, colour.B - slack), Math.Min(255, colour.B + slack));
         }
 
         private static MapSettings Settings(LoadingScreenSetting? loadingScreen)

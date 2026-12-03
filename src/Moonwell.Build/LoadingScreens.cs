@@ -29,8 +29,22 @@ namespace Moonwell.Build
         /// <summary>The model's path in the map, at its root.</summary>
         public const string ModelPath = "LoadingScreen.mdx";
 
-        /// <summary>The longest side a picture goes in at: two pieces of 1024, the largest texture seen to draw.</summary>
+        /// <summary>The longest side a picture goes in at as four pieces: two of 1024, the largest texture seen to draw without FullResolution.</summary>
         public const int LargestSide = 2048;
+
+        // shortcut: the largest tried so far; raise it once a larger one is seen to draw in both graphics modes.
+
+        /// <summary>The longest side a picture goes in at as one texture, which the model shows at full resolution.</summary>
+        public const int LargestWholeSide = 4096;
+
+        /// <summary>The one texture's path in the map as a BLP.</summary>
+        public const string WholeBlp = "LoadingScreen.blp";
+
+        /// <summary>The one texture's path in the map as a DDS.</summary>
+        public const string WholeDds = "LoadingScreen.dds";
+
+        // A material's flag that keeps its texture at its full size, which a texture over 1024 needs to draw (game facts).
+        private const uint FullResolution = 0x20;
 
         /// <summary>The shortest side a picture may have: its pieces are at least 128, the smallest seen to draw on a side.</summary>
         public const int SmallestSide = 256;
@@ -40,6 +54,9 @@ namespace Moonwell.Build
         {
             (0f, 0.4f, 0f, 0.2f), (0.4f, 0.8f, 0f, 0.2f), (0.4f, 0.8f, 0.2f, 0.6f), (0f, 0.4f, 0.2f, 0.6f),
         };
+
+        // The one part of a picture in one texture: the whole frame.
+        private static readonly (float X0, float X1, float Y0, float Y1)[] Whole = { (0f, 0.8f, 0f, 0.6f) };
 
         /// <summary>The pieces' paths in the map, in the model's order: bottom left, bottom right, top right, top left.</summary>
         public static IReadOnlyList<string> PieceNames { get; } = new[]
@@ -96,9 +113,10 @@ namespace Moonwell.Build
         }
 
         /// <summary>
-        /// Makes the loading screen in the staged map: the model and the picture's four pieces. Each mistake is kept, so the build
-        /// names them with the rest: a file in the assets where the build puts one, and a picture that is not there, not read or
-        /// too small. Gives the files it wrote, for the import list.
+        /// Makes the loading screen in the staged map: the model and the picture, in four pieces, as one BLP or as one DDS, or a
+        /// DDS of the project's own as it is. Each mistake is kept, so the build names them with the rest: a file in the assets
+        /// where the build puts one, and a picture that is not there, not read, too small or a DDS the game does not show. Gives
+        /// the files it wrote, for the import list.
         /// </summary>
         /// <param name="project">The map project, its staged folder made.</param>
         /// <param name="setting">The map class's loading screen.</param>
@@ -113,9 +131,9 @@ namespace Moonwell.Build
                 {
                     mistakes.Of($@"assets\{file}").Add(0, $@"assets\{file} is where the build puts the loading screen's model; rename or remove it");
                 }
-                else if (PieceNames.Contains(file, StringComparer.OrdinalIgnoreCase))
+                else if (PieceNames.Append(WholeBlp).Append(WholeDds).Contains(file, StringComparer.OrdinalIgnoreCase))
                 {
-                    mistakes.Of($@"assets\{file}").Add(0, $@"assets\{file} is where the build puts a piece of the loading screen; rename or remove it");
+                    mistakes.Of($@"assets\{file}").Add(0, $@"assets\{file} is where the build puts the loading screen's picture; rename or remove it");
                 }
             }
 
@@ -123,6 +141,11 @@ namespace Moonwell.Build
             var shown = $@"assets\{name}";
             var path = Path.Combine(project.AssetsFolder, name);
             var found = mistakes.Count;
+            if (File.Exists(path) && string.Equals(Path.GetExtension(path), ".dds", StringComparison.OrdinalIgnoreCase))
+            {
+                return CopyDds(project, setting, path, shown, mistakes, found);
+            }
+
             var picture = Read(path, shown, mistakes);
             if (picture is not { } read || mistakes.Count > found)
             {
@@ -130,13 +153,32 @@ namespace Moonwell.Build
             }
 
             var (width, height, pixels) = read;
-            if (width > LargestSide || height > LargestSide)
+            var largest = setting.Texture == Pieces ? LargestSide : LargestWholeSide;
+            if (width > largest || height > largest)
             {
-                var scale = (double)LargestSide / Math.Max(width, height);
+                var scale = (double)largest / Math.Max(width, height);
                 var (toWidth, toHeight) = (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
-                log.WriteLine($"note: {shown} is {width}x{height}; a loading screen holds at most {LargestSide} pixels on a side, so it goes in at {toWidth}x{toHeight}");
+                var kind = setting.Texture == Pieces ? "of four pieces" : "of one texture";
+                log.WriteLine($"note: {shown} is {width}x{height}; a loading screen {kind} holds at most {largest} pixels on a side, so it goes in at {toWidth}x{toHeight}");
                 pixels = Scale(pixels, width, height, toWidth, toHeight);
                 (width, height) = (toWidth, toHeight);
+            }
+
+            if (setting.Texture != Pieces)
+            {
+                var texture = setting.Texture == Dds ? WholeDds : WholeBlp;
+                var target = Path.Combine(project.StagedFolder, texture);
+                if (setting.Texture == Dds)
+                {
+                    DdsFiles.WriteDxt1(target, width, height, pixels);
+                }
+                else
+                {
+                    Images.Write(target, width, height, Cut(pixels, width, 0, 0, width, height));
+                }
+
+                File.WriteAllBytes(Path.Combine(project.StagedFolder, ModelPath), Model(new[] { texture }));
+                return new[] { texture, ModelPath };
             }
 
             // The left and top pieces take the odd pixel; the four meet without a gap, as the game lays them side by side.
@@ -161,15 +203,21 @@ namespace Moonwell.Build
             return written;
         }
 
-        /// <summary>The loading screen's model: four flat, unshaded parts, each showing one texture, laid out as the game's own loading screens are.</summary>
-        /// <param name="textures">The four textures' paths in the map, in the order bottom left, bottom right, top right, top left.</param>
+        /// <summary>
+        /// The loading screen's model: four flat, unshaded parts, each showing one texture, laid out as the game's own loading
+        /// screens are; or, for one texture, one part across the frame whose material keeps the texture at full resolution.
+        /// </summary>
+        /// <param name="textures">The textures' paths in the map: four, in the order bottom left, bottom right, top right, top left, or one.</param>
         /// <returns>The model file, version 1800 as the game's own.</returns>
         public static byte[] Model(IReadOnlyList<string> textures)
         {
-            if (textures.Count != Parts.Length)
+            var parts = textures.Count switch
             {
-                throw new ArgumentException($"a loading screen's model has {Parts.Length} textures", nameof(textures));
-            }
+                1 => Whole,
+                4 => Parts,
+                _ => throw new ArgumentException("a loading screen's model has one texture or four", nameof(textures)),
+            };
+            var flags = textures.Count == 1 ? FullResolution : 0u;
 
             using var file = new MemoryStream();
             using var writer = new BinaryWriter(file);
@@ -199,7 +247,7 @@ namespace Moonwell.Build
             {
                 for (var i = 0; i < textures.Count; i++)
                 {
-                    Material(chunk, (uint)i);
+                    Material(chunk, (uint)i, flags);
                 }
             });
             Chunk(writer, "TEXS", chunk =>
@@ -213,9 +261,9 @@ namespace Moonwell.Build
             });
             Chunk(writer, "GEOS", chunk =>
             {
-                for (var i = 0; i < Parts.Length; i++)
+                for (var i = 0; i < parts.Length; i++)
                 {
-                    Geoset(chunk, Parts[i], (uint)i);
+                    Geoset(chunk, parts[i], (uint)i);
                 }
             });
             Chunk(writer, "BONE", chunk =>
@@ -243,6 +291,39 @@ namespace Moonwell.Build
             return text.Length == 0 ? " " : text;
         }
 
+        // A DDS of the project's own, which goes in as it is, as the one texture; a refused one is kept as a mistake.
+        private static IReadOnlyList<string> CopyDds(MapProject project, LoadingScreenSetting setting, string path, string shown, DataMistakes mistakes, int found)
+        {
+            if (setting.Texture == Blp)
+            {
+                mistakes.Of(shown).Add(0, $"{shown} is a DDS, which goes in as it is, and the map class's LoadingScreen asks for a BLP; leave Texture out, or give a PNG or JPG");
+            }
+
+            var bytes = File.ReadAllBytes(path);
+            var (width, height, refused) = DdsFiles.Check(bytes);
+            if (refused != null)
+            {
+                mistakes.Of(shown).Add(0, $"{shown} {refused}");
+            }
+            else if (width > LargestWholeSide || height > LargestWholeSide)
+            {
+                mistakes.Of(shown).Add(0, $"{shown} is {width}x{height}; a loading screen of one texture holds at most {LargestWholeSide} pixels on a side, so resize it");
+            }
+            else if (width < SmallestSide || height < SmallestSide)
+            {
+                mistakes.Of(shown).Add(0, $"{shown} is {width}x{height}; a loading screen's picture is at least {SmallestSide} pixels on each side, so use a larger one");
+            }
+
+            if (mistakes.Count > found)
+            {
+                return Array.Empty<string>();
+            }
+
+            File.WriteAllBytes(Path.Combine(project.StagedFolder, WholeDds), bytes);
+            File.WriteAllBytes(Path.Combine(project.StagedFolder, ModelPath), Model(new[] { WholeDds }));
+            return new[] { WholeDds, ModelPath };
+        }
+
         // The picture's pixels as red, green, blue and alpha, or null with its mistake kept.
         private static (int Width, int Height, byte[] Pixels)? Read(string path, string shown, DataMistakes mistakes)
         {
@@ -255,7 +336,7 @@ namespace Moonwell.Build
             var extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension is not (".png" or ".jpg" or ".jpeg"))
             {
-                mistakes.Of(shown).Add(0, $"{shown} is no PNG or JPG; a loading screen's picture is one of the two");
+                mistakes.Of(shown).Add(0, $"{shown} is no PNG, JPG or DDS; a loading screen's picture is one of the three");
                 return null;
             }
 
@@ -365,11 +446,11 @@ namespace Moonwell.Build
         }
 
         // A material of one layer: the texture of its number, unshaded, at full alpha, with the fields a version 1800 layer has.
-        private static void Material(BinaryWriter writer, uint texture)
+        private static void Material(BinaryWriter writer, uint texture, uint flags)
         {
             writer.Write(88u);
             writer.Write(0u);
-            writer.Write(0u);
+            writer.Write(flags);
             writer.Write(Encoding.ASCII.GetBytes("LAYS"));
             writer.Write(1u);
             writer.Write(68u);
