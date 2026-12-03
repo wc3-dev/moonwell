@@ -3855,8 +3855,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   so there is no setting `Text`, and the box has no `Visible`: it opens and closes by the player's Enter and Esc, and no
   event tells that (Esc runs `TextChanged` with nothing, as the clearing does, and not `Submitted`). When a line is sent
   the game's chat event comes first (a scope's `Chat` and `Command`), then `TextChanged` with nothing, then `Submitted`,
-  so a map that wants the line itself, cheat words included, can use either. Each player has a box; it runs for the player who typed, on every machine, as the frames' events do (not
-  checked with two players yet). The game names the box nowhere, so Moonwell finds it by its place in the game UI, which
+  so a map that wants the line itself, cheat words included, can use either. Each player has a box; it runs for the
+  player who typed, on every machine, as the frames' events do (not checked with two players yet). The game names the
+  box nowhere, so Moonwell finds it by its place in the game UI, which
   holds in the game version the check was made on (seen in classic and Reforged graphics); in a game laid out
   differently there is no box to hear and `Text` stays empty. No frame is made, and the listening costs a few events
   when a player types a line.
