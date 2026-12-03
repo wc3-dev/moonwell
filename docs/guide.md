@@ -4641,7 +4641,7 @@ listeners, the oldest first; plain text reaches only the listeners. A handler ma
 line, and one that throws is reported while the rest still run. The game tells nothing of whether a line went to allies
 or to all, so the listener gets no such flag. The game's own chat box, its typed text and Enter, is
 `player.GameUi().ChatBox` ([Frames](#frames)).
-In the simulation, `world.Chat(player, text)` sends a line of either kind.
+In the simulation, `world.Chat(player, text)` sends a line of either kind. The first command or chat reaction listens in all 24 slots, seated or not, so a slot seated later is heard in the simulation as in the game.
 
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`
