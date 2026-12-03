@@ -716,6 +716,9 @@ namespace Moonwell.Hosting
         /// <summary>Whether an item is in a unit's inventory, its 3.0 bag or its equipment slots.</summary>
         bool IsItemHeld(item item);
 
+        /// <summary>Whether an item is a powerup, one the game uses up as a unit picks it up (a tome, a rune): IsItemIdPowerup on its type id. Asking IsInBag or IsEquipped about one in its pick-up crashes the game (seen 12-03).</summary>
+        bool IsPowerup(item item);
+
         /// <summary>Whether an item is in a unit's 3.0 bag, not its inventory or equipment slots.</summary>
         bool IsInBag(item item);
 

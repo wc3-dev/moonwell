@@ -506,8 +506,8 @@ public sealed class KillCounter : UnitComponent
 - Reactions to the whole map (`OnGameStart`, `OnUnitCreated`, `OnUnitDamaged`, `OnUnitDied`, `OnUnitCast`,
   `OnHeroLevelUp`, `OnHeroSkillLearned`, `OnLeave`, `OnAllianceChanged`) go on a game or player component. A game
   component hears them for every unit; a player's components only for its own player's units: the unit's owner (the
-  caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
-  dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
+  caster's for `OnUnitCast`, which runs when the spell takes effect, as `OnCast` does), for `OnUnitDamaged` the damaged
+  unit's owner, then the source's, and for `OnUnitDied` the dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
   and `OnUnitPetChanged` ([Pets](#pets)).
@@ -745,6 +745,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
 
 | `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
+
+A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
 
 `ItemIn` is not for `Local.For`: it takes in an item Moonwell has not seen, which has to happen on every machine.
 Moonwell listens for pick-ups and drops from the start, so an item a unit picks up is taken in; one a unit held before
@@ -4312,6 +4314,12 @@ screen line shows 1,023 characters, and a colour code takes 10: `Rainbow` and `G
 keep within them, while `Alternate` and `Confetti` fit about 90 letters. The game shows no alpha in text, and `|r` goes
 back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Text.TimeOfDay(6.5f)` "06:30".
 
+`Text.ToInt("12abc")` and `Text.ToReal("1.5")` read a number from typed text as the game's `S2I` and `S2R` do, and
+give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
+skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
+throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
+sums the digits in the game's floats, so compare it with a margin, not with `==`.
+
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
 passes a band again and again, 20 letters a second unless `speed:` is set.
@@ -4442,6 +4450,13 @@ A command hears the whole word after the dash. `Command("rr", (player, rest) => 
 hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest` as `""`, `"1"` and `"5"`, and
 `-pg3` for `Command("pg", ..., prefix)` gives `"3"`. The name still matches in any case, and `rest` is what follows the
 name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
+
+`new CommandOptions { Exact = true }` makes a command match as an older script's chat event did, for a map that must
+behave as that script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not
+`-ZOOM`), and `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
+`" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
+`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
+the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`.
 
 `Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
 machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,

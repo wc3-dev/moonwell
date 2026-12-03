@@ -542,6 +542,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "chat.two-of-one-name", Run = ChatCases.TwoOfOneName });
             list.Add(new Case { Name = "chat.listens-once", Run = ChatCases.ListensOnce });
             list.Add(new Case { Name = "chat.prefix", Run = ChatCases.Prefix });
+            list.Add(new Case { Name = "chat.exact", Run = ChatCases.Exact });
             list.Add(new Case { Name = "chat.listener", Run = ChatCases.Listener });
             list.Add(new Case { Name = "chat.listener-ends", Run = ChatCases.ListenerEnds });
             list.Add(new Case { Name = "chat.listener-listens-once", Run = ChatCases.ListenerListensOnce });
@@ -654,6 +655,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "buff.strongest-holder-ends-in-onapply", Run = HoldCases.StrongestHolderEndsInOnApply });
             list.Add(new Case { Name = "item.carry-gift", Run = CarryCases.Gift });
             list.Add(new Case { Name = "item.carry-two-boots", Run = CarryCases.TwoBoots });
+            list.Add(new Case { Name = "item.powerup-pickup", Run = CarryCases.PowerupPickUp });
             list.Add(new Case { Name = "item.carry-bag-then-equip", Run = CarryCases.BagThenEquip });
             list.Add(new Case { Name = "item.carry-death", Run = CarryCases.Death });
             list.Add(new Case { Name = "item.carry-item-gone", Run = CarryCases.ItemGone });
@@ -730,6 +732,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "text.highlight", Run = TextEffectCases.Highlight });
             list.Add(new Case { Name = "text.clock", Run = TextEffectCases.Clock });
             list.Add(new Case { Name = "text.time-of-day", Run = TextEffectCases.TimeOfDay });
+            list.Add(new Case { Name = "text.to-int", Run = TextEffectCases.ToInt });
+            list.Add(new Case { Name = "text.to-real", Run = TextEffectCases.ToReal });
             list.Add(new Case { Name = "dice.seeded-sequence", Run = DiceCases.SeededSequence });
             list.Add(new Case { Name = "dice.int-bounds", Run = DiceCases.IntBounds });
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });
