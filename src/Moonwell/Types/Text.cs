@@ -22,7 +22,7 @@ namespace Moonwell
 
 #if !MOONWELL_LUA
         // The game's 0.1 as S2R and a JASS literal read it: a float step above the nearest, 0x3dccccce.
-        private const float GameTenth = 0.100000001490116f;
+        private const float GameTenth = 0.100000008940697f;
 #endif
 
         // Letters a second a sweep moves, and so how far apart Repeating's bands are.

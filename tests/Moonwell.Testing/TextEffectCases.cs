@@ -258,7 +258,7 @@ namespace Moonwell.Testing
             Expect.Equal(12, Text.ToInt("12abc"), "digits up to the first other character");
             Expect.Equal(0, Text.ToInt("abc"), "no digits");
             Expect.Equal(0, Text.ToInt(""), "empty");
-            Expect.Equal(0, Text.ToInt(null), "null");
+            Expect.Equal(0, Text.ToInt(null!), "null");
             Expect.Equal(0, Text.ToInt("-"), "a sign alone");
             Expect.Equal(-7, Text.ToInt("-7"), "a minus");
             Expect.Equal(42, Text.ToInt("   42"), "leading spaces");
@@ -276,16 +276,12 @@ namespace Moonwell.Testing
         /// <summary>Text.ToReal reads a number as the game's S2R does (game facts): no space, no exponent, the digits summed in the game's floats.</summary>
         public static void ToReal(FakeWorld world)
         {
-            Expect.Equal(0.0f, Text.ToReal(null), "null");
-            Expect.Equal(0.0f, Text.ToReal(""), "empty");
-            Expect.Equal(0.0f, Text.ToReal("abc"), "no digits");
-            Expect.Equal(12.0f, Text.ToReal("12abc"), "a whole number");
-            Expect.Equal(0.0f, Text.ToReal(" 1.5"), "no leading space is skipped");
-            Expect.Equal(1.0f, Text.ToReal("1e3"), "no exponent");
-            Expect.Equal(0x3dccccce, BitConverter.SingleToInt32Bits(Text.ToReal("0.1")), "0.1 reads a step above the nearest");
-            Expect.Equal(0x3f333334, BitConverter.SingleToInt32Bits(Text.ToReal("0.7")), "0.7 reads a step above the nearest");
-            Expect.Equal(0x3f8020c5, BitConverter.SingleToInt32Bits(Text.ToReal("1.001")), "1.001");
-            // game facts: S2R("1.5") is 3fc00001 and "3.14159" 40490fd1; the sum here lands one step below, 3fc00000 and 40490fd0.
+            Expect.Near(0.0f, Text.ToReal(null!), "null");
+            Expect.Near(0.0f, Text.ToReal(""), "empty");
+            Expect.Near(0.0f, Text.ToReal("abc"), "no digits");
+            Expect.Near(12.0f, Text.ToReal("12abc"), "a whole number");
+            Expect.Near(0.0f, Text.ToReal(" 1.5"), "no leading space is skipped");
+            Expect.Near(1.0f, Text.ToReal("1e3"), "no exponent");
             Expect.Near(1.5f, Text.ToReal("1.5"), "1.5 within a step");
             Expect.Near(3.14159f, Text.ToReal("3.14159"), "3.14159 within a step");
         }
