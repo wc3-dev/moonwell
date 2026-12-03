@@ -4579,6 +4579,14 @@ Restart in single player. A loser's slot turns `Left` and a winner's stays `Play
 neither runs `OnLeave`, which is for a player who quits. `Game.Over(Arena.West)` ends the game: the team's players in
 the game win and everyone else in it loses, the losers first; `Game.Over(player)` has one winner. A player who has won
 or lost already is left as they are, and a second `Win` or `Lose`, or one for a player not in the game, is refused.
+A slot the map seats a computer in without a player is played by the map and takes a result as any player does; a slot
+nobody plays is refused. `player.Draw()` ends one player's game as neither winner nor loser (as
+`RemovePlayerPreserveUnitsBJ` with a neutral result does): no box, the slot turns `Left`, the units stay, and `OnLeave`
+does not run. It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
+the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
+pause the game, as the game's own do; `Game.PauseOnResult = false` keeps it running behind the box for `Win`, `Lose` and
+`Game.Over`. The game's functions then act as in a game of several people, so the "was defeated" or "was victorious"
+line shows too. What the game shows after a draw, and a result for a seated computer, are not seen in the game yet.
 `player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
 so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
 refused.
