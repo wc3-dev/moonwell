@@ -4392,6 +4392,13 @@ hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest
 `-pg3` for `Command("pg", ..., prefix)` gives `"3"`. The name still matches in any case, and `rest` is what follows the
 name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
 
+`new CommandOptions { Exact = true }` makes a command match as an older script's chat event did, for a map that must
+behave as that script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not
+`-ZOOM`), and `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
+`" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
+`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
+the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`.
+
 `Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
 machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,
 untrimmed. A line that starts with a dash reaches both kinds: the commands run first, the oldest first, then the chat
