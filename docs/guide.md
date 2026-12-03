@@ -3093,6 +3093,14 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
+- With the [Frames](#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
+  so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
+  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
+  `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in are `Visible`, and none is
+  another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
+  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
+  A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
+  (`sim.World.LocalSlot`). `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
