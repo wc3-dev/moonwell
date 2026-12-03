@@ -746,6 +746,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 
 | `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
 
+A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
+
 `ItemIn` is not for `Local.For`: it takes in an item Moonwell has not seen, which has to happen on every machine.
 Moonwell listens for pick-ups and drops from the start, so an item a unit picks up is taken in; one a unit held before
 the map began has no `Carrier`, and its `X` and `Y` read where it lay before. A unit whose inventory drops its items at
