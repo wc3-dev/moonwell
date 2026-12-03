@@ -477,6 +477,14 @@ still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its t
 ("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
 default.
 
+A map porting old code, with raw ids from its data, reads a type's name and icon by id: `ObjectTypes.NameOf(id)` (the
+game's `GetObjectName`) and `ObjectTypes.IconOf(id)` (`BlzGetAbilityIcon`). Both are in each player's language or
+graphics mode, so reading them is error MW0002 outside `Local.For`, as `unit.Name` is. The game answers for unit,
+ability and upgrade names and for unit and ability icons. It can't for a buff's or a destructable's name (a
+destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an item's name and icon, and an upgrade's
+icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
+the type's declared values, and are empty for an id with neither.
+
 ## Components and reactions
 
 A reaction is a method on the thing involved: `OnDamaged`, `OnDeath` and `OnKill` on a unit, `OnCast` on an ability,
@@ -506,8 +514,8 @@ public sealed class KillCounter : UnitComponent
 - Reactions to the whole map (`OnGameStart`, `OnUnitCreated`, `OnUnitDamaged`, `OnUnitDied`, `OnUnitCast`,
   `OnHeroLevelUp`, `OnHeroSkillLearned`, `OnLeave`, `OnAllianceChanged`) go on a game or player component. A game
   component hears them for every unit; a player's components only for its own player's units: the unit's owner (the
-  caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
-  dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
+  caster's for `OnUnitCast`, which runs when the spell takes effect, as `OnCast` does), for `OnUnitDamaged` the damaged
+  unit's owner, then the source's, and for `OnUnitDied` the dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
   and `OnUnitPetChanged` ([Pets](#pets)).
@@ -667,10 +675,14 @@ quarter second before Moonwell notices a removal, a read that gives 0 on a remov
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
-| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle; whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
+| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
 | `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
+| `IsHidden`, `IsInvulnerable` | read and set; `IsHidden` is `ShowUnit` (a hidden unit is not drawn or selectable and blocks no unit; region events do not fire for hiding or showing, and a unit in a transport stays aboard; Moonwell's speech, pushes and interactions skip it), `IsInvulnerable` is `SetUnitInvulnerable` (`Kill()` and `Life` still kill) |
+| `HasCollision` | read and set, true unless set: `SetUnitPathing`. The game has no read for it, so the unit's object keeps the last value set; a unit taken from a pool has it on again |
+| `IsFlying`, `IsGround`, `LiveDefenseType` | read from the game now: `IsUnitType` flying and ground, and the unit's defense type as a `DefenseType`; a standard class's `DefenseType` is its type's, as its `AttackCooldown` stands beside `LiveAttackCooldown` |
+| `Expire(seconds)` | the game's timed life and its bar (`UnitApplyTimedLife`, `BTLF`) on any unit, as a summon has: when it runs out the unit dies with no killer, so `OnDeath` and the death reactions run. The unit reads `IsSummoned` from then on; a second call restarts the time; 0 or less does nothing |
 | `IsPaused`, `Scale`, `FlyHeight` | read and set; a paused unit takes no orders but still animates; `Scale` reads its type's scale until set; `FlyHeight` also lifts a ground unit |
 | `Name` | read inside `Local.For` only (each player's language), set anywhere outside it |
 | `Icon` | its type's icon path, read inside `Local.For` only, as the game picks a type's icon by each player's graphics mode (the game's Phoenix names one icon for Reforged and another for the other modes); set only in its declared class's constructor, as the game has no icon per unit |
@@ -685,7 +697,7 @@ quarter second before Moonwell notices a removal, a read that gives 0 on a remov
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
 | `InventorySize`, `ItemIn(slot)`, `Give(item)`, `Give(item, slot)`, `Drop(item)` | the inventory, slots from 0; `Give` and `Drop` run the pick-up and drop reactions inside the call; `Give` answers false, with no reaction, for a full inventory; giving an item the unit holds runs a drop and then a pick-up, but giving it into a slot only moves it, swapping with the item there |
-| `AddAbility<T>()`, `RemoveAbility<T>()`, `HasAbility<T>()` | give an ability at level 1, kept through a morph, and return its object; take one, its type's own too; whether the unit has it, a carried item's included. Each takes an id too |
+| `AddAbility<T>()`, `RemoveAbility<T>()`, `HasAbility<T>()` | give an ability at level 1, kept through a morph (`AddAbility<T>(permanent: false)` leaves it unkept, and a morph takes it away), and return its object; take one, its type's own too; whether the unit has it, a carried item's included. Each takes an id too |
 | `CastOn<T>(target, scope)`, `CastAt<T>(x, y, scope)` | cast a real spell for the unit through a hidden dummy ([below](#casting-real-spells)) |
 
 `unit.AddAbility<Smite>().Level = 3` gives an ability and sets its level. A level the ability doesn't have is kept
@@ -746,6 +758,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 
 | `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
 
+A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
+
 `ItemIn` is not for `Local.For`: it takes in an item Moonwell has not seen, which has to happen on every machine.
 Moonwell listens for pick-ups and drops from the start, so an item a unit picks up is taken in; one a unit held before
 the map began has no `Carrier`, and its `X` and `Y` read where it lay before. A unit whose inventory drops its items at
@@ -776,6 +790,42 @@ regrows is a component of Moonwell.Interactions: `tree.Add(new Regrow(30f))` bri
 The game gives no handle to a doodad, so code can only play an animation on the doodads of a type in a place:
 `Doodad.PlayAnimation<T>(x, y, radius, "death")`, with `nearestOnly: true` for the nearest one, and
 `Doodad.PlayAnimationIn<T>(left, bottom, right, top, name)` inside a rect.
+
+### Weapons
+
+A unit has two weapons, as its type's Attack 1 and Attack 2. `unit.Weapon(0)` is the first and `unit.Weapon(1)` the
+second; each is a view that reads and sets the game's numbers when you use it:
+
+```csharp
+var sword = unit.Weapon(0);
+sword.BaseDamage = 30;    // before its dice and bonuses
+sword.DiceCount = 2;      // 2 dice of DiceSides sides on top
+sword.Cooldown = 1.2f;    // seconds between attacks, before attack speed
+sword.Range = 150;        // how far it reaches, centre to centre
+unit.AcquireRange = 700;  // how far the idle unit looks for an enemy; one number for both weapons
+```
+
+`BaseDamage`, `DiceCount`, `DiceSides` and `Cooldown` are read and set on either weapon. `Range` is read on either and
+set on the first only: the game sets a weapon's range as an add to the first weapon's, so a set on the second is refused
+with an error and changes nothing. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
+its primary attribute, and a number set takes the place of all of it, so a later attribute gain adds on top (seen
+11-20). Only the first weapon's numbers have been seen in the game; the second weapon's are read and set with the
+same natives and weapon index 1, which no probe has run on.
+Once the unit is removed, a read gives 0 and a set does nothing.
+
+These are the weapon's own numbers, the bases the stats work on, so a stat's bonus never appears in them and a set never
+removes one:
+
+| Weapon | Stat | How they sit together |
+|---|---|---|
+| `BaseDamage`, `DiceCount`, `DiceSides` of the first weapon | `Stat.Damage` | `Stat.Damage` reads the middle of the white damage, the base and the middle of the dice, and puts its bonus as the green number. A set here moves the white damage and the stat's flat, percent and multiplier follow it (a +100% on 17 reads 34, and on a base set to 20 with the same dice 54). A base owned with `SetBase(Stat.Damage, ...)` moves by the amount the set changed the white damage by, so it is not put back over the set. The second weapon's numbers have no stat |
+| `Range` of the first weapon | `Stat.AttackRange` | the number set is the base the stat works on: its bonus stays on top (a +400 stat on a range set to 150 reads 550), and `GetBase(Stat.AttackRange)` reads the number set. A base owned with `SetBase(Stat.AttackRange, ...)` is replaced by it. A negative number is 0 |
+| `AcquireRange` | `Stat.AttackRange` | a stat that raises the attack range past the acquisition range raises the acquisition range with it, and reads as the raised number; a number set meanwhile is the unit's own, which comes back when the stat's part ends. The game takes a number above 50 only |
+| `Cooldown` | `Stat.AttackSpeed` | separate numbers: the game divides the cooldown by 1 plus the attack speed bonus, and the cooldown read never includes the bonus. A cooldown of 1.2 at +100% attack speed is a hit every 0.6 seconds |
+
+In a simulation each weapon reads what its unit type declares (the second weapon's from `Attack2Damage` and the other Attack 2
+fields, or `UnitNumbers.SecondDamage` and the like), and a played unit's swings follow its first weapon's damage, dice,
+cooldown and range; the second weapon is read and set but never swings.
 
 ### Transports
 
@@ -987,7 +1037,7 @@ The game's stats are units' only, and change the unit in the game:
 | `MoveSpeed` | the unit's own, held to the map's least and most speed (150 to 400 unless its gameplay constants say otherwise) |
 | `LifeRegen`, `ManaRegen` | the unit's own a second, to which a hero's strength and intelligence add |
 | `Strength`, `Agility`, `Intelligence` | a hero's base, shown white; whole numbers, in `Get` too: a base of 10.5 reads 11, as the hero has |
-| `AttackRange` | the first weapon's range, in game units; the game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read |
+| `AttackRange` | the first weapon's range, in game units; the game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read. `unit.Weapon(0).Range` sets the base it works on ([Weapons](#weapons)) |
 
 A unit picks no target past its acquisition range by itself, so when the attack range Moonwell puts is above the unit's
 acquisition range, the acquisition range is raised to it, and the unit's own is put back when the range falls under it
@@ -2993,7 +3043,7 @@ public class GuardTests
     [Fact]
     public void AGuardAnswersTheAlarmOnce()
     {
-        var sim = Simulation.Start(new Settings(), seed: 7);     // the map's start, as the game runs it
+        var sim = Simulation.Start<Settings>(seed: 7);           // the map's start, as the game runs it
         var guard = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
         guard.Add(new Guard { HomeX = 0f, HomeY = 0f });
         var raider = Unit.Create(ObjectTypes.FourCC("ogru"), Player.Two, 1500f, 0f, Game.Instance);
@@ -3008,21 +3058,24 @@ public class GuardTests
     [Fact]
     public void TheRaidsAreBeaten()
     {
-        var sim = Simulation.Start(new Settings());
+        var sim = Simulation.Start<Settings>();
         Assert.True(sim.RunUntil(() => sim.Alive(Player.Two) == 0, 600f));   // ten minutes of the map's own raids
         Assert.True(sim.Alive(Player.One) > 0);
     }
 }
 ```
 
-- `Simulation.Start(map)` starts the map as the game would: its slots playing on their teams (slot 0 as a person when
-  it lists none), its object classes registered, its `Components`, its `PlayerComponents` on each playing slot, then
-  every `OnGameStart`. `Simulation.Start()` starts an empty game, with nothing of the map's, for units and brains the
-  test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
+- `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
+  class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
+  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), registers its
+  object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then every `OnGameStart`.
+  `Simulation.Start(map)` does the same with a map the test made before the call, when an earlier start's classes may
+  still be registered, so it cannot show that throw. `Simulation.Start()` starts an empty game, with nothing of the
+  map's, for units and brains the test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
-- `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
+- `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
 - Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
@@ -3034,6 +3087,14 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
+- With the [Frames](#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
+  so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
+  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
+  `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in are `Visible`, and none is
+  another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
+  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
+  A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
+  (`sim.World.LocalSlot`). `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
@@ -4379,6 +4440,16 @@ count:
 
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.
+`Unit.InRange(x, y, radius)` is the units near a place, in core with no package: it asks the game (the game's
+`GroupEnumUnitsInRange`) at each call, so it is always current, and takes in a unit Moonwell has not met, as `Unit.Of`
+does (not for `Local.For`). `Unit.InRange(x, y, radius, list)` fills a list you keep, cleared first, and gives the count;
+both take a last argument, a filter, `u => u.IsAlive && player.IsEnemy(u.Owner)`. A unit counts by its origin, not its
+size (`IsUnitInRangeXY` is the one that adds the size). Corpses that are not yet gone are in it, so filter with
+`IsAlive`; a unit inside a transport and a Locust dummy are not. Use it for a one-off query or a few at long intervals
+(a cast, a click, a timer that ticks each second), and for a map that uses no `Find` or `Interact`. Use `Find.InRange<Unit>`
+(Interactions package) for many reads a tick, for a Vector2 or other shapes (`InRect`, `InPolygon`, `Closest`), and
+where every unit is tracked anyway; it keeps living, shown units in a grid and gives them in the grid's order, and the
+first ask takes in every unit of the game. `player.Units` lists one player's units instead.
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
 invisibility hides it from the player.
 
@@ -4485,7 +4556,7 @@ public sealed class Tavern : UnitComponent
 
 `LevelOf<T>()`, `SetLevel<T>(2)` and `AddLevel<T>()` take an upgrade class;
 `SetMaxAllowed<T>(1)` a unit or upgrade class, where 0 forbids it and `Player.NoLimit` lifts a unit's limit; and
-`SetAvailable<T>(false)` an ability class.
+`SetAvailable<T>(false)` an ability class. For an object id known only from data (an imported unit), `MaxAllowed(id)` and `SetMaxAllowed(id, max)` take the raw id and work the same way; a negative maximum reads back as `Player.NoLimit`.
 
 ### Research
 
@@ -5450,7 +5521,7 @@ end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and
-`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC` and `IdOf` are a map's to use.
+`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdOf`, `NameOf` and `IconOf` are a map's to use.
 
 A `new Dictionary` or `new OrderedMap` keyed by a map's own class that has static setup is MW0056. Static setup is a
 static field given a value that is no constant (`static readonly List<Quest> All = new()`), or a static constructor.
@@ -5459,6 +5530,22 @@ nothing on the screen. Move the field to another class, set it on first use, or 
 (`static int next = 1`) is no setup, a `HashSet` and an `OrderedSet` are fine, and Moonwell's classes, `Unit` and the
 rest, are safe keys. The rule does not see a key class from a library, or a generic class of your own that makes a
 dictionary keyed by its type parameter.
+
+The game makes the map class first, as the argument of `Runtime.Start`, and registers the map's object classes only after
+that. `ObjectTypes.IdOf<T>()` throws for a class that is not registered yet, so a call that runs while the map is made
+stops the script with nothing on the screen (MW0067): `private static readonly int BlinkId = ObjectTypes.IdOf<Blink>();`
+in the map class is such a call. What runs before the registration is the map's constructor and field initializers,
+what they make, call or read, and the static setup of each class they touch (the game's Lua runs a class's static
+field and property initializers and static constructor when the class is first read or made). So the rule follows the
+constructor through the map's own code, and rejects the call in a static field, property or constructor of the map
+class, of a base class, of a component the constructor adds to `Components`, of a class whose static member it reads,
+and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
+registration and is left alone, and so is a call in a lambda, an override, or a call through an interface or a
+delegate, which the rule does not follow. Ask for the id in `OnGameStart` or later, or in a property that reads it on
+first use. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
+`Simulation.Start(new Settings())` makes it before the call, when an earlier start's classes may still be registered.
+The rule does not see `Unit.Create<T>` and the other calls that ask for the id inside Moonwell: they throw the same
+way, but need the game to be running.
 
 The build loads the script in Lua without running it, as the game does first, and stops with the C# file and line when
 Lua refuses it. Lua allows 200 locals in a function: each parameter, local variable and object or collection
@@ -5654,3 +5741,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0063 | [A generic type's private static member named through other type arguments](#c-the-games-lua-cannot-run) | `public class Pool<T> { static int count; public static int Shared() => Pool<int>.count; }` | `public class Pool<T> { internal static int count; public static int Shared() => Pool<int>.count; }` |
 | MW0064 | [An enum or char made into text through a generic type parameter](#c-the-games-lua-cannot-run) | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday); }` | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday.ToString()); }` |
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
+| MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |

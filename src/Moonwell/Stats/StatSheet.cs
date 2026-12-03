@@ -857,6 +857,72 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The map moved the game's own number of a stat under this sheet (a weapon's base damage or dice changed the middle of the white damage by delta; before is the stat's total before the write). A stat Moonwell owns moves its base by the same amount, so the base stays the truth and is not put back over the change; any other follows from the game's number, so its percents are worked out on the new base. Nothing is put for a stat the sheet has no hold on.</summary>
+        internal void GameMoved(Stat stat, float delta, float before)
+        {
+            if (delta == 0.0f)
+            {
+                return;
+            }
+
+            if (Owned(stat, out var ownedBase))
+            {
+                bases ??= new Dictionary<Stat, float>();
+                bases[stat] = ownedBase + delta;
+            }
+            else if (!last.ContainsKey(stat) && !Reaches(stat))
+            {
+                return;
+            }
+
+            Changed(stat, before);
+        }
+
+        /// <summary>Sets the first weapon's attack range as a base the stat's modifiers come on top of: Stat.AttackRange's flat, percent and multiplier parts stay on what is set. A range Moonwell owns (a base set) takes it as the new base; otherwise the game's number is taken to the range wanted plus Moonwell's part, which the put then works out again.</summary>
+        internal void SetRange(unit handle, float range)
+        {
+            var stat = Stat.AttackRange;
+            var before = Before(stat);
+            if (Owned(stat, out var ignored))
+            {
+                bases ??= new Dictionary<Stat, float>();
+                bases[stat] = range;
+            }
+            else
+            {
+                Runtime.World.AddAttackRange(handle, range - BaseOf(handle, stat));
+                if (!last.ContainsKey(stat) && !Reaches(stat))
+                {
+                    return;
+                }
+            }
+
+            Changed(stat, before);
+        }
+
+        /// <summary>Sets the acquisition range the unit has of its own. While Stat.AttackRange adds to the attack range, the number set is the unit's own, which comes back when the stat's part ends; the game keeps the range while it is above the number.</summary>
+        internal void SetAcquire(unit handle, float range)
+        {
+            var world = Runtime.World;
+            if (acquireWas == null && (!applied.TryGetValue(Stat.AttackRange, out var part) || part == 0.0f))
+            {
+                world.SetAcquireRange(handle, range);
+                return;
+            }
+
+            var reached = world.AttackRangeOf(handle);
+            if (range >= reached)
+            {
+                acquireWas = null;
+                world.SetAcquireRange(handle, range);
+            }
+            else
+            {
+                acquireWas = range;
+                world.SetAcquireRange(handle, reached);
+            }
+        }
+
         // Sets a unit's most life or mana, and keeps its current life or mana at the same percent of the most (decision 391): 650 of 650 becomes 750 of 750, 325 of 650 becomes 375 of 750. A dead unit is left alone, and a most of 0 before or after is not divided by. A unit alive keeps at least 1 life, as the game kills at 0.405.
         // An owned most is Moonwell's own number, so when the game has moved it since Moonwell last put it (a level, an attribute), the game's shift is taken back off the current value first: the game adds a level's life to the current life as well as to the most (probe 11-21), and the unit keeps the life it had. A most that is not owned keeps the game's gift.
         private void PutMost(unit handle, bool mana, float most, bool owned)

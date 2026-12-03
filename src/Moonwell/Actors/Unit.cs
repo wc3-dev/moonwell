@@ -158,9 +158,32 @@ namespace Moonwell
         [LocalSafe]
         public float LiveAttackCooldown => IsGone ? 0.0f : Runtime.World.AttackCooldownOf(Handle);
 
-        /// <summary>How far the unit looks for an enemy to attack when idle, its acquisition range read from the game now (GetUnitAcquireRange); 0 once the game has removed it. An attack range raised past it through Stat.AttackRange raises it too. A standard class's declared AcquisitionRange is its type's.</summary>
+        /// <summary>How far the unit looks for an enemy to attack when idle, its acquisition range read from the game now (GetUnitAcquireRange); 0 once the game has removed it. An attack range raised past it through Stat.AttackRange raises it too, and reads as the raised number while that holds; a set then is the number that comes back when the raise ends. The game takes a set above 50 only. A standard class's declared AcquisitionRange is its type's. Once the game has removed the unit, a set does nothing.</summary>
         [LocalSafe]
-        public float AcquireRange => IsGone ? 0.0f : Runtime.World.AcquireRangeOf(Handle);
+        public float AcquireRange
+        {
+            get => IsGone ? 0.0f : Runtime.World.AcquireRangeOf(Handle);
+            set
+            {
+                if (IsGone)
+                {
+                    return;
+                }
+
+                if (stats != null)
+                {
+                    stats.SetAcquire(Handle, value);
+                }
+                else
+                {
+                    Runtime.World.SetAcquireRange(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>One of the unit's two weapons, 0 for the first and 1 for the second (any other number is the second): its base damage, dice, cooldown and attack range, read and set (UnitWeapon). A view of the game's numbers, read each time.</summary>
+        [LocalSafe]
+        public UnitWeapon Weapon(int index) => new UnitWeapon(this, index == 0 ? 0 : 1);
 
         /// <summary>The gold a gold mine holds, read from the game now and set (GetResourceAmount, SetResourceAmount); 0 for a unit that holds none. A mine made in play starts with its Gold Mine ability's Max Gold. Once the game has removed the unit, 0, and setting does nothing.</summary>
         [LocalSafe]
@@ -283,6 +306,9 @@ namespace Moonwell
 
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
         internal float animationSpeed = 1.0f;
+
+        /// <summary>The value HasCollision last set; the game has none to read.</summary>
+        internal bool hasCollision = true;
 
         /// <summary>The fly height last read or set.</summary>
         internal float lastFlyHeight = 0.0f;
@@ -1096,6 +1122,82 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Whether the unit is hidden (IsUnitHidden); setting it is ShowUnit. A hidden unit is not drawn or selectable and blocks no unit, and the runtime's speech, pushes and interactions skip it; a region's enter and leave events do not fire for the hiding or the showing, and a unit in a transport stays aboard (seen 10-25, 11-09). False once the unit is gone, and setting does nothing. A pooled class's unit is shown again when it is taken from the pool.</summary>
+        [LocalSafe]
+        public bool IsHidden
+        {
+            get
+            {
+                return !IsGone && Runtime.World.IsHidden(Handle);
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    Runtime.World.SetUnitShown(Handle, !value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit takes part in pathing, true unless set to false (SetUnitPathing). With false it walks through other units, and does not push or block them. The game has no read for it, so the value is the last one this unit's object set, true for a unit never set. A pooled class's unit has it on again when it is taken from the pool. Setting does nothing once the unit is gone, and the value then stays as set. Pathing off does not let a move order cross trees (seen 09-30).</summary>
+        [LocalSafe]
+        public bool HasCollision
+        {
+            get
+            {
+                return hasCollision;
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    hasCollision = value;
+                    Runtime.World.SetPathing(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit is invulnerable (BlzIsUnitInvulnerable); setting it is SetUnitInvulnerable, which the game takes with no Avul on the unit (seen 11-08). An invulnerable unit takes no damage and no spell it is not meant to, but Kill and setting its Life still kill it. False once the unit is gone, and setting does nothing.</summary>
+        [LocalSafe]
+        public bool IsInvulnerable
+        {
+            get
+            {
+                return !IsGone && Runtime.World.IsInvulnerable(Handle);
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    Runtime.World.SetInvulnerable(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit flies (UNIT_TYPE_FLYING), read from the game now; false once the game has removed it. Its fly height is FlyHeight.</summary>
+        [LocalSafe]
+        public bool IsFlying => !IsGone && Runtime.World.CanFly(Handle);
+
+        /// <summary>Whether the unit is a ground unit (UNIT_TYPE_GROUND), read from the game now; false once the game has removed it. The game's own answer for a building or a unit that has Amrf is not recorded.</summary>
+        [LocalSafe]
+        public bool IsGround => !IsGone && Runtime.World.IsGround(Handle);
+
+        /// <summary>The unit's defense (armor) type, read from the game now (UNIT_IF_DEFENSE_TYPE); Normal once the unit is gone. The damage package's Hit.DefenseType reads the same field while a hit is dealt; a standard class's DefenseType is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
+        [LocalSafe]
+        public DefenseType LiveDefenseType => IsGone ? DefenseType.Normal : TypeCodes.DefenseOf(Runtime.World.DefenseTypeOf(Handle));
+
+        /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08), and a second call restarts the time. Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
+        public void Expire(float seconds)
+        {
+            if (seconds > 0.0f && InGame())
+            {
+                Runtime.World.ApplyTimedLife(Handle, seconds);
+            }
+        }
+
         /// <summary>The transport carrying the unit (a zeppelin, a ship, a burrow), or null. Kept from the game's load event and the order the game gives a unit on every way out, so it is the same on every machine (decision 219).</summary>
         [LocalSafe]
         public Unit? Transport => transport;
@@ -1584,6 +1686,49 @@ namespace Moonwell
             return KnownUnits.TakeIn(handle, null, false);
         }
 
+        /// <summary>The handles a units-in-range read gives, reused by the read that finds it free; a read made while another is using it (from a filter, or from the OnCreated of a unit it takes in) makes its own.</summary>
+        private static List<unit>? rangeHandles;
+
+        /// <summary>The units whose origin is within a radius of a place, as the game finds them (GroupEnumUnitsInRange), as a new list; see the form that fills a list. Not for Local.For code.</summary>
+        public static List<Unit> InRange(float x, float y, float radius, Func<Unit, bool>? where = null)
+        {
+            var results = new List<Unit>();
+            InRange(x, y, radius, results, where);
+            return results;
+        }
+
+        /// <summary>Clears the list and fills it with the units whose origin is within a radius of a place, as the game's own query finds them (GroupEnumUnitsInRange, asked of the game now), in the game's order; returns how many. A unit's size does not count, only its origin. Dead units that are not yet gone are in it, so test IsAlive for the living; a unit inside a transport and a Locust unit are not (seen), and a unit hidden with ShowUnit is taken to be left out too (not seen for this query). A unit the game has made that Moonwell has not met is taken in by the read, as Unit.Of does, so this is not for Local.For code; Moonwell's dummies, helper units and pooled units are left out. A negative radius finds nothing. The filter, when given, keeps the units it accepts. It asks the game at each call, which takes in no unit it does not find and is the cheaper read for a few calls (26 microseconds against 126 of a grid search, with 20 units around, seen); the guide says when to use the grid search instead.</summary>
+        public static int InRange(float x, float y, float radius, List<Unit> results, Func<Unit, bool>? where = null)
+        {
+            results.Clear();
+            if (radius < 0.0f)
+            {
+                return 0;
+            }
+
+            var handles = rangeHandles ?? new List<unit>();
+            rangeHandles = null;
+            try
+            {
+                Runtime.World.UnitsInRange(x, y, radius, handles);
+                for (var i = 0; i < handles.Count; i++)
+                {
+                    var unit = Of(handles[i]);
+                    if (unit != null && !unit.IsGone && (where == null || where(unit)))
+                    {
+                        results.Add(unit);
+                    }
+                }
+            }
+            finally
+            {
+                handles.Clear();
+                rangeHandles = handles;
+            }
+
+            return results.Count;
+        }
+
         /// <summary>The facing of a unit made without one, in degrees: the game's bj_UNIT_FACING.</summary>
         public const float DefaultFacing = 270.0f;
 
@@ -1709,8 +1854,8 @@ namespace Moonwell
         public T AbilityOf<T>()
             where T : Ability => (T)AbilityOf(ObjectTypes.IdOf<T>());
 
-        /// <summary>Gives the unit an ability at level 1, made permanent so that a morph keeps it at its level, and returns the unit's object of it. A hero skill given to a hero runs the learn reactions, as learning it does: the ability's OnLearned, the hero's OnSkillLearned and its components', then the map's OnHeroSkillLearned. A unit that has the ability already keeps it at its level, and nothing runs. Once the unit is gone, the object, and no call to the game.</summary>
-        public Ability AddAbility(int abilityId)
+        /// <summary>Gives the unit an ability at level 1, made permanent so that a morph keeps it at its level (with permanent false it is not made permanent, and a morph takes it away, as the game's own UnitAddAbility does), and returns the unit's object of it. A hero skill given to a hero runs the learn reactions, as learning it does: the ability's OnLearned, the hero's OnSkillLearned and its components', then the map's OnHeroSkillLearned. A unit that has the ability already keeps it at its level, and nothing runs. Once the unit is gone, the object, and no call to the game.</summary>
+        public Ability AddAbility(int abilityId, bool permanent = true)
         {
             var ability = AbilityOf(abilityId);
             if (IsGone || !Runtime.World.AddAbility(Handle, abilityId))
@@ -1718,7 +1863,11 @@ namespace Moonwell
                 return ability;
             }
 
-            Runtime.World.MakeAbilityPermanent(Handle, abilityId);
+            if (permanent)
+            {
+                Runtime.World.MakeAbilityPermanent(Handle, abilityId);
+            }
+
             ability.lastLevel = 1;
             Events.AbilitiesListener?.Invoke(this);
             var hero = this as Hero;
@@ -1730,9 +1879,9 @@ namespace Moonwell
             return ability;
         }
 
-        /// <summary>Gives the unit an ability of a registered class, as AddAbility(id) does, and returns the object of that class.</summary>
-        public T AddAbility<T>()
-            where T : Ability => (T)AddAbility(ObjectTypes.IdOf<T>());
+        /// <summary>Gives the unit an ability of a registered class, as AddAbility(id, permanent) does, and returns the object of that class.</summary>
+        public T AddAbility<T>(bool permanent = true)
+            where T : Ability => (T)AddAbility(ObjectTypes.IdOf<T>(), permanent);
 
         /// <summary>Takes an ability from the unit, one of its type's own too, and answers whether it had it. A cast of the ability that is running ends inside the call, as the game ends the spell. A hero skill taken from a hero runs the ability's OnLost after the removal, and gives no skill point back. The numbers set on it (LiveCooldown, LiveManaCost, LiveRange) go with it, as the game gives it back with its data's (seen 12-02). False, and no call to the game, once the unit is gone.</summary>
         public bool RemoveAbility(int abilityId)
@@ -2044,7 +2193,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when the unit begins a cast, after the cast's ability has seen it and before the unit's components see it.</summary>
+        /// <summary>Runs when a spell of the unit takes effect (the game's effect event, not the start of the cast), after the cast's ability has seen it and before the unit's components see it.</summary>
         public virtual void OnCast(Cast cast)
         {
         }

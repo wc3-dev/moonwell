@@ -98,13 +98,13 @@ namespace Moonwell
         /// <summary>The unit Moonwell last saw equip the item, until it saw the item leave the equipment slots; null otherwise.</summary>
         internal Unit? equippedOn;
 
-        /// <summary>Where the item is: on the ground (or gone), in a unit's six slots, its 3.0 bag or its equipment slots (decision 215).</summary>
+        /// <summary>Where the item is: on the ground (or gone, or a powerup, which is never held), in a unit's six slots, its 3.0 bag or its equipment slots (decision 215).</summary>
         [LocalSafe]
         public ItemPlace Place
         {
             get
             {
-                if (IsGone || !Runtime.World.IsItemHeld(Handle))
+                if (IsGone || Runtime.World.IsPowerup(Handle) || !Runtime.World.IsItemHeld(Handle))
                 {
                     return ItemPlace.Ground;
                 }
@@ -129,7 +129,7 @@ namespace Moonwell
             ending.End();
         }
 
-        /// <summary>The scope of this carry: from a pick-up Moonwell saw, into the inventory or an equipment slot, to the drop, or to the item's or the carrier's end (decision 166); held by it (<c>carrierUnit.Add(new Haste(), heldBy: Item.Carry)</c> in OnPickedUp), a gift ends at the drop. In OnDropped it is still live, and it ends after the drop's reactions: inside the call for Drop, and a moment after the game's own drop (a player's), since the game fires a drop for a move between slots too, which keeps it. The 3.0 bag starts none: there it gives a scope that has ended, so nothing is held by it, quietly. Read anywhere else outside a carry, it gives one too, and a development build reports it.</summary>
+        /// <summary>The scope of this carry: from a pick-up Moonwell saw, into the inventory or an equipment slot, to the drop, or to the item's or the carrier's end (decision 166); held by it (<c>carrierUnit.Add(new Haste(), heldBy: Item.Carry)</c> in OnPickedUp), a gift ends at the drop. In OnDropped it is still live, and it ends after the drop's reactions: inside the call for Drop, and a moment after the game's own drop (a player's), since the game fires a drop for a move between slots too, which keeps it. The 3.0 bag and a powerup (used up as it is picked up) start none: there it gives a scope that has ended, so nothing is held by it, quietly. Read anywhere else outside a carry, it gives one too, and a development build reports it.</summary>
         [LocalSafe]
         public Scope Carry
         {
@@ -140,7 +140,7 @@ namespace Moonwell
                     return carry;
                 }
 
-                if (Handle == null || !Runtime.World.IsInBag(Handle))
+                if (Handle == null || (!Runtime.World.IsPowerup(Handle) && !Runtime.World.IsInBag(Handle)))
                 {
                     Dev.Report(Names.NameOf(this) + ".Carry", "read while the item is not carried; read it from OnPickedUp to OnDropped");
                 }
