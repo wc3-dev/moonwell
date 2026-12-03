@@ -477,6 +477,14 @@ still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its t
 ("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
 default.
 
+A map porting old code, with raw ids from its data, reads a type's name and icon by id: `ObjectTypes.NameOf(id)` (the
+game's `GetObjectName`) and `ObjectTypes.IconOf(id)` (`BlzGetAbilityIcon`). Both are in each player's language or
+graphics mode, so reading them is error MW0002 outside `Local.For`, as `unit.Name` is. The game answers for unit,
+ability and upgrade names and for unit and ability icons. It can't for a buff's or a destructable's name (a
+destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an item's name and icon, and an upgrade's
+icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
+the type's declared values, and are empty for an id with neither.
+
 ## Components and reactions
 
 A reaction is a method on the thing involved: `OnDamaged`, `OnDeath` and `OnKill` on a unit, `OnCast` on an ability,
@@ -5503,7 +5511,7 @@ end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and
-`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC` and `IdOf` are a map's to use.
+`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdOf`, `NameOf` and `IconOf` are a map's to use.
 
 A `new Dictionary` or `new OrderedMap` keyed by a map's own class that has static setup is MW0056. Static setup is a
 static field given a value that is no constant (`static readonly List<Quest> All = new()`), or a static constructor.
