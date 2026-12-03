@@ -187,7 +187,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal("The siege", info.LoadingScreenTitle);
             Assert.Equal(" ", info.LoadingScreenSubtitle);
             Assert.Equal("Hold the walls.\nTwenty waves.", info.LoadingScreenText);
-            Assert.DoesNotContain("loading screen", log.ToString());
+            Assert.DoesNotContain("loading screen in World Editor", log.ToString());
 
             var written = SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), TextWriter.Null).Info!;
             Assert.Equal((" ", " ", " "), (written.LoadingScreenTitle, written.LoadingScreenSubtitle, written.LoadingScreenText));
@@ -211,6 +211,28 @@ namespace Moonwell.Build.Tests
             var imported = new StringWriter();
             SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), imported);
             Assert.Contains(@"note: the map's loading screen in World Editor (war3mapImported\Old.mdx) is replaced by the map class's", imported.ToString());
+        }
+
+        [Fact]
+        public void a_hud_race_is_kept_and_its_emblem_over_the_loading_screen_is_noted()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            WriteHudRace(project, PlayerRaceHud.Forsaken);
+
+            var log = new StringWriter();
+            var info = SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), log).Info!;
+
+            Assert.Equal(PlayerRaceHud.Forsaken, info.RaceHud);
+            Assert.Contains("note: the map's HUD race Forsaken, set in World Editor, draws its emblem over the loading screen; set the HUD race to none there for the picture alone", log.ToString());
+
+            var without = new StringWriter();
+            SourceMap.Open(project, Settings(null), without);
+            Assert.DoesNotContain("HUD race", without.ToString());
+
+            WriteHudRace(project, 0);
+            var none = new StringWriter();
+            SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), none);
+            Assert.DoesNotContain("HUD race", none.ToString());
         }
 
         [Fact]
@@ -417,6 +439,21 @@ namespace Moonwell.Build.Tests
             info.LoadingScreenTitle = title;
             info.LoadingScreenSubtitle = subtitle;
             info.LoadingScreenText = text;
+            using var stream = File.Create(file);
+            using var writer = new BinaryWriter(stream);
+            writer.Write(info);
+        }
+
+        private static void WriteHudRace(MapProject project, PlayerRaceHud race)
+        {
+            var file = Path.Combine(project.MapFolder, MapInfo.FileName);
+            MapInfo info;
+            using (var reader = new BinaryReader(File.OpenRead(file)))
+            {
+                info = reader.ReadMapInfo();
+            }
+
+            info.RaceHud = race;
             using var stream = File.Create(file);
             using var writer = new BinaryWriter(stream);
             writer.Write(info);

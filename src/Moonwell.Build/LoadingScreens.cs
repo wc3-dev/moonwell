@@ -97,6 +97,12 @@ namespace Moonwell.Build
                 log.WriteLine($"note: the map's loading screen in World Editor ({string.Join(", ", held)}) is replaced by the map class's");
             }
 
+            // The HUD race picks the game's HUD too, so it stays as World Editor set it (decision 413).
+            if (info.RaceHud != 0)
+            {
+                log.WriteLine($"note: the map's HUD race {info.RaceHud}, set in World Editor, draws its emblem over the loading screen; set the HUD race to none there for the picture alone");
+            }
+
             info.LoadingScreenBackgroundNumber = -1;
             info.LoadingScreenPath = ModelPath;
 
