@@ -42,6 +42,7 @@ namespace Moonwell
             ObjectNumbers.UseHeroBonus(null);
 #endif
             var simulation = Begin(seed);
+            simulation.InstallFrames();
 #if !MOONWELL_LUA
             Registry.RegisterStandard();
             simulation.ThrowNative();
@@ -67,6 +68,7 @@ namespace Moonwell
             ObjectNumbers.UseHeroBonus(map);
 #endif
             Seat(simulation.World, map.StartSlots);
+            simulation.InstallFrames();
             Runtime.InstallSaveFolder(FolderOf(map));
 #if MOONWELL_LUA
             Runtime.Begin(() => Runtime.Install(map, () => { }, components));
@@ -92,7 +94,6 @@ namespace Moonwell
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();
             var simulation = new Simulation(world);
-            simulation.InstallFrames();
 #if !MOONWELL_LUA
             Errors.Reported = simulation.Noted;
 #endif
