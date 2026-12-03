@@ -116,9 +116,9 @@ namespace Moonwell.Build
             }
 
             var texture = Convert.ToInt32(Value(screen, "Texture"), CultureInfo.InvariantCulture);
-            if (texture is < LoadingScreens.Pieces or > LoadingScreens.Dds)
+            if (texture is < LoadingScreens.Blp or > LoadingScreens.Dds)
             {
-                throw new BuildException($"{name}.LoadingScreen.Texture is {Value(screen, "Texture")}, which this version of Moonwell does not know; use Pieces, Blp or Dds");
+                throw new BuildException($"{name}.LoadingScreen.Texture is {Value(screen, "Texture")}, which this version of Moonwell does not know; use Blp, Pieces or Dds");
             }
 
             return new LoadingScreenSetting(picture, (string?)Value(screen, "Title") ?? string.Empty, (string?)Value(screen, "Subtitle") ?? string.Empty, (string?)Value(screen, "Text") ?? string.Empty, texture);

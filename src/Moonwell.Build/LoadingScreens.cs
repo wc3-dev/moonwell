@@ -17,11 +17,11 @@ namespace Moonwell.Build
     /// </remarks>
     public static class LoadingScreens
     {
-        /// <summary>The value of <c>Moonwell.LoadingTexture.Pieces</c>: four BLPs.</summary>
-        public const int Pieces = 0;
+        /// <summary>The value of <c>Moonwell.LoadingTexture.Blp</c>, the default: one BLP.</summary>
+        public const int Blp = 0;
 
-        /// <summary>The value of <c>Moonwell.LoadingTexture.Blp</c>: one BLP.</summary>
-        public const int Blp = 1;
+        /// <summary>The value of <c>Moonwell.LoadingTexture.Pieces</c>: four BLPs.</summary>
+        public const int Pieces = 1;
 
         /// <summary>The value of <c>Moonwell.LoadingTexture.Dds</c>: one DXT1 DDS.</summary>
         public const int Dds = 2;
@@ -32,7 +32,8 @@ namespace Moonwell.Build
         /// <summary>The longest side a picture goes in at as four pieces: two of 1024, the largest texture seen to draw without FullResolution.</summary>
         public const int LargestSide = 2048;
 
-        // shortcut: the largest tried so far; raise it once a larger one is seen to draw in both graphics modes.
+        // shortcut: 4096x2304 drew as one BLP and as one DDS in both graphics modes; 4096 high, and larger, were not tried.
+        // Raise it, or lower it for a tall picture, once that is seen.
 
         /// <summary>The longest side a picture goes in at as one texture, which the model shows at full resolution.</summary>
         public const int LargestWholeSide = 4096;
@@ -97,8 +98,9 @@ namespace Moonwell.Build
                 log.WriteLine($"note: the map's loading screen in World Editor ({string.Join(", ", held)}) is replaced by the map class's");
             }
 
-            // The HUD race picks the game's HUD too, so it stays as World Editor set it (decision 413).
-            if (info.RaceHud != 0)
+            // The HUD race picks the game's HUD too, so it stays as World Editor set it (decision 413). One race draws its
+            // emblem (Human and Forsaken seen); Selectable and none draw none.
+            if (info.RaceHud != 0 && !info.RaceHud.HasFlag(PlayerRaceHud.Selectable))
             {
                 log.WriteLine($"note: the map's HUD race {info.RaceHud}, set in World Editor, draws its emblem over the loading screen; set the HUD race to none there for the picture alone");
             }
@@ -300,9 +302,9 @@ namespace Moonwell.Build
         // A DDS of the project's own, which goes in as it is, as the one texture; a refused one is kept as a mistake.
         private static IReadOnlyList<string> CopyDds(MapProject project, LoadingScreenSetting setting, string path, string shown, DataMistakes mistakes, int found)
         {
-            if (setting.Texture == Blp)
+            if (setting.Texture == Pieces)
             {
-                mistakes.Of(shown).Add(0, $"{shown} is a DDS, which goes in as it is, and the map class's LoadingScreen asks for a BLP; leave Texture out, or give a PNG or JPG");
+                mistakes.Of(shown).Add(0, $"{shown} is a DDS, which goes in as it is, and the map class's LoadingScreen asks for four pieces; leave Texture out, or give a PNG or JPG");
             }
 
             var bytes = File.ReadAllBytes(path);

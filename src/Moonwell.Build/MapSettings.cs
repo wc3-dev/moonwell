@@ -21,7 +21,7 @@ namespace Moonwell.Build
     /// <param name="Title">The small line above the subtitle; empty shows none.</param>
     /// <param name="Subtitle">The large line under the title; empty shows none.</param>
     /// <param name="Text">The text under the subtitle; empty shows none.</param>
-    /// <param name="Texture">The map's <c>Moonwell.LoadingTexture</c> as its number: 0 Pieces, 1 Blp, 2 Dds.</param>
+    /// <param name="Texture">The map's <c>Moonwell.LoadingTexture</c> as its number: 0 Blp, 1 Pieces, 2 Dds.</param>
     public sealed record LoadingScreenSetting(string Picture, string Title = "", string Subtitle = "", string Text = "", int Texture = 0);
 
     /// <summary>A slot the map class sets up, read on .NET (decision 198).</summary>

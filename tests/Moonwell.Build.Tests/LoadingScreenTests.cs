@@ -69,7 +69,7 @@ namespace Moonwell.Build.Tests
             var map = OpenWithPlaceholderScript(project);
             CopyImage("loading-400x300.png", project, @"loading\Siege.png");
 
-            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Siege.png"));
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Siege.png", Texture: LoadingScreens.Pieces));
 
             Assert.False(File.Exists(Path.Combine(project.StagedFolder, @"loading\Siege.png")));
             Assert.False(File.Exists(Path.Combine(project.StagedFolder, @"loading\Siege.blp")));
@@ -91,7 +91,7 @@ namespace Moonwell.Build.Tests
             var map = OpenWithPlaceholderScript(project);
             CopyImage("loading-401x301.png", project, "Odd.png");
 
-            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting("Odd.png"));
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting("Odd.png", Texture: LoadingScreens.Pieces));
 
             AssertPiece(project, "TopLeft", 201, 151, Red);
             AssertPiece(project, "TopRight", 200, 151, Green);
@@ -100,7 +100,7 @@ namespace Moonwell.Build.Tests
 
             var jpg = MapProject.Find(folders.TemporaryCopyOfSample());
             CopyImage("loading-640x360.jpg", jpg, "Photo.jpg");
-            Stage.WriteWithoutObjects(jpg, OpenWithPlaceholderScript(jpg), TextWriter.Null, loadingScreen: new LoadingScreenSetting("Photo.jpg"));
+            Stage.WriteWithoutObjects(jpg, OpenWithPlaceholderScript(jpg), TextWriter.Null, loadingScreen: new LoadingScreenSetting("Photo.jpg", Texture: LoadingScreens.Pieces));
             AssertPiece(jpg, "TopLeft", 320, 180, Red, 24);
             AssertPiece(jpg, "BotRight", 320, 180, White, 24);
         }
@@ -113,7 +113,7 @@ namespace Moonwell.Build.Tests
             CopyImage("loading-3000x1500.png", project, "Large.png");
             var log = new StringWriter();
 
-            Stage.WriteWithoutObjects(project, map, log, loadingScreen: new LoadingScreenSetting("Large.png"));
+            Stage.WriteWithoutObjects(project, map, log, loadingScreen: new LoadingScreenSetting("Large.png", Texture: LoadingScreens.Pieces));
 
             AssertPiece(project, "TopLeft", 1024, 512, Red);
             AssertPiece(project, "BotRight", 1024, 512, White);
@@ -229,10 +229,14 @@ namespace Moonwell.Build.Tests
             SourceMap.Open(project, Settings(null), without);
             Assert.DoesNotContain("HUD race", without.ToString());
 
-            WriteHudRace(project, 0);
-            var none = new StringWriter();
-            SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), none);
-            Assert.DoesNotContain("HUD race", none.ToString());
+            // Selectable and none draw no emblem (seen).
+            foreach (var race in new[] { PlayerRaceHud.Selectable, (PlayerRaceHud)0 })
+            {
+                WriteHudRace(project, race);
+                var none = new StringWriter();
+                SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), none);
+                Assert.DoesNotContain("HUD race", none.ToString());
+            }
         }
 
         [Fact]
@@ -254,8 +258,10 @@ namespace Moonwell.Build.Tests
             var built = MapBuild.Run(folder, new BuildOptions(), TextWriter.Null);
 
             using var archive = MpqArchive.Open(built, true);
+            // One BLP, the default.
             Assert.True(archive.FileExists("LoadingScreen.mdx"));
-            Assert.All(LoadingScreens.PieceNames, piece => Assert.True(archive.FileExists(piece), piece));
+            Assert.True(archive.FileExists("LoadingScreen.blp"));
+            Assert.All(LoadingScreens.PieceNames, piece => Assert.False(archive.FileExists(piece), piece));
             Assert.False(archive.FileExists(@"loading\Siege.png"));
             Assert.False(archive.FileExists(@"loading\Siege.blp"));
             using var reader = new BinaryReader(archive.OpenFile("war3map.w3i"));
@@ -360,11 +366,11 @@ namespace Moonwell.Build.Tests
             var bytes = File.ReadAllBytes(own);
             BitConverter.GetBytes(0x41u).CopyTo(bytes, 80);
             File.WriteAllBytes(own, bytes);
-            var error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Own.dds", Texture: LoadingScreens.Blp)));
+            var error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null, loadingScreen: new LoadingScreenSetting(@"loading\Own.dds", Texture: LoadingScreens.Pieces)));
             Assert.Equal(
                 string.Join(
                     Environment.NewLine,
-                    @"assets\loading\Own.dds is a DDS, which goes in as it is, and the map class's LoadingScreen asks for a BLP; leave Texture out, or give a PNG or JPG",
+                    @"assets\loading\Own.dds is a DDS, which goes in as it is, and the map class's LoadingScreen asks for four pieces; leave Texture out, or give a PNG or JPG",
                     @"assets\loading\Own.dds is an uncompressed DDS; the game shows a DXT1 or DXT5 one as a loading screen (an uncompressed one stayed black), so save it as DXT1 or DXT5"),
                 error.Message);
 
@@ -387,7 +393,7 @@ namespace Moonwell.Build.Tests
 
             WriteMapClass(folder, "LoadingScreen = new LoadingScreen(\"Siege.png\") { Texture = (LoadingTexture)7 };");
             var error = Assert.Throws<BuildException>(() => MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project));
-            Assert.Equal("Sample.SampleMap.LoadingScreen.Texture is 7, which this version of Moonwell does not know; use Pieces, Blp or Dds", error.Message);
+            Assert.Equal("Sample.SampleMap.LoadingScreen.Texture is 7, which this version of Moonwell does not know; use Blp, Pieces or Dds", error.Message);
         }
 
         public void Dispose()
