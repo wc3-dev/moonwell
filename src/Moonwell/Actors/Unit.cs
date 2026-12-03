@@ -17,7 +17,7 @@ namespace Moonwell
             {
                 if (unitHooks == null)
                 {
-                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged });
+                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade });
                 }
 
                 return unitHooks;
@@ -72,6 +72,9 @@ namespace Moonwell
 
         /// <summary>The type id the game read when the unit was taken in, which picked its class and is the type of its Default: TypeId follows a morph, this does not. 0 for an object with no handle.</summary>
         internal int firstTypeId;
+
+        /// <summary>The type id the unit had when its building upgrade started; 0 while none runs, or when Moonwell did not see it start.</summary>
+        internal int upgradedFrom;
 
         /// <summary>The unit's type id, as the game reads it now. A morph (Bear Form, Metamorphosis) changes it when its morph time is up, and a building's upgrade when it finishes. The unit keeps the class it came in as, with that class's reactions, components, declared fields and Default. Once the game has removed the unit, the type it last had.</summary>
         [LocalSafe]
@@ -2247,8 +2250,24 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when this building's construction finishes, before its components and the map's components see it. An upgrade (a Town Hall to a Keep) is not a construction and runs none.</summary>
+        /// <summary>Runs when this building's construction finishes, before its components and the map's components see it. An upgrade (a Town Hall to a Keep) is not a construction and runs none of these; see OnUpgradeFinished.</summary>
         public virtual void OnConstructionFinished()
+        {
+        }
+
+        /// <summary>Runs when this building starts an upgrade of its own (a Town Hall to a Keep), before its components and the map's components see it. The building still has its old type id.</summary>
+        public virtual void OnUpgradeStarted()
+        {
+        }
+
+        /// <summary>Runs when this building's upgrade is cancelled, before its components and the map's components see it. The building has kept its type id. A building destroyed during its upgrade runs nothing here.</summary>
+        public virtual void OnUpgradeCancelled()
+        {
+        }
+
+        /// <summary>Runs when this building's upgrade finishes, before its components and the map's components see it. It runs on this same object, of the class the building came in as, with TypeId already the new type: a map class for the new type is not made or swapped in, and Default stays the first type's.</summary>
+        /// <param name="previousTypeId">The type id the building had before the upgrade: the one it had when Moonwell saw the upgrade start, else the last one Moonwell read; 0 when it knows none (a building it first met at its finish).</param>
+        public virtual void OnUpgradeFinished(int previousTypeId)
         {
         }
 

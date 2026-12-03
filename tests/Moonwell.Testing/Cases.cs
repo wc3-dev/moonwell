@@ -2440,6 +2440,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "construction.throwing-reaction-is-reported", Run = ConstructionCases.ThrowingReactionIsReported });
             list.Add(new Case { Name = "construction.trained-on-building", Run = ConstructionCases.TrainedOnBuilding });
             list.Add(new Case { Name = "construction.trained-by-unheld-building", Run = ConstructionCases.TrainedByUnheldBuilding });
+            list.Add(new Case { Name = "upgrade.reaction-order", Run = UpgradeCases.ReactionOrder });
+            list.Add(new Case { Name = "upgrade.same-object", Run = UpgradeCases.SameObjectThroughUpgrade });
+            list.Add(new Case { Name = "upgrade.plain-building-taken-in", Run = UpgradeCases.PlainBuildingTakenIn });
+            list.Add(new Case { Name = "upgrade.cancel-keeps-type", Run = UpgradeCases.CancelKeepsType });
+            list.Add(new Case { Name = "upgrade.throwing-reaction-is-reported", Run = UpgradeCases.ThrowingReactionIsReported });
             list.Add(new Case { Name = "delivery.reaction-order", Run = DeliveryCases.ReactionOrder });
             list.Add(new Case { Name = "delivery.untaken-is-let-go", Run = DeliveryCases.UntakenIsLetGo });
             list.Add(new Case { Name = "delivery.nearest-building-and-own-player", Run = DeliveryCases.NearestBuildingAndOwnPlayer });
