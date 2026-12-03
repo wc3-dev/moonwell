@@ -4619,7 +4619,7 @@ untrimmed. A line that starts with a dash reaches both kinds: the commands run f
 listeners, the oldest first; plain text reaches only the listeners. A handler made during a line hears from the next
 line, and one that throws is reported while the rest still run. The game tells nothing of whether a line went to allies
 or to all, so the listener gets no such flag. The game's own chat box (its text, Enter) is not reachable from `GameUi`.
-In the simulation, `world.Chat(player, text)` sends a line of either kind.
+In the simulation, `world.Chat(player, text)` sends a line of either kind. The first command or chat reaction listens in all 24 slots, seated or not, so a slot seated later is heard in the simulation as in the game.
 
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`

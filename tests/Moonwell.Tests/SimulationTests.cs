@@ -448,5 +448,34 @@ namespace Moonwell.Tests
             Expect.Near(100.0f, attacker.X, "it stopped 300 from the target");
             Expect.True(target.Life < 100.0f, "and swung from there");
         }
+
+        /// <summary>A slot seated after the first command or chat reaction is heard: chat is listened for in every slot, not only those seated when the first was made.</summary>
+        [Fact]
+        public void ASlotSeatedAfterTheFirstCommandIsHeard()
+        {
+            var sim = Simulation.Start();
+            var lines = new System.Collections.Generic.List<string>();
+            Game.Instance.Command("go", (player, rest) => lines.Add("command " + player.Slot + " " + rest));
+            Game.Instance.Chat((player, text) => lines.Add("chat " + player.Slot + " " + text));
+            sim.World.SetSlot(0, SlotState.Playing, Controller.User);
+            sim.World.SetSlot(5, SlotState.Playing, Controller.User);
+            sim.World.Chat(Player.Get(5), "-go now");
+            sim.World.Chat(Player.One, "hello");
+            Expect.Equal(3, lines.Count, "both slots heard: " + string.Join("; ", lines));
+            Expect.Equal("command 5 now", lines[0], "the command from the slot seated later");
+            Expect.Equal("chat 5 -go now", lines[1], "the chat reaction from it");
+            Expect.Equal("chat 0 hello", lines[2], "the slot seated first");
+        }
+
+        /// <summary>World.Chat still refuses a slot no person plays, whether it is listened for or not.</summary>
+        [Fact]
+        public void AChatFromASlotNoPersonPlaysIsRefused()
+        {
+            var sim = Simulation.Start();
+            Game.Instance.Chat((player, text) => { });
+            sim.World.SetSlot(2, SlotState.Playing, Controller.Computer);
+            Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(2), "hi"));
+            Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(7), "hi"));
+        }
     }
 }
