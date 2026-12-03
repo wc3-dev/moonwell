@@ -2262,6 +2262,44 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
+        /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
+        /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
+        /// the unit the item goes to when several are near is not known), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
+        /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
+        /// 11-08, 11-30). False once the shop is gone.
+        /// </summary>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool Sell<T>(Player buyer) where T : Item
+        {
+            return Sell(ObjectTypes.IdOf<T>(), buyer);
+        }
+
+        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); whether it needs food, and where it stands, is not recorded as seen. OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool SellUnit<T>(Player buyer) where T : Unit
+        {
+            return Sell(ObjectTypes.IdOf<T>(), buyer);
+        }
+
+        /// <summary>Has this shop sell the good of a type to a player, by its id, for an object known only from data, an item or a unit; as <c>Sell&lt;T&gt;</c>.</summary>
+        /// <param name="typeId">The type id of the item or unit.</param>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool Sell(int typeId, Player buyer)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.BuyFrom(buyer.Handle, Handle, typeId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
         /// <summary>Runs when a player selects the unit, before the unit's components see it: a click, a drag, a control group or code, as the game's event says, so a click on a unit already selected runs it again. It comes a moment after Select (0.1 to 0.2 s in single player, the network's delay online), and Selection already holds the unit. A unit the game drops from a selection with no event (it dies, is removed, hidden, gets Locust or changes hands) runs no OnDeselected (decision 203).</summary>
         /// <param name="selectingPlayer">The player who selected it.</param>
         public virtual void OnSelected(Player selectingPlayer)

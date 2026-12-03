@@ -1619,6 +1619,164 @@ namespace Moonwell
             }
         }
 
+        /// <summary>What is left of each shop's goods of its own data (Items Sold, Units Sold), by type id, as SetSold gave it. The fake has no object data of a shop, so a good a case did not set is not sold.</summary>
+        public Dictionary<unit, Dictionary<int, int>> Sold = new Dictionary<unit, Dictionary<int, int>>();
+
+        /// <summary>The type ids SetSold was told are units, which a shop sells as mercenaries.</summary>
+        private readonly HashSet<int> soldUnitTypes = new HashSet<int>();
+
+        /// <summary>The gold and lumber each good costs, by type id, as SetCost gave it; a good with none costs nothing.</summary>
+        private readonly Dictionary<int, int[]> goodCosts = new Dictionary<int, int[]>();
+
+        /// <summary>How far from a shop a unit must be for it to sell to its player: 300 was sold to and 350 refused (seen 11-30, a range of 350 in the data fits).</summary>
+        private const float ShopReach = 300f;
+
+        /// <summary>Puts a good of the shop's own data on sale with a stock, as its Items Sold or Units Sold gives (a unit type with isUnit); a stock of 0 is sold out.</summary>
+        public void SetSold(unit shop, int typeId, int stock, bool isUnit = false)
+        {
+            if (!Sold.TryGetValue(shop, out var goods))
+            {
+                goods = new Dictionary<int, int>();
+                Sold[shop] = goods;
+            }
+
+            goods[typeId] = stock;
+            if (isUnit)
+            {
+                soldUnitTypes.Add(typeId);
+            }
+        }
+
+        /// <summary>Gives the gold and lumber a good, an item or a unit type, costs when bought.</summary>
+        public void SetCost(int typeId, int gold, int lumber = 0)
+        {
+            goodCosts[typeId] = new int[] { gold, lumber };
+        }
+
+        /// <summary>
+        /// Buys a good of a shop for a player as the game's IssueNeutralImmediateOrderById does (seen 11-08, 11-30): refused, with
+        /// nothing changed, when the shop is gone, the good is not sold or sold out, no unit of the player stands within 300 of the
+        /// shop (for an item, with a free slot), or the player lacks the gold or lumber. Taken, it takes the cost and one from the
+        /// stock, makes the item or unit, tells the sale event inside the call when listened for, and gives an item to the buyer as a
+        /// pick-up. A unit is made for the buyer's player at the shop's place.
+        /// shortcut: the stock start delay and the first 2 s of a shop, a unit's food and the choice among several buyers beside the
+        /// shop are not simulated (the first unit made is taken); revisit when a map's sale depends on them.
+        /// </summary>
+        public bool BuyFrom(player buyer, unit shop, int typeId)
+        {
+            NoteGone(shop);
+            Orders.Add("buy " + Names.IdText(typeId));
+            if (!OrderAnswer || vanishedUnits.Contains(shop))
+            {
+                return false;
+            }
+
+            var isItem = !soldUnitTypes.Contains(typeId);
+            int[]? added = null;
+            if (isItem && Stock.TryGetValue(shop, out var goods) && goods.TryGetValue(typeId, out var counts) && counts[0] > 0)
+            {
+                added = counts;
+            }
+
+            Dictionary<int, int>? own = null;
+            if (added == null && Sold.TryGetValue(shop, out var owned) && owned.TryGetValue(typeId, out var left) && left > 0)
+            {
+                own = owned;
+            }
+
+            if (added == null && own == null)
+            {
+                return false;
+            }
+
+            unit? by = null;
+            foreach (var candidate in madeUnits)
+            {
+                if (candidate == shop || unitSlots[candidate] != SlotOf(buyer) || !IsAlive(candidate))
+                {
+                    continue;
+                }
+
+                var dx = UnitX(candidate) - UnitX(shop);
+                var dy = UnitY(candidate) - UnitY(shop);
+                if (dx * dx + dy * dy > ShopReach * ShopReach || (isItem && !HasFreeSlot(candidate)))
+                {
+                    continue;
+                }
+
+                by = candidate;
+                break;
+            }
+
+            if (by == null)
+            {
+                return false;
+            }
+
+            goodCosts.TryGetValue(typeId, out var cost);
+            var gold = cost == null ? 0 : cost[0];
+            var lumber = cost == null ? 0 : cost[1];
+            var world = (IWorld)this;
+            if (world.StateOf(buyer, PlayerState.Gold) < gold || world.StateOf(buyer, PlayerState.Lumber) < lumber)
+            {
+                return false;
+            }
+
+            if (added != null)
+            {
+                added[0]--;
+            }
+            else
+            {
+                own![typeId]--;
+            }
+
+            if (gold != 0)
+            {
+                world.SetState(buyer, PlayerState.Gold, world.StateOf(buyer, PlayerState.Gold) - gold);
+            }
+
+            if (lumber != 0)
+            {
+                world.SetState(buyer, PlayerState.Lumber, world.StateOf(buyer, PlayerState.Lumber) - lumber);
+            }
+
+            if (isItem)
+            {
+                var made = NewItem(typeId);
+                if (Listening.Contains(GameEvent.Sale))
+                {
+                    Selling.FromGame(Selling.ItemSold, shop, by, made, null);
+                }
+
+                GiveItem(by, made);
+            }
+            else
+            {
+                var made = SpawnUnit(buyer, typeId, UnitX(shop), UnitY(shop), 270f);
+                if (made != null && Listening.Contains(GameEvent.Sale))
+                {
+                    Selling.FromGame(Selling.UnitSold, shop, by, null, made);
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether a unit has a free inventory slot.</summary>
+        private bool HasFreeSlot(unit unit)
+        {
+            foreach (var slot in SlotsOf(unit))
+            {
+                if (slot == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The level set on a unit for an ability; 0 when none was set.</summary>
         public int AbilityLevel(unit unit, int abilityId)
         {
