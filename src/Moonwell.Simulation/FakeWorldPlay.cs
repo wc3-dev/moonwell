@@ -199,6 +199,7 @@ namespace Moonwell
             }
 
             SeedTargets(made, numbers);
+            SeedWeapons(made, numbers);
 
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
