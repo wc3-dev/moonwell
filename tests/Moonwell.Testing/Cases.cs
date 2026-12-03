@@ -528,6 +528,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "chat.ends", Run = ChatCases.Ends });
             list.Add(new Case { Name = "chat.two-of-one-name", Run = ChatCases.TwoOfOneName });
             list.Add(new Case { Name = "chat.listens-once", Run = ChatCases.ListensOnce });
+            list.Add(new Case { Name = "chat.prefix", Run = ChatCases.Prefix });
+            list.Add(new Case { Name = "chat.listener", Run = ChatCases.Listener });
+            list.Add(new Case { Name = "chat.listener-ends", Run = ChatCases.ListenerEnds });
+            list.Add(new Case { Name = "chat.listener-listens-once", Run = ChatCases.ListenerListensOnce });
             list.Add(new Case { Name = "chat.ended-let-go", Run = ChatCases.EndedLetGo });
             list.Add(new Case { Name = "chat.made-and-ended-by-a-handler", Run = ChatCases.MadeAndEndedByAHandler });
             list.Add(new Case { Name = "chat.bad-name-refused", Run = ChatCases.BadNameRefused });
