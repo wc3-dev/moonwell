@@ -341,6 +341,9 @@ namespace Moonwell.Hosting
         /// <summary>Takes an item type off sale in a shop (RemoveItemFromStock).</summary>
         void RemoveStock(unit shop, int itemId);
 
+        /// <summary>Buys a good of a shop for a player, as a click on the shop's button does (IssueNeutralImmediateOrderById); the game's answer.</summary>
+        bool BuyFrom(player buyer, unit shop, int typeId);
+
         /// <summary>Gives a unit an ability at level 1; false, and nothing changes, when the unit has it already or there is no such ability.</summary>
         bool AddAbility(unit unit, int abilityId);
 

@@ -2273,6 +2273,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.hidden-in-transport", Run = FloatingTextCases.HiddenInTransport });
             list.Add(new Case { Name = "floating-text.ends-with-unit", Run = FloatingTextCases.EndsWithUnit });
             list.Add(new Case { Name = "floating-text.shown-to", Run = FloatingTextCases.ShownTo });
+            list.Add(new Case { Name = "floating-text.set-visible", Run = FloatingTextCases.SetVisible });
+            list.Add(new Case { Name = "floating-text.set-visible-on-unit", Run = FloatingTextCases.SetVisibleOnUnit });
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
@@ -2414,6 +2416,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.sale-reactions", Run = ShopCases.SaleReactions });
             list.Add(new Case { Name = "shops.unknown-shop", Run = ShopCases.UnknownShop });
             list.Add(new Case { Name = "shops.stock", Run = ShopCases.Stock });
+            list.Add(new Case { Name = "shops.buy-item", Run = ShopCases.BuyItem });
+            list.Add(new Case { Name = "shops.buy-refused", Run = ShopCases.BuyRefused });
+            list.Add(new Case { Name = "shops.buy-added-and-hire", Run = ShopCases.BuyAddedAndHire });
         }
 
         /// <summary>Adds the cases for research (decision 213).</summary>
