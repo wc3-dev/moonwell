@@ -1040,7 +1040,7 @@ namespace Moonwell
             ListenedChat.Add(SlotOf(player));
         }
 
-        /// <summary>A person types a chat line; it reaches Moonwell when their chat is listened for and the line has a dash in it, anywhere, as the game's chat event gives it. Throws ExpectationFailed for a slot no person plays (not Playing, or not a User), as the game sends no chat from one: seat it first with SetSlot.</summary>
+        /// <summary>A person types a chat line; it reaches Moonwell, plain text or a command, when their chat is listened for. Throws ExpectationFailed for a slot no person plays (not Playing, or not a User), as the game sends no chat from one: seat it first with SetSlot.</summary>
         public void Chat(Player from, string text)
         {
             if (SlotStateOf(from.Handle) != (int)SlotState.Playing || ControllerOf(from.Handle) != (int)Controller.User)
@@ -1048,7 +1048,7 @@ namespace Moonwell
                 throw new ExpectationFailed("a chat line from slot " + from.Slot + ", which no person plays: the game sends no chat from it (seat it with SetSlot as Playing and User)");
             }
 
-            if (ListenedChat.Contains(from.Slot) && text.IndexOf('-') >= 0)
+            if (ListenedChat.Contains(from.Slot))
             {
                 Inbound.ChatArrived(from.Handle, text);
             }
