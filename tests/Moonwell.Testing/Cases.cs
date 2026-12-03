@@ -1785,6 +1785,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.show-vision", Run = PlayerCases.PlayersShowVision });
             list.Add(new Case { Name = "players.tech", Run = PlayerCases.PlayersTech });
             list.Add(new Case { Name = "players.no-limit", Run = PlayerCases.PlayersNoLimit });
+            list.Add(new Case { Name = "players.max-allowed-by-id", Run = PlayerCases.PlayersMaxAllowedById });
             list.Add(new Case { Name = "players.ability-available", Run = PlayerCases.PlayersAbilityAvailable });
             list.Add(new Case { Name = "local.runs-for-local-player", Run = LocalCases.RunsForLocalPlayer });
             list.Add(new Case { Name = "local.skips-other-players", Run = LocalCases.SkipsOtherPlayers });
