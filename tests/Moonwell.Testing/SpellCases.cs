@@ -91,6 +91,24 @@ namespace Moonwell.Testing
             Expect.Same(casting, picky.Given, "OnCast gets the cast OnCasting had");
         }
 
+        /// <summary>TakeEffect with no target of its own gives OnCast the target and place StartCasting was given, as the game's effect event has.</summary>
+        public static void EffectKeepsTheTarget(FakeWorld world)
+        {
+            var picky = Arena(world);
+            var target = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1))!;
+            world.StartCasting(picky.Unit.Handle, Id, target.Handle, 3f, 4f);
+            Expect.True(world.TakeEffect(picky.Unit.Handle, Id), "the spell took effect");
+            Expect.Same(target, picky.Given!.Target, "the target of the cast");
+            Expect.Near(3f, picky.Given!.X, "its x");
+            Expect.Near(4f, picky.Given!.Y, "its y");
+
+            world.StartCasting(picky.Unit.Handle, Id, null, 7f, 8f);
+            world.TakeEffect(picky.Unit.Handle, Id);
+            Expect.True(picky.Given!.Target == null, "a point cast has no target");
+            Expect.Near(7f, picky.Given!.X, "the point's x");
+            Expect.Near(8f, picky.Given!.Y, "and y");
+        }
+
         /// <summary>A refused cast ends, the caster is stopped, so the spell never takes effect, and the caster's owner sees the text as an error.</summary>
         public static void RefusedStopsAndShows(FakeWorld world)
         {
