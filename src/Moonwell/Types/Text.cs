@@ -20,6 +20,11 @@ namespace Moonwell
         // The characters a screen line shows (game facts): a smooth effect shares codes to keep within them.
         private const int ScreenLine = 1023;
 
+#if !MOONWELL_LUA
+        // The game's 0.1 as S2R and a JASS literal read it: a float step above the nearest, 0x3dccccce.
+        private const float GameTenth = 0.100000001490116f;
+#endif
+
         // Letters a second a sweep moves, and so how far apart Repeating's bands are.
         internal const float SweepSpeed = 20.0f;
 
@@ -146,6 +151,111 @@ namespace Moonwell
             // A thousandth of a minute takes in the float the game keeps: 6.2 is 371.99998 minutes.
             var total = (int)(hours * 60.0f + 0.001f);
             return (total / 60).ToString("D2") + ":" + (total % 60).ToString("D2");
+        }
+
+        /// <summary>
+        /// The whole number typed text starts with, as the game's S2I reads it: spaces first, one sign, then digits up to
+        /// the first other character, 0 when there are none ("12abc" is 12; "abc", "", "-" and null are 0). A number
+        /// past the integers' ends holds at them: "99999999999" is 2147483647. Hexadecimal is not read ("0x10" is 0),
+        /// and a decimal point ends the number ("1.9" is 1).
+        /// </summary>
+        public static int ToInt(string text)
+        {
+            if (text == null)
+            {
+                return 0;
+            }
+
+#if MOONWELL_LUA
+            return Natives.S2I(text);
+#else
+            var i = 0;
+            while (i < text.Length && text[i] == ' ')
+            {
+                i++;
+            }
+
+            // shortcut: a leading '+', and a tab or other white space before the number, are unseen in the game; read
+            // as '+' a sign and only the space skipped. Revisit when a probe records them.
+            var negative = false;
+            if (i < text.Length && (text[i] == '-' || text[i] == '+'))
+            {
+                negative = text[i] == '-';
+                i++;
+            }
+
+            long value = 0;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+            {
+                value = value * 10 + (text[i] - '0');
+                if (value > 2147483648L)
+                {
+                    value = 2147483648L;
+                }
+
+                i++;
+            }
+
+            if (negative)
+            {
+                value = -value;
+            }
+
+            return value > int.MaxValue ? int.MaxValue : value < int.MinValue ? int.MinValue : (int)value;
+#endif
+        }
+
+        /// <summary>
+        /// The number typed text starts with, as the game's S2R reads it: digits, then a decimal point and more digits,
+        /// up to the first other character, 0 when there are none. No space is skipped (" 1.5" is 0) and there is no
+        /// exponent ("1e3" is 1). It sums the digits in the game's floats, so "1.5" can be a step off 1.5 and 0.1 reads
+        /// as 0.100000001: compare with a margin, not with ==.
+        /// </summary>
+        public static float ToReal(string text)
+        {
+            if (text == null)
+            {
+                return 0.0f;
+            }
+
+#if MOONWELL_LUA
+            return Natives.S2R(text);
+#else
+            // shortcut: the sign, a leading '.', "1." and a null are unseen in the game; read as -1.5, 0.5, 1 and 0. The
+            // sum of the digits is nearest-rounded float arithmetic with the game's 0.1 (0x3dccccce): it gives the
+            // recorded 0.1, 0.7 and 1.001, but is a step off the recorded "1.5" (3fc00001) and "3.14159" (40490fd1).
+            // Revisit when a probe records more S2R values and the rounding can be pinned down.
+            var i = 0;
+            var negative = false;
+            if (i < text.Length && (text[i] == '-' || text[i] == '+'))
+            {
+                negative = text[i] == '-';
+                i++;
+            }
+
+            var whole = 0.0f;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+            {
+                whole = whole * 10.0f + (text[i] - '0');
+                i++;
+            }
+
+            var fraction = 0.0f;
+            if (i < text.Length && text[i] == '.')
+            {
+                i++;
+                var scale = 1.0f;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+                {
+                    scale *= GameTenth;
+                    fraction += (text[i] - '0') * scale;
+                    i++;
+                }
+            }
+
+            var result = whole + fraction;
+            return negative ? -result : result;
+#endif
         }
 
         // Gives each letter the colour colorOf names for it from its index and the count of letters, sharing a code between
