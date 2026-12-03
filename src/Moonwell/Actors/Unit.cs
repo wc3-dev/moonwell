@@ -1117,7 +1117,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the unit takes part in pathing, true unless set to false (SetUnitPathing). With false it walks through other units and over the map's obstacles, and does not push or block. The game has no read for it, so the value is the last one this unit's object set, true for a unit never set. A pooled class's unit has it on again when it is taken from the pool. Setting does nothing once the unit is gone, and the value then stays as set. Pathing off does not let a move order cross trees (seen 09-30).</summary>
+        /// <summary>Whether the unit takes part in pathing, true unless set to false (SetUnitPathing). With false it walks through other units, and does not push or block them. The game has no read for it, so the value is the last one this unit's object set, true for a unit never set. A pooled class's unit has it on again when it is taken from the pool. Setting does nothing once the unit is gone, and the value then stays as set. Pathing off does not let a move order cross trees (seen 09-30).</summary>
         [LocalSafe]
         public bool HasCollision
         {
