@@ -722,7 +722,7 @@ namespace Moonwell
             Dummies.Unpatch(patch);
         }
 
-        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
+        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a hidden or loaded unit and one with Locust is not found, as the game's (seen 11-03 for Locust, 11-08 for a loaded unit); a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
         public List<unit> UnitsInRange(float x, float y, float radius)
         {
             var found = new List<unit>();
@@ -730,13 +730,16 @@ namespace Moonwell
             return found;
         }
 
+        /// <summary>The Locust ability's id, 'Aloc'.</summary>
+        private const int LocustAbility = 0x416C6F63;
+
         /// <summary>The units UnitsInRange gives, into a list, cleared first.</summary>
         public void UnitsInRange(float x, float y, float radius, List<unit> into)
         {
             into.Clear();
             foreach (var made in madeUnits)
             {
-                if (unitTypes[made] == 0 || RemovedUnits.Contains(made))
+                if (unitTypes[made] == 0 || RemovedUnits.Contains(made) || HiddenUnits.Contains(made) || LoadedIn.ContainsKey(made) || AbilityLevel(made, LocustAbility) > 0)
                 {
                     continue;
                 }

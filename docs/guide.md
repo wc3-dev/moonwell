@@ -4356,6 +4356,16 @@ count:
 
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.
+`Unit.InRange(x, y, radius)` is the units near a place, in core with no package: it asks the game (the game's
+`GroupEnumUnitsInRange`) at each call, so it is always current, and takes in a unit Moonwell has not met, as `Unit.Of`
+does (not for `Local.For`). `Unit.InRange(x, y, radius, list)` fills a list you keep, cleared first, and gives the count;
+both take a last argument, a filter, `u => u.IsAlive && player.IsEnemy(u.Owner)`. A unit counts by its origin, not its
+size (`IsUnitInRangeXY` is the one that adds the size). Corpses that are not yet gone are in it, so filter with
+`IsAlive`; a unit inside a transport and a Locust dummy are not. Use it for a one-off query or a few at long intervals
+(a cast, a click, a timer that ticks each second), and for a map that uses no `Find` or `Interact`. Use `Find.InRange<Unit>`
+(Interactions package) for many reads a tick, for a Vector2 or other shapes (`InRect`, `InPolygon`, `Closest`), and
+where every unit is tracked anyway; it keeps living, shown units in a grid and gives them in the grid's order, and the
+first ask takes in every unit of the game. `player.Units` lists one player's units instead.
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
 invisibility hides it from the player.
 
