@@ -4730,7 +4730,7 @@ public sealed class Tally : GameComponent
 - A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
   building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.
-  Upgrading a Town Hall to a Keep is no construction and runs none of the three.
+  Upgrading a Town Hall to a Keep is no construction and runs none of the three; it has its own reactions (below).
 - `OnTrained`'s unit has come into the game: its `OnCreated` and the map's `OnUnitCreated` have run.
 - The game has no delivery event, so Moonwell reads one from two that come in the same instant: the player's gathered
   gold or lumber rises, then the game orders the worker back to its mine or tree. The building is the one the worker's
@@ -4738,6 +4738,44 @@ public sealed class Tally : GameComponent
   rise of the player's gathered gold, which upkeep may make less than the load. Gold or lumber that comes in with no
   trip (a wisp's lumber, an acolyte's or an entangled mine's gold) and gold set by code run none: read the player's
   `GoldGathered` and `LumberGathered` for those. A map with `OnDelivered` listens for every unit's orders.
+
+### A building's upgrade
+
+A building's own upgrade (a Town Hall to a Keep, a Keep to a Castle) runs three reactions on the building, its
+components and the map's components, the same way a construction does:
+
+```csharp
+[ObjectId("h000")]
+public sealed class Hall : Human.Units.TownHall
+{
+    public override void OnUpgradeStarted() { }
+    public override void OnUpgradeCancelled() { }
+    public override void OnUpgradeFinished(int previousTypeId) { }
+}
+
+public sealed class Tiers : GameComponent
+{
+    public override void OnUpgradeFinished(Unit building, int previousTypeId) { }
+}
+```
+
+- Each runs on the building's class, then its components, then the game's components, then the building's owner's. The
+  game's own start, cancel and finish events for an upgrade are what runs them. Research is a different thing and has
+  its own reactions (above); a construction's reactions run for neither.
+- The type id changes when the upgrade finishes, not when it starts, on the same unit. A start and a cancel see the old
+  `TypeId`; the finish sees the new one, and `previousTypeId` is the type the building had before: the one it had at
+  the start when Moonwell saw it, else the last one Moonwell had read, and 0 when it knows none (a building it first
+  met at its finish).
+- The unit keeps its object. A building that was a map's `Hall` is still that object, of that class with that class's
+  components, fields and `Default`, after it is a Keep: no object of the map's class for the new type is made or
+  swapped in, so `OnUpgradeFinished` runs on the class the building came in as. A class for the Keep's type is for
+  buildings that are placed or built as Keeps. To know the new type, read `TypeId` or compare it with `previousTypeId`;
+  a map that only reads `TypeId` each tick can use these instead.
+- A building Moonwell does not hold yet is taken in at its upgrade, without the map's `OnUnitCreated` (it did not come
+  into the game now).
+- Not seen in the game: whether a building destroyed during its upgrade fires the cancel event (a Town Hall killed
+  mid-upgrade gave no refund, but no event was read), and what the game gives as the new type at the start, so the
+  start has no new type to give. Moonwell runs nothing for a building that dies mid-upgrade.
 
 ### The 3.0 bag and equipment slots
 

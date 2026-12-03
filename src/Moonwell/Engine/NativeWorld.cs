@@ -206,6 +206,11 @@ namespace Moonwell.Engine
                     Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, () => ConstructionAction(Constructing.Cancelled));
                     Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_FINISH, () => ConstructionAction(Constructing.Finished));
                     break;
+                case GameEvent.Upgrade:
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_START, () => UpgradeAction(Upgrading.Started));
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, () => UpgradeAction(Upgrading.Cancelled));
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_FINISH, () => UpgradeAction(Upgrading.Finished));
+                    break;
                 case GameEvent.Train:
                     Register(Natives.EVENT_PLAYER_UNIT_TRAIN_FINISH, TrainAction);
                     break;
@@ -3216,6 +3221,19 @@ namespace Moonwell.Engine
             catch (Exception error)
             {
                 Errors.Report("Moonwell.Construction", error);
+            }
+        }
+
+        /// <summary>Hands a building's upgrade start, cancel or finish to Upgrading: the building is the event's trigger unit.</summary>
+        private static void UpgradeAction(int kind)
+        {
+            try
+            {
+                Upgrading.FromGame(Natives.GetTriggerUnit(), kind);
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Upgrade", error);
             }
         }
 

@@ -442,6 +442,34 @@ namespace Moonwell
             unitTypes[u] = typeId;
         }
 
+        /// <summary>A building starts an upgrade of its own (a Town Hall to a Keep), as the game's upgrade start event: its type id is unchanged, and the upgrade reactions run when something listens for them.</summary>
+        public void StartUpgrade(unit building)
+        {
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Started);
+            }
+        }
+
+        /// <summary>A building's upgrade is cancelled, as the game's upgrade cancel event: its type id is unchanged.</summary>
+        public void CancelUpgrade(unit building)
+        {
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Cancelled);
+            }
+        }
+
+        /// <summary>A building's upgrade finishes, as the game's upgrade finish event: its type id is the new type first (MorphUnit), on the same handle.</summary>
+        public void FinishUpgrade(unit building, int newTypeId)
+        {
+            MorphUnit(building, newTypeId);
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Finished);
+            }
+        }
+
         /// <summary>Makes an item vanish the way the game does: its type id reads 0 and nothing is told.</summary>
         public void VanishItem(item i)
         {
