@@ -4320,6 +4320,12 @@ screen line shows 1,023 characters, and a colour code takes 10: `Rainbow` and `G
 keep within them, while `Alternate` and `Confetti` fit about 90 letters. The game shows no alpha in text, and `|r` goes
 back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Text.TimeOfDay(6.5f)` "06:30".
 
+`Text.ToInt("12abc")` and `Text.ToReal("1.5")` read a number from typed text as the game's `S2I` and `S2R` do, and
+give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
+skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
+throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
+sums the digits in the game's floats, so compare it with a margin, not with `==`.
+
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
 passes a band again and again, 20 letters a second unless `speed:` is set.
