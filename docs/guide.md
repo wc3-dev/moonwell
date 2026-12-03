@@ -165,6 +165,48 @@ A `moonwell run` game seats the computers World Editor's players set up on a map
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
 
+### The playable area, lighting and sounds
+
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment` and `AmbientSounds` set what World Editor's Scenario menu sets, with
+no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
+build.
+
+```csharp
+CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, right, top
+LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
+SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
+AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+```
+
+- **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
+  tiles on each side, and the script's `main` (World Editor's own, written the same way by the build) reads it there:
+  `SetCameraBounds(left + GetCameraMargin(CAMERA_MARGIN_LEFT), bottom + GetCameraMargin(CAMERA_MARGIN_BOTTOM), right -
+  GetCameraMargin(CAMERA_MARGIN_RIGHT), top - GetCameraMargin(CAMERA_MARGIN_TOP), ...)`, with the area's edges. The game's
+  playable map area (`GetPlayableMapRect`) is the same rectangle. `CameraBounds` writes it into the info file, so nothing
+  else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
+  edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
+  higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
+  area's camera bounds.
+- **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
+  at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
+  after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
+  moved in by those: for the area above, -2048, -1792 to 1792, 2304, as the build writes them into the info file. A map
+  cannot set the margins, and its camera bounds need no second `SetCameraBounds`; to let the camera go further out, give
+  a larger `CameraBounds`. A smaller margin (256 and 128 while the map loaded) was once reported and did not come back in
+  these runs, so code should read `GetCameraMargin` when it needs it, never keep a number.
+- **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
+  units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
+  the `main` turns into `SetDayNightModels`.
+- **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
+  `NewSoundEnvironment`.
+- **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
+  Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
+  `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
+  labels.
+- The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
+  in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
+- The minimap's picture, `war3mapMap.blp`, has no setting yet; the build packs the one World Editor saved.
+
 ### The loading screen
 
 `LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
@@ -1690,6 +1732,7 @@ hum.FadeOut = 1f;
 Music.Play(trackA, trackB, trackC);                         // a playlist
 Music.Play(new[] { trackA, trackB, trackC }, shuffle: true);
 Music.PlayOnce(victory);                                    // cuts in once, then the playlist goes on
+Music.PlayLabel("Music");                                   // one of the game's own music labels, the tileset's music
 Music.Stop();
 Music.SetVolume(60);
 ```
@@ -1712,6 +1755,7 @@ Music.SetVolume(60);
   at, and with no playlist the music stops. It is not the game's own cut-in (`PlayThematicMusic`), after which a stop
   did not hold (seen). `Stop()` fades the music out, the file played once included; `Stop(fadeOut: false)` stops it at
   once. After a stop the map has no music until the next `Play`, its own included.
+- `Music.PlayLabel("Music")` plays one of the game's own music labels, such as `"Music"`, the tileset's music that a map starts with: the game plays and shuffles its own playlist for the label (seen, `SetMapMusic("Music", true, 0)` then `PlayMusic("Music")`). Moonwell asks for it once and runs no clock, as a label has no file or length; a file played once cuts in over it, the label goes on after, and `Play` or `Stop` ends it. A label is not a file name: `Play("Music")` asks the game for a file of that name, which it does not have.
 - Every `Music` call takes `heardBy:` too, which changes the music for that player only; the others' stays as it is.
 - A file of the map's own goes in `assets/` ([Assets](#assets)). A path to one of the game's sounds works with `.wav`,
   `.flac` or `.ogg` alike.
