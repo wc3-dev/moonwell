@@ -195,11 +195,10 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
     and one with no mipmaps.
 - What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
   710 KB. A picture with less detail takes less.
-- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window, and
-  a 4:3 window shows it with bars above and below, a wider one with bars at the sides (seen, both graphics modes). The
-  loading bar
-  is drawn over its bottom middle, and the texts at its right, a little above the middle, in their usual place, so keep
-  those parts quiet.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
 - A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
   line, and colour codes work.
 - A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
