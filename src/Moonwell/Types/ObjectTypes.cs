@@ -483,7 +483,7 @@ namespace Moonwell
         /// upgrade type's, standard or the map's own. The game gives it in each player's language, so it is read only inside
         /// Local.For. The game can't give a buff's or a destructable's (it reads "Default string" for a new one and nothing for a
         /// standard one; a destructable's name needs an instance, <c>Destructable.Name</c>), and an item type's was not seen to
-        /// read. What the game reads for an id it has no data for was not seen; in the simulation it is empty.
+        /// read. What the game reads for an id it has no data for was not seen. In the simulation, the name the world was given, else the type's declared one, else empty.
         /// </summary>
         /// <param name="id">The object id, such as <c>FourCC("hfoo")</c> or the id a class is registered with.</param>
         [MachineLocal]
@@ -496,7 +496,7 @@ namespace Moonwell
         /// The icon of an object type by its id, as a path (BlzGetAbilityIcon): a unit type's or an ability's, standard or the map's
         /// own. A standard unit type's can differ between machines in different graphics modes, so it is read only inside
         /// Local.For. The game gives no buff's icon (it reads the temporary icon for any buff id), and an item's and an upgrade's
-        /// were not seen to read. In the simulation it is empty until the world is given one.
+        /// were not seen to read. In the simulation, the icon the world was given, else the type's declared one, else empty.
         /// </summary>
         /// <param name="id">The object id, such as <c>FourCC("hfoo")</c> or the id a class is registered with.</param>
         [MachineLocal]
