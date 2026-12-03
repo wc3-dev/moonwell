@@ -2415,6 +2415,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.sale-reactions", Run = ShopCases.SaleReactions });
             list.Add(new Case { Name = "shops.unknown-shop", Run = ShopCases.UnknownShop });
             list.Add(new Case { Name = "shops.stock", Run = ShopCases.Stock });
+            list.Add(new Case { Name = "shops.map-hears-items", Run = ShopCases.MapHearsItems });
+            list.Add(new Case { Name = "shops.map-hears-powerup", Run = ShopCases.MapHearsPowerup });
             list.Add(new Case { Name = "shops.buy-item", Run = ShopCases.BuyItem });
             list.Add(new Case { Name = "shops.buy-refused", Run = ShopCases.BuyRefused });
             list.Add(new Case { Name = "shops.buy-added-and-hire", Run = ShopCases.BuyAddedAndHire });

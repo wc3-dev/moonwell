@@ -519,6 +519,12 @@ public sealed class KillCounter : UnitComponent
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
   and `OnUnitPetChanged` ([Pets](#pets)).
+  `OnItemPickedUp(Unit, Item)`, `OnItemDropped(Unit, Item)` and `OnItemSold(Item, Unit shop, Unit buyer)` run for any
+  unit and item, with or without a class of your own (a map whose items are imported objects needs no component on every
+  unit): the game's components first, then the picking or dropping unit's player's; for a sale the buyer's player's, then
+  the shop's when that is another player (a neutral shop's). They run after the item's and the unit's own reactions and
+  their components, and a pick-up that a reaction undid (the item dropped or removed) runs none. A sale runs before the
+  buyer's pick-up. Moonwell takes in a unit and an item it has not seen when one of these is wanted.
   `OnUnitCreated` runs once for each unit, when it comes into the game (one that came in before anything wanted it
   runs none); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
@@ -4659,7 +4665,7 @@ public sealed class Helm : Items.AncientBronzeHelmet
 
 ### Shops
 
-A shop of the game's (a unit that sells items) runs reactions on itself and its components:
+A shop of the game's (a unit that sells items) runs reactions on itself and its components (a game or player component's `OnItemSold(item, shop, buyer)` hears a sale at any shop; see the reactions to the whole map):
 
 ```csharp
 [ObjectId("n000")]
