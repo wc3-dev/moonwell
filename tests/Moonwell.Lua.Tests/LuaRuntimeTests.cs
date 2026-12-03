@@ -101,7 +101,7 @@ public class LuaRuntimeTests
     {
         var project = Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Moonwell.Testing.csproj");
         // A folder of this build's own, so another run's copy in the temporary folder is never taken for one this compile left.
-        var temp = Directory.CreateTempSubdirectory("moonwell-cases-");
+        var temp = TempFolders.Create("moonwell-cases-");
         try
         {
             var script = LuaScript.Compile(project, release, temp.FullName);
