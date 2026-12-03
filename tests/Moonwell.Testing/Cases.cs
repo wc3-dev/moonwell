@@ -25,6 +25,7 @@ namespace Moonwell.Testing
             AddUnitAbilities(list);
             AddSpells(list);
             AddSummons(list);
+            AddUnitStates(list);
             AddResearch(list);
             AddConstruction(list);
             AddShops(list);
@@ -45,6 +46,8 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddHudChat(list);
+            AddSimulationFrames(list);
             AddLetterbox(list);
             AddAutoPosition(list);
             AddScaledMinimap(list);
@@ -90,6 +93,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.can-attack", Run = TargetCases.AttackTargets });
             list.Add(new Case { Name = "units.can-attack-second-weapon", Run = TargetCases.SecondWeaponAndGone });
             list.Add(new Case { Name = "units.can-target-levels", Run = TargetCases.AbilityLevelsAndRegistry });
+            list.Add(new Case { Name = "units.weapons", Run = WeaponCases.ReadAndSet });
+            list.Add(new Case { Name = "units.weapon-range", Run = WeaponCases.RangeSet });
+            list.Add(new Case { Name = "units.weapon-damage-stat", Run = WeaponCases.DamageWithStat });
+            list.Add(new Case { Name = "units.weapon-range-stat", Run = WeaponCases.RangeWithStat });
+            list.Add(new Case { Name = "units.weapon-cooldown", Run = WeaponCases.CooldownAndSpeed });
+            list.Add(new Case { Name = "units.weapon-gone", Run = WeaponCases.Gone });
             list.Add(new Case { Name = "players.units", Run = UnitPlayerReadCases.PlayerUnits });
             list.Add(new Case { Name = "players.hero-limits", Run = UnitPlayerReadCases.PlayerHeroLimits });
             list.Add(new Case { Name = "players.sees", Run = UnitPlayerReadCases.PlayerSees });
@@ -1868,6 +1877,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.use-item", Run = UnitCases.UseItem });
             list.Add(new Case { Name = "units.name", Run = UnitCases.NameReadAndSet });
             list.Add(new Case { Name = "units.icon", Run = UnitCases.IconRead });
+            list.Add(new Case { Name = "units.objectNameAndIconById", Run = UnitCases.ObjectNameAndIconById });
             list.Add(new Case { Name = "units.level-set-with-handle", Run = UnitCases.LevelSetWithHandleDoesNothing });
             list.Add(new Case { Name = "units.shared-without-handle", Run = UnitCases.SharedWithoutHandle });
             list.Add(new Case { Name = "defaults.reads-type-values", Run = UnitCases.DefaultReadsTypeValues });
@@ -1883,6 +1893,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.inventory", Run = ItemCases.Inventory });
             list.Add(new Case { Name = "units.inventory-limits", Run = ItemCases.InventoryLimits });
             list.Add(new Case { Name = "units.inventory-gone", Run = ItemCases.InventoryGone });
+        }
+
+        /// <summary>Adds the cases for the frames world a Simulation installs.</summary>
+        private static void AddSimulationFrames(List<Case> list)
+        {
+            list.Add(new Case { Name = "frames.simulation-start-screen", Run = SimulationFramesCases.StartScreen });
+            list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
+            list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
         }
 
         /// <summary>Adds the frames package's cases.</summary>
@@ -2440,6 +2458,20 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.unwatched-read-throws", Run = SpendingCases.UnwatchedReadThrows });
         }
 
+        /// <summary>The cases of a unit's hidden, pathing, invulnerable, flying, defense and timed life states.</summary>
+        private static void AddUnitStates(List<Case> list)
+        {
+            list.Add(new Case { Name = "unit-states.hidden", Run = UnitStateCases.Hidden });
+            list.Add(new Case { Name = "unit-states.collision", Run = UnitStateCases.Collision });
+            list.Add(new Case { Name = "unit-states.invulnerable", Run = UnitStateCases.Invulnerable });
+            list.Add(new Case { Name = "unit-states.flying-and-ground", Run = UnitStateCases.FlyingAndGround });
+            list.Add(new Case { Name = "unit-states.defense-type", Run = UnitStateCases.Defense });
+            list.Add(new Case { Name = "unit-states.expire", Run = UnitStateCases.Expire });
+            list.Add(new Case { Name = "unit-states.expire-restarts", Run = UnitStateCases.ExpireRestarts });
+            list.Add(new Case { Name = "unit-states.add-ability-permanent", Run = UnitStateCases.AddAbilityPermanent });
+            list.Add(new Case { Name = "unit-states.gone-unit", Run = UnitStateCases.GoneUnit });
+        }
+
         /// <summary>The summons' cases (decision 227).</summary>
         private static void AddSummons(List<Case> list)
         {
@@ -2622,6 +2654,11 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Adds the item, destructable, damage, ability and buff cases, and the rest (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddHudChat(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.chat-messages-visible", Run = HudCases.ChatMessagesVisible });
+        }
+
         private static void AddLast(List<Case> list)
         {
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });
