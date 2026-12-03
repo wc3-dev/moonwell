@@ -729,6 +729,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "text.highlight", Run = TextEffectCases.Highlight });
             list.Add(new Case { Name = "text.clock", Run = TextEffectCases.Clock });
             list.Add(new Case { Name = "text.time-of-day", Run = TextEffectCases.TimeOfDay });
+            list.Add(new Case { Name = "text.to-int", Run = TextEffectCases.ToInt });
+            list.Add(new Case { Name = "text.to-real", Run = TextEffectCases.ToReal });
             list.Add(new Case { Name = "dice.seeded-sequence", Run = DiceCases.SeededSequence });
             list.Add(new Case { Name = "dice.int-bounds", Run = DiceCases.IntBounds });
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });
