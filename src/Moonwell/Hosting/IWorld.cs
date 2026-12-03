@@ -315,10 +315,13 @@ namespace Moonwell.Hosting
         bool IsEnemyOf(player source, player other);
 
         /// <summary>Takes a player out of the game as a winner, with the game's victory box for a person.</summary>
-        void Win(player player, bool dialog, bool scores);
+        void Win(player player, bool dialog, bool scores, bool pause);
 
         /// <summary>Takes a player out of the game as a loser, with the game's defeat box for a person; an empty message is the game's own words.</summary>
-        void Lose(player player, string message);
+        void Lose(player player, string message, bool pause);
+
+        /// <summary>Takes a player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL does: no box, and the player's units stay.</summary>
+        void Draw(player player);
 
         /// <summary>The level of an ability on a unit; 0 when the unit has none.</summary>
         int AbilityLevel(unit unit, int abilityId);
