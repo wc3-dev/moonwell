@@ -14,7 +14,8 @@ This guide describes Moonwell 0.25.0; the guide for 0.24.0 is at the
 - [Stats and scores](#stats-and-scores): [A stat and its formula](#a-stat-and-its-formula), [Bases](#bases),
   [Modifiers and stacking](#modifiers-and-stacking), [Reading](#reading),
   [Knowing when a stat changes](#knowing-when-a-stat-changes), [Stats from other stats](#stats-from-other-stats),
-  [The game's stats, and owning one](#the-games-stats-and-owning-one), [Saving](#saving), [Data](#data),
+  [The game's stats, and owning one](#the-games-stats-and-owning-one),
+  [One-time steps](#one-time-steps), [Below 0](#below-0), [Saving](#saving), [Data](#data),
   [Ready-made stats](#ready-made-stats), [Scores](#scores)
 - [Spells](#spells)
 - [Casting real spells](#casting-real-spells)
@@ -163,6 +164,48 @@ code changes alliances. A map with no slots keeps World Editor's setup.
 A `moonwell run` game seats the computers World Editor's players set up on a map without custom forces, or with custom
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
+
+### The playable area, lighting and sounds
+
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment` and `AmbientSounds` set what World Editor's Scenario menu sets, with
+no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
+build.
+
+```csharp
+CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, right, top
+LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
+SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
+AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+```
+
+- **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
+  tiles on each side, and the script's `main` (World Editor's own, written the same way by the build) reads it there:
+  `SetCameraBounds(left + GetCameraMargin(CAMERA_MARGIN_LEFT), bottom + GetCameraMargin(CAMERA_MARGIN_BOTTOM), right -
+  GetCameraMargin(CAMERA_MARGIN_RIGHT), top - GetCameraMargin(CAMERA_MARGIN_TOP), ...)`, with the area's edges. The game's
+  playable map area (`GetPlayableMapRect`) is the same rectangle. `CameraBounds` writes it into the info file, so nothing
+  else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
+  edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
+  higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
+  area's camera bounds.
+- **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
+  at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
+  after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
+  moved in by those: for the area above, -2048, -1792 to 1792, 2304, as the build writes them into the info file. A map
+  cannot set the margins, and its camera bounds need no second `SetCameraBounds`; to let the camera go further out, give
+  a larger `CameraBounds`. A smaller margin (256 and 128 while the map loaded) was once reported and did not come back in
+  these runs, so code should read `GetCameraMargin` when it needs it, never keep a number.
+- **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
+  units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
+  the `main` turns into `SetDayNightModels`.
+- **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
+  `NewSoundEnvironment`.
+- **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
+  Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
+  `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
+  labels.
+- The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
+  in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
+- The minimap's picture, `war3mapMap.blp`, has no setting yet; the build packs the one World Editor saved.
 
 ### The loading screen
 
@@ -1049,7 +1092,7 @@ A unit picks no target past its acquisition range by itself, so when the attack 
 acquisition range, the acquisition range is raised to it, and the unit's own is put back when the range falls under it
 again.
 
-A game stat never goes below 0. Until the map sets a base for it, its base is the game's number less Moonwell's part,
+A game stat never goes below 0 unless the map says so ([Below 0](#below-0)). Until the map sets a base for it, its base is the game's number less Moonwell's part,
 read live, so what the game changes meanwhile (a tome) stays. `Get` reads what the game shows, without what items and
 the game's own abilities add to damage and attack speed. When a hero gains a level, or Moonwell puts one of its
 attributes (a modifier, a base, a `From`), every game stat of that hero with a percent or multiplier counting, an owned
@@ -1078,6 +1121,57 @@ bonus. What a game item's own ability adds still shows in the game on top and is
 own gives its items Moonwell modifiers. A level-up puts an owned stat again, so what the level added is overwritten. A
 stat nobody set a base for works as before, and a player takes no game stat. Setting a type's base, or a stat's `Least`
 or `Most`, after units exist announces nothing: a unit takes it at the stat's next change on it.
+
+#### One-time steps
+
+A modifier is held and ends. A step is made once, on the number the unit has now, and rounded at once: a perk that cuts
+a unit's most life to 80% and a later one that gives it 12% back are two steps, and the second works on what the first
+left.
+
+```csharp
+unit.Step(Stat.MaxLife, times: 0.8f);                       // 101 becomes 81
+unit.Step(Stat.MaxLife, times: 1.12f);                      // and 81 becomes 91
+unit.Step(Stat.MaxMana, amount: 50, keeping: Keeping.Gain); // 50 more most mana, and the mana rises by 50
+```
+
+A step is `(base + amount) x (1 + percent / 100) x times`, as a modifier's stages are, on the stat's base and not on
+its total, so the modifiers a unit holds stay on top of the new base and a later upgrade is scaled too. What `From` and
+`Formula` add is not stepped. Two modifiers of times 0.8 and 1.12 on 101 give 90, because a modifier rounds once, at the
+end; two steps give 91, because each rounds as it is made.
+
+A step covers the stats the game keeps whole: the most life and mana, the attributes and the damage. The result is
+rounded half up, and the most life never goes below 1. Armor, speeds, regeneration and range are real numbers in the
+game, so a step on them is refused and reported: use `SetBase` or `AddBase`. A map's own stat is stepped on its base,
+and rounded when it is whole. For a game stat Moonwell owns (it has a base), the step is the new base; for one it does
+not own, the game's own number moves by the step, so what a level or an item added stays.
+
+`keeping` says what the unit's life (for the most life) or mana (for the most mana) does, and does nothing for another
+stat:
+
+| `Keeping` | 325 of 650, stepped to 750 | stepped to 600 |
+| --- | --- | --- |
+| `Percent` (default) | 375 of 750, the same percent | 300 of 600 |
+| `Amount` | 325 of 750, as it is | 325 of 600 |
+| `Gain` | 425 of 750, by what the most moved | 275 of 600 |
+
+A dead unit is left alone, a unit alive keeps at least 1 life, and the change reactions of the stat run as for any
+other change.
+
+#### Below 0
+
+A game stat is held at 0 or more by default, so a modifier cannot take a building's mana regeneration to a drain. A map
+that wants one lowers the floor, for one unit or for the stat:
+
+```csharp
+building.SetLeast(Stat.ManaRegen, null);     // this unit's mana regeneration may go below 0
+building.SetLeast(Stat.ManaRegen, -2);       // or to -2 at the least
+building.ResetLeast(Stat.ManaRegen);         // the stat's own least again
+Stat.Armor.Least = null;                     // every unit's armor, from its next change
+```
+
+`SetLeast` works the stat out again at once and puts it in the game; another unit keeps the stat's floor. A stat's own
+`Least` is set once for every unit and announces nothing until a unit's stat next changes. A least set on a unit is not
+saved. A map's own stat takes its least from `new Stat(..., least: ...)`, as before.
 
 ### Saving
 
@@ -1638,6 +1732,7 @@ hum.FadeOut = 1f;
 Music.Play(trackA, trackB, trackC);                         // a playlist
 Music.Play(new[] { trackA, trackB, trackC }, shuffle: true);
 Music.PlayOnce(victory);                                    // cuts in once, then the playlist goes on
+Music.PlayLabel("Music");                                   // one of the game's own music labels, the tileset's music
 Music.Stop();
 Music.SetVolume(60);
 ```
@@ -1660,6 +1755,7 @@ Music.SetVolume(60);
   at, and with no playlist the music stops. It is not the game's own cut-in (`PlayThematicMusic`), after which a stop
   did not hold (seen). `Stop()` fades the music out, the file played once included; `Stop(fadeOut: false)` stops it at
   once. After a stop the map has no music until the next `Play`, its own included.
+- `Music.PlayLabel("Music")` plays one of the game's own music labels, such as `"Music"`, the tileset's music that a map starts with: the game plays and shuffles its own playlist for the label (seen, `SetMapMusic("Music", true, 0)` then `PlayMusic("Music")`). Moonwell asks for it once and runs no clock, as a label has no file or length; a file played once cuts in over it, the label goes on after, and `Play` or `Stop` ends it. A label is not a file name: `Play("Music")` asks the game for a file of that name, which it does not have.
 - Every `Music` call takes `heardBy:` too, which changes the music for that player only; the others' stays as it is.
 - A file of the map's own goes in `assets/` ([Assets](#assets)). A path to one of the game's sounds works with `.wav`,
   `.flac` or `.ogg` alike.

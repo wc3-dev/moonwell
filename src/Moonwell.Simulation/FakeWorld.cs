@@ -4469,6 +4469,12 @@ namespace Moonwell
             MusicCalls.Add("play " + path);
         }
 
+        /// <summary>Records a label played.</summary>
+        public void StartMusicLabel(string label)
+        {
+            MusicCalls.Add("label " + label);
+        }
+
         /// <summary>A file's length from MusicLengths.</summary>
         public int MusicLength(string path)
         {

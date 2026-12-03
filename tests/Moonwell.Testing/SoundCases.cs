@@ -147,6 +147,23 @@ namespace Moonwell.Testing
             Expect.Equal("play a|play win|play b|play a|stop fading|play win|stop at once|play a|play win|stop at once", string.Join("|", world.MusicCalls), "a stop ends the playlist and the file played once");
         }
 
+        /// <summary>One of the game's own music labels, such as "Music", is played by the game's own playlist: asked for once, with no length read and no clock, until the music changes. It is the map's music like a file, and a file played once cuts in over it and goes back to it.</summary>
+        public static void MusicLabel(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            Moonwell.Music.PlayLabel("Music");
+            world.Advance(10f);
+            Expect.Equal("label Music", string.Join("|", world.MusicCalls), "asked for once, with no clock");
+            world.MusicLengths["win.mp3"] = 2000;
+            Moonwell.Music.PlayOnce("win.mp3");
+            world.Advance(2.1f);
+            Expect.Equal("label Music|play win.mp3|label Music", string.Join("|", world.MusicCalls), "the label again after the file played once");
+            Moonwell.Music.Play("a.mp3");
+            Moonwell.Music.Stop();
+            world.Advance(10f);
+            Expect.Equal("label Music|play win.mp3|label Music|play a.mp3|stop fading", string.Join("|", world.MusicCalls), "a file replaces the label, and a stop ends it");
+        }
+
         /// <summary>A playlist plays each file for its length, read on the first person's machine, and starts again from the first; the clock counts from the file's start, not from when its length arrived.</summary>
         public static void MusicPlaylistLoops(FakeWorld world)
         {

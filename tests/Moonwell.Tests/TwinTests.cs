@@ -29,6 +29,7 @@ public class TwinTests
         ["sounds.music-playlist-loops"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine never starts the timer of the playlist's next file",
         ["sounds.music-missing-file"] = "the same: the first machine's timer for the next file, after the missing one, starts on the shared length",
         ["sounds.music-replaced-and-stopped"] = "the same: each music's timer starts on the length the first machine shares",
+        ["sounds.music-label"] = "the same, for the file played once over the label: its length is read at the first person's machine and shared, so the second machine's clock never starts",
         ["sounds.music-shuffle-heard-by"] = "the same: each shuffled file's timer starts on the length the first machine shares",
         ["transmissions.voice"] = "the voice's length is read at the first person's machine and shared; with no message from it, the line never starts at the second machine, and the case stops at a sound never made",
 
