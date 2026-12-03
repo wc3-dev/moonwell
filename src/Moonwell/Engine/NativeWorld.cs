@@ -1031,6 +1031,30 @@ namespace Moonwell.Engine
             return Natives.BlzIsUnitInvulnerable(unit);
         }
 
+        /// <summary>SetUnitInvulnerable.</summary>
+        public void SetInvulnerable(unit unit, bool invulnerable)
+        {
+            Natives.SetUnitInvulnerable(unit, invulnerable);
+        }
+
+        /// <summary>IsUnitType with UNIT_TYPE_GROUND.</summary>
+        public bool IsGround(unit unit)
+        {
+            return Natives.IsUnitType(unit, Natives.UNIT_TYPE_GROUND);
+        }
+
+        /// <summary>BlzGetUnitIntegerField of UNIT_IF_DEFENSE_TYPE.</summary>
+        public int DefenseTypeOf(unit unit)
+        {
+            return Natives.BlzGetUnitIntegerField(unit, Natives.UNIT_IF_DEFENSE_TYPE);
+        }
+
+        /// <summary>SetUnitPathing.</summary>
+        public void SetPathing(unit unit, bool on)
+        {
+            Natives.SetUnitPathing(unit, on);
+        }
+
         /// <summary>IsUnitType with UNIT_TYPE_MAGIC_IMMUNE.</summary>
         public bool IsMagicImmune(unit unit)
         {

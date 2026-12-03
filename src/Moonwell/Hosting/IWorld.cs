@@ -224,6 +224,18 @@ namespace Moonwell.Hosting
         /// <summary>Whether a unit is invulnerable now (BlzIsUnitInvulnerable).</summary>
         bool IsInvulnerable(unit unit);
 
+        /// <summary>Makes a unit invulnerable or not: SetUnitInvulnerable.</summary>
+        void SetInvulnerable(unit unit, bool invulnerable);
+
+        /// <summary>Whether a unit is a ground unit now (UNIT_TYPE_GROUND).</summary>
+        bool IsGround(unit unit);
+
+        /// <summary>A unit's defense type as the game numbers it (UNIT_IF_DEFENSE_TYPE).</summary>
+        int DefenseTypeOf(unit unit);
+
+        /// <summary>Lets a unit walk through others and through the map's obstacles, or stops it: SetUnitPathing.</summary>
+        void SetPathing(unit unit, bool on);
+
         /// <summary>Whether a unit is immune to spells now (UNIT_TYPE_MAGIC_IMMUNE).</summary>
         bool IsMagicImmune(unit unit);
 
