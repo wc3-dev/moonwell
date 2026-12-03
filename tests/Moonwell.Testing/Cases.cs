@@ -171,6 +171,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.unlisted-slots", Run = SimulationGapsCases.UnlistedSlots });
+            list.Add(new Case { Name = "simulation.no-slots-listed", Run = SimulationGapsCases.NoSlotsListed });
+            list.Add(new Case { Name = "simulation.chat-from-no-one", Run = SimulationGapsCases.ChatFromNoOne });
+            list.Add(new Case { Name = "simulation.area-enter-leave", Run = SimulationGapsCases.AreaEnterAndLeave });
+            list.Add(new Case { Name = "simulation.area-moved-by-code", Run = SimulationGapsCases.AreaMovedByCode });
+            list.Add(new Case { Name = "simulation.area-unit-made-inside", Run = SimulationGapsCases.AreaUnitMadeInside });
+            list.Add(new Case { Name = "simulation.area-unit-removed", Run = SimulationGapsCases.AreaUnitRemoved });
+            list.Add(new Case { Name = "simulation.area-unit-dies", Run = SimulationGapsCases.AreaUnitDies });
             list.Add(new Case { Name = "simulation.no-dummy", Run = SimulationCases.NoDummy });
             list.Add(new Case { Name = "simulation.replan", Run = SimulationCases.Replan });
             list.Add(new Case { Name = "simulation.hits.halving", Run = SimulationHitCases.HalvingChangesTheFight });
@@ -527,6 +535,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "chat.ends", Run = ChatCases.Ends });
             list.Add(new Case { Name = "chat.two-of-one-name", Run = ChatCases.TwoOfOneName });
             list.Add(new Case { Name = "chat.listens-once", Run = ChatCases.ListensOnce });
+            list.Add(new Case { Name = "chat.prefix", Run = ChatCases.Prefix });
+            list.Add(new Case { Name = "chat.listener", Run = ChatCases.Listener });
+            list.Add(new Case { Name = "chat.listener-ends", Run = ChatCases.ListenerEnds });
+            list.Add(new Case { Name = "chat.listener-listens-once", Run = ChatCases.ListenerListensOnce });
             list.Add(new Case { Name = "chat.ended-let-go", Run = ChatCases.EndedLetGo });
             list.Add(new Case { Name = "chat.made-and-ended-by-a-handler", Run = ChatCases.MadeAndEndedByAHandler });
             list.Add(new Case { Name = "chat.bad-name-refused", Run = ChatCases.BadNameRefused });
@@ -2301,6 +2313,7 @@ namespace Moonwell.Testing
         private static void AddSpells(List<Case> list)
         {
             list.Add(new Case { Name = "spells.casting-before-effect", Run = SpellCases.CastingBeforeEffect });
+            list.Add(new Case { Name = "spells.effect-keeps-the-target", Run = SpellCases.EffectKeepsTheTarget });
             list.Add(new Case { Name = "spells.refused-stops-and-shows", Run = SpellCases.RefusedStopsAndShows });
             list.Add(new Case { Name = "spells.refused-empty-shows-nothing", Run = SpellCases.RefusedEmptyShowsNothing });
             list.Add(new Case { Name = "spells.stopped-before-effect", Run = SpellCases.StoppedBeforeEffect });

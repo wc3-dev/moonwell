@@ -124,6 +124,98 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>A prefix command hears every word that starts with its name, in any case, with what follows trimmed and in the case typed; the plain one still hears only its word.</summary>
+        public static void Prefix(FakeWorld world)
+        {
+            People(world, 1);
+            var heard = new List<string>();
+            var options = new CommandOptions { Prefix = true };
+            Game.Instance.Command("RR", (player, rest) => heard.Add("rr:" + rest), options);
+            Game.Instance.Command("pg", (player, rest) => heard.Add("exact:" + rest));
+            world.Chat(Player.One, "-rr1");
+            world.Chat(Player.One, "-Rr");
+            world.Chat(Player.One, "-rr  5 X ");
+            world.Chat(Player.One, "-rr1 Ab");
+            world.Chat(Player.One, "-pg3");
+            world.Chat(Player.One, "-pg 3");
+            world.Chat(Player.One, "-r1");
+            world.Chat(Player.One, "rr1");
+            world.Chat(Player.One, "-ud1-ur-na-it7-mt-glw32");
+            Expect.Equal(5, heard.Count, "five heard");
+            Expect.Equal("rr:1", heard[0], "-rr1");
+            Expect.Equal("rr:", heard[1], "-Rr");
+            Expect.Equal("rr:5 X", heard[2], "-rr  5 X, the rest trimmed and in the case typed");
+            Expect.Equal("rr:1 Ab", heard[3], "-rr1 Ab");
+            Expect.Equal("exact:3", heard[4], "the plain command hears -pg 3 and not -pg3");
+            Expect.True(ChatCommand.Has("rr42") && !ChatCommand.Has("pg3") && !ChatCommand.Has("r"), "Has follows the prefix");
+        }
+
+        /// <summary>A chat listener hears every line, a command or plain text, untrimmed, from any person; and a line that is a command reaches the commands first, then the listeners, each the oldest first.</summary>
+        public static void Listener(FakeWorld world)
+        {
+            People(world, 2);
+            var heard = new List<string>();
+            Game.Instance.Chat((player, text) => heard.Add("a" + player.Slot + ":" + text));
+            Game.Instance.Command("go", (player, rest) => heard.Add("go:" + rest));
+            Game.Instance.Chat((player, text) => heard.Add("b:" + text));
+            Game.Instance.Command("go", (player, rest) => heard.Add("go2:" + rest), new CommandOptions { Prefix = true });
+            world.Chat(Player.Two, " hello  there ");
+            world.Chat(Player.One, "-go 7");
+            Expect.Equal(6, heard.Count, "six heard");
+            Expect.Equal("a1: hello  there ", heard[0], "plain text, as typed");
+            Expect.Equal("b: hello  there ", heard[1], "the second listener");
+            Expect.Equal("go:7", heard[2], "the commands first, the older first");
+            Expect.Equal("go2:7", heard[3], "then the newer");
+            Expect.Equal("a0:-go 7", heard[4], "then the listeners, the older first");
+            Expect.Equal("b:-go 7", heard[5], "and the newer");
+        }
+
+        /// <summary>A listener ends with its scope or by its own End, is let go at once, and one that throws is reported while the next still runs; one made by a handler waits for the next line.</summary>
+        public static void ListenerEnds(FakeWorld world)
+        {
+            People(world, 1);
+            var heard = new List<string>();
+            var scope = new TestScope("scope", new List<string>());
+            Game.Instance.Adopt(scope);
+            scope.Chat((player, text) => heard.Add("scope"));
+            var own = Game.Instance.Chat((player, text) => heard.Add("own"));
+            Expect.Equal(2, ChatListener.Count, "two kept");
+            scope.End();
+            own.End();
+            Expect.Equal(0, ChatListener.Count, "none kept");
+            world.Chat(Player.One, "hi");
+            Expect.Equal(0, heard.Count, "nothing heard");
+
+            Game.Instance.Chat((player, text) => throw new System.InvalidOperationException("broken"));
+            var made = false;
+            Game.Instance.Chat((player, text) =>
+            {
+                heard.Add("first " + text);
+                if (!made)
+                {
+                    made = true;
+                    Game.Instance.Chat((p, t) => heard.Add("made " + t));
+                }
+            });
+            world.Chat(Player.One, "one");
+            world.Chat(Player.One, "two");
+            Expect.Equal(3, heard.Count, "three heard");
+            Expect.Equal("first one", heard[0], "past the one that threw");
+            Expect.Equal("first two", heard[1], "the next line");
+            Expect.Equal("made two", heard[2], "the one made waits");
+            Expect.Equal(1, world.Printed.Count, "the error is reported once");
+        }
+
+        /// <summary>A listener alone starts the listening, once for each person.</summary>
+        public static void ListenerListensOnce(FakeWorld world)
+        {
+            People(world, 2);
+            Game.Instance.Chat((player, text) => { });
+            Game.Instance.Chat((player, text) => { });
+            Game.Instance.Command("a", (player, rest) => { });
+            Expect.Equal(2, world.ListenedChat.Count, "the two people, once each");
+        }
+
         /// <summary>Chat is listened for only from the first command on, once for each person.</summary>
         public static void ListensOnce(FakeWorld world)
         {

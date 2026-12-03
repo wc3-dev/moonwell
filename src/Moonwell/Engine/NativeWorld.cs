@@ -496,11 +496,11 @@ namespace Moonwell.Engine
             Natives.TriggerAddAction(trigger, SyncAction);
         }
 
-        /// <summary>Listens for a person's chat lines with a dash in them, anywhere (the event's text is not an exact match), for the chat commands.</summary>
+        /// <summary>Listens for every chat line a person types (the empty text is in every line, as the event's text is not an exact match), for the chat commands and listeners.</summary>
         public void ListenChat(player player)
         {
             var trigger = Natives.CreateTrigger();
-            Natives.TriggerRegisterPlayerChatEvent(trigger, player, "-", false);
+            Natives.TriggerRegisterPlayerChatEvent(trigger, player, "", false);
             Natives.TriggerAddAction(trigger, ChatAction);
         }
 
