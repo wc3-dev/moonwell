@@ -14,7 +14,8 @@ This guide describes Moonwell 0.25.0; the guide for 0.24.0 is at the
 - [Stats and scores](#stats-and-scores): [A stat and its formula](#a-stat-and-its-formula), [Bases](#bases),
   [Modifiers and stacking](#modifiers-and-stacking), [Reading](#reading),
   [Knowing when a stat changes](#knowing-when-a-stat-changes), [Stats from other stats](#stats-from-other-stats),
-  [The game's stats, and owning one](#the-games-stats-and-owning-one), [Saving](#saving), [Data](#data),
+  [The game's stats, and owning one](#the-games-stats-and-owning-one),
+  [One-time steps](#one-time-steps), [Below 0](#below-0), [Saving](#saving), [Data](#data),
   [Ready-made stats](#ready-made-stats), [Scores](#scores)
 - [Spells](#spells)
 - [Casting real spells](#casting-real-spells)
