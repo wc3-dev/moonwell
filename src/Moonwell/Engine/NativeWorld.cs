@@ -2536,6 +2536,24 @@ namespace Moonwell.Engine
             Natives.PingMinimapEx(x, y, seconds, red, green, blue, flashy);
         }
 
+        /// <summary>PanCameraTo, where the player is the local one.</summary>
+        public void PanCamera(player p, float x, float y)
+        {
+            if (Natives.GetLocalPlayer() == p)
+            {
+                Natives.PanCameraTo(x, y);
+            }
+        }
+
+        /// <summary>PanCameraToTimed, where the player is the local one.</summary>
+        public void PanCameraTimed(player p, float x, float y, float seconds)
+        {
+            if (Natives.GetLocalPlayer() == p)
+            {
+                Natives.PanCameraToTimed(x, y, seconds);
+            }
+        }
+
         /// <summary>CreateMinimapIcon, shown wherever the player has not seen the ground too (FOG_OF_WAR_MASKED), as the campaign's are.</summary>
         public minimapicon MakeIcon(string path, float x, float y, int red, int green, int blue)
         {

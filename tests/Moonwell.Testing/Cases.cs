@@ -81,7 +81,14 @@ namespace Moonwell.Testing
             AddAbilitiesAndControl(list);
             AddUnitPlayerReads(list);
             AddCatchAndOpen(list);
+            AddCameraPans(list);
             return list;
+        }
+
+        /// <summary>Adds the cases for the core camera pans.</summary>
+        private static void AddCameraPans(List<Case> list)
+        {
+            list.Add(new Case { Name = "camera.pan.player", Run = CameraPanCases.PlayerPans });
         }
 
         /// <summary>Adds the cases for the unit and player reads: a unit's food, attack numbers, range kind, a mine's gold and CanCast; a player's units, hero limits and Sees.</summary>

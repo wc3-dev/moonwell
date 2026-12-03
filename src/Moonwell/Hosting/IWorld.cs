@@ -902,6 +902,12 @@ namespace Moonwell.Hosting
         /// <summary>Pings the minimap on this machine: a colour of 0-255 parts, flashy or not.</summary>
         void Ping(float x, float y, float seconds, int red, int green, int blue, bool flashy);
 
+        /// <summary>Pans a player's camera to a place at the game's own glide (PanCameraTo), on that player's machine only.</summary>
+        void PanCamera(player p, float x, float y);
+
+        /// <summary>Pans a player's camera to a place over some seconds (PanCameraToTimed), on that player's machine only; 0 is at once.</summary>
+        void PanCameraTimed(player p, float x, float y, float seconds);
+
         /// <summary>Makes a minimap icon of a model at a place, coloured, shown over the black mask.</summary>
         minimapicon MakeIcon(string path, float x, float y, int red, int green, int blue);
 

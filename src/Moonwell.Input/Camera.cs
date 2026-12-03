@@ -140,18 +140,18 @@ namespace Moonwell
             get { return InputSystem.World.CameraField(CameraFields.ZOffset); }
         }
 
-        /// <summary>Pans the player's camera to a place over some seconds (0 is at once). It moves only that player's camera, so it is safe anywhere. A read of the target right after still gives the old place.</summary>
+        /// <summary>Pans the player's camera to a place over some seconds (0 is at once), as Player.PanCamera does. It moves only that player's camera, so it is safe anywhere. A read of the target right after still gives the old place.</summary>
         [LocalSafe]
         public void PanTo(Vector2 position, float seconds = 0f)
         {
-            InputSystem.World.PanCamera(Player.Handle, position.X, position.Y, seconds);
+            Player.PanCamera(position.X, position.Y, seconds);
         }
 
         /// <summary>Pans the player's camera to a place over some seconds (0 is at once). It moves only that player's camera, so it is safe anywhere. A read of the target right after still gives the old place.</summary>
         [LocalSafe]
         public void PanTo(float x, float y, float seconds)
         {
-            InputSystem.World.PanCamera(Player.Handle, x, y, seconds);
+            Player.PanCamera(x, y, seconds);
         }
 
         /// <summary>Sets the distance to the target over some seconds. It changes only that player's camera, so it is safe anywhere.</summary>
