@@ -45,6 +45,7 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddHudChat(list);
             AddLetterbox(list);
             AddAutoPosition(list);
             AddScaledMinimap(list);
@@ -2605,6 +2606,11 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Adds the item, destructable, damage, ability and buff cases, and the rest (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddHudChat(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.chat-messages-visible", Run = HudCases.ChatMessagesVisible });
+        }
+
         private static void AddLast(List<Case> list)
         {
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });
