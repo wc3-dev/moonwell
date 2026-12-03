@@ -18,7 +18,7 @@ namespace Moonwell
         /// <summary>A unit kills another.</summary>
         internal const int OnKill = 8;
 
-        /// <summary>A unit casts a spell.</summary>
+        /// <summary>A unit's spell takes effect.</summary>
         internal const int OnCast = 16;
 
         /// <summary>A unit picks up an item.</summary>
@@ -42,7 +42,7 @@ namespace Moonwell
         /// <summary>A unit in the map dies.</summary>
         internal const int OnUnitDied = 2048;
 
-        /// <summary>A unit in the map casts a spell.</summary>
+        /// <summary>A unit in the map's spell takes effect.</summary>
         internal const int OnUnitCast = 4096;
 
         /// <summary>The game starts.</summary>
