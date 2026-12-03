@@ -1584,6 +1584,49 @@ namespace Moonwell
             return KnownUnits.TakeIn(handle, null, false);
         }
 
+        /// <summary>The handles a units-in-range read gives, reused by the read that finds it free; a read made while another is using it (from a filter, or from the OnCreated of a unit it takes in) makes its own.</summary>
+        private static List<unit>? rangeHandles;
+
+        /// <summary>The units whose origin is within a radius of a place, as the game finds them (GroupEnumUnitsInRange), as a new list; see the form that fills a list. Not for Local.For code.</summary>
+        public static List<Unit> InRange(float x, float y, float radius, Func<Unit, bool>? where = null)
+        {
+            var results = new List<Unit>();
+            InRange(x, y, radius, results, where);
+            return results;
+        }
+
+        /// <summary>Clears the list and fills it with the units whose origin is within a radius of a place, as the game's own query finds them (GroupEnumUnitsInRange, asked of the game now), in the game's order; returns how many. A unit's size does not count, only its origin. Dead units that are not yet gone are in it, so test IsAlive for the living; a unit inside a transport and a Locust unit are not (seen), and a unit hidden with ShowUnit is taken to be left out too (not seen for this query). A unit the game has made that Moonwell has not met is taken in by the read, as Unit.Of does, so this is not for Local.For code; Moonwell's dummies, helper units and pooled units are left out. A negative radius finds nothing. The filter, when given, keeps the units it accepts. It asks the game at each call, which takes in no unit it does not find and is the cheaper read for a few calls (26 microseconds against 126 of a grid search, with 20 units around, seen); the guide says when to use the grid search instead.</summary>
+        public static int InRange(float x, float y, float radius, List<Unit> results, Func<Unit, bool>? where = null)
+        {
+            results.Clear();
+            if (radius < 0.0f)
+            {
+                return 0;
+            }
+
+            var handles = rangeHandles ?? new List<unit>();
+            rangeHandles = null;
+            try
+            {
+                Runtime.World.UnitsInRange(x, y, radius, handles);
+                for (var i = 0; i < handles.Count; i++)
+                {
+                    var unit = Of(handles[i]);
+                    if (unit != null && !unit.IsGone && (where == null || where(unit)))
+                    {
+                        results.Add(unit);
+                    }
+                }
+            }
+            finally
+            {
+                handles.Clear();
+                rangeHandles = handles;
+            }
+
+            return results.Count;
+        }
+
         /// <summary>The facing of a unit made without one, in degrees: the game's bj_UNIT_FACING.</summary>
         public const float DefaultFacing = 270.0f;
 
