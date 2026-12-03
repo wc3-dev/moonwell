@@ -13,7 +13,7 @@ namespace Moonwell
     /// do, buffs, vision and turning are left to the game, and a hero's attributes add no damage, armor or attack speed. Find and
     /// the interactions package answer from the fake's units. Its life counts its strength in a game started with a built map.
     /// </summary>
-    public sealed class Simulation
+    public sealed partial class Simulation
     {
         private Simulation(FakeWorld world)
         {
@@ -91,6 +91,7 @@ namespace Moonwell
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();
             var simulation = new Simulation(world);
+            simulation.InstallFrames();
 #if !MOONWELL_LUA
             Errors.Reported = simulation.Noted;
 #endif
