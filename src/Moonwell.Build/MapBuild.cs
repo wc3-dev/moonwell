@@ -249,7 +249,7 @@ namespace Moonwell.Build
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath));
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds));
+            StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen));
             return declarations.Objects;
         }
 
@@ -320,7 +320,7 @@ namespace Moonwell.Build
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release);
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds));
+            StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen));
         }
 
         // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for

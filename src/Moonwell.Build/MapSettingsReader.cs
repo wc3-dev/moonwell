@@ -96,7 +96,32 @@ namespace Moonwell.Build
                 ReadSetting(map, "SaveKey"),
                 slots,
                 teams,
-                ((IEnumerable<int>?)SettingOf(map, "Tiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) ?? Enumerable.Empty<int>()).ToList());
+                ((IEnumerable<int>?)SettingOf(map, "Tiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) ?? Enumerable.Empty<int>()).ToList(),
+                ReadLoadingScreen(map, name));
+        }
+
+        // The map's LoadingScreen, read across the load context by its properties; null when the map sets none.
+        private static LoadingScreenSetting? ReadLoadingScreen(object map, string name)
+        {
+            var screen = SettingOf(map, "LoadingScreen").GetValue(map);
+            if (screen == null)
+            {
+                return null;
+            }
+
+            var picture = (string?)Value(screen, "Picture");
+            if (string.IsNullOrWhiteSpace(picture))
+            {
+                throw new BuildException($@"{name}.LoadingScreen names no picture; give the path of a PNG or JPG in assets\");
+            }
+
+            var texture = Convert.ToInt32(Value(screen, "Texture"), CultureInfo.InvariantCulture);
+            if (texture is < LoadingScreens.Pieces or > LoadingScreens.Dds)
+            {
+                throw new BuildException($"{name}.LoadingScreen.Texture is {Value(screen, "Texture")}, which this version of Moonwell does not know; use Pieces, Blp or Dds");
+            }
+
+            return new LoadingScreenSetting(picture, (string?)Value(screen, "Title") ?? string.Empty, (string?)Value(screen, "Subtitle") ?? string.Empty, (string?)Value(screen, "Text") ?? string.Empty, texture);
         }
 
         // The map's Slots, a protected list, each read across the load context by its properties; teams in the order the slots first name them.

@@ -164,6 +164,38 @@ A `moonwell run` game seats the computers World Editor's players set up on a map
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
 
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it cuts it into four textures at the map's root (`LoadingScreen-TopLeft.blp` and the others) and writes a
+  model of its own, `LoadingScreen.mdx`, that shows them, as the game's own loading screens are made.
+- It goes in at its own size up to 2048 pixels on a side; a larger one is scaled down to that, keeping its shape, and
+  the build notes it. 1920 by 1080 suits most screens.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window, and
+  a 4:3 window shows it with bars above and below (seen in classic; in Reforged a 16:9 window was seen). The loading bar is drawn over its bottom
+  middle, and the texts at its right, a little above the middle, in their usual place, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The four textures of 1920 by 1080 take about 0.8 to 1.5 MB of the map, by how much detail the picture has.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG or JPG, can't be read or is
+  smaller than 256 pixels on a side, and for a file in `assets\` at one of the paths the build writes. Each texture of a
+  loading screen must load, or the game shows none of it: the screen stays black, or shows the race emblem of the HUD
+  the map sets in World Editor (seen). The build's pieces are textures the game was seen to show.
+
 ## Objects
 
 A unit, hero, item, ability, buff, destructable, doodad or upgrade is a class that inherits one of the game's own,
