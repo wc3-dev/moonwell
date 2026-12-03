@@ -48,6 +48,37 @@ namespace Moonwell.Engine
             registered[mouse] = done;
         }
 
+        /// <summary>The game's chat box, listened to for text changes and Enter; its events go to the ChatBox of the player they come from. Null where the game has none.</summary>
+        private framehandle? chat;
+
+        /// <summary>Listens to the game's chat box (looked up with the HUD), or to none; again after a load, which takes the registrations.</summary>
+        internal void ListenChat(framehandle? box)
+        {
+            chat = box;
+            if (box == null)
+            {
+                return;
+            }
+
+            registered.TryGetValue(box, out var done);
+            done = ListenKind(box, TextChanged, done);
+            done = ListenKind(box, TextEntered, done);
+            registered[box] = done;
+        }
+
+        /// <summary>Registers a frame for a kind unless it is in the kinds done; gives the kinds done.</summary>
+        private int ListenKind(framehandle frame, int kind, int done)
+        {
+            var bit = 1 << kind;
+            if ((done & bit) == 0)
+            {
+                FramesSystem.World.ListenFrame(frame, kind, ActionOf(kind));
+                done |= bit;
+            }
+
+            return done;
+        }
+
         /// <summary>Forgets every game frame, as a saved game's load took them: the frames made again register anew, on the same triggers.</summary>
         internal void Forget()
         {
@@ -81,6 +112,17 @@ namespace Moonwell.Engine
         private void Fire(int kind)
         {
             var world = FramesSystem.World;
+            if (chat != null && world.EventFrame() == chat)
+            {
+                var typing = Player.Of(world.EventPlayer());
+                if (typing != null)
+                {
+                    FramesSystem.ChatBoxOf(typing).Receive(kind, world.EventText());
+                }
+
+                return;
+            }
+
             if (!owners.TryGetValue(world.EventFrame(), out var frame) || frame.HasEnded)
             {
                 return;

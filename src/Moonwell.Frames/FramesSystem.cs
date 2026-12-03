@@ -49,6 +49,9 @@ namespace Moonwell
         /// <summary>Each player's view of the HUD, by slot, made at its first use.</summary>
         private static Dictionary<int, GameUi> gameUis = new Dictionary<int, GameUi>();
 
+        /// <summary>Each player's chat box, by slot, made at its first use or its first event.</summary>
+        private static Dictionary<int, ChatBox> chatBoxes = new Dictionary<int, ChatBox>();
+
         /// <summary>The window the screen root was last spanned to, in pixels; 0 until it is.</summary>
         [MachineLocal]
         private static int windowWidth, windowHeight;
@@ -103,10 +106,14 @@ namespace Moonwell
             drags = new Drags();
             tips = new Tips();
             gameUis = new Dictionary<int, GameUi>();
+            chatBoxes = new Dictionary<int, ChatBox>();
             roots = new List<Frame>();
             host.LoadToc(TocFile);
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
+
+            // On every machine, here with the HUD's lookups: the game's chat box events go to each player's ChatBox, which a Local.For may first use.
+            events.ListenChat(hud.ChatBox);
             minimapWide = false;
             hadLetterbox = false;
             letterboxesGone = 0;
@@ -171,6 +178,12 @@ namespace Moonwell
             keepsChildren = new Dictionary<framehandle, bool>();
             pool = new FramePool();
             events.Forget();
+            events.ListenChat(hud.ChatBox);
+            foreach (var chat in chatBoxes.Values)
+            {
+                chat.Forget();
+            }
+
             drags.Loaded();
             tips.Loaded();
             if (screenRoot != null)
@@ -479,6 +492,18 @@ namespace Moonwell
             }
 
             return ui;
+        }
+
+        /// <summary>A player's chat box, made at its first use; the same one the game's events go to.</summary>
+        internal static ChatBox ChatBoxOf(Player player)
+        {
+            if (!chatBoxes.TryGetValue(player.Slot, out var chat))
+            {
+                chat = new ChatBox(player);
+                chatBoxes[player.Slot] = chat;
+            }
+
+            return chat;
         }
 
         /// <summary>The world the package talks to.</summary>

@@ -376,7 +376,7 @@ namespace Moonwell
         }
 
         /// <summary>How many children the game's frames have, by name, for those that have any; their children are made at the first ask, named "name child i".</summary>
-        public Dictionary<string, int> GameChildCounts = new Dictionary<string, int> { ["ConsoleUI"] = 6, ["SimpleInfoPanelUnitDetail"] = 14 };
+        public Dictionary<string, int> GameChildCounts = new Dictionary<string, int> { ["ConsoleUI"] = 6, ["SimpleInfoPanelUnitDetail"] = 14, ["origin 0 0"] = 15, ["origin 0 0 child 12"] = 2, ["origin 0 0 child 12 child 1"] = 4 };
 
         /// <summary>Gives a game frame children up to a count, each a game frame of its own.</summary>
         private void GameChildren(FakeFrame fake, int count)
@@ -609,6 +609,9 @@ namespace Moonwell
 
         /// <summary>The game's frames, by name or as "origin kind index", that are simple frames: a frame made under one is given another parent, as the game does (seen 11-13).</summary>
         public HashSet<string> SimpleGameFrames = new HashSet<string> { "SimpleInfoPanelUnitDetail" };
+
+        /// <summary>The name the chat box has here, as the game's frames are kept: the game UI's child 12's child 1.</summary>
+        public const string ChatBoxName = "origin 0 0 child 12 child 1";
 
         /// <summary>The game's HUD frames looked up, by name or as "origin kind index", made at the first lookup.</summary>
         public Dictionary<string, FakeFrame> GameFrames = new Dictionary<string, FakeFrame>();
