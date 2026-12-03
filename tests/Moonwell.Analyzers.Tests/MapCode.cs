@@ -238,5 +238,5 @@ internal static class MapCode
         return (tree, compilation.WithAnalyzers(analyzers ?? Analyzers).GetAnalyzerDiagnosticsAsync().Result);
     }
 
-    private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers = ImmutableArray.Create<DiagnosticAnalyzer>(new SyncAnalyzer(), new LuaAnalyzer(), new NameAnalyzer(), new SyntaxAnalyzer(), new FieldRulesAnalyzer(), new MovedAnalyzer(), new BareDamageAnalyzer(), new DeclaredAnalyzer(), new ReactionAnalyzer(), new ScopeAnalyzer(), new BuildOnlyAnalyzer(), new SpellBuffAnalyzer(), new SaveAnalyzer(), new ItemRemoveAnalyzer(), new FramePartAnalyzer(), new BuildTimeAnalyzer());
+    private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers = ImmutableArray.Create<DiagnosticAnalyzer>(new SyncAnalyzer(), new LuaAnalyzer(), new NameAnalyzer(), new SyntaxAnalyzer(), new FieldRulesAnalyzer(), new MovedAnalyzer(), new BareDamageAnalyzer(), new DeclaredAnalyzer(), new ReactionAnalyzer(), new ScopeAnalyzer(), new BuildOnlyAnalyzer(), new SpellBuffAnalyzer(), new SaveAnalyzer(), new ItemRemoveAnalyzer(), new FramePartAnalyzer(), new RegistrationAnalyzer(), new BuildTimeAnalyzer());
 }
