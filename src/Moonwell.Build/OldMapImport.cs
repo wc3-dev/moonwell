@@ -44,6 +44,26 @@ namespace Moonwell.Build
 
         private static readonly Regex LuaGlobal = new Regex(@"^(\w+)\s*=(?!=)", RegexOptions.Compiled);
 
+        /// <summary>Whether the project was made by <c>moonwell import</c>: it has the library the old script became.</summary>
+        /// <param name="project">The map project.</param>
+        /// <returns>True when <c>lua/old_map.lua</c> exists.</returns>
+        public static bool IsImported(MapProject project)
+        {
+            return File.Exists(Path.Combine(project.Folder, "lua", LibraryName));
+        }
+
+        /// <summary>
+        /// Whether the imported map's old script could not be read: its library defines none of the three functions
+        /// <c>OldScript</c> starts, as a protected (obfuscated) script does, so what it makes and uses is unknown to the build.
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <returns>True for an imported map whose library starts nothing; false for another project.</returns>
+        public static bool OldScriptIsHidden(MapProject project)
+        {
+            var path = Path.Combine(project.Folder, "lua", LibraryName);
+            return File.Exists(path) && !Regex.IsMatch(File.ReadAllText(path), @"^function (?:InitGlobals|InitCustomTriggers|RunInitializationTriggers)\s*\(", RegexOptions.Multiline);
+        }
+
         /// <summary>Fills a project <c>moonwell new</c> made with an existing map, in place of the template's map and code.</summary>
         /// <param name="source">The map: a <c>.w3x</c> or <c>.w3m</c> archive, or a map saved as a folder.</param>
         /// <param name="projectFolder">The new project's folder.</param>
@@ -74,7 +94,7 @@ namespace Moonwell.Build
             var (dropFunctions, dropGlobals) = MoonwellMakes(map);
             var library = scriptName.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)
                 ? FromLua(script, dropFunctions, dropGlobals)
-                : FromJass(script, dropFunctions, dropGlobals);
+                : FromJass(script, dropFunctions, dropGlobals, log);
             Directory.CreateDirectory(Path.Combine(project.Folder, "lua"));
             File.WriteAllText(Path.Combine(project.Folder, "lua", LibraryName), library);
 
@@ -93,8 +113,25 @@ namespace Moonwell.Build
         /// and the transpiler needs to know it), then filtered as a Lua script is, each function and global the JASS types given
         /// LuaLS comments for the bindings.
         /// </summary>
-        internal static string FromJass(string jass, ISet<string> dropFunctions, ISet<string> dropGlobals)
+        internal static string FromJass(string jass, ISet<string> dropFunctions, ISet<string> dropGlobals, TextWriter? log = null)
         {
+            var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot);
+            var common = File.ReadAllText(commonJ);
+            var blizzard = File.ReadAllText(blizzardJ);
+
+            // A name Lua cannot take (in, do, os, string, System ...) is renamed before anything reads the script.
+            var renaming = JassNames.Rename(jass, new[] { common, blizzard });
+            jass = renaming.Jass;
+            if (renaming.Renamed.Count > 0)
+            {
+                log?.WriteLine("moonwell: renamed in the script, as Lua cannot take them as names: " + string.Join(", ", renaming.Renamed.Select(one => $"{one.Key} to {one.Value}")));
+            }
+
+            foreach (var name in renaming.InStrings)
+            {
+                log?.WriteLine($"moonwell: warning: the script has the string \"{name}\", the name of something renamed to {renaming.Renamed[name]}; if the script uses it as that name, change the string by hand");
+            }
+
             var functions = new Dictionary<string, (List<(string Type, string Name)> Parameters, string Returns)>(StringComparer.Ordinal);
             var globals = new Dictionary<string, string>(StringComparer.Ordinal);
             var inGlobals = false;
@@ -118,7 +155,6 @@ namespace Moonwell.Build
                 }
             }
 
-            var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot);
             var transpiler = new JassToLuaTranspiler
             {
                 IgnoreComments = true,
@@ -126,8 +162,8 @@ namespace Moonwell.Build
                 IgnoreEmptyStatements = true,
                 KeepFunctionsSeparated = true,
             };
-            transpiler.RegisterJassFile(JassSyntaxFactory.ParseCompilationUnit(File.ReadAllText(commonJ)));
-            transpiler.RegisterJassFile(JassSyntaxFactory.ParseCompilationUnit(File.ReadAllText(blizzardJ)));
+            transpiler.RegisterJassFile(JassSyntaxFactory.ParseCompilationUnit(common));
+            transpiler.RegisterJassFile(JassSyntaxFactory.ParseCompilationUnit(blizzard));
             using var writer = new StringWriter();
             new LuaRenderer(new LuaSyntaxGenerator.SettingInfo { Indent = 4 }, writer).RenderCompilationUnit(transpiler.Transpile(JassSyntaxFactory.ParseCompilationUnit(jass)));
 

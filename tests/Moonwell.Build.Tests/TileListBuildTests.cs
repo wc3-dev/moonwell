@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The tiles a map class declares join the end of the built map's tile list, past the game's limit an error (decision 283).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class TileListBuildTests : IDisposable
     {
         // The Terrain fixture's w3e lists Ldrt, Ldro, Ldrg, Lrok, Lgrs and Lgrd.
@@ -37,6 +37,11 @@ namespace Moonwell.Build.Tests
             var listEnd = 17 + (4 * FixtureTiles.Length);
             Assert.Equal(source.Length + 8, built.Length);
             Assert.Equal(source.AsSpan(listEnd).ToArray(), built.AsSpan(listEnd + 8).ToArray());
+            // The list marked custom (bytes 9 to 12, after the tileset letter), which Reforged graphics need to draw Wsnw and
+            // Bdsr on this Lordaeron Summer map; the header before it as it was.
+            Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(source.AsSpan(9)));
+            Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(built.AsSpan(9)));
+            Assert.Equal(source.AsSpan(0, 9).ToArray(), built.AsSpan(0, 9).ToArray());
 
             var data = File.ReadAllText(Path.Combine(project, "build", "generated", "TerrainData.g.cs"));
             Assert.Contains("Tiles() => \"LdrtLdroLdrgLrokLgrsLgrdWsnwBdsr\"", data);

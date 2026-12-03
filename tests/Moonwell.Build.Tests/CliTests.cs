@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds alone")]
     public sealed class CliTests : IDisposable
     {
         private const string Usage =
@@ -54,6 +54,21 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("sample: started (release)", development);
             Assert.Contains("sample: started (release)", release);
             Assert.DoesNotContain("sample: started (development)", release);
+        }
+
+        // The packing (PackageTests, in this collection too) rebuilds src's Release assemblies with the packages' test version
+        // and builds them again with Moonwell's own when it is done, so the Sample's builds take Moonwell's own version whether
+        // they are made before the packing or after it.
+        [Fact]
+        public void the_samples_builds_take_moonwell_of_its_own_version()
+        {
+            Assert.Equal(0, builds.Release.ExitCode);
+            foreach (var configuration in new[] { "Debug", "Release" })
+            {
+                var moonwell = Path.Combine(builds.Folder, "bin", configuration, "net10.0", "Moonwell.dll");
+                var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(moonwell).ProductVersion ?? string.Empty;
+                Assert.Equal(PackageSources.ToolVersion, version.Split('+')[0]);
+            }
         }
 
         [Fact]
@@ -268,6 +283,17 @@ namespace Moonwell.Build.Tests
             Assert.Contains($"the built map's path is 174 characters ({archive}), and the game never loads one over 173: build from a shorter folder", error);
             Assert.Empty(started);
             Assert.False(Directory.Exists(Path.Combine(folder, "build")));
+        }
+
+        [Fact]
+        public void new_and_import_write_a_gitattributes_that_keeps_the_maps_files_as_they_are()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+
+            var folder = NewMap.Write("MyMap", parent, "1.2.3");
+
+            var attributes = File.ReadAllText(Path.Combine(folder, ".gitattributes"));
+            Assert.Contains("map.w3x/** -text", attributes.Split('\n').Select(line => line.Trim()));
         }
 
         [Fact]

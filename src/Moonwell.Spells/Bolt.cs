@@ -16,15 +16,19 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The missile's model; none unless set.</summary>
+        [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
         /// <summary>The missile's speed; 900 unless set.</summary>
+        [LocalSafe]
         public float Speed { get; set; } = 900.0f;
 
         /// <summary>The missile's arc, as the game's Missile Arc; 0, straight, unless set.</summary>
+        [LocalSafe]
         public float Arc { get; set; }
 
         /// <summary>The most a missile at a unit turns a second, in degrees; 0, the default, turns it at the unit at once.</summary>
+        [LocalSafe]
         public float TurnRate { get; set; }
 
         /// <summary>Fires the missile, held by this ability so that it lands after an instant cast has ended.</summary>

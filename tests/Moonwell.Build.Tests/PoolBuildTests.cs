@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A [Pooled] unit class is marked pooled in the registry; [Pooled] on a hero fails the build (decision 220).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class PoolBuildTests : IDisposable
     {
         private readonly TestFolders folders;

@@ -20,4 +20,21 @@
     <Compile Remove="buildtime/**" />
   </ItemGroup>
 
+  <!--
+    In the tests' builds (MoonwellBuiltSource, which the test run sets), a fixture builds none of Moonwell's projects: the
+    run built them before the first fixture's build (tests\Moonwell.Build.Tests\BuiltMoonwell.cs), and the fixture takes
+    their built assemblies, as a map takes the installed packages. So its build writes nothing under src, and fixtures
+    build side by side. A project of the fixture's own, such as LibraryMap's Code, still builds.
+  -->
+  <Target Name="TakeBuiltMoonwell" AfterTargets="PrepareProjectReferences" Condition="'$(MoonwellBuiltSource)' == 'true'">
+    <PropertyGroup>
+      <_MoonwellSourceFolder>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\src\'))</_MoonwellSourceFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_MSBuildProjectReferenceExistent Condition="$([System.String]::Copy('%(FullPath)').StartsWith('$(_MoonwellSourceFolder)', StringComparison.OrdinalIgnoreCase))">
+        <Targets>GetTargetPath</Targets>
+      </_MSBuildProjectReferenceExistent>
+    </ItemGroup>
+  </Target>
+
 </Project>

@@ -7,7 +7,7 @@ using War3Net.Build.Script;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class ObjectFilesTests : IClassFixture<DeclarationsTests.BuiltObjects>, IDisposable
     {
         private static readonly string[] Kinds = { "unit", "item", "destructable", "doodad", "ability", "buff", "upgrade" };
@@ -569,6 +569,27 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 @"warning: map\war3map.w3u keeps World Editor's changes to hpea, which no class declares" + "\n"
                 + @"warning: map\war3map.w3u keeps h000, which no class declares" + "\n",
+                log.ToString());
+        }
+
+        [Fact]
+        public void an_imported_maps_kept_objects_get_one_counting_line_and_their_detail()
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "lua"));
+            File.WriteAllText(Path.Combine(folder, "lua", "old_map.lua"), "function InitGlobals()\nend\n");
+            var source = new UnitObjectData(ObjectDataFormatVersion.v3);
+            source.NewUnits.Add(NewUnit("hpea", "h000"));
+            source.NewUnits.Add(NewUnit("hpea", "h001"));
+            source.BaseUnits.Add(NewUnit("hpea", string.Empty, Mod("uhpm", 5)));
+            WriteSource("war3map.w3u", source);
+
+            WriteObjects(Array.Empty<DeclaredObject>(), new Dictionary<string, string>(), new Dictionary<string, string>());
+
+            Assert.Equal(
+                "warning: map keeps 3 objects of the imported map in its object files, which no class declares (moonwell build --verbose names each)\n"
+                + @"kept: map\war3map.w3u keeps World Editor's changes to hpea, which no class declares" + "\n"
+                + @"kept: map\war3map.w3u keeps h000, which no class declares" + "\n"
+                + @"kept: map\war3map.w3u keeps h001, which no class declares" + "\n",
                 log.ToString());
         }
 

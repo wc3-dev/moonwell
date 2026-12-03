@@ -728,6 +728,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "scope.after-belongs-to-its-scope", Run = ScopeCases.AfterBelongsToItsScope });
             list.Add(new Case { Name = "scope.every-belongs-to-its-scope", Run = ScopeCases.EveryBelongsToItsScope });
+            list.Add(new Case { Name = "scope.many-children-in-a-list", Run = ScopeCases.ManyChildrenInAList });
             list.Add(new Case { Name = "scope.death-after-is-the-units", Run = ScopeCases.DeathAfterIsTheUnits });
             list.Add(new Case { Name = "scope.impact-after-is-the-missiles", Run = ContactCases.ImpactAfterIsTheMissiles });
             list.Add(new Case { Name = "scope.struck-after-is-the-units", Run = ContactCases.StruckAfterIsTheUnits });
@@ -2566,6 +2567,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.ability-unit-without-stats-untouched", Run = StatAbilityCases.UnitWithoutStatsUntouched });
             list.Add(new Case { Name = "stats-package.ability-cast-speed", Run = StatAbilityCases.CastSpeed });
             list.Add(new Case { Name = "stats-package.ability-skill-learned-later", Run = StatAbilityCases.SkillLearnedLater });
+            list.Add(new Case { Name = "stats-package.ability-relearned-starts-from-data", Run = StatAbilityCases.RelearnedStartsFromData });
+            list.Add(new Case { Name = "stats-package.ability-skill-relearned-starts-from-data", Run = StatAbilityCases.SkillRelearnedStartsFromData });
             list.Add(new Case { Name = "stats-package.gain-experience", Run = StatGainCases.ExperienceGain });
             list.Add(new Case { Name = "stats-package.gain-gold-bonus", Run = StatGainCases.GoldBonus });
             list.Add(new Case { Name = "stats-package.gain-unit-and-player-add", Run = StatGainCases.UnitAndPlayerAdd });
@@ -2853,6 +2856,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.own-interpolation-handler", Run = CompilerCases.OwnInterpolationHandler });
             list.Add(new Case { Name = "compiler.derived-record-deconstruct", Run = CompilerCases.DerivedRecordDeconstruct });
             list.Add(new Case { Name = "compiler.append-with-provider", Run = CompilerCases.AppendWithProvider });
+            list.Add(new Case { Name = "compiler.record-renamed-names", Run = CompilerCases.RecordRenamedNames });
+            list.Add(new Case { Name = "compiler.primary-parameter-key-names", Run = CompilerCases.PrimaryParameterKeyNames });
+            list.Add(new Case { Name = "compiler.types-in-record", Run = CompilerCases.TypesInRecord });
+            list.Add(new Case { Name = "compiler.generic-own-statics", Run = CompilerCases.GenericOwnStatics });
+            list.Add(new Case { Name = "compiler.nested-and-enum-key-names", Run = CompilerCases.NestedAndEnumKeyNames });
+            list.Add(new Case { Name = "compiler.boxed-joined-as-text", Run = CompilerCases.BoxedJoinedAsText });
+            list.Add(new Case { Name = "compiler.generic-self-naming", Run = CompilerCases.GenericSelfNaming });
+            list.Add(new Case { Name = "compiler.generic-nested-reads-outer", Run = CompilerCases.GenericNestedReadsOuter });
+            list.Add(new Case { Name = "compiler.primary-parameter-non-literal-default", Run = CompilerCases.PrimaryParameterNonLiteralDefault });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });
@@ -2904,6 +2916,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.library.string-order", Run = LibraryCases.StringOrder });
             list.Add(new Case { Name = "compiler.library.record-text", Run = LibraryCases.RecordText });
             list.Add(new Case { Name = "compiler.library.anonymous-hash", Run = LibraryCases.AnonymousHash });
+            list.Add(new Case { Name = "compiler.library.negative-zero-parse", Run = LibraryCases.NegativeZeroParse });
+            list.Add(new Case { Name = "compiler.library.wide-char-joined", Run = LibraryCases.WideCharJoined });
+            list.Add(new Case { Name = "compiler.library.bad-string-comparison", Run = LibraryCases.BadStringComparison });
+            list.Add(new Case { Name = "compiler.library.latin-white-space", Run = LibraryCases.LatinWhiteSpace });
+            list.Add(new Case { Name = "compiler.library.span-forms", Run = LibraryCases.SpanForms });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });

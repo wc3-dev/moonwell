@@ -1261,6 +1261,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Takes a player out as a loser, as World Editor's Defeat: CustomDefeatBJ, with the game's own words, in each player's language, for an empty message (the box's text only, so it may differ between machines).</summary>
+        [InStep("the game's own words, in each player's language, are only the text the defeat box shows; Player.Lose runs it on every machine for the same player, and nothing a map may call inside Local.For reaches it (the mark takes this whole member, so keep it out of such code)")]
         public void Lose(player player, string message)
         {
             Natives.CustomDefeatBJ(player, message.Length > 0 ? message : Natives.GetLocalizedString("GAMEOVER_DEFEAT_MSG"));
@@ -2549,6 +2550,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>QuestSetEnabled, on this machine only: a quest enabled on one machine shows in that player's log only (seen 11-07).</summary>
+        [InStep("the quest is made on every machine, and enabled only in the log of the machine of the player it is shown to (game facts, 11-07: seen in that player's log alone, in single player); nothing the game runs reads whether a quest is enabled")]
         public void ShowQuest(quest quest, bool shown) => Natives.QuestSetEnabled(quest, shown);
 
         /// <summary>DestroyQuest.</summary>

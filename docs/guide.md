@@ -93,6 +93,7 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 | `Map.cs` | The map's settings, and the components the game starts with |
 | `Start.cs` | The game's start: makes the Champion and the footmen |
 | `Heroes/` | One feature: the Champion, its spell and its kill counter |
+| `.gitattributes` | Marks `map.w3x/**` as `-text`, so git stores the map's files (the CRLF ones too) as they are, whatever `core.autocrlf` is |
 | `map.w3x/` | The World Editor map, saved as a folder |
 | `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` or `.models.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](#assets)) |
 | `buildtime/` | Code that runs while the map builds and reads the map's files; make it when you need it ([Code that runs while the map builds](#code-that-runs-while-the-map-builds)) |
@@ -163,6 +164,53 @@ A `moonwell run` game seats the computers World Editor's players set up on a map
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
 
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Blp`, the default, writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side, which
+    the model shows at full resolution.
+  - `LoadingTexture.Pieces` cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the game's own
+    loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Keep `Blp` or `Pieces` for a picture of soft gradients.
+  - All three, at 1920 by 1080 and one BLP or DDS at 4096 by 2304, were seen in classic and Reforged graphics.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
+  picture, above the texts; Selectable and none draw none (seen). The build notes it and leaves the HUD race as it is,
+  as it picks the game's HUD too; set the map's HUD race to none in World Editor for the picture alone.
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
 ## Objects
 
 A unit, hero, item, ability, buff, destructable, doodad or upgrade is a class that inherits one of the game's own,
@@ -231,7 +279,8 @@ public sealed class Champion : Human.Units.Paladin
   named apart: `Inferno.InfernalDuration`, `Taunt.PreferHostiles` and `PreferFriendlies`, `WindWalk.BackstabDamage` and
   `Backstab`, `HealingModifier.HealingPercent`.
 - A field with no live value (`Model`, `Tooltip`, `GoldCost`) keeps World Editor's name, is set only in the constructor
-  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere.
+  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere,
+  inside `Local.For` too, as do a `Levels` value, a field's `Is<T>()` and a list field's `Count` and `Contains<T>()`.
   A set anywhere else fails the build, which names the class and method but no line:
   `MyMap.Heroes.Champion.OnKill sets GoldCost; declared fields are set only in the constructor, or in a method that only
   constructors call`. C# itself accepts `unit.GoldCost = 5` in any code, as the setter is public for such a method to
@@ -280,7 +329,12 @@ public sealed class Champion : Human.Units.Paladin
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
   id the class doesn't have are error MW0049. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
-- A constructor may compute, but must not call the game: the build fails at such a line. A live member with no declared
+- A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
+  game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
+  so a native, a timer (`After`), `Game.Print`, a player's gold or any other call that needs the game fails the build,
+  naming the line and the call. Such work goes in the class's `OnCreated` (a unit, hero, item or destructable),
+  `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
+  component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
@@ -1173,9 +1227,14 @@ seen in the landed stage (`OnUnitHurt`), where a hit blocked down to nothing sti
 The ability stats and cast speed take effect from the ability's next cast: a cooldown that is already running is not
 touched (`ResetCooldown` and `StartCooldown` stay yours). They work on each ability's own number, so setting a stat again
 never compounds, and a number the map sets itself (`ability.LiveCooldown = 12`, `LiveManaCost`, `LiveRange`) becomes
-that base, which the stat then works on. Moonwell puts them when one of the stats changes and when the unit's abilities
+that base, which the stat then works on. That number goes with the ability, as the game's own does: an ability removed
+and given back (by `RemoveAbility` or a native, a hero's skill learned again, one a morph takes and gives back) starts
+from its object data, times the stats, so set it again after (in `OnLearned`, or after `AddAbility`). An ability a morph
+keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
-ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. A unit that never had
+ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
+the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
+with the item too, and the next carrier's stats scale the scaled number. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
@@ -1266,7 +1325,11 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - Each of the three keeps the ability's own number for each level as its base, read from the game the first time it is
   needed. A number you set becomes that base, and a percent from a package (the cooldown reduction of
   `Moonwell.Stats`) multiplies the base into what the game gets, so putting a percent again never compounds it. What
-  the three read is always what the game has, scaled.
+  the three read is always what the game has, scaled. The game's numbers go with the ability: one removed and given
+  back has its object data's again (seen 12-02), so `RemoveAbility` forgets the bases, and a package's next put reads
+  the base again when the game no longer has the number last put (a removal by a native, a morph, the game's own
+  relearning, or a native that set it). That check costs no call to the game: a put reads the game's number anyway,
+  and a read checks nothing.
 - `ability.CanTarget(target)` asks whether the spell's order would take a unit, before trying it: its Targets Allowed at
   its level on this unit, level 1's when the unit lacks it (for a `CastOn`), read against the target live. A list with
   no owner takes any; neutral is Neutral Passive's units, Neutral Hostile's count as enemies, friend is the player's own
@@ -1814,11 +1877,14 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   once. What it sets right is each machine's own and changes nothing the machines share. It looks three times, once no
   crater waits and a second apart after. It also paints its tiles again at a load, before `OnGameLoaded`, as a load
   shows the map's own. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
-  only). Craters and tiles a map makes with natives are not looked after.- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+  only). Craters and tiles a map makes with natives are not looked after.
+- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
-  end, painted ground unchanged. The game draws up to 64 (16 in a map saved before patch 2.0.3); past that the build
-  fails.
+  end, painted ground unchanged, and marks the list custom as World Editor does when its list is changed: Reforged
+  graphics draw a listed tile of another tileset than the map's as the map's own ground without that mark (Winter snow
+  on a Summer map as dirt), while classic graphics draw it either way (3.0.1.24371). The game draws up to 64 (16 in a
+  map saved before patch 2.0.3); past that the build fails.
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
@@ -1920,7 +1986,8 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - While a worker walks to lay a building down, `unit.CurrentOrder` (and the order reactions' `order.Name`) is the
   building's four-character id, `"hhou"` for a Farm: the game gives that order no name of its own.
 - These calls move a hidden helper or item, so they change game state and are not for `Local.For`; `BuildPlace` only
-  reads the table.
+  reads the table, and so do `CollisionOf` and `MovementOf`. `Refresh` and `Wall` change what every machine shares, and
+  are not for `Local.For` either.
 
 ## Procedural terrain
 
@@ -2195,6 +2262,10 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
 - `Noise` and `Field` are the numbers under it, for a map's own generators: `Noise.At(seed, x, y)` is smooth noise
   from 0 to 1, `Noise.Layered` adds finer layers, and a `Field` is a grid of numbers to fill (`Field.FromNoise`),
   `Normalize`, `FadeEdges` and `Smooth`.
+- Inside `Local.For` a generator, a biome and its rules, a plan, a place, a road, a field and `Noise` are read, and
+  `Plan` and `Field.FromNoise` make what only the block holds. Setting a number, adding a rule, a place or a road,
+  `Make`, `Grow`, `Apply` and a field's `Normalize`, `FadeEdges` and `Smooth` change an object every machine holds or
+  the game, and are not for `Local.For` (MW0001).
 - A plan of 53 by 53 corners took 62 ms to work out in the game, and its 2,601 craters 14 ms to make (3.0.1.24371).
   Planned and made in one go with tiles and blocked corners it took 132 ms, a frozen frame; made in steps of 1 to
   8 ms no frame was longer than the game's own (about 30 ms), and at 4 ms a step it took 1 s (3.0.1.24371).
@@ -2954,10 +3025,12 @@ public class GuardTests
 - `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
-- Each start is a fresh game. It puts the ready-made stats (`Stat.MaxLife` and the rest) back as they were made, without
-  the links, bases and limits given them before, and turns `StatsSystem.ShowTexts` back on. Set stats up in the map's
-  start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a test's
-  second start would not see it.
+- Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
+  map's own stats in static fields too, puts the ready-made stats' limits back as they were made, and turns
+  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. A `Choice` kept in a static
+  field starts with no current option, and a scoreboard of an earlier start lets go of a `Score` kept in one. Set stats up in the
+  map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
+  test's second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
@@ -3268,6 +3341,8 @@ public sealed class Firebolt : Bolt
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
+- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
+  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas
 
@@ -4506,6 +4581,10 @@ which is in each player's language. The build rejects, as compile errors:
   of your own (`ShowTo(p, () => ...)`, where `ShowTo` gives it to `Local.For`) is checked as part of the block; calling
   that parameter outside `Local.For` too is MW0040. A delegate it cannot follow (a list's element, a library's
   result) is MW0039: write the lambda in place.
+- A member of Moonwell's inside it that its package does not mark safe (MW0001 too), in every package: a member is
+  allowed there only when it reads, or changes only what one player sees or hears, as each section says. A unit's or
+  item's `Default` is made at its first read by its class's constructor, so inside a block the constructor of each class
+  of yours the object may be is checked, as a `new` is.
 - A library's method, property, constructor or operator inside it (MW0039 too): a library project of your own, or a
   NuGet package. The analyzer cannot see a library's code, so the library says what a block may call, with
   `[LocalSafe]` or `[MachineLocal]` (below). .NET's own classes need no mark.
@@ -4524,7 +4603,9 @@ which is in each player's language. The build rejects, as compile errors:
   clock. Use `Game.Random`, or `new Dice(seed)` with a seed every machine shares (see Random numbers).
 - `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
   `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
-  (MW0005).
+  (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
+  `Average()`); use `MathF`, `int.Parse` and `float`. A `double` cast straight to `float` or `int`
+  (`(float)Math.Sqrt(x)`, `(int)Math.Floor(x)`) is fine.
 - A blizzard.j function that changes the game inside its own `GetLocalPlayer()` block, such as
   `SelectGroupForPlayerBJ`, which desyncs wherever it runs (MW0006).
 
@@ -4713,6 +4794,9 @@ gold)` says whether it is one. A missing key reads as null. An object's keys kee
 so a loop over one goes the same way on every machine. `ToJsonString()` writes compact JSON with letters outside ASCII as
 they are. A node is in one object or array at most, as in .NET.
 
+All of it may be used inside `Local.For` on a tree made there. Changing a tree every machine holds there is MW0048, and
+so is taking a node of one into a tree made there, as that sets the node's parent.
+
 `JsonNode.Parse` throws a `JsonException`, whose `Position` says where, for text that is no JSON or nests deeper than 64,
 and a file a player edited can be either: catch it where you read one.
 
@@ -4745,10 +4829,12 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
   the top of the file is `All`.
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
-  type doesn't take are mistakes. The build reads on past each one, then stops and names every mistake of every file,
-  a CSV's with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole number`. A file it can't
-  read at all, as a CSV with a quote that is not closed or a file that is not JSON, is one mistake, and the other files
-  are still read. It names at most 50 for a file and counts the rest. Only the files directly in `data` are read.
+  type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
+  every mistake of every file, each with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole
+  number`, and a JSON file's at its key or list item, `data\quests.json:6: Rates holds a number in one place and text in
+  another; a list's items share one shape`. A file it can't read at all, as a CSV with a quote that is not closed or a
+  file that is not JSON, is one mistake, at the line where reading stopped, and the other files are still read. It names
+  at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
 
@@ -4999,15 +5085,30 @@ Lua.Knockback.push(hero, 300f);   // the class is the table's, or the file's (kn
 folder, so it plays as it did and its triggers move to C# one at a time:
 
 - The map's files go into `map`, all but its script, and its settings stay World Editor's, as `Map.cs` sets none.
+- A `.gitattributes` with `map.w3x/** -text` comes with the project, as with `moonwell new`, so git keeps the map's SLK, txt, fdf and toc files byte for byte.
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
+  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
+  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
+  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
+  shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
   `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+- A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
+  each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
+  `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,
+  `pairs`, `require`, `_G`...) and of Moonwell's compiled script (`System`, `typeof`, `CS`, and every name that begins
+  with `Moonwell`), whether a global, a function, a local or a parameter. Strings and comments are left alone, but
+  `ExecuteFunc("name")` follows the rename. Any other string that is a renamed name (a name given to a call as text) is
+  left as it is and `import` warns of it: change it by hand. In C# the property is `Lua.OldMap.old_os`.
 - A JASS map's variables are typed properties (`Lua.OldMap.udg_Gold`), and its own functions outside triggers typed
   methods; a trigger's functions, and every function of a Lua map but the three above, are `---@private`.
 
@@ -5065,32 +5166,31 @@ Moonwell builds with.
 | MW0005 | `decimal` (`long`, `ulong`, `uint` and `double` are under Multiplayer) | `int` or `float` |
 | MW0023 | `static abstract`; one class implementing `IG<int>` and `IG<string>` | a method; an ordinary class |
 | MW0025 | a `ref` return, `ref int r = ref First(a)`, a ref reassignment `r = ref other` | a ref local of the element itself (`ref int r = ref a[i]` works), or a new ref local |
-| MW0028 | a `char` or an enum (or its nullable) turned into an `object`, `Enum`, `IComparable` and the like: `object o = Color.Green`, a `List<object>` or `object[]` of them, an `object` parameter of a method that is not one of `string`'s, `StringBuilder`'s or `Console`'s text methods, `foreach (object x in colors)`, `Cast<object>()`, `Enum.GetValues(typeof(Color))`, `colors.GetValue(1)` and `colors.GetEnumerator()` on an array of them, `green.Equals(5)`, `green.CompareTo(5)`, a `char?`'s `ToString()`, and a list of enums or of nullable enums or chars given to `string.Join` (all only the number in the game's Lua: `5`, `97`) | `.ToString()` for its text, `(int)` for its number, `Enum.GetValues<Color>()`, `colors[1]`; `"a" + green`, `$"{green}"`, `string.Format`, `string.Join(",", green, red)` and `StringBuilder.Append(green)` show the name; `Equals` and `CompareTo` with a `Color`, `HasFlag`, `Enum.IsDefined(typeof(Color), green)` and `Enum.GetName(typeof(Color), green)` are right |
+| MW0028 | a `char` or an enum (or its nullable) turned into an `object`, `Enum`, `IComparable` and the like: `object o = Color.Green`, a `List<object>` or `object[]` of them, an `object` parameter of a method that is not one of `string`'s, `StringBuilder`'s or `Console`'s text methods, `foreach (object x in colors)`, `Cast<object>()`, `Enum.GetValues(typeof(Color))`, `colors.GetValue(1)` and `colors.GetEnumerator()` on an array of them, `green.Equals(5)`, `green.CompareTo(5)`, a `char?`'s `ToString()`, and a list of enums or of nullable enums or chars given to `string.Join` (all only the number in the game's Lua: `5`, `97`) | `.ToString()` for its text, `(int)` for its number, `Enum.GetValues<Color>()`, `colors[1]`; `"a" + green`, `$"{green}"`, `string.Format`, `string.Join(",", green, red)`, `string.Join(",", Enum.GetValues<Color>())` and `StringBuilder.Append(green)` show the name; `Equals` and `CompareTo` with a `Color`, `HasFlag`, `Enum.IsDefined(typeof(Color), green)` and `Enum.GetName(typeof(Color), green)` are right |
 | MW0030 | a library member the Lua core lacks: threads (`Task`/`await`, `Thread`, `Monitor`, `Lock`), what is random on each machine (`Guid`, `Random.Shared`, LINQ `Shuffle`), reflection (`Exception.Source`, `Delegate.Target`, `GetUnderlyingType`), `FormattableString`, `string.Create` and `string.Normalize`, `char.ConvertFromUtf32`, `Enum.ToObject`, the generic `Enum.IsDefined(value)` and `Enum.GetName(value)`, attributes read while the game runs (`GetCustomAttributes`, `IsDefined`, which find none), and the static methods of `int` and `float` but `Parse`, `TryParse` and `int`'s bit counts and rotations (`int.Clamp`, `float.Lerp`), and `DateTime`, `DateTimeOffset` and `TimeSpan`, whose 64-bit ticks the game's integers cannot hold | a `Timer`, `Natives.GetRandomInt`, `Math` (`Math.Clamp`), `RealTime`, a cast (`(Color)5`), `Enum.IsDefined(typeof(Color), value)`, a field or a const for what an attribute would say |
 | MW0032 | `Enum.Parse(typeof(Color), text)` (gives the number) | `Enum.Parse<Color>(text)` |
 | MW0035 | `data as unit`, `data is unit`, `case unit u` from an `object`, a `widget` or a `T`, a cast to a `T` limited to handles, `widgets.OfType<unit>()` and `widgets.Cast<unit>()`: a game handle fails every check for its type | a cast (`(unit)data` and `foreach (unit u in widgets)` work), a field or variable of the handle's type |
 | MW0042 | `float.NaN` and `double.NaN` (1 in the game), `IsNaN` (never true), `PositiveInfinity`, `NegativeInfinity`, `IsInfinity` and `IsFinite` (`1 / 0` is 2^127 there) | a `bool` or a `float?` for no value, `float.MaxValue` for no limit, a test before dividing |
 | MW0056 | `new Dictionary<Quest, int>()` or `new OrderedMap<Quest, int>()` where `Quest` is a class of the map's with static setup, a static field given a value that is no constant or a static constructor: the setup runs while the script loads, and the map can stop there with nothing on the screen (see The build) | the static field in another class or set on first use, or another key; a `HashSet` or an `OrderedSet` is fine |
 | MW0060 | a struct's field or auto-property given a value where it is declared (`public int X = 5;`), and a struct's constructor without parameters: in the game's Lua every `S` has the value, `default(S)`, a new array's items and an unset field too, where .NET has 0, and `new S()` skips the constructor's body | the values set in a constructor that takes parameters, or a class; a `record struct S(int X, int Y)` is fine |
-| MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes: one from 0x80 to 0xFF is a single byte that is no letter, so made into text it is a wrong byte, and `Split('é')` and `Contains('é')` never match; one from 256 up is made into text as its UTF-8; `text[i]` is a byte, so `text[i] == 'é'` never matches either) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
+| MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes: one from 0x80 to 0xFF is a single byte that is no letter, so made into text it is a wrong byte, and `Split('é')` and `Contains('é')` never match; one from 256 up is made into text as its UTF-8, joined too since the fork's 2.0.4-moonwell.33; `text[i]` and a `foreach` over text give bytes, so `text[i] == 'é'`, a `switch` on such a char and `Count(c => c == '→')` never match either) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
 | MW0062 | a `/* */` comment whose first `[` opens a Lua long bracket closed later in it (`/* t[[1]] */`, `/* [=[ a ]=] */`): CSharp.lua writes what stands between the brackets into the script as Lua, so the script stops loading or runs it | a `//` comment, or the brackets parted (`[ [`); a comment between a type's members or inside an expression is left alone |
-| MW0063 | a static member of a generic type named through the type inside it: `Pool<T>.Take()` (a static method), `Pool<T>.count` (a private static field, property or event): the call stops, the read is nil, and a write is lost | the bare name, `Take()`, `count`; a public static field or property and a constant are fine, and so is the type named from outside |
+| MW0063 | a private static field, property, event or method of a generic type named through the type with other type arguments than its own, inside it: `Pool<int>.count` or `Pool<string>.Take()` in `Pool<T>`: the Lua keeps it only in the code of the type's own, so the read, write or call stops the script | the member `internal`; through its own type parameters (`Pool<T>.count`) it is fine, and so is a constant |
 | MW0064 | an enum or `char` given to a type parameter of a generic method or type of the map's own whose code makes it into text (`static string Show<T>(T v) => "v=" + v;` called with `Color.Green` or `'a'`): there it shows its number (`v=5`, `v=97`), and with `where T : Enum` the script stops | the text given: `Show(Color.Green.ToString())`; .NET's own generic types and LINQ show the name |
 | MW0065 | an interpolated string given to a `StringBuilder`'s `Append` or `AppendLine` that reads that builder after other text (`sb.Append($"[{sb.Length}]")`): C# has appended the text before the hole when it reads it, the game's Lua makes the whole string first | the builder read into a local before the call; `Insert`, and a first hole, are fine |
-| MW0066 | a class, struct, record, interface or enum declared inside a record: the game's Lua never makes it, so `new Outer.Inner()` and a static member of it fail ("attempt to call a nil value"), and a field of an enum declared there shows its number | the type declared beside the record; a type inside a class, a record among them, is fine |
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
-local or parameter called `Cos` takes nothing's place, and `xs.Select(Natives.Cos)` works.
+local or parameter called `Cos` takes nothing's place, and `xs.Select(Natives.Cos)` works. A name like one of the Lua's
+own keys (`@base`, `@class`, `__index`, ...) is given another name in the Lua, which the code follows, so any member,
+nested type, enum member, record property or parameter may have one; only a nested type's `Type.Name` shows the other
+name (see below).
 
 | It rejects | In the game | Write instead |
 |---|---|---|
 | `namespace Rect`: a first name that is a native or a function of Lua | the script stops while it loads | another name; `MyMap.Rect` is fine |
 | a type in no namespace named like a native, or like `math`, `string` or another global | the same | a namespace |
 | a type with the full name of one of Moonwell's, such as `Moonwell.Hero` | the build's Lua step or the script stops | another name or namespace |
-| a name the Lua keeps in a type's table: a nested type named `__assembly__`, `__call`, `__index`, `__name__` or `__metatable`; an enum member named `@class`, `__assembly__`, `__ctor__`, `__metadata__` or `__name__`; a primary constructor's parameter named `@base`, `@static` or `__metadata__` | the script stops while it loads, or the name fails where it is used | another name; a field, method, property or event of a class, struct or interface of any of these names is fine since the fork's 2.0.4-moonwell.32, which renames it |
-| a record's property named like a key the Lua keeps in a type's table or a metamethod of Lua (`@base`, `@default`, `@class`, `__index`, `__eq`, `__call`, ...) | the compiler renames it, but the record does not follow: a positional one reads nil, its deconstruction gives nil, and `ToString` shows the other name (`base1`) | another name |
-| a record's positional parameter named like a member the Lua keeps in a local of the code around the record: a method of an enclosing class, a static field, property or event of one, or the `getQ` of a property with a body (`static int Size() => 3; record Shape(int Sides, int Size);`) | the compiler renames the parameter, and the record's property does not follow: it reads nil, deconstruction gives nil, and `ToString` leaves it empty | another name for the parameter or the member, or the record outside the class |
 
 A type in a namespace passes.
 
@@ -5104,15 +5204,25 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | an `abstract` property read by its bare name or through `this.` in the class that declares it (`abstract string Kind { get; }`, then `Kind` in that class) | nil: the class's own override is never asked | a `virtual` property with a body (`virtual string Kind => "";`) |
 | an `out` variable declared after the first test of a `||` chain and read by a later test of it (`if (a == null || !map.TryGetValue(k, out var v) || v > 3)`) | the later test reads nil, so the condition is true | the tests before it in a condition of their own |
 | `Length`, an index (`text[i]`), `IndexOf`, `Substring`, `ToUpper` or `ToLower` on text holding a letter from 0x80 up (`"café"`, `"ÄÖ"`) | they count and change bytes: `"café".Length` is 5, `"éa".IndexOf('a')` is 2, `"éa"[0]` is half a letter, and `ToUpper` and `ToLower` leave such letters as they are | keep such text whole (show it, join it, compare it whole), or work on ASCII text |
-| a `char` made from a number past 0x7F while the game runs (`(char)n`) and then joined with `+`, put in an interpolation hole, or given to `string.Join` or `string.Concat` | from 0x80 to 0xFF it is one byte that is no letter; from 256 up the script stops ("bad argument #1 to 'char'"), though `ToString()`, `StringBuilder.Append` and `new string(c, 1)` write it as its UTF-8 | a string; `c.ToString()` for one from 256 up |
+| a `char` from 0x80 to 0xFF made from a number while the game runs (`(char)n`) and then made into text (joined, in a hole, `ToString()`, `StringBuilder.Append`, `string.Join`) | one byte that is no letter | a string; one from 256 up is written as its UTF-8 |
+| a `char` from 256 up made while the game runs and compared with one read from text (`text[i] == c`, a `switch` on `text[i]`, a dictionary keyed by the chars of a text), or given to `char.ToLower`, `char.ToUpper`, `char.IsLetter` or `char.Parse` | never equal, as a char read from text is a byte; `ToLower` and `ToUpper` leave it as it is, `IsLetter` is false, `Parse` throws | compare text with text (`text.Contains("→")`) |
 | half a surrogate pair in a string (`"\uD800"`) | the text is UTF-8 bytes, which cannot hold it: the length and the chars differ | whole pairs only (`"😀"` is fine) |
 | an anonymous object made into text (`new { X = 1 }.ToString()`, `$"{a}"`) | `System.AnonymousType` | text of your own (`$"{a.X} {a.Y}"`) or a `record` |
 | a record's `ToString` where the record has a public field, or a property that is not public or is static | the field is left out, and the other property is shown | properties for what `ToString` shows, or a `ToString` of your own |
 | `==` or `!=` on two values held as `object` (`object a = 1, b = 1; a == b`) | compares the values: two equal numbers, bools or strings are equal, where .NET compares the references (`false` for two boxed `1`s) | `Equals`, or the typed values compared |
 | `Max` or `Min` with a selector to a nullable (`xs.Max(x => (int?)x.Level)`) of an empty sequence | throws "NoElements" where .NET gives `null` | `xs.Any()` tested first |
 | `int.MinValue / -1` | gives a number where .NET throws `OverflowException` | a test for `-1` before dividing |
-| a `double`, `long` or `decimal` the analyzer does not see by its word (MW0005 sees the words and literals): `Math.PI`, `Math.E`, `Math.Tau` or another `Math` result made into text, `long.Parse` or `ulong.Parse` of a number past `int`'s range, `decimal.MaxValue`, `decimal.Parse` | not .NET's digits (`3.1415926535898` in desktop Lua), an `OverflowException`, `-1` | `MathF.PI`, `int.Parse`, `float` |
 | an expression tree or `IQueryable` (`Expression<Func<int, int>> e = x => x + 1`, `AsQueryable()`) | the lambda is a plain function, so `e.Compile()` fails, and `Queryable` is missing | a `Func<...>` and `IEnumerable` |
+| an enum or a `char` property of a record, shown by the record's `ToString` (`$"{shape}"`) | its number: `R { K = 1, C = 99 }` | a `ToString` of your own, or a `string` property |
+| an event with its own `add` and `remove` in a generic type, named by its bare name from a type nested in it (`Moved += ...` inside `G<T>.Inner`) | the script does not load: "syntax error near '='" | the event through the outer type (`G<T>.Moved += ...`), or a method of the outer type that adds the handler |
+| a class, struct or record that implements an interface declared inside it (`class Door : Door.IOpen { public interface IOpen { } }`) | the build stops: "CSharp.lua cannot compile this code", with no line | the interface declared beside the type |
+| a nested type named like a key of the Lua (`class __index`, `class @base`) | it works, but its `Type.Name`, `GetType().Name` and `FullName` show the Lua's name, `__index_` | another name where the type's name is shown |
+| a `float` made into text in exponent form (`1e20f.ToString()`, `3e30f.ToString()`) | a small `e`, and in the Lua the tests run three digits: `1e+020`, `3e+030`, where .NET writes `1E+20`, `3E+30` | `ToString("F2")` and the like, or numbers in range |
+| `char.CompareTo` (`'c'.CompareTo('a')`) | -1, 0 or 1, where .NET gives the difference (2) | `c - 'a'` for the difference |
+| the `ToString()` of an empty `ReadOnlySpan<char>` (`ReadOnlySpan<char>.Empty`, `default`) | the type's name, where .NET gives `""` | test `IsEmpty` first |
+| a nullable enum cast to `object`, or an enum cast to `Enum` or `IComparable`, then joined with `+` or put in a hole (`"x" + (object)maybeColor`) | its number; with a plain enum or `char` cast to `object` there it is the name | the value without the cast, or `.ToString()` |
+| a record that also implements `IEquatable<int>` (or another type) with an `Equals` of its own | `Equals` of an equal record through `IEquatable` of the record is `false` | a method of another name for the other comparison |
+| the `P` format (`0.256f.ToString("P1", CultureInfo.InvariantCulture)`) | `25.6%`, where .NET gives `25.6 %` | `(x * 100).ToString("F1") + " %"` |
 
 What works is most of the language: classes, structs, records, primary constructors, interfaces and default methods,
 generics with constraints, enums as text where MW0028 and MW0064 let them through, delegates, events, `switch` statements and expressions, patterns of every
@@ -5134,7 +5244,9 @@ names in it is warned of as missing, as for a file the map does not have.
 
 - A PNG goes in as a BLP, the game's texture format, at the same path: code and object data name
   `war3mapImported\BTNFire.blp` for `assets\war3mapImported\BTNFire.png`. Each side must be a power of two (64 by 64
-  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused.
+  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused. A name that
+  is not ASCII, a PNG the build can't read or whose side is not a power of two, and a second file of one name in the map
+  are each a mistake: the build copies on past each one, then stops and names them all.
 - An icon whose name starts with `BTN` or `PASBTN`, a PNG or a BLP, gets the grey copy a disabled button shows: the
   game reads it from `ReplaceableTextures\CommandButtonsDisabled\DIS` and the icon's file name, wherever the icon is,
   and without one shows the icon in colour (seen). The build makes it the way the game's HD copies are, unless
@@ -5192,8 +5304,8 @@ names in it is warned of as missing, as for a file the map does not have.
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
     for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
-    then stops. A folder `Of` names that is not there stops the build, naming the line. The table itself is not
-    packed, and its texture is not listed as unused.
+    then stops. A folder `Of` names that is not there is one of them too. The table itself is not packed, and its
+    texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
   `Looks` is:
@@ -5237,6 +5349,14 @@ names in it is warned of as missing, as for a file the map does not have.
 - The build warns of a path that object data or the map's code names (a texture, model or sound) that neither the game
   nor the map has, naming the class and field (`Sample.Arthas: uico`) or the type whose code has it. As in the game, a file
   under another extension of its kind counts: `.mdl` and `.mdx`; `.blp`, `.dds` and `.tga`; `.wav`, `.flac` and `.ogg`.
+- The check splits a text that lists paths at its commas (`"a.mdl,b.mdl"`) and checks each. A destructable's or
+  doodad's model counts as there when the game has the path itself or every variation file: the variation's number goes
+  before the extension (`RuinsArchway0_.mdl` is read as `RuinsArchway0_0.mdx` up to `_2.mdx`, for the number of
+  variations the object sets in `bvar` or `dvar`; one that sets none is checked for variation 0 only; seen in a map,
+  not in the game facts). It also checks the objects the map keeps in its object files (`war3map.w3u` and the others)
+  that no class declares, naming the file, the object and the field (`war3map.w3u h000: umdl`), and the object data in
+  `assets/`: an `.slk` or `.txt` file at one of the game's paths (`assets\Units\HumanUnitFunc.txt`), which replaces the
+  game's file, naming the file, the row and the column or key.
 - It warns the same way of a texture that an `.mdx` model in the map names and neither the game nor the map has,
   naming the model: a model's textures must be in `assets/` at the exact paths the model has for them.
 - The build also lists the textures, models and sounds in `assets/` that nothing in the built map names: not the
@@ -5327,7 +5447,9 @@ that can be meant:
   on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
-  Editor's own objects, item tables).
+  Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that
+  lists the class's ability) counts as a use. An imported map ([Old maps](#old-maps)) whose old script could not be
+  read, a protected one, gets no such warning: what its script uses is unknown.
 
 The build ends by noting how many places turn a Moonwell rule off, and writes each place, as
 `Hud.cs:12: [SyncUnchecked] on Hud.Refresh`, to `build\silenced.txt`; `--verbose` prints them too, up to five. A map
@@ -5374,7 +5496,10 @@ Manager. World Editor reads a map's objects when it opens
 the map, so one left open lists none of the new ones, and its next save puts its own objects back. The objects
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
-build: kept when no class declares the object, dropped, with the fields named, when one does.
+build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each. A map that
+declares no class of its own and needs no object written (it only names standard classes, such as
+`unit.AddAbility<Invulnerable>()`) gets the source map's object files as they are, with no such warning.
 
 ## Debug mode
 
@@ -5489,7 +5614,6 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0060 | [A struct's value set where its field is declared, or its constructor without parameters](#c-the-games-lua-cannot-run) | `public struct Spot { public int X = 5; public Spot(int x) { X = x; } }` | `public struct Spot { public int X; public Spot(int x) { X = x; } }` |
 | MW0061 | [A char from 0x80 up](#c-the-games-lua-cannot-run) | `var parts = "a→b".Split('→');` | `var parts = "a→b".Split("→");` |
 | MW0062 | [A block comment CSharp.lua writes as Lua](#c-the-games-lua-cannot-run) | `/* t[[1]] */ var n = 1;` | `/* t[ [1] ] */ var n = 1;` |
-| MW0063 | [A generic type's static member named through the type inside it](#c-the-games-lua-cannot-run) | `public class Pool<T> { static int count; public static int Count() => Pool<T>.count; }` | `public class Pool<T> { static int count; public static int Count() => count; }` |
+| MW0063 | [A generic type's private static member named through other type arguments](#c-the-games-lua-cannot-run) | `public class Pool<T> { static int count; public static int Shared() => Pool<int>.count; }` | `public class Pool<T> { internal static int count; public static int Shared() => Pool<int>.count; }` |
 | MW0064 | [An enum or char made into text through a generic type parameter](#c-the-games-lua-cannot-run) | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday); }` | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday.ToString()); }` |
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
-| MW0066 | [A type declared inside a record](#c-the-games-lua-cannot-run) | `public record Spot(int X) { public enum Kind { Open, Shut } }` | `public record Spot(int X); public enum Kind { Open, Shut }` |

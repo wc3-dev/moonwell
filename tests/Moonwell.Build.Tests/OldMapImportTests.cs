@@ -4,7 +4,7 @@ using War3Net.IO.Mpq;
 namespace Moonwell.Build.Tests
 {
     /// <summary><c>moonwell import</c>: an existing map as a Moonwell project, its old script kept running as a Lua library (decision 257).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     public sealed class OldMapImportTests : IDisposable
     {
         // An old map's script as World Editor writes it: its setup, which Moonwell's script makes again, a trigger and a variable.
@@ -195,6 +195,77 @@ namespace Moonwell.Build.Tests
             var mapFolder = Path.Combine(Path.GetTempPath(), "map.w3x");
 
             Assert.Equal(Path.Combine(mapFolder, "Textures", "x.blp"), OldMapImport.Target("old.w3x", mapFolder, @"Textures\x.blp"));
+        }
+
+        // A script whose names are Lua's: keywords as a function, global, local and parameter, a library's name as a global and a
+        // function, and a name that is already taken where a renamed one would go.
+        private const string LuaNames = """
+            globals
+                integer in = 1
+                integer do = 2
+                string os = "os"
+                integer io = 3
+                integer CS = 4
+                integer old_in = 5
+            endglobals
+
+            function end takes integer string, integer table returns integer
+                local integer for = string + table
+                local integer MoonwellField = 1
+                return for + in + do + io + CS + old_in + MoonwellField
+            endfunction
+
+            function print takes nothing returns nothing
+                // in a comment, os stays
+                set os = "os in do"
+                set in = end(1, 2)
+                call ExecuteFunc("print")
+                call ExecuteFunc("end")
+            endfunction
+            """;
+
+        [Fact]
+        public void names_lua_cannot_take_are_renamed_as_globals_functions_locals_and_parameters_and_the_lua_loads()
+        {
+            var log = new StringWriter();
+            var lua = OldMapImport.FromJass(LuaNames, new HashSet<string>(), new HashSet<string>(), log).Replace("\r\n", "\n");
+
+            Assert.Matches(@"(?m)^old2_in = 1$", lua);
+            Assert.Matches(@"(?m)^old_do = 2$", lua);
+            Assert.Matches(@"(?m)^old_os = ""os""$", lua);
+            Assert.Matches(@"(?m)^old_io = 3$", lua);
+            Assert.Matches(@"(?m)^old_CS = 4$", lua);
+            Assert.Matches(@"(?m)^old_in = 5$", lua);
+            Assert.Contains("function old_end(old_string, old_table)", lua);
+            Assert.Contains("function old_print()", lua);
+            Assert.Contains("old_MoonwellField", lua);
+            Assert.DoesNotContain("local for ", lua);
+            Assert.Contains("old_os = \"os in do\"", lua);
+            Assert.Contains("ExecuteFunc(\"old_print\")", lua);
+            Assert.Contains("ExecuteFunc(\"old_end\")", lua);
+            Assert.Contains("renamed", log.ToString());
+            Assert.Contains("in to old2_in", log.ToString());
+
+            LuaLoad.Check(lua, new List<string>());
+        }
+
+        [Fact]
+        public void a_string_that_is_a_renamed_name_but_not_an_executefunc_is_warned_about_and_left()
+        {
+            var log = new StringWriter();
+            var lua = OldMapImport.FromJass("globals\n    integer os = 1\nendglobals\nfunction f takes nothing returns nothing\n    call BJDebugMsg(\"os\")\nendfunction\n", new HashSet<string>(), new HashSet<string>(), log);
+
+            Assert.Contains("BJDebugMsg(\"os\")", lua);
+            Assert.Contains("the string \"os\"", log.ToString());
+        }
+
+        [Fact]
+        public void a_script_with_no_such_names_is_converted_as_before_and_says_nothing()
+        {
+            var log = new StringWriter();
+            OldMapImport.FromJass(Jass, new HashSet<string> { "main", "config", "CreateAllUnits" }, new HashSet<string> { "gg_unit_Hpal_0002" }, log);
+
+            Assert.Equal(string.Empty, log.ToString());
         }
 
         // The JASS above as import makes it, with the names Moonwell's script for the Sample makes taken out.

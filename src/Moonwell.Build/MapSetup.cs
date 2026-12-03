@@ -113,7 +113,8 @@ namespace Moonwell.Build
 
         /// <summary>
         /// Adds the tiles the map class declares and war3map.w3e does not list to the end of the map's tile list, in the class's
-        /// order, so the game draws them; the w3e's own tiles keep their places, so no painted corner changes (decision 283).
+        /// order, so the game draws them; the w3e's own tiles keep their places, so no painted corner changes (decision 283). A
+        /// list it adds to is marked custom, which Reforged graphics need to draw a tile of another tileset.
         /// </summary>
         /// <param name="map">The opened map, with its ground.</param>
         /// <param name="settings">The map class's settings.</param>
@@ -153,6 +154,15 @@ namespace Moonwell.Build
                 var added = string.Join(", ", types.Skip(had).Select(type => Rawcodes.TextOf((int)type)));
                 throw new BuildException(
                     $@"{settings.TypeName}.Tiles: the map's tile list would hold {types.Count} tiles, past the {limit} its w3e format holds: {had} from {mapName}\war3map.w3e and {types.Count - had} declared ({added}); declare fewer, or remove tiles the map does not use in World Editor");
+            }
+
+            // A list the build added to is marked custom, as World Editor marks one it changed: Reforged graphics draw a listed
+            // tile of another tileset as the map's own ground unless the list is (Lordaeron Winter snow on a Lordaeron Summer
+            // map drawn as dirt, and Summer grass on a Winter map as winter ground), and draw them all with the mark; classic
+            // graphics draw them either way (3.0.1.24371, seen 12-02).
+            if (types.Count > had)
+            {
+                ground.IsCustomTileset = true;
             }
         }
     }

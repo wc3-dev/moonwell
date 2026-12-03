@@ -188,7 +188,11 @@ namespace Moonwell
         protected virtual T DeclaredValue<T>(string field)
         {
             // The build has no world; the classes it reads override this.
+#if MOONWELL_LUA
             if (Runtime.World == null)
+#else
+            if (!Runtime.HasWorld)
+#endif
             {
                 return default(T)!;
             }
@@ -1730,7 +1734,7 @@ namespace Moonwell
         public T AddAbility<T>()
             where T : Ability => (T)AddAbility(ObjectTypes.IdOf<T>());
 
-        /// <summary>Takes an ability from the unit, one of its type's own too, and answers whether it had it. A cast of the ability that is running ends inside the call, as the game ends the spell. A hero skill taken from a hero runs the ability's OnLost after the removal, and gives no skill point back. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Takes an ability from the unit, one of its type's own too, and answers whether it had it. A cast of the ability that is running ends inside the call, as the game ends the spell. A hero skill taken from a hero runs the ability's OnLost after the removal, and gives no skill point back. The numbers set on it (LiveCooldown, LiveManaCost, LiveRange) go with it, as the game gives it back with its data's (seen 12-02). False, and no call to the game, once the unit is gone.</summary>
         public bool RemoveAbility(int abilityId)
         {
             if (IsGone)
@@ -1747,6 +1751,7 @@ namespace Moonwell
             if (abilities.TryGetValue(abilityId, out var known))
             {
                 known.lastLevel = 0;
+                known.ForgetNumbers();
             }
 
             Events.AbilitiesListener?.Invoke(this);

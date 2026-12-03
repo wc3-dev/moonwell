@@ -9,25 +9,25 @@ namespace Moonwell.Json
         private const int MostDepth = 64;
 
         private readonly string text;
+        private readonly JsonNode? read;
         private int at;
 
+        // Reads the whole text as it is made, so the check of Moonwell's own code sees that the reading changes only this reader.
         private JsonReader(string text)
         {
             this.text = text;
+            SkipSpace();
+            read = Value(0);
+            SkipSpace();
+            if (at < text.Length)
+            {
+                throw Error("more follows the JSON");
+            }
         }
 
         internal static JsonNode? Parse(string text)
         {
-            var reader = new JsonReader(text);
-            reader.SkipSpace();
-            var node = reader.Value(0);
-            reader.SkipSpace();
-            if (reader.at < text.Length)
-            {
-                throw reader.Error("more follows the JSON");
-            }
-
-            return node;
+            return new JsonReader(text).read;
         }
 
         private JsonNode? Value(int depth)
@@ -310,13 +310,6 @@ namespace Moonwell.Json
                 || !(number >= -float.MaxValue && number <= float.MaxValue))
             {
                 throw Error(start, "the number is too large for a float");
-            }
-
-            // shortcut: CoreSystem 2.0.3-moonwell.15's float.Parse gives 0 for "-0.0" in the game's Lua, as it adds 0.0 to make a
-            // float (upstream C94); the sign is put back here. Remove when the fork keeps it.
-            if (number == 0f && token[0] == '-')
-            {
-                number = -System.Math.Abs(number);
             }
 
             return JsonValue.Create(number);

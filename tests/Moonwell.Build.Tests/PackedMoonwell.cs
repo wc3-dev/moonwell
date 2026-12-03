@@ -86,7 +86,11 @@ namespace Moonwell.Build.Tests
             return map;
         }
 
-        /// <summary>Deletes the feed and the packages the restore copied into the NuGet folder (see TestFolders.Delete for a folder still in use).</summary>
+        /// <summary>
+        /// Deletes the feed and the packages the restore copied into the NuGet folder (see TestFolders.Delete for a folder still in
+        /// use), and builds src's projects again as Release with their own version, so no fixture's Release build after the
+        /// packing, in whatever order the tests run, takes assemblies of the test version.
+        /// </summary>
         public void Dispose()
         {
             var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
@@ -102,6 +106,7 @@ namespace Moonwell.Build.Tests
             }
 
             TestFolders.Delete(root);
+            BuiltMoonwell.RebuildRelease();
         }
 
         private string MakeTemplateMap()

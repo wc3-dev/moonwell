@@ -1,10 +1,12 @@
+using Moonwell.GameData;
+using Moonwell.MapFiles;
 using Moonwell.Tool;
 using Xunit;
 
 namespace Moonwell.Build.Tests
 {
     /// <summary>The paths the map names that neither the game nor the map has (decision 251), and the assets nothing names (decision 252).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class AssetChecksBuildTests : IDisposable
     {
         private readonly TestFolders folders;
@@ -59,6 +61,92 @@ namespace Moonwell.Build.Tests
                     @"warning  Sample.Looks's code names war3mapImported\Typo.blp, which neither the game nor the map has",
                 },
                 warnings);
+        }
+
+        [Fact]
+        public void a_comma_list_in_the_code_is_split_and_each_path_is_checked()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            File.WriteAllText(Path.Combine(project, "Looks.cs"), """
+                using Moonwell;
+
+                namespace Sample
+                {
+                    public sealed class Looks : GameComponent
+                    {
+                        public override void OnGameStart()
+                        {
+                            Game.Print(@"Units\Human\Footman\Footman.mdl, war3mapImported\Typo.mdl");
+                        }
+                    }
+                }
+                """);
+
+            var warnings = Lines(Build(project), "warning  ");
+
+            Assert.Equal(new[] { @"warning  Sample.Looks's code names war3mapImported\Typo.mdl, which neither the game nor the map has" }, warnings);
+        }
+
+        [Fact]
+        public void the_objects_the_map_keeps_are_checked_with_each_path_of_a_list_and_each_variation_of_a_model()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            foreach (var number in new[] { "0", "1", "2" })
+            {
+                Directory.CreateDirectory(Path.Combine(project, "assets", "Models"));
+                File.WriteAllText(Path.Combine(project, "assets", "Models", $"Gate_{number}.mdx"), "x");
+            }
+
+            File.WriteAllText(Path.Combine(project, "Looks.cs"), "namespace Sample { public sealed class Looks { public string Gates = @\"Models\\Gate_0.mdx,Models\\Gate_1.mdx,Models\\Gate_2.mdx\"; } }");
+            WriteKept(project, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("umdl", 0, 0, new FieldValue.Text(@"Units\Human\Footman\Footman.mdl, war3mapImported\Gone.mdl")));
+            WriteKept(project, Kind.Destructable, file =>
+            {
+                var three = file.AddCustom("LTlt", "B000");
+                three.Set("bfil", 0, 0, new FieldValue.Text(@"Models\Gate_.mdl"));
+                three.Set("bvar", 0, 0, new FieldValue.Int(3));
+                var four = file.AddCustom("LTlt", "B001");
+                four.Set("bfil", 0, 0, new FieldValue.Text(@"Models\Gate_.mdl"));
+                four.Set("bvar", 0, 0, new FieldValue.Int(4));
+            });
+
+            var warnings = Lines(Build(project), "warning  ").Where(line => line.Contains(" names ", StringComparison.Ordinal)).ToArray();
+
+            Assert.Equal(
+                new[]
+                {
+                    @"warning  war3map.w3u h000: umdl names war3mapImported\Gone.mdl, which neither the game nor the map has",
+                    @"warning  war3map.w3b B001: bfil names Models\Gate_.mdl, whose variation Models\Gate_3.mdl neither the game nor the map has",
+                },
+                warnings);
+        }
+
+        [Fact]
+        public void the_object_data_in_the_assets_at_the_games_paths_is_checked()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            Directory.CreateDirectory(Path.Combine(project, "assets", "Units"));
+            File.WriteAllText(
+                Path.Combine(project, "assets", "Units", "HumanUnitFunc.txt"),
+                "[hfoo]\nArt=war3mapImported\\BTNGone.blp\nSpecialArt=Units\\Human\\Footman\\Footman.mdl,war3mapImported\\Lost.mdl\n");
+            File.WriteAllText(
+                Path.Combine(project, "assets", "Units", "UnitData.slk"),
+                "ID;P\nC;X1;Y1;K\"unitID\"\nC;X2;K\"file\"\nC;X1;Y2;K\"h000\"\nC;X2;K\"war3mapImported\\Missing.mdl\"\nE\n");
+            File.WriteAllText(Path.Combine(project, "assets", "Units", "Elsewhere.txt"), "[h000]\nArt=war3mapImported\\BTNNotGame.blp\n");
+
+            var warnings = Lines(Build(project), "warning  ");
+
+            Assert.Contains(@"warning  assets\Units\HumanUnitFunc.txt: hfoo Art names war3mapImported\BTNGone.blp, which neither the game nor the map has", warnings);
+            Assert.Contains(@"warning  assets\Units\HumanUnitFunc.txt: hfoo SpecialArt names war3mapImported\Lost.mdl, which neither the game nor the map has", warnings);
+            Assert.Contains(@"warning  assets\Units\UnitData.slk: h000 file names war3mapImported\Missing.mdl, which neither the game nor the map has", warnings);
+            Assert.DoesNotContain(warnings, line => line.Contains("Elsewhere.txt", StringComparison.Ordinal) || line.Contains("Footman.mdl", StringComparison.Ordinal));
+        }
+
+        private static void WriteKept(string project, Kind kind, Action<ObjectFile> fill)
+        {
+            var path = Path.Combine(project, "map", Kinds.MainName(kind));
+            var table = SourceObjectFile.Read(path, kind);
+            fill(table.File);
+            table.Write(path);
         }
 
         [Fact]
