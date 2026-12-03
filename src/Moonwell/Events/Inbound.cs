@@ -36,7 +36,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit picks up an item: the item becomes the unit's player's, as the game leaves its owner alone (seen 11-02), every item, so one taken in later reads right; a new carry starts, unless the item went into the 3.0 bag (decision 166); then the item's OnPickedUp and components, then the unit's OnItemPickedUp and components. A reaction that drops or removes the item ends the pick-up: the reactions after it run nothing. An item or unit that is ending reacts to none.</summary>
+        /// <summary>A unit picks up an item: the item becomes the unit's player's, as the game leaves its owner alone (seen 11-02), every item, so one taken in later reads right; a new carry starts, unless the item went into the 3.0 bag (decision 166) or is a powerup the game is using up, which starts no carry and is never asked whether it is bagged or equipped, as the game crashes on that (seen 12-03); then the item's OnPickedUp and components, then the unit's OnItemPickedUp and components. A reaction that drops or removes the item ends the pick-up: the reactions after it run nothing. An item or unit that is ending reacts to none.</summary>
         private static void HandlePickedUp(unit u, item i)
         {
             var carrierPlayer = Runtime.World.OwnerOf(u);
@@ -69,7 +69,8 @@ namespace Moonwell
                 picked.carry = null;
             }
 
-            if (!Runtime.World.IsInBag(i))
+            var powerup = Runtime.World.IsPowerup(i);
+            if (!powerup && !Runtime.World.IsInBag(i))
             {
                 var carry = new Carrying();
                 by.Adopt(carry);
@@ -79,7 +80,7 @@ namespace Moonwell
             var turn = ++picked.moves;
             ItemPickedUp(picked, by, turn);
             UnitItemPickedUp(by, picked, turn);
-            if (picked.moves == turn && !picked.ending && !by.ending && Runtime.World.IsEquipped(i))
+            if (picked.moves == turn && !picked.ending && !by.ending && !powerup && Runtime.World.IsEquipped(i))
             {
                 picked.equippedOn = by;
                 Equipment(picked, by, true);

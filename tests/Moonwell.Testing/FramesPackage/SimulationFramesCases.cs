@@ -1,0 +1,108 @@
+namespace Moonwell.Testing
+{
+    /// <summary>The screen of the simulation's frames cases: player one's panel with a button and a counter label, made in OnGameStart, and a label and a slider for everyone.</summary>
+    public sealed class ScreenStart : GameComponent
+    {
+        /// <summary>Player one's panel.</summary>
+        public Panel? Window;
+
+        /// <summary>The button in it.</summary>
+        public Button? Open;
+
+        /// <summary>Its label, which counts the clicks.</summary>
+        public Label? Count;
+
+        /// <summary>A label shown to everyone.</summary>
+        public Label? Banner;
+
+        /// <summary>A slider shown to everyone, set to 3.</summary>
+        public Slider? Volume;
+
+        /// <summary>How many clicks the button took.</summary>
+        public int Clicks;
+
+        /// <summary>The player of the last click.</summary>
+        public Player? Last;
+
+        /// <summary>Makes the screen, as a map's component does at the start.</summary>
+        public override void OnGameStart()
+        {
+            Window = Screen.Add(new Panel(), this, Player.One);
+            Open = Window.Add(new Button { Text = "Open" }, 10.0f, 10.0f, 100.0f, 30.0f);
+            Count = Window.Add(new Label { Text = "0" }, 10.0f, 50.0f, 100.0f, 20.0f);
+            Banner = Screen.Add(new Label { Text = "Welcome" }, this);
+            Volume = Screen.Add(new Slider { Value = 3.0f }, this);
+            Open.Clicked += player =>
+            {
+                Clicks++;
+                Last = player;
+                Count.Text = Clicks.ToString();
+            };
+        }
+    }
+
+    /// <summary>The simulation's frames cases map: two people, and the screen component.</summary>
+    public sealed class ScreenMap : Map
+    {
+        /// <summary>Lists the two slots and the component.</summary>
+        public ScreenMap()
+        {
+            Slots.Add(new Slot(0, new Team("Blue"), Controller.User), new Slot(1, new Team("Red"), Controller.User));
+            Components.Add(new ScreenStart());
+        }
+    }
+
+    /// <summary>Cases that check the frames world a Simulation installs: frames made at the start, what they read, and clicks.</summary>
+    public static class SimulationFramesCases
+    {
+        /// <summary>A frame a component makes in OnGameStart works in a simulation: its text, value and shown state are readable, and a click by a player runs its reaction with that player.</summary>
+        public static void StartScreen(FakeWorld world)
+        {
+            var sim = Simulation.Start(new ScreenMap());
+            var screen = Game.Instance.GetAll<ScreenStart>()[0];
+            Expect.Equal("Welcome", sim.Of(screen.Banner!).Text, "a label's text");
+            Expect.Equal("Open", sim.Of(screen.Open!).Text, "a button's text");
+            Expect.Near(3.0f, sim.Of(screen.Volume!).Value, "a slider's value");
+            Expect.True(sim.ShownTo(screen.Banner!, Player.One) && sim.ShownTo(screen.Banner!, Player.Two), "a frame for everyone is shown to both");
+            Expect.True(sim.ShownTo(screen.Open!, Player.One), "player one's button is shown to player one");
+            Expect.True(!sim.ShownTo(screen.Open!, Player.Two), "and not to player two");
+            Expect.True(sim.Of(screen.Open!).Shown, "shown on the local machine, player one's");
+
+            sim.Click(screen.Open!, Player.One);
+            Expect.Equal(1, screen.Clicks, "the click ran the reaction");
+            Expect.Same(Player.One, screen.Last, "as player one");
+            Expect.Equal("1", sim.Of(screen.Count!).Text, "its label changed");
+            sim.Run(1.0f);
+            sim.Click(screen.Open!, Player.One);
+            Expect.Equal("2", sim.Of(screen.Count!).Text, "and again");
+        }
+
+        /// <summary>A click by a player who cannot click is refused, as is one on a frame that was not added, hidden, or turned off.</summary>
+        public static void ClickRefused(FakeWorld world)
+        {
+            var sim = Simulation.Start(new ScreenMap());
+            var screen = Game.Instance.GetAll<ScreenStart>()[0];
+            Expect.Throws<ExpectationFailed>(() => sim.Click(screen.Open!, Player.Two), "another player's button");
+            screen.Window!.Visible = false;
+            Expect.True(!sim.ShownTo(screen.Open!, Player.One), "a button in a hidden panel is not shown");
+            Expect.Throws<ExpectationFailed>(() => sim.Click(screen.Open!, Player.One), "a button in a hidden panel");
+            screen.Window.Visible = true;
+            screen.Open!.Enabled = false;
+            Expect.Throws<ExpectationFailed>(() => sim.Click(screen.Open, Player.One), "a button that takes no mouse");
+            Expect.Equal(0, screen.Clicks, "nothing ran");
+            Expect.Throws<ExpectationFailed>(() => sim.Of(new Button()), "a frame not added");
+        }
+
+        /// <summary>An empty simulation has the frames world too: a frame made in the case, before any start, is readable and clickable.</summary>
+        public static void BeforeStart(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var button = Screen.Add(new Button { Text = "Go" }, Game.Instance);
+            var clicked = 0;
+            button.Clicked += player => clicked++;
+            Expect.Equal("Go", sim.Of(button).Text, "the text");
+            sim.Click(button, Player.One);
+            Expect.Equal(1, clicked, "the click");
+        }
+    }
+}

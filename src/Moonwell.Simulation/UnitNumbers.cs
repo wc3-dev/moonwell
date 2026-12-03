@@ -33,6 +33,21 @@ namespace Moonwell
         /// <summary>The sides of each die.</summary>
         public int DamageSides;
 
+        /// <summary>The damage of the second weapon's attack before the dice; 0 for a unit with one weapon. The second weapon is read and set, not played: a simulated unit swings with its first.</summary>
+        public int SecondDamage;
+
+        /// <summary>How many dice the second weapon adds.</summary>
+        public int SecondDamageDice;
+
+        /// <summary>The sides of each die of the second weapon.</summary>
+        public int SecondDamageSides;
+
+        /// <summary>The seconds between the second weapon's attacks.</summary>
+        public float SecondAttackCooldown;
+
+        /// <summary>How far the second weapon's attack reaches.</summary>
+        public float SecondAttackRange;
+
         /// <summary>The mana a unit starts with, at most its most mana.</summary>
         public float Mana;
 
