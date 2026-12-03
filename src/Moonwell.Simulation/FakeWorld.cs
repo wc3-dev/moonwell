@@ -1651,7 +1651,7 @@ namespace Moonwell
             return int.MaxValue;
         }
 
-        /// <summary>Sets the tech limit of a player's slot.</summary>
+        /// <summary>Sets the tech limit of a player's slot; a negative number reads back as no limit, as in the game.</summary>
         public void SetTechMax(player player, int typeId, int max)
         {
             var slot = SlotOf(player);
@@ -1661,7 +1661,7 @@ namespace Moonwell
                 techMaxes[slot] = maxes;
             }
 
-            maxes[typeId] = max;
+            maxes[typeId] = max < 0 ? int.MaxValue : max;
         }
 
         /// <summary>Records a call that makes an ability available or not, as "available slot id on|off".</summary>
