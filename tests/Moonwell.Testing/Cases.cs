@@ -2387,6 +2387,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.keeps-percent", Run = StatCases.KeepsPercent });
             list.Add(new Case { Name = "stats.owned-most-through-level", Run = StatCases.OwnedMostThroughLevel });
             list.Add(new Case { Name = "stats.named-ready", Run = StatCases.NamedReady });
+            list.Add(new Case { Name = "stats.steps", Run = StatCases.Steps });
+            list.Add(new Case { Name = "stats.step-keeping", Run = StatCases.StepKeeping });
+            list.Add(new Case { Name = "stats.below-zero", Run = StatCases.BelowZero });
         }
 
         /// <summary>Adds the cases for saving stats, a base by text and the data recipe.</summary>
@@ -2416,6 +2419,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.sale-reactions", Run = ShopCases.SaleReactions });
             list.Add(new Case { Name = "shops.unknown-shop", Run = ShopCases.UnknownShop });
             list.Add(new Case { Name = "shops.stock", Run = ShopCases.Stock });
+            list.Add(new Case { Name = "shops.map-hears-items", Run = ShopCases.MapHearsItems });
+            list.Add(new Case { Name = "shops.map-hears-powerup", Run = ShopCases.MapHearsPowerup });
             list.Add(new Case { Name = "shops.buy-item", Run = ShopCases.BuyItem });
             list.Add(new Case { Name = "shops.buy-refused", Run = ShopCases.BuyRefused });
             list.Add(new Case { Name = "shops.buy-added-and-hire", Run = ShopCases.BuyAddedAndHire });
