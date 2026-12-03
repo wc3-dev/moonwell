@@ -2012,6 +2012,20 @@ namespace Moonwell
         /// <summary>Adds an amount to the base: a set of the base plus the amount, for a tome or a level. For a game stat nobody set a base for, it starts from the game's present base (less Moonwell's part), and Moonwell owns the stat from then on (see SetBase).</summary>
         public void AddBase(Stat stat, float amount) => Stats.AddBase(stat, amount, "Unit.AddBase");
 
+        /// <summary>
+        /// One step on the stat's base, rounded at once: (base + amount) x (1 + percent / 100) x times, a whole number for the most life and mana, the attributes and the damage (the game keeps them whole), and never below 1 for the most life. Two steps of times 0.8 and then 1.12 on 101 give 81 and then 91, where two modifiers
+        /// round once at the end and give 90. The step is made once, on the number the unit has now: it is not held and has no scope, and the stat's modifiers stay and work on the new base, so a later upgrade sits on it. What From and Formula add is not stepped.
+        /// For a game stat Moonwell owns, the step is its new base; for another, the game's own number moves by the step, and what a level or an item added stays. A game stat that is not a whole number in the game (armor, speeds, regeneration, range) is refused: use SetBase or AddBase.
+        /// Keeping says what the unit's life (for the most life) or mana (for the most mana) does, by default staying at the same percent; it does nothing for another stat. A map's own stat is stepped on its base and rounded when it is whole.
+        /// </summary>
+        public void Step(Stat stat, float amount = 0.0f, float percent = 0.0f, float times = 1.0f, Keeping keeping = Keeping.Percent) => Stats.Step(stat, amount, percent, times, keeping, "Unit.Step");
+
+        /// <summary>Sets the least a stat's total can be on this unit, in place of the stat's own (0 for the game's stats): null for no least, so the total may go below 0, as a building's mana regeneration or an armor. Other stats and other units keep the stat's own. It is not saved (a StatSet keeps bases). ResetLeast takes it off.</summary>
+        public void SetLeast(Stat stat, float? least) => Stats.SetLeast(stat, least);
+
+        /// <summary>Takes off the least set for this unit with SetLeast, so the stat's own holds again.</summary>
+        public void ResetLeast(Stat stat) => Stats.ResetLeast(stat);
+
         /// <summary>The modifiers on a stat, a copy in the order they were made, so a loop may end them. Those a stacking rule leaves out are in it; Counts says which.</summary>
         [LocalSafe]
         public IReadOnlyList<Modifier> Modifiers(Stat stat) => stats != null ? stats.Modifiers(stat) : StatSheet.NoModifiers;

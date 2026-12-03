@@ -1043,7 +1043,7 @@ A unit picks no target past its acquisition range by itself, so when the attack 
 acquisition range, the acquisition range is raised to it, and the unit's own is put back when the range falls under it
 again.
 
-A game stat never goes below 0. Until the map sets a base for it, its base is the game's number less Moonwell's part,
+A game stat never goes below 0 unless the map says so ([Below 0](#below-0)). Until the map sets a base for it, its base is the game's number less Moonwell's part,
 read live, so what the game changes meanwhile (a tome) stays. `Get` reads what the game shows, without what items and
 the game's own abilities add to damage and attack speed. When a hero gains a level, or Moonwell puts one of its
 attributes (a modifier, a base, a `From`), every game stat of that hero with a percent or multiplier counting, an owned
@@ -1072,6 +1072,57 @@ bonus. What a game item's own ability adds still shows in the game on top and is
 own gives its items Moonwell modifiers. A level-up puts an owned stat again, so what the level added is overwritten. A
 stat nobody set a base for works as before, and a player takes no game stat. Setting a type's base, or a stat's `Least`
 or `Most`, after units exist announces nothing: a unit takes it at the stat's next change on it.
+
+#### One-time steps
+
+A modifier is held and ends. A step is made once, on the number the unit has now, and rounded at once: a perk that cuts
+a unit's most life to 80% and a later one that gives it 12% back are two steps, and the second works on what the first
+left.
+
+```csharp
+unit.Step(Stat.MaxLife, times: 0.8f);                       // 101 becomes 81
+unit.Step(Stat.MaxLife, times: 1.12f);                      // and 81 becomes 91
+unit.Step(Stat.MaxMana, amount: 50, keeping: Keeping.Gain); // 50 more most mana, and the mana rises by 50
+```
+
+A step is `(base + amount) x (1 + percent / 100) x times`, as a modifier's stages are, on the stat's base and not on
+its total, so the modifiers a unit holds stay on top of the new base and a later upgrade is scaled too. What `From` and
+`Formula` add is not stepped. Two modifiers of times 0.8 and 1.12 on 101 give 90, because a modifier rounds once, at the
+end; two steps give 91, because each rounds as it is made.
+
+A step covers the stats the game keeps whole: the most life and mana, the attributes and the damage. The result is
+rounded half up, and the most life never goes below 1. Armor, speeds, regeneration and range are real numbers in the
+game, so a step on them is refused and reported: use `SetBase` or `AddBase`. A map's own stat is stepped on its base,
+and rounded when it is whole. For a game stat Moonwell owns (it has a base), the step is the new base; for one it does
+not own, the game's own number moves by the step, so what a level or an item added stays.
+
+`keeping` says what the unit's life (for the most life) or mana (for the most mana) does, and does nothing for another
+stat:
+
+| `Keeping` | 325 of 650, stepped to 750 | stepped to 600 |
+| --- | --- | --- |
+| `Percent` (default) | 375 of 750, the same percent | 300 of 600 |
+| `Amount` | 325 of 750, as it is | 325 of 600 |
+| `Gain` | 425 of 750, by what the most moved | 275 of 600 |
+
+A dead unit is left alone, a unit alive keeps at least 1 life, and the change reactions of the stat run as for any
+other change.
+
+#### Below 0
+
+A game stat is held at 0 or more by default, so a modifier cannot take a building's mana regeneration to a drain. A map
+that wants one lowers the floor, for one unit or for the stat:
+
+```csharp
+building.SetLeast(Stat.ManaRegen, null);     // this unit's mana regeneration may go below 0
+building.SetLeast(Stat.ManaRegen, -2);       // or to -2 at the least
+building.ResetLeast(Stat.ManaRegen);         // the stat's own least again
+Stat.Armor.Least = null;                     // every unit's armor, from its next change
+```
+
+`SetLeast` works the stat out again at once and puts it in the game; another unit keeps the stat's floor. A stat's own
+`Least` is set once for every unit and announces nothing until a unit's stat next changes. A least set on a unit is not
+saved. A map's own stat takes its least from `new Stat(..., least: ...)`, as before.
 
 ### Saving
 

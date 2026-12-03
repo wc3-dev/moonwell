@@ -2374,6 +2374,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.keeps-percent", Run = StatCases.KeepsPercent });
             list.Add(new Case { Name = "stats.owned-most-through-level", Run = StatCases.OwnedMostThroughLevel });
             list.Add(new Case { Name = "stats.named-ready", Run = StatCases.NamedReady });
+            list.Add(new Case { Name = "stats.steps", Run = StatCases.Steps });
+            list.Add(new Case { Name = "stats.step-keeping", Run = StatCases.StepKeeping });
+            list.Add(new Case { Name = "stats.below-zero", Run = StatCases.BelowZero });
         }
 
         /// <summary>Adds the cases for saving stats, a base by text and the data recipe.</summary>
