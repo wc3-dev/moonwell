@@ -150,6 +150,38 @@ namespace Moonwell.Testing
             Expect.True(ChatCommand.Has("rr42") && !ChatCommand.Has("pg3") && !ChatCommand.Has("r"), "Has follows the prefix");
         }
 
+        /// <summary>An exact command matches the case typed and gets the rest untrimmed; alone and with a prefix; the others still match in any case and trim.</summary>
+        public static void Exact(FakeWorld world)
+        {
+            People(world, 1);
+            var heard = new List<string>();
+            Game.Instance.Command("zoom", (player, rest) => heard.Add("z:[" + rest + "]"), new CommandOptions { Exact = true });
+            Game.Instance.Command("Rr", (player, rest) => heard.Add("rr:[" + rest + "]"), new CommandOptions { Exact = true, Prefix = true });
+            Game.Instance.Command("zoom", (player, rest) => heard.Add("loose:[" + rest + "]"));
+            world.Chat(Player.One, "-zoom  2000 ");
+            world.Chat(Player.One, "-zoom 2000");
+            world.Chat(Player.One, "-zoom");
+            world.Chat(Player.One, "-ZOOM 2000");
+            world.Chat(Player.One, "-zoom2000");
+            world.Chat(Player.One, "-Rr1");
+            world.Chat(Player.One, "-Rr  5 ");
+            world.Chat(Player.One, "-Rr");
+            world.Chat(Player.One, "-rr1");
+            world.Chat(Player.One, "-RR1");
+            var expected = new[]
+            {
+                "z:[  2000 ]", "loose:[2000]", "z:[ 2000]", "loose:[2000]", "z:[]", "loose:[]", "loose:[2000]",
+                "rr:[1]", "rr:[  5 ]", "rr:[]",
+            };
+            Expect.Equal(expected.Length, heard.Count, "heard: " + string.Join(" ", heard));
+            for (var i = 0; i < expected.Length; i++)
+            {
+                Expect.Equal(expected[i], heard[i], "line " + i);
+            }
+
+            Expect.True(ChatCommand.Has("Rr7") && !ChatCommand.Has("rr7") && ChatCommand.Has("zoom") && !ChatCommand.Has("zoom2000x"), "Has follows the case of an exact command");
+        }
+
         /// <summary>A chat listener hears every line, a command or plain text, untrimmed, from any person; and a line that is a command reaches the commands first, then the listeners, each the oldest first.</summary>
         public static void Listener(FakeWorld world)
         {
