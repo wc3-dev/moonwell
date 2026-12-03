@@ -90,6 +90,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.can-attack", Run = TargetCases.AttackTargets });
             list.Add(new Case { Name = "units.can-attack-second-weapon", Run = TargetCases.SecondWeaponAndGone });
             list.Add(new Case { Name = "units.can-target-levels", Run = TargetCases.AbilityLevelsAndRegistry });
+            list.Add(new Case { Name = "units.weapons", Run = WeaponCases.ReadAndSet });
+            list.Add(new Case { Name = "units.weapon-range", Run = WeaponCases.RangeSet });
+            list.Add(new Case { Name = "units.weapon-damage-stat", Run = WeaponCases.DamageWithStat });
+            list.Add(new Case { Name = "units.weapon-range-stat", Run = WeaponCases.RangeWithStat });
+            list.Add(new Case { Name = "units.weapon-cooldown", Run = WeaponCases.CooldownAndSpeed });
+            list.Add(new Case { Name = "units.weapon-gone", Run = WeaponCases.Gone });
             list.Add(new Case { Name = "players.units", Run = UnitPlayerReadCases.PlayerUnits });
             list.Add(new Case { Name = "players.hero-limits", Run = UnitPlayerReadCases.PlayerHeroLimits });
             list.Add(new Case { Name = "players.sees", Run = UnitPlayerReadCases.PlayerSees });

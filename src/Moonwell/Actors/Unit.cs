@@ -158,9 +158,32 @@ namespace Moonwell
         [LocalSafe]
         public float LiveAttackCooldown => IsGone ? 0.0f : Runtime.World.AttackCooldownOf(Handle);
 
-        /// <summary>How far the unit looks for an enemy to attack when idle, its acquisition range read from the game now (GetUnitAcquireRange); 0 once the game has removed it. An attack range raised past it through Stat.AttackRange raises it too. A standard class's declared AcquisitionRange is its type's.</summary>
+        /// <summary>How far the unit looks for an enemy to attack when idle, its acquisition range read from the game now (GetUnitAcquireRange); 0 once the game has removed it. An attack range raised past it through Stat.AttackRange raises it too, and reads as the raised number while that holds; a set then is the number that comes back when the raise ends. The game takes a set above 50 only. A standard class's declared AcquisitionRange is its type's. Once the game has removed the unit, a set does nothing.</summary>
         [LocalSafe]
-        public float AcquireRange => IsGone ? 0.0f : Runtime.World.AcquireRangeOf(Handle);
+        public float AcquireRange
+        {
+            get => IsGone ? 0.0f : Runtime.World.AcquireRangeOf(Handle);
+            set
+            {
+                if (IsGone)
+                {
+                    return;
+                }
+
+                if (stats != null)
+                {
+                    stats.SetAcquire(Handle, value);
+                }
+                else
+                {
+                    Runtime.World.SetAcquireRange(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>One of the unit's two weapons, 0 for the first and 1 for the second (any other number is the second): its base damage, dice, cooldown and attack range, read and set (UnitWeapon). A view of the game's numbers, read each time.</summary>
+        [LocalSafe]
+        public UnitWeapon Weapon(int index) => new UnitWeapon(this, index == 0 ? 0 : 1);
 
         /// <summary>The gold a gold mine holds, read from the game now and set (GetResourceAmount, SetResourceAmount); 0 for a unit that holds none. A mine made in play starts with its Gold Mine ability's Max Gold. Once the game has removed the unit, 0, and setting does nothing.</summary>
         [LocalSafe]
