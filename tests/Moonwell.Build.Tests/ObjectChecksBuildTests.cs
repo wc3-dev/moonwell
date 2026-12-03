@@ -281,6 +281,50 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain(Unused, log);
         }
 
+        [Fact]
+        public void a_standard_class_alone_leaves_an_imported_maps_object_files_and_log_as_they_are()
+        {
+            // The same map twice: the typed API names the standard Invulnerable, the id API gives its id. Neither declares a class.
+            var typed = BuildImported("unit.AddAbility<Moonwell.Objects.Other.Abilities.Invulnerable>();", out var typedStaged);
+            var byId = BuildImported("unit.AddAbility(Moonwell.ObjectTypes.FourCC(\"Avul\"));", out var byIdStaged);
+
+            Assert.DoesNotContain("keeps", typed);
+            Assert.DoesNotContain("kept:", typed);
+            Assert.Equal(byId, typed);
+            foreach (var file in new[] { "war3map.w3u", "war3mapSkin.w3u" })
+            {
+                Assert.Equal(File.ReadAllBytes(Path.Combine(byIdStaged, file)), File.ReadAllBytes(Path.Combine(typedStaged, file)));
+            }
+        }
+
+        private string BuildImported(string call, out string staged)
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            WriteLibrary(copy, "function InitGlobals()\nend\n");
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), "namespace Sample { }\n");
+            File.WriteAllText(Path.Combine(copy, "Uses.cs"), "namespace Sample { public static class Uses { public static void Give(Moonwell.Unit unit) { " + call + " } } }\n");
+            foreach (var name in new[] { "war3map.w3u", "war3mapSkin.w3u" })
+            {
+                var source = new UnitObjectData(ObjectDataFormatVersion.v3);
+                foreach (var id in new[] { "h900", "h901", "h902" })
+                {
+                    var unit = new SimpleObjectModification { OldId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("hpea")), NewId = BitConverter.ToInt32(Encoding.ASCII.GetBytes(id)) };
+                    unit.Unk.Add(0);
+                    unit.Modifications.Add(new SimpleObjectDataModification { Id = BitConverter.ToInt32(Encoding.ASCII.GetBytes("unam")), Type = ObjectDataType.String, Value = "Kept " + id });
+                    source.NewUnits.Add(unit);
+                }
+
+                using var stream = File.Create(Path.Combine(copy, "map", name));
+                using var writer = new BinaryWriter(stream, Encoding.UTF8);
+                writer.Write(source);
+            }
+
+            var log = new StringWriter();
+            MapBuild.Run(copy, new BuildOptions(), log);
+            staged = Path.Combine(copy, "build", "Sample");
+            return string.Join("|", log.ToString().Split('\n').Where(line => line.StartsWith("warning:", StringComparison.Ordinal) || line.StartsWith("kept:", StringComparison.Ordinal)).Select(line => line.TrimEnd().Replace(copy, "<copy>", StringComparison.Ordinal)));
+        }
+
         private static void WriteLibrary(string copy, string text)
         {
             Directory.CreateDirectory(Path.Combine(copy, "lua"));

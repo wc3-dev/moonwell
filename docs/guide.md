@@ -5086,10 +5086,24 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
+  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
+  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
+  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
+  shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
   `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+- A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
+  each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
+  `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,
+  `pairs`, `require`, `_G`...) and of Moonwell's compiled script (`System`, `typeof`, `CS`, and every name that begins
+  with `Moonwell`), whether a global, a function, a local or a parameter. Strings and comments are left alone, but
+  `ExecuteFunc("name")` follows the rename. Any other string that is a renamed name (a name given to a call as text) is
+  left as it is and `import` warns of it: change it by hand. In C# the property is `Lua.OldMap.old_os`.
 - A JASS map's variables are typed properties (`Lua.OldMap.udg_Gold`), and its own functions outside triggers typed
   methods; a trigger's functions, and every function of a Lua map but the three above, are `---@private`.
 
@@ -5478,7 +5492,9 @@ the map, so one left open lists none of the new ones, and its next save puts its
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
 build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
-hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each.
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each. A map that
+declares no class of its own and needs no object written (it only names standard classes, such as
+`unit.AddAbility<Invulnerable>()`) gets the source map's object files as they are, with no such warning.
 
 ## Debug mode
 
