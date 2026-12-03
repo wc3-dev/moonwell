@@ -1693,6 +1693,10 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   given a colour and seconds; they change nothing in the game, as `Print` does. `PingStyle.Flashy` adds rings, and
   `PingStyle.Attack` is the game's red warning ping. A pure red (255, 0, 0) is drawn 254, 0, 0, as `Blizzard.j` does,
   since the game would make it the warning ping.
+- `player.PanCamera(x, y)` pans that player's camera at the game's own glide, and `player.PanCamera(x, y, seconds)` over some
+  seconds (0 is at once); it moves only that player's camera, so it is safe anywhere. A map that only pans needs no
+  `Moonwell.Input`; its `player.Camera().PanTo(x, y, seconds)` is this same call. In tests, `world.CameraPans` lists each pan
+  with its player.
 - `MinimapIcon.Create(path, x, y, color, scope)` puts an icon on the minimap and `unit.AddMinimapIcon(path, color,
   scope)` one that follows a unit and ends when the unit ends. `MinimapIcon.QuestGiver`, `QuestObjective`,
   `QuestBonus`, `QuestTurnIn`, `Boss` and `ControlPoint` are the campaign's, the same in HD and SD, and any model works.

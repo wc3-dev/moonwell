@@ -232,15 +232,6 @@ namespace Moonwell.Engine
             }
         }
 
-        /// <summary>Pans a player's camera on that player's machine only.</summary>
-        public void PanCamera(player p, float x, float y, float seconds)
-        {
-            if (Natives.GetLocalPlayer() == p)
-            {
-                Natives.PanCameraToTimed(x, y, seconds);
-            }
-        }
-
         /// <summary>Locks a player's camera on a unit on that player's machine only; inheritOrientation stays false, as the game turns nothing with it (probe 11-09).</summary>
         public void FollowUnit(player p, unit u, float offsetX, float offsetY)
         {

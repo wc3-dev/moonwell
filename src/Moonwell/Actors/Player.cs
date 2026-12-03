@@ -529,6 +529,20 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Pans the player's camera to a place at the game's own glide; it moves only that player's camera and changes nothing in the game. A read of the camera's target right after still gives the old place.</summary>
+        [LocalSafe]
+        public void PanCamera(float x, float y)
+        {
+            Runtime.World.PanCamera(Handle, x, y);
+        }
+
+        /// <summary>Pans the player's camera to a place over some seconds (0 is at once), as PanCamera does.</summary>
+        [LocalSafe]
+        public void PanCamera(float x, float y, float seconds)
+        {
+            Runtime.World.PanCameraTimed(Handle, x, y, seconds);
+        }
+
         /// <summary>Lets the player see a circle of the map until the scope ends, or the vision's End, and returns the vision; allies who share the player's vision see it too. The ground stays explored after.</summary>
         public Vision Reveal(float x, float y, float radius, Scope scope)
         {

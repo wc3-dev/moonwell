@@ -3923,6 +3923,9 @@ namespace Moonwell
         public List<FakeBolt> Bolts = new List<FakeBolt>();
         public List<FakeVision> Visions = new List<FakeVision>();
         public List<FakePing> Pings = new List<FakePing>();
+
+        /// <summary>Every camera pan asked for any player, in order, whether or not that player is the local one.</summary>
+        public List<FakeCameraPan> CameraPans = new List<FakeCameraPan>();
         public List<FakeIcon> Icons = new List<FakeIcon>();
 
         /// <summary>The fog of war and the black mask, on until set.</summary>
@@ -4042,6 +4045,18 @@ namespace Moonwell
         public void Ping(float x, float y, float seconds, int red, int green, int blue, bool flashy)
         {
             Pings.Add(new FakePing { X = x, Y = y, Seconds = seconds, Red = red, Green = green, Blue = blue, Flashy = flashy });
+        }
+
+        /// <summary>Records a pan at the game's own glide.</summary>
+        public void PanCamera(player p, float x, float y)
+        {
+            CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y });
+        }
+
+        /// <summary>Records a pan over some seconds.</summary>
+        public void PanCameraTimed(player p, float x, float y, float seconds)
+        {
+            CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y, Timed = true, Seconds = seconds });
         }
 
         /// <summary>A minimap icon at a place.</summary>
