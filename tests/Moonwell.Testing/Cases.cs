@@ -25,6 +25,7 @@ namespace Moonwell.Testing
             AddUnitAbilities(list);
             AddSpells(list);
             AddSummons(list);
+            AddUnitStates(list);
             AddResearch(list);
             AddConstruction(list);
             AddShops(list);
@@ -90,6 +91,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.can-attack", Run = TargetCases.AttackTargets });
             list.Add(new Case { Name = "units.can-attack-second-weapon", Run = TargetCases.SecondWeaponAndGone });
             list.Add(new Case { Name = "units.can-target-levels", Run = TargetCases.AbilityLevelsAndRegistry });
+            list.Add(new Case { Name = "units.weapons", Run = WeaponCases.ReadAndSet });
+            list.Add(new Case { Name = "units.weapon-range", Run = WeaponCases.RangeSet });
+            list.Add(new Case { Name = "units.weapon-damage-stat", Run = WeaponCases.DamageWithStat });
+            list.Add(new Case { Name = "units.weapon-range-stat", Run = WeaponCases.RangeWithStat });
+            list.Add(new Case { Name = "units.weapon-cooldown", Run = WeaponCases.CooldownAndSpeed });
+            list.Add(new Case { Name = "units.weapon-gone", Run = WeaponCases.Gone });
             list.Add(new Case { Name = "players.units", Run = UnitPlayerReadCases.PlayerUnits });
             list.Add(new Case { Name = "players.hero-limits", Run = UnitPlayerReadCases.PlayerHeroLimits });
             list.Add(new Case { Name = "players.sees", Run = UnitPlayerReadCases.PlayerSees });
@@ -2436,6 +2443,20 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.income-is-no-refund", Run = SpendingCases.IncomeIsNoRefund });
             list.Add(new Case { Name = "spending.gathered-is-no-refund", Run = SpendingCases.GatheredIsNoRefund });
             list.Add(new Case { Name = "spending.unwatched-read-throws", Run = SpendingCases.UnwatchedReadThrows });
+        }
+
+        /// <summary>The cases of a unit's hidden, pathing, invulnerable, flying, defense and timed life states.</summary>
+        private static void AddUnitStates(List<Case> list)
+        {
+            list.Add(new Case { Name = "unit-states.hidden", Run = UnitStateCases.Hidden });
+            list.Add(new Case { Name = "unit-states.collision", Run = UnitStateCases.Collision });
+            list.Add(new Case { Name = "unit-states.invulnerable", Run = UnitStateCases.Invulnerable });
+            list.Add(new Case { Name = "unit-states.flying-and-ground", Run = UnitStateCases.FlyingAndGround });
+            list.Add(new Case { Name = "unit-states.defense-type", Run = UnitStateCases.Defense });
+            list.Add(new Case { Name = "unit-states.expire", Run = UnitStateCases.Expire });
+            list.Add(new Case { Name = "unit-states.expire-restarts", Run = UnitStateCases.ExpireRestarts });
+            list.Add(new Case { Name = "unit-states.add-ability-permanent", Run = UnitStateCases.AddAbilityPermanent });
+            list.Add(new Case { Name = "unit-states.gone-unit", Run = UnitStateCases.GoneUnit });
         }
 
         /// <summary>The summons' cases (decision 227).</summary>
