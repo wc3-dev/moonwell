@@ -60,6 +60,7 @@ namespace Moonwell.Testing
             AddFrames3(list);
             AddFrames4(list);
             AddHudChat(list);
+            AddChatBox(list);
             AddSimulationFrames(list);
             AddLetterbox(list);
             AddAutoPosition(list);
@@ -2749,6 +2750,20 @@ namespace Moonwell.Testing
         private static void AddHudChat(List<Case> list)
         {
             list.Add(new Case { Name = "hud.chat-messages-visible", Run = HudCases.ChatMessagesVisible });
+        }
+
+        /// <summary>The game's chat box: its typed text and Enter, from GameUi().ChatBox.</summary>
+        private static void AddChatBox(List<Case> list)
+        {
+            list.Add(new Case { Name = "chat-box.found-and-listened", Run = ChatBoxCases.FoundAndListened });
+            list.Add(new Case { Name = "chat-box.typing", Run = ChatBoxCases.Typing });
+            list.Add(new Case { Name = "chat-box.submitting", Run = ChatBoxCases.Submitting });
+            list.Add(new Case { Name = "chat-box.empty-and-esc", Run = ChatBoxCases.EmptyAndEsc });
+            list.Add(new Case { Name = "chat-box.enter-once", Run = ChatBoxCases.EnterOnce });
+            list.Add(new Case { Name = "chat-box.handlers", Run = ChatBoxCases.Handlers });
+            list.Add(new Case { Name = "chat-box.survives-a-load", Run = ChatBoxCases.SurvivesALoad });
+            list.Add(new Case { Name = "chat-box.not-found", Run = ChatBoxCases.NotFound });
+            list.Add(new Case { Name = "chat-box.in-a-simulation", Run = ChatBoxCases.InASimulation });
         }
 
         private static void AddLast(List<Case> list)
