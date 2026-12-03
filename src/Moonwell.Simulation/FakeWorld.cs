@@ -1918,17 +1918,46 @@ namespace Moonwell
         /// <summary>Each Win and Lose, in order: "win 0", with "(no dialog)" or "(no scores)" when off, or "lose 2: message".</summary>
         public List<string> Results = new List<string>();
 
+        /// <summary>Whether a result's box has paused the game: one with a person's box, in a game with one person, not told to keep it running.</summary>
+        public bool GamePaused;
+
         /// <summary>Takes a player out as a winner, as the game does: its slot stays Playing.</summary>
-        public void Win(player player, bool dialog, bool scores)
+        public void Win(player player, bool dialog, bool scores, bool pause)
         {
-            Results.Add("win " + SlotOf(player) + (dialog ? "" : " (no dialog)") + (scores ? "" : " (no scores)"));
+            Results.Add("win " + SlotOf(player) + (dialog ? "" : " (no dialog)") + (scores ? "" : " (no scores)") + (pause ? "" : " (no pause)"));
+            PauseForBox(player, dialog && pause);
         }
 
         /// <summary>Takes a player out as a loser, as the game does: its slot turns Left.</summary>
-        public void Lose(player player, string message)
+        public void Lose(player player, string message, bool pause)
+        {
+            PauseForBox(player, pause);
+            slotStates[SlotOf(player)] = (int)SlotState.Left;
+            Results.Add("lose " + SlotOf(player) + (pause ? "" : " (no pause)") + ": " + message);
+        }
+
+        /// <summary>Takes a player out as neither winner nor loser: its slot turns Left, with no box.</summary>
+        public void Draw(player player)
         {
             slotStates[SlotOf(player)] = (int)SlotState.Left;
-            Results.Add("lose " + SlotOf(player) + ": " + message);
+            Results.Add("draw " + SlotOf(player));
+        }
+
+        // A person's box pauses a game with one person (bj_isSinglePlayer); a computer's result has no box.
+        private void PauseForBox(player player, bool pauses)
+        {
+            if (!pauses || ControllerOf(player) != (int)Controller.User)
+            {
+                return;
+            }
+
+            var people = 0;
+            foreach (var slot in controllers.Keys)
+            {
+                people += controllers[slot] == (int)Controller.User && slotStates.TryGetValue(slot, out var state) && state == (int)SlotState.Playing ? 1 : 0;
+            }
+
+            GamePaused |= people <= 1;
         }
 
         /// <summary>Whether the other is an ally: the same slot, or one the source is passive to.</summary>

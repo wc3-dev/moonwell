@@ -710,20 +710,28 @@ namespace Moonwell
         [LocalSafe]
         public bool HasLost { get; private set; }
 
-        /// <summary>Whether the player has won or lost, by Win, Lose or Game.Over.</summary>
-        internal bool HasResult => HasWon || HasLost;
+        /// <summary>Whether the player has drawn, by Draw or Game.Draw; kept by Moonwell, as HasWon is. A player who drew has left the game as neutral: its SlotState turns Left.</summary>
+        [LocalSafe]
+        public bool HasDrawn { get; private set; }
+
+        /// <summary>Whether the player has won, lost or drawn, by Win, Lose, Draw or Game.Over.</summary>
+        internal bool HasResult => HasWon || HasLost || HasDrawn;
+
+        /// <summary>Whether the result boxes pause a game with one person, as the game's own do; Game.PauseOnResult sets it (false is true here), and Runtime.Reset clears it.</summary>
+        internal static bool KeepRunning;
 
         /// <summary>
         /// Takes the player out of the game as a winner, as World Editor's Victory does. A person sees the victory box, which
         /// pauses a single-player game, and its Continue ends their game, with the score screen unless scores is false; without
         /// the dialog it ends at once. The others play on. A player who has won or lost already, or is not in the game, is
-        /// refused (decision 197).
+        /// refused (decision 197). A slot the map seats a computer in takes a result as a player does; an empty one is refused.
+        /// Game.PauseOnResult false keeps the game running behind the box.
         /// </summary>
         public void Win(bool dialog = true, bool scores = true)
         {
-            if (TakesResult("Win", true))
+            if (TakesResult("Win", Outcome.Won))
             {
-                Runtime.World.Win(Handle, dialog, scores);
+                Runtime.World.Win(Handle, dialog, scores, !KeepRunning);
             }
         }
 
@@ -735,10 +743,30 @@ namespace Moonwell
         /// </summary>
         public void Lose(string message = "")
         {
-            if (TakesResult("Lose", false))
+            if (TakesResult("Lose", Outcome.Lost))
             {
-                Runtime.World.Lose(Handle, message);
+                Runtime.World.Lose(Handle, message, !KeepRunning);
             }
+        }
+
+        /// <summary>
+        /// Takes the player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with a neutral result
+        /// does: its slot turns Left, its units stay, and no box is shown. It is the call for a draw, and for one player's
+        /// game ending with their units kept; OnLeave does not run. The same refusals as Win and Lose apply.
+        /// </summary>
+        public void Draw()
+        {
+            if (TakesResult("Draw", Outcome.Drawn))
+            {
+                Runtime.World.Draw(Handle);
+            }
+        }
+
+        private enum Outcome
+        {
+            Won,
+            Lost,
+            Drawn,
         }
 
         /// <summary>The race the player plays.</summary>
@@ -1017,7 +1045,7 @@ namespace Moonwell
         }
 
         // Whether the player can take a result: in the game, and none taken yet; it is taken if so.
-        private bool TakesResult(string action, bool won)
+        private bool TakesResult(string action, Outcome outcome)
         {
             if (HasResult)
             {
@@ -1025,19 +1053,25 @@ namespace Moonwell
                 return false;
             }
 
-            if (SlotState != SlotState.Playing)
+            // A slot nobody plays but the map seats a computer in is played by the map, and CustomVictoryBJ takes it as it takes any.
+            var seated = SlotState == SlotState.Empty && Controller == Controller.Computer;
+            if (SlotState != SlotState.Playing && !seated)
             {
                 Errors.Refuse(Names.NameOf(this) + "." + action, "the player is not in the game");
                 return false;
             }
 
-            if (won)
+            if (outcome == Outcome.Won)
             {
                 HasWon = true;
             }
-            else
+            else if (outcome == Outcome.Lost)
             {
                 HasLost = true;
+            }
+            else
+            {
+                HasDrawn = true;
             }
 
             return true;
@@ -1063,6 +1097,7 @@ namespace Moonwell
         internal static void Reset()
         {
             bySlot = null;
+            KeepRunning = false;
         }
     }
 }

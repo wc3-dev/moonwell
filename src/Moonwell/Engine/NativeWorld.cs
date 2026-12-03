@@ -1279,16 +1279,42 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Takes a player out as a winner, as World Editor's Victory: CustomVictoryBJ.</summary>
-        public void Win(player player, bool dialog, bool scores)
+        public void Win(player player, bool dialog, bool scores, bool pause)
         {
-            Natives.CustomVictoryBJ(player, dialog, scores);
+            WithoutPause(pause, () => Natives.CustomVictoryBJ(player, dialog, scores));
         }
 
         /// <summary>Takes a player out as a loser, as World Editor's Defeat: CustomDefeatBJ, with the game's own words, in each player's language, for an empty message (the box's text only, so it may differ between machines).</summary>
         [InStep("the game's own words, in each player's language, are only the text the defeat box shows; Player.Lose runs it on every machine for the same player, and nothing a map may call inside Local.For reaches it (the mark takes this whole member, so keep it out of such code)")]
-        public void Lose(player player, string message)
+        public void Lose(player player, string message, bool pause)
         {
-            Natives.CustomDefeatBJ(player, message.Length > 0 ? message : Natives.GetLocalizedString("GAMEOVER_DEFEAT_MSG"));
+            WithoutPause(pause, () => Natives.CustomDefeatBJ(player, message.Length > 0 ? message : Natives.GetLocalizedString("GAMEOVER_DEFEAT_MSG")));
+        }
+
+        /// <summary>Takes a player out as neither winner nor loser: RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL.</summary>
+        public void Draw(player player)
+        {
+            Natives.RemovePlayerPreserveUnitsBJ(player, Natives.PLAYER_GAME_RESULT_NEUTRAL, false);
+        }
+
+        // The result boxes pause a game with one person when bj_isSinglePlayer is set (the BJs' dialogs read it as they open, inside the call): a call not to pause clears it for the call's length and puts it back.
+        private static void WithoutPause(bool pause, Action call)
+        {
+            if (pause || !Natives.bj_isSinglePlayer)
+            {
+                call();
+                return;
+            }
+
+            Natives.bj_isSinglePlayer = false;
+            try
+            {
+                call();
+            }
+            finally
+            {
+                Natives.bj_isSinglePlayer = true;
+            }
         }
 
         /// <summary>The level of an ability on a unit; 0 when the unit has none.</summary>
