@@ -234,6 +234,18 @@ public static class Rules
     /// <summary>The rule for Remove&lt;T&gt;() in an item's drop or unequip.</summary>
     public static ImmutableArray<DiagnosticDescriptor> ItemRemoves { get; } = ImmutableArray.Create(ItemRemove);
 
+    public static readonly DiagnosticDescriptor IdBeforeRegistration = new(
+        "MW0067",
+        "ObjectTypes.IdOf<T>() while the game makes the map",
+        "'{0}' in {1} runs while the game makes the map, before it registers the object classes: it throws, and the map never starts, with no error shown; ask for the id in OnGameStart or later, or write the id as ObjectTypes.FourCC(\"...\")",
+        "Setup",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The game makes the map as the argument of Runtime.Start, and registers the map's object classes (their ids and makers) only after that, in the register step Start runs. ObjectTypes.IdOf<T>() throws for a class that is not registered yet, so a call that runs while the map is made stops the script: nothing is shown, and the map never reaches its first moment. What runs then is the map class's constructor and field initializers, anything they make, call or read, and the static setup of each class they touch: CSharp.lua runs a class's static field and property initializers and static constructor when the class is first read or made, which for these classes is before the register step. So private static readonly int Id = ObjectTypes.IdOf<Blink>() is rejected in the map class and in each class its constructor reaches (a component it adds to Components, a helper it calls, a class whose static member it reads), and so is a call in the constructor itself or in a method it calls. A class first touched later (in OnGameStart, a reaction, a lambda given to PlayerComponents) sets its statics after the registration, and is left alone; so are a call inside a lambda, and a call through an override, an interface or a delegate, which the rule does not follow. The simulation makes the map as the game does with Simulation.Start<Settings>() and throws too, which Simulation.Start(new Settings()) cannot do as the map is made before the call. Not seen: a method that calls IdOf through another of Moonwell's methods that takes the type (Unit.Create<T>, Player.CastOn<T>), which throws the same but needs the game to be running.");
+
+    /// <summary>The rule for an object id asked for while the game makes the map.</summary>
+    public static ImmutableArray<DiagnosticDescriptor> Registrations { get; } = ImmutableArray.Create(IdBeforeRegistration);
+
     public static readonly DiagnosticDescriptor FramePart = new(
         "MW0057",
         "A native the game crashes on, given one of its Strings or Textures",

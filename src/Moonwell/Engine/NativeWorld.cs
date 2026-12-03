@@ -2150,6 +2150,12 @@ namespace Moonwell.Engine
             Natives.DestroyFogModifier(patch);
         }
 
+        /// <summary>Whether an item is a powerup: IsItemIdPowerup on its type id, which is safe inside its pick-up, where IsItemInBag and IsItemEquipped crash the game (seen 12-03).</summary>
+        public bool IsPowerup(item item)
+        {
+            return Natives.IsItemIdPowerup(Natives.GetItemTypeId(item));
+        }
+
         /// <summary>Whether an item is in a unit's 3.0 bag: IsItemInBag.</summary>
         public bool IsInBag(item item)
         {
