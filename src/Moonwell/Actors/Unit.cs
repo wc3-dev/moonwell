@@ -284,6 +284,9 @@ namespace Moonwell
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
         internal float animationSpeed = 1.0f;
 
+        /// <summary>The value HasCollision last set; the game has none to read.</summary>
+        internal bool hasCollision = true;
+
         /// <summary>The fly height last read or set.</summary>
         internal float lastFlyHeight = 0.0f;
 
@@ -1096,6 +1099,82 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Whether the unit is hidden (IsUnitHidden); setting it is ShowUnit. A hidden unit is not drawn or selectable and blocks no unit, and the runtime's speech, pushes and interactions skip it; a region's enter and leave events do not fire for the hiding or the showing, and a unit in a transport stays aboard (seen 10-25, 11-09). False once the unit is gone, and setting does nothing. A pooled class's unit is shown again when it is taken from the pool.</summary>
+        [LocalSafe]
+        public bool IsHidden
+        {
+            get
+            {
+                return !IsGone && Runtime.World.IsHidden(Handle);
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    Runtime.World.SetUnitShown(Handle, !value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit takes part in pathing, true unless set to false (SetUnitPathing). With false it walks through other units, and does not push or block them. The game has no read for it, so the value is the last one this unit's object set, true for a unit never set. A pooled class's unit has it on again when it is taken from the pool. Setting does nothing once the unit is gone, and the value then stays as set. Pathing off does not let a move order cross trees (seen 09-30).</summary>
+        [LocalSafe]
+        public bool HasCollision
+        {
+            get
+            {
+                return hasCollision;
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    hasCollision = value;
+                    Runtime.World.SetPathing(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit is invulnerable (BlzIsUnitInvulnerable); setting it is SetUnitInvulnerable, which the game takes with no Avul on the unit (seen 11-08). An invulnerable unit takes no damage and no spell it is not meant to, but Kill and setting its Life still kill it. False once the unit is gone, and setting does nothing.</summary>
+        [LocalSafe]
+        public bool IsInvulnerable
+        {
+            get
+            {
+                return !IsGone && Runtime.World.IsInvulnerable(Handle);
+            }
+
+            set
+            {
+                if (InGame())
+                {
+                    Runtime.World.SetInvulnerable(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>Whether the unit flies (UNIT_TYPE_FLYING), read from the game now; false once the game has removed it. Its fly height is FlyHeight.</summary>
+        [LocalSafe]
+        public bool IsFlying => !IsGone && Runtime.World.CanFly(Handle);
+
+        /// <summary>Whether the unit is a ground unit (UNIT_TYPE_GROUND), read from the game now; false once the game has removed it. The game's own answer for a building or a unit that has Amrf is not recorded.</summary>
+        [LocalSafe]
+        public bool IsGround => !IsGone && Runtime.World.IsGround(Handle);
+
+        /// <summary>The unit's defense (armor) type, read from the game now (UNIT_IF_DEFENSE_TYPE); Normal once the unit is gone. The damage package's Hit.DefenseType reads the same field while a hit is dealt; a standard class's DefenseType is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
+        [LocalSafe]
+        public DefenseType LiveDefenseType => IsGone ? DefenseType.Normal : TypeCodes.DefenseOf(Runtime.World.DefenseTypeOf(Handle));
+
+        /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08), and a second call restarts the time. Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
+        public void Expire(float seconds)
+        {
+            if (seconds > 0.0f && InGame())
+            {
+                Runtime.World.ApplyTimedLife(Handle, seconds);
+            }
+        }
+
         /// <summary>The transport carrying the unit (a zeppelin, a ship, a burrow), or null. Kept from the game's load event and the order the game gives a unit on every way out, so it is the same on every machine (decision 219).</summary>
         [LocalSafe]
         public Unit? Transport => transport;
@@ -1752,8 +1831,8 @@ namespace Moonwell
         public T AbilityOf<T>()
             where T : Ability => (T)AbilityOf(ObjectTypes.IdOf<T>());
 
-        /// <summary>Gives the unit an ability at level 1, made permanent so that a morph keeps it at its level, and returns the unit's object of it. A hero skill given to a hero runs the learn reactions, as learning it does: the ability's OnLearned, the hero's OnSkillLearned and its components', then the map's OnHeroSkillLearned. A unit that has the ability already keeps it at its level, and nothing runs. Once the unit is gone, the object, and no call to the game.</summary>
-        public Ability AddAbility(int abilityId)
+        /// <summary>Gives the unit an ability at level 1, made permanent so that a morph keeps it at its level (with permanent false it is not made permanent, and a morph takes it away, as the game's own UnitAddAbility does), and returns the unit's object of it. A hero skill given to a hero runs the learn reactions, as learning it does: the ability's OnLearned, the hero's OnSkillLearned and its components', then the map's OnHeroSkillLearned. A unit that has the ability already keeps it at its level, and nothing runs. Once the unit is gone, the object, and no call to the game.</summary>
+        public Ability AddAbility(int abilityId, bool permanent = true)
         {
             var ability = AbilityOf(abilityId);
             if (IsGone || !Runtime.World.AddAbility(Handle, abilityId))
@@ -1761,7 +1840,11 @@ namespace Moonwell
                 return ability;
             }
 
-            Runtime.World.MakeAbilityPermanent(Handle, abilityId);
+            if (permanent)
+            {
+                Runtime.World.MakeAbilityPermanent(Handle, abilityId);
+            }
+
             ability.lastLevel = 1;
             Events.AbilitiesListener?.Invoke(this);
             var hero = this as Hero;
@@ -1773,9 +1856,9 @@ namespace Moonwell
             return ability;
         }
 
-        /// <summary>Gives the unit an ability of a registered class, as AddAbility(id) does, and returns the object of that class.</summary>
-        public T AddAbility<T>()
-            where T : Ability => (T)AddAbility(ObjectTypes.IdOf<T>());
+        /// <summary>Gives the unit an ability of a registered class, as AddAbility(id, permanent) does, and returns the object of that class.</summary>
+        public T AddAbility<T>(bool permanent = true)
+            where T : Ability => (T)AddAbility(ObjectTypes.IdOf<T>(), permanent);
 
         /// <summary>Takes an ability from the unit, one of its type's own too, and answers whether it had it. A cast of the ability that is running ends inside the call, as the game ends the spell. A hero skill taken from a hero runs the ability's OnLost after the removal, and gives no skill point back. The numbers set on it (LiveCooldown, LiveManaCost, LiveRange) go with it, as the game gives it back with its data's (seen 12-02). False, and no call to the game, once the unit is gone.</summary>
         public bool RemoveAbility(int abilityId)

@@ -206,7 +206,7 @@ local guardChanged = {
   "SetPlayerTeam", "SetPlayerTechMaxAllowed", "SetPlayerTechResearched", "SetRect", "SetResourceAmount",
   "SetTerrainPathable", "SetTerrainType", "SetTimeOfDayScale", "SetUnitAbilityLevel", "SetUnitAcquireRange",
   "SetUnitAnimation", "SetUnitAnimationByIndex", "SetUnitColor", "SetUnitFacing", "SetUnitFlyHeight",
-  "SetUnitInvulnerable", "SetUnitMoveSpeed", "SetUnitOwner", "SetUnitPosition", "SetUnitScale", "SetUnitState",
+  "SetUnitInvulnerable", "SetUnitMoveSpeed", "SetUnitOwner", "SetUnitPathing", "SetUnitPosition", "SetUnitScale", "SetUnitState",
   "SetUnitTimeScale", "SetUnitVertexColor", "SetUnitX", "SetUnitY", "SetWaterBaseColor", "SetWidgetLife",
   "ShowDestructable", "ShowUnit", "SuspendTimeOfDay", "TimerStart", "UnitAddAbility",
   "UnitAddItem", "UnitAddSleep", "UnitAddType", "UnitApplyTimedLife", "UnitCanSleep", "UnitDamageTarget",
