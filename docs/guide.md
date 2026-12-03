@@ -1645,7 +1645,8 @@ sign.Effect = TextEffect.Rainbow();                                         // i
 | `Speed`, `Angle` | read and set; how fast it moves by itself, a second, and which way in degrees (90, the default, is up the screen) |
 | `Duration`, `FadeOut` | read and set; the seconds from when it was made to when it ends by itself (0, the default, lasts until ended), and the seconds before that end over which it fades |
 | `Effect` | read and set; a `TextEffect` that moves its colours by itself, null unless set ([Colours and text](#colours-and-text)) |
-| `Unit`, `IsShownTo(player)` | read |
+| `Unit`, `IsShownTo(player)`, `IsVisibleTo(player)` | read |
+| `SetVisible(player, bool)` | hides the text from one player and shows it again |
 
 - `FloatingText.Pop(text, x, y)` and `unit.PopText(text)` play one once: it rises 64 a second, lasts 2 s and fades over
   the last 1. A colour follows the text, and `shownTo:` a player. A unit's starts above its health bar and rises from
@@ -1656,8 +1657,13 @@ sign.Effect = TextEffect.Rainbow();                                         // i
 - Text on a unit shows only to the players who see the unit: in the fog, invisible, or inside a transport, it is
   hidden. A Pop is checked when it is made, a held text as it follows, so it shows again when the unit comes out.
 - `shownTo: player` makes the text on that player's machine only, so each player has the game's room for text to
-  themselves. A text takes no handle id (seen in single player); with two players it is not checked yet. Who sees it
-  cannot change later.
+  themselves. A text takes no handle id (seen in single player); with two players it is not checked yet. Who it was
+  made for cannot change later.
+- `text.SetVisible(player, false)` hides a text made for everyone from one player, and `true` shows it again, as often
+  as the map likes. Every machine makes the call; only that player's machine changes what the game draws, and no text
+  is made, so the machines stay in step. `IsVisibleTo(player)` reads the result on every machine: the text is visible
+  to a player it was made for and not hidden from. It never shows a `shownTo:` text to another player. A hidden text
+  keeps its words, colour, place and end, and one on a unit shows only when this and the unit's sight allow it.
 - Moonwell times and fades every text itself, on the timers' clock, and never lets the game end one: the game gives an
   ended text's number to the next text made, and a late end would take that one. 120 texts at once all showed; the
   game's old limit of 100 was not seen.
@@ -3754,7 +3760,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `SelectionIcons` (the selection panel: a group's icons), `UnitDetails` (one unit's damage, armour and stat boxes),
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
-  when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory), each have
+  when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  `ChatMessages` (the game's chat and message lines at the lower left, which only shows and hides; hiding them is not seen in the
+  game yet), each have
   `Visible`. With the whole HUD hidden, a piece set `Visible` shows
   alone: item buttons come without the inventory's text and cover, and the selection icons without one unit's details,
   a building's queue and the name, unless those are set `Visible` too. The queue moves with the selection icons, and
@@ -3776,8 +3784,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
   moved, with them. A map's frame
   ties itself to a piece with `Attach` too: `label.Attach(FramePoint.Bottom, player.GameUi().Minimap, FramePoint.Top)`,
-  with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. The chat and the
-  game's messages are not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
+  with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. Moving the chat
+  and the game's messages is not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
@@ -4716,7 +4724,20 @@ public sealed class Goblin : Other.Units.GoblinMerchant
 
 market.AddStock<Items.PotionOfMana>(count: 2, max: 3);           // a shop with Sell Items (Asid), as the Marketplace has
 market.RemoveStock<Items.PotionOfMana>();
+
+bool taken = market.Sell<Items.PotionOfMana>(player);  // as a click on the shop's button: the game's answer
+bool hired = camp.SellUnit<Units.Footman>(player);     // a mercenary, from a shop whose data lists the unit
+bool byId = market.Sell(ObjectTypes.FourCC("pman"), player); // an object known only from data
 ```
+
+- `Sell` buys for a player as a click does (`IssueNeutralImmediateOrderById`): the gold and lumber are taken, the shop's
+  `OnItemSold` (or `OnUnitSold`) runs inside the call, then the buyer picks the item up. It answers whether the game took
+  the order; false takes nothing and runs nothing. The game needs a unit of the player's beside the shop (sold to at
+  300, refused at 350), with a free slot for an item, the gold and lumber, and the good on sale with some in stock, after
+  its stock start delay and the shop's first 2 s. Which unit gets the item when several are near is not known, nor
+  where a hired unit stands or whether it needs food. A simulation sells as the game does for what it knows: set a shop's
+  own goods with `world.SetSold(shop, typeId, stock)` (`isUnit: true` for a mercenary) and prices with
+  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s.
 
 - The reactions run for a shop Moonwell knows: one of a class of the map's, or one with components.
 - `AddStock` works only on a shop with Sell Items, and only on goods it added: a good of the shop's own data (Items
