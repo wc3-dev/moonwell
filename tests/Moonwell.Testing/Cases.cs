@@ -2254,6 +2254,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "sounds.music-playlist-loops", Run = SoundCases.MusicPlaylistLoops });
             list.Add(new Case { Name = "sounds.music-replaced-and-stopped", Run = SoundCases.MusicReplacedAndStopped });
             list.Add(new Case { Name = "sounds.music-missing-file", Run = SoundCases.MusicMissingFile });
+            list.Add(new Case { Name = "sounds.music-label", Run = SoundCases.MusicLabel });
             list.Add(new Case { Name = "sounds.music-play-once", Run = SoundCases.MusicPlayOnce });
         }
 

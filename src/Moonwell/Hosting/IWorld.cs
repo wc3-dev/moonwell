@@ -917,6 +917,9 @@ namespace Moonwell.Hosting
         /// <summary>Plays one file of music on this machine now, and makes it the map's music, which the game goes back to.</summary>
         void StartMusic(string path);
 
+        /// <summary>Plays one of the game's own music labels, such as "Music", on this machine now, and makes it the map's music: the game plays and shuffles its own playlist for the label.</summary>
+        void StartMusicLabel(string label);
+
         /// <summary>Stops the music on this machine, fading or at once, and leaves the map with no music to go back to.</summary>
         void StopAllMusic(bool fadeOut);
 
