@@ -18,17 +18,20 @@ namespace Moonwell
 
         private readonly bool prefix;
 
-        private ChatCommand(string name, Action<Player, string> heard, bool prefix = false)
+        private readonly bool exact;
+
+        private ChatCommand(string name, Action<Player, string> heard, bool prefix = false, bool exact = false)
         {
             Name = name;
             this.heard = heard;
             this.prefix = prefix;
+            this.exact = exact;
         }
 
         /// <summary>How many commands are kept: those not ended, and those ended while a line is heard.</summary>
         internal static int Count => made?.Count ?? 0;
 
-        /// <summary>The word after the dash that the command hears, in lower case.</summary>
+        /// <summary>The word after the dash that the command hears, in lower case; an exact command's name is as given.</summary>
         [LocalSafe]
         public string Name { get; }
 
@@ -43,7 +46,8 @@ namespace Moonwell
                 return refused;
             }
 
-            var command = new ChatCommand(name.ToLower(), heard, options != null && options.Prefix);
+            var exact = options != null && options.Exact;
+            var command = new ChatCommand(exact ? name : name.ToLower(), heard, options != null && options.Prefix, exact);
             if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats")
             {
                 Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command, so in a development build both run");
@@ -97,7 +101,8 @@ namespace Moonwell
             }
 
             var space = text.IndexOf(' ');
-            var word = (space < 0 ? text.Substring(1) : text.Substring(1, space - 1)).ToLower();
+            var typed = space < 0 ? text.Substring(1) : text.Substring(1, space - 1);
+            var word = typed.ToLower();
             var rest = space < 0 ? "" : text.Substring(space + 1).Trim();
 
             // A command may make or end commands: those made during the line wait for the next, and those ended leave after it.
@@ -108,14 +113,14 @@ namespace Moonwell
                 for (var i = 0; i < count; i++)
                 {
                     var command = made[i];
-                    if (command.HasEnded || !command.Matches(word))
+                    if (command.HasEnded || !command.Matches(command.exact ? typed : word))
                     {
                         continue;
                     }
 
                     try
                     {
-                        command.heard(from, command.prefix ? text.Substring(1 + command.Name.Length).Trim() : rest);
+                        command.heard(from, command.Rest(text, rest));
                     }
                     catch (Exception error)
                     {
@@ -149,10 +154,21 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the word after the dash, in lower case, is this command's: its name, or for a prefix command one that starts with it.</summary>
+        /// <summary>What the command is given: an exact command gets everything after its name untrimmed ("-zoom  2000" gives "  2000"), the others what follows trimmed.</summary>
+        private string Rest(string text, string trimmed)
+        {
+            if (exact)
+            {
+                return text.Substring(1 + Name.Length);
+            }
+
+            return prefix ? text.Substring(1 + Name.Length).Trim() : trimmed;
+        }
+
+        /// <summary>Whether the word after the dash is this command's: its name, or for a prefix command one that starts with it. The word is in lower case, except for an exact command, which gets it as typed and compares the case.</summary>
         private bool Matches(string word)
         {
-            return prefix ? word.StartsWith(Name) : word == Name;
+            return prefix ? word.StartsWith(Name, StringComparison.Ordinal) : word == Name;
         }
 
         /// <summary>Whether a live command hears that word, in lower case.</summary>

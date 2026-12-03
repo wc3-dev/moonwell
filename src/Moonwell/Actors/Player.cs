@@ -623,6 +623,19 @@ namespace Moonwell
             Runtime.World.SetTechMax(Handle, ObjectTypes.IdOf<T>(), max);
         }
 
+        /// <summary>How many units of a raw object id the player may have, or the top level of an upgrade id it may research, for an id known only from data; NoLimit for a unit id without a limit.</summary>
+        [LocalSafe]
+        public int MaxAllowed(int typeId)
+        {
+            return Runtime.World.TechMaxOf(Handle, typeId);
+        }
+
+        /// <summary>Sets how many units of a raw object id the player may have, or the top level of an upgrade id, for an id known only from data; 0 forbids it, and NoLimit lifts a unit limit. A negative number reads back as NoLimit, as the game does.</summary>
+        public void SetMaxAllowed(int typeId, int max)
+        {
+            Runtime.World.SetTechMax(Handle, typeId, max);
+        }
+
         /// <summary>Makes an ability class available to the player's units or not.</summary>
         public void SetAvailable<T>(bool available) where T : Ability
         {

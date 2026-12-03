@@ -13,7 +13,7 @@ namespace Moonwell
     /// do, buffs, vision and turning are left to the game, and a hero's attributes add no damage, armor or attack speed. Find and
     /// the interactions package answer from the fake's units. Its life counts its strength in a game started with a built map.
     /// </summary>
-    public sealed class Simulation
+    public sealed partial class Simulation
     {
         private Simulation(FakeWorld world)
         {
@@ -42,6 +42,7 @@ namespace Moonwell
             ObjectNumbers.UseHeroBonus(null);
 #endif
             var simulation = Begin(seed);
+            simulation.InstallFrames();
 #if !MOONWELL_LUA
             Registry.RegisterStandard();
             simulation.ThrowNative();
@@ -62,11 +63,42 @@ namespace Moonwell
         /// </summary>
         public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null)
         {
+            return Start(() => map, seed, components);
+        }
+
+        /// <summary>
+        /// Starts the map of a class as Start(map) does, but makes the map itself, in the game's
+        /// order: on the fresh game, with no object class registered, and then registers them. The game makes the map as the argument of
+        /// <c>Runtime.Start</c>, before its register step, so a static field set from <c>ObjectTypes.IdOf&lt;T&gt;()</c> in the map's class, or in a
+        /// class its constructor makes or first touches, throws here as it does there; a map made before the call
+        /// (<c>Start(new Settings())</c>) is made before the fresh game, when an earlier start's classes may still be registered, and passes.
+        /// </summary>
+        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null)
+            where TMap : Map, new()
+        {
+            return Start(
+                () =>
+                {
+#if !MOONWELL_LUA
+                    // .NET sets a static field when it is first read, where CSharp.lua sets it when the class is first made.
+                    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(TMap).TypeHandle);
+#endif
+                    return new TMap();
+                },
+                seed,
+                components);
+        }
+
+        /// <summary>Starts a game, makes the map on it with the function, and registers the map's classes and starts it.</summary>
+        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components)
+        {
             var simulation = Begin(seed);
+            var map = make();
 #if !MOONWELL_LUA
             ObjectNumbers.UseHeroBonus(map);
 #endif
             Seat(simulation.World, map.StartSlots);
+            simulation.InstallFrames();
             Runtime.InstallSaveFolder(FolderOf(map));
 #if MOONWELL_LUA
             Runtime.Begin(() => Runtime.Install(map, () => { }, components));

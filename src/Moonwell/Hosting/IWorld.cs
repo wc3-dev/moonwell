@@ -224,6 +224,18 @@ namespace Moonwell.Hosting
         /// <summary>Whether a unit is invulnerable now (BlzIsUnitInvulnerable).</summary>
         bool IsInvulnerable(unit unit);
 
+        /// <summary>Makes a unit invulnerable or not: SetUnitInvulnerable.</summary>
+        void SetInvulnerable(unit unit, bool invulnerable);
+
+        /// <summary>Whether a unit is a ground unit now (UNIT_TYPE_GROUND).</summary>
+        bool IsGround(unit unit);
+
+        /// <summary>A unit's defense type as the game numbers it (UNIT_IF_DEFENSE_TYPE).</summary>
+        int DefenseTypeOf(unit unit);
+
+        /// <summary>Lets a unit walk through others and through the map's obstacles, or stops it: SetUnitPathing.</summary>
+        void SetPathing(unit unit, bool on);
+
         /// <summary>Whether a unit is immune to spells now (UNIT_TYPE_MAGIC_IMMUNE).</summary>
         bool IsMagicImmune(unit unit);
 
@@ -331,6 +343,9 @@ namespace Moonwell.Hosting
 
         /// <summary>Takes an item type off sale in a shop (RemoveItemFromStock).</summary>
         void RemoveStock(unit shop, int itemId);
+
+        /// <summary>Buys a good of a shop for a player, as a click on the shop's button does (IssueNeutralImmediateOrderById); the game's answer.</summary>
+        bool BuyFrom(player buyer, unit shop, int typeId);
 
         /// <summary>Gives a unit an ability at level 1; false, and nothing changes, when the unit has it already or there is no such ability.</summary>
         bool AddAbility(unit unit, int abilityId);
@@ -442,6 +457,33 @@ namespace Moonwell.Hosting
 
         /// <summary>Adds an amount, negative to take away, to the attack range of a unit's first weapon: the game takes a change only as an add, through weapon index 1 (probe-stats-1).</summary>
         void AddAttackRange(unit unit, float delta);
+
+        /// <summary>The base damage of one of a unit's weapons, 0 for its first and 1 for its second, without its dice or bonuses (BlzGetUnitBaseDamage).</summary>
+        int BaseDamageOf(unit unit, int weapon);
+
+        /// <summary>Sets the base damage of a unit's weapon (BlzSetUnitBaseDamage), the dice kept.</summary>
+        void SetBaseDamage(unit unit, int damage, int weapon);
+
+        /// <summary>How many dice a unit's weapon rolls (BlzGetUnitDiceNumber).</summary>
+        int DiceNumberOf(unit unit, int weapon);
+
+        /// <summary>Sets how many dice a unit's weapon rolls (BlzSetUnitDiceNumber).</summary>
+        void SetDiceNumber(unit unit, int dice, int weapon);
+
+        /// <summary>The sides of each die a unit's weapon rolls (BlzGetUnitDiceSides).</summary>
+        int DiceSidesOf(unit unit, int weapon);
+
+        /// <summary>Sets the sides of each die a unit's weapon rolls (BlzSetUnitDiceSides).</summary>
+        void SetDiceSides(unit unit, int sides, int weapon);
+
+        /// <summary>The seconds between a unit's attacks with one of its weapons, without bonuses (BlzGetUnitAttackCooldown).</summary>
+        float WeaponCooldownOf(unit unit, int weapon);
+
+        /// <summary>Sets the seconds between a unit's attacks with one of its weapons (BlzSetUnitAttackCooldown).</summary>
+        void SetWeaponCooldown(unit unit, float seconds, int weapon);
+
+        /// <summary>The attack range of one of a unit's weapons, read with that weapon's index; 0 for a weapon the unit lacks.</summary>
+        float WeaponRangeOf(unit unit, int weapon);
 
         /// <summary>The food a unit uses: GetUnitFoodUsed.</summary>
         int FoodUsedOf(unit unit);
@@ -691,6 +733,9 @@ namespace Moonwell.Hosting
 
         /// <summary>Whether an item is in a unit's inventory, its 3.0 bag or its equipment slots.</summary>
         bool IsItemHeld(item item);
+
+        /// <summary>Whether an item is a powerup, one the game uses up as a unit picks it up (a tome, a rune): IsItemIdPowerup on its type id. Asking IsInBag or IsEquipped about one in its pick-up crashes the game (seen 12-03).</summary>
+        bool IsPowerup(item item);
 
         /// <summary>Whether an item is in a unit's 3.0 bag, not its inventory or equipment slots.</summary>
         bool IsInBag(item item);

@@ -196,6 +196,63 @@ namespace Moonwell.Testing
             Expect.Equal(true, theirs.HasEnded, "ended at its Duration");
         }
 
+        /// <summary>SetVisible hides a text made for everyone from one player and shows it again, by that machine's call alone; IsVisibleTo reads the same on every machine, and a text shown to one player stays hidden from the rest.</summary>
+        public static void SetVisible(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var text = FloatingText.Create("a", 0f, 0f, Game.Instance);
+            var made = world.Texts[0];
+            Expect.Equal(true, text.IsVisibleTo(Player.One), "visible to all at first");
+            Expect.Equal(true, text.IsVisibleTo(Player.Two), "visible to the other too");
+            text.SetVisible(Player.Two, false);
+            Expect.Equal(true, made.Shown, "another player's change does not touch this machine");
+            Expect.Equal(false, text.IsVisibleTo(Player.Two), "hidden from the other");
+            Expect.Equal(true, text.IsVisibleTo(Player.One), "still visible to this one");
+            text.SetVisible(Player.One, false);
+            Expect.Equal(false, made.Shown, "hidden on this machine");
+            Expect.Equal(false, text.IsVisibleTo(Player.One), "hidden from this player");
+            text.Text = "b";
+            text.Color = new Color(255, 0, 0, 128);
+            text.Duration = 5f;
+            world.Advance(1f);
+            Expect.Equal(false, made.Shown, "staying hidden through writes, colour and steps");
+            text.SetVisible(Player.One, true);
+            Expect.Equal(true, made.Shown, "shown again");
+            Expect.Equal(true, text.IsVisibleTo(Player.One), "visible again");
+
+            var theirs = FloatingText.Create("c", 0f, 0f, Game.Instance, shownTo: Player.Two);
+            theirs.SetVisible(Player.Two, true);
+            Expect.Equal(false, theirs.IsVisibleTo(Player.One), "a text for one player is not made visible to another");
+            Expect.Equal(true, theirs.IsVisibleTo(Player.Two), "visible to its player");
+            theirs.SetVisible(Player.Two, false);
+            Expect.Equal(false, theirs.IsVisibleTo(Player.Two), "hidden from its player");
+            Expect.Equal(1, world.Texts.Count, "no text made for another machine");
+            text.End();
+            text.SetVisible(Player.One, false);
+            Expect.Equal(true, world.Texts[0].Ended, "ended");
+        }
+
+        /// <summary>A text on a unit hidden from a player stays hidden when the unit comes into sight, and shows only when it is both visible to the player and the unit is seen.</summary>
+        public static void SetVisibleOnUnit(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var footman = NewFootman(world, out var handle);
+            var text = footman.AddText("Boss", Game.Instance);
+            var made = world.Texts[0];
+            text.SetVisible(Player.One, false);
+            Expect.Equal(false, made.Shown, "hidden");
+            world.Advance(0.1f);
+            Expect.Equal(false, made.Shown, "a unit in sight does not show it");
+            world.Unseen.Add(handle);
+            world.Advance(0.1f);
+            text.SetVisible(Player.One, true);
+            Expect.Equal(false, made.Shown, "visible to the player, but the unit is unseen");
+            world.Unseen.Clear();
+            world.Advance(0.1f);
+            Expect.Equal(true, made.Shown, "both, so shown");
+            footman.Remove();
+        }
+
         /// <summary>An Effect is drawn on the words from when it is set and redrawn by itself: Text reads the words, the colour's red, green and blue are not drawn while it runs, its alpha is, and null draws the words in their colour again. Ended, the text and the redraws' timer are gone.</summary>
         public static void Effect(FakeWorld world)
         {

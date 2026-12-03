@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale });
                 }
 
                 return mapHooks;
@@ -94,6 +94,28 @@ namespace Moonwell
         {
         }
 
+        /// <summary>Runs when a unit picks up an item, for any unit and item, whether or not either has a class (Moonwell takes both in), for the game's components, then the picking unit's player's. It runs after the item's OnPickedUp, the unit's OnItemPickedUp and their components, and not when one of those dropped or removed the item or ended the unit. A powerup the game uses up on pick-up runs it too. Needs no component on the unit: a map whose items are imported objects can react here.</summary>
+        /// <param name="pickingUnit">The unit that picked the item up.</param>
+        /// <param name="pickedItem">The item picked up.</param>
+        public virtual void OnItemPickedUp(Unit pickingUnit, Item pickedItem)
+        {
+        }
+
+        /// <summary>Runs when a unit drops an item, for any unit and item, whether or not either has a class, for the game's components, then the dropping unit's player's, after the item's OnDropped, the unit's OnItemDropped and their components. The game fires it for a move between slots too, and for the items a dying unit drops; see Unit.OnItemDropped.</summary>
+        /// <param name="droppingUnit">The unit that dropped the item.</param>
+        /// <param name="droppedItem">The item dropped.</param>
+        public virtual void OnItemDropped(Unit droppingUnit, Item droppedItem)
+        {
+        }
+
+        /// <summary>Runs when a shop sells an item (a player's click or IssueNeutralImmediateOrder), for the game's components, then the buying unit's player's, then the shop's player's when that is another (a neutral shop's: Neutral Passive), after the shop's OnItemSold and its components. It runs inside the game's sale, before the buyer's pick-up (seen 11-08), so the item has no owner yet and the buyer's OnItemPickedUp and the map's OnItemPickedUp come after. Runs for any shop and item, whether or not either has a class. A pawn (a unit selling to a shop) and a unit sold run none.</summary>
+        /// <param name="soldItem">The item sold.</param>
+        /// <param name="sellingShop">The shop that sold it.</param>
+        /// <param name="buyingUnit">The unit that receives it.</param>
+        public virtual void OnItemSold(Item soldItem, Unit sellingShop, Unit buyingUnit)
+        {
+        }
+
         /// <summary>Runs when a player selects a unit, for the game's components, then the selecting player's, whoever owns the unit, after the unit and its components saw it (see Unit.OnSelected).</summary>
         /// <param name="selectedUnit">The unit selected.</param>
         /// <param name="selectingPlayer">The player who selected it.</param>
@@ -128,7 +150,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when a unit in the map begins a cast, for the game's components, then the components of the caster's player.</summary>
+        /// <summary>Runs when a spell of a unit in the map takes effect (the game's effect event, not the start of the cast; OnCasting on the ability is the start), for the game's components, then the components of the caster's player.</summary>
         public virtual void OnUnitCast(Cast cast)
         {
         }

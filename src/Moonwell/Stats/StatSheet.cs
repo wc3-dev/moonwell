@@ -71,6 +71,18 @@ namespace Moonwell
         /// <summary>The most life and the most mana as the game read them back when Moonwell last put an owned one; null while the stat is not owned or none was put.</summary>
         private float? mostLife, mostMana;
 
+        /// <summary>The least a stat's total can be on this holder, where the map set one for it (SetLeast): null for no least. A stat without an entry takes the stat's own.</summary>
+        private Dictionary<Stat, float?>? leasts;
+
+        /// <summary>While a step (Step) puts most life or most mana: whether one is pending, whether it is the mana, what the life or mana does, and the life or mana and the most the game had before the step, which the put works from.</summary>
+        private bool pendingSet;
+
+        private bool pendingMana;
+
+        private Keeping pendingKeeping;
+
+        private float pendingAmount, pendingMost;
+
         internal StatSheet(Actor actor)
         {
             this.actor = actor;
@@ -605,15 +617,15 @@ namespace Moonwell
         // The least, then the most (the stat's own and its cap's total, the smaller), then whole.
         private float Limited(Stat stat, float total)
         {
-            return Limit(stat, total, stat.Cap != null ? Read(stat.Cap) : 0.0f);
+            return Limit(stat, total, stat.Cap != null ? Read(stat.Cap) : 0.0f, leasts != null && leasts.TryGetValue(stat, out var own) ? own : stat.Least);
         }
 
-        // The same, with the cap's total given when the stat has a cap.
-        private static float Limit(Stat stat, float total, float cap)
+        // The same, with the cap's total given when the stat has a cap, and the least that holds on this holder.
+        private static float Limit(Stat stat, float total, float cap, float? least)
         {
-            if (stat.Least != null && total < stat.Least.Value)
+            if (least != null && total < least.Value)
             {
-                total = stat.Least.Value;
+                total = least.Value;
             }
 
             var most = stat.Most;
@@ -857,6 +869,184 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The map moved the game's own number of a stat under this sheet (a weapon's base damage or dice changed the middle of the white damage by delta; before is the stat's total before the write). A stat Moonwell owns moves its base by the same amount, so the base stays the truth and is not put back over the change; any other follows from the game's number, so its percents are worked out on the new base. Nothing is put for a stat the sheet has no hold on.</summary>
+        internal void GameMoved(Stat stat, float delta, float before)
+        {
+            if (delta == 0.0f)
+            {
+                return;
+            }
+
+            if (Owned(stat, out var ownedBase))
+            {
+                bases ??= new Dictionary<Stat, float>();
+                bases[stat] = ownedBase + delta;
+            }
+            else if (!last.ContainsKey(stat) && !Reaches(stat))
+            {
+                return;
+            }
+
+            Changed(stat, before);
+        }
+
+        /// <summary>Whether a step of the stat rounds to a whole number because the game's own number is one: the most life and mana, the attributes and the middle of the damage.</summary>
+        private static bool StepsWhole(StatKind kind)
+        {
+            return kind == StatKind.MaxLife || kind == StatKind.MaxMana || kind == StatKind.Strength || kind == StatKind.Agility || kind == StatKind.Intelligence || kind == StatKind.Damage;
+        }
+
+        /// <summary>
+        /// One step on the stat's base, rounded at once: (base + amount) x (1 + percent / 100) x times, whole when the game's number is (most life and mana, attributes, damage), and never below 1 for the most life or below 0 for another. The modifiers
+        /// stay and work on the new base. A game stat Moonwell owns takes it as its base; any other has the game's number moved by the step (its base is the game's number less Moonwell's part), so a level's gain stays. A step of
+        /// the most life or mana does what keeping says with the life or mana. A game stat that is not whole in the game is refused.
+        /// </summary>
+        internal void Step(Stat stat, float amount, float percent, float times, Keeping keeping, string label)
+        {
+            var unit = actor as Unit;
+            if (unit == null)
+            {
+                return;
+            }
+
+            var game = stat.Kind != StatKind.Own;
+            if (game && (unit.Handle == null || unit.IsGone))
+            {
+                return;
+            }
+
+            var whole = game ? StepsWhole(stat.Kind) : stat.Whole;
+            if (game && !whole)
+            {
+                Errors.Refuse(label, stat.Name + " is not a whole number in the game, so a step has no rounding to make: use SetBase or AddBase");
+                return;
+            }
+
+            var next = (RawBase(stat) + amount) * (1.0f + percent / 100.0f) * times;
+            if (whole)
+            {
+                next = Whole(next);
+            }
+
+            if (game)
+            {
+                var floor = stat.Kind == StatKind.MaxLife ? 1.0f : 0.0f;
+                next = next < floor ? floor : next;
+            }
+
+            var before = Before(stat);
+            var pool = stat.Kind == StatKind.MaxLife || stat.Kind == StatKind.MaxMana;
+            var mana = stat.Kind == StatKind.MaxMana;
+            var world = Runtime.World;
+            var handle = unit.Handle;
+            if (pool)
+            {
+                pendingSet = true;
+                pendingMana = mana;
+                pendingKeeping = keeping;
+                pendingMost = mana ? world.MaxManaOf(handle) : world.MaxLifeOf(handle);
+                pendingAmount = mana ? world.ManaOf(handle) : world.LifeOf(handle);
+            }
+
+            if (!game || IsOwned(stat))
+            {
+                bases ??= new Dictionary<Stat, float>();
+                bases[stat] = next;
+            }
+            else
+            {
+                var mine = applied.TryGetValue(stat, out var part) ? part : 0.0f;
+                switch (stat.Kind)
+                {
+                    case StatKind.MaxLife:
+                        world.SetMaxLife(handle, next + mine);
+                        break;
+                    case StatKind.MaxMana:
+                        world.SetMaxMana(handle, next + mine);
+                        break;
+                    case StatKind.Strength:
+                        world.SetStrength(handle, (int)(next + mine));
+                        break;
+                    case StatKind.Agility:
+                        world.SetAgility(handle, (int)(next + mine));
+                        break;
+                    case StatKind.Intelligence:
+                        world.SetIntelligence(handle, (int)(next + mine));
+                        break;
+                    case StatKind.Damage:
+                        world.SetAverageDamage(handle, next);
+                        break;
+                }
+            }
+
+            Changed(stat, before);
+            pendingSet = false;
+        }
+
+        /// <summary>Sets the least the stat's total can be on this holder, in place of the stat's own: null for no least, so a total may go below 0. Works the stat out again and puts it in the game.</summary>
+        internal void SetLeast(Stat stat, float? least)
+        {
+            var before = Before(stat);
+            leasts ??= new Dictionary<Stat, float?>();
+            leasts[stat] = least;
+            Changed(stat, before);
+        }
+
+        /// <summary>Takes this holder's own least of the stat off, so the stat's own holds again.</summary>
+        internal void ResetLeast(Stat stat)
+        {
+            if (leasts != null && leasts.Remove(stat))
+            {
+                var before = Before(stat);
+                Changed(stat, before);
+            }
+        }
+
+        /// <summary>Sets the first weapon's attack range as a base the stat's modifiers come on top of: Stat.AttackRange's flat, percent and multiplier parts stay on what is set. A range Moonwell owns (a base set) takes it as the new base; otherwise the game's number is taken to the range wanted plus Moonwell's part, which the put then works out again.</summary>
+        internal void SetRange(unit handle, float range)
+        {
+            var stat = Stat.AttackRange;
+            var before = Before(stat);
+            if (Owned(stat, out var ignored))
+            {
+                bases ??= new Dictionary<Stat, float>();
+                bases[stat] = range;
+            }
+            else
+            {
+                Runtime.World.AddAttackRange(handle, range - BaseOf(handle, stat));
+                if (!last.ContainsKey(stat) && !Reaches(stat))
+                {
+                    return;
+                }
+            }
+
+            Changed(stat, before);
+        }
+
+        /// <summary>Sets the acquisition range the unit has of its own. While Stat.AttackRange adds to the attack range, the number set is the unit's own, which comes back when the stat's part ends; the game keeps the range while it is above the number.</summary>
+        internal void SetAcquire(unit handle, float range)
+        {
+            var world = Runtime.World;
+            if (acquireWas == null && (!applied.TryGetValue(Stat.AttackRange, out var part) || part == 0.0f))
+            {
+                world.SetAcquireRange(handle, range);
+                return;
+            }
+
+            var reached = world.AttackRangeOf(handle);
+            if (range >= reached)
+            {
+                acquireWas = null;
+                world.SetAcquireRange(handle, range);
+            }
+            else
+            {
+                acquireWas = range;
+                world.SetAcquireRange(handle, reached);
+            }
+        }
+
         // Sets a unit's most life or mana, and keeps its current life or mana at the same percent of the most (decision 391): 650 of 650 becomes 750 of 750, 325 of 650 becomes 375 of 750. A dead unit is left alone, and a most of 0 before or after is not divided by. A unit alive keeps at least 1 life, as the game kills at 0.405.
         // An owned most is Moonwell's own number, so when the game has moved it since Moonwell last put it (a level, an attribute), the game's shift is taken back off the current value first: the game adds a level's life to the current life as well as to the most (probe 11-21), and the unit keeps the life it had. A most that is not owned keeps the game's gift.
         private void PutMost(unit handle, bool mana, float most, bool owned)
@@ -877,6 +1067,19 @@ namespace Moonwell
                 }
 
                 before = put.Value;
+            }
+
+            var keeping = Keeping.Percent;
+            if (pendingSet && pendingMana == mana)
+            {
+                // A step of a most Moonwell does not own wrote the game's number first, so the life or mana is worked from what it was before.
+                pendingSet = false;
+                keeping = pendingKeeping;
+                if (!owned)
+                {
+                    before = pendingMost;
+                    amount = pendingAmount;
+                }
             }
 
             if (mana)
@@ -904,6 +1107,16 @@ namespace Moonwell
             }
 
             var keep = amount >= before ? now : now * amount / before;
+            if (keeping == Keeping.Amount)
+            {
+                keep = amount < now ? amount : now;
+            }
+            else if (keeping == Keeping.Gain)
+            {
+                keep = amount + (now - before);
+                keep = keep < 0.0f ? 0.0f : (keep > now ? now : keep);
+            }
+
             if (mana)
             {
                 world.SetMana(handle, keep);
@@ -960,7 +1173,7 @@ namespace Moonwell
 
         private static float BareLimited(Actor actor, Stat stat, float total)
         {
-            return Limit(stat, total, stat.Cap != null ? BareGet(actor, stat.Cap) : 0.0f);
+            return Limit(stat, total, stat.Cap != null ? BareGet(actor, stat.Cap) : 0.0f, stat.Least);
         }
 
         /// <summary>A stat's total on a holder with no sheet: what Get gives it, with nothing made.</summary>
