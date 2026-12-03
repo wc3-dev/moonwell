@@ -131,6 +131,55 @@ namespace Moonwell.Tests
             }
         }
 
+        /// <summary>A map that asks for a class's id in a static field, which the game sets while it makes the map, before any class is registered.</summary>
+        private sealed class IdInStaticMap : Map
+        {
+            private static readonly int King = ObjectTypes.IdOf<SteadyKing>();
+
+            public int KingId => King;
+        }
+
+        /// <summary>A map whose game component asks for a class's id when the game starts, after the classes are registered.</summary>
+        private sealed class IdAtStartMap : Map
+        {
+            public static int Seen;
+
+            public IdAtStartMap()
+            {
+                Components.Add(new IdAtStart());
+            }
+        }
+
+        /// <summary>Asks for a class's id at the start of the game.</summary>
+        private sealed class IdAtStart : GameComponent
+        {
+            public override void OnGameStart()
+            {
+                IdAtStartMap.Seen = ObjectTypes.IdOf<SteadyKing>();
+            }
+        }
+
+        /// <summary>Start&lt;Map&gt;() makes the map as the game does, before the map's classes are registered: a static field set from ObjectTypes.IdOf throws (J294).</summary>
+        [Fact]
+        public void AStaticFieldReadingAnIdThrowsBeforeTheClassesAreRegistered()
+        {
+            Simulation.Start<EmptyMap>();
+            var error = Record.Exception(() => Simulation.Start<IdInStaticMap>());
+
+            var failed = Assert.IsType<TypeInitializationException>(error);
+            var inner = Assert.IsType<MoonwellException>(failed.InnerException);
+            Assert.Contains("SteadyKing has no object id", inner.Message);
+        }
+
+        /// <summary>The same id asked for in a reaction, once the game has started, is there: the classes are registered before the start.</summary>
+        [Fact]
+        public void AnIdAskedForAtTheStartIsThere()
+        {
+            Simulation.Start<IdAtStartMap>();
+
+            Assert.Equal(ObjectTypes.FourCC("H0K1"), IdAtStartMap.Seen);
+        }
+
         /// <summary>The error a simulation throws for a raw native: named, with the reaction it failed in and the way round it.</summary>
         private static void ExpectExplained(Exception error, string where)
         {
