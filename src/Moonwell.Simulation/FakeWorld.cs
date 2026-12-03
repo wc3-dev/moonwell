@@ -2998,16 +2998,30 @@ namespace Moonwell
             unitNames[unit] = name;
         }
 
-        /// <summary>The icon of a unit type; "" until set with <see cref="SetIcon"/>.</summary>
+        /// <summary>The icon of an object type: the one set with <see cref="SetIcon"/>, else the one its declared values hold (a unit's, ability's, item's, buff's or upgrade's); "" for an id with neither.</summary>
         public string IconOf(int typeId)
         {
-            return unitIcons.TryGetValue(typeId, out var icon) ? icon : "";
+            return unitIcons.TryGetValue(typeId, out var icon) ? icon : DeclaredText(typeId, "uico", "aart", "iico", "fart", "gar1");
         }
 
-        /// <summary>The name of an object type; "" until set with <see cref="SetObjectName"/>.</summary>
+        /// <summary>The name of an object type: the one set with <see cref="SetObjectName"/>, else the one its declared values hold (a unit's, item's, ability's, buff's, destructable's or upgrade's); "" for an id with neither.</summary>
         public string ObjectNameOf(int objectId)
         {
-            return objectNames.TryGetValue(objectId, out var name) ? name : "";
+            return objectNames.TryGetValue(objectId, out var name) ? name : DeclaredText(objectId, "unam", "anam", "gnam", "fnam", "bnam");
+        }
+
+        /// <summary>The first of the declared text fields of a type that holds a text; "" when none does.</summary>
+        private string DeclaredText(int typeId, params string[] fields)
+        {
+            foreach (var field in fields)
+            {
+                if (TypeValue(typeId, field) is string text)
+                {
+                    return text;
+                }
+            }
+
+            return "";
         }
 
         /// <summary>Sets the name the game gives for an object type, as an ability's.</summary>
