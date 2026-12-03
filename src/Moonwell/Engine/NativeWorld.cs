@@ -3171,6 +3171,12 @@ namespace Moonwell.Engine
             Natives.RemoveItemFromStock(shop, itemId);
         }
 
+        /// <summary>Buys a good of a shop for a player: IssueNeutralImmediateOrderById.</summary>
+        public bool BuyFrom(player buyer, unit shop, int typeId)
+        {
+            return Natives.IssueNeutralImmediateOrderById(buyer, shop, typeId);
+        }
+
         /// <summary>Hands a research's start, cancel or finish to Researching.</summary>
         private static void ResearchAction(int kind)
         {

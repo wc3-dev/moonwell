@@ -7,12 +7,12 @@ namespace Moonwell.Testing
         public static void LookedUpAtInstall(FakeWorld world)
         {
             var frames = FrameCases.Installed();
-            Expect.Equal(72, frames.Lookups, "33 by name, 39 by origin");
+            Expect.Equal(73, frames.Lookups, "33 by name, 40 by origin");
             Expect.True(frames.GameFrames.ContainsKey("MiniMapFrame"), "the minimap by its name");
             Expect.Equal(0, frames.Frames.Count, "no frame made");
             Player.One.GameUi();
             Player.Two.GameUi();
-            Expect.Equal(72, frames.Lookups, "no lookup at a player's first use");
+            Expect.Equal(73, frames.Lookups, "no lookup at a player's first use");
             Expect.Same(Player.One.GameUi(), Player.One.GameUi(), "one view per player");
         }
 
@@ -1091,6 +1091,26 @@ namespace Moonwell.Testing
             {
                 Expect.Near(0.0001f, frame.Width, what + ": at no size");
             }
+        }
+
+        /// <summary>The game's chat messages are hidden and shown for one player by Visible, and stay hidden when the whole HUD is hidden and shown.</summary>
+        public static void ChatMessagesVisible(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var chat = frames.GameFrames["origin 13 0"];
+            Player.Two.GameUi().ChatMessages.Visible = false;
+            Expect.Equal(true, chat.Shown, "another player's chat: nothing changes here");
+            Expect.Equal(false, Player.Two.GameUi().ChatMessages.Visible, "reads what was set");
+            var ui = Player.One.GameUi();
+            Expect.Equal(true, ui.ChatMessages.Visible, "shown unless set");
+            ui.ChatMessages.Visible = false;
+            Expect.Equal(false, chat.Shown, "this player's chat hidden");
+            ui.Visible = false;
+            ui.Visible = true;
+            Expect.Equal(false, chat.Shown, "still hidden after the HUD is hidden and shown");
+            ui.ChatMessages.Visible = true;
+            Expect.Equal(true, chat.Shown, "shown again");
         }
     }
 }
