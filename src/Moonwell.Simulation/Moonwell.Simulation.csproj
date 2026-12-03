@@ -12,6 +12,7 @@
     <ProjectReference Include="..\Moonwell.Interactions\Moonwell.Interactions.csproj" />
     <ProjectReference Include="..\Moonwell.Physics\Moonwell.Physics.csproj" />
     <ProjectReference Include="..\Moonwell.Frames\Moonwell.Frames.csproj" />
+    <ProjectReference Include="..\Moonwell.Areas\Moonwell.Areas.csproj" />
   </ItemGroup>
 
   <ItemGroup>

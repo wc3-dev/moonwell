@@ -172,6 +172,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.unlisted-slots", Run = SimulationGapsCases.UnlistedSlots });
+            list.Add(new Case { Name = "simulation.no-slots-listed", Run = SimulationGapsCases.NoSlotsListed });
+            list.Add(new Case { Name = "simulation.chat-from-no-one", Run = SimulationGapsCases.ChatFromNoOne });
+            list.Add(new Case { Name = "simulation.area-enter-leave", Run = SimulationGapsCases.AreaEnterAndLeave });
+            list.Add(new Case { Name = "simulation.area-moved-by-code", Run = SimulationGapsCases.AreaMovedByCode });
+            list.Add(new Case { Name = "simulation.area-unit-made-inside", Run = SimulationGapsCases.AreaUnitMadeInside });
+            list.Add(new Case { Name = "simulation.area-unit-removed", Run = SimulationGapsCases.AreaUnitRemoved });
+            list.Add(new Case { Name = "simulation.area-unit-dies", Run = SimulationGapsCases.AreaUnitDies });
             list.Add(new Case { Name = "simulation.no-dummy", Run = SimulationCases.NoDummy });
             list.Add(new Case { Name = "simulation.replan", Run = SimulationCases.Replan });
             list.Add(new Case { Name = "simulation.hits.halving", Run = SimulationHitCases.HalvingChangesTheFight });
@@ -2313,6 +2321,7 @@ namespace Moonwell.Testing
         private static void AddSpells(List<Case> list)
         {
             list.Add(new Case { Name = "spells.casting-before-effect", Run = SpellCases.CastingBeforeEffect });
+            list.Add(new Case { Name = "spells.effect-keeps-the-target", Run = SpellCases.EffectKeepsTheTarget });
             list.Add(new Case { Name = "spells.refused-stops-and-shows", Run = SpellCases.RefusedStopsAndShows });
             list.Add(new Case { Name = "spells.refused-empty-shows-nothing", Run = SpellCases.RefusedEmptyShowsNothing });
             list.Add(new Case { Name = "spells.stopped-before-effect", Run = SpellCases.StoppedBeforeEffect });
