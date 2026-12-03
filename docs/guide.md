@@ -179,22 +179,34 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
 ```
 
 - The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
-  as a texture: it cuts it into four textures at the map's root (`LoadingScreen-TopLeft.blp` and the others) and writes a
-  model of its own, `LoadingScreen.mdx`, that shows them, as the game's own loading screens are made.
-- It goes in at its own size up to 2048 pixels on a side; a larger one is scaled down to that, keeping its shape, and
-  the build notes it. 1920 by 1080 suits most screens.
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Pieces`, the default, cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the
+    game's own loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Blp` writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Pick `Pieces` or `Blp` for a picture of soft gradients.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
 - The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window, and
-  a 4:3 window shows it with bars above and below (seen in classic; in Reforged a 16:9 window was seen). The loading bar is drawn over its bottom
-  middle, and the texts at its right, a little above the middle, in their usual place, so keep those parts quiet.
+  a 4:3 window shows it with bars above and below (seen in classic; in Reforged a 16:9 window was seen). The loading bar
+  is drawn over its bottom middle, and the texts at its right, a little above the middle, in their usual place, so keep
+  those parts quiet.
 - A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
   line, and colour codes work.
+- A HUD race set in World Editor (Forsaken in Moonwell's template map) draws its emblem over the picture, above the
+  texts (seen). The build notes it; set the map's HUD race to none in World Editor for the picture alone.
 - Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
   build notes what it replaced.
-- The four textures of 1920 by 1080 take about 0.8 to 1.5 MB of the map, by how much detail the picture has.
-- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG or JPG, can't be read or is
-  smaller than 256 pixels on a side, and for a file in `assets\` at one of the paths the build writes. Each texture of a
-  loading screen must load, or the game shows none of it: the screen stays black, or shows the race emblem of the HUD
-  the map sets in World Editor (seen). The build's pieces are textures the game was seen to show.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
 
 ## Objects
 
