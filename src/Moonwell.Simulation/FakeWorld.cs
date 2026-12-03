@@ -561,6 +561,7 @@ namespace Moonwell
         internal void AdvanceTo(float target)
         {
             RunDamageZero();
+            DeliverPendingPlaces();
             DeliverPendingDrops();
             EndPendingRemovals();
             DeliverPendingSync();
@@ -722,7 +723,7 @@ namespace Moonwell
             Dummies.Unpatch(patch);
         }
 
-        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
+        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a hidden or loaded unit and one with Locust is not found, as the game's (seen 11-03 for Locust, 11-08 for a loaded unit); a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
         public List<unit> UnitsInRange(float x, float y, float radius)
         {
             var found = new List<unit>();
@@ -730,13 +731,16 @@ namespace Moonwell
             return found;
         }
 
+        /// <summary>The Locust ability's id, 'Aloc'.</summary>
+        private const int LocustAbility = 0x416C6F63;
+
         /// <summary>The units UnitsInRange gives, into a list, cleared first.</summary>
         public void UnitsInRange(float x, float y, float radius, List<unit> into)
         {
             into.Clear();
             foreach (var made in madeUnits)
             {
-                if (unitTypes[made] == 0 || RemovedUnits.Contains(made))
+                if (unitTypes[made] == 0 || RemovedUnits.Contains(made) || HiddenUnits.Contains(made) || LoadedIn.ContainsKey(made) || AbilityLevel(made, LocustAbility) > 0)
                 {
                     continue;
                 }
@@ -1039,10 +1043,15 @@ namespace Moonwell
             ListenedChat.Add(SlotOf(player));
         }
 
-        /// <summary>A person types a chat line; it reaches Moonwell when their chat is listened for and the line has a dash in it, anywhere, as the game's chat event gives it.</summary>
+        /// <summary>A person types a chat line; it reaches Moonwell, plain text or a command, when their chat is listened for. Throws ExpectationFailed for a slot no person plays (not Playing, or not a User), as the game sends no chat from one: seat it first with SetSlot.</summary>
         public void Chat(Player from, string text)
         {
-            if (ListenedChat.Contains(from.Slot) && text.IndexOf('-') >= 0)
+            if (SlotStateOf(from.Handle) != (int)SlotState.Playing || ControllerOf(from.Handle) != (int)Controller.User)
+            {
+                throw new ExpectationFailed("a chat line from slot " + from.Slot + ", which no person plays: the game sends no chat from it (seat it with SetSlot as Playing and User)");
+            }
+
+            if (ListenedChat.Contains(from.Slot))
             {
                 Inbound.ChatArrived(from.Handle, text);
             }
@@ -1243,6 +1252,7 @@ namespace Moonwell
             unitYs[created] = y;
             facings[created] = facing;
             Seed(created, typeId);
+            TellMade(created);
             return created;
         }
 
@@ -1651,7 +1661,7 @@ namespace Moonwell
             return int.MaxValue;
         }
 
-        /// <summary>Sets the tech limit of a player's slot.</summary>
+        /// <summary>Sets the tech limit of a player's slot; a negative number reads back as no limit, as in the game.</summary>
         public void SetTechMax(player player, int typeId, int max)
         {
             var slot = SlotOf(player);
@@ -1661,7 +1671,7 @@ namespace Moonwell
                 techMaxes[slot] = maxes;
             }
 
-            maxes[typeId] = max;
+            maxes[typeId] = max < 0 ? int.MaxValue : max;
         }
 
         /// <summary>Records a call that makes an ability available or not, as "available slot id on|off".</summary>
@@ -1854,6 +1864,19 @@ namespace Moonwell
         /// <summary>The ability each unit has started to cast and that has not taken effect (StartCasting), so a stop ends it inside the call, as in the game (seen 11-08).</summary>
         private readonly Dictionary<unit, int> casting = new Dictionary<unit, int>();
 
+        /// <summary>The target StartCasting gave each unit in <c>casting</c>, which TakeEffect gives the effect event when it is given none.</summary>
+        private readonly Dictionary<unit, CastAim> castAims = new Dictionary<unit, CastAim>();
+
+        /// <summary>What a cast aims at: a unit, or a point.</summary>
+        private sealed class CastAim
+        {
+            public unit? Target;
+
+            public float X;
+
+            public float Y;
+        }
+
         /// <summary>The key of an ability's level in the cooldown and mana tables.</summary>
         private static long LevelKey(int abilityId, int levelIndex) => ((long)abilityId * 1000) + levelIndex;
 
@@ -1934,13 +1957,14 @@ namespace Moonwell
         public void StartCasting(unit unit, int abilityId, unit? target = null, float x = 0.0f, float y = 0.0f)
         {
             casting[unit] = abilityId;
+            castAims[unit] = new CastAim { Target = target, X = x, Y = y };
             if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellChannel(unit, abilityId, target, x, y);
             }
         }
 
-        /// <summary>The spell a unit started to cast takes effect (the effect event), when it was not stopped; whether it did.</summary>
+        /// <summary>The spell a unit started to cast takes effect (the effect event), when it was not stopped; whether it did. The event has the target and point StartCasting was given, as the game's has, unless this call gives a target or a point of its own (not 0, 0).</summary>
         public bool TakeEffect(unit unit, int abilityId, unit? target = null, float x = 0.0f, float y = 0.0f)
         {
             if (!casting.TryGetValue(unit, out var started) || started != abilityId)
@@ -1949,6 +1973,17 @@ namespace Moonwell
             }
 
             casting.Remove(unit);
+            if (castAims.TryGetValue(unit, out var aim))
+            {
+                castAims.Remove(unit);
+                if (target == null && x == 0.0f && y == 0.0f)
+                {
+                    target = aim.Target;
+                    x = aim.X;
+                    y = aim.Y;
+                }
+            }
+
             if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellEffect(unit, abilityId, target, x, y);
@@ -2244,9 +2279,19 @@ namespace Moonwell
         /// <summary>The items in a unit's 3.0 equipment slots, which are also in <see cref="bagged"/>, as both are held.</summary>
         private readonly HashSet<item> equipped = new HashSet<item>();
 
-        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots.</summary>
+        /// <summary>The item type ids that are powerups: the game uses one up as a unit picks it up.</summary>
+        public HashSet<int> PowerupTypes { get; } = new HashSet<int>();
+
+        /// <summary>Whether an item is a powerup: its type id is one of <see cref="PowerupTypes"/>.</summary>
+        public bool IsPowerup(item item)
+        {
+            return itemTypes.TryGetValue(item, out var typeId) && PowerupTypes.Contains(typeId);
+        }
+
+        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots. Throws for a powerup, as the game crashes on it (seen 12-03).</summary>
         public bool IsInBag(item item)
         {
+            RefusePowerup(item, "IsItemInBag");
             return bagged.Contains(item) && !equipped.Contains(item);
         }
 
@@ -2309,6 +2354,7 @@ namespace Moonwell
         /// <summary>Whether an item is in a unit's equipment slots.</summary>
         public bool IsEquipped(item item)
         {
+            RefusePowerup(item, "IsItemEquipped");
             return equipped.Contains(item);
         }
 
@@ -2570,6 +2616,8 @@ namespace Moonwell
             {
                 DeliverOrder(unit, 851972, OrderKind.None, 0f, 0f, null, null);
             }
+
+            TellPlace(unit);
         }
 
         /// <summary>Puts a unit at the place, and records a "place".</summary>
@@ -2579,6 +2627,7 @@ namespace Moonwell
             UnitCalls.Add("place");
             unitXs[unit] = x;
             unitYs[unit] = y;
+            TellPlace(unit);
         }
 
         /// <summary>The facing of a unit; 0 until set.</summary>
@@ -2655,6 +2704,7 @@ namespace Moonwell
             }
 
             lives[unit] = 0.0f;
+            UnitDied?.Invoke(unit);
             // Its channel's end-cast comes inside the kill (seen 11-06); before the death event is this fake's guess.
             Dummies.Stopped(unit);
             DropAll(unit);
@@ -2936,6 +2986,8 @@ namespace Moonwell
             unitXs[hero] = x;
             unitYs[hero] = y;
             lives[hero] = maxLives.TryGetValue(hero, out var most) ? most : 0.0f;
+            PlaceReset?.Invoke(hero);
+            UnitRevived?.Invoke(hero);
             return true;
         }
 
@@ -3217,6 +3269,7 @@ namespace Moonwell
                 if (casting.TryGetValue(unit, out var started))
                 {
                     casting.Remove(unit);
+                    castAims.Remove(unit);
                     if (Listening.Contains(GameEvent.Spell))
                     {
                         Inbound.SpellEnded(unit, started);
@@ -3538,6 +3591,19 @@ namespace Moonwell
                 }
             }
 
+            if (IsPowerup(item))
+            {
+                // A powerup is used up: the pick-up fires and no slot holds it; its type id still reads after the call (seen 12-03).
+                InventoryCalls.Add("give");
+                TakeFromHolder(item);
+                if (Listening.Contains(GameEvent.PickUp))
+                {
+                    Inbound.PickedUp(unit, item);
+                }
+
+                return true;
+            }
+
             for (var i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null)
@@ -3561,6 +3627,15 @@ namespace Moonwell
             }
 
             return false;
+        }
+
+        /// <summary>Stands in for the game's crash when a native is asked about a powerup (ACCESS_VIOLATION, seen 12-03).</summary>
+        private void RefusePowerup(item item, string native)
+        {
+            if (IsPowerup(item))
+            {
+                throw new InvalidOperationException(native + " on a powerup: the game crashes (reads address 0)");
+            }
         }
 
         /// <summary>Whether an item is in some unit's slots.</summary>

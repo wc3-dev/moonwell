@@ -536,5 +536,42 @@ namespace Moonwell.Build.Tests
             Assert.True(result.Passed, result.Verdict);
             Assert.Equal(new[] { "started", "integer max + 1 = -2147483648", "-- run over" }, result.Lines);
         }
+
+        /// <summary>
+        /// The fixture PowerupInTheGame, played in the game: a hero is made with Unit.Create and given a Tome of Agility with
+        /// UnitAddItemById, the call the game crashed in (ACCESS_VIOLATION at address 0) while the runtime asked IsItemInBag
+        /// and IsItemEquipped of the used-up item. The game must survive, the agility rise, no slot hold the item, and the
+        /// pick-up reaction run.
+        /// </summary>
+        [LaunchFact]
+        public void a_powerup_picked_up_does_not_crash_the_game()
+        {
+            var folder = folders.TemporaryCopyOf("PowerupInTheGame");
+            var build = new StringWriter();
+            Assert.True(Cli.Run(new[] { "build", folder }, build, build, (_, _) => throw new InvalidOperationException("build starts nothing")) == 0, build.ToString());
+
+            var result = GameRunner.Run(new GameRunOptions
+            {
+                Map = Path.Combine(folder, "build", "PowerupInTheGame.w3x"),
+                File = "MoonwellTests\\PowerupInTheGame.txt",
+                Rules = Rules,
+                WaitForFree = TimeSpan.FromSeconds(0.1),
+                WaitForTurn = TimeSpan.FromMinutes(20),
+                Hidden = GameRunOptions.LaunchHidden,
+                Progress = output.WriteLine,
+            });
+
+            foreach (var line in result.Lines)
+            {
+                output.WriteLine(line);
+            }
+
+            output.WriteLine(result.Verdict);
+            output.WriteLine(result.Detail);
+            Assert.True(result.Passed, result.Verdict);
+            Assert.Equal(
+                new[] { "started", "survived", "agility rose = True", "heard pick-up = True", "hero holds it = False", "-- run over" },
+                result.Lines);
+        }
     }
 }

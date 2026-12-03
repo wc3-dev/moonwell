@@ -44,7 +44,7 @@ namespace Moonwell.Hosting
         /// <summary>Starts delivering a player's sharing messages to Inbound; called once per player.</summary>
         void ListenSync(player player);
 
-        /// <summary>Starts delivering a person's chat lines with a dash in them, anywhere, to Inbound; called once per person.</summary>
+        /// <summary>Starts delivering a person's chat lines, every one, to Inbound; called once per person.</summary>
         void ListenChat(player player);
 
         /// <summary>Writes a player file's pieces with Preload, replacing the file at the path in CustomMapData.</summary>
@@ -688,6 +688,9 @@ namespace Moonwell.Hosting
 
         /// <summary>Whether an item is in a unit's inventory, its 3.0 bag or its equipment slots.</summary>
         bool IsItemHeld(item item);
+
+        /// <summary>Whether an item is a powerup, one the game uses up as a unit picks it up (a tome, a rune): IsItemIdPowerup on its type id. Asking IsInBag or IsEquipped about one in its pick-up crashes the game (seen 12-03).</summary>
+        bool IsPowerup(item item);
 
         /// <summary>Whether an item is in a unit's 3.0 bag, not its inventory or equipment slots.</summary>
         bool IsInBag(item item);
