@@ -2403,6 +2403,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.sale-reactions", Run = ShopCases.SaleReactions });
             list.Add(new Case { Name = "shops.unknown-shop", Run = ShopCases.UnknownShop });
             list.Add(new Case { Name = "shops.stock", Run = ShopCases.Stock });
+            list.Add(new Case { Name = "shops.map-hears-items", Run = ShopCases.MapHearsItems });
+            list.Add(new Case { Name = "shops.map-hears-powerup", Run = ShopCases.MapHearsPowerup });
         }
 
         /// <summary>Adds the cases for research (decision 213).</summary>

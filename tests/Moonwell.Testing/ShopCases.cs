@@ -69,6 +69,86 @@ namespace Moonwell.Testing
             Expect.Equal(0, TestLog.Lines.Count, "nothing ran");
         }
 
+        /// <summary>A game component that logs the item reactions of the map.</summary>
+        private sealed class MapItems : GameComponent
+        {
+            public override void OnItemPickedUp(Unit pickingUnit, Item pickedItem)
+            {
+                TestLog.Lines.Add("game picked " + Names.IdText(pickedItem.TypeId));
+            }
+
+            public override void OnItemDropped(Unit droppingUnit, Item droppedItem)
+            {
+                TestLog.Lines.Add("game dropped " + Names.IdText(droppedItem.TypeId));
+            }
+
+            public override void OnItemSold(Item soldItem, Unit sellingShop, Unit buyingUnit)
+            {
+                TestLog.Lines.Add("game sold " + Names.IdText(soldItem.TypeId) + " by " + Names.IdText(sellingShop.TypeId) + " to " + Names.IdText(buyingUnit.TypeId));
+            }
+        }
+
+        /// <summary>A player component that logs the item reactions it hears.</summary>
+        private sealed class PlayerItems : PlayerComponent
+        {
+            private readonly string name;
+
+            public PlayerItems(string name)
+            {
+                this.name = name;
+            }
+
+            public override void OnItemPickedUp(Unit pickingUnit, Item pickedItem)
+            {
+                TestLog.Lines.Add(name + " picked");
+            }
+
+            public override void OnItemDropped(Unit droppingUnit, Item droppedItem)
+            {
+                TestLog.Lines.Add(name + " dropped");
+            }
+
+            public override void OnItemSold(Item soldItem, Unit sellingShop, Unit buyingUnit)
+            {
+                TestLog.Lines.Add(name + " sold");
+            }
+        }
+
+        /// <summary>A map whose items and units have no class: the game's components hear a pick-up, a drop and a sale, then the picking, dropping or buying unit's player's (and for a sale the shop's, when another), and the unit, item and shop are taken in.</summary>
+        public static void MapHearsItems(FakeWorld world)
+        {
+            TestLog.Lines.Clear();
+            Game.Instance.Add(new MapItems());
+            Player.Get(0).Add(new PlayerItems("p0"));
+            Player.Get(27).Add(new PlayerItems("p27"));
+            Expect.True(world.Listening.Contains(GameEvent.PickUp), "listens for pick-ups");
+            Expect.True(world.Listening.Contains(GameEvent.Drop), "listens for drops");
+            Expect.True(world.Listening.Contains(GameEvent.Sale), "listens for sales");
+            var hero = world.NewUnit(Paladin, slot: 0);
+            var potion = world.NewItem(Potion);
+            Expect.True(KnownUnits.Find(hero) == null && KnownItems.Find(potion) == null, "neither is known yet");
+            world.GiveItem(hero, potion);
+            world.DropItem(hero, potion);
+            Expect.True(KnownUnits.Find(hero) != null && KnownItems.Find(potion) != null, "both were taken in");
+            var shop = world.NewUnit(ObjectTypes.FourCC("ngme"), slot: 27);
+            Selling.FromGame(Selling.ItemSold, shop, hero, world.NewItem(Potion), null);
+            Selling.FromGame(Selling.ItemPawned, hero, shop, world.NewItem(Potion), null);
+            Expect.Equal("game picked pman,p0 picked,game dropped pman,p0 dropped,game sold pman by ngme to Hpal,p0 sold,p27 sold", string.Join(",", TestLog.Lines), "the reactions");
+        }
+
+        /// <summary>A powerup picked up reaches the map's pick-up, and is never asked whether it is bagged or equipped.</summary>
+        public static void MapHearsPowerup(FakeWorld world)
+        {
+            TestLog.Lines.Clear();
+            Game.Instance.Add(new MapItems());
+            var tomeType = ObjectTypes.FourCC("tstr");
+            world.PowerupTypes.Add(tomeType);
+            var hero = world.NewUnit(Paladin, slot: 0);
+            var tome = world.NewItem(tomeType);
+            world.GiveItem(hero, tome);
+            Expect.Equal("game picked tstr", string.Join(",", TestLog.Lines), "the powerup reached the map");
+        }
+
         /// <summary>AddStock puts an item class on sale with its count and most, RemoveStock takes it off; a shop without Sell Items is reported in a development build.</summary>
         public static void Stock(FakeWorld world)
         {
