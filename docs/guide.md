@@ -3702,7 +3702,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `SelectionIcons` (the selection panel: a group's icons), `UnitDetails` (one unit's damage, armour and stat boxes),
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
-  when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory), each have
+  when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  `ChatMessages` (the game's chat and message lines at the lower left, which only shows and hides; hiding them is not seen in the
+  game yet), each have
   `Visible`. With the whole HUD hidden, a piece set `Visible` shows
   alone: item buttons come without the inventory's text and cover, and the selection icons without one unit's details,
   a building's queue and the name, unless those are set `Visible` too. The queue moves with the selection icons, and
@@ -3724,8 +3726,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   inventory's bar sits in the selection panel, so moving the icons moves the inventory's text, and the item buttons not
   moved, with them. A map's frame
   ties itself to a piece with `Attach` too: `label.Attach(FramePoint.Bottom, player.GameUi().Minimap, FramePoint.Top)`,
-  with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. The chat and the
-  game's messages are not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
+  with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. Moving the chat
+  and the game's messages is not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
