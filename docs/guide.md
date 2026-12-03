@@ -3074,6 +3074,21 @@ public class GuardTests
   map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
   game shows the person's own name.
+- With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
+  `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
+  gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
+  lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
+  over this. A game started with no map seats nothing.
+- `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
+  (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
+- `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
+  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+- With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
+  or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
+  unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
+  loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
+  the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
+  polygon there, or the map's own bounds.
 - `Run(seconds)` plays steps of 0.02 s, the seconds rounded to whole steps, a half step up. `RunUntil(check, seconds)`
   stops at the first step its check holds and gives true, or false when it never did. In each step Moonwell's timers
   run first, the brains' own 0.02 s step among them, so brains think as in the game; then each unit acts, in the order
@@ -3083,8 +3098,8 @@ public class GuardTests
   the game's seconds so far.
 - A unit plays by its type's numbers: on .NET those of its object data (the map's class for the type, else the standard
   object), or those `SetNumbers(typeId, new UnitNumbers { ... })` gives for units made from then on. A unit takes its
-  attack range, cooldown, damage, dice and acquisition range when it is made; its life, mana, move speed and armor start
-  from them and count as they are at each step. From its object data it also starts with its type's abilities at level
+  attack range, cooldown, damage, dice and acquisition range when it is made; its life, mana, move speed, armor and
+  defense type (which the damage package reads in a hit) start from them and count as they are at each step; `UnitNumbers.DefenseType` is Normal unless given. From its object data it also starts with its type's abilities at level
   1, so a Priest has Heal and 75 of its 200 mana; a hero's hero abilities wait to be learned. Numbers from `SetNumbers`
   give no abilities, and mana only by their `Mana` and `MaxMana`. A unit of a type with no numbers never moves, and its
   orders are neither counted nor held.
@@ -3134,7 +3149,7 @@ public class GuardTests
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; an attack's damage point and a missile's flight
   (a swing lands at once); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain, Areas, Input and Physics systems. A simulation shows how the
+  evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the

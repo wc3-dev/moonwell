@@ -51,10 +51,10 @@ namespace Moonwell
 
         /// <summary>
         /// Starts the map's game on a fresh fake world as the game would: its slots playing (slot 0 as a person when it lists
-        /// none), each team's slots allied, then its register step, its starting components, its player components on each
+        /// none), each team's slots allied, the slots it does not list as the game has them (0 to 23 empty with no controller, 24 to 27 playing as the creeps), then its register step, its starting components, its player components on each
         /// playing slot, and every OnGameStart. On .NET the register step registers the object classes the map uses, as its
-        /// build would, then every other standard class as an empty game does; in Lua it registers nothing. World Editor's placed units, and the terrain, areas, input and physics
-        /// systems, are left out; the damage and stats packages run, as in a map that uses them. On .NET a hero's MaxLife, MaxMana and Mana read their totals by the hero bonus the map's last
+        /// build would, then every other standard class as an empty game does; in Lua it registers nothing. World Editor's placed units, and the terrain, input and physics
+        /// systems, are left out; the damage, stats and areas packages run, as in a map that uses them. On .NET a hero's MaxLife, MaxMana and Mana read their totals by the hero bonus the map's last
         /// build wrote into its assembly, as the build reads them, so a hero starts with the life its strength gives; a map not
         /// built yet has none, and they read their base fields. A hero's attributes add no damage or armor. Components given
         /// start in place of the map's own starting components, in list order, each hearing OnGameStart, for a test of a part of
@@ -88,6 +88,7 @@ namespace Moonwell
             world.StartPlay(seed);
             world.InstallDamage();
             SimulatedInteractionWorld.Install(world);
+            SimulatedAreaWorld.Install(world);
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();
             var simulation = new Simulation(world);
@@ -225,6 +226,19 @@ namespace Moonwell
         /// <summary>Sets up the map's slots as the game does from its war3map.w3i: each playing, with its controller and race, on its team, numbered in the order the slots first name them, and passive to the others on it.</summary>
         private static void Seat(FakeWorld world, List<Slot> slots)
         {
+            // The slots the map does not list, as the game has them: 0 to 23 empty with no controller, 24 to 27 playing as the creeps (game-facts, probe `players`).
+            for (var unlisted = 0; unlisted < Player.MaxSlots; unlisted++)
+            {
+                if (unlisted >= Player.PlayableSlots)
+                {
+                    world.SetSlot(unlisted, SlotState.Playing, Controller.Creep);
+                }
+                else
+                {
+                    world.SetSlot(unlisted, SlotState.Empty, Controller.None);
+                }
+            }
+
             if (slots.Count == 0)
             {
                 world.SetSlot(0, SlotState.Playing, Controller.User);
@@ -235,7 +249,7 @@ namespace Moonwell
             for (var i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
-                world.SetSlot(slot.Number, SlotState.Playing, slot.Controller);
+                world.SetSlot(slot.Number, slot.Controller == Controller.None ? SlotState.Empty : SlotState.Playing, slot.Controller);
                 // Only a computer's slot reads its war3map.w3i name in the game; a person's is their own (game-facts, probe `lobby`).
                 if (slot.Controller == Controller.Computer && slot.Name.Length > 0)
                 {

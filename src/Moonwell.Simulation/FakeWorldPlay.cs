@@ -203,6 +203,7 @@ namespace Moonwell
 
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
+            defenseTypes[made] = TypeCodes.DefenseCode(numbers.DefenseType);
             averageDamages[made] = numbers.Damage + numbers.DamageDice * (numbers.DamageSides + 1) / 2.0f;
             attackCooldowns[made] = numbers.AttackCooldown;
             acquireRanges[made] = numbers.AcquisitionRange;
@@ -590,6 +591,7 @@ namespace Moonwell
             unitYs[made] = y;
             unitPlay.LastX = x;
             unitPlay.LastY = y;
+            TellPlace(made);
         }
 
         /// <summary>An attack on a unit: ended when the target is dead or gone; in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
