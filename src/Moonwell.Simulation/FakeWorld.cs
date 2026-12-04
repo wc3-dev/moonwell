@@ -2243,9 +2243,14 @@ namespace Moonwell
         /// <summary>When each unit's timed life ends, in the world's time; Advance kills the unit then.</summary>
         private readonly Dictionary<unit, float> timedEnds = new Dictionary<unit, float>();
 
-        /// <summary>Records a unit's timed life, which ends that many seconds from now (Advance kills the unit then); a second one replaces the first. ExpireTimedLife ends it at once.</summary>
+        /// <summary>Records a unit's timed life, which ends that many seconds from now (Advance kills the unit then); with one already running, the earlier of the two ends holds, as in the game (12-04). ExpireTimedLife ends it at once.</summary>
         public void ApplyTimedLife(unit unit, float seconds)
         {
+            if (timedEnds.TryGetValue(unit, out var end) && end <= Time + seconds)
+            {
+                return;
+            }
+
             TimedLives[unit] = seconds;
             timedEnds[unit] = Time + seconds;
         }

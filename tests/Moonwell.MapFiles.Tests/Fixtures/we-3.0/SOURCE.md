@@ -1,7 +1,7 @@
 # World Editor 3.0 save: one new object per tab, name only
 
 Copied unchanged on 2026-10-26 from wc3-cs `moonwell/tests/Moonwell.Build.Tests/Fixtures/WorldEditorObjects/`
-(moonwell commit `bd0e5de`), every file except its `README.md`. That README describes the files: Sven saved them with
+(moonwell commit `bd0e5de`), every file except its `README.md`. That README describes the files: mdlsvensson saved them with
 World Editor 3.00 (Warcraft III 3.0.0.24268) on 2026-09-26, one new custom object on each Object Editor tab with only
 its name changed, in Moonwell's template map. This is actual editor output.
 

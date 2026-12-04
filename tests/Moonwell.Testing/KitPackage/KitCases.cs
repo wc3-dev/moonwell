@@ -220,7 +220,7 @@ namespace Moonwell.Testing
             Expect.Equal(2, grid.Count, "Columns by Rows after the last change");
         }
 
-        /// <summary>SwapWith swaps two slots' icons and tooltips, as a drop's Moved does (Sven, 11-07, I42): a tooltip moves to the other slot, shown there and placed above it, and does not end.</summary>
+        /// <summary>SwapWith swaps two slots' icons and tooltips, as a drop's Moved does (mdlsvensson, 11-07, I42): a tooltip moves to the other slot, shown there and placed above it, and does not end.</summary>
         public static void SwapWith(FakeWorld world)
         {
             world.LocalSlot = 0;

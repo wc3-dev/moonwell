@@ -1187,7 +1187,7 @@ namespace Moonwell
         [LocalSafe]
         public bool IsFlying => !IsGone && Runtime.World.CanFly(Handle);
 
-        /// <summary>Whether the unit is a ground unit (UNIT_TYPE_GROUND), read from the game now; false once the game has removed it. The game's own answer for a building or a unit that has Amrf is not recorded.</summary>
+        /// <summary>Whether the unit is a ground unit (UNIT_TYPE_GROUND), read from the game now; false once the game has removed it. A building is not ground (a barracks and a Town Hall, seen); the game's own answer for a unit that has Amrf is not recorded.</summary>
         [LocalSafe]
         public bool IsGround => !IsGone && Runtime.World.IsGround(Handle);
 
@@ -1195,7 +1195,7 @@ namespace Moonwell
         [LocalSafe]
         public DefenseType LiveDefenseType => IsGone ? DefenseType.Normal : TypeCodes.DefenseOf(Runtime.World.DefenseTypeOf(Handle));
 
-        /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08), and a second call restarts the time. Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
+        /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08). A second call does not restart the time: the unit dies at the earlier of the two ends (seen 12-04). Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
         public void Expire(float seconds)
         {
             if (seconds > 0.0f && InGame())
@@ -1703,7 +1703,7 @@ namespace Moonwell
             return results;
         }
 
-        /// <summary>Clears the list and fills it with the units whose origin is within a radius of a place, as the game's own query finds them (GroupEnumUnitsInRange, asked of the game now), in the game's order; returns how many. A unit's size does not count, only its origin. Dead units that are not yet gone are in it, so test IsAlive for the living; a unit inside a transport and a Locust unit are not (seen), and a unit hidden with ShowUnit is taken to be left out too (not seen for this query). A unit the game has made that Moonwell has not met is taken in by the read, as Unit.Of does, so this is not for Local.For code; Moonwell's dummies, helper units and pooled units are left out. A negative radius finds nothing. The filter, when given, keeps the units it accepts. It asks the game at each call, which takes in no unit it does not find and is the cheaper read for a few calls (26 microseconds against 126 of a grid search, with 20 units around, seen); the guide says when to use the grid search instead.</summary>
+        /// <summary>Clears the list and fills it with the units whose origin is within a radius of a place, as the game's own query finds them (GroupEnumUnitsInRange, asked of the game now), in the game's order; returns how many. A unit's size does not count, only its origin. Dead units that are not yet gone are in it, so test IsAlive for the living; a unit inside a transport, a Locust unit and a unit hidden with ShowUnit are not (seen; hidden 12-04). A unit killed exploded is still in it in the instant it dies. A unit the game has made that Moonwell has not met is taken in by the read, as Unit.Of does, so this is not for Local.For code; Moonwell's dummies, helper units and pooled units are left out. A negative radius finds nothing. The filter, when given, keeps the units it accepts. It asks the game at each call, which takes in no unit it does not find and is the cheaper read for a few calls (26 microseconds against 126 of a grid search, with 20 units around, seen); the guide says when to use the grid search instead.</summary>
         public static int InRange(float x, float y, float radius, List<Unit> results, Func<Unit, bool>? where = null)
         {
             results.Clear();
@@ -2451,7 +2451,7 @@ namespace Moonwell
         /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
         /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
         /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
-        /// the unit the item goes to when several are near is not known), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// with several near, not the nearest nor the selected one: an older hero farther away took it, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
         /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
         /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
         /// 11-08, 11-30). False once the shop is gone.
@@ -2462,7 +2462,7 @@ namespace Moonwell
             return Sell(ObjectTypes.IdOf<T>(), buyer);
         }
 
-        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); whether it needs food, and where it stands, is not recorded as seen. OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
+        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); it takes its food at once, a hire past the food cap is refused with nothing paid, and it stands beside the shop (seen 12-04). OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
         /// <param name="buyer">The player who buys and pays.</param>
         public bool SellUnit<T>(Player buyer) where T : Unit
         {

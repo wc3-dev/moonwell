@@ -1386,7 +1386,7 @@ namespace Moonwell.Testing
             Expect.Equal(false, fake.Enabled, "still off");
         }
 
-        /// <summary>A frame set to keep the keyboard gives nothing back at a click, so its tooltip does not blink (Sven, 11-03); one not set gives it back.</summary>
+        /// <summary>A frame set to keep the keyboard gives nothing back at a click, so its tooltip does not blink (seen in the game, 11-03); one not set gives it back.</summary>
         public static void KeptKeyboardGivesNothingBack(FakeWorld world)
         {
             world.LocalSlot = 0;

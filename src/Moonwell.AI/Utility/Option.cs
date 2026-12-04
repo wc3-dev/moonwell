@@ -26,6 +26,34 @@ namespace Moonwell.AI
         {
             return Runtime.HasWorld ? Game.Instance : null;
         }
+
+        /// <summary>
+        /// Whether a static constructor is running up the stack: a static field's initializer or a <c>static</c> constructor,
+        /// which run once per process. An add made there is the object's setup, which a later game's add never replaces. On
+        /// .NET only.
+        /// shortcut: an initializer reached from a static helper method that the static field's initializer calls still counts
+        /// (the type initializer is on the stack), but an option made in a static method first called from start code and kept
+        /// in a field is start code, so a second start adds it again; revisit if a map keeps options that way.
+        /// </summary>
+        internal static bool InStaticSetup()
+        {
+            var frames = new System.Diagnostics.StackTrace(false).GetFrames();
+            if (frames == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < frames.Length; i++)
+            {
+                var method = frames[i].GetMethod();
+                if (method is System.Reflection.ConstructorInfo && method.IsStatic)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 #endif
 
         /// <summary>What the option does, run by Run.</summary>
@@ -152,9 +180,10 @@ namespace Moonwell.AI
             // start adds again: the new input takes its place and stays once. Two adds in one game give two inputs.
             var input = new Input(fact, read, min, max, curve);
             input.AddedIn = GameNow();
+            input.Kept = InStaticSetup();
             for (var i = 0; i < inputs.Count; i++)
             {
-                if (inputs[i].AddedIn != input.AddedIn && inputs[i].Name == fact)
+                if (!inputs[i].Kept && inputs[i].AddedIn != input.AddedIn && inputs[i].Name == fact)
                 {
                     inputs[i] = input;
                     return;
@@ -186,6 +215,9 @@ namespace Moonwell.AI
 
             /// <summary>The game the input was added in, on .NET only.</summary>
             internal Game? AddedIn;
+
+            /// <summary>Whether it was added while a static constructor ran, the option's setup, which no later add replaces.</summary>
+            internal bool Kept;
 #endif
 #if DEBUG
 
