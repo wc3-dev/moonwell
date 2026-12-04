@@ -100,10 +100,11 @@ namespace Moonwell.Build
             }
         }
 
-        // The message names the cache file and the CLI's way to put both files there by hand.
+        // The message names the cache file and the CLI's way to put both files there by hand. The folder ends in a slash, so
+        // game extract writes into it also when it is not there yet (without, it would write a file of the folder's name).
         private static BuildException CannotWrite(string path)
         {
-            var folder = Path.GetDirectoryName(path);
+            var folder = Path.GetDirectoryName(path) + "/";
             return new BuildException($"The cache file {path} cannot be written. Put both files there by hand: moonwell game extract War3.w3mod:Scripts/common.j --out \"{folder}\" and moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"{folder}\".");
         }
 

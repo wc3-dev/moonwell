@@ -91,8 +91,8 @@ namespace Moonwell.Build.Tests
 
             var common = Path.Combine(folder, "common.j");
             Assert.Contains("The cache file " + common + " cannot be written.", error.Message);
-            Assert.Contains("moonwell game extract War3.w3mod:Scripts/common.j --out \"" + folder + "\"", error.Message);
-            Assert.Contains("moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"" + folder + "\"", error.Message);
+            Assert.Contains("moonwell game extract War3.w3mod:Scripts/common.j --out \"" + folder + "/\"", error.Message);
+            Assert.Contains("moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"" + folder + "/\"", error.Message);
             Assert.Empty(Directory.GetFiles(folder, "common.j.*"));
         }
     }
