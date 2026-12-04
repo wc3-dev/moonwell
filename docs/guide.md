@@ -67,6 +67,8 @@ This guide describes Moonwell 0.26.0; the guide for 0.25.0 is at the
 
 Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
 install. Name an install outside `C:\Program Files (x86)\Warcraft III` with the `MOONWELL_WAR3` environment variable.
+The build keeps a copy of those two files in `%LOCALAPPDATA%\Moonwell\scripts`; the `MOONWELL_SCRIPTS` environment
+variable names another folder for it, and `moonwell game scripts` fills it, which helps where the build may not write.
 Install the `moonwell` command once:
 
 ```
@@ -253,6 +255,35 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
+### The command card's texts
+
+`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
+the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+
+```csharp
+Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandText { Tip = "Halt" };
+```
+
+- The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
+  Abilities), `Purchase` (Sell Items), `Cancel`, `CancelBuild`, `CancelTrain`, `CancelRevive`, `Build` and the workers'
+  `BuildHuman`, `BuildOrc`, `BuildNightElf`, `BuildUndead` and `BuildNaga`: one for each section `[Cmd...]` of the
+  game's `Units\CommandStrings.txt`.
+- **The build writes the whole file.** A `Units\CommandStrings.txt` in a map replaces the game's whole file, so a button
+  it leaves out loses its text. When `Commands` sets any text, the build writes the file into the map: it starts from
+  the map's own copy when it has one (`assets\Units\CommandStrings.txt`, then the map's folder), else from the game's
+  file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
+  different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
+- **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
+  language shows English command texts, the ones it sets and the game's.
+- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
+  map's own at that path replaces the game's whole file as well.
+- A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
+  the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
+  only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
+- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+  map has no copy of its own.
 
 ## Objects
 
@@ -4597,9 +4628,12 @@ count:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
-- A cancelled unit's refund that is exactly the cost of a build that never started, in the instant of a cancel event of
-  the player's, forgets that build's cost whether it comes before or after the event. The build's own refund is then
-  missed.
+- A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
+  event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
+  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
+  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
+  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
+  which may take a waiting build of the same cost off.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -5171,10 +5205,11 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
   type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
-  every mistake of every file, each with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole
-  number`, and a JSON file's at its key or list item, `data\quests.json:6: Rates holds a number in one place and text in
-  another; a list's items share one shape`. A file it can't read at all, as a CSV with a quote that is not closed or a
-  file that is not JSON, is one mistake, at the line where reading stopped, and the other files are still read. It names
+  every mistake of every file, each with its line and the column of the cell: `data\units.csv:4:9: the column Life is
+  int, and '1.5' is not a whole number`, and a JSON file's at its key or list item, `data\quests.json:6:5: Rates holds
+  a number in one place and text in another; a list's items share one shape`. A file it can't read at all, as a CSV with
+  a quote that is not closed or a file that is not JSON, is one mistake, at the line where reading stopped (a JSON
+  file's with its column too), and the other files are still read. It names
   at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
@@ -5475,7 +5510,8 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   map keep their LuaLS type comments (`---@param`, `---@return`, `---@type`) for the editor, and a trigger's functions,
   and every function of a Lua map but the three above, are `---@private`. To call another function of the old script, or
   read one of its variables, from C# (`Lua.OldMap.udg_Gold`), put `---@binding` in the comments right above it in
-  `old_map.lua`; the variable needs a `---@type` comment as well.
+  `old_map.lua`; the variable needs a `---@type` comment as well. When C# names one without it, the build fails with a
+  `warning:` line saying which line of `old_map.lua` needs it.
 
 To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` functions and its line in
 `InitCustomTriggers` from `old_map.lua`. A protected map, whose script is obfuscated or hidden, cannot be taken apart;
@@ -5668,8 +5704,9 @@ names in it is warned of as missing, as for a file the map does not have.
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
-    for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
-    then stops. A folder `Of` names that is not there is one of them too. The table itself is not packed, and its
+    for the files in `data`, the build names every mistake of every looks and models table, each with its line and
+    column, and then stops. A folder `Of` names that is not there, or the game's files not readable for a row with `Of`
+    of `objects`, is one of them too, for each such row. The table itself is not packed, and its
     texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
@@ -5769,6 +5806,7 @@ ends with 2.
 | `moonwell objects --to-map` | Builds, showing the checklist, then writes the built object files, the files from `assets/` and the list that names them into `map.w3x/`, so World Editor lists the objects declared in code and shows their models and icons; close World Editor first |
 | `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`). A texture named with a tileset's letter in front, as Hive models name a tileset's own textures (`ReplaceableTextures\Splats\N_HumanTownHallUberSplat.blp`), is found last in that tileset's files without the letter (`War3.w3mod:_tilesets/n.w3mod:ReplaceableTextures/Splats/HumanTownHallUberSplat.dds`); `moonwell mdx`, the build's texture warnings and Moonwell Editor's preview find it the same way |
 | `moonwell game extract <path>` | Writes the game's file into the current folder, under the name the game stores it by; `--out` names the file or the folder instead. A folder, or a path with `*`, writes every file there at its game path, so `--out assets` puts each where the map would replace it |
+| `moonwell game scripts` | Writes the game's `common.j` and `Blizzard.j` into the folder the build keeps them in for this build of the game, and says which. Use it when the build cannot write there (a sandboxed shell that denies renaming a file): it writes each file directly, over one already there. `--out <folder>` writes under that folder instead, a cache root to copy to the other computer or to name in `MOONWELL_SCRIPTS`, which replaces `%LOCALAPPDATA%\Moonwell\scripts` for the build and `moonwell import` |
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`) |
 
 Each takes the project's folder after the command, as `build` does; `new` takes the name, and `import` the map first.

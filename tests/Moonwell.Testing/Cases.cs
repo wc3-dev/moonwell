@@ -2563,6 +2563,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.refund-after-the-event-forgets-the-build", Run = SpendingCases.RefundAfterTheEventForgetsTheBuild });
             list.Add(new Case { Name = "spending.refund-after-the-event-leaves-the-other", Run = SpendingCases.RefundAfterTheEventLeavesTheOther });
             list.Add(new Case { Name = "spending.refund-after-the-event-keeps-the-other-matched", Run = SpendingCases.RefundAfterTheEventKeepsTheOtherMatched });
+            list.Add(new Case { Name = "spending.training-refund-keeps-the-build", Run = SpendingCases.TrainingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.building-refund-keeps-the-build", Run = SpendingCases.BuildingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.training-refund-then-build-refund", Run = SpendingCases.TrainingRefundThenBuildRefund });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });

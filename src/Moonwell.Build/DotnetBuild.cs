@@ -44,7 +44,7 @@ namespace Moonwell.Build
             var build = Dotnet(project, new[] { "build", project.ProjectFile, "-c", configuration, "-nologo", "-m:1", GameOnly }, log, written.Add);
             if (build != 0)
             {
-                var hints = MovedHints(written);
+                var hints = MovedHints(written).Concat(BindingHints(written, project)).ToList();
                 throw new BuildException(hints.Count == 0 ? "dotnet build failed" : "dotnet build failed" + Environment.NewLine + string.Join(Environment.NewLine, hints));
             }
 
@@ -104,6 +104,86 @@ namespace Moonwell.Build
                     if (!hints.Contains(hint))
                     {
                         hints.Add(hint);
+                    }
+                }
+            }
+
+            return hints;
+        }
+
+        // shortcut: only CS0117 is read, which needs the class to exist; a library whose names are all hidden has no class, and C# gets
+        // CS0234 naming no member. Revisit if a map's explicit library binds nothing (old_map.lua always binds its start functions).
+        // CS0117 names the class, then the member it lacks, each in the quotes of the compiler's language (so any of several): 'OldMap' does not contain a
+        // definition for 'udg_Gold'.
+        private static readonly Regex NoMember = new Regex(@"error CS0117:[^\[]*?['‘’""“”«»](?<class>[A-Za-z_][A-Za-z0-9_]*)['‘’""“”«»][^\[]*?['‘’""“”«»](?<member>[A-Za-z_][A-Za-z0-9_]*)['‘’""“”«»]", RegexOptions.CultureInvariant);
+
+        /// <summary>The warnings of <see cref="BindingHints(IEnumerable{string}, IReadOnlyList{ValueTuple{string, IReadOnlyList{string}}})"/> for the project's own Lua libraries.</summary>
+        /// <param name="lines">The lines <c>dotnet build</c> wrote.</param>
+        /// <param name="project">The map project.</param>
+        internal static IReadOnlyList<string> BindingHints(IEnumerable<string> lines, MapProject project)
+        {
+            var errors = lines.ToList();
+            if (!errors.Any(line => NoMember.IsMatch(line)))
+            {
+                return new List<string>();
+            }
+
+            var libraries = LuaLibraries.Files(project)
+                .Select(file => (Path.GetRelativePath(project.Folder, file), (IReadOnlyList<string>)File.ReadAllLines(file)))
+                .ToList();
+            return BindingHints(errors, libraries);
+        }
+
+        /// <summary>
+        /// A warning for each member that an error CS0117 (<c>'OldMap' does not contain a definition for 'udg_Gold'</c>) names of a
+        /// <c>Lua</c> class when the library's file, which starts with <c>---@bindings explicit</c>, defines it but leaves it out of
+        /// the bindings: no <c>---@binding</c> above it, no <c>---@type</c> on a global, or <c>---@private</c>.
+        /// </summary>
+        /// <param name="lines">The lines <c>dotnet build</c> wrote.</param>
+        /// <param name="libraries">The project's Lua libraries: each file's path in the project, and its lines.</param>
+        /// <returns>The warnings, one for each name, in the order of the first error naming it.</returns>
+        internal static IReadOnlyList<string> BindingHints(IEnumerable<string> lines, IReadOnlyList<(string Path, IReadOnlyList<string> Lines)> libraries)
+        {
+            var hints = new List<string>();
+            foreach (var line in lines)
+            {
+                var found = NoMember.Match(line);
+                if (!found.Success)
+                {
+                    continue;
+                }
+
+                foreach (var (path, content) in libraries.Where(library => LuaLibraries.ExplicitBindings(library.Lines)))
+                {
+                    foreach (var name in LuaLibraries.Hidden(content, LuaLibraries.ClassName(path)))
+                    {
+                        if (name.Table != found.Groups["class"].Value || name.Name != found.Groups["member"].Value)
+                        {
+                            continue;
+                        }
+
+                        var where = $"{path.Replace('/', '\\')}:{name.Line}";
+                        var use = $"Lua.{name.Table}.{name.Name}";
+                        string hint;
+                        if (name.Private)
+                        {
+                            hint = $"warning: {where}: {name.Name} is ---@private, so it is private to the old script and C# can't use {use}";
+                        }
+                        else if (name.IsGlobal && name.Untyped)
+                        {
+                            hint = name.Marked
+                                ? $"warning: {where}: {name.Name} has no ---@type comment, so C# can't use {use}; put ---@type in the comments right above it"
+                                : $"warning: {where}: {name.Name} has no ---@binding above it, so C# can't use {use}; put ---@binding in the comments right above it, and a ---@type comment too";
+                        }
+                        else
+                        {
+                            hint = $"warning: {where}: {name.Name} has no ---@binding above it, so C# can't use {use}; put ---@binding in the comments right above it";
+                        }
+
+                        if (!hints.Contains(hint))
+                        {
+                            hints.Add(hint);
+                        }
                     }
                 }
             }
