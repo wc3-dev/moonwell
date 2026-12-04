@@ -449,7 +449,6 @@ public static class StandardObjects
 
         private readonly ObjectRows _rows;
         private readonly string _mode;
-        private Dictionary<string, string?>? _folded;
         private bool? _hasModes;
 
         /// <summary>The rows as read in a graphics mode (<see cref="StandardObjects.Modes"/>).</summary>
@@ -463,7 +462,6 @@ public static class StandardObjects
         {
             _rows = from._rows;
             _mode = mode;
-            _folded = from.Folded();
         }
 
         /// <summary>Whether the rows hold a key with a mode suffix (<c>modelScale:hd</c>), so that the modes may read different values.</summary>
@@ -475,7 +473,7 @@ public static class StandardObjects
             return new Row(this, mode);
         }
 
-        /// <summary>The value of the key, or null when no key matches or several keys match without regard to case.</summary>
+        /// <summary>The value of the key, or null when no key matches, without regard to case.</summary>
         public string? Get(string key)
         {
             var spelled = Spelling(key);
@@ -522,27 +520,7 @@ public static class StandardObjects
 
         private string? Spelled(string key)
         {
-            if (_rows.Values.ContainsKey(key))
-            {
-                return key;
-            }
-
-            return Folded().GetValueOrDefault(key);
-        }
-
-        /// <summary>The keys without regard to case, each to its spelling, or to null when several keys match.</summary>
-        private Dictionary<string, string?> Folded()
-        {
-            if (_folded == null)
-            {
-                _folded = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-                foreach (var pair in _rows.Values)
-                {
-                    _folded[pair.Key] = _folded.ContainsKey(pair.Key) ? null : pair.Key;
-                }
-            }
-
-            return _folded;
+            return _rows.Values.ContainsKey(key) ? key : null;
         }
     }
 

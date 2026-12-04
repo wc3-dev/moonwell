@@ -19,7 +19,14 @@ public class LocalGuardListTests
 
     private static readonly string DebugLua = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Moonwell", "moonwell.debug.lua"));
 
+    // shortcut: a release build has no IDebugWorld, so the natives that world reaches are missing from what the worlds reach and
+    // the list of moonwell.debug.lua, written for a development build, cannot match; this runs only in Debug. Revisit if the
+    // debug world is compiled into release builds.
+#if DEBUG
     [Fact]
+#else
+    [Fact(Skip = "Compares the list of a development build's moonwell.debug.lua with the natives its worlds reach, which include the debug world's, compiled only in Debug.")]
+#endif
     public void The_wrapped_natives_are_those_the_worlds_reach()
     {
         var reached = GameChanging.Members.Values.SelectMany(natives => natives).Where(name => !AlsoLeftOut.ContainsKey(name)).ToHashSet(StringComparer.Ordinal);

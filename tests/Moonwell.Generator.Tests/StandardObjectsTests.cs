@@ -625,7 +625,7 @@ public class StandardObjectsTests
     [Fact]
     public void an_editor_suffix_cut_at_a_comma_inside_its_brackets_has_them_closed()
     {
-        // World Editor shows nvr0's (ruined, two story) as (ruined), in the tree and in the field (Sven, 2026-10-28).
+        // World Editor shows nvr0's (ruined, two story) as (ruined), in the tree and in the field (seen in World Editor, 2026-10-28).
         using var copy = new Copy();
         copy.Replace("units/unitmetadata.slk", "K\"unsf\"", "C;X4;K-1", "C;X4;K0");
         copy.Replace("_locales/enus.w3mod/units/humanunitstrings.txt", "[hfoo]", "Name=Footman", "Name=Footman\r\nEditorSuffix=(ruined, two story)");
@@ -709,6 +709,17 @@ public class StandardObjectsTests
         var destructable = Find(Of(copy.Tables(), Kind.Destructable), "LTlt");
         Assert.Equal("Summer Tree Wall", destructable.Name);
         Assert.Equal("WESTRING_DEST_SUMMER_TREE_WALL", destructable.Values["bnam"]);
+    }
+
+    [Fact]
+    public void a_key_spelled_in_two_cases_is_one_key_and_the_standard_object_reads_the_first_value()
+    {
+        using var copy = new Copy();
+        copy.Replace("doodads/doodadskins.txt", "[ZPlp]", "Name=WESTRING_DOOD_LPLP", "Name=WESTRING_DOOD_LPLP\r\nname=WESTRING_DEST_SUMMER_TREE_WALL");
+
+        var doodad = Find(Of(copy.Tables(), Kind.Doodad), "ZPlp");
+
+        Assert.Equal("Lilypad", doodad.Name);
     }
 
     [Fact]

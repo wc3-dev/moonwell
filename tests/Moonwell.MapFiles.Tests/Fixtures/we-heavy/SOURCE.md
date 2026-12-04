@@ -1,6 +1,6 @@
 # World Editor save with edits on every tab
 
-Sven saved this map with World Editor on 2026-10-26, starting from Moonwell's template map
+mdlsvensson saved this map with World Editor on 2026-10-26, starting from Moonwell's template map
 (wc3-cs `moonwell/template/MoonwellMap/map`), as the folder map `Documents\Warcraft III\Maps\ObjectEditorTest.w3m`.
 Only its object files and `war3map.wts` are copied here, unchanged. This is actual editor output.
 
