@@ -266,10 +266,10 @@ namespace Moonwell.Build.Tests
                     @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
                     @"data\units.csv:3: the column Life is int, and 'y' is not a whole number",
                     @"assets\war3mapImported\A.looks.csv:2: a quoted value has no closing quote",
-                    @"assets\war3mapImported\B.looks.csv:2: the colour black is not six hex digits, red, green and blue, as 00ff00",
-                    @"assets\war3mapImported\B.looks.csv:3: two rows make the name Backing",
-                    @"assets\war3mapImported\A.models.csv:2: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
-                    @"assets\war3mapImported\B.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                    @"assets\war3mapImported\B.looks.csv:2:9: the colour black is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\war3mapImported\B.looks.csv:3:1: two rows make the name Backing",
+                    @"assets\war3mapImported\A.models.csv:2:9: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                    @"assets\war3mapImported\B.models.csv:2:15: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
                 },
                 Lines(error));
             Assert.False(File.Exists(Path.Combine(MapProject.Find(copy).GeneratedFolder, DataWriter.FileName)));
@@ -299,11 +299,11 @@ namespace Moonwell.Build.Tests
                     @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
                     @"data\waves.json:3: All.Count holds a number in one place and text in another; a list's items share one shape",
                     @"data\waves.json:4: All.Count holds a number in one place and text in another; a list's items share one shape",
-                    @"assets\war3mapImported\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs",
-                    @"assets\war3mapImported\Icons.looks.csv:3: Of is objects or a folder in assets, and there is no assets\Bares",
-                    @"assets\war3mapImported\Icons.looks.csv:4: Round is yes, no or empty, not maybe",
-                    @"assets\war3mapImported\Icons.looks.csv:4: Of is objects or a folder in assets, and there is no assets\Boars",
-                    @"assets\war3mapImported\Heroes.models.csv:2: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                    @"assets\war3mapImported\Icons.looks.csv:2:8: Of is objects or a folder in assets, and there is no assets\Wolfs",
+                    @"assets\war3mapImported\Icons.looks.csv:3:7: Of is objects or a folder in assets, and there is no assets\Bares",
+                    @"assets\war3mapImported\Icons.looks.csv:4:13: Round is yes, no or empty, not maybe",
+                    @"assets\war3mapImported\Icons.looks.csv:4:7: Of is objects or a folder in assets, and there is no assets\Boars",
+                    @"assets\war3mapImported\Heroes.models.csv:2:9: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
                 },
                 lines.Where(line => !line.StartsWith(@"data\zones.json", StringComparison.Ordinal)).ToArray());
 
