@@ -2111,6 +2111,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.portrait-picture", Run = HudCases.PortraitPicture });
             list.Add(new Case { Name = "hud.portrait-picture-hidden-hud", Run = HudCases.PortraitPictureHiddenHud });
             list.Add(new Case { Name = "hud.fill-piece", Run = HudCases.FillPiece });
+            list.Add(new Case { Name = "menu.buttons-for-one-player", Run = MenuCases.ButtonsForOnePlayer });
+            list.Add(new Case { Name = "menu.on-the-other-machine", Run = MenuCases.OnTheOtherMachine });
+            list.Add(new Case { Name = "menu.text-given-back", Run = MenuCases.TextGivenBack });
+            list.Add(new Case { Name = "menu.set-once-and-kept", Run = MenuCases.SetOnceAndKept });
+            list.Add(new Case { Name = "menu.untouched-left-alone", Run = MenuCases.UntouchedLeftAlone });
+            list.Add(new Case { Name = "menu.button-the-game-lacks", Run = MenuCases.ButtonTheGameLacks });
+            list.Add(new Case { Name = "menu.after-load", Run = MenuCases.AfterLoad });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-over-minimap", Run = HudCases.FrameOverMinimap });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });

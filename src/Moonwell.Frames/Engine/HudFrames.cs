@@ -68,6 +68,12 @@ namespace Moonwell.Engine
         /// <summary>The top bar's four buttons, UpperButtonBarMenuButton, AlliesButton, QuestsButton and ChatButton (the Log): clicked by GameUi's Open methods on one machine, as a click on them opens their dialog even while they are hidden (seen 11-20 for the menu).</summary>
         internal readonly framehandle MenuButton, AlliesButton, QuestsButton, LogButton;
 
+        /// <summary>The names of the F10 menu's buttons in the game's EscMenuMainPanel.fdf, in the order GameMenu has them; each draws its label in a child named as it is with "Text" after.</summary>
+        internal static readonly string[] MenuNames = { "PauseButton", "SaveGameButton", "LoadGameButton", "OptionsButton", "HelpButton", "TipsButton", "EndGameButton", "ReturnButton" };
+
+        /// <summary>The F10 menu's buttons by MenuNames, and the frames that draw their labels. A frame the game lacks is null.</summary>
+        internal readonly framehandle?[] MenuButtons, MenuLabels;
+
         /// <summary>Looks them up: the minimap by its name, as its origin frame is nil (seen 11-05), the rest by the game's ORIGIN_FRAME_ numbers or by name.</summary>
         internal HudFrames(IFramesWorld world)
         {
@@ -101,6 +107,14 @@ namespace Moonwell.Engine
             AlliesButton = world.GameFrame("UpperButtonBarAlliesButton")!;
             QuestsButton = world.GameFrame("UpperButtonBarQuestsButton")!;
             LogButton = world.GameFrame("UpperButtonBarChatButton")!;
+            MenuButtons = new framehandle?[MenuNames.Length];
+            MenuLabels = new framehandle?[MenuNames.Length];
+            for (var i = 0; i < MenuNames.Length; i++)
+            {
+                MenuButtons[i] = world.GameFrame(MenuNames[i]);
+                MenuLabels[i] = world.GameFrame(MenuNames[i] + "Text");
+            }
+
             ChatMessages = world.OriginFrame(13, 0)!;
             ChatBox = FindChatBox(world, world.OriginFrame(0, 0));
         }
