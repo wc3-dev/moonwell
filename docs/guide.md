@@ -3207,6 +3207,10 @@ public class GuardTests
   when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
   A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
   (`sim.World.LocalSlot`). `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
+  `sim.TypeInChat(player, "-hi")` types in a person's chat box (its text becomes that, which runs `TextChanged` with it),
+  `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
+  `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
+  closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
@@ -3843,6 +3847,24 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
+  `ChatBox` is the game's chat box, the edit box a player types a chat line into, read only: `Text` is what the player
+  has typed in it so far (empty when it is not open), `TextChanged += (who, text) => ...` runs at each change with the
+  whole text (a letter, Backspace, a paste, and the clearing when a line is sent), and `Submitted += (who, line) => ...`
+  runs when the player presses Enter, with the line typed (empty for an empty line). The game gives a map no read of the
+  box's text and takes no set of it (`BlzFrameGetText` reads nothing and `BlzFrameSetText` changes nothing there, seen),
+  so there is no setting `Text`, and the box has no `Visible`: it opens and closes by the player's Enter and Esc, and no
+  event tells that (Esc runs `TextChanged` with nothing, as the clearing does, and not `Submitted`). When a line is sent
+  the game's chat event comes first (a scope's `Chat` and `Command`), then `TextChanged` with nothing, then `Submitted`,
+  so a map that wants the line itself, cheat words included, can use either. Each player has a box; it runs for the
+  player who typed, on every machine, as the frames' events do (not checked with two players yet). The game names the
+  box nowhere, so Moonwell finds it by its place in the game UI, which
+  holds in the game version the check was made on (seen in classic and Reforged graphics); in a game laid out
+  differently there is no box to hear and `Text` stays empty. No frame is made, and the listening costs a few events
+  when a player types a line.
+
+  ```csharp
+  player.GameUi().ChatBox.Submitted += (who, line) => { if (line == "iseedeadpeople") who.Print("no cheats here"); };
+  ```
   `Portrait.Fill(frame)` puts the portrait, the first unit selected, on a map's frame at its place and size: the game
   places the portrait across the whole window's width, not the 4:3 middle, so Moonwell works out where the frame is
   from how the map placed it and squeezes it for the window's shape, again every second and when the window changes
@@ -4618,8 +4640,9 @@ machine, and ends with its scope or when the `ChatListener` it gives back ends. 
 untrimmed. A line that starts with a dash reaches both kinds: the commands run first, the oldest first, then the chat
 listeners, the oldest first; plain text reaches only the listeners. A handler made during a line hears from the next
 line, and one that throws is reported while the rest still run. The game tells nothing of whether a line went to allies
-or to all, so the listener gets no such flag. The game's own chat box (its text, Enter) is not reachable from `GameUi`.
-In the simulation, `world.Chat(player, text)` sends a line of either kind.
+or to all, so the listener gets no such flag. The game's own chat box, its typed text and Enter, is
+`player.GameUi().ChatBox` ([Frames](#frames)).
+In the simulation, `world.Chat(player, text)` sends a line of either kind. The first command or chat reaction listens in all 24 slots, seated or not, so a slot seated later is heard in the simulation as in the game.
 
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`

@@ -115,7 +115,7 @@ public class PathSpeedTests
         }
 
         var project = Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Moonwell.Testing.csproj");
-        var temp = Directory.CreateTempSubdirectory("moonwell-pathspeed-");
+        var temp = TempFolders.Create("moonwell-pathspeed-");
         List<string> lines;
         try
         {

@@ -45,6 +45,54 @@ namespace Moonwell
             return true;
         }
 
+        /// <summary>A person types in the game's chat box, as in the game: its text becomes the text, which runs the chat box's TextChanged with the whole text (once, whatever the length; a test that wants a letter at a time calls it for each). Throws for a slot no person plays, as the game sends no typing from one.</summary>
+        public void TypeInChat(Player player, string text)
+        {
+            FireChatBox(player, FrameEvents.TextChanged, text);
+        }
+
+        /// <summary>A person presses Enter in the chat box with what they typed, as in the game: the chat line reaches the chat listeners and commands first, an empty one not at all (the game sends none), then the box is cleared, which runs TextChanged with nothing, and Submitted runs with the line. Throws for a slot no person plays.</summary>
+        public void PressEnterInChat(Player player)
+        {
+            Person(player);
+            var typed = player.GameUi().ChatBox.Text;
+            if (typed.Length > 0)
+            {
+                World.Chat(player, typed);
+            }
+
+            FireChatBox(player, FrameEvents.TextChanged, "");
+            FireChatBox(player, FrameEvents.TextEntered, "");
+        }
+
+        /// <summary>A person presses Esc in the chat box, as in the game: the box closes and is cleared (TextChanged with nothing, once as the text changes); nothing is sent. Throws for a slot no person plays.</summary>
+        public void PressEscInChat(Player player)
+        {
+            FireChatBox(player, FrameEvents.TextChanged, "");
+            FireChatBox(player, FrameEvents.TextChanged, "");
+        }
+
+        /// <summary>Throws for a slot no person plays.</summary>
+        private void Person(Player player)
+        {
+            if (World.SlotStateOf(player.Handle) != (int)SlotState.Playing || World.ControllerOf(player.Handle) != (int)Controller.User)
+            {
+                throw new ExpectationFailed("the chat box of slot " + player.Slot + ", which no person plays: the game sends no typing from it (seat it with SetSlot as Playing and User)");
+            }
+        }
+
+        /// <summary>Sends the game's event on the chat box from a person's machine.</summary>
+        private void FireChatBox(Player player, int kind, string text)
+        {
+            Person(player);
+            if (!Frames.GameFrames.TryGetValue(FakeFramesWorld.ChatBoxName, out var box))
+            {
+                throw new ExpectationFailed("the game has no chat box here: the map does not use the Frames package, or the game UI has another shape");
+            }
+
+            Frames.Fire(box, kind, player.Slot, 0.0f, text);
+        }
+
         /// <summary>A player clicks a frame, as in the game: the frame's click reaction runs with that player, as a button's Clicked does. Throws when the player could not click it: it is not shown to them, does not take the mouse, or has no reaction to a click.</summary>
         public void Click(Frame frame, Player player)
         {

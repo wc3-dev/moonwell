@@ -238,17 +238,17 @@ namespace Moonwell.Testing
             Expect.Equal(1, world.Printed.Count, "the error is reported once");
         }
 
-        /// <summary>A listener alone starts the listening, once for each person.</summary>
+        /// <summary>A listener alone starts the listening, once for each slot, seated or not.</summary>
         public static void ListenerListensOnce(FakeWorld world)
         {
             People(world, 2);
             Game.Instance.Chat((player, text) => { });
             Game.Instance.Chat((player, text) => { });
             Game.Instance.Command("a", (player, rest) => { });
-            Expect.Equal(2, world.ListenedChat.Count, "the two people, once each");
+            Expect.Equal(Player.PlayableSlots, world.ListenedChat.Count, "every slot, once each");
         }
 
-        /// <summary>Chat is listened for only from the first command on, once for each person.</summary>
+        /// <summary>Chat is listened for only from the first command on, once for each of the 24 slots, seated or not.</summary>
         public static void ListensOnce(FakeWorld world)
         {
             People(world, 2);
@@ -256,7 +256,7 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.ListenedChat.Count, "nothing before a command");
             Game.Instance.Command("a", (player, rest) => { });
             Game.Instance.Command("b", (player, rest) => { });
-            Expect.Equal(2, world.ListenedChat.Count, "the two people, once each");
+            Expect.Equal(Player.PlayableSlots, world.ListenedChat.Count, "every slot, once each");
         }
 
 #if DEBUG

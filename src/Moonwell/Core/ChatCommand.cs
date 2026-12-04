@@ -35,7 +35,7 @@ namespace Moonwell
         [LocalSafe]
         public string Name { get; }
 
-        /// <summary>Makes a command in a scope, and listens for every person's chat from the first one on.</summary>
+        /// <summary>Makes a command in a scope, and listens for chat from the first one on.</summary>
         internal static ChatCommand Make(Scope scope, string name, Action<Player, string> heard, CommandOptions? options = null)
         {
             if (name.Length == 0 || name.IndexOf(' ') >= 0 || name[0] == '-')
@@ -70,15 +70,18 @@ namespace Moonwell
             return command;
         }
 
-        /// <summary>Starts listening for every person's chat, once, as the first command or chat listener is made.</summary>
+        /// <summary>
+        /// Starts listening for chat, once, as the first command or chat listener is made, in every slot a person or computer can
+        /// have, seated or not, so a slot seated later is heard too.
+        /// </summary>
         internal static void Listen()
         {
             if (!listening)
             {
                 listening = true;
-                foreach (var person in Player.Users)
+                for (var slot = 0; slot < Player.PlayableSlots; slot++)
                 {
-                    Runtime.World.ListenChat(person.Handle);
+                    Runtime.World.ListenChat(Player.Get(slot).Handle);
                 }
             }
         }

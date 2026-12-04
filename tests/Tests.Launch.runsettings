@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The settings of a dotnet test run with MOONWELL_LAUNCH=1 (Directory.Build.props points the test projects here
+  then; every other run takes tests/Tests.runsettings, which holds the same but a limit of 10 minutes).
+
+  A test that starts the game may wait behind another game, as one game runs at a time on the machine, and that wait
+  can pass 10 minutes with no fault of the test. The limit here is 45 minutes. Keep the rest the same as in
+  tests/Tests.runsettings.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="blame" enabled="True">
+        <Configuration>
+          <CollectDumpOnTestSessionHang TestTimeout="45m" HangDumpType="None" />
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

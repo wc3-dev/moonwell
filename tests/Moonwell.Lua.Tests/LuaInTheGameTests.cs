@@ -95,7 +95,7 @@ public class LuaInTheGameTests
     private static GameRunResult Play(bool release)
     {
         var project = Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Moonwell.Testing.csproj");
-        var temp = Directory.CreateTempSubdirectory("moonwell-cases-game-");
+        var temp = TempFolders.Create("moonwell-cases-game-");
         // The game loads no map whose path is long, and none named by a short (8.3) path's form: a folder of the runner's own.
         var maps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "runs");
         var archive = Path.Combine(maps, "cases-" + (release ? "release" : "development") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".w3x");
