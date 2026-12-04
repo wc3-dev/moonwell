@@ -93,6 +93,28 @@ namespace Moonwell
         /// <summary>Whether a unit was made invulnerable.</summary>
         public bool IsInvulnerable(unit unit) => invulnerables.Contains(unit);
 
+        /// <summary>Makes a unit invulnerable or not, as MakeInvulnerable does.</summary>
+        public void SetInvulnerable(unit unit, bool invulnerable) => MakeInvulnerable(unit, invulnerable);
+
+        /// <summary>Whether a unit is a ground unit: one whose type does not fly.</summary>
+        public bool IsGround(unit unit) => !CanFly(unit);
+
+        /// <summary>The units SetPathing turned pathing off for.</summary>
+        public HashSet<unit> NoPathing = new HashSet<unit>();
+
+        /// <summary>Turns a unit's pathing off (into NoPathing) or on.</summary>
+        public void SetPathing(unit unit, bool on)
+        {
+            if (on)
+            {
+                NoPathing.Remove(unit);
+            }
+            else
+            {
+                NoPathing.Add(unit);
+            }
+        }
+
         /// <summary>Whether a unit is immune to spells: one in SpellImmune.</summary>
         public bool IsMagicImmune(unit unit) => SpellImmune.Contains(unit);
 
