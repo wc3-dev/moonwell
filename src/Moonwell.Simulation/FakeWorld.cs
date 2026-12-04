@@ -560,6 +560,23 @@ namespace Moonwell
         /// <summary>Moves time forward to a time of the world, as Advance does.</summary>
         internal void AdvanceTo(float target)
         {
+            while (NextTimedEnd(target, out var expiring, out var end))
+            {
+                AdvanceCore(end > Time ? end : Time);
+                timedEnds.Remove(expiring);
+                TimedLives.Remove(expiring);
+                if (!dead.Contains(expiring) && !RemovedUnits.Contains(expiring) && UnitTypeId(expiring) != 0)
+                {
+                    SlayUnit(expiring);
+                }
+            }
+
+            AdvanceCore(target);
+        }
+
+        /// <summary>Moves time forward to a time of the world, running the wakes and the game buffs on the way; AdvanceTo ends the timed lives that run out first.</summary>
+        private void AdvanceCore(float target)
+        {
             RunDamageZero();
             DeliverPendingPlaces();
             DeliverPendingDrops();
@@ -723,7 +740,7 @@ namespace Moonwell
             Dummies.Unpatch(patch);
         }
 
-        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
+        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a hidden or loaded unit and one with Locust is not found, as the game's (seen 11-03 for Locust, 11-08 for a loaded unit); a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
         public List<unit> UnitsInRange(float x, float y, float radius)
         {
             var found = new List<unit>();
@@ -731,13 +748,16 @@ namespace Moonwell
             return found;
         }
 
+        /// <summary>The Locust ability's id, 'Aloc'.</summary>
+        private const int LocustAbility = 0x416C6F63;
+
         /// <summary>The units UnitsInRange gives, into a list, cleared first.</summary>
         public void UnitsInRange(float x, float y, float radius, List<unit> into)
         {
             into.Clear();
             foreach (var made in madeUnits)
             {
-                if (unitTypes[made] == 0 || RemovedUnits.Contains(made))
+                if (unitTypes[made] == 0 || RemovedUnits.Contains(made) || HiddenUnits.Contains(made) || LoadedIn.ContainsKey(made) || AbilityLevel(made, LocustAbility) > 0)
                 {
                     continue;
                 }
@@ -1658,7 +1678,7 @@ namespace Moonwell
             return int.MaxValue;
         }
 
-        /// <summary>Sets the tech limit of a player's slot.</summary>
+        /// <summary>Sets the tech limit of a player's slot; a negative number reads back as no limit, as in the game.</summary>
         public void SetTechMax(player player, int typeId, int max)
         {
             var slot = SlotOf(player);
@@ -1668,7 +1688,7 @@ namespace Moonwell
                 techMaxes[slot] = maxes;
             }
 
-            maxes[typeId] = max;
+            maxes[typeId] = max < 0 ? int.MaxValue : max;
         }
 
         /// <summary>Records a call that makes an ability available or not, as "available slot id on|off".</summary>
@@ -2001,17 +2021,41 @@ namespace Moonwell
             Summoned.Add(unit);
         }
 
-        /// <summary>Records a unit's timed life; ExpireTimedLife ends it.</summary>
+        /// <summary>When each unit's timed life ends, in the world's time; Advance kills the unit then.</summary>
+        private readonly Dictionary<unit, float> timedEnds = new Dictionary<unit, float>();
+
+        /// <summary>Records a unit's timed life, which ends that many seconds from now (Advance kills the unit then); a second one replaces the first. ExpireTimedLife ends it at once.</summary>
         public void ApplyTimedLife(unit unit, float seconds)
         {
             TimedLives[unit] = seconds;
+            timedEnds[unit] = Time + seconds;
         }
 
         /// <summary>A unit's timed life runs out: it dies with no killer, as in the game (seen 11-08).</summary>
         public void ExpireTimedLife(unit unit)
         {
             TimedLives.Remove(unit);
+            timedEnds.Remove(unit);
             SlayUnit(unit);
+        }
+
+        /// <summary>The unit whose timed life ends first, at or before a time; false when none does.</summary>
+        private bool NextTimedEnd(float target, out unit first, out float end)
+        {
+            first = null!;
+            end = 0.0f;
+            var found = false;
+            foreach (var pair in timedEnds)
+            {
+                if (pair.Value <= target + 0.001f && (!found || pair.Value < end))
+                {
+                    first = pair.Key;
+                    end = pair.Value;
+                    found = true;
+                }
+            }
+
+            return found;
         }
 
         /// <summary>Whether an ability the unit has was marked a hero skill.</summary>
@@ -3047,16 +3091,30 @@ namespace Moonwell
             unitNames[unit] = name;
         }
 
-        /// <summary>The icon of a unit type; "" until set with <see cref="SetIcon"/>.</summary>
+        /// <summary>The icon of an object type: the one set with <see cref="SetIcon"/>, else the one its declared values hold (a unit's, ability's, item's, buff's or upgrade's); "" for an id with neither.</summary>
         public string IconOf(int typeId)
         {
-            return unitIcons.TryGetValue(typeId, out var icon) ? icon : "";
+            return unitIcons.TryGetValue(typeId, out var icon) ? icon : DeclaredText(typeId, "uico", "aart", "iico", "fart", "gar1");
         }
 
-        /// <summary>The name of an object type; "" until set with <see cref="SetObjectName"/>.</summary>
+        /// <summary>The name of an object type: the one set with <see cref="SetObjectName"/>, else the one its declared values hold (a unit's, item's, ability's, buff's, destructable's or upgrade's); "" for an id with neither.</summary>
         public string ObjectNameOf(int objectId)
         {
-            return objectNames.TryGetValue(objectId, out var name) ? name : "";
+            return objectNames.TryGetValue(objectId, out var name) ? name : DeclaredText(objectId, "unam", "anam", "gnam", "fnam", "bnam");
+        }
+
+        /// <summary>The first of the declared text fields of a type that holds a text; "" when none does.</summary>
+        private string DeclaredText(int typeId, params string[] fields)
+        {
+            foreach (var field in fields)
+            {
+                if (TypeValue(typeId, field) is string text)
+                {
+                    return text;
+                }
+            }
+
+            return "";
         }
 
         /// <summary>Sets the name the game gives for an object type, as an ability's.</summary>

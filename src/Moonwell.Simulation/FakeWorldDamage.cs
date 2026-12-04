@@ -157,6 +157,12 @@ namespace Moonwell
 
         void IDamageWorld.SetArmor(unit target, float armor) => armors[target] = armor;
 
+        /// <summary>Gives a unit a defense type by the game's number, as its type's object data gives one.</summary>
+        public void MakeDefenseType(unit unit, int code) => defenseTypes[unit] = code;
+
+        /// <summary>A unit's defense type as the game numbers it: normal (4) until IDamageWorld.SetDefenseType sets one.</summary>
+        public int DefenseTypeOf(unit unit) => defenseTypes.TryGetValue(unit, out var type) ? type : 4;
+
         int IDamageWorld.DefenseType(unit target) => defenseTypes.TryGetValue(target, out var type) ? type : 4;
 
         void IDamageWorld.SetDefenseType(unit target, int type) => defenseTypes[target] = type;

@@ -630,6 +630,43 @@ namespace Moonwell.Testing
             Expect.Equal("BTNKnight", seen, "a gone unit's last type's icon");
         }
 
+        /// <summary>ObjectTypes.NameOf and IconOf read a type by its id: what the world was given, else the declared values, and nothing for an unknown id.</summary>
+        public static void ObjectNameAndIconById(FakeWorld world)
+        {
+            var footman = ObjectTypes.FourCC("hfoo");
+            var strike = ObjectTypes.FourCC("A000");
+            var item = ObjectTypes.FourCC("I000");
+            var upgrade = ObjectTypes.FourCC("R000");
+            var unknown = ObjectTypes.FourCC("zzzz");
+            world.SetObjectName(footman, "Footman");
+            world.SetIcon(footman, "BTNFootman");
+            world.SetTypeValue(strike, "anam", "Flame Strike");
+            world.SetTypeValue(strike, "aart", "BTNFlame");
+            world.SetTypeValue(item, "unam", "Potion");
+            world.SetTypeValue(item, "iico", "BTNPotion");
+            world.SetTypeValue(upgrade, "gnam", "Armor");
+            var seen = new string[7];
+
+            Local.For(Player.Get(0), () =>
+            {
+                seen[0] = ObjectTypes.NameOf(footman);
+                seen[1] = ObjectTypes.IconOf(footman);
+                seen[2] = ObjectTypes.NameOf(strike);
+                seen[3] = ObjectTypes.IconOf(strike);
+                seen[4] = ObjectTypes.NameOf(item) + "/" + ObjectTypes.IconOf(item);
+                seen[5] = ObjectTypes.NameOf(upgrade) + "/" + ObjectTypes.IconOf(upgrade);
+                seen[6] = ObjectTypes.NameOf(unknown) + "|" + ObjectTypes.IconOf(unknown);
+            });
+
+            Expect.Equal("Footman", seen[0], "a name the world was given");
+            Expect.Equal("BTNFootman", seen[1], "an icon the world was given");
+            Expect.Equal("Flame Strike", seen[2], "an ability's declared name");
+            Expect.Equal("BTNFlame", seen[3], "an ability's declared icon");
+            Expect.Equal("Potion/BTNPotion", seen[4], "an item's declared name and icon");
+            Expect.Equal("Armor/", seen[5], "an upgrade's declared name, no icon declared");
+            Expect.Equal("|", seen[6], "an unknown id has no name and no icon");
+        }
+
         /// <summary>A unit the game has removed, found by the sweep or removed by Remove, gives the values it last read, ignores setters and actions, and the game is not asked.</summary>
         public static void GoneReadsLast(FakeWorld world)
         {
