@@ -54,6 +54,8 @@ namespace Moonwell.Build
         /// <param name="placed">The ids of the units, items, destructables and doodads placed on the map.</param>
         /// <param name="code">What the map's code names.</param>
         /// <param name="log">Where the warnings go.</param>
+        /// <param name="namedByKept">The ids the objects the files keep name in their texts; a class with one of them is used.</param>
+        /// <param name="oldScriptHidden">True for an imported map whose old script could not be read: what it uses is unknown, so no class is called unused.</param>
         /// <exception cref="BuildException">A placeholder names no object, or a level its ability doesn't have.</exception>
         public static void Run(
             DeclarationSet declarations,
@@ -63,11 +65,13 @@ namespace Moonwell.Build
             IReadOnlySet<string> sourceMapIds,
             IReadOnlySet<string> placed,
             MapCode code,
-            TextWriter log)
+            TextWriter log,
+            IReadOnlySet<string>? namedByKept = null,
+            bool oldScriptHidden = false)
         {
             var objects = new Objects(declarations, ids, standard, set);
             Placeholders(objects, sourceMapIds);
-            foreach (var warning in CommandCards(objects, code.AllowClash).Concat(Unused(declarations, ids, placed, code)))
+            foreach (var warning in CommandCards(objects, code.AllowClash).Concat(oldScriptHidden ? Enumerable.Empty<string>() : Unused(declarations, ids, placed, code, namedByKept)))
             {
                 log.WriteLine("warning: " + warning);
             }
@@ -165,7 +169,7 @@ namespace Moonwell.Build
             return string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1] + (names.Count == 2 ? (verb == "are" ? " are both" : " both " + verb) : (verb == "are" ? " are all" : " all " + verb));
         }
 
-        private static IEnumerable<string> Unused(DeclarationSet declarations, IReadOnlyDictionary<string, string> ids, IReadOnlySet<string> placed, MapCode code)
+        private static IEnumerable<string> Unused(DeclarationSet declarations, IReadOnlyDictionary<string, string> ids, IReadOnlySet<string> placed, MapCode code, IReadOnlySet<string>? namedByKept)
         {
             var listed = new HashSet<string>(declarations.Objects.SelectMany(one => one.References), StringComparer.Ordinal);
             foreach (var declared in declarations.Objects)
@@ -174,7 +178,7 @@ namespace Moonwell.Build
                     || listed.Contains(declared.ClassName)
                     || code.Named.Contains(declared.ClassName)
                     || code.AllowUnused.Contains(declared.ClassName)
-                    || (ids.TryGetValue(declared.ClassName, out var id) && placed.Contains(id)))
+                    || (ids.TryGetValue(declared.ClassName, out var id) && (placed.Contains(id) || (namedByKept?.Contains(id) ?? false))))
                 {
                     continue;
                 }

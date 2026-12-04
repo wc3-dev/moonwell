@@ -1180,9 +1180,14 @@ seen in the landed stage (`OnUnitHurt`), where a hit blocked down to nothing sti
 The ability stats and cast speed take effect from the ability's next cast: a cooldown that is already running is not
 touched (`ResetCooldown` and `StartCooldown` stay yours). They work on each ability's own number, so setting a stat again
 never compounds, and a number the map sets itself (`ability.LiveCooldown = 12`, `LiveManaCost`, `LiveRange`) becomes
-that base, which the stat then works on. Moonwell puts them when one of the stats changes and when the unit's abilities
+that base, which the stat then works on. That number goes with the ability, as the game's own does: an ability removed
+and given back (by `RemoveAbility` or a native, a hero's skill learned again, one a morph takes and gives back) starts
+from its object data, times the stats, so set it again after (in `OnLearned`, or after `AddAbility`). An ability a morph
+keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
-ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. A unit that never had
+ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
+the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
+with the item too, and the next carrier's stats scale the scaled number. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
@@ -1273,7 +1278,11 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - Each of the three keeps the ability's own number for each level as its base, read from the game the first time it is
   needed. A number you set becomes that base, and a percent from a package (the cooldown reduction of
   `Moonwell.Stats`) multiplies the base into what the game gets, so putting a percent again never compounds it. What
-  the three read is always what the game has, scaled.
+  the three read is always what the game has, scaled. The game's numbers go with the ability: one removed and given
+  back has its object data's again (seen 12-02), so `RemoveAbility` forgets the bases, and a package's next put reads
+  the base again when the game no longer has the number last put (a removal by a native, a morph, the game's own
+  relearning, or a native that set it). That check costs no call to the game: a put reads the game's number anyway,
+  and a read checks nothing.
 - `ability.CanTarget(target)` asks whether the spell's order would take a unit, before trying it: its Targets Allowed at
   its level on this unit, level 1's when the unit lacks it (for a `CastOn`), read against the target live. A list with
   no owner takes any; neutral is Neutral Passive's units, Neutral Hostile's count as enemies, friend is the player's own
@@ -5029,10 +5038,24 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
+  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
+  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
+  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
+  shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
   `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+- A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
+  each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
+  `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,
+  `pairs`, `require`, `_G`...) and of Moonwell's compiled script (`System`, `typeof`, `CS`, and every name that begins
+  with `Moonwell`), whether a global, a function, a local or a parameter. Strings and comments are left alone, but
+  `ExecuteFunc("name")` follows the rename. Any other string that is a renamed name (a name given to a call as text) is
+  left as it is and `import` warns of it: change it by hand. In C# the property is `Lua.OldMap.old_os`.
 - A JASS map's variables are typed properties (`Lua.OldMap.udg_Gold`), and its own functions outside triggers typed
   methods; a trigger's functions, and every function of a Lua map but the three above, are `---@private`.
 
@@ -5371,7 +5394,9 @@ that can be meant:
   on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
-  Editor's own objects, item tables).
+  Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that
+  lists the class's ability) counts as a use. An imported map ([Old maps](#old-maps)) whose old script could not be
+  read, a protected one, gets no such warning: what its script uses is unknown.
 
 The build ends by noting how many places turn a Moonwell rule off, and writes each place, as
 `Hud.cs:12: [SyncUnchecked] on Hud.Refresh`, to `build\silenced.txt`; `--verbose` prints them too, up to five. A map
@@ -5418,7 +5443,10 @@ Manager. World Editor reads a map's objects when it opens
 the map, so one left open lists none of the new ones, and its next save puts its own objects back. The objects
 Moonwell adds for itself, such as the dummy that casts for `CastOn`, are left out. The next build keeps the placed
 units; code wins over any object it also declares. World Editor's own changes to an object get a warning at each
-build: kept when no class declares the object, dropped, with the fields named, when one does.
+build: kept when no class declares the object, dropped, with the fields named, when one does. An imported map keeps
+hundreds this way, so its build counts them in one warning, and `moonwell build --verbose` names each. A map that
+declares no class of its own and needs no object written (it only names standard classes, such as
+`unit.AddAbility<Invulnerable>()`) gets the source map's object files as they are, with no such warning.
 
 ## Debug mode
 

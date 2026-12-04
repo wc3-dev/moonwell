@@ -40,6 +40,10 @@ namespace Moonwell.Build
             var resolver = new Resolver(ids, standardClassIds, standard);
             var texts = MapTypes.TextsOf(strings);
 
+            // An imported map keeps hundreds of objects in its files: one line counts them, and the log's detail names each.
+            var imported = OldMapImport.IsImported(project);
+            var keptAll = new List<string>();
+
             Directory.CreateDirectory(stagedFolder);
             foreach (var fileKind in Kinds.All)
             {
@@ -60,7 +64,15 @@ namespace Moonwell.Build
                 var dropped = new List<(string Name, ObjectEntry Entry)>();
                 RemoveDeclared(main, $@"{project.MapName}\{mainName}", declared, replaced, dropped, log);
                 RemoveDeclared(skin, $@"{project.MapName}\{skinName}", declared, replaced, dropped, log);
-                WarnKept(main, skin, $@"{project.MapName}\{mainName}", $@"{project.MapName}\{skinName}", standard.Ids(kind), log);
+                var kept = Kept(main, skin, $@"{project.MapName}\{mainName}", $@"{project.MapName}\{skinName}", standard.Ids(kind));
+                if (imported)
+                {
+                    keptAll.AddRange(kept);
+                }
+                else
+                {
+                    kept.ForEach(one => log.WriteLine("warning: " + one));
+                }
 
                 var fields = new Dictionary<string, StandardData.ObjectField>(StringComparer.Ordinal);
                 foreach (var field in standard.Fields(kind))
@@ -84,6 +96,13 @@ namespace Moonwell.Build
                 {
                     skin.Write(Path.Combine(stagedFolder, skinName));
                 }
+            }
+
+            if (keptAll.Count > 0)
+            {
+                var count = keptAll.Count == 1 ? "1 object" : keptAll.Count.ToString(CultureInfo.InvariantCulture) + " objects";
+                log.WriteLine($"warning: {project.MapName} keeps {count} of the imported map in its object files, which no class declares (moonwell build --verbose names each)");
+                keptAll.ForEach(one => log.WriteLine("kept: " + one));
             }
         }
 
@@ -124,8 +143,9 @@ namespace Moonwell.Build
 
         // What is left is the source map's, and no class declares it: a new object, or World Editor's changes to a standard one.
         // World Editor writes a standard object into both files, so one of the two may change nothing and is not named.
-        private static void WarnKept(SourceObjectFile main, SourceObjectFile skin, string mainName, string skinName, IReadOnlySet<string> standardIds, TextWriter log)
+        private static List<string> Kept(SourceObjectFile main, SourceObjectFile skin, string mainName, string skinName, IReadOnlySet<string> standardIds)
         {
+            var kept = new List<string>();
             var warned = new HashSet<string>(StringComparer.Ordinal);
             foreach (var (table, name) in new[] { (main, mainName), (skin, skinName) })
             {
@@ -138,11 +158,13 @@ namespace Moonwell.Build
                         continue;
                     }
 
-                    log.WriteLine(isStandard
-                        ? $@"warning: {name} keeps World Editor's changes to {id}, which no class declares"
-                        : $@"warning: {name} keeps {id}, which no class declares");
+                    kept.Add(isStandard
+                        ? $@"{name} keeps World Editor's changes to {id}, which no class declares"
+                        : $@"{name} keeps {id}, which no class declares");
                 }
             }
+
+            return kept;
         }
 
         // The standard objects a class replaces, whose source entries are gone. After decision 4's save the source map holds the

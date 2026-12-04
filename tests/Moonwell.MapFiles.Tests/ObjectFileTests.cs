@@ -94,6 +94,23 @@ public sealed class ObjectFileTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_three_character_field_is_set_and_found_by_its_id_and_stored_with_a_nul_after_it()
+    {
+        var abilities = Fixtures.Read("we-3.0/war3map.w3a");
+        var entry = abilities.AddCustom("Acrs", "A01G");
+
+        var mod = entry.Set("Crs", 1, 1, new FieldValue.Unreal(0.5f));
+
+        Assert.Equal("Crs\0", mod.Field);
+        Assert.Same(mod, entry.Find("Crs", 1));
+        Assert.Same(mod, entry.Find("Crs\0", 1));
+        Assert.Same(mod, entry.Set("Crs", 1, 1, new FieldValue.Unreal(0.7f)));
+        Assert.Single(entry.Mods);
+        var again = ObjectFile.ReadExact(Kind.Ability, abilities.ToBytes()).Custom.Single(one => one.Id == "A01G");
+        Assert.Equal(new FieldValue.Unreal(0.7f), again.Find("Crs", 1)!.Value);
+    }
+
+    [Fact]
     public void Set_flags_are_shown()
     {
         var units = Fixtures.Read("we-3.0/war3map.w3u");

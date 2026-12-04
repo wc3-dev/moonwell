@@ -414,9 +414,14 @@ namespace Moonwell
             return "";
         }
 
-        /// <summary>An ability type's cooldown at a level index from its object data, while the play runs on .NET; 0 otherwise.</summary>
+        /// <summary>An ability type's cooldown at a level index from its object data: the one SetAbilityData gave, else the play's on .NET; 0 otherwise.</summary>
         private float DeclaredCooldown(int abilityId, int levelIndex)
         {
+            if (dataCooldowns.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
 #if !MOONWELL_LUA
             var numbers = playing ? SpellOf(abilityId) : null;
             if (numbers != null)
@@ -427,9 +432,14 @@ namespace Moonwell
             return 0.0f;
         }
 
-        /// <summary>An ability type's mana cost at a level index from its object data, while the play runs on .NET; 0 otherwise.</summary>
+        /// <summary>An ability type's mana cost at a level index from its object data: the one SetAbilityData gave, else the play's on .NET; 0 otherwise.</summary>
         private int DeclaredManaCost(int abilityId, int levelIndex)
         {
+            if (dataManaCosts.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
 #if !MOONWELL_LUA
             var numbers = playing ? SpellOf(abilityId) : null;
             if (numbers != null)
