@@ -62,8 +62,17 @@ keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any
 Such a test shows the game on the screen and gives it the focus for the length of its run. With
 `MOONWELL_LAUNCH_HIDDEN=1` as well (or `--hidden` for `tests/Moonwell.GameRun` itself), the game plays on a hidden
 Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
-seen or answered, so the run fails with the crash, and the game's picture can't be taken there. The game then
-writes `windowmode=0` to `War3Preferences.txt`, so keep a copy of that file and put it back after.
+seen or answered, so the run fails with the crash, and the game's picture can't be taken there.
+
+`--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged. The game saves it, and
+`--hidden`'s `windowmode=0`, to `Documents\Warcraft III\War3Preferences.txt`, which is the person's own setting. A run with
+either keeps an exact byte copy of that file first, in `%LOCALAPPDATA%\Moonwell\runs` (the runner's own folder, not Documents),
+and puts it back once the game has closed, however the run ends: it fails, times out, crashes, or is cut off by Ctrl+C or the
+console's closing. A runner that was killed leaves its copy, and the next run puts it back first and says so. The file is never
+written while a Warcraft III or its crash dialog is open; the runner waits up to 60 s for them to go, and if they stay it leaves
+the copy where it is, fails, and says where it is and the command that puts it back. The run prints what the game changed in
+the file (`hd=0 -> hd=2`) as `preferences:` lines before its verdict. A file that did not exist is left as the game made it,
+and that is said. `PreferencesTests` fakes the game and the files' states, so none of this starts a game.
 
 `tests/Moonwell.GameRun` judges the lines the map writes to its run file. A scenario fails itself by writing a line that
 starts with `FAIL` (or `ERROR`; `--fail <start>` adds more starts). A scenario whose lines show a failure only in
