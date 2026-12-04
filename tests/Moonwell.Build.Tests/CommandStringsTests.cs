@@ -33,7 +33,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void the_keys_set_are_replaced_and_every_other_line_stays_as_it_was()
         {
-            var commands = new[] { new CommandTextSetting("Rally", Tip: "Sync", Ubertip: "Sends new units to the target.") };
+            var commands = new[] { new CommandButtonSetting("Rally", Tip: "Sync", Ubertip: "Sends new units to the target.") };
 
             var written = Text(CommandStrings.Replace(Bytes(Standard), commands, null));
 
@@ -45,7 +45,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_hotkey_replaces_the_hotkey_line_only_and_a_missing_key_is_added_after_the_sections_last_key()
         {
-            var commands = new[] { new CommandTextSetting("Cancel", Hotkey: "C"), new CommandTextSetting("Purchase", Ubertip: "Buys things.") };
+            var commands = new[] { new CommandButtonSetting("Cancel", Hotkey: "C"), new CommandButtonSetting("Purchase", Ubertip: "Buys things.") };
 
             var written = Text(CommandStrings.Replace(Bytes(Standard), commands, null));
 
@@ -57,7 +57,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_section_the_file_does_not_have_is_added_at_the_end_in_the_files_line_breaks()
         {
-            var commands = new[] { new CommandTextSetting("Stop", Tip: "Halt", Hotkey: "H") };
+            var commands = new[] { new CommandButtonSetting("Stop", Tip: "Halt", Hotkey: "H") };
 
             var written = Text(CommandStrings.Replace(Bytes(Standard), commands, null));
 
@@ -72,7 +72,7 @@ namespace Moonwell.Build.Tests
             // Latin-1 in another line, as a file in the game's older locales may hold, and the UTF-8 mark.
             var file = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.Latin1.GetBytes("[CmdMove]\r\nTip=Flytta \xE5t\r\n\r\n[CmdRally]\r\nTip=Old\r\n")).ToArray();
 
-            var written = CommandStrings.Replace(file, new[] { new CommandTextSetting("Rally", Tip: "Samla över") }, null);
+            var written = CommandStrings.Replace(file, new[] { new CommandButtonSetting("Rally", Tip: "Samla över") }, null);
 
             var expected = new byte[] { 0xEF, 0xBB, 0xBF }
                 .Concat(Encoding.Latin1.GetBytes("[CmdMove]\r\nTip=Flytta \xE5t\r\n\r\n[CmdRally]\r\nTip="))
@@ -85,7 +85,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_name_with_a_comma_is_written_between_quotes()
         {
-            var written = Text(CommandStrings.Replace(Bytes(Standard), new[] { new CommandTextSetting("Rally", Tip: "Sync, now") }, null));
+            var written = Text(CommandStrings.Replace(Bytes(Standard), new[] { new CommandButtonSetting("Rally", Tip: "Sync, now") }, null));
 
             Assert.Contains("[CmdRally]\r\nTip=\"Sync, now\"\r\n", written);
         }
@@ -94,7 +94,7 @@ namespace Moonwell.Build.Tests
         public void a_value_that_replaces_a_different_one_in_the_maps_own_copy_is_noted_and_the_same_one_is_not()
         {
             var log = new StringWriter();
-            var commands = new[] { new CommandTextSetting("Rally", Tip: "Sync", Ubertip: "Orders units to attack move.", Hotkey: "Y") };
+            var commands = new[] { new CommandButtonSetting("Rally", Tip: "Sync", Ubertip: "Orders units to attack move.", Hotkey: "Y") };
 
             CommandStrings.Replace(Bytes(Standard), commands, log);
 
@@ -113,10 +113,10 @@ namespace Moonwell.Build.Tests
             File.WriteAllText(Path.Combine(project.AssetsFolder, @"Units\CommandStrings.txt"), "[CmdRally]\r\nTip=From the assets\r\nHotkey=Y\r\n");
             var log = new StringWriter();
 
-            var path = CommandStrings.Write(project, new[] { new CommandTextSetting("Rally", Tip: "Sync") }, log, () => throw new InvalidOperationException("the game is read"));
+            var path = CommandStrings.Write(project, new[] { new CommandButtonSetting("Rally", Tip: "Sync") }, log, () => throw new InvalidOperationException("the game is read"));
 
             Assert.Equal(@"Units\CommandStrings.txt", path);
-            Assert.Equal("[CmdRally]\r\nTip=Sync\r\nHotkey=Y\r\n", File.ReadAllText(Path.Combine(project.StagedFolder, path)));
+            Assert.Equal("[CmdRally]\r\nTip=Sync\r\nHotkey=Y\r\n", File.ReadAllText(Path.Combine(project.StagedFolder, path!)));
             Assert.Contains("\"From the assets\"", log.ToString());
         }
 
@@ -126,9 +126,9 @@ namespace Moonwell.Build.Tests
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
             var log = new StringWriter();
 
-            var path = CommandStrings.Write(project, new[] { new CommandTextSetting("Rally", Tip: "Sync") }, log, () => Bytes(Standard));
+            var path = CommandStrings.Write(project, new[] { new CommandButtonSetting("Rally", Tip: "Sync") }, log, () => Bytes(Standard));
 
-            Assert.Equal(Standard.Replace("Tip=Set Rally Point", "Tip=Sync"), File.ReadAllText(Path.Combine(project.StagedFolder, path)));
+            Assert.Equal(Standard.Replace("Tip=Set Rally Point", "Tip=Sync"), File.ReadAllText(Path.Combine(project.StagedFolder, path!)));
             Assert.Equal(string.Empty, log.ToString());
         }
 
@@ -137,7 +137,7 @@ namespace Moonwell.Build.Tests
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
 
-            var error = Assert.Throws<BuildException>(() => CommandStrings.Write(project, new[] { new CommandTextSetting("Rally", Tip: "Sync") }, TextWriter.Null, () => null));
+            var error = Assert.Throws<BuildException>(() => CommandStrings.Write(project, new[] { new CommandButtonSetting("Rally", Tip: "Sync") }, TextWriter.Null, () => null));
 
             Assert.StartsWith("Commands: the map sets command texts", error.Message);
             Assert.Contains("assets\\", error.Message);
@@ -150,7 +150,7 @@ namespace Moonwell.Build.Tests
         public void a_text_the_file_cannot_hold_is_refused(string key, string value, string reason)
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
-            var setting = new CommandTextSetting("Rally", key == "Tip" ? value : null, key == "Ubertip" ? value : null, key == "Hotkey" ? value : null);
+            var setting = new CommandButtonSetting("Rally", key == "Tip" ? value : null, key == "Ubertip" ? value : null, key == "Hotkey" ? value : null);
 
             var error = Assert.Throws<BuildException>(() => CommandStrings.Write(project, new[] { setting }, TextWriter.Null, () => Bytes(Standard)));
 
@@ -162,7 +162,7 @@ namespace Moonwell.Build.Tests
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
 
-            var error = Assert.Throws<BuildException>(() => CommandStrings.Write(project, new[] { new CommandTextSetting("Teleport", Tip: "Zap") }, TextWriter.Null, () => Bytes(Standard)));
+            var error = Assert.Throws<BuildException>(() => CommandStrings.Write(project, new[] { new CommandButtonSetting("Teleport", Tip: "Zap") }, TextWriter.Null, () => Bytes(Standard)));
 
             Assert.StartsWith("Commands.Teleport is no button", error.Message);
         }
@@ -170,10 +170,10 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void the_map_class_has_one_setting_for_each_button_the_writer_knows()
         {
-            var settings = typeof(CommandTexts).GetProperties().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal);
+            var settings = typeof(CommandButtons).GetProperties().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal);
 
             Assert.Equal(CommandStrings.Sections.Keys.OrderBy(name => name, StringComparer.Ordinal), settings);
-            Assert.All(typeof(CommandTexts).GetProperties(), property => Assert.Equal(typeof(CommandText), property.PropertyType));
+            Assert.All(typeof(CommandButtons).GetProperties(), property => Assert.Equal(typeof(CommandButton), property.PropertyType));
         }
 
         [InstallFact]
@@ -196,12 +196,12 @@ namespace Moonwell.Build.Tests
         {
             var folder = folders.TemporaryCopyOfSample();
             var project = MapProject.Find(folder);
-            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandText { Tip = \"Sync\", Ubertip = \"Sends units.\" };\n            Commands.Attack = new CommandText();\n            Commands.AttackGround = new CommandText { Hotkey = \"T\" };"));
+            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandButton { Tip = \"Sync\", Ubertip = \"Sends units.\" };\n            Commands.Attack = new CommandButton();\n            Commands.AttackGround = new CommandButton { Hotkey = \"T\" };"));
 
             var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
 
             Assert.Equal(
-                new[] { new CommandTextSetting("AttackGround", Hotkey: "T"), new CommandTextSetting("Rally", "Sync", "Sends units.") },
+                new[] { new CommandButtonSetting("AttackGround", Hotkey: "T"), new CommandButtonSetting("Rally", "Sync", "Sends units.") },
                 settings.Commands);
         }
 
@@ -221,7 +221,7 @@ namespace Moonwell.Build.Tests
         {
             var folder = folders.TemporaryCopyOfSample();
             var project = MapProject.Find(folder);
-            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandText { Tip = \"Sync\", Ubertip = \"Sends units.\" };"));
+            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandButton { Tip = \"Sync\", Ubertip = \"Sends units.\" };"));
             Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Units"));
             File.WriteAllText(Path.Combine(project.AssetsFolder, @"Units\CommandStrings.txt"), Standard);
             var log = new StringWriter();
@@ -237,7 +237,7 @@ namespace Moonwell.Build.Tests
         public void a_built_map_with_no_copy_holds_the_games_file_with_the_rally_button_changed()
         {
             var folder = folders.TemporaryCopyOfSample();
-            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandText { Tip = \"Sync\", Ubertip = \"Sends units.\" };"));
+            File.WriteAllText(Path.Combine(folder, "Map.cs"), MapClass("Commands.Rally = new CommandButton { Tip = \"Sync\", Ubertip = \"Sends units.\" };"));
             using var game = GameFiles.Open(GameInstall.Require(null));
             var standard = Text(game.ReadLocale("enUS", "units/commandstrings.txt")!);
 
