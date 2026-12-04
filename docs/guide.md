@@ -257,14 +257,16 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
 
-### The command card's texts
+### The command card's buttons
 
-`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
-the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+`Commands` sets the command card's own buttons (Move, Attack, Rally and the rest), which are no object data: the texts
+(`Tip`, the name in the tooltip; `Ubertip`, its description; `Hotkey`), the place on the card (`Column` and `Row`) and the
+picture (`Art`). A setting left out keeps the game's.
 
 ```csharp
-Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
-Commands.Stop = new CommandText { Tip = "Halt" };
+Commands.Rally = new CommandButton { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandButton { Tip = "Halt", Column = 2, Row = 1 };
+Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandButtons\BTNStop.blp" };
 ```
 
 - The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
@@ -278,12 +280,25 @@ Commands.Stop = new CommandText { Tip = "Halt" };
   different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
 - **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
   language shows English command texts, the ones it sets and the game's.
-- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
-  map's own at that path replaces the game's whole file as well.
 - A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
   the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
   only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
-- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+- **Places.** `Column` is 0 to 3 from the left and `Row` 0 to 2 from the top, as the game's `Buttonpos=x,y` reads. Set both
+  or neither: the build stops, naming the button, for one alone or a number outside the card. The places are in
+  `Units\CommandFunc.txt`, which the game also replaces as a whole (a button it leaves out loses its art and place), so the
+  build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
+  `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
+  free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
+  placing it stops the build. Not seen yet: a place moving a button in the game.
+- **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
+  there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
+  the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
+  from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
+  names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
+  build stops when they are given different ones), and `BuildNaga` has no key. **Not seen in the game yet**: whether the
+  map's key wins over the game's, and over the Human, Orc, Night Elf and Undead builders' own `CommandBasicStruct` lines;
+  the path is not checked, and a wrong one shows a green square.
+- The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
 ## Objects

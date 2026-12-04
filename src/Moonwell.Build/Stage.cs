@@ -21,9 +21,9 @@ namespace Moonwell.Build
         /// <param name="log">Where notes for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
-        /// <param name="commands">The map class's command texts, for <see cref="CommandStrings"/>; null or none leaves the map's own file as it is.</param>
+        /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandTextSetting>? commands = null)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandButtonSetting>? commands = null)
         {
             Write(
                 project,
@@ -54,7 +54,7 @@ namespace Moonwell.Build
         /// <param name="log">Where notes and warnings for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
-        /// <param name="commands">The map class's command texts, for <see cref="CommandStrings"/>; null or none leaves the map's own file as it is.</param>
+        /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -66,12 +66,12 @@ namespace Moonwell.Build
             TextWriter log,
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
             LoadingScreenSetting? loadingScreen = null,
-            IReadOnlyList<CommandTextSetting>? commands = null)
+            IReadOnlyList<CommandButtonSetting>? commands = null)
         {
             Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandTextSetting>? commands)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -192,13 +192,25 @@ namespace Moonwell.Build
             ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
         }
 
-        // The map class's command texts, set in the map's Units\CommandStrings.txt; adds the file to the imports. With none set the map's own file is left as it was copied.
-        private static void WriteCommands(MapProject project, IReadOnlyList<CommandTextSetting>? commands, List<string> imported, TextWriter log)
+        // The map class's command buttons: their texts in the map's Units\CommandStrings.txt, their places in its Units\CommandFunc.txt
+        // (both added to the imports) and their art in its war3mapSkin.txt (which the game reads by its name, so no import). A file no
+        // button sets anything for is left as it was copied.
+        private static void WriteCommands(MapProject project, IReadOnlyList<CommandButtonSetting>? commands, List<string> imported, TextWriter log)
         {
-            if (commands is { Count: > 0 })
+            if (commands is not { Count: > 0 })
             {
-                imported.Add(CommandStrings.Write(project, commands, log));
+                return;
             }
+
+            foreach (var written in new[] { CommandStrings.Write(project, commands, log), CommandFunc.Write(project, commands, log) })
+            {
+                if (written != null)
+                {
+                    imported.Add(written);
+                }
+            }
+
+            CommandSkin.Write(project, commands, log);
         }
 
         // The w3e is copied as it is unless the map class added tiles to its list (decision 283); then War3Net writes it, which
