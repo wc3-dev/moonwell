@@ -4,6 +4,7 @@ namespace Moonwell
     internal static class ScreenFades
     {
         // No initializer: a type with static setup can stop the script while it loads (StaticSetupTests).
+        [InStep("a machine reads the count only against the numbers it handed out itself, to see whether a fade is still its newest, so one that counts a player's fade alone inside Local.For leaves what the others read the same")]
         private static int count;
 
         /// <summary>The number of the newest fade.</summary>
