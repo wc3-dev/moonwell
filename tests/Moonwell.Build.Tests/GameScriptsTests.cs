@@ -78,5 +78,22 @@ namespace Moonwell.Build.Tests
 
             Assert.Contains("cannot be read", error.Message);
         }
+
+        // A folder where common.j is meant to go makes the move fail for any user, without admin rights.
+        [InstallFact]
+        public void a_cache_file_that_cannot_be_written_is_a_build_error_naming_the_game_extract_command()
+        {
+            var install = GameInstall.Find()!;
+            var folder = Path.Combine(root, "cache", GameInstall.Build(install).Key);
+            Directory.CreateDirectory(Path.Combine(folder, "common.j"));
+
+            var error = Assert.Throws<BuildException>(() => GameScripts.Find(null, Path.Combine(root, "cache")));
+
+            var common = Path.Combine(folder, "common.j");
+            Assert.Contains("The cache file " + common + " cannot be written.", error.Message);
+            Assert.Contains("moonwell game extract War3.w3mod:Scripts/common.j --out \"" + folder + "\"", error.Message);
+            Assert.Contains("moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"" + folder + "\"", error.Message);
+            Assert.Empty(Directory.GetFiles(folder, "common.j.*"));
+        }
     }
 }
