@@ -740,8 +740,8 @@ namespace Moonwell
         /// the dialog it ends at once. The others play on. A player who has won or lost already, or is not in the game, is
         /// refused (decision 197). A slot the map seats a computer in takes a result as a player does; an empty one is refused.
         /// Game.PauseOnResult false shows the "was victorious" line as in a game of several people, but the person's own box
-        /// still stops a single-player game, as a shown dialog does (seen 12-04). With dialog false there is no box, and the
-        /// person's game ends at once (Win passes dialog to CustomVictoryBJ); the map can also show its own result and call Win later.
+        /// still stops a single-player game (seen 12-04), as any shown dialog does (seen 11-07). With dialog false there is no box, and
+        /// the person's game ends at once; to keep it running, the map shows its own result and calls Win later.
         /// </summary>
         public void Win(bool dialog = true, bool scores = true)
         {
