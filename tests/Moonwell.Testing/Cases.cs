@@ -1337,6 +1337,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "areas.area.stay-two-areas", Run = AreaCases.StayTwoAreas });
             list.Add(new Case { Name = "areas.area.stay-area-ends", Run = AreaCases.StayAreaEnds });
             list.Add(new Case { Name = "areas.area.stay-not-inside", Run = AreaCases.StayNotInside });
+            list.Add(new Case { Name = "areas.area.created-once-when-area-enter-comes-first", Run = AreaCases.CreatedOnceWhenAreaEnterComesFirst });
+            list.Add(new Case { Name = "areas.area.created-once-when-world-enter-comes-first", Run = AreaCases.CreatedOnceWhenWorldEnterComesFirst });
+            list.Add(new Case { Name = "areas.area.created-not-run-for-units-not-entering", Run = AreaCases.CreatedNotRunForUnitsNotEntering });
         }
 
         /// <summary>Adds the cases for the full audit's fixes to areas and input.</summary>
