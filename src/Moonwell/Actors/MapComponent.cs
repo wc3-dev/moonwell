@@ -128,7 +128,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when a unit in the map begins a cast, for the game's components, then the components of the caster's player.</summary>
+        /// <summary>Runs when a spell of a unit in the map takes effect (the game's effect event, not the start of the cast; OnCasting on the ability is the start), for the game's components, then the components of the caster's player.</summary>
         public virtual void OnUnitCast(Cast cast)
         {
         }
