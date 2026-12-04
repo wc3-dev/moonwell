@@ -27,9 +27,14 @@ public sealed record ChoiceEntry(int Index, string Text, string Label, IReadOnly
 
 /// <summary>Every column and every key=value of one object, keys as the tables spell them.</summary>
 /// <param name="Id">The object id.</param>
-/// <param name="Values">The values by key.</param>
+/// <param name="Values">
+/// The values by key. A lookup ignores case, as the game reads a profile key: <c>name</c> and <c>Name</c>, from one file
+/// or two, are one key. The key keeps the spelling it was first read with, and the value read last replaces the earlier
+/// one, as for any key a later file repeats (the same call as for a mode suffix spelled two ways, see
+/// <see cref="GameTables"/>). A mode suffix is always lower case.
+/// </param>
 /// <param name="Wrapped">
-/// The keys whose last text-file value was wrapped in one pair of quotes, which <paramref name="Values"/> has
+/// The keys (compared without regard to case) whose last text-file value was wrapped in one pair of quotes, which <paramref name="Values"/> has
 /// stripped: such a value is one entry even where it holds commas. Null when none was.
 /// </param>
 public sealed record ObjectRows(string Id, IReadOnlyDictionary<string, string> Values, IReadOnlySet<string>? Wrapped = null);
@@ -51,8 +56,8 @@ public sealed record ObjectRows(string Id, IReadOnlyDictionary<string, string> V
 /// id is dropped, such as the stray <c>nrmf</c> row of <c>unitweapons.slk</c>. A text section is the object's
 /// whatever its case, as the game and World Editor read it: the Command Aura buff <c>BOac</c> has its strings under
 /// <c>[Boac]</c>. A section that spells an id exactly goes to that id first. A key's graphics mode suffix (<c>:sd</c>,
-/// <c>:hd</c>, <c>:de</c>) is merged without regard to case and kept in lower case, so <c>portrait:SD</c> and
-/// <c>portrait:sd</c> are one key, the one read last.
+/// <c>:hd</c>, <c>:de</c>) is kept in lower case. Every key is merged without regard to case, so <c>portrait:SD</c> and
+/// <c>portrait:sd</c> are one key, and so are <c>name</c> and <c>Name</c>: the value read last, under the spelling read first.
 /// </para>
 /// <para>
 /// A balance set (<c>melee_v0</c>, <c>custom_v0</c>, <c>custom_v1</c>) holds whole replacement files: a file the
@@ -426,7 +431,7 @@ public sealed class GameTables : IDisposable
                         continue;
                     }
 
-                    values[row.Id] = merged = new Dictionary<string, string>(StringComparer.Ordinal);
+                    values[row.Id] = merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     order.Add(row.Id);
                 }
 
@@ -504,7 +509,7 @@ public sealed class GameTables : IDisposable
                 var merged = values[id];
                 if (!wrapped.TryGetValue(id, out var keys))
                 {
-                    wrapped[id] = keys = new HashSet<string>(StringComparer.Ordinal);
+                    wrapped[id] = keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
 
                 foreach (var entry in section.Value)
@@ -600,7 +605,7 @@ public sealed class GameTables : IDisposable
     }
 
     /// <summary>
-    /// A <c>[section]</c> and <c>key=value</c> text file. A line that is blank, starts with <c>//</c> or has no
+    /// A <c>[section]</c> and <c>key=value</c> text file. The keys of one section are the same key without regard to case. A line that is blank, starts with <c>//</c> or has no
     /// <c>=</c> is ignored; a value wrapped in one pair of quotes loses them and its key is in
     /// <paramref name="wrapped"/> (by section). A section repeated in the file is merged. A key given twice in a section
     /// takes the later value, or with <paramref name="firstWins"/> the first.
@@ -627,8 +632,8 @@ public sealed class GameTables : IDisposable
                 var name = line.Substring(1, line.Length - 2).Trim();
                 if (!sections.TryGetValue(name, out section))
                 {
-                    sections[name] = section = new Dictionary<string, string>(StringComparer.Ordinal);
-                    wrapped[name] = new HashSet<string>(StringComparer.Ordinal);
+                    sections[name] = section = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    wrapped[name] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
 
                 wrappedKeys = wrapped[name];
