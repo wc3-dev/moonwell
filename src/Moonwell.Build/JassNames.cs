@@ -30,9 +30,9 @@ namespace Moonwell.Build
             "bit", "loadstring", "module", "unpack",
         };
 
-        // The globals Moonwell's compiled script makes: CSharp.lua's System and typeof, and CS, the name a map's own runtime has
-        // used. Moonwell's own Lua functions all begin with Moonwell.
-        private static readonly HashSet<string> RuntimeNames = new(StringComparer.Ordinal) { "CS", "System", "typeof" };
+        // The globals Moonwell's compiled script makes: CSharp.lua's System and typeof. Moonwell's own Lua functions all begin with
+        // Moonwell. CS is not one of them: it is the global xLua, a Unity Lua bridge, uses, so a JASS name CS is kept.
+        private static readonly HashSet<string> RuntimeNames = new(StringComparer.Ordinal) { "System", "typeof" };
 
         private const string Starts = "Moonwell";
 

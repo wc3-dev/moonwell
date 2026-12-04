@@ -234,7 +234,7 @@ namespace Moonwell.Build.Tests
             Assert.Matches(@"(?m)^old_do = 2$", lua);
             Assert.Matches(@"(?m)^old_os = ""os""$", lua);
             Assert.Matches(@"(?m)^old_io = 3$", lua);
-            Assert.Matches(@"(?m)^old_CS = 4$", lua);
+            Assert.Matches(@"(?m)^CS = 4$", lua);
             Assert.Matches(@"(?m)^old_in = 5$", lua);
             Assert.Contains("function old_end(old_string, old_table)", lua);
             Assert.Contains("function old_print()", lua);
@@ -245,6 +245,35 @@ namespace Moonwell.Build.Tests
             Assert.Contains("ExecuteFunc(\"old_end\")", lua);
             Assert.Contains("renamed", log.ToString());
             Assert.Contains("in to old2_in", log.ToString());
+
+            LuaLoad.Check(lua, new List<string>());
+        }
+
+        // CS is the global xLua uses, not one of Moonwell's compiled script's, so a map's CS is kept and not renamed.
+        [Fact]
+        public void a_jass_global_named_cs_is_kept_as_cs()
+        {
+            var log = new StringWriter();
+            var lua = OldMapImport.FromJass("globals\n    integer CS = 1\nendglobals\nfunction f takes nothing returns integer\n    return CS\nendfunction\n", new HashSet<string>(), new HashSet<string>(), log).Replace("\r\n", "\n");
+
+            Assert.Matches(@"(?m)^CS = 1$", lua);
+            Assert.Contains("return CS", lua);
+            Assert.DoesNotContain("old_CS", lua);
+            Assert.DoesNotContain("renamed", log.ToString());
+
+            LuaLoad.Check(lua, new List<string>());
+        }
+
+        [Fact]
+        public void a_jass_function_named_cs_is_kept_as_cs()
+        {
+            var log = new StringWriter();
+            var lua = OldMapImport.FromJass("function CS takes nothing returns nothing\nendfunction\nfunction f takes nothing returns nothing\n    call ExecuteFunc(\"CS\")\nendfunction\n", new HashSet<string>(), new HashSet<string>(), log).Replace("\r\n", "\n");
+
+            Assert.Contains("function CS()", lua);
+            Assert.Contains("ExecuteFunc(\"CS\")", lua);
+            Assert.DoesNotContain("old_CS", lua);
+            Assert.DoesNotContain("renamed", log.ToString());
 
             LuaLoad.Check(lua, new List<string>());
         }
