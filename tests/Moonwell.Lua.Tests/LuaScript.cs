@@ -118,6 +118,10 @@ internal static class LuaScript
         var lua = new NLua.Lua();
         lua.DoString("LuaHostCollectGarbage = collectgarbage");
         using var game = new GameStandIn(lua);
+        // The strings natives the cases read (Text.ToInt and ToReal): the game's S2I and S2R as game facts record them, in
+        // Lua's doubles (this host has no single floats, so ToReal's float sum is tested in Moonwell.Tests).
+        game.Give("S2I", "function(s) local sign, digits = string.match(s, '^ *([-+]?)(%d*)'); local n = tonumber(digits) or 0; n = math.min(n, 2147483648); if sign == '-' then n = -n end; return math.max(-2147483648, math.min(2147483647, math.tointeger(n) or n)) end");
+        game.Give("S2R", "function(s) local sign, whole, fraction = string.match(s, '^([-+]?)(%d*)%.?(%d*)'); local n = tonumber((whole ~= '' and whole or '0') .. '.' .. (fraction ~= '' and fraction or '0')); if sign == '-' then n = -n end; return n end");
         lua.RegisterFunction("print", null, typeof(LuaScript).GetMethod(nameof(Print)));
         game.Run(script);
 

@@ -120,6 +120,23 @@ namespace Moonwell.Testing
             Expect.True(unit.Has<Haste>(), "the Haste is back once equipped");
         }
 
+        /// <summary>A powerup (a tome) picked up runs the pick-up reactions, starts no carry, and is never asked whether it is bagged or equipped, which crashes the game (seen 12-03); no slot holds it.</summary>
+        public static void PowerupPickUp(FakeWorld world)
+        {
+            var typeId = ObjectTypes.FourCC("I00P");
+            world.PowerupTypes.Add(typeId);
+            ObjectTypes.Item(typeId, () => new DropLog("tome"));
+            var tome = Item.Create(typeId, 0.0f, 0.0f, Game.Instance);
+            var swift = new Swift();
+            tome.Add(swift);
+            var unit = NewUnit(world);
+            Expect.True(unit.Give(tome), "the tome is taken");
+            Expect.True(swift.Seen != null, "OnPickedUp ran");
+            Expect.True(swift.Seen!.HasEnded, "no carry started");
+            Expect.True(!unit.Has<Haste>(), "nothing held by a carry");
+            Expect.True(!world.CarriesItem(unit.Handle, tome.Handle), "no slot holds the tome");
+        }
+
         /// <summary>A footman that dies drops its boots before its death, so the Haste has ended before its OnDeath.</summary>
         public static void Death(FakeWorld world)
         {
