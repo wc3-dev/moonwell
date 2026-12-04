@@ -13,6 +13,18 @@ namespace Moonwell.Build
     /// the file for a global function; a method (<c>T:f</c>), a local function and one marked <c>---@private</c> are left out. A global
     /// whose comments type it (<c>---@type integer</c> above <c>udg_Gold = 0</c>) gets a property. A function's call is refused inside
     /// <c>Local.For</c> unless its comments hold <c>---@localsafe</c> (decision 256).
+    /// <para>
+    /// A file whose comments before its first statement hold <c>---@bindings explicit</c> gets bindings only for the functions and typed
+    /// globals whose own comments hold <c>---@binding</c>, so a library of thousands of functions (an imported JASS map) is not bound
+    /// whole; any other file binds everything it does not mark <c>---@private</c>.
+    /// </para>
+    /// <para>
+    /// A parameter that is not optional and whose type is a reference type that cannot be nil (a Moonwell object, a game handle, a
+    /// string, a callback) is checked first: null throws an <see cref="ArgumentNullException"/> naming the Lua function and the parameter,
+    /// not an error far inside the library. An optional parameter is <c>T? id = null</c> when every parameter after it is optional
+    /// too, and <c>T? id</c> otherwise (C# allows a default only before other defaults). A callback keeps each argument's optionality:
+    /// <c>fun(line: string?)</c> is <c>Action&lt;string?&gt;</c>, and a non-optional reference argument is passed on with <c>!</c>.
+    /// </para>
     /// </summary>
     public static class LuaLibraries
     {
@@ -117,6 +129,7 @@ namespace Moonwell.Build
         /// <param name="relative">The file's path in the project, for the summaries.</param>
         internal static IEnumerable<(string Table, string Method)> Bindings(IReadOnlyList<string> lines, string fileClass, string relative)
         {
+            var explicitOnly = IsExplicit(lines);
             var comments = new List<string>();
             foreach (var raw in lines)
             {
@@ -128,7 +141,8 @@ namespace Moonwell.Build
                 }
 
                 var atTop = raw.Length > 0 && !char.IsWhiteSpace(raw[0]);
-                var hidden = comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@private\b"));
+                var hidden = comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@private\b"))
+                    || (explicitOnly && !comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@binding\b")));
                 var found = Function.Match(line);
                 if (found.Success && atTop && !hidden)
                 {
@@ -146,6 +160,28 @@ namespace Moonwell.Build
 
                 comments.Clear();
             }
+        }
+
+        // Whether the comments before the file's first statement hold ---@bindings explicit, which binds a function or global only
+        // when its own comments hold ---@binding.
+        // shortcut: a marker inside a --[[ block comment is not read; write it as ---@bindings explicit lines.
+        private static bool IsExplicit(IReadOnlyList<string> lines)
+        {
+            foreach (var raw in lines)
+            {
+                var line = raw.Trim();
+                if (line.Length > 0 && !line.StartsWith("--", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                if (Regex.IsMatch(line, @"^---\s*@bindings\s+explicit\b"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // The public method, which turns Moonwell's objects into handles and back, and the private one CSharp.lua writes as the call.
@@ -178,15 +214,24 @@ namespace Moonwell.Build
             var outer = new List<string>();
             var inner = new List<string>();
             var passed = new List<string>();
-            foreach (var parameter in parameters.Where(one => one != "..."))
+            var checks = new List<string>();
+            var named = parameters.Where(one => one != "...").ToList();
+            var optionals = named.Select(one => types.TryGetValue(one, out var typed) && (typed.Optional || IsOptional(typed.Type))).ToList();
+            for (var n = 0; n < named.Count; n++)
             {
-                var (luaType, optional) = types.TryGetValue(parameter, out var typed) ? typed : ("any", false);
-                optional |= IsOptional(luaType);
-                var id = Identifier(parameter);
+                var (luaType, _) = types.TryGetValue(named[n], out var typed) ? typed : ("any", false);
+                var optional = optionals[n];
+                var id = Identifier(named[n]);
                 var type = Map(Bare(luaType));
-                outer.Add(type.CSharp + (optional ? "? " + id + " = null" : " " + id));
+                // C# allows a default only when every parameter after it has one (CS1737).
+                var defaulted = optional && optionals.Skip(n + 1).All(later => later);
+                outer.Add(type.CSharp + (optional ? "? " + id + (defaulted ? " = null" : string.Empty) : " " + id));
                 inner.Add(type.Raw + (optional || !type.Value ? "? " : " ") + id);
                 passed.Add(type.ToRaw(id, optional));
+                if (!optional && type.NeverNil)
+                {
+                    checks.Add(named[n]);
+                }
             }
 
             var call = Identifier(name) + "__lua(" + string.Join(", ", passed) + ")";
@@ -215,7 +260,22 @@ namespace Moonwell.Build
                 text.Append("        [global::Moonwell.LuaLibrary]\n");
             }
 
-            text.Append($"        public static {result} {Identifier(name)}({string.Join(", ", outer)}) => {body};\n\n");
+            if (checks.Count == 0)
+            {
+                text.Append($"        public static {result} {Identifier(name)}({string.Join(", ", outer)}) => {body};\n\n");
+            }
+            else
+            {
+                // A null the library cannot take is refused here, naming the function and the parameter, not far inside the library.
+                text.Append($"        public static {result} {Identifier(name)}({string.Join(", ", outer)})\n        {{\n");
+                foreach (var parameter in checks)
+                {
+                    text.Append($"            if ({Identifier(parameter)} is null)\n            {{\n                throw new global::System.ArgumentNullException(\"{parameter}\", \"{lua} was given null\");\n            }}\n\n");
+                }
+
+                text.Append($"            {(returns == null ? string.Empty : "return ")}{body};\n        }}\n\n");
+            }
+
             text.Append($"        /// @CSharpLua.Template = \"{template}\"\n");
             text.Append($"        private static {rawResult} {Identifier(name)}__lua({string.Join(", ", inner)}) => throw new global::System.InvalidOperationException(\"{lua} is Lua, which runs only in the game\");\n");
             return text.ToString();
@@ -247,54 +307,65 @@ namespace Moonwell.Build
             switch (luaType)
             {
                 case "number":
-                    return new LuaType("float", "float", true, (id, _) => id, (value, _) => value);
+                    return new LuaType("float", "float", true, false, (id, _) => id, (value, _) => value);
                 case "integer":
-                    return new LuaType("int", "int", true, (id, _) => id, (value, _) => value);
+                    return new LuaType("int", "int", true, false, (id, _) => id, (value, _) => value);
                 case "string":
-                    return new LuaType("string", "string", false, (id, _) => id, (value, _) => value);
+                    return new LuaType("string", "string", false, true, (id, _) => id, (value, sure) => value + (sure ? "!" : string.Empty));
                 case "boolean":
-                    return new LuaType("bool", "bool", true, (id, _) => id, (value, _) => value);
+                    return new LuaType("bool", "bool", true, false, (id, _) => id, (value, _) => value);
             }
 
             if (Objects.TryGetValue(luaType, out var moonwell))
             {
                 var type = "global::Moonwell." + moonwell;
-                return new LuaType(type, "global::Moonwell." + luaType, false, (id, optional) => id + (optional ? "?" : string.Empty) + ".Handle", (value, sure) => type + ".Of(" + value + ")" + (sure ? "!" : string.Empty));
+                return new LuaType(type, "global::Moonwell." + luaType, false, true, (id, optional) => id + (optional ? "?" : string.Empty) + ".Handle", (value, sure) => type + ".Of(" + value + ")" + (sure ? "!" : string.Empty));
             }
 
             if (Handles.Contains(luaType))
             {
                 var type = "global::Moonwell." + luaType;
-                return new LuaType(type, type, false, (id, _) => id, (value, _) => value);
+                return new LuaType(type, type, false, true, (id, _) => id, (value, sure) => value + (sure ? "!" : string.Empty));
             }
 
             if (Regex.Match(luaType, @"^fun\((.*)\)(?::(.+))?$") is { Success: true } function && !function.Groups[1].Value.Contains("fun(", StringComparison.Ordinal))
             {
-                return Callback(function.Groups[1].Value, function.Groups[2].Success ? Bare(function.Groups[2].Value.Trim()) : null);
+                return Callback(function.Groups[1].Value, function.Groups[2].Success ? function.Groups[2].Value.Trim() : null);
             }
 
             // shortcut: a table, a union or a list is passed as it is, typed object; type the common shapes when one is needed.
-            return new LuaType("object", "object", false, (id, _) => id, (value, _) => value);
+            return new LuaType("object", "object", false, false, (id, _) => id, (value, _) => value);
         }
 
         // fun(a: unit, b: number): boolean as a delegate the map writes a lambda for; the call is given a lambda that turns the
-        // library's handles into Moonwell's objects for it, and its answer back.
+        // library's handles into Moonwell's objects for it, and its answer back. Each argument keeps its optionality (a: string? is
+        // string?, a: integer? is int?, an untyped one is object?) and a reference argument that is not optional is passed on with !.
         private static LuaType Callback(string parameters, string? returns)
         {
-            var arguments = parameters.Split(',').Select(one => one.Trim()).Where(one => one.Length > 0)
-                .Select(one => Map(Bare(one.Contains(':') ? one.Substring(one.IndexOf(':') + 1).Trim() : "any"))).ToList();
-            var result = returns == null ? null : Map(returns);
+            var arguments = parameters.Split(',').Select(one => one.Trim()).Where(one => one.Length > 0).Select(one =>
+            {
+                var colon = one.IndexOf(':');
+                var luaType = colon >= 0 ? one.Substring(colon + 1).Trim() : "any";
+                var optional = IsOptional(luaType) || (colon >= 0 && one.Substring(0, colon).Trim().EndsWith("?", StringComparison.Ordinal));
+                return (Type: Map(Bare(luaType)), Optional: optional);
+            }).ToList();
+            (LuaType Type, bool Optional)? result = returns == null ? null : (Map(Bare(returns)), IsOptional(returns));
             var names = Enumerable.Range(0, arguments.Count).Select(n => "a" + n).ToList();
             string Delegate(IEnumerable<string> types, string? answer) =>
                 answer == null
                     ? (arguments.Count == 0 ? "global::System.Action" : "global::System.Action<" + string.Join(", ", types) + ">")
                     : "global::System.Func<" + string.Join(", ", types.Append(answer)) + ">";
-            var csharp = Delegate(arguments.Select(one => one.CSharp), result?.CSharp);
-            var raw = Delegate(arguments.Select(one => one.Raw + (one.Value ? string.Empty : "?")), result == null ? null : result.Raw + (result.Value ? string.Empty : "?"));
-            return new LuaType(csharp, raw, false, (id, optional) =>
+
+            // The type the map sees: nullable when optional, or when the value can be nil whatever the comment says (object).
+            static string Seen(LuaType type, bool optional) => type.CSharp + (optional || (!type.Value && !type.NeverNil) ? "?" : string.Empty);
+            static string Given(LuaType type, bool optional) => type.Raw + (optional || !type.Value ? "?" : string.Empty);
+            var csharp = Delegate(arguments.Select(one => Seen(one.Type, one.Optional)), result is { } answer ? Seen(answer.Type, answer.Optional) : null);
+            var raw = Delegate(arguments.Select(one => Given(one.Type, one.Optional)), result is { } rawAnswer ? Given(rawAnswer.Type, rawAnswer.Optional) : null);
+            return new LuaType(csharp, raw, false, true, (id, optional) =>
             {
-                var called = id + "(" + string.Join(", ", arguments.Select((one, n) => one.FromRaw(names[n], true))) + ")";
-                var lambda = "(" + string.Join(", ", arguments.Select((one, n) => one.Raw + (one.Value ? " " : "? ") + names[n])) + ") => " + (result == null ? called : result.ToRaw(called, false));
+                var called = id + "(" + string.Join(", ", arguments.Select((one, n) => one.Type.FromRaw(names[n], !one.Optional))) + ")";
+                var lambda = "(" + string.Join(", ", arguments.Select((one, n) => Given(one.Type, one.Optional) + " " + names[n])) + ") => "
+                    + (result is { } value ? value.Type.ToRaw(called, value.Optional) : called);
                 return optional ? id + " == null ? null : (" + raw + ")(" + lambda + ")" : "(" + raw + ")(" + lambda + ")";
             }, (value, _) => value);
         }
@@ -327,9 +398,31 @@ namespace Moonwell.Build
             return text.Trim();
         }
 
-        private static bool IsOptional(string luaType) => luaType.EndsWith("?", StringComparison.Ordinal) || luaType.EndsWith("|nil", StringComparison.Ordinal);
+        // The ? or |nil that ends fun(): string? is its answer's, which the callback reads; only a function without an answer is optional itself.
+        private static bool IsOptional(string luaType) => !HasAnswer(luaType) && (luaType.EndsWith("?", StringComparison.Ordinal) || luaType.EndsWith("|nil", StringComparison.Ordinal));
 
-        private static string Bare(string luaType) => luaType.TrimEnd('?').Replace("|nil", string.Empty, StringComparison.Ordinal);
+        private static string Bare(string luaType) => HasAnswer(luaType) ? luaType : luaType.TrimEnd('?').Replace("|nil", string.Empty, StringComparison.Ordinal);
+
+        // Whether the type is a fun(...) followed by ": answer".
+        private static bool HasAnswer(string luaType)
+        {
+            if (!luaType.StartsWith("fun(", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var depth = 0;
+            for (var i = 3; i < luaType.Length; i++)
+            {
+                depth += luaType[i] == '(' ? 1 : luaType[i] == ')' ? -1 : 0;
+                if (depth == 0)
+                {
+                    return luaType.Substring(i + 1).TrimStart().StartsWith(':');
+                }
+            }
+
+            return false;
+        }
 
         // The class a file's global functions go under: its name, made an identifier in PascalCase (knock_back.lua is KnockBack).
         private static string ClassOf(string file)
@@ -345,7 +438,7 @@ namespace Moonwell.Build
             return SyntaxFacts.GetKeywordKind(id) != SyntaxKind.None ? "@" + id : id;
         }
 
-        private sealed record LuaType(string CSharp, string Raw, bool Value, Func<string, bool, string> ToRaw, Func<string, bool, string> FromRaw);
+        private sealed record LuaType(string CSharp, string Raw, bool Value, bool NeverNil, Func<string, bool, string> ToRaw, Func<string, bool, string> FromRaw);
 
         private static string Escape(string text) => text.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal).Replace(">", "&gt;", StringComparison.Ordinal);
     }
