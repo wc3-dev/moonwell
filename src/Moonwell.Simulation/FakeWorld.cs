@@ -1795,6 +1795,53 @@ namespace Moonwell
             return given;
         }
 
+        /// <summary>The cooldowns, mana costs and cast ranges an ability type has at a level index in its object data, as SetAbilityData gives them.</summary>
+        private readonly Dictionary<long, float> dataCooldowns = new Dictionary<long, float>();
+
+        private readonly Dictionary<long, int> dataManaCosts = new Dictionary<long, int>();
+
+        private readonly Dictionary<long, float> dataRanges = new Dictionary<long, float>();
+
+        /// <summary>Gives an ability type its object data's cooldown, mana cost and cast range at a level index: what a unit's ability reads when nothing was set on that unit, and again once the ability is removed and comes back, as the game does (seen 12-02).</summary>
+        public void SetAbilityData(int abilityId, int levelIndex, float cooldown, int manaCost, float range)
+        {
+            var key = LevelKey(abilityId, levelIndex);
+            dataCooldowns[key] = cooldown;
+            dataManaCosts[key] = manaCost;
+            dataRanges[key] = range;
+        }
+
+        /// <summary>Drops the cooldowns, mana costs and cast ranges set on a unit's ability, at every level: the game's own numbers go with the ability when it is removed, so it comes back with its data's (seen 12-02).</summary>
+        private void ForgetUnitNumbers(unit unit, int abilityId)
+        {
+            ForgetLevels(cooldowns, unit, abilityId);
+            ForgetLevels(manaCosts, unit, abilityId);
+            ForgetLevels(abilityRanges, unit, abilityId);
+        }
+
+        /// <summary>Removes a unit's entries of an ability, at every level, from one of the per-unit tables.</summary>
+        private static void ForgetLevels<T>(Dictionary<unit, Dictionary<long, T>> table, unit unit, int abilityId)
+        {
+            if (!table.TryGetValue(unit, out var set))
+            {
+                return;
+            }
+
+            var gone = new List<long>();
+            foreach (var key in set.Keys)
+            {
+                if (key / 1000 == abilityId)
+                {
+                    gone.Add(key);
+                }
+            }
+
+            for (var i = 0; i < gone.Count; i++)
+            {
+                set.Remove(gone[i]);
+            }
+        }
+
         /// <summary>The full cooldowns set, by unit, ability and level index; 0 when none was set.</summary>
         private readonly Dictionary<unit, Dictionary<long, float>> cooldowns = new Dictionary<unit, Dictionary<long, float>>();
 
@@ -1966,6 +2013,11 @@ namespace Moonwell
             AbilityCalls.Add("remove " + abilityId);
             var had = AbilityLevel(unit, abilityId) > 0;
             SetAbilityLevel(unit, abilityId, 0);
+            if (had)
+            {
+                ForgetUnitNumbers(unit, abilityId);
+            }
+
             AddedTo(unit).Remove(abilityId);
             if (abilityId == CrowForm && crowFormed.Remove(unit))
             {
@@ -1991,6 +2043,7 @@ namespace Moonwell
                 {
                     AbilityCalls.Add("stripped " + added[i]);
                     SetAbilityLevel(u, added[i], 0);
+                    ForgetUnitNumbers(u, added[i]);
                     added.RemoveAt(i);
                 }
             }

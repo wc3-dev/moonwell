@@ -90,8 +90,17 @@ public sealed class ObjectEntry
     public IReadOnlyList<FieldMod> Mods => mods;
 
     /// <summary>The modification of this field at this level (0 for kinds without levels), or null.</summary>
-    public FieldMod? Find(string field, int level) =>
-        mods.FirstOrDefault(mod => mod.Field == field && mod.Level == level);
+    public FieldMod? Find(string field, int level)
+    {
+        field = StoredFieldId(field);
+        return mods.FirstOrDefault(mod => mod.Field == field && mod.Level == level);
+    }
+
+    /// <summary>
+    /// A field id as the file stores it: a three-character id (Curse's <c>Crs</c>) with a NUL byte after it, as
+    /// <see cref="FieldMod.Field"/> shows it. Any other text is returned as given.
+    /// </summary>
+    private static string StoredFieldId(string field) => field is { Length: 3 } ? field + '\0' : field;
 
     /// <summary>
     /// Sets a field at a level: changes the modification already there in place (keeping its position), or appends a
@@ -99,6 +108,7 @@ public sealed class ObjectEntry
     /// </summary>
     public FieldMod Set(string field, int level, int pointer, FieldValue value)
     {
+        field = StoredFieldId(field);
         var id = Rawcodes.From(field, nameof(field));
         ArgumentNullException.ThrowIfNull(value);
         if (simple is not null && (level != 0 || pointer != 0))

@@ -56,10 +56,17 @@ namespace Moonwell.Build
             }
 
             var objectsDll = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetPath))!, Declarations.ObjectsAssemblyName + ".dll");
+
+            // The values the build compares with: the standard objects' own, under the tables the map's data option reads, and the
+            // map's hero bonuses.
+            var settings = MapSettingsReader.Read(targetPath, project);
+            var set = GameData.Of(settings.DataSet, settings.DataVersion).ValueSet;
+            var data = StandardData.Read(objectsDll);
+            var bonus = ReferenceEquals(data, StandardData.Empty) ? new HeroBonus(0f, 0f) : MapMisc.Read(MapMisc.FolderOf(project), data.Misc(set));
             var context = new MapLoadContext(Path.GetDirectoryName(objectsDll)!);
             try
             {
-                Convert(project, new Standards(context.Open(objectsDll)), log);
+                Convert(project, new Standards(context.Open(objectsDll)) { Data = data, Set = set, Bonus = bonus }, log);
             }
             finally
             {
@@ -209,6 +216,10 @@ namespace Moonwell.Build
             log.WriteLine($"moonwell: {converted} of {objects.Count} objects are C# classes in {Folder}");
         }
 
+        // A field id as the standard fields and a class's Set("Crs", ...) have it: an object file holds a three-character id with a
+        // NUL byte after it. Trimmed here only, because FieldMod.Field stays four characters for its setter and the other readers.
+        private static string FieldId(string stored) => stored.TrimEnd('\0');
+
         // One class, or null with why when a field cannot be said.
         private static string? Body(MapObject one, Standards standards, IReadOnlyDictionary<string, string> classes, IReadOnlyDictionary<uint, string> texts, out string? why)
         {
@@ -216,22 +227,46 @@ namespace Moonwell.Build
             var plain = new List<string>();
             var levelled = new List<string>();
             var beyond = new SortedSet<string>(StringComparer.Ordinal);
+            var hero = one.Kind == Kind.Unit && IsHero(one.Base!);
+            var ownTooltip = false;
             foreach (var mod in one.Entries.SelectMany(part => part.Entry.Mods))
             {
-                if (!fields.TryGetValue(mod.Field, out var field))
+                var given = mod.Value;
+                var fieldId = FieldId(mod.Field);
+                if (!fields.TryGetValue(fieldId, out var field))
                 {
-                    why = $"{one.Base!.Name} has no field {mod.Field}";
+                    why = $"{one.Base!.Name} has no field {fieldId}";
                     return null;
                 }
 
+                // The game shows a buff's extended tooltip only up to its first comma, and the build refuses a text with one: a
+                // map's own buff gets the text the game showed, and a changed standard buff, which the game may show whole, stays.
+                if (one.Kind == Kind.Buff && fieldId == ExtendedTooltip && given is FieldValue.Text tip)
+                {
+                    ownTooltip = true;
+                    var shown = MapTypes.TextOf(tip.Value, texts);
+                    if (shown.Contains(','))
+                    {
+                        if (!one.IsNew)
+                        {
+                            why = $"its field {fieldId} holds {Show(new FieldValue.Text(shown))}, and the game shows a buff's extended tooltip only up to its first comma, which the build refuses";
+                            return null;
+                        }
+
+                        given = new FieldValue.Text(CutAtComma(shown));
+                    }
+                }
+
                 string? line;
+                var lifts = false;
                 if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Levels", StringComparison.Ordinal))
                 {
                     var element = field.Held.GetGenericArguments()[0];
-                    line = Literal(element, mod.Value, texts, standards) is { } value ? $"Set(\"{mod.Field}\", {Math.Max(1, mod.Level)}, {value});" : null;
-                    if (line != null && field.Property != null && OutOfLimits(field, mod.Value))
+                    line = Literal(element, given, texts, standards) is { } value ? $"Set(\"{fieldId}\", {Math.Max(1, mod.Level)}, {value});" : null;
+                    if (line != null && Refusal(field, element, given, texts, standards, ref lifts) is { } refused)
                     {
-                        beyond.Add(field.Property);
+                        why = $"its field {fieldId} holds {Show(given)}, and the build allows {refused}";
+                        return null;
                     }
 
                     if (line != null)
@@ -241,7 +276,7 @@ namespace Moonwell.Build
                 }
                 else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Object", StringComparison.Ordinal))
                 {
-                    line = field.Property == null ? null : References(field.Property, field.Held, mod.Value, classes, standards);
+                    line = field.Property == null ? null : References(field.Property, field.Held, given, classes, standards);
                     if (line != null)
                     {
                         plain.Add(line);
@@ -249,12 +284,26 @@ namespace Moonwell.Build
                 }
                 else
                 {
-                    line = Literal(field.Held, mod.Value, texts, standards) is { } value
-                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{mod.Field}\", {value});"
-                        : null;
-                    if (line != null && field.Property != null && OutOfLimits(field, mod.Value))
+                    var written = given;
+                    if (hero && HeroBonus.AttributeOf(fieldId) is { } attribute && field.Property != null && standards.Data != null && ToInt(given) is { } baseValue)
                     {
-                        beyond.Add(field.Property);
+                        // A hero's MaxLife, MaxMana and Mana in a class are the totals it starts with, which the build brings back to the
+                        // base field: the file's base plus what the hero's attribute adds.
+                        var own = one.Entries.SelectMany(part => part.Entry.Mods).FirstOrDefault(other => FieldId(other.Field) == attribute);
+                        var points = (own != null ? ToInt(own.Value) : ToInt(new FieldValue.Text(standards.Data.Value(one.BaseId, attribute, 0, standards.Set) ?? "0"))) ?? 0;
+                        written = new FieldValue.Int(HeroBonus.Total(baseValue, points, standards.Bonus.PerPoint(fieldId)));
+
+                        // The build also holds the base to the field's limits.
+                        Refusal(field, typeof(int), given, texts, standards, ref lifts);
+                    }
+
+                    line = Literal(field.Held, written, texts, standards) is { } value
+                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{fieldId}\", {value});"
+                        : null;
+                    if (line != null && Refusal(field, field.Held, written, texts, standards, ref lifts) is { } refused)
+                    {
+                        why = $"its field {fieldId} holds {Show(given)}, and the build allows {refused}";
+                        return null;
                     }
 
                     if (line != null)
@@ -263,11 +312,23 @@ namespace Moonwell.Build
                     }
                 }
 
+                if (lifts && field.Property != null)
+                {
+                    beyond.Add(field.Property);
+                }
+
                 if (line == null)
                 {
-                    why = $"its field {mod.Field} holds {Show(mod.Value)}, which {field.Held.Name} cannot say";
+                    why = $"its field {fieldId} holds {Show(given)}, which {field.Held.Name} cannot say";
                     return null;
                 }
+            }
+
+            // A map's own buff that takes its extended tooltip from its base shows it up to the first comma too.
+            if (one.Kind == Kind.Buff && one.IsNew && !ownTooltip && standards.Data != null && fields.TryGetValue(ExtendedTooltip, out var tooltip) && tooltip.Property != null
+                && standards.Data.Value(one.BaseId, ExtendedTooltip, 0, standards.Set) is { } inherited && inherited.Contains(','))
+            {
+                plain.Add($"{tooltip.Property} = {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(CutAtComma(inherited), true)};");
             }
 
             why = null;
@@ -428,16 +489,144 @@ namespace Moonwell.Build
 
         private static long NumberOf(FieldInfo member) => System.Convert.ToInt64(member.GetRawConstantValue(), CultureInfo.InvariantCulture);
 
-        private static bool OutOfLimits(Field field, FieldValue value)
+        private const string ExtendedTooltip = "fube";
+
+        // A hero unit's class, whose life and mana are totals.
+        private static bool IsHero(Type type)
         {
-            double? number = value switch
+            for (var parent = type; parent != null; parent = parent.BaseType)
             {
-                FieldValue.Int one => one.Value,
-                FieldValue.Real one => one.Value,
-                FieldValue.Unreal one => one.Value,
-                _ => null,
-            };
-            return number is { } known && (known < field.Min || known > field.Max);
+                if (parent.Name == "StandardHero")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string CutAtComma(string text) => text.Substring(0, text.IndexOf(','));
+
+        private static int? ToInt(FieldValue value) => value switch
+        {
+            FieldValue.Int one => one.Value,
+            FieldValue.Real one => (int)one.Value,
+            FieldValue.Unreal one => (int)one.Value,
+            FieldValue.Text one when int.TryParse(one.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var whole) => whole,
+            FieldValue.Text one when float.TryParse(one.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var part) => (int)part,
+            _ => null,
+        };
+
+        // What the build allows of a field, read from the same attributes it checks with (RuleChecks in Moonwell.Objects): null when it
+        // takes the value; "lifts" is set when it takes it only under [BeyondLimits] (a range, a length, a number of entries); else
+        // what it allows instead, however the class is marked.
+        private static string? Refusal(Field field, Type held, FieldValue value, IReadOnlyDictionary<uint, string> texts, Standards standards, ref bool lifts)
+        {
+            if (field.Property == null)
+            {
+                return null;
+            }
+
+            var rules = field.Rules;
+            if (held == typeof(string))
+            {
+                var text = MapTypes.TextOf(value is FieldValue.Text one ? one.Value : Show(value), texts);
+                if (rules.Required && text.Length == 0)
+                {
+                    return "any text that is not empty";
+                }
+
+                var entries = text.Length == 0 ? new string[0] : text.Split(',');
+                lifts |= (rules.MaxLength is { } length && text.Length > length) || (rules.MaxEntries is { } count && entries.Length > count);
+                if (rules.NumberList)
+                {
+                    foreach (var entry in entries)
+                    {
+                        if (!double.TryParse(entry.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+                        {
+                            return "only numbers separated by commas";
+                        }
+
+                        if (NumberRefusal(rules, number, false, ref lifts) is { } refused)
+                        {
+                            return refused;
+                        }
+                    }
+                }
+
+                return null;
+            }
+
+            if (held == typeof(int) || held == typeof(float))
+            {
+                double? number = held == typeof(int)
+                    ? ToInt(value)
+                    : value switch
+                    {
+                        FieldValue.Int whole => whole.Value,
+                        FieldValue.Real real => real.Value,
+                        FieldValue.Unreal real => real.Value,
+                        FieldValue.Text text when float.TryParse(MapTypes.TextOf(text.Value, texts), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) => parsed,
+                        _ => null,
+                    };
+                return number is { } known ? NumberRefusal(rules, known, held == typeof(float), ref lifts) : null;
+            }
+
+            if (held.IsEnum && Literal(held, value, texts, standards) is { } literal && EnumNumber(held, literal) is { } bits)
+            {
+                var flags = held.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == "FlagsAttribute");
+                if (flags && (bits & ~AllBits(held)) != 0)
+                {
+                    return "only the values of " + held.Name + " and their combinations";
+                }
+
+                if (rules.Listed != null && Array.IndexOf(rules.Listed, (int)bits) < 0)
+                {
+                    return "only the values of " + held.Name + " that World Editor lists";
+                }
+            }
+
+            return null;
+        }
+
+        // A number against a field's range and NonNegative, as RuleChecks does; a float is compared with the limits narrowed to float.
+        private static string? NumberRefusal(Rules rules, double number, bool single, ref bool lifts)
+        {
+            if (rules.NonNegative && number < 0)
+            {
+                return "0 or more, even with [BeyondLimits]";
+            }
+
+            var min = single ? (float)rules.Min : rules.Min;
+            var max = single ? (float)rules.Max : rules.Max;
+            lifts |= !(number >= min && number <= max);
+            return null;
+        }
+
+        private static long AllBits(Type type) => type.GetFields(BindingFlags.Public | BindingFlags.Static).Aggregate(0L, (all, member) => all | NumberOf(member));
+
+        // The number of an enum literal as Literal wrote it: ((Type)12), Type.Member, or members joined by |.
+        private static long? EnumNumber(Type held, string literal)
+        {
+            var cast = Regex.Match(literal, @"^\(.*\)(-?\d+)$");
+            if (cast.Success)
+            {
+                return long.Parse(cast.Groups[1].Value, CultureInfo.InvariantCulture);
+            }
+
+            long bits = 0;
+            foreach (var part in literal.Split(" | "))
+            {
+                var member = held.GetField(part.Substring(part.LastIndexOf('.') + 1), BindingFlags.Public | BindingFlags.Static);
+                if (member == null)
+                {
+                    return null;
+                }
+
+                bits |= NumberOf(member);
+            }
+
+            return bits;
         }
 
         // A class name from an object's name: its words in PascalCase, colour codes and anything not a letter or digit dropped.
@@ -456,10 +645,12 @@ namespace Moonwell.Build
 
         private static string Unique(HashSet<string> taken, string name, string id)
         {
-            var unique = taken.Contains(name) ? name + id : name;
+            // The id is part of a C# name, so a character of it that is no letter or digit becomes "_", as ClassNameOf does for a name's.
+            var part = Regex.Replace(id, "[^A-Za-z0-9_]", "_");
+            var unique = taken.Contains(name) ? name + part : name;
             for (var n = 2; !taken.Add(unique); n++)
             {
-                unique = name + id + n.ToString(CultureInfo.InvariantCulture);
+                unique = name + part + n.ToString(CultureInfo.InvariantCulture);
             }
 
             return unique;
@@ -510,7 +701,14 @@ namespace Moonwell.Build
         }
 
         /// <summary>A field of a standard class: the type it holds, its property (null for one the class sets by id only) and limits.</summary>
-        internal sealed record Field(Type Held, string? Property, double Min, double Max);
+        internal sealed record Field(Type Held, string? Property, Rules Rules);
+
+        /// <summary>What the build holds a field's value to, read from the attributes of the standard classes it checks with.</summary>
+        internal sealed record Rules(double Min, double Max, bool NonNegative, bool Required, int? MaxLength, int? MaxEntries, int[]? Listed, bool NumberList)
+        {
+            /// <summary>No rule.</summary>
+            internal static Rules None { get; } = new Rules(double.NegativeInfinity, double.PositiveInfinity, false, false, null, null, null, false);
+        }
 
         /// <summary>The standard classes of a copy of Moonwell.Objects, read by reflection: each by its id, and each one's fields.</summary>
         internal sealed class Standards
@@ -520,6 +718,15 @@ namespace Moonwell.Build
             private readonly Assembly objects;
 
             private readonly Dictionary<Type, Dictionary<string, Field>> fields = new Dictionary<Type, Dictionary<string, Field>>();
+
+            /// <summary>The standard objects' own values, which a buff's inherited text and a hero's attributes are read from; null for none.</summary>
+            public StandardData? Data { get; init; }
+
+            /// <summary>The tables <see cref="Data"/> is read under (<see cref="GameData.ValueSet"/>).</summary>
+            public string? Set { get; init; }
+
+            /// <summary>What a point of a hero's strength and intelligence adds, by the map's gameplay constants.</summary>
+            public HeroBonus Bonus { get; init; } = new HeroBonus(0f, 0f);
 
             public Standards(Assembly objects)
             {
@@ -552,7 +759,7 @@ namespace Moonwell.Build
                 }
 
                 var held = new Dictionary<string, Type>(StringComparer.Ordinal);
-                var names = new Dictionary<string, (string Name, double Min, double Max)>(StringComparer.Ordinal);
+                var names = new Dictionary<string, (string Name, Rules Rules)>(StringComparer.Ordinal);
                 for (var current = type; current != null; current = current.BaseType)
                 {
                     if (current.GetField("fieldTypes", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) is System.Collections.IDictionary table)
@@ -565,9 +772,18 @@ namespace Moonwell.Build
 
                     foreach (var shared in current.GetCustomAttributesData().Where(attribute => attribute.AttributeType.Name == "SharedFieldAttribute"))
                     {
-                        var hasLimits = shared.NamedArguments.Any(named => named.MemberName == "HasLimits" && named.TypedValue.Value is true);
+                        bool Flag(string member) => shared.NamedArguments.Any(named => named.MemberName == member && named.TypedValue.Value is true);
                         double Named(string member, double otherwise) => shared.NamedArguments.Where(named => named.MemberName == member).Select(named => System.Convert.ToDouble(named.TypedValue.Value, CultureInfo.InvariantCulture)).DefaultIfEmpty(otherwise).First();
-                        names.TryAdd((string)shared.ConstructorArguments[0].Value!, ((string)shared.ConstructorArguments[1].Value!, hasLimits ? Named("Min", double.NegativeInfinity) : double.NegativeInfinity, hasLimits ? Named("Max", double.PositiveInfinity) : double.PositiveInfinity));
+                        var hasLimits = Flag("HasLimits");
+                        names.TryAdd((string)shared.ConstructorArguments[0].Value!, ((string)shared.ConstructorArguments[1].Value!, new Rules(
+                            hasLimits ? Named("Min", double.NegativeInfinity) : double.NegativeInfinity,
+                            hasLimits ? Named("Max", double.PositiveInfinity) : double.PositiveInfinity,
+                            Flag("NonNegative"),
+                            Flag("Required"),
+                            null,
+                            null,
+                            null,
+                            false)));
                     }
 
                     foreach (var property in current.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
@@ -575,10 +791,20 @@ namespace Moonwell.Build
                         var attributes = property.GetCustomAttributesData();
                         if (attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == "FieldAttribute")?.ConstructorArguments[0].Value is string id)
                         {
-                            var limits = attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == "LimitsAttribute");
-                            names.TryAdd(id, (property.Name,
+                            CustomAttributeData? Find(string name) => attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == name + "Attribute");
+                            int? Count(string name) => Find(name) is { } data ? System.Convert.ToInt32(data.ConstructorArguments[0].Value, CultureInfo.InvariantCulture) : null;
+                            var limits = Find("Limits");
+                            names.TryAdd(id, (property.Name, new Rules(
                                 limits == null ? double.NegativeInfinity : System.Convert.ToDouble(limits.ConstructorArguments[0].Value, CultureInfo.InvariantCulture),
-                                limits == null ? double.PositiveInfinity : System.Convert.ToDouble(limits.ConstructorArguments[1].Value, CultureInfo.InvariantCulture)));
+                                limits == null ? double.PositiveInfinity : System.Convert.ToDouble(limits.ConstructorArguments[1].Value, CultureInfo.InvariantCulture),
+                                Find("NonNegative") != null,
+                                Find("Required") != null,
+                                Count("MaxLength"),
+                                Count("MaxEntries"),
+                                Find("ListedValues") is { } listed && listed.ConstructorArguments[0].Value is IReadOnlyCollection<CustomAttributeTypedArgument> numbers
+                                    ? numbers.Select(number => System.Convert.ToInt32(number.Value, CultureInfo.InvariantCulture)).ToArray()
+                                    : null,
+                                Find("NumberList") != null)));
                         }
                     }
                 }
@@ -586,7 +812,7 @@ namespace Moonwell.Build
                 var result = new Dictionary<string, Field>(StringComparer.Ordinal);
                 foreach (var (id, holds) in held)
                 {
-                    result[id] = names.TryGetValue(id, out var name) ? new Field(holds, name.Name, name.Min, name.Max) : new Field(holds, null, double.NegativeInfinity, double.PositiveInfinity);
+                    result[id] = names.TryGetValue(id, out var name) ? new Field(holds, name.Name, name.Rules) : new Field(holds, null, Rules.None);
                 }
 
                 fields[type] = result;

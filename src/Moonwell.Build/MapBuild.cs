@@ -150,7 +150,17 @@ namespace Moonwell.Build
 
             var sourceMapIds = MapObjectIds.Defined(project);
             var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds);
-            ObjectChecks.Run(declarations, ids, standard, data.ValueSet, sourceMapIds, PlacedIds(map), ObjectChecks.Read(targetPath), log);
+            ObjectChecks.Run(
+                declarations,
+                ids,
+                standard,
+                data.ValueSet,
+                sourceMapIds,
+                PlacedIds(map),
+                ObjectChecks.Read(targetPath),
+                log,
+                MapObjectIds.NamedByKept(project, ids.Values.ToHashSet(StringComparer.Ordinal)),
+                OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, log);
@@ -239,7 +249,16 @@ namespace Moonwell.Build
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath));
             options.Step?.Invoke("Pack the map");
-            StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds));
+            // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
+            if (written.Count == 0)
+            {
+                StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds));
+            }
+            else
+            {
+                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds));
+            }
+
             return declarations.Objects;
         }
 

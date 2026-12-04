@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Moonwell
 {
-    /// <summary>The number an ability has at each level that a stats package scales, as the game has it: the ability's own number for each level, read from the game the first time it is needed or set by the map, and the factor that multiplies it into what the game gets.</summary>
+    /// <summary>The number an ability has at each level that a stats package scales, as the game has it: the ability's own number for each level, read from the game the first time it is needed or set by the map, and the factor that multiplies it into what the game gets. The game's own numbers go with the ability: one removed and given back has its data's again (seen 12-02), so an own number read from the game is read again when the game no longer has the number last put.</summary>
     internal sealed class LiveNumber
     {
         /// <summary>The factor, 1 until a package sets it.</summary>
@@ -12,11 +12,19 @@ namespace Moonwell
         /// <summary>The ability's own number at each level index, for the levels read or set.</summary>
         private Dictionary<int, float>? owns;
 
-        /// <summary>The ability's own number at a level index: the one kept, else the game's now, which is kept.</summary>
+        /// <summary>The number last put in the game at each level index, to see whether the game has changed it since.</summary>
+        private Dictionary<int, float>? puts;
+
+        /// <summary>
+        /// The ability's own number at a level index: the one kept, else the game's now, which is kept. The game's now, read by
+        /// the caller to put the number, replaces the kept one when it is not the number last put: the ability was removed and
+        /// came back without Moonwell seeing it (a native, a morph, the game's own relearning), or a native set it. No call to
+        /// the game of its own, so a read of a Live number checks nothing; only a put does.
+        /// </summary>
         internal float Of(int index, float gameNow)
         {
             owns ??= new Dictionary<int, float>();
-            if (!owns.TryGetValue(index, out var own))
+            if (!owns.TryGetValue(index, out var own) || (puts != null && puts.TryGetValue(index, out var put) && !Same(gameNow, put)))
             {
                 own = gameNow;
                 owns[index] = own;
@@ -25,11 +33,37 @@ namespace Moonwell
             return own;
         }
 
-        /// <summary>Makes a number the ability's own at a level index.</summary>
+        /// <summary>Makes a number the ability's own at a level index, whatever the game has now.</summary>
         internal void Own(int index, float value)
         {
             owns ??= new Dictionary<int, float>();
             owns[index] = value;
+            puts?.Remove(index);
+        }
+
+        /// <summary>Notes the number put in the game at a level index.</summary>
+        internal void Put(int index, float value)
+        {
+            puts ??= new Dictionary<int, float>();
+            puts[index] = value;
+        }
+
+        /// <summary>Forgets every level's own number and what was put: the ability left the unit, and the game's numbers went with it.</summary>
+        internal void Forget()
+        {
+            owns = null;
+            puts = null;
+        }
+
+        /// <summary>
+        /// Whether the game still has the number put: equal, but for the game keeping a real in single precision (the Lua of
+        /// the game keeps doubles, so 7.2 put reads back 7.19999981).
+        /// </summary>
+        private static bool Same(float gameNow, float put)
+        {
+            var off = gameNow - put;
+            var size = put < 0.0f ? -put : put;
+            return off <= 0.0001f + size * 0.00001f && -off <= 0.0001f + size * 0.00001f;
         }
     }
 
@@ -190,7 +224,9 @@ namespace Moonwell
             {
                 var index = Level - 1;
                 var own = cooldownNumber.Of(index, Runtime.World.AbilityCooldown(Unit.Handle, Id, index));
-                Runtime.World.SetAbilityCooldown(Unit.Handle, Id, index, own * cooldownNumber.Scale);
+                var put = own * cooldownNumber.Scale;
+                Runtime.World.SetAbilityCooldown(Unit.Handle, Id, index, put);
+                cooldownNumber.Put(index, put);
             }
         }
 
@@ -231,7 +267,9 @@ namespace Moonwell
             {
                 var index = Level - 1;
                 var own = manaCostNumber.Of(index, Runtime.World.AbilityManaCost(Unit.Handle, Id, index));
-                Runtime.World.SetAbilityManaCost(Unit.Handle, Id, index, (int)Math.Floor(own * manaCostNumber.Scale + 0.5f));
+                var put = (int)Math.Floor(own * manaCostNumber.Scale + 0.5f);
+                Runtime.World.SetAbilityManaCost(Unit.Handle, Id, index, put);
+                manaCostNumber.Put(index, put);
             }
         }
 
@@ -268,7 +306,9 @@ namespace Moonwell
             {
                 var index = Level - 1;
                 var own = rangeNumber.Of(index, Runtime.World.AbilityRange(Unit.Handle, Id, index));
-                Runtime.World.SetAbilityRange(Unit.Handle, Id, index, own * rangeNumber.Scale);
+                var put = own * rangeNumber.Scale;
+                Runtime.World.SetAbilityRange(Unit.Handle, Id, index, put);
+                rangeNumber.Put(index, put);
             }
         }
 
@@ -352,6 +392,14 @@ namespace Moonwell
 
             Dev.Report(Names.NameOf(this) + "." + member, "the unit does not have the ability, so nothing was changed");
             return false;
+        }
+
+        /// <summary>Forgets the own numbers of every level: the ability left the unit, and the game gives it back with its data's (seen 12-02).</summary>
+        internal void ForgetNumbers()
+        {
+            cooldownNumber.Forget();
+            manaCostNumber.Forget();
+            rangeNumber.Forget();
         }
 
         /// <summary>Runs when the unit begins a cast of the ability, before anything is spent: before its mana, its cooldown and its effect, while the caster starts to cast (the game's channel event). cast.Refuse(text) stops the cast, shows the text to the caster's owner as the game shows its errors, and nothing is spent. The cast passed here is the one OnCast gets when the spell takes effect; a cast stopped before that ends without an OnCast.</summary>
