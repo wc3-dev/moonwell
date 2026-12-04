@@ -10,8 +10,10 @@ namespace Moonwell
     /// are handles the save keeps. Moonwell's timers run on Moonwell's own scheduler, which the game's window cannot read, so the
     /// window counts on a native timer of its own, set again to the timer's Remaining whenever it is off by more than 0.05 s,
     /// as checked every 0.25 s. That follows a repeating timer into its next interval, Moonwell's time halting in debug mode and
-    /// the timer's end. shortcut: how two timer windows stack on the screen, and what a window reads in the up to 0.25 s between
-    /// a repeating timer's run and its follow-up, are unseen in the game; check both before a map depends on them.
+    /// the timer's end. Windows stand in one row at the top right: the first made at the right end, each new one to the left of
+    /// the last, not overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the
+    /// left end (seen 12-04). shortcut: what a window reads in the up to 0.25 s between a repeating timer's run and its
+    /// follow-up is unseen in the game; check it before a map depends on it.
     /// </summary>
     public sealed class TimerWindow : Scoped
     {
@@ -68,7 +70,7 @@ namespace Moonwell
         [LocalSafe]
         public Timer Timer { get; }
 
-        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way.</summary>
+        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way. A window hidden and shown again at once kept its place while the windows made after it moved part of the way right, over it (seen 12-04), so hiding and showing can leave windows overlapping.</summary>
         [LocalSafe]
         public bool Visible
         {

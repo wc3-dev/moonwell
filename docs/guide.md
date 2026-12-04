@@ -3960,9 +3960,12 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
   A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
   not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
-  the game stayed paused (seen). Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the
-  checks read the frames and pressed the keys), whether the game puts a button back in a game with several players, and
-  what a load does to them.
+  the game stayed paused (seen). A way back that works: a click event on another of the menu's buttons (Help, say)
+  that enables `Return` again and clicks it (`BlzFrameClick` on its `Handle`) closed the menu, as click events run
+  while the menu pauses the game and key events do not (seen). On the screen (seen in classic graphics): a hidden
+  button leaves its gap, as the others keep their places; a disabled one is greyed, its hotkey letter still marked; a
+  relabelled one shows its label in plain yellow, with no letter marked, though its hotkey still works. Not seen yet:
+  whether the game puts a button back in a game with several players, and what a load does to them.
 
   ```csharp
   foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
@@ -4573,8 +4576,11 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
   when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
   ends with its scope, and by itself once its timer has ended. `Title`, `TitleColor` and `TimeColor` (white unless
-  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. How two timer windows
-  stack is not seen yet.
+  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
+  in one row at the top right, the first made at the right end and each new one to the left of the last, without
+  overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
+  (seen, three and four windows). A window hidden and shown again at once was left at its place while those made after
+  it moved part of the way right, over it (seen), so hiding and showing windows can make them overlap.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 
