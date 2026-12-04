@@ -2381,6 +2381,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.shown-to", Run = FloatingTextCases.ShownTo });
             list.Add(new Case { Name = "floating-text.set-visible", Run = FloatingTextCases.SetVisible });
             list.Add(new Case { Name = "floating-text.set-visible-on-unit", Run = FloatingTextCases.SetVisibleOnUnit });
+            list.Add(new Case { Name = "floating-text.hidden-alpha", Run = FloatingTextCases.HiddenAlpha });
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
