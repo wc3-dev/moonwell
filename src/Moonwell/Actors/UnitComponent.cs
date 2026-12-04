@@ -61,7 +61,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when the unit begins a cast.</summary>
+        /// <summary>Runs when a spell of the unit takes effect (the game's effect event, not the start of the cast).</summary>
         public virtual void OnCast(Cast cast)
         {
         }
