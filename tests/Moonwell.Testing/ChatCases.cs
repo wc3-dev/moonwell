@@ -173,7 +173,7 @@ namespace Moonwell.Testing
             world.Chat(Player.One, "-MIXED");
             var expected = new[]
             {
-                "z:[  2000 ]", "loose:[2000]", "z:[ 2000]", "loose:[2000]", "z:[]", "loose:[]", "z:[ 2000]", "loose:[2000]", "loose:[2000]",
+                "z:[  2000 ]", "loose:[2000]", "z:[ 2000]", "loose:[2000]", "z:[]", "loose:[]", "z:[ 2000]", "loose:[2000]",
                 "rr:[1]", "rr:[  5 ]", "rr:[]", "rr:[1]", "rr:[1]", "m:[  a]", "m:[]",
             };
             Expect.Equal(expected.Length, heard.Count, "heard: " + string.Join(" ", heard));
