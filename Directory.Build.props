@@ -42,9 +42,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Every dotnet test run ends: a test that stops making progress fails the run (tests/Tests.runsettings). -->
+  <!-- Every dotnet test run ends: a test that stops making progress fails the run (tests/Tests.runsettings).
+       A run with MOONWELL_LAUNCH=1 may wait behind another game, so it takes a longer limit (tests/Tests.Launch.runsettings). -->
   <PropertyGroup>
     <RunSettingsFilePath>$(MSBuildThisFileDirectory)tests\Tests.runsettings</RunSettingsFilePath>
+    <RunSettingsFilePath Condition="'$(MOONWELL_LAUNCH)' == '1'">$(MSBuildThisFileDirectory)tests\Tests.Launch.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
 </Project>

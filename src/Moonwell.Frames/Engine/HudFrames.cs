@@ -2,7 +2,7 @@ using Moonwell.Hosting;
 
 namespace Moonwell.Engine
 {
-    /// <summary>The game's HUD frames, looked up on every machine when the package starts, as a frame's first lookup gives it a handle id (a claim); looked up at main they are the same at the game's start (seen 11-05).</summary>
+    /// <summary>The game's HUD frames, looked up on every machine when the package starts, at the game's first instant (the register step, not main), as a frame's first lookup gives it a handle id (a claim). Most are already there at main and are the same at the game's start (seen 11-05), but the chat box is not made until the first instant (seen 12-03), so the lookup waits for it; after a saved game loads they are looked up again.</summary>
     internal sealed class HudFrames
     {
         internal readonly framehandle ConsoleBackdrop;
@@ -15,6 +15,9 @@ namespace Moonwell.Engine
 
         /// <summary>ORIGIN_FRAME_CHAT_MSG, the game's chat messages; only shown and hidden, as moving it crashes the game (seen 11-05).</summary>
         internal readonly framehandle ChatMessages;
+
+        /// <summary>The game's chat box: the game UI's child 12 (the chat bar, 0.4 by 0.03, two children, hidden unless open) and its child 1 (four children), the frame the game's edit box events come on (seen 12-03, 3.0.1.24371, Classic and Reforged graphics). The game names none and has none at load: it is found at the game's first instant by its place, and null when the game UI has a different shape. BlzFrameGetText on it and below it reads nothing.</summary>
+        internal readonly framehandle? ChatBox;
 
         internal readonly framehandle[] TopBar;
 
@@ -99,6 +102,30 @@ namespace Moonwell.Engine
             QuestsButton = world.GameFrame("UpperButtonBarQuestsButton")!;
             LogButton = world.GameFrame("UpperButtonBarChatButton")!;
             ChatMessages = world.OriginFrame(13, 0)!;
+            ChatBox = FindChatBox(world, world.OriginFrame(0, 0));
+        }
+
+        /// <summary>
+        /// The chat box by its place in the game UI, checked by the shape seen: at least 13 children, the 13th with two and its
+        /// second with four. Anything else gives null, so a game with another layout has no chat box here and nothing breaks.
+        /// shortcut: the place is the game's 3.0.1.24371 and the shape only a guard; revisit when the game updates (a probe lists
+        /// the bar's children).
+        /// </summary>
+        private static framehandle? FindChatBox(IFramesWorld world, framehandle? root)
+        {
+            if (root == null || world.ChildCount(root) < 13)
+            {
+                return null;
+            }
+
+            var bar = world.ChildAt(root, 12);
+            if (world.ChildCount(bar) != 2)
+            {
+                return null;
+            }
+
+            var box = world.ChildAt(bar, 1);
+            return world.ChildCount(box) == 4 ? box : null;
         }
 
         /// <summary>Puts a frame far above the screen, where the map that found these put them, on this machine, at no size when sized; the way that frees a game frame's clicks and holds where hiding does not (seen 11-12 and 13). A String is never sized here.</summary>

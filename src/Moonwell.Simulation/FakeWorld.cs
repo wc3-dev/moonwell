@@ -2069,10 +2069,14 @@ namespace Moonwell
                 return;
             }
 
+            // The game's Lua has 32-bit integers, where abilityId * 1000 wraps, so a key divided by 1000 is not the ability there.
+            // Its distance from the ability's key at level 0 wraps the same way and is the level index on both.
+            var first = LevelKey(abilityId, 0);
             var gone = new List<long>();
             foreach (var key in set.Keys)
             {
-                if (key / 1000 == abilityId)
+                var levelIndex = key - first;
+                if (levelIndex >= 0 && levelIndex < 1000)
                 {
                     gone.Add(key);
                 }

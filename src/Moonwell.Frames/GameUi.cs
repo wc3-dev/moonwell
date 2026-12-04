@@ -48,6 +48,7 @@ namespace Moonwell
             InventoryCover = Keep(new HeldPiece(player, new[] { hud.InventoryCover }, HeldPiece.Way.Scale, null));
             BuildQueue = Keep(new HeldPiece(player, new[] { hud.BuildingDetail }, HeldPiece.Way.Scale, null));
             ChatMessages = Keep(new GamePiece(player, new[] { hud.ChatMessages }));
+            ChatBox = FramesSystem.ChatBoxOf(player);
         }
 
         /// <summary>A saved game loaded: each piece takes its game frames, looked up again on every machine, before the map's frames are made again, so a frame tied to a piece finds it.</summary>
@@ -173,6 +174,10 @@ namespace Moonwell
         /// <remarks>shortcut: hiding it by ShowFrame is held unseen in the game (the natives are the same as for the other pieces); not seen yet: that it hides, that it holds when the game draws a new line, and what hiding the whole HUD does to it. Revisit with a probe.</remarks>
         [LocalSafe]
         public GamePiece ChatMessages { get; }
+
+        /// <summary>The game's chat box, the edit box the player types a chat line into: the text typed so far, and Enter (see ChatBox). Read only, as the game lets a map neither read nor set its text; it is followed by the game's events on it. It has no Visible: it opens and closes by the player's Enter and Esc.</summary>
+        [LocalSafe]
+        public ChatBox ChatBox { get; }
 
         /// <summary>Opens the game's menu (F10) on the player's screen, as a click on the top bar's Menu button does, even while the HUD or the top bar is hidden (seen 11-20, by the map's own click). Not inside Local.For: call it for the player whose button was clicked, as button.Clicked += who => who.GameUi().OpenMenu().</summary>
         public void OpenMenu()

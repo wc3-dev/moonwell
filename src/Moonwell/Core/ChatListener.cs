@@ -23,7 +23,7 @@ namespace Moonwell
         /// <summary>How many listeners are kept: those not ended, and those ended while a line is heard.</summary>
         internal static int Count => made?.Count ?? 0;
 
-        /// <summary>Makes a listener in a scope, and listens for every person's chat from the first one on.</summary>
+        /// <summary>Makes a listener in a scope, and listens for chat from the first one on.</summary>
         internal static ChatListener Make(Scope scope, Action<Player, string> heard)
         {
             var listener = new ChatListener(heard);
