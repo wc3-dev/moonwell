@@ -7,10 +7,10 @@ namespace Moonwell.Engine
     /// touch only at a corner (the game's walkers don't, probe 11-09). Units are not in it (decision 244). The cell path is
     /// then cut to its turns: a turn is kept only where the straight line past it is not clear for the square. A target that
     /// cannot be reached gives the path to the reachable cell nearest it, however far off it is (J206). A target the square
-    /// cannot stand on, such as a building's middle, is searched for from both ends at once (J225). Its costs, distances and
-    /// line checks are whole numbers, so .NET, desktop Lua and the game's Lua, whose floats round toward zero, choose the
-    /// same cells and give the same route (J210: summed in floats, the rounding broke ties between paths that cost the same,
-    /// differently in each).
+    /// cannot stand on, such as a building's middle, is searched for from both ends, which share what they find (J225). Its
+    /// costs, distances and line checks are whole numbers, so .NET, desktop Lua and the game's Lua, whose floats round toward
+    /// zero, choose the same cells and give the same route (J210: summed in floats, the rounding broke ties between paths
+    /// that cost the same, differently in each).
     /// </summary>
     internal sealed class Search
     {
@@ -233,7 +233,7 @@ namespace Moonwell.Engine
 
             if (goals.Count > 0)
             {
-                var end = Fits(goal) ? Forward(goals, true) : Race(goals);
+                var end = Fits(goal) ? Forward(goals, true) : Both(goals);
                 if (end >= 0)
                 {
                     reached = end == goal;
@@ -383,47 +383,87 @@ namespace Moonwell.Engine
         }
 
         /// <summary>
-        /// An A* from the start to the cells beside a target the square can't stand on, and one from them back to the start,
-        /// a cell each in turn, the first to end giving the path, or -1 when the two are cut off (J225). Such a target is
-        /// mostly a building with others round it, and an A* toward it takes every cell that looks nearer than the way round
-        /// them, which at the end of a far search is much of the ground between: on a map's lanes, a search to a hall past its
-        /// barracks and towers 9,000 away took 6,283 cells. From that end the way round comes first, and the same search took
-        /// 384, so 768 from both. Where what is in the way lies nearer the start, the start's end is the quicker. So the
-        /// search takes at most twice the cells of the quicker way, whichever it is.
+        /// A search for a target the square can't stand on from both ends: an A* from the start to the cells beside it, and
+        /// one from them back to the start, which share what they find. When a side takes a cell the other has a cost for, the
+        /// two costs make a way from the start to the target; the cheapest is kept with the cell it meets at (the first found
+        /// of equal ones). The search ends when that way costs no more than the higher of the two sides' least scores (cost so
+        /// far and Estimate): a cheaper way would have a first cell on one side that the side has not yet taken, with the
+        /// cost of that side's best way to it, and its score would be no more than the cheaper way's, as the Estimate never
+        /// overestimates and falls by no more than a step costs. So the way kept is the shortest, and the path is the start's
+        /// side to the cell they meet at and the target's side on from it.
+        /// The side to take a cell is the one whose least score is higher, and where they are the same the sides turn. Such
+        /// a target is mostly a building with others round it, and an A* toward it takes every cell that looks nearer than
+        /// the way round them, which at the end of a far search is much of the ground between: on a map's lanes, a search to a
+        /// hall past its barracks and towers 9,000 away took 6,283 cells from the start, and 384 from the hall; with a wall
+        /// 4,000 long between, 14,725 from the start and 21,600 from the hall. A side's score rises once it meets what is in its
+        /// way, and the side whose score is higher is mostly the one nearer it, with less ground to fill. So the search takes
+        /// about the cells of that end alone, and not twice those of the quicker end, as taking a cell each in turn does (J225).
         /// </summary>
-        private int Race(List<int> goals)
+        private int Both(List<int> goals)
         {
+            // shortcut: no bound on the cells taken beyond the quicker end's when the end nearer what is in the way is the slower, as
+            // a turn each would have (twice); on the big map's wall and the lanes, none is slower. Revisit if a map's search shows one.
             var start = Start();
             var forward = new Star(this, start, goals, new EdgeWalk(this, goals[0], startKey));
             var backward = new Star(this, goals, start, new EdgeWalk(this, startKey, goals[0]));
+            forward.Other = backward;
+            backward.Other = forward;
+            meetCost = int.MaxValue;
+            meetKey = -1;
+            if (IsIn(startKey, goals))
+            {
+                meetCost = 0;
+                meetKey = startKey;
+            }
+
+            var turn = 0;
             while (true)
             {
-                if (forward.Step())
+                // A side that has taken all it can reach has no score: when no way has been met, the ends are cut off.
+                var scoreForward = forward.Least();
+                var scoreBackward = backward.Least();
+                if (scoreForward == int.MaxValue || scoreBackward == int.MaxValue)
                 {
-                    came = forward.Came;
-                    return forward.End;
+                    if (meetCost == int.MaxValue)
+                    {
+                        return -1;
+                    }
+
+                    break;
                 }
 
-                if (backward.Step())
+                if (meetCost <= (scoreForward > scoreBackward ? scoreForward : scoreBackward))
                 {
-                    return backward.End < 0 ? -1 : Turn(backward.Came);
+                    break;
+                }
+
+                var useForward = scoreForward > scoreBackward || (scoreForward == scoreBackward && (turn++ & 1) == 0);
+                if ((useForward ? forward : backward).Advance())
+                {
+                    return -1;
                 }
             }
-        }
 
-        // Turns links found from the target's end to run from the start, and gives the cell beside the target they end in.
-        private int Turn(Dictionary<int, int> back)
-        {
+            // The links from the start to the meeting cell, and from it on to the cell beside the target.
             came = new Dictionary<int, int>();
-            var key = startKey;
-            while (back.TryGetValue(key, out var next))
+            var end = meetKey;
+            for (var key = meetKey; key != startKey; key = forward.Came[key])
+            {
+                came[key] = forward.Came[key];
+            }
+
+            for (var key = meetKey; backward.Came.TryGetValue(key, out var next); key = next)
             {
                 came[next] = key;
-                key = next;
+                end = next;
             }
 
-            return key;
+            return end;
         }
+
+        /// <summary>The cost of the cheapest way Both has met so far, and the cell it meets at.</summary>
+        private int meetCost;
+        private int meetKey;
 
         // The start's cell, alone in a list.
         private List<int> Start()
@@ -574,7 +614,11 @@ namespace Moonwell.Engine
             }
         }
 
-        /// <summary>The octile distance between two cells, which never overestimates the eight-way cost.</summary>
+        /// <summary>
+        /// The octile distance between two cells, which never overestimates the eight-way cost, and between cells beside each
+        /// other falls by no more than the step costs, as Diagonal is no more than twice Straight (a consistent estimate, which
+        /// Both's end relies on).
+        /// </summary>
         private static int Estimate(int from, int to)
         {
             var dx = System.Math.Abs(Cells.ColOf(from) - Cells.ColOf(to));
@@ -622,6 +666,9 @@ namespace Moonwell.Engine
             private readonly Heap heap = new Heap();
             private EdgeWalk? walk;
 
+            /// <summary>The A* the other way, when Both runs the two together: a cell with a cost in both is a way through.</summary>
+            internal Star? Other { get; set; }
+
             internal Star(Search search, List<int> sources, List<int> goals, EdgeWalk? walk)
             {
                 this.search = search;
@@ -658,16 +705,9 @@ namespace Moonwell.Engine
                         return true;
                     }
 
-                    if (walk != null)
+                    if (CutOff())
                     {
-                        if (closed.Contains(walk.Key))
-                        {
-                            walk = null;
-                        }
-                        else if (walk.Step())
-                        {
-                            return true;
-                        }
+                        return true;
                     }
 
                     Open(key);
@@ -675,6 +715,57 @@ namespace Moonwell.Engine
                 }
 
                 return true;
+            }
+
+            /// <summary>The least score of the cells it has not taken, or int.MaxValue when there are none: cells it has taken that are still on the heap are dropped.</summary>
+            internal int Least()
+            {
+                while (heap.Count > 0 && closed.Contains(heap.TopKey))
+                {
+                    heap.Pop();
+                }
+
+                return heap.Count > 0 ? heap.TopScore : int.MaxValue;
+            }
+
+            /// <summary>Takes the next cell, with no goal to end at, for Both: true when its walk shows the two ends cut off.</summary>
+            internal bool Advance()
+            {
+                while (heap.Count > 0)
+                {
+                    var key = heap.Pop();
+                    if (!closed.Add(key))
+                    {
+                        continue;
+                    }
+
+                    if (CutOff())
+                    {
+                        return true;
+                    }
+
+                    Open(key);
+                    return false;
+                }
+
+                return false;
+            }
+
+            // Takes a step of the walk, while it has one: true when that shows the two ends cut off.
+            private bool CutOff()
+            {
+                if (walk == null)
+                {
+                    return false;
+                }
+
+                if (closed.Contains(walk.Key))
+                {
+                    walk = null;
+                    return false;
+                }
+
+                return walk.Step();
             }
 
             // Puts the cells beside one it has taken on the heap, or lowers their cost.
@@ -720,6 +811,13 @@ namespace Moonwell.Engine
                             Came[next] = key;
                             var rest = Estimate(next, goals);
                             heap.Push(next, g + rest, rest);
+
+                            // A cell the other side has a cost for is a way through; the first of equal ones is kept.
+                            if (Other != null && Other.cost.TryGetValue(next, out var through) && g + through < search.meetCost)
+                            {
+                                search.meetCost = g + through;
+                                search.meetKey = next;
+                            }
                         }
                     }
                 }
@@ -898,6 +996,12 @@ namespace Moonwell.Engine
             private int count;
 
             internal int Count => count;
+
+            /// <summary>The key of the least score; not for an empty heap.</summary>
+            internal int TopKey => At(keys, 0);
+
+            /// <summary>The least score; not for an empty heap.</summary>
+            internal int TopScore => At(scores, 0);
 
             internal void Push(int key, int score, int rest)
             {

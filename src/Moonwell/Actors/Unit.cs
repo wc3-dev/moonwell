@@ -304,6 +304,9 @@ namespace Moonwell
         /// <summary>Whether the unit is paused, as last read or set.</summary>
         internal bool lastPaused;
 
+        /// <summary>Whether the map last set the unit to burst apart at its death; the game has no call to read it.</summary>
+        internal bool exploded;
+
         /// <summary>The scale last read or set.</summary>
         internal float lastScale = 1.0f;
 
@@ -801,6 +804,31 @@ namespace Moonwell
                 // read it, as a hero may have been revived inside the death event, unless OnDeath removed the unit.
                 Keep(Kept.Life);
                 lastLife = IsGone ? 0.0f : Life;
+            }
+        }
+
+        /// <summary>Kills the unit as <c>Kill()</c> does, after setting <see cref="Explodes"/> to <paramref name="explode"/>, as Blizzard.j's ExplodeUnitBJ does (SetUnitExploded, then KillUnit): true has the unit burst apart as it dies, false has it fall as usual. Does nothing once the unit is gone.</summary>
+        public void Kill(bool explode)
+        {
+            if (InGame())
+            {
+                Explodes = explode;
+                Kill();
+            }
+        }
+
+        /// <summary>Whether the unit bursts apart as it dies (SetUnitExploded): what the map last set, false until it sets one. The game has no call to read the flag, so this is the map's own record: a unit whose type's data makes it explode still reads false until the map sets it, and setting false is not seen to stop one that explodes by its data (unseen). Once the game has removed the unit, the last value set, and setting does nothing.</summary>
+        [LocalSafe]
+        public bool Explodes
+        {
+            get { return exploded; }
+            set
+            {
+                if (InGame())
+                {
+                    exploded = value;
+                    Runtime.World.SetExploded(Handle, value);
+                }
             }
         }
 
@@ -1307,6 +1335,54 @@ namespace Moonwell
 
             Inbound.CodeOrders++;
             var taken = Runtime.World.OrderUnitOn(Handle, order, handle);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Gives the unit an order with no place and no target, by the game's order id, for an order that has no string (an old ability's, 852667), and returns the game's answer. <c>Orders.NameOf</c> gives the string of an id that has one. False, and no call to the game, once the unit is gone.</summary>
+        public bool Order(int orderId)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderById(Handle, orderId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Gives the unit an order to a place, by the game's order id; as <c>Order(int)</c>. False, and no call to the game, once the unit is gone.</summary>
+        public bool OrderAt(int orderId, float x, float y)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderByIdAt(Handle, orderId, x, y);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Gives the unit an order on a unit, an item or a destructable, by the game's order id; as <c>Order(int)</c>. False, and no call to the game, once the unit or the target is gone.</summary>
+        public bool OrderOn(int orderId, Widget target)
+        {
+            if (IsGone || target.IsGone)
+            {
+                return false;
+            }
+
+            var handle = WidgetHandle(target);
+            if (handle == null)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderByIdOn(Handle, orderId, handle);
             Inbound.CodeOrders--;
             return taken;
         }

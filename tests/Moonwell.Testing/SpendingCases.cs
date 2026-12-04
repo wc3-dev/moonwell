@@ -40,6 +40,13 @@ namespace Moonwell.Testing
             Runtime.World.SetState(handle, PlayerState.Lumber, Runtime.World.StateOf(handle, PlayerState.Lumber) + by);
         }
 
+        /// <summary>Changes a player's hero tokens as the game does: its state event comes.</summary>
+        private static void Tokens(FakeWorld world, int slot, int by)
+        {
+            var handle = world.PlayerAt(slot);
+            Runtime.World.SetState(handle, PlayerState.HeroTokens, Runtime.World.StateOf(handle, PlayerState.HeroTokens) + by);
+        }
+
         /// <summary>Every fall the game makes counts, gold and lumber apart and each player's its own, a repair's single gold too.</summary>
         public static void FallsCount(FakeWorld world)
         {
@@ -237,6 +244,144 @@ namespace Moonwell.Testing
             Gold(world, 0, 135);
             Spending.BuildingDied(0);
             Expect.Equal(40, Player.One.GoldSpent, "both queued units");
+        }
+
+        /// <summary>A hero trained with a token costs no gold and its cancel gives the token back, its rise coming before the cancel event: a build's refund in the same instant is no part of the cancel, so that build waits no more.</summary>
+        public static void TokenHeroCancelLeavesTheBuildsRefund(FakeWorld world)
+        {
+            TokenHeroCancel(world, true);
+        }
+
+        /// <summary>The same with the token's rise after the cancel event.</summary>
+        public static void TokenHeroCancelLeavesTheBuildsRefundTokenLast(FakeWorld world)
+        {
+            TokenHeroCancel(world, false);
+        }
+
+        private static void TokenHeroCancel(FakeWorld world, bool tokenFirst)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Gold(world, 0, -300);
+            Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Expect.Equal(380, Player.One.GoldSpent, "the build is paid");
+            if (tokenFirst)
+            {
+                Tokens(world, 0, 1);
+                Spending.Refunded(0, false, true);
+            }
+            else
+            {
+                Spending.Refunded(0, false, true);
+                Tokens(world, 0, 1);
+            }
+
+            Expect.Equal(380, Player.One.GoldSpent, "a token cancel gives no gold");
+            Back(world, 0, 80, 20);
+            Expect.Equal(300, Player.One.GoldSpent, "the build's own refund");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(300, Player.One.GoldSpent, "income of its cost, nothing waits");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>A hero trained with gold has the cancel's refund claimed as any unit's: a waiting build of exactly that cost keeps waiting, and a token rise elsewhere in the instant does not undo the claim.</summary>
+        public static void PaidHeroCancelClaimsItsRefund(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 400, 100);
+            world.Advance(1f);
+            Gold(world, 0, -400);
+            Lumber(world, 0, -100);
+            world.Advance(1f);
+            Spending.Refunded(0, false, true);
+            Gold(world, 0, 400);
+            Lumber(world, 0, 100);
+            Tokens(world, 0, 1);
+            Expect.Equal(400, Player.One.GoldSpent, "the hero's refund, taken off");
+            Expect.Equal(100, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 400, 100);
+            Expect.Equal(0, Player.One.GoldSpent, "the build still waited, and its own refund is found");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>Two builds of one cost wait and one is refunded: exactly one comes off, the oldest, so the other's refund is found even when the first builder is gone, and a third rise of the cost is income.</summary>
+        public static void TwoBuildsOfOneCost(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Gold(world, 0, -300);
+            var first = Order(world, 0, Farm, 80, 20);
+            Order(world, 0, Farm, 80, 20);
+            Expect.Equal(460, Player.One.GoldSpent, "both paid");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(380, Player.One.GoldSpent, "one refunded");
+            world.SlayUnit(first);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(300, Player.One.GoldSpent, "the other's refund is found, the first's builder gone");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(300, Player.One.GoldSpent, "a third rise of the cost is income");
+        }
+
+        /// <summary>A building dies with units queued: the game gives each one's cost back, before its death event and with no cancel event. A build waiting at exactly such a cost keeps waiting, and its own refund is found later.</summary>
+        public static void DyingBuildingsQueueKeepsTheBuild(FakeWorld world)
+        {
+            Player.One.Gold = 2000;
+            Player.One.Lumber = 2000;
+            Gold(world, 0, -300);
+            Order(world, 0, Farm, 135, 0);
+            world.Advance(1f);
+            Gold(world, 0, -135);
+            Gold(world, 0, -135);
+            Expect.Equal(705, Player.One.GoldSpent, "build and two queued units");
+            world.Advance(1f);
+            Gold(world, 0, 135);
+            Gold(world, 0, 135);
+            Spending.BuildingDied(0);
+            Expect.Equal(435, Player.One.GoldSpent, "both units refunded, the build still paid");
+            world.Advance(1f);
+            Gold(world, 0, 135);
+            Expect.Equal(300, Player.One.GoldSpent, "the build still waited, and its own refund is found");
+            world.Advance(1f);
+            Gold(world, 0, 135);
+            Expect.Equal(300, Player.One.GoldSpent, "nothing waits after that");
+        }
+
+        /// <summary>The same with a queued unit that costs gold and lumber, a research's cost the same as a waiting build's: the pair of rises is the queue's.</summary>
+        public static void DyingBuildingsQueueKeepsTheBuildWithLumber(FakeWorld world)
+        {
+            Player.One.Gold = 2000;
+            Player.One.Lumber = 2000;
+            Gold(world, 0, -300);
+            Lumber(world, 0, -100);
+            Order(world, 0, Farm, 245, 60);
+            world.Advance(1f);
+            Gold(world, 0, -245);
+            Lumber(world, 0, -60);
+            Gold(world, 0, -135);
+            Expect.Equal(925, Player.One.GoldSpent, "build and two queued");
+            world.Advance(1f);
+            Gold(world, 0, 245);
+            Lumber(world, 0, 60);
+            Gold(world, 0, 135);
+            Spending.BuildingDied(0);
+            Expect.Equal(545, Player.One.GoldSpent, "the queue refunded, the build still paid");
+            Expect.Equal(160, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 245, 60);
+            Expect.Equal(300, Player.One.GoldSpent, "the build still waited, and its own refund is found");
+            Expect.Equal(100, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 245, 60);
+            Expect.Equal(300, Player.One.GoldSpent, "nothing waits after that");
         }
 
         /// <summary>Unsummon pays 1 at a time, and its last payment comes after the building's death, in its instant: none of it is a refund.</summary>

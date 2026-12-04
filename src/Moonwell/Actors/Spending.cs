@@ -13,7 +13,7 @@ namespace Moonwell
     /// held for the instant until one of these tells it. A cancel event knows which side its own refund is on: for a
     /// training, research or revive it comes after the event, and the event claims the next gold and lumber rise, which
     /// are taken off and take no waiting build off, whatever they amount to; for a building under construction or an
-    /// upgrade it comes before, and the build that rise took off the list, if any, is put back when the event comes. Any
+    /// upgrade it comes before, and the build that rise took off the list, if any, is put back when the event comes. A hero trained with a token gives the token back, not gold, so the rise of the player's hero tokens is a hero's cancel's own refund. The refunds of a dying building's queue come before its death and no cancel event follows: the builds they took off the list are put back when the death comes. Any
     /// other rise after a cancel event is taken off, and if it is exactly what a build order cost, that build no longer
     /// waits (see unstarted).
     /// </summary>
@@ -33,7 +33,7 @@ namespace Moonwell
         /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
         private static bool[] refunding = new bool[Player.MaxSlots];
 
-        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. And a token-trained hero's cancel gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting, and the refunds of a building's queued units before its death (no cancel event follows a killed building) may take a waiting build of the same cost off. Revisit if the game ever tells whose refund it is, or if either is seen to matter.</summary>
+        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the oldest, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. Revisit if the game ever tells whose refund it is, or if that is seen to matter.</summary>
         private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
 
         /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
@@ -68,6 +68,20 @@ namespace Moonwell
 
         private static int forgottenAt;
 
+        /// <summary>The builds the rises of this instant took off a player's unstarted list, by slot, and where each was: a building's death in the instant puts them back (they were the refunds of its queued units).</summary>
+        private static List<Cost>?[] takenBuilds = new List<Cost>?[Player.MaxSlots];
+
+        private static List<int>?[] takenAts = new List<int>?[Player.MaxSlots];
+
+        /// <summary>The hero tokens each player had when last read.</summary>
+        private static int[] tokens = new int[Player.MaxSlots];
+
+        /// <summary>Whether a player's last cancel event was a hero training's, whose own refund may be a hero token and no gold.</summary>
+        private static bool[] heroCancel = new bool[Player.MaxSlots];
+
+        /// <summary>Whether a player's hero tokens rose in this instant before a cancel event came to claim the rise.</summary>
+        private static bool[] tokenBack = new bool[Player.MaxSlots];
+
         /// <summary>The place whose next change is one Moonwell is making; -1 for none.</summary>
         private static int setting = -1;
 
@@ -99,6 +113,11 @@ namespace Moonwell
             took = new Cost?[Player.MaxSlots];
             tookAt = new int[Player.MaxSlots];
             goldRose = new bool[Player.MaxSlots];
+            takenBuilds = new List<Cost>?[Player.MaxSlots];
+            takenAts = new List<int>?[Player.MaxSlots];
+            tokens = new int[Player.MaxSlots];
+            heroCancel = new bool[Player.MaxSlots];
+            tokenBack = new bool[Player.MaxSlots];
             forgotten = null;
             setting = -1;
             clear = null;
@@ -213,10 +232,62 @@ namespace Moonwell
         {
             took[slot] = forgotten;
             tookAt[slot] = forgottenAt;
+            if (forgotten != null)
+            {
+                var builds = takenBuilds[slot];
+                var ats = takenAts[slot];
+                if (builds == null || ats == null)
+                {
+                    builds = new List<Cost>();
+                    ats = new List<int>();
+                    takenBuilds[slot] = builds;
+                    takenAts[slot] = ats;
+                }
+
+                builds.Add(forgotten);
+                ats.Add(forgottenAt);
+            }
         }
 
-        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds. refundBefore is whether its own refund came before the event (a hall's upgrade, a building under construction) and not after it (training, research, an altar's revive).</summary>
-        internal static void Refunded(int slot, bool refundBefore)
+        /// <summary>A player's hero tokens were told: a rise is the refund of a token hero's cancelled training, which gives no gold or lumber back, whether it comes before the cancel event or after it.</summary>
+        internal static void TokensChanged(int slot, int now)
+        {
+            if (slot < 0 || slot >= Player.MaxSlots)
+            {
+                return;
+            }
+
+            var rose = now > tokens[slot];
+            tokens[slot] = now;
+            if (!rose)
+            {
+                return;
+            }
+
+            if (heroCancel[slot] && owed[slot] == 1)
+            {
+                // The hero's own refund is this token: no gold or lumber is owed.
+                owed[slot] = 0;
+                heroCancel[slot] = false;
+            }
+            else if (!refunding[slot])
+            {
+                tokenBack[slot] = true;
+                clear ??= Game.Instance.OwnAfter(0.0f, Clear);
+            }
+        }
+
+        /// <summary>What a player has of hero tokens when the changes start being told.</summary>
+        internal static void BeginTokens(int slot, int now)
+        {
+            if (slot >= 0 && slot < Player.MaxSlots)
+            {
+                tokens[slot] = now;
+            }
+        }
+
+        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds. refundBefore is whether its own refund came before the event (a hall's upgrade, a building under construction) and not after it (training, research, an altar's revive). hero is whether it is a hero's training being cancelled: a hero trained with a token gives the token back and no gold, so a rise of the player's hero tokens in the instant is its refund, and until one comes its gold and lumber are owed as any unit's. shortcut: a token's rise that comes after a build's refund of the same instant leaves that refund taken for the cancel's (the order of the two is not recorded as seen); revisit when a game probe shows it.</summary>
+        internal static void Refunded(int slot, bool refundBefore, bool hero = false)
         {
             if (slot < 0 || slot >= Player.MaxSlots)
             {
@@ -242,20 +313,53 @@ namespace Moonwell
                     waiting.Insert(Math.Min(tookAt[slot], waiting.Count), build);
                 }
             }
+            else if (hero && tokenBack[slot])
+            {
+                // The token came first: no gold or lumber is owed.
+                tokenBack[slot] = false;
+            }
             else
             {
                 owed[slot] = 1;
+                heroCancel[slot] = hero;
             }
 
             clear ??= Game.Instance.OwnAfter(0.0f, Clear);
         }
 
-        /// <summary>One of a player's buildings died: its rises in this instant before the death are refunds.</summary>
+        /// <summary>One of a player's buildings died: its rises in this instant before the death are refunds, the queued units' and research's of that building (no cancel event follows). A rise that took a waiting build off was one of those, not the build's refund: that build is put back. shortcut: a build's own refund in the instant of an unrelated building's death is put back too, and then waits until it starts or its builder goes; revisit if that is seen to matter.</summary>
         internal static void BuildingDied(int slot)
         {
             if (slot >= 0 && slot < Player.MaxSlots)
             {
                 TakeOffHeld(slot);
+                PutBack(slot);
+            }
+        }
+
+        /// <summary>Puts the builds this instant's rises took off a player's list back where they were, the last first.</summary>
+        private static void PutBack(int slot)
+        {
+            var builds = takenBuilds[slot];
+            var ats = takenAts[slot];
+            takenBuilds[slot] = null;
+            takenAts[slot] = null;
+            took[slot] = null;
+            if (builds == null || ats == null || builds.Count == 0)
+            {
+                return;
+            }
+
+            var waiting = unstarted[slot];
+            if (waiting == null)
+            {
+                waiting = new List<Cost>();
+                unstarted[slot] = waiting;
+            }
+
+            for (var i = builds.Count - 1; i >= 0; i--)
+            {
+                waiting.Insert(Math.Min(ats[i], waiting.Count), builds[i]);
             }
         }
 
@@ -476,6 +580,10 @@ namespace Moonwell
                 goldBack[slot] = 0;
                 owed[slot] = 0;
                 took[slot] = null;
+                takenBuilds[slot] = null;
+                takenAts[slot] = null;
+                heroCancel[slot] = false;
+                tokenBack[slot] = false;
                 goldRose[slot] = false;
                 held[slot * 2] = 0;
                 held[slot * 2 + 1] = 0;

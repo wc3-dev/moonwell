@@ -46,8 +46,8 @@ namespace Moonwell
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 
-        /// <summary>The texts of the command card's own buttons (<c>Commands.Rally = new CommandText { Tip = "Sync" }</c>), which the build writes into the map's <c>Units\CommandStrings.txt</c>; a button left null keeps the game's.</summary>
-        public CommandTexts Commands { get; } = new CommandTexts();
+        /// <summary>The command card's own buttons (<c>Commands.Rally = new CommandButton { Tip = "Sync", Column = 3, Row = 2 }</c>): their texts, places and art, which the build writes into the map's files; a button left null keeps the game's.</summary>
+        public CommandButtons Commands { get; } = new CommandButtons();
 
         /// <summary>The game data version the map plays with; ForsakenKingdom, World Editor's default, when the map sets none.</summary>
         public DataVersion DataVersion { get; protected set; } = DataVersion.ForsakenKingdom;

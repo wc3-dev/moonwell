@@ -257,14 +257,16 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
 
-### The command card's texts
+### The command card's buttons
 
-`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
-the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+`Commands` sets the command card's own buttons (Move, Attack, Rally and the rest), which are no object data: the texts
+(`Tip`, the name in the tooltip; `Ubertip`, its description; `Hotkey`), the place on the card (`Column` and `Row`) and the
+picture (`Art`). A setting left out keeps the game's.
 
 ```csharp
-Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
-Commands.Stop = new CommandText { Tip = "Halt" };
+Commands.Rally = new CommandButton { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandButton { Tip = "Halt", Column = 2, Row = 1 };
+Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandButtons\BTNStop.blp" };
 ```
 
 - The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
@@ -278,12 +280,25 @@ Commands.Stop = new CommandText { Tip = "Halt" };
   different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
 - **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
   language shows English command texts, the ones it sets and the game's.
-- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
-  map's own at that path replaces the game's whole file as well.
 - A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
   the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
   only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
-- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+- **Places.** `Column` is 0 to 3 from the left and `Row` 0 to 2 from the top, as the game's `Buttonpos=x,y` reads. Set both
+  or neither: the build stops, naming the button, for one alone or a number outside the card. The places are in
+  `Units\CommandFunc.txt`, which the game also replaces as a whole (a button it leaves out loses its art and place), so the
+  build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
+  `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
+  free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
+  placing it stops the build. Not seen yet: a place moving a button in the game.
+- **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
+  there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
+  the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
+  from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
+  names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
+  build stops when they are given different ones), and `BuildNaga` has no key. **Not seen in the game yet**: whether the
+  map's key wins over the game's, and over the Human, Orc, Night Elf and Undead builders' own `CommandBasicStruct` lines;
+  the path is not checked, and a wrong one shows a green square.
+- The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
 ## Objects
@@ -296,7 +311,11 @@ from `Moonwell.Objects`, by race and kind: `Human.Units.Paladin`, `Human.Abiliti
 World Editor lists without an editor suffix keeps it and the others get their id added: `Orc.Abilities.Shockwave` is
 the Tauren Chieftain's, `Orc.Abilities.ShockwaveAOs2` Cairne's. Campaign units that share a name all get their id
 (`ArthasHart`, `ArthasUear`). A class's hover shows its name, editor suffix and id: "Shockwave (Cairne), AOs2."
-Its constructor changes fields; a field it does not change keeps its base's value. Every new object
+Its constructor changes fields; a field it does not change keeps its base's value, and a value it sets that is the base's
+is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
+reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map's data set has no value for (it reads
+0, false or none, not the base tables' value), and a value that is the base's in one graphics mode but another in
+another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
@@ -455,6 +474,15 @@ To see a standard object's values, go to its class: Go to Definition on `Paladin
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#
 language server do). Its constructor sets each value of the base tables, World Editor's
 Default. A map on another data set plays that set's values for the fields it leaves unset.
+
+Some data sets lack standard objects: Default with Frozen Throne has no `fapo` (the Forsaken Apothecary) and 1,234 more.
+A class based on one of them fails the build, and so does `[Replaces]` of one: the game has no such object to change.
+`[ObjectId]` may name such an id, as `[ObjectId("fapo")]` on a class of another standard object (`Footman`): the build
+writes a custom object with that id, which has its base's fields and the class's changes, and nothing from the base
+tables' own `fapo`. Any other standard id stays refused. Seen in the game (3.0.1.24371): `CreateUnit` of `fapo` makes
+that unit. One quirk is unexplained: under the id `Aap5` an ability read the set's `Aslo` value for a data field the class
+wrote (`Slo1`) while its mana and duration applied, and under `AHnt`, `Amgi` and `AIa2` it did not, so check a data field
+of an ability made under a standard id in the game.
 
 ### Turning
 
@@ -761,6 +789,7 @@ members here read only fields every unit, hero and building has.
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
 | `Level` | read; a hero's hero level; a unit's level is set only in its declared class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
+| `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then: a unit type whose data makes it explode reads false too, and setting false isn't seen to stop it. Once the unit is gone it reads the last value and setting does nothing |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
 | `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
@@ -781,6 +810,7 @@ members here read only fields every unit, hero and building has.
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
+| `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.Order(852667)`), for an old ability that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
@@ -2147,8 +2177,11 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - A test that runs on .NET gets the same route as the game: the search decides by whole numbers only, which .NET,
   desktop Lua and the game's 32-bit integers give alike, where the game's floats round differently from both.
 - A search costs about the cells that look nearer than the way round what is in it. A target a unit can't stand on,
-  such as a hall's middle, is searched for from both ends at once, so buildings round it cost a far search about what
-  they cost a short one from beside them.
+  such as a hall's middle, is searched for from both ends, which share what they find, and the end that meets what is
+  in the way first takes the cells, so buildings round it cost a far search about what they cost a short one from
+  beside them, and a hall behind a wall 4,000 long about what the nearer end alone costs, 21,100 cells asked on a
+  ground not asked before where a cell each in turn asked 31,400. A map's lane searches to halls past their barracks
+  and towers ask at most 940.
 - `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
   each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
   goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
@@ -4109,6 +4142,12 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
 - `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
   them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s.
+- `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
+  round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
+  it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
+  seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
+  screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
+  screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
 - `cine.Camera()`, with `Moonwell.Input`, changes the camera of every person watching, as a player's `Camera()` does.
   The camera stays where the scene left it: put it back in `Ended`.
 
@@ -4650,15 +4689,19 @@ count:
   build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
   starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
   0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
-  amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
-  wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
+  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so of two
+  builds with the same cost the oldest is taken for refunded; if that was the other builder's and the builder left in
+  the list then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
 - A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
   event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
-  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
-  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
-  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
-  which may take a waiting build of the same cost off.
+  leaves that build waiting, and the build's own refund is found. A hero trained with a token costs no gold and its
+  cancel gives the token back, so a rise of the player's hero tokens is that cancel's refund, before the event or
+  after it, and a build's refund in the same instant is the build's. Of two builds with the same cost that wait, a
+  refund takes the oldest off. The refunds of the queued units and research of a building that dies (no cancel event
+  follows) come before its death: a build they took off the list is put back when the death comes, and so is a build
+  whose own refund came in the instant of any building's death. What is still missed: a token's rise that comes after
+  a build's refund in the instant of the cancel, which leaves that build waiting.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -4710,8 +4753,11 @@ neutral result does): the slot turns `Left`, the units stay, and `OnLeave` does 
 "Game over." box with OK and the line that they left, and the game runs on behind it (seen 12-04). It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
 the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
 pause the game, as the game's own do. `Game.PauseOnResult = false` has the game's functions act as in a game of several
-people, so the "was victorious" or "was defeated" line shows too, but the person's own victory box still stops a
-single-player game (seen 12-04).
+people, so the "was victorious" or "was defeated" line shows too, but it does not stop that pause: a shown dialog pauses a
+single-player game (seen 11-07), and the result boxes are dialogs, so the person's own box still stops it (seen 12-04). The person's
+own `Lose` box is unseen with `PauseOnResult = false`, and is expected to stop the game the same way. To keep the game
+running, let the map show its own result with frames and call `Win` later; `Win(dialog: false)` shows no box but ends
+the person's game at once. `player.Draw()` keeps the game running behind its box.
 `player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
 so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
 refused.
@@ -4728,13 +4774,13 @@ hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest
 name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
 
 `new CommandOptions { Exact = true }` makes a command keep what was typed, for a map that cuts the line as an older
-script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not `-ZOOM`), and
+script did. The name still matches in any case (`Command("zoom", ..., exact)` hears `-zoom` and `-ZOOM`), and
 `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
 `" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
-`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
-the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`. The game's own chat event minds no case: a
-script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and `xx-abcxx`
-(seen 12-04), so a script that relied on its event alone heard `-ZOOM` too.
+`-rr`, `-rr1` and `-rr 5` and `-RR1`, giving `""`, `"1"`, `" 5"` and `"1"`. Without `Exact` the rest is trimmed, so `-ZOOM 2000` and
+`-zoom  2000` both give `"2000"`. The name matches in any case either way, as the game's own chat event minds no case:
+a script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and
+`xx-abcxx` (seen 12-04).
 
 `Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
 machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,

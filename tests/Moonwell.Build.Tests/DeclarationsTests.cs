@@ -729,6 +729,89 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_choice_the_base_leaves_empty_is_written_when_the_class_puts_its_first_value()
+        {
+            // The Wisp's attack 1 weapon type and shadow are empty, which the game reads as none: a unit made with Normal reads 1.
+            var wisp = ReadUnreadBaseValues(null, "UnreadBaseValues.Gatherer");
+
+            Assert.Null(built.Standard.Value("ewsp", "ua1w", 0, null));
+            Assert.Null(built.Standard.Value("ewsp", "ushu", 0, null));
+            Assert.Equal(0, wisp.Changed["ua1w"]);
+            Assert.Equal(0, wisp.Changed["ushu"]);
+            // Its occlusion type is Auto in the base tables: the same, so not written.
+            Assert.Equal("Auto", built.Standard.Value("ewsp", "uoct", 0, null));
+            Assert.DoesNotContain("uoct", wisp.Changed.Keys);
+        }
+
+        [Fact]
+        public void a_value_under_a_set_that_lacks_the_column_is_written_where_it_is_not_empty()
+        {
+            // custom_v1 has no occlusion column, so the game reads the field as none, and a class that puts Auto changes it.
+            Assert.Null(built.Standard.Value("ewsp", "uoct", 0, "custom_v1"));
+
+            var wisp = ReadUnreadBaseValues("custom_v1", "UnreadBaseValues.Gatherer");
+
+            Assert.Equal(0, wisp.Changed["uoct"]);
+            Assert.Equal(0, wisp.Changed["ua1w"]);
+        }
+
+        [Fact]
+        public void a_value_equal_to_the_standard_in_the_mode_the_build_reads_but_not_in_another_is_written()
+        {
+            // The Footman's run speed is another number in Classic, so the same number put on it is a change there; its life and
+            // weapon type are the same in every mode and, being the standard ones, are not written.
+            foreach (var set in new string?[] { null, "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.True(built.Standard.DiffersByMode("hfoo", "urun", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "uhpm", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "ua1w", 0, set));
+            }
+
+            foreach (var set in new string?[] { null, "custom_v1" })
+            {
+                var footman = ReadUnreadBaseValues(set, "UnreadBaseValues.Runner");
+
+                Assert.Equal(new[] { "urun" }, footman.Changed.Keys);
+            }
+        }
+
+        [Fact]
+        public void a_value_the_base_reads_by_mode_is_written_under_a_set_though_the_files_say_the_set_reads_it_alike()
+        {
+            // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in Reforged under the base tables; the
+            // sets' files have no value by mode for it. That is not seen in the game, so the value is still written under a set.
+            const string plainAxe = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
+            foreach (var set in new string?[] { null, "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.True(built.Standard.DiffersByMode("nitr", "ua1m", 0, set));
+                Assert.Contains("ua1m", ReadUnreadBaseValues(set, "UnreadBaseValues.Thrower").Changed.Keys);
+            }
+
+            foreach (var set in new[] { "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.Equal(plainAxe, built.Standard.Value("nitr", "ua1m", 0, set));
+            }
+        }
+
+        [Fact]
+        public void a_value_differs_by_mode_in_a_set_when_the_base_or_the_set_reads_it_by_mode()
+        {
+            var standard = StandardData.FromObjectsJson(
+                "{\"objects\":{\"h000\":{\"values\":{},\"sets\":{},\"modes\":[\"urun\"],\"setModes\":{\"custom_v0\":[\"usca\"],\"melee_v0\":[]}}}}");
+
+            // The base's list holds for every set, the set's own list is added to it: never fewer than the base's.
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, null));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "custom_v0"));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "melee_v0"));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "custom_v1"));
+            Assert.True(standard.DiffersByMode("h000", "usca", 0, "custom_v0"));
+            Assert.False(standard.DiffersByMode("h000", "usca", 0, null));
+            Assert.False(standard.DiffersByMode("h000", "usca", 0, "melee_v0"));
+            Assert.False(standard.DiffersByMode("h000", "uhpm", 0, "custom_v0"));
+            Assert.False(standard.DiffersByMode("h999", "urun", 0, null));
+        }
+
+        [Fact]
         public void dotnet_build_stops_at_a_value_out_of_range_with_the_analyzers_error()
         {
             // The other ObjectErrors fixtures turn MW0009 off to test the build's own check; this one keeps it on.
@@ -741,6 +824,14 @@ namespace Moonwell.Build.Tests
             Assert.Contains(
                 "error MW0009: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it",
                 log.ToString());
+        }
+
+        private DeclaredObject ReadUnreadBaseValues(string? set, string className)
+        {
+            var project = MapProject.Find(Path.Combine(TestFolders.Fixture("ObjectErrors"), "UnreadBaseValues"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            return Find(Declarations.Read(assembly, project, built.Standard, set).Objects, className);
         }
 
         private static DeclaredObject Find(IReadOnlyList<DeclaredObject> declared, string className)

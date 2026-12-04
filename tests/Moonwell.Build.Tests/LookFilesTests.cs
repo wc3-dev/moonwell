@@ -277,7 +277,7 @@ namespace Moonwell.Build.Tests
             Assert.False(File.Exists(Path.Combine(staged, @"Wolves\unpacked\Kept.Round.blp")));
             Assert.InRange(MiddleOfLeftSide("BTNEdge"), 200, 255);
             Assert.InRange(MiddleOfLeftSide("PASBTNEdge"), 0, 60);
-            Assert.Contains(@"warning: assets\Icons.looks.csv:2: no round copy of Wolves\Three.tga, so it stays square: the build copies PNG and BLP textures only", log.ToString());
+            Assert.Contains(@"warning: assets\Icons.looks.csv:2:7: no round copy of Wolves\Three.tga, so it stays square: the build copies PNG and BLP textures only", log.ToString());
             var entry = File.ReadAllText(Path.Combine(copy, "build", "generated", "MapMain.g.cs"));
             Assert.Contains("InstallRoundIcons(\"Round\", new string[] { \"wolves\\\\btnedge\", \"wolves\\\\btnone\", \"wolves\\\\grey\\\\two\", \"wolves\\\\pasbtnedge\" });", entry);
             Assert.Contains("InstallRoundIcons(\"Ring\", new string[] { \"wolves\\\\own\" });", entry);

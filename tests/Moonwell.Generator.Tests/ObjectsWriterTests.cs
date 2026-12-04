@@ -721,6 +721,22 @@ public class ObjectsWriterTests
                 Assert.Equal(set.Value.OrderBy(p => p.Key, StringComparer.Ordinal), sets[set.Key].OrderBy(p => p.Key, StringComparer.Ordinal));
             }
 
+            Assert.Equal(expected.Modes.Count > 0, actual.TryGetProperty("modes", out var modes));
+            if (expected.Modes.Count > 0)
+            {
+                Assert.Equal(expected.Modes.Keys.OrderBy(k => k, StringComparer.Ordinal), modes.EnumerateArray().Select(m => m.GetString()));
+            }
+
+            Assert.Equal(expected.SetModes.Count > 0, actual.TryGetProperty("setModes", out var setModes));
+            if (expected.SetModes.Count > 0)
+            {
+                Assert.Equal(expected.SetModes.Keys.OrderBy(k => k, StringComparer.Ordinal), setModes.EnumerateObject().Select(p => p.Name));
+                foreach (var set in expected.SetModes)
+                {
+                    Assert.Equal(set.Value.OrderBy(k => k, StringComparer.Ordinal), setModes.GetProperty(set.Key).EnumerateArray().Select(m => m.GetString()));
+                }
+            }
+
             Assert.Equal(expected.MissingFrom.Count > 0, actual.TryGetProperty("missingFrom", out var missing));
             if (expected.MissingFrom.Count > 0)
             {
@@ -747,8 +763,24 @@ public class ObjectsWriterTests
                 ["custom_v1"] = new Dictionary<string, string> { ["uhpm"] = "", ["unam"] = "x" },
                 ["melee_v0"] = new Dictionary<string, string>(),
             },
-            new[] { "base", "custom_v0" });
-        var plain = only with { Id = "hfoo", MissingFrom = Array.Empty<string>() };
+            new[] { "base", "custom_v0" },
+            Modes: new Dictionary<string, IReadOnlyDictionary<string, string>>
+            {
+                ["unam"] = new Dictionary<string, string> { ["sd"] = "", ["hd"] = "x", ["de"] = "x" },
+                ["uhpm"] = new Dictionary<string, string> { ["sd"] = "9", ["hd"] = "10", ["de"] = "10" },
+            },
+            SetModes: new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["melee_v0"] = new[] { "uhpm" },
+                ["custom_v1"] = Array.Empty<string>(),
+            });
+        var plain = only with
+        {
+            Id = "hfoo",
+            MissingFrom = Array.Empty<string>(),
+            Modes = new Dictionary<string, IReadOnlyDictionary<string, string>>(),
+            SetModes = new Dictionary<string, IReadOnlyList<string>>(),
+        };
 
         var json = ObjectsWriter.Values(new[] { only, plain }, new[] { field });
 
@@ -759,6 +791,12 @@ public class ObjectsWriterTests
         Assert.Empty(spur.GetProperty("sets").GetProperty("melee_v0").EnumerateObject());
         Assert.Equal(new[] { "base", "custom_v0" }, spur.GetProperty("missingFrom").EnumerateArray().Select(m => m.GetString()));
         Assert.False(document.RootElement.GetProperty("objects").GetProperty("hfoo").TryGetProperty("missingFrom", out _));
+        Assert.Equal(new[] { "uhpm", "unam" }, spur.GetProperty("modes").EnumerateArray().Select(m => m.GetString()));
+        Assert.False(document.RootElement.GetProperty("objects").GetProperty("hfoo").TryGetProperty("modes", out _));
+        Assert.Equal(new[] { "custom_v1", "melee_v0" }, spur.GetProperty("setModes").EnumerateObject().Select(p => p.Name));
+        Assert.Empty(spur.GetProperty("setModes").GetProperty("custom_v1").EnumerateArray());
+        Assert.Equal(new[] { "uhpm" }, spur.GetProperty("setModes").GetProperty("melee_v0").EnumerateArray().Select(m => m.GetString()));
+        Assert.False(document.RootElement.GetProperty("objects").GetProperty("hfoo").TryGetProperty("setModes", out _));
     }
 
     [Fact]

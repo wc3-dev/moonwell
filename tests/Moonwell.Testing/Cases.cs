@@ -1408,6 +1408,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.target-given-back", Run = OrderCases.TargetGivenBack });
             list.Add(new Case { Name = "orders.patrol-under-way", Run = OrderCases.PatrolUnderWay });
             list.Add(new Case { Name = "orders.building", Run = OrderCases.Building });
+            list.Add(new Case { Name = "orders.by-id", Run = OrderCases.ById });
+            list.Add(new Case { Name = "orders.by-id-gone", Run = OrderCases.ByIdGone });
+            list.Add(new Case { Name = "orders.name-of-id", Run = OrderCases.NameOfId });
         }
 
         /// <summary>Adds the input package's keyboard cases.</summary>
@@ -1915,6 +1918,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.level", Run = UnitCases.Level });
             list.Add(new Case { Name = "units.kill", Run = UnitCases.Kill });
             list.Add(new Case { Name = "units.kill-gone", Run = UnitCases.KillGone });
+            list.Add(new Case { Name = "units.explodes", Run = UnitCases.Explodes });
+            list.Add(new Case { Name = "units.explodes-gone", Run = UnitCases.ExplodesGone });
             list.Add(new Case { Name = "units.kill-twice", Run = UnitCases.KillTwice });
         }
 
@@ -2381,6 +2386,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.shown-to", Run = FloatingTextCases.ShownTo });
             list.Add(new Case { Name = "floating-text.set-visible", Run = FloatingTextCases.SetVisible });
             list.Add(new Case { Name = "floating-text.set-visible-on-unit", Run = FloatingTextCases.SetVisibleOnUnit });
+            list.Add(new Case { Name = "floating-text.hidden-alpha", Run = FloatingTextCases.HiddenAlpha });
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
@@ -2416,6 +2422,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cinematics.shown-to", Run = CinematicCases.ShownTo });
             list.Add(new Case { Name = "cinematics.one-at-a-time", Run = CinematicCases.OneAtATime });
             list.Add(new Case { Name = "cinematics.fades", Run = CinematicCases.Fades });
+            list.Add(new Case { Name = "cinematics.game-fades", Run = CinematicCases.GameFades });
+            list.Add(new Case { Name = "cinematics.player-fades", Run = CinematicCases.PlayerFades });
+            list.Add(new Case { Name = "cinematics.fades-share-one-filter", Run = CinematicCases.FadesShareOneFilter });
             list.Add(new Case { Name = "cinematics.scene-throws", Run = CinematicCases.SceneThrows });
             list.Add(new Case { Name = "cinematics.skip-ends-line", Run = CinematicCases.SkipEndsLine });
             list.Add(new Case { Name = "cinematics.press-that-starts-it", Run = CinematicCases.PressThatStartsIt });
@@ -2576,6 +2585,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.training-refund-keeps-the-build", Run = SpendingCases.TrainingRefundKeepsTheBuild });
             list.Add(new Case { Name = "spending.building-refund-keeps-the-build", Run = SpendingCases.BuildingRefundKeepsTheBuild });
             list.Add(new Case { Name = "spending.training-refund-then-build-refund", Run = SpendingCases.TrainingRefundThenBuildRefund });
+            list.Add(new Case { Name = "spending.token-hero-cancel-leaves-the-builds-refund", Run = SpendingCases.TokenHeroCancelLeavesTheBuildsRefund });
+            list.Add(new Case { Name = "spending.token-hero-cancel-leaves-the-builds-refund-token-last", Run = SpendingCases.TokenHeroCancelLeavesTheBuildsRefundTokenLast });
+            list.Add(new Case { Name = "spending.paid-hero-cancel-claims-its-refund", Run = SpendingCases.PaidHeroCancelClaimsItsRefund });
+            list.Add(new Case { Name = "spending.two-builds-of-one-cost", Run = SpendingCases.TwoBuildsOfOneCost });
+            list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuild });
+            list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build-with-lumber", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuildWithLumber });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
