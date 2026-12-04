@@ -2144,6 +2144,11 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
   game's walkers also go round units that stand in the way when they are ordered, and stop farther from a unit than its
   square needs.
 - A route never squeezes between two blocked cells that touch only at a corner, as the game's walkers don't.
+- A test that runs on .NET gets the same route as the game: the search decides by whole numbers only, which .NET,
+  desktop Lua and the game's 32-bit integers give alike, where the game's floats round differently from both.
+- A search costs about the cells that look nearer than the way round what is in it. A target a unit can't stand on,
+  such as a hall's middle, is searched for from both ends at once, so buildings round it cost a far search about what
+  they cost a short one from beside them.
 - `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
   each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
   goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
