@@ -609,7 +609,7 @@ public sealed partial class SyncAnalyzer
         /// of Local.Depth, which counts the Local.For actions running on this machine: above 0 inside a block, 0 outside on
         /// every machine. An if or ?: on it leaves out its other side, and an if that leaves (return, throw) the code after it.
         /// In code that runs on an object made in the code read (fresh), the object has not ended either, and a frame made
-        /// there has no frame in the game yet.
+        /// there has no frame in the game yet. A handler added to an event is left out too: adding it does not run it.
         /// </summary>
         private List<Microsoft.CodeAnalysis.Text.TextSpan> Unreached(IOperation body, bool inBlock, Walk? walk = null)
         {
@@ -632,6 +632,16 @@ public sealed partial class SyncAnalyzer
                 else if (choice.Syntax is IfStatementSyntax { Parent: BlockSyntax block } ifs && Leaves(ifs.Statement))
                 {
                     spans.AddRange(block.Statements.SkipWhile(s => s != ifs).Skip(1).Select(s => s.Span));
+                }
+            }
+
+            // A handler added to an event (x.Clicked += Grab, x.Dropped += (who, a) => ...) is not run by the code that adds it: it
+            // runs where the event is raised, which is followed from there (an event's values are followed where it is invoked).
+            foreach (var subscription in body.DescendantsAndSelf().OfType<IEventAssignmentOperation>())
+            {
+                if (Unwrap(subscription.HandlerValue) is IAnonymousFunctionOperation or IMethodReferenceOperation or IDelegateCreationOperation)
+                {
+                    spans.Add(subscription.HandlerValue.Syntax.Span);
                 }
             }
 

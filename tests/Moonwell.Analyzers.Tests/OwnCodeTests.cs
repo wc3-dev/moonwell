@@ -16,18 +16,18 @@ public class OwnCodeTests(ITestOutputHelper output)
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        // Seen once the report through Frame.Add's making of a frame was closed (the check now tells a frame made in the code
-        // read from one that has its frame in the game): each was behind it, and is a path of its own.
+        // Each ends a frame (a cell, a tooltip, a row, a slot) made by an earlier call when a count shrinks or a value is replaced: there is
+        // none while the constructor runs, which the check cannot tell. Narrowing the dispatch of OnEnd by the frame's type would not close
+        // them: End also ends the frame's children, each a Scoped of any class (a Cast's, a component's), so every OnEnd in Moonwell is
+        // reached again through them, and a Cast's ending changes Decks.count.
         ["Scoreboard() > Scoreboard.Refresh > Scoreboard.Write > Scoped.End"] = "ends a cell made by an earlier write when the rows shrink, of which there is none while the constructor "
-            + "runs; the check follows End through every OnEnd in Moonwell, a cast's included, whose ending changes Decks.count, and cannot tell that the list of cells is empty",
+            + "runs; the check cannot tell that the list of cells is empty",
         ["TalentWindow() > TalentWindow.Refresh > TalentWindow.ShowTip > Frame.Tooltip > Scoped.End"] = "the Tooltip setter ends the tooltip before it, of which there is none "
-            + "while the constructor runs; the same path through every OnEnd as the scoreboard's, and the check cannot tell that the tooltip is still null",
-        ["Window() > Window.Grab > Scope.Every"] = "subscribes Grab to a click on the bar it made, and the check follows the handler as if the constructor ran it: on a frame made "
-            + "inside a block it would run on that machine only, so what it does (a repeating timer, and its ending) is checked as one machine's own; not decided whether it is",
-        ["ScrollList() > ScrollList.Rows > ScrollList.Clicked > Frame.Raise"] = "subscribes a lambda to a click on a row it made, followed as the window's Grab is; "
-            + "Raise runs each handler of a list, which the check cannot follow",
-        ["ShopWindow() > Grid.Columns"] = "making a slot subscribes a lambda to its Dropped, followed as the window's Grab is; the lambda gives the drop to the grid's Moved handlers "
-            + "through Kit.Raise, which runs each handler of a list and which the check cannot follow",
+            + "while the constructor runs; the check cannot tell that the tooltip is still null",
+        ["ScrollList() > ScrollList.Rows > Scoped.End"] = "ends the last row when Rows shrinks, of which there is none while the constructor runs; the same path through End as the scoreboard's "
+            + "(seen once the subscribed handlers were no longer read as run by the constructor)",
+        ["ShopWindow() > Grid.Columns > Grid.ColumnsSet > SlotGrid.ColumnsSet > SlotGrid.Fit > Scoped.End"] = "ends the last slot when the grid shrinks, of which there is none while the constructor runs; "
+            + "the same path through End as the scoreboard's (seen once the subscribed handlers were no longer read as run by the constructor)",
     };
 
     [Fact]
@@ -467,5 +467,73 @@ public class OwnCodeTests(ITestOutputHelper output)
         var report = OwnCode.CheckPiece(FrameTrees.Replace("ADD", add).Replace("FIELD", add.Contains("bar") ? Bar : string.Empty));
 
         Assert.Equal(new[] { "Piece.cs:LINE: " + path }, report.Faults.Select(fault => System.Text.RegularExpressions.Regex.Replace(fault, @"Piece\.cs:\d+:", "Piece.cs:LINE:")));
+    }
+
+    // The shape of Window's and ScrollList's constructors: a handler added to the click of a frame the constructor made. Adding
+    // it does not run it; it runs where the click is raised.
+    private const string Handlers = """
+        using System;
+
+        namespace Moonwell.Piece
+        {
+            public sealed class Bar
+            {
+                public event Action? Clicked;
+
+                [LocalSafe]
+                public void Press()
+                {
+                    Clicked?.Invoke();
+                }
+            }
+
+            public sealed class Window
+            {
+                private readonly Bar bar = new Bar();
+
+                public Window()
+                {
+                    BODY
+                }
+
+                private void Grab()
+                {
+                    Natives.CreateTimer();
+                }
+
+                [LocalSafe]
+                public void Click()
+                {
+                    bar.Press();
+                }
+            }
+        }
+        """;
+
+    [Theory]
+    [InlineData("bar.Clicked += Grab;")]
+    [InlineData("bar.Clicked += () => Natives.CreateTimer();")]
+    [InlineData("bar.Clicked += () => { Grab(); };")]
+    [InlineData("bar.Clicked += new Action(Grab);")]
+    [InlineData("bar.Clicked += Grab; bar.Clicked -= Grab;")]
+    public void a_constructor_adding_a_handler_to_an_event_is_not_read_as_running_it(string body)
+    {
+        var report = OwnCode.CheckPiece(Handlers.Replace("BODY", body));
+
+        // The handler runs where the event is raised, and is checked there: Press, a member a map may call, invokes it.
+        Assert.DoesNotContain(report.Faults, fault => fault.Contains("Window() >"));
+        Assert.Contains(report.Faults, fault => fault.Contains("Bar.Press > Bar.Clicked >"));
+    }
+
+    [Theory]
+    [InlineData("Grab();", "Window() > Window.Grab > CreateTimer creates a handle")]
+    [InlineData("bar.Clicked += Grab; Grab();", "Window() > Window.Grab > CreateTimer creates a handle")]
+    [InlineData("Action run = () => Natives.CreateTimer(); bar.Clicked += run; run();", "Window() > CreateTimer creates a handle")]
+    [InlineData("Action run = Grab; run();", "Window() > Window.Grab > CreateTimer creates a handle")]
+    public void a_constructor_calling_a_handler_it_adds_to_an_event_is_reported(string body, string path)
+    {
+        var report = OwnCode.CheckPiece(Handlers.Replace("BODY", body));
+
+        Assert.Contains(report.Faults, fault => fault.Contains(path));
     }
 }
