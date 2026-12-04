@@ -138,23 +138,26 @@ namespace Moonwell.Build
                 level);
         }
 
-        /// <summary>Whether a field's value in the base tables differs between the graphics modes (an icon that is another file in Classic).</summary>
+        /// <summary>Whether a field's value in a set of tables differs between the graphics modes (an icon that is another file in Classic).</summary>
         /// <remarks>
-        /// shortcut: the modes are read from the base tables' rows only, so a balance set's own value is not compared by mode; the
-        /// build then writes a map's value of such a field whatever the set. Revisit when a set's value is found to differ by mode.
+        /// A set's tables replace whole files of the base's, so a set can read a field the same in every mode that the base
+        /// tables read by mode (the Ice Troll's missile art). The data lists the keys by mode of each set that does not read
+        /// the base's; a set it does not list reads the base's.
         /// </remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The field's id.</param>
         /// <param name="level">The level of a per-level field, counted from 1; 0 for the others.</param>
-        /// <returns>True when the field's value, at the level (as <see cref="Value"/> reads a level past the last), is not the same in every mode; false for none, and for an object that does not exist.</returns>
-        public bool DiffersByMode(string standardId, string field, int level)
+        /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <returns>True when the field's value, at the level (as <see cref="Value"/> reads a level past the last), is not the same in every mode of the set; false for none, and for an object that does not exist.</returns>
+        public bool DiffersByMode(string standardId, string field, int level, string? set)
         {
-            if (!objects.TryGetValue(standardId, out var standard) || standard.Modes.Count == 0)
+            if (!objects.TryGetValue(standardId, out var standard))
             {
                 return false;
             }
 
-            return Moonwell.GameData.StandardObjects.ValueAt(key => standard.Modes.Contains(key) ? key : null, field, level) != null;
+            var modes = set != null && standard.SetModes.TryGetValue(set, out var own) ? own : standard.Modes;
+            return modes.Count > 0 && Moonwell.GameData.StandardObjects.ValueAt(key => modes.Contains(key) ? key : null, field, level) != null;
         }
 
         /// <summary>The hero bonuses of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>
@@ -314,7 +317,16 @@ namespace Moonwell.Build
                 }
             }
 
-            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing, modes);
+            var setModes = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+            if (element.TryGetProperty("setModes", out var perSet))
+            {
+                foreach (var set in perSet.EnumerateObject())
+                {
+                    setModes[set.Name] = new HashSet<string>(set.Value.EnumerateArray().Select(key => key.GetString()!), StringComparer.Ordinal);
+                }
+            }
+
+            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing, modes, setModes);
         }
 
         private static Dictionary<string, string> ReadMap(JsonElement element)
@@ -337,6 +349,7 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> Values,
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sets,
             IReadOnlySet<string> MissingFrom,
-            IReadOnlySet<string> Modes);
+            IReadOnlySet<string> Modes,
+            IReadOnlyDictionary<string, IReadOnlySet<string>> SetModes);
     }
 }

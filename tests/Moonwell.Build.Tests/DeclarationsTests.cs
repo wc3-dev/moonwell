@@ -760,15 +760,40 @@ namespace Moonwell.Build.Tests
         {
             // The Footman's run speed is another number in Classic, so the same number put on it is a change there; its life and
             // weapon type are the same in every mode and, being the standard ones, are not written.
-            Assert.True(built.Standard.DiffersByMode("hfoo", "urun", 0));
-            Assert.False(built.Standard.DiffersByMode("hfoo", "uhpm", 0));
-            Assert.False(built.Standard.DiffersByMode("hfoo", "ua1w", 0));
+            foreach (var set in new string?[] { null, "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.True(built.Standard.DiffersByMode("hfoo", "urun", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "uhpm", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "ua1w", 0, set));
+            }
 
             foreach (var set in new string?[] { null, "custom_v1" })
             {
                 var footman = ReadUnreadBaseValues(set, "UnreadBaseValues.Runner");
 
                 Assert.Equal(new[] { "urun" }, footman.Changed.Keys);
+            }
+        }
+
+        [Fact]
+        public void a_value_a_set_reads_alike_in_every_mode_is_not_written_though_the_base_reads_it_by_mode()
+        {
+            // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in Reforged under the base tables; the
+            // sets' tables have no value by mode for it, so each reads the plain axe in every mode.
+            const string plainAxe = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
+            Assert.True(built.Standard.DiffersByMode("nitr", "ua1m", 0, null));
+            foreach (var set in new[] { "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.Equal(plainAxe, built.Standard.Value("nitr", "ua1m", 0, set));
+                Assert.False(built.Standard.DiffersByMode("nitr", "ua1m", 0, set));
+            }
+
+            // Under the base tables the plain axe is the Classic reading only: written. Under a set it is the reading of every mode:
+            // the same as the set's, so not written.
+            Assert.Contains("ua1m", ReadUnreadBaseValues(null, "UnreadBaseValues.Thrower").Changed.Keys);
+            foreach (var set in new[] { "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.DoesNotContain("ua1m", ReadUnreadBaseValues(set, "UnreadBaseValues.Thrower").Changed.Keys);
             }
         }
 
