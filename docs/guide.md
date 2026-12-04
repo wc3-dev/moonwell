@@ -4425,6 +4425,9 @@ var mode = Dialog.Create("Pick a mode", this);
 mode.AddButton("Easy", who => votes[who] = Mode.Easy, hotkey: 'E');
 mode.AddButton("Hard", who => votes[who] = Mode.Hard, hotkey: 'H');
 mode.ShowTo(Player.Users);
+
+var timer = After(30f, () => Start(MostVoted(votes)));                    // the map's timer
+TimerWindow.Show("Mode selection", timer, this);                         // the game's timer window, counting it down
 ```
 
 - `Board.Create(title, rows, scope)` makes a row for each of the rows, any list (players, teams, heroes), and
@@ -4452,6 +4455,12 @@ mode.ShowTo(Player.Users);
   ended. A dialog shown from a button's action waits behind those waiting already. `End()` takes it off every screen.
 - In single player a dialog pauses the game while it shows (seen), so a timer that waits for the answers waits too.
   14 buttons fit on the screen (seen); a development build reports more than `Dialog.MaxButtons`.
+- `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
+  game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
+  when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
+  ends with its scope, and by itself once its timer has ended. `Title`, `TitleColor` and `TimeColor` (white unless
+  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. How two timer windows
+  stack is not seen yet.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 

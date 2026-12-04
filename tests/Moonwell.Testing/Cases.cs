@@ -2403,7 +2403,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cinematics.hides-over-frames", Run = CinematicCases.HidesOverFrames });
         }
 
-        /// <summary>Adds the multiboard, leaderboard and dialog cases.</summary>
+        /// <summary>Adds the multiboard, leaderboard, dialog and timer window cases.</summary>
         private static void AddBoardsAndDialogs(List<Case> list)
         {
             list.Add(new Case { Name = "boards.cells", Run = BoardCases.Cells });
@@ -2416,6 +2416,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dialogs.click", Run = BoardCases.Dialogs });
             list.Add(new Case { Name = "dialogs.queue", Run = BoardCases.DialogQueue });
             list.Add(new Case { Name = "dialogs.ends", Run = BoardCases.DialogEnds });
+            list.Add(new Case { Name = "timer-windows.counts", Run = BoardCases.TimerWindowCounts });
+            list.Add(new Case { Name = "timer-windows.repeats", Run = BoardCases.TimerWindowRepeats });
+            list.Add(new Case { Name = "timer-windows.follows-end", Run = BoardCases.TimerWindowFollowsEnd });
+            list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
+            list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
+            list.Add(new Case { Name = "timer-windows.settings", Run = BoardCases.TimerWindowSettings });
         }
 
         /// <summary>The spell framework's cases (decision 225).</summary>

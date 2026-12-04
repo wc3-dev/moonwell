@@ -240,5 +240,111 @@ namespace Moonwell.Testing
             world.ClickDialog(world.Dialogs[0], 0, 0);
             Expect.True(world.Printed.Count > before, "reported");
         }
+
+        /// <summary>A timer window shows its title and the timer's time left, and counts down with it.</summary>
+        public static void TimerWindowCounts(FakeWorld world)
+        {
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
+            var made = world.TimerWindows[0];
+            Expect.Equal("Mode selection", made.Title, "the title");
+            Expect.Equal("Mode selection", window.Title, "the title read");
+            Expect.Equal(true, made.Displayed, "displayed");
+            Expect.Same(timer, window.Timer, "its timer");
+            Expect.Near(10.0f, made.Left, "the time left");
+            world.Advance(4.0f);
+            Expect.Near(6.0f, made.Left, "counting down");
+            Expect.Near(timer.Remaining, made.Left, "as the timer's");
+            Expect.Equal(1, made.Counts, "counted once, with nothing to correct");
+        }
+
+        /// <summary>A timer window follows a repeating timer into its next interval.</summary>
+        public static void TimerWindowRepeats(FakeWorld world)
+        {
+            var timer = Game.Instance.Every(2.0f, () => { });
+            TimerWindow.Show("Wave", timer, Game.Instance);
+            var made = world.TimerWindows[0];
+            world.Advance(2.1f);
+            world.Advance(0.3f);
+            Expect.True(System.Math.Abs(timer.Remaining - made.Left) < 0.06f, "the next interval shown");
+            Expect.True(made.Left > 1.0f, "counting a new interval, not 0");
+            Expect.Equal(false, made.Ended, "not ended");
+        }
+
+        /// <summary>A timer window ends once its timer has ended: a one-shot that ran, or one ended early.</summary>
+        public static void TimerWindowFollowsEnd(FakeWorld world)
+        {
+            var once = Game.Instance.After(1.0f, () => { });
+            var early = Game.Instance.After(30.0f, () => { });
+            var ran = TimerWindow.Show("Ran", once, Game.Instance);
+            var stopped = TimerWindow.Show("Stopped", early, Game.Instance);
+            world.Advance(1.5f);
+            Expect.Equal(true, ran.HasEnded && world.TimerWindows[0].Ended, "ended after its timer ran");
+            Expect.Equal(false, stopped.HasEnded, "the other still counts");
+            early.End();
+            world.Advance(0.3f);
+            Expect.Equal(true, stopped.HasEnded && world.TimerWindows[1].Ended, "ended with its timer");
+            Expect.Equal(false, world.TimerWindows[1].Displayed, "off the screen");
+            var ended = Game.Instance.After(5.0f, () => { });
+            ended.End();
+            var late = TimerWindow.Show("Late", ended, Game.Instance);
+            Expect.Equal(true, late.HasEnded, "a timer that has ended shows no window");
+        }
+
+        /// <summary>A timer window ends with its scope, and in a scope that has ended it is never made.</summary>
+        public static void TimerWindowScope(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Held", timer, holder);
+            holder.End();
+            Expect.Equal(true, window.HasEnded && world.TimerWindows[0].Ended, "ended with its scope");
+            Expect.Equal(false, timer.HasEnded, "its timer is not its to end");
+            Expect.Same(null, window.Handle, "no handle");
+            var count = world.TimerWindows.Count;
+            var late = TimerWindow.Show("Late", timer, holder);
+            Expect.Equal(true, late.HasEnded, "ended at once");
+            Expect.Equal(count, world.TimerWindows.Count, "never made");
+            world.Advance(1.0f);
+        }
+
+        /// <summary>A timer window for one player is made on every machine and displayed on theirs only.</summary>
+        public static void TimerWindowShownTo(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var timer = Game.Instance.After(10.0f, () => { });
+            var mine = TimerWindow.Show("Mine", timer, Game.Instance, shownTo: Player.One);
+            var theirs = TimerWindow.Show("Theirs", timer, Game.Instance, shownTo: Player.Two);
+            Expect.Equal(2, world.TimerWindows.Count, "both made here");
+            Expect.Equal(true, world.TimerWindows[0].Displayed, "this machine's player's window");
+            Expect.Equal(false, world.TimerWindows[1].Displayed, "not another player's");
+            Expect.Equal(true, mine.IsShownTo(Player.One) && !mine.IsShownTo(Player.Two), "who sees the first");
+            Expect.Equal(true, theirs.IsShownTo(Player.Two) && !theirs.IsShownTo(Player.One), "who sees the second");
+            theirs.Visible = true;
+            Expect.Equal(false, world.TimerWindows[1].Displayed, "shown again, still not here");
+        }
+
+        /// <summary>A timer window's title, colours and visibility read back and reach the game.</summary>
+        public static void TimerWindowSettings(FakeWorld world)
+        {
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
+            var made = world.TimerWindows[0];
+            Expect.True(window.TitleColor == Color.White && window.TimeColor == Color.White, "white unless set");
+            Expect.True(made.TitleColor == Color.White && made.TimeColor == Color.White, "white in the game");
+            window.Title = "Vote";
+            window.TitleColor = Color.TooltipGold;
+            window.TimeColor = Color.Red;
+            Expect.Equal("Vote", window.Title, "the title read");
+            Expect.Equal("Vote", made.Title, "the title in the game");
+            Expect.True(window.TitleColor == Color.TooltipGold && made.TitleColor == Color.TooltipGold, "the title's colour");
+            Expect.True(window.TimeColor == Color.Red && made.TimeColor == Color.Red, "the time's colour");
+            window.Visible = false;
+            Expect.Equal(false, window.Visible, "hidden, read");
+            Expect.Equal(false, made.Displayed, "hidden in the game");
+            window.Visible = true;
+            Expect.Equal(true, made.Displayed, "shown again");
+            Expect.True(window.Handle != null, "a handle");
+        }
     }
 }
