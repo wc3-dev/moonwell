@@ -177,8 +177,7 @@ namespace Moonwell
         [LocalSafe]
         public GamePiece BuildQueue { get; }
 
-        /// <summary>The game's chat messages, the lines players' chat and the game's own messages print at the lower left; it only shows and hides, never moves, as moving it crashes the game (seen 11-05). Hidden, it leaves the chat's own box and Enter alone.</summary>
-        /// <remarks>shortcut: hiding it by ShowFrame is held unseen in the game (the natives are the same as for the other pieces); not seen yet: that it hides, that it holds when the game draws a new line, and what hiding the whole HUD does to it. Revisit with a probe.</remarks>
+        /// <summary>The game's chat messages, the lines players' chat prints at the lower left; it only shows and hides, never moves, as moving it crashes the game (seen 11-05). Hidden, it leaves the chat's own box and Enter alone, and a line sent while hidden shows once it is shown again; the lines a map prints (DisplayTextToPlayer) and the "was victorious" lines are not in it and stay shown (seen 12-04).</summary>
         [LocalSafe]
         public GamePiece ChatMessages { get; }
 

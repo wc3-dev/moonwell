@@ -252,7 +252,7 @@ namespace Moonwell.Testing
             Expect.Equal("0:00", Text.Clock(-3.0f), "below 0");
         }
 
-        /// <summary>Text.ToInt reads a number as the game's S2I does (game facts): spaces, one sign, digits, held at the integers' ends.</summary>
+        /// <summary>Text.ToInt reads a number as the game's S2I does (game facts): white space, one sign, digits, held at the integers' ends.</summary>
         public static void ToInt(FakeWorld world)
         {
             Expect.Equal(12, Text.ToInt("12abc"), "digits up to the first other character");
@@ -263,6 +263,10 @@ namespace Moonwell.Testing
             Expect.Equal(-7, Text.ToInt("-7"), "a minus");
             Expect.Equal(42, Text.ToInt("   42"), "leading spaces");
             Expect.Equal(-42, Text.ToInt("  -42"), "leading spaces, then a sign");
+            Expect.Equal(5, Text.ToInt("\t5"), "a leading tab");
+            Expect.Equal(5, Text.ToInt("\n5"), "a leading line feed");
+            Expect.Equal(5, Text.ToInt("+5"), "a plus");
+            Expect.Equal(0, Text.ToInt("- 5"), "no space after the sign");
             Expect.Equal(0, Text.ToInt("--5"), "one sign only");
             Expect.Equal(1, Text.ToInt("1.9"), "a decimal point ends it");
             Expect.Equal(1, Text.ToInt("1e3"), "no exponent");
