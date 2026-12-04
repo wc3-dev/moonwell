@@ -3306,11 +3306,11 @@ namespace Moonwell.Engine
                 WatchResource(slot, false);
             }
 
-            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAfterAction);
+            Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAfterAction);
+            Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundBeforeAction);
+            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundBeforeAction);
+            Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAfterAction);
             Register(Natives.EVENT_PLAYER_UNIT_DEATH, () =>
             {
                 if (Natives.IsUnitType(Natives.GetTriggerUnit(), Natives.UNIT_TYPE_STRUCTURE))
@@ -3357,10 +3357,16 @@ namespace Moonwell.Engine
             });
         }
 
-        /// <summary>The trigger unit's owner gets back what it paid.</summary>
-        private static void RefundAction()
+        /// <summary>The trigger unit's owner gets back what it paid, after this event.</summary>
+        private static void RefundAfterAction()
         {
-            SpendingAction(Spending.Refunded);
+            SpendingAction(slot => Spending.Refunded(slot, false));
+        }
+
+        /// <summary>The trigger unit's owner got back what it paid, before this event.</summary>
+        private static void RefundBeforeAction()
+        {
+            SpendingAction(slot => Spending.Refunded(slot, true));
         }
 
         /// <summary>Tells Spending the slot of the trigger unit's owner.</summary>
