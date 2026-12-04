@@ -43,6 +43,21 @@ public class FrameTests
     }
 
     [Fact]
+    public void turning_a_frame_off_for_a_player_is_synced_so_inside_local_for_it_is_mw0001_and_reading_is_allowed()
+    {
+        var found = MapCode.Check("""
+            var label = Screen.Add(new Label(), Game.Instance);
+            label.SetEnabledFor(p, false);
+            var off = label.IsEnabledFor(p);
+            Local.For(p, () => label.SetEnabledFor(p, false));
+            Local.For(p, () => label.Enabled = false);
+            Local.For(p, () => { var on = label.IsEnabledFor(p) && label.Enabled; });
+            """);
+
+        Assert.Equal(new[] { "MW0001: label.SetEnabledFor(p, false)", "MW0001: label.Enabled" }, found);
+    }
+
+    [Fact]
     public void setting_a_piece_of_the_hud_inside_local_for_is_mw0001_and_reading_one_is_allowed()
     {
         var found = MapCode.Check("""
@@ -54,6 +69,19 @@ public class FrameTests
             """);
 
         Assert.Equal(new[] { "MW0001: p.GameUi().Visible", "MW0001: p.GameUi().TopBar.Visible", "MW0001: p.GameUi().Minimap.Scale", "MW0001: p.GameUi().Portrait.PictureVisible" }, found);
+    }
+
+    [Fact]
+    public void setting_a_menu_button_inside_local_for_is_mw0001_and_reading_one_is_allowed()
+    {
+        var found = MapCode.Check("""
+            Local.For(p, () => p.GameUi().Menu.SaveGame.Enabled = false);
+            Local.For(p, () => p.GameUi().Menu.Options.Text = "Settings");
+            Local.For(p, () => p.GameUi().Menu.Tips.Visible = false);
+            Local.For(p, () => { var a = p.GameUi().Menu.SaveGame.Enabled; var b = p.GameUi().Menu.Options.Text; var c = p.GameUi().Menu.Tips.Visible; });
+            """);
+
+        Assert.Equal(new[] { "MW0001: p.GameUi().Menu.SaveGame.Enabled", "MW0001: p.GameUi().Menu.Options.Text", "MW0001: p.GameUi().Menu.Tips.Visible" }, found);
     }
 
     [Fact]

@@ -68,7 +68,7 @@ namespace Moonwell.Testing
             player.Gold = 700;
             Gold(world, 0, -100);
             Expect.Equal(100, player.GoldSpent, "the game's fall after a set that changed nothing");
-            Spending.Refunded(0);
+            Spending.Refunded(0, false);
             player.Gold += 60;
             Expect.Equal(100, player.GoldSpent, "a rise by code is no refund");
         }
@@ -81,7 +81,7 @@ namespace Moonwell.Testing
             Gold(world, 0, -100);
             Lumber(world, 0, -50);
             world.Advance(2f);
-            Spending.Refunded(0);
+            Spending.Refunded(0, false);
             Gold(world, 0, 100);
             Lumber(world, 0, 50);
             Expect.Equal(0, Player.One.GoldSpent, "gold");
@@ -96,7 +96,7 @@ namespace Moonwell.Testing
             Order(world, 0, Farm, 80, 20);
             Order(world, 0, Barracks, 200, 50);
             world.Advance(1f);
-            Spending.Refunded(0);
+            Spending.Refunded(0, true);
             Back(world, 0, 80, 20);
             Expect.Equal(200, Player.One.GoldSpent, "gold refunded");
             Expect.Equal(50, Player.One.LumberSpent, "lumber refunded");
@@ -115,7 +115,7 @@ namespace Moonwell.Testing
             Order(world, 0, Farm, 160, 60);
             Order(world, 0, Barracks, 160, 60);
             world.Advance(1f);
-            Spending.Refunded(0);
+            Spending.Refunded(0, true);
             Back(world, 0, 160, 60);
             world.Advance(1f);
             Spending.BuildStarted(0, Barracks);
@@ -136,7 +136,7 @@ namespace Moonwell.Testing
             Order(world, 0, Barracks, 80, 20);
             Order(world, 0, Peasant, 200, 50);
             world.Advance(1f);
-            Spending.Refunded(0);
+            Spending.Refunded(0, true);
             Back(world, 0, 80, 20);
             world.Advance(1f);
             Back(world, 0, 80, 20);
@@ -145,6 +145,74 @@ namespace Moonwell.Testing
             Back(world, 0, 80, 20);
             Expect.Equal(200, Player.One.GoldSpent, "a third rise is income");
             Expect.Equal(50, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>A training's refund that is exactly a waiting build's cost is the training's: it is taken off and the build still waits, so its own later refund is found too.</summary>
+        public static void TrainingRefundKeepsTheBuild(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Gold(world, 0, -80);
+            Lumber(world, 0, -20);
+            world.Advance(1f);
+            Spending.Refunded(0, false);
+            Back(world, 0, 80, 20);
+            Expect.Equal(80, Player.One.GoldSpent, "the training's refund, taken off");
+            Expect.Equal(20, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "the build still waited, and its own refund is found");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "income of its cost after that is income, nothing waits");
+        }
+
+        /// <summary>A building's refund that is exactly a waiting build's cost comes before its cancel event: the build is put back when the event comes, and its own later refund is found.</summary>
+        public static void BuildingRefundKeepsTheBuild(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 80, 20);
+            Order(world, 0, Barracks, 160, 40);
+            world.Advance(1f);
+            Spending.BuildStarted(0, Barracks);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(160, Player.One.GoldSpent, "the building's refund");
+            Spending.BuildingDied(0);
+            Spending.Refunded(0, true);
+            Expect.Equal(160, Player.One.GoldSpent, "stays taken off");
+            Expect.Equal(40, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(80, Player.One.GoldSpent, "the build still waited, and its own refund is found");
+            Expect.Equal(20, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(80, Player.One.GoldSpent, "nothing waits after that");
+        }
+
+        /// <summary>A training's refund is followed in its instant by a build's refund of another amount: both are taken off, the build waits no more, and later income of its cost is income.</summary>
+        public static void TrainingRefundThenBuildRefund(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Gold(world, 0, -135);
+            world.Advance(1f);
+            Spending.Refunded(0, false);
+            Gold(world, 0, 135);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "both refunds");
+            Expect.Equal(0, Player.One.LumberSpent, "and the build's lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "the build waits no more");
+            Expect.Equal(0, Player.One.LumberSpent, "nor its lumber");
         }
 
         /// <summary>A building's or an upgrade's refund comes before its event, and so do a killed building's two queued units; what the game keeps stays spent.</summary>
@@ -157,8 +225,8 @@ namespace Moonwell.Testing
             world.Advance(4f);
             Gold(world, 0, 120);
             Lumber(world, 0, 30);
-            Spending.Refunded(0);
-            Spending.Refunded(0);
+            Spending.Refunded(0, true);
+            Spending.Refunded(0, true);
             Expect.Equal(40, Player.One.GoldSpent, "a quarter of the gold stays spent, taken off once");
             Expect.Equal(10, Player.One.LumberSpent, "and of the lumber");
             world.Advance(1f);
@@ -416,9 +484,9 @@ namespace Moonwell.Testing
             Player.One.Gold = 1000;
             Gold(world, 0, -200);
             Gold(world, 0, 90);
-            Spending.Refunded(1);
+            Spending.Refunded(1, false);
             world.Advance(0.1f);
-            Spending.Refunded(0);
+            Spending.Refunded(0, false);
             Expect.Equal(200, Player.One.GoldSpent, "a pawn's gold, before a cancel of a later instant");
             world.Advance(0.1f);
             Gold(world, 0, 8);
@@ -431,7 +499,7 @@ namespace Moonwell.Testing
             var handle = world.PlayerAt(0);
             Player.One.Gold = 1000;
             Gold(world, 0, -100);
-            Spending.Refunded(0);
+            Spending.Refunded(0, false);
             Runtime.World.SetState(handle, PlayerState.GoldGathered, 10);
             Gold(world, 0, 10);
             Expect.Equal(100, Player.One.GoldSpent, "gathered gold");
