@@ -535,20 +535,22 @@ namespace Moonwell.Build
             };
         }
 
-        private static string TypeOf(Shape? shape, string field)
+        // "inside" is the path of the classes the value's own class is nested in, such as "RoutesItem.": the field's class is
+        // written the way the code beside the static field names it, and the classes inside a class are nested in it.
+        private static string TypeOf(Shape? shape, string field, string inside = "")
         {
             return shape switch
             {
                 Scalar { Kind: ScalarKind.Int } => "int",
                 Scalar { Kind: ScalarKind.Float } => "float",
                 Scalar { Kind: ScalarKind.Bool } => "bool",
-                ListShape list => TypeOf(list.Element, field) + "[]",
-                ObjectShape => ItemName(field),
+                ListShape list => TypeOf(list.Element, field, inside) + "[]",
+                ObjectShape => inside + ItemName(field),
                 _ => "string",
             };
         }
 
-        private static string Literal(object? value, Shape? shape, string field)
+        private static string Literal(object? value, Shape? shape, string field, string inside = "")
         {
             switch (shape)
             {
@@ -561,15 +563,16 @@ namespace Moonwell.Build
                 case ListShape list:
                     var items = value as List<object?> ?? new List<object?>();
                     return items.Count == 0
-                        ? $"new {TypeOf(list.Element, field)}[0]"
-                        : $"new {TypeOf(list, field)} {{ " + string.Join(", ", items.Select(item => Literal(item, list.Element, field))) + " }";
+                        ? $"new {TypeOf(list.Element, field, inside)}[0]"
+                        : $"new {TypeOf(list, field, inside)} {{ " + string.Join(", ", items.Select(item => Literal(item, list.Element, field, inside))) + " }";
                 case ObjectShape objectShape:
                     if (value is not Fields fields)
                     {
                         return "null";
                     }
 
-                    return $"new {ItemName(field)}(" + string.Join(", ", objectShape.Fields.Select(one => Literal(fields.FirstOrDefault(pair => pair.Key == one.Key).Value, one.Shape, one.Name))) + ")";
+                    var within = inside + ItemName(field) + ".";
+                    return $"new {inside}{ItemName(field)}(" + string.Join(", ", objectShape.Fields.Select(one => Literal(fields.FirstOrDefault(pair => pair.Key == one.Key).Value, one.Shape, one.Name, within))) + ")";
                 default:
                     return SymbolDisplay.FormatLiteral(value as string ?? string.Empty, true);
             }

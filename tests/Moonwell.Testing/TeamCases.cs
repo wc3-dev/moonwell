@@ -349,5 +349,36 @@ namespace Moonwell.Testing
 
             Expect.Equal(6, TestLog.Lines.Count, "two ways with each of three players");
         }
+
+        /// <summary>Slots 0 and 1 on a team that shares vision and control, slots 2 and 3 on one that shares neither, 4 on a team of its own.</summary>
+        private sealed class SharingTeams : Map
+        {
+            public SharingTeams()
+            {
+                var sharing = new Team("Sharing") { SharedVision = true, SharedControl = true };
+                var plain = new Team("Plain");
+                var alone = new Team("Alone");
+                Slots.Add(new Slot(0, sharing, Controller.User), new Slot(1, sharing, Controller.Computer), new Slot(2, plain, Controller.User));
+                Slots.Add(new Slot(3, plain, Controller.Computer), new Slot(4, alone, Controller.Computer));
+            }
+        }
+
+        /// <summary>Simulation.Start gives teammates what their team gives, as the built map's config does: Allied, with shared vision and control when the team has them, both ways; players on different teams stay enemies.</summary>
+        public static void SimulationSeatsTeamAlliances(FakeWorld world)
+        {
+            Simulation.Start(new SharingTeams());
+
+            Expect.True(Player.One.AllianceWith(Player.Two) == (Alliance.Allied | Alliance.SharedVision | Alliance.SharedControl), "one gives two");
+            Expect.True(Player.Two.AllianceWith(Player.One) == (Alliance.Allied | Alliance.SharedVision | Alliance.SharedControl), "two gives one");
+            Expect.True(Player.One.ShowsVisionTo(Player.Two) && Player.Two.ShowsVisionTo(Player.One), "vision both ways");
+            Expect.True(Player.One.AllianceWith(Player.Two).HasFlag(Alliance.SharedControl), "shared control");
+            Expect.True(Player.Three.AllianceWith(Player.Four) == Alliance.Allied, "a team without either is Allied");
+            Expect.True(Player.Four.AllianceWith(Player.Three) == Alliance.Allied, "both ways");
+            Expect.True(!Player.Three.ShowsVisionTo(Player.Four) && !Player.Four.ShowsVisionTo(Player.Three), "no vision");
+            Expect.True(Player.One.AllianceWith(Player.Three) == Alliance.None, "another team is not allied");
+            Expect.True(Player.Three.AllianceWith(Player.One) == Alliance.None, "nor the other way");
+            Expect.True(!Player.One.ShowsVisionTo(Player.Three), "no vision to another team");
+            Expect.True(Player.Get(4).AllianceWith(Player.Three) == Alliance.None, "a team of one has no friends");
+        }
     }
 }
