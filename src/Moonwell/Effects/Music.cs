@@ -60,6 +60,17 @@ namespace Moonwell
             Start(order, heardBy);
         }
 
+        /// <summary>
+        /// Plays one of the game's own music labels, such as <c>"Music"</c>, the tileset's music: the game plays and shuffles its
+        /// own playlist for the label, and goes on until the music changes. Moonwell asks for it once and runs no clock, as it has
+        /// no file or length to wait for. A file played once cuts in over it and the label goes on after, and <c>Play</c>
+        /// or <c>Stop</c> ends it.
+        /// </summary>
+        public static void PlayLabel(string label, Player? heardBy = null)
+        {
+            Start(new[] { label ?? "" }, heardBy, true);
+        }
+
         /// <summary>Cuts in with a file of music that plays once; the playlist then goes on from the file it was at, and with none the music stops.</summary>
         public static void PlayOnce(string track, Player? heardBy = null)
         {
@@ -98,7 +109,7 @@ namespace Moonwell
             asked = new HashSet<string>();
         }
 
-        private static void Start(string[] files, Player? heardBy)
+        private static void Start(string[] files, Player? heardBy, bool label = false)
         {
             if (files.Length == 0)
             {
@@ -106,7 +117,7 @@ namespace Moonwell
                 return;
             }
 
-            var playlist = new Track(files, false);
+            var playlist = new Track(files, false, label);
             Hand(heard, playlist, heardBy);
             playlist.Play();
         }
@@ -227,10 +238,26 @@ namespace Moonwell
             private float startedAt;
             private Timer? clock;
 
-            internal Track(string[] files, bool once)
+            private readonly bool label;
+
+            internal Track(string[] files, bool once, bool label = false)
             {
                 this.files = files;
                 this.once = once;
+                this.label = label;
+            }
+
+            /// <summary>Starts the file it is at, or its label, on this machine.</summary>
+            internal void Begin()
+            {
+                if (label)
+                {
+                    Runtime.World.StartMusicLabel(files[at]);
+                }
+                else
+                {
+                    Runtime.World.StartMusic(files[at]);
+                }
             }
 
             /// <summary>The file it is at.</summary>
@@ -244,7 +271,13 @@ namespace Moonwell
                 var path = files[at];
                 if (HeardHere(this))
                 {
-                    Runtime.World.StartMusic(path);
+                    Begin();
+                }
+
+                if (label)
+                {
+                    // The game plays and shuffles its own playlist for a label: no file to time.
+                    return;
                 }
 
                 startedAt = Runtime.World.Now();
@@ -315,7 +348,7 @@ namespace Moonwell
                 var under = heard[LocalSlot()];
                 if (under != null)
                 {
-                    Runtime.World.StartMusic(under.Current);
+                    under.Begin();
                 }
                 else
                 {

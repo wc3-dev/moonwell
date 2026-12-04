@@ -60,8 +60,17 @@ namespace Moonwell
         /// <summary>The alpha last given to the game, which the fade lowers; -1 until it is first coloured.</summary>
         private int shownAlpha = -1;
 
-        /// <summary>Whether the game was last told to show it, on a unit; it shows unless the unit is out of sight.</summary>
-        private bool visible = true;
+        /// <summary>Whether the unit it is on is seen and not in a transport; true for a text at a place.</summary>
+        private bool unitSeen = true;
+
+        /// <summary>Whether the game was last told to show it; it shows unless the unit is out of sight or SetVisible hid it from this machine's player.</summary>
+        private bool drawn = true;
+
+        /// <summary>The players, by slot, that SetVisible hid it from.</summary>
+        private uint hiddenFrom;
+
+        /// <summary>Whether SetVisible hid it from this machine's player; set only where the text was made.</summary>
+        private bool hiddenHere;
 
         /// <summary>Whether it is in the list of texts that step.</summary>
         internal bool stepping;
@@ -268,6 +277,31 @@ namespace Moonwell
             return shownTo == null || shownTo == player;
         }
 
+        /// <summary>Whether a player sees the text now: IsShownTo and not hidden from them by SetVisible. The same on every machine; a text on a unit is also hidden while the player does not see the unit or it is inside a transport.</summary>
+        [LocalSafe]
+        public bool IsVisibleTo(Player player)
+        {
+            return IsShownTo(player) && (hiddenFrom & (1u << player.Slot)) == 0;
+        }
+
+        /// <summary>Shows or hides the text from one player, on a text made for everyone, as many times as the map likes; every machine makes the same call, and only that player's machine changes what the game draws. Visible to every player until hidden. It never shows a text to a player it was not made for with shownTo, and does nothing once the text has ended. Hidden, it still keeps its words, colour, place and end; a text on a unit shows only when this and the unit's sight both allow it.</summary>
+        [InStep("hiddenHere and drawn change on that player's machine only, and nothing else reads them but the game's own draw of the text there; the text is made on every machine (or not made, as with shownTo), so no handle differs")]
+        public void SetVisible(Player player, bool visible)
+        {
+            if (HasEnded)
+            {
+                return;
+            }
+
+            var bit = 1u << player.Slot;
+            hiddenFrom = visible ? hiddenFrom & ~bit : hiddenFrom | bit;
+            if (handle != null && Runtime.World.IsLocal(player.Handle))
+            {
+                hiddenHere = !visible;
+                Reveal();
+            }
+        }
+
         /// <summary>Makes a text at a place, its height above the ground there, in a scope, which ends it when it ends, and returns it. Given shownTo, only that player sees it. In a scope that has ended it ends at once, and the game is not asked to make it.</summary>
         public static FloatingText Create(string text, float x, float y, Scope scope, Player? shownTo = null)
         {
@@ -463,11 +497,19 @@ namespace Moonwell
                 Runtime.World.PlaceTextOver(handle, carrier.Handle, height);
                 // The game keeps drawing text over a unit inside a transport (seen 11-14), so a loaded unit counts as unseen.
                 var sees = Runtime.World.LocalSees(carrier.Handle) && !Runtime.World.IsLoaded(carrier.Handle);
-                if (sees != visible)
-                {
-                    visible = sees;
-                    Runtime.World.ShowText(handle, sees);
-                }
+                unitSeen = sees;
+                Reveal();
+            }
+        }
+
+        /// <summary>Tells the game to show or hide the text, when what it should draw has changed: shown when its unit is seen and SetVisible has not hidden it from this machine's player. Only this machine's player is asked, inside no handle made, so every machine stays in step.</summary>
+        private void Reveal()
+        {
+            var shown = unitSeen && !hiddenHere;
+            if (handle != null && shown != drawn)
+            {
+                drawn = shown;
+                Runtime.World.ShowText(handle, shown);
             }
         }
 
