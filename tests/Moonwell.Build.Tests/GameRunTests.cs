@@ -505,6 +505,49 @@ namespace Moonwell.Build.Tests
             Assert.StartsWith("FAIL: the time limit was over", new GameRunResult(RunOutcome.TimedOut, Array.Empty<string>(), Array.Empty<string>(), "", null).Verdict);
         }
 
+        [Fact]
+        public void a_run_passes_only_when_every_expected_line_came()
+        {
+            var lines = new[] { "units created 60", "result: 60 of 60", "-- run over" };
+            var expect = new[] { "units created 60", "result:" };
+
+            var missing = GameRunner.MissingStarts(lines, expect);
+
+            Assert.Empty(missing);
+            var result = new GameRunResult(RunOutcome.Over, lines, Array.Empty<string>(), "", "3.0.1.24371", Missing: missing);
+            Assert.True(result.Passed);
+            Assert.Equal("PASS: the run is over; 3 line(s), none failing; game 3.0.1.24371", result.Verdict);
+        }
+
+        [Fact]
+        public void a_run_without_an_expected_line_fails_and_the_verdict_names_it()
+        {
+            var lines = new[] { "units created 0", "result: 0 of 60", "-- run over" };
+
+            var missing = GameRunner.MissingStarts(lines, new[] { "units created 60", "result:", "all done" });
+
+            Assert.Equal(new[] { "units created 60", "all done" }, missing);
+            var result = new GameRunResult(RunOutcome.Over, lines, Array.Empty<string>(), "", "3.0.1.24371", Missing: missing);
+            Assert.False(result.Passed);
+            Assert.Equal("FAIL: the run is over; 3 line(s), none failing, but no line starts with: units created 60; all done; game 3.0.1.24371", result.Verdict);
+        }
+
+        [Fact]
+        public void a_failing_line_and_a_missing_one_are_both_said()
+        {
+            var result = new GameRunResult(RunOutcome.Over, new[] { "FAIL x" }, new[] { "FAIL x" }, "", null, Missing: new[] { "done" });
+
+            Assert.False(result.Passed);
+            Assert.Contains("1 of 1 line(s) failing, and no line starts with: done", result.Verdict);
+        }
+
+        [Fact]
+        public void the_expected_starts_are_empty_by_default()
+        {
+            Assert.Empty(new GameRunOptions { Map = "m.w3x", File = "f.txt" }.Expect);
+            Assert.Empty(new GameRunResult(RunOutcome.Over, Array.Empty<string>(), Array.Empty<string>(), "", null).Missing);
+        }
+
         /// <summary>
         /// The fixture InTheGame, built and played in the game with nobody at the keyboard: once the runner has got the game past
         /// its loading screen, the map writes what it measured and the over line.
