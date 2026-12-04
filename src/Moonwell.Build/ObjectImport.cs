@@ -289,9 +289,15 @@ namespace Moonwell.Build
                     {
                         // A hero's MaxLife, MaxMana and Mana in a class are the totals it starts with, which the build brings back to the
                         // base field: the file's base plus what the hero's attribute adds.
-                        var own = one.Entries.SelectMany(part => part.Entry.Mods).FirstOrDefault(other => FieldId(other.Field) == attribute);
-                        var points = (own != null ? ToInt(own.Value) : ToInt(new FieldValue.Text(standards.Data.Value(one.BaseId, attribute, 0, standards.Set) ?? "0"))) ?? 0;
-                        written = new FieldValue.Int(HeroBonus.Total(baseValue, points, standards.Bonus.PerPoint(fieldId)));
+                        var points = HeroInt(one, attribute, standards);
+                        var total = HeroBonus.Total(baseValue, points, standards.Bonus.PerPoint(fieldId));
+                        if (fieldId == "umpi")
+                        {
+                            // The game starts a hero with no more mana than its most, as the build does.
+                            total = Math.Min(total, HeroBonus.Total(HeroInt(one, "umpm", standards), points, standards.Bonus.PerPoint("umpm")));
+                        }
+
+                        written = new FieldValue.Int(total);
 
                         // The build also holds the base to the field's limits.
                         Refusal(field, typeof(int), given, texts, standards, ref lifts);
@@ -510,6 +516,13 @@ namespace Moonwell.Build
             }
 
             return false;
+        }
+
+        // A whole-number field of a hero: its own mod's value, else the standard's value for its base id, else 0.
+        private static int HeroInt(MapObject one, string fieldId, Standards standards)
+        {
+            var own = one.Entries.SelectMany(part => part.Entry.Mods).FirstOrDefault(other => FieldId(other.Field) == fieldId);
+            return (own != null ? ToInt(own.Value) : ToInt(new FieldValue.Text(standards.Data!.Value(one.BaseId, fieldId, 0, standards.Set) ?? "0"))) ?? 0;
         }
 
         private static string CutAtComma(string text) => text.Substring(0, text.IndexOf(','));

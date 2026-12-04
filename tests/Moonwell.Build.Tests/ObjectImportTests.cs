@@ -205,6 +205,38 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new FieldValue.Int(500), built.Find("uhpm", 0)!.Value);
         }
 
+        [Theory]
+        [InlineData(500, 250)]
+        [InlineData(50, 200)]
+        public void a_hero_starts_with_no_more_mana_than_its_most_in_its_class_and_after_a_build(int starting, int expected)
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var hero = file.AddCustom("Hpal", "H000");
+                hero.Set("uint", 0, 0, new FieldValue.Int(10));
+                hero.Set("umpm", 0, 0, new FieldValue.Int(100));
+                hero.Set("umpi", 0, 0, new FieldValue.Int(starting));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 1 of 1 objects are C# classes in Objects", log.ToString());
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Contains("MaxMana = 250;", units);
+            Assert.Contains($"Mana = {expected};", units);
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "H000");
+            Assert.Equal(new FieldValue.Int(100), built.Find("umpm", 0)!.Value);
+            // A base equal to the standard's own is left out of the file.
+            var base_ = built.Find("umpi", 0);
+            Assert.True(base_ is null || base_.Value.Equals(new FieldValue.Int(expected - 150)));
+        }
+
         [Fact]
         public void a_field_whose_id_has_three_characters_is_found_and_builds_back_with_its_value()
         {
