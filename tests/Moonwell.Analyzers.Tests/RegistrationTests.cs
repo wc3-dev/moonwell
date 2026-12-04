@@ -311,4 +311,145 @@ public class RegistrationTests
         Assert.Contains("Ids's static field", message);
         Assert.Contains("reached through new Settings → new Spawner → Spawner.Load → Ids's static setup", message);
     }
+
+    // The map's constructor hands a method of another class, of the map itself, or a static method to a delegate. Each
+    // method calls IdOf, so a walk that followed the method would report it.
+    private const string PicksClass = """
+            public sealed class Picks
+            {
+                public void BeginRound() => Console.WriteLine(ObjectTypes.IdOf<Blink>());
+
+                public void Other() { }
+
+                public static void StaticBegin() => Console.WriteLine(ObjectTypes.IdOf<Blink>());
+            }
+
+            public sealed class Rounds
+            {
+                public Rounds(Action begin) { }
+            }
+
+            """;
+
+    private static string PicksMap(string fields, string statements) => $$"""
+            public sealed class Settings : Map
+            {
+                private readonly Picks picks = new Picks();
+                private readonly bool flag = true;
+                private Action? begin;
+                private Action? fallback;
+                private Action? stored;
+                private event Action? Ended;
+            {{fields}}
+
+                private Picks Current => picks;
+
+                private void BeginRound() => Console.WriteLine(ObjectTypes.IdOf<Blink>());
+
+                private void OnStart(Action action) { stored = action; }
+
+                public Settings()
+                {
+            {{statements}}
+                }
+            }
+            """;
+
+    public static IEnumerable<object[]> ConstructorDelegateShapes()
+    {
+        yield return new object[] { "begin = picks.BeginRound;" };
+        yield return new object[] { "OnStart(picks.BeginRound);" };
+        yield return new object[] { "new Rounds(picks.BeginRound);" };
+        yield return new object[] { "begin = new Action(picks.BeginRound);" };
+        yield return new object[] { "Ended += picks.BeginRound;" };
+        yield return new object[] { "begin = fallback ?? picks.BeginRound;" };
+        yield return new object[] { "begin = flag ? picks.BeginRound : picks.Other;" };
+        yield return new object[] { "begin = Current.BeginRound;" };
+        yield return new object[] { "begin = BeginRound;" };
+        yield return new object[] { "begin = this.BeginRound;" };
+        yield return new object[] { "begin = Picks.StaticBegin;" };
+    }
+
+    [Theory]
+    [MemberData(nameof(ConstructorDelegateShapes))]
+    public void a_method_group_handed_over_in_the_constructor_is_not_followed(string statement)
+    {
+        Assert.Empty(Found(PicksClass + PicksMap("", statement) + "\n"));
+    }
+
+    public static IEnumerable<object[]> FieldDelegateShapes()
+    {
+        // A field initializer cannot read another instance field, so the object is made in the initializer itself.
+        yield return new object[] { "private readonly Action? first = new Picks().BeginRound;" };
+        yield return new object[] { "private readonly Action? first = new Action(new Picks().BeginRound);" };
+        yield return new object[] { "private readonly Rounds? first = new Rounds(new Picks().BeginRound);" };
+        yield return new object[] { "private readonly Action? first = Picks.StaticBegin;" };
+    }
+
+    [Theory]
+    [MemberData(nameof(FieldDelegateShapes))]
+    public void a_method_group_handed_over_in_a_field_initializer_is_not_followed(string field)
+    {
+        Assert.Empty(Found(PicksClass + PicksMap(field, "") + "\n"));
+    }
+
+    [Fact]
+    public void a_delegate_called_in_the_constructor_is_not_followed_and_still_passes()
+    {
+        // The call runs the delegate later in the game's terms, and the rule does not follow a call through a delegate.
+        Assert.Empty(Found(PicksClass + PicksMap("", """
+                    begin = picks.BeginRound;
+                    begin();
+                    begin.Invoke();
+            """) + "\n"));
+    }
+
+    [Fact]
+    public void a_static_method_given_as_a_delegate_does_not_touch_its_class()
+    {
+        // shortcut: a static method handed over as a delegate does not run its class's static setup in the walk, so a
+        // static field that calls IdOf is not reported here. Whether CSharp.lua runs that setup when the method is read
+        // (not called) is not checked; revisit it with a game check before changing this.
+        Assert.Empty(Found("""
+            public sealed class Helper
+            {
+                public static readonly int Id = ObjectTypes.IdOf<Blink>();
+
+                public static void Begin() { }
+            }
+
+            public sealed class Settings : Map
+            {
+                private Action? begin;
+
+                public Settings() { begin = Helper.Begin; }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_static_method_called_in_the_constructor_touches_its_class_and_reports_its_static_field()
+    {
+        // The control for the test above: the same class is reached when its method is called.
+        Assert.Equal(new[] { "MW0067: ObjectTypes.IdOf<Blink>()" }, Found("""
+            public sealed class Helper
+            {
+                public static readonly int Id = ObjectTypes.IdOf<Blink>();
+
+                public static void Begin() { }
+            }
+
+            public sealed class Settings : Map
+            {
+                public Settings() { Helper.Begin(); }
+            }
+            """));
+    }
+
+    [Fact]
+    public void the_same_method_called_in_the_constructor_is_followed()
+    {
+        // The control for the delegate shapes above: picks.BeginRound() reaches the IdOf in BeginRound.
+        Assert.Equal(new[] { "MW0067: ObjectTypes.IdOf<Blink>()" }, Found(PicksClass + PicksMap("", "picks.BeginRound();") + "\n"));
+    }
 }

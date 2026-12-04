@@ -257,6 +257,50 @@ namespace Moonwell.Testing
             Expect.True(!dummy.HasEnded, "a death is not an end");
         }
 
+        /// <summary>Explodes reaches the game when set and reads back what the map set, false before; Kill(bool) sets it before the kill, and leaves the flag set.</summary>
+        public static void Explodes(FakeWorld world)
+        {
+            var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
+            var unit = Unit.Of(handle)!;
+            Expect.True(!unit.Explodes, "false until set");
+            unit.Explodes = true;
+            Expect.True(unit.Explodes, "reads back true");
+            Expect.True(world.ExplodedUnit(handle), "the game was told");
+            unit.Explodes = false;
+            Expect.True(!unit.Explodes, "reads back false");
+            Expect.True(!world.ExplodedUnit(handle), "the game was told it was undone");
+
+            var other = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            other.Kill(true);
+            Expect.Equal(1, world.KillCalls, "one kill");
+            Expect.True(world.KillsExploding[0], "the flag was set when the kill came");
+            Expect.True(!other.IsAlive, "dead");
+            Expect.True(other.Explodes, "still set");
+
+            var plain = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            plain.Explodes = true;
+            plain.Kill(false);
+            Expect.True(!world.KillsExploding[1], "set false before the kill");
+        }
+
+        /// <summary>Once the unit is gone, Explodes reads the last value set, setting it does nothing, and Kill(bool) does nothing.</summary>
+        public static void ExplodesGone(FakeWorld world)
+        {
+            var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
+            var unit = Unit.Of(handle)!;
+            unit.Explodes = true;
+            world.VanishUnit(handle);
+            world.Advance(0.3f);
+            Expect.True(unit.IsGone, "the sweep found the unit gone");
+            Expect.True(unit.Explodes, "the last value");
+            unit.Explodes = false;
+            Expect.True(unit.Explodes, "setting does nothing");
+            Expect.True(world.ExplodedUnit(handle), "the game was not told");
+            unit.Kill(false);
+            Expect.Equal(0, world.KillCalls, "no kill");
+            Expect.True(unit.Explodes, "Kill(bool) set nothing");
+        }
+
         /// <summary>A second Kill on a dead unit fires no death event (seen 10-21): the unit's reaction runs once.</summary>
         public static void KillTwice(FakeWorld world)
         {
