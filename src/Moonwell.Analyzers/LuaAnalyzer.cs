@@ -33,7 +33,6 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(KeyedBySetup, OperationKind.ObjectCreation);
         context.RegisterGameSyntaxNodeAction(SelfNamedStatic, SyntaxKind.SimpleMemberAccessExpression);
         context.RegisterGameSyntaxNodeAction(LuaInComment, SyntaxKind.CompilationUnit);
-        context.RegisterGameSyntaxNodeAction(InRecord, SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration);
         context.RegisterGameSyntaxNodeAction(StructDefaults, SyntaxKind.StructDeclaration, SyntaxKind.RecordStructDeclaration);
     }
 
@@ -82,17 +81,6 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rules.StructDefault, value.GetLocation(), member,
             "is given this value only when a constructor runs in .NET, but every " + type + " has it in the game's Lua: default(" + type
             + "), a new array's items and a field left unset have it there, where .NET has 0 or null; set the values in a constructor that takes parameters, or use a class"));
-    }
-
-    /// <summary>MW0066: a type declared inside a record, which the game's Lua never makes: using it fails.</summary>
-    private static void InRecord(SyntaxNodeAnalysisContext context)
-    {
-        var record = (RecordDeclarationSyntax)context.Node;
-        foreach (var nested in record.Members.OfType<BaseTypeDeclarationSyntax>())
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rules.TypeInRecord, nested.Identifier.GetLocation(), nested.Identifier.ValueText,
-                "is declared inside the record " + record.Identifier.ValueText + ", and the game's Lua does not make a type declared in a record: new or a static member of it fails (\"attempt to call a nil value\"), and an enum of it shows its number; declare it beside the record"));
-        }
     }
 
     /// <summary>
@@ -170,15 +158,17 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// MW0063: a static member of a generic type named through that type inside its own code (Pool&lt;T&gt;.Take(), Pool&lt;T&gt;.count),
-    /// which the game's Lua reads from another table than the one the type's code keeps it in: a static method gets the
-    /// wrong arguments and stops, and a private static field, property or event reads nil or loses what is written.
+    /// MW0063: a private static member of a generic type named through that type with other type arguments than its own,
+    /// inside its code (Pool&lt;int&gt;.count in Pool&lt;T&gt;): the game's Lua keeps such a member only in the code of the
+    /// type's own instantiation, so the read, write or call stops the script. Through the type's own type parameters
+    /// (Pool&lt;T&gt;.count) it is right since the fork's 2.0.4-moonwell.33.
     /// </summary>
     private static void SelfNamedStatic(SyntaxNodeAnalysisContext context)
     {
         var access = (MemberAccessExpressionSyntax)context.Node;
         var model = context.SemanticModel;
         if (model.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol is not INamedTypeSymbol { Arity: > 0 } named
+            || SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition)
             || model.GetSymbolInfo(access.Name, context.CancellationToken).Symbol is not { IsStatic: true } member
             || !Inside(context.ContainingSymbol, named.OriginalDefinition) || !KeptApart(member))
         {
@@ -186,9 +176,10 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rules.SelfNamedStatic, access.GetLocation(), access.ToString(),
-            "names a static member of the generic " + (named.TypeKind == TypeKind.Struct ? "struct " : "class ") + named.Name + " through its type inside its own code, which the game's Lua cannot: "
-            + (member is IMethodSymbol ? "the call gets the wrong arguments and stops" : "it reads nil there, and a write is lost")
-            + "; write the bare name, " + access.Name.Identifier.ValueText + (member is IMethodSymbol ? "(...)" : "")));
+            "names a private static member of the generic " + (named.TypeKind == TypeKind.Struct ? "struct " : "class ") + named.Name
+            + " through other type arguments than its own (" + named.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+            + "), which the game's Lua keeps only in the code of the type's own: " + (member is IMethodSymbol ? "the call" : "the read or write")
+            + " stops the script; make " + access.Name.Identifier.ValueText + " internal"));
     }
 
     // Whether code in a symbol (a method, a field's value, a type) is written inside a type: its own or a nested one's.
@@ -205,14 +196,14 @@ public sealed class LuaAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    // The static members a generic type's code reads from the chunk it is written in (seen 2026-12-01 with 2.0.4-moonwell.32):
-    // its methods, and its private fields, properties and events. A public field, a public property and a constant are read
-    // from the type's table, which the type names right.
-    private static bool KeptApart(ISymbol member) => member switch
+    // The static members another instantiation's code cannot reach (seen 2026-12-02 with 2.0.4-moonwell.33): a private method,
+    // field, property or event. A constant, and a member that is internal, protected or public, is read from the type's
+    // table, which other type arguments name right.
+    private static bool KeptApart(ISymbol member) => member.DeclaredAccessibility == Accessibility.Private && member switch
     {
         IMethodSymbol method => method.MethodKind == MethodKind.Ordinary,
-        IFieldSymbol field => !field.IsConst && field.DeclaredAccessibility == Accessibility.Private,
-        IPropertySymbol or IEventSymbol => member.DeclaredAccessibility == Accessibility.Private,
+        IFieldSymbol field => !field.IsConst,
+        IPropertySymbol or IEventSymbol => true,
         _ => false,
     };
 
