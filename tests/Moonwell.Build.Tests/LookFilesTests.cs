@@ -102,14 +102,14 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of")]
+        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of")]
         [InlineData("Name,Left,Top\nA,0,0\n", @"assets\a.looks.csv:2: a piece needs all of Left, Top, Right and Bottom")]
-        [InlineData("Name,Left,Top,Right,Bottom\nA,0,0,1.5,1\n", @"assets\a.looks.csv:2: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords")]
-        [InlineData("Name,Color\nA,green\n", @"assets\a.looks.csv:2: the colour green is not six hex digits, red, green and blue, as 00ff00")]
-        [InlineData("Name,Round\nA,maybe\n", @"assets\a.looks.csv:2: Round is yes, no or empty, not maybe")]
+        [InlineData("Name,Left,Top,Right,Bottom\nA,0,0,1.5,1\n", @"assets\a.looks.csv:2:7: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords")]
+        [InlineData("Name,Color\nA,green\n", @"assets\a.looks.csv:2:3: the colour green is not six hex digits, red, green and blue, as 00ff00")]
+        [InlineData("Name,Round\nA,maybe\n", @"assets\a.looks.csv:2:3: Round is yes, no or empty, not maybe")]
         [InlineData("Name,Of\nA,objects\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
         [InlineData("Name,Of,Round,Color\nA,Icons,yes,00ff00\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
-        [InlineData("Name\nA\na\n", @"assets\a.looks.csv:3: two rows make the name A")]
+        [InlineData("Name\nA\na\n", @"assets\a.looks.csv:3:1: two rows make the name A")]
         public void a_wrong_table_is_refused_naming_its_line(string text, string message)
         {
             var error = Assert.Throws<BuildException>(() => Parse("a.looks.csv", text));
@@ -125,13 +125,29 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"assets\a.looks.csv:1: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of",
-                    @"assets\a.looks.csv:2: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords",
-                    @"assets\a.looks.csv:2: the colour green is not six hex digits, red, green and blue, as 00ff00",
-                    @"assets\a.looks.csv:2: Round is yes, no or empty, not maybe",
-                    @"assets\a.looks.csv:3: two rows make the name A",
+                    @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of",
+                    @"assets\a.looks.csv:2:9: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords",
+                    @"assets\a.looks.csv:2:15: the colour green is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\a.looks.csv:2:21: Round is yes, no or empty, not maybe",
+                    @"assets\a.looks.csv:3:1: two rows make the name A",
                     @"assets\a.looks.csv:4: a piece needs all of Left, Top, Right and Bottom",
-                    @"assets\a.looks.csv:5: 9 values, and the header names 8 columns",
+                    @"assets\a.looks.csv:5:15: 9 values, and the header names 8 columns",
+                },
+                error.Message.Split(Environment.NewLine));
+        }
+
+        [Fact]
+        public void two_wrong_cells_of_a_row_and_a_wrong_row_after_it_are_each_named_with_their_column()
+        {
+            var error = Assert.Throws<BuildException>(() => Parse("a.looks.csv", "Name,Color,Round,Bar\nA, green,maybe,\nB,00ff00,,\"x\"\nC,red,,\n"));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\a.looks.csv:2:4: the colour green is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\a.looks.csv:2:10: Round is yes, no or empty, not maybe",
+                    @"assets\a.looks.csv:3:11: Bar is yes, no or empty, not x",
+                    @"assets\a.looks.csv:4:3: the colour red is not six hex digits, red, green and blue, as 00ff00",
                 },
                 error.Message.Split(Environment.NewLine));
         }
@@ -145,7 +161,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     @"assets\a.looks.csv:1: no column Name",
-                    @"assets\a.looks.csv:3: the colour red is not six hex digits, red, green and blue, as 00ff00",
+                    @"assets\a.looks.csv:3:1: the colour red is not six hex digits, red, green and blue, as 00ff00",
                 },
                 error.Message.Split(Environment.NewLine));
         }
@@ -285,8 +301,8 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"assets\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs",
-                    @"assets\Icons.looks.csv:5: Of is objects or a folder in assets, and there is no assets\Bears\Grey",
+                    @"assets\Icons.looks.csv:2:7: Of is objects or a folder in assets, and there is no assets\Wolfs",
+                    @"assets\Icons.looks.csv:5:7: Of is objects or a folder in assets, and there is no assets\Bears\Grey",
                 },
                 error.Message.Split(Environment.NewLine));
         }
