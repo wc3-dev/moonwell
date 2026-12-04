@@ -10,6 +10,7 @@ const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--hd <0|2>] [--game <exe>] [--docs <folder>]
+                            [--kept-in <folder>]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
@@ -28,11 +29,14 @@ const string Usage = """
       --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
       --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged (the game's -hd)
+      --kept-in     where the copy of the settings file is kept (default %LOCALAPPDATA%\Moonwell\runs)
 
     The game saves --hd, and --hidden's windowmode=0, to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
     game has closed, however the run ends: it fails, times out, crashes, is cut off by Ctrl+C or the console's closing. If the
-    runner itself is killed, the next run puts the copy back first and says so. The file is never written while a Warcraft III
+    runner itself is killed, the next run puts the copy back first and says so, unless you changed the file in between (in more
+    than its hd= and windowmode= lines): then the file is left as you have it, the copy is moved aside to a dated name beside it
+    and the lines that differ are said. The file is never written while a Warcraft III
     or its crash dialog is open: the runner waits up to 60 s for them to go, and if they do not, it leaves the copy where it is,
     fails, and says where the copy is and the command that puts it back. What the game changed in the file (hd=0 -> hd=2) is
     printed before the verdict, as "preferences:" lines. A file that did not exist is left as the game made it, and that is said.
@@ -45,6 +49,7 @@ var fail = new List<string>();
 var expect = new List<string>();
 var program = GameRunOptions.DefaultProgram;
 string? docs = null;
+string? keptIn = null;
 var waitFree = TimeSpan.Zero;
 var hidden = false;
 int? hd = null;
@@ -73,6 +78,7 @@ for (var i = 0; i < args.Length; i++)
             case "--hd": hd = Value() switch { "0" => 0, "2" => 2, _ => throw new ArgumentException("--hd needs 0 (classic) or 2 (Reforged)") }; break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
+            case "--kept-in": keptIn = Value(); break;
             default:
                 if (argument.StartsWith("--", StringComparison.Ordinal) || map != null)
                 {
@@ -115,6 +121,11 @@ var options = new GameRunOptions
 if (docs != null)
 {
     options = options with { Documents = docs };
+}
+
+if (keptIn != null)
+{
+    options = options with { PreferencesKeptIn = keptIn };
 }
 
 GameRunResult result;

@@ -99,6 +99,13 @@ public sealed record GameRunOptions
         return System.IO.File.Exists(DefaultProgram) ? null : $"No game at {DefaultProgram}; set {GameInstall.Variable} to the install's folder.";
     }
 
+    /// <summary>
+    /// The name of the game's process: that of its program file, which is <see cref="GameRunner.ProcessName"/> for the game itself. The runner
+    /// refuses to start beside another process of that name, and takes its turn by it, so a program that stands in for the game in a test
+    /// (<c>--game</c>) is not held up by, and does not hold up, a real game or a real run.
+    /// </summary>
+    public string GameProcessName => Path.GetFileNameWithoutExtension(Program);
+
     /// <summary>The full path of the run's file.</summary>
     public string FilePath => Path.Combine(Documents, "CustomMapData", File);
 }
@@ -237,7 +244,8 @@ public static class GameRunner
         }
 
         var say = options.Progress ?? (_ => { });
-        using var turn = new Mutex(false, Turn);
+        var game = options.GameProcessName;
+        using var turn = new Mutex(false, string.Equals(game, ProcessName, StringComparison.OrdinalIgnoreCase) ? Turn : Turn + "." + game);
         try
         {
             if (!turn.WaitOne(options.WaitForTurn))
@@ -252,8 +260,8 @@ public static class GameRunner
 
         try
         {
-            WaitUntilFree(options.WaitForFree, say);
-            var preferences = new Preferences(options.Documents, options.PreferencesKeptIn, Preferences.OpenNow, say, options.PutBackWithin);
+            WaitUntilFree(game, options.WaitForFree, say);
+            var preferences = new Preferences(options.Documents, options.PreferencesKeptIn, () => Preferences.OpenNow(game), say, options.PutBackWithin);
             var notes = new List<string>();
             if (preferences.RecoverLeftover() is { } recovered)
             {
@@ -443,7 +451,7 @@ public static class GameRunner
                         break;
                     }
 
-                    if (OtherGame(game))
+                    if (OtherGame(game, options.GameProcessName))
                     {
                         say("another Warcraft III runs: this run tells nothing, and the other game is left running");
                         watch.End(RunOutcome.AnotherGame);
@@ -493,11 +501,11 @@ public static class GameRunner
     }
 
     // Whether a Warcraft III that is not in this run's job runs; which one is not said.
-    private static bool OtherGame(GameJob game)
+    private static bool OtherGame(GameJob game, string name)
     {
         var own = game.ProcessIds;
         var other = false;
-        foreach (var process in Process.GetProcessesByName(ProcessName))
+        foreach (var process in Process.GetProcessesByName(name))
         {
             using (process)
             {
@@ -509,11 +517,11 @@ public static class GameRunner
     }
 
     // Waits until no Warcraft III runs, saying so once; a game this runner did not start is never ended.
-    private static void WaitUntilFree(TimeSpan limit, Action<string> say)
+    private static void WaitUntilFree(string name, TimeSpan limit, Action<string> say)
     {
         var waited = Stopwatch.StartNew();
         var said = false;
-        while (AnyGameRuns())
+        while (AnyGameRuns(name))
         {
             if (waited.Elapsed >= limit)
             {
@@ -531,10 +539,10 @@ public static class GameRunner
     }
 
     // A game that has exited may still be listed for a moment, so it is not counted; one Windows does not say it of, is.
-    private static bool AnyGameRuns()
+    private static bool AnyGameRuns(string name)
     {
         var any = false;
-        foreach (var game in Process.GetProcessesByName(ProcessName))
+        foreach (var game in Process.GetProcessesByName(name))
         {
             using (game)
             {

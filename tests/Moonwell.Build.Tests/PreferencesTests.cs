@@ -323,8 +323,80 @@ namespace Moonwell.Build.Tests
             Assert.Contains("hd=0 -> hd=2", report.Changes);
             Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
             Assert.False(System.IO.File.Exists(next.KeptPath));
-            Assert.Contains(said, line => line.Contains("putting it back first"));
+            Assert.Contains(said, line => line.Contains("looking at whether it can be put back first"));
             Assert.Null(Make().RecoverLeftover());
+        }
+
+        [Fact]
+        public void a_leftover_copy_is_put_back_byte_for_byte_when_only_the_lines_the_game_changes_differ()
+        {
+            // The game's own lines changed, and one of them moved and got another line ending; nothing else differs.
+            System.IO.File.WriteAllBytes(Settings, Original);
+            Make().Keep();
+            System.IO.File.WriteAllBytes(Settings, "[Video]\nwindowmode=0\nHD=2\n[Sound]\nvolume=70\n"u8.ToArray());
+
+            var report = Make().RecoverLeftover();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report!.Outcome);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
+            Assert.Empty(Directory.GetFiles(kept));
+        }
+
+        [Fact]
+        public void a_leftover_copy_is_not_put_back_over_a_file_whose_other_line_was_edited_and_is_moved_aside()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var killed = Make();
+            killed.Keep();
+            var edited = "[Video]\r\nhd=0\r\nwindowmode=1\r\n[Sound]\r\nvolume=30\r\n"u8.ToArray();
+            System.IO.File.WriteAllBytes(Settings, edited);
+
+            var report = Make().RecoverLeftover();
+
+            Assert.Equal(PreferencesOutcome.LeftAsEdited, report!.Outcome);
+            Assert.True(report.Ok);
+            Assert.Equal(edited, System.IO.File.ReadAllBytes(Settings));
+            Assert.Equal(new[] { "volume=70 -> volume=30" }, report.Changes);
+            Assert.False(System.IO.File.Exists(killed.KeptPath));
+            Assert.False(System.IO.File.Exists(killed.InfoPath));
+            var aside = Assert.Single(Directory.GetFiles(kept));
+            Assert.StartsWith(killed.KeptPath + ".", aside);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(aside));
+            Assert.Contains(aside, report.Message);
+            Assert.Contains("volume=70 -> volume=30", report.Lines.Select(line => line.Trim()));
+
+            // The note is gone: the next run has nothing to put back and the file is still the person's.
+            Assert.Null(Make().RecoverLeftover());
+            Assert.Equal(edited, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void a_leftover_copy_is_not_put_back_when_both_the_games_lines_and_another_line_differ()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            Make().Keep();
+            var both = "[Video]\r\nhd=2\r\nwindowmode=0\r\n[Sound]\r\nvolume=70\r\nmusic=0\r\n"u8.ToArray();
+            System.IO.File.WriteAllBytes(Settings, both);
+
+            var report = Make().RecoverLeftover();
+
+            Assert.Equal(PreferencesOutcome.LeftAsEdited, report!.Outcome);
+            Assert.Equal(both, System.IO.File.ReadAllBytes(Settings));
+            Assert.Equal(new[] { "added: music=0" }, report.Changes);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Assert.Single(Directory.GetFiles(kept))));
+        }
+
+        [Fact]
+        public void a_leftover_copy_whose_file_is_gone_is_written_back()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            Make().Keep();
+            System.IO.File.Delete(Settings);
+
+            var report = Make().RecoverLeftover();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report!.Outcome);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
         }
 
         [Fact]
