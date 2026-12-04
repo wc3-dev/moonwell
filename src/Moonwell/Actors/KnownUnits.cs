@@ -33,7 +33,7 @@ namespace Moonwell
             return null;
         }
 
-        /// <summary>Takes a game unit in: makes its object, adds its starting components, and runs OnCreated, and the map's OnUnitCreated when the unit is coming into the game (entering: it enters, Unit.Create made it, or it is there at the start), not for a unit taken in long after it came in. An illusion is taken in as a plain unit, not as its type's class, with no starting components and no OnCreated (decision 77).</summary>
+        /// <summary>Takes a game unit in: makes its object, adds its starting components, and runs OnCreated, and the map's OnUnitCreated when the unit is coming into the game (entering: it enters, Unit.Create made it, or it is there at the start), not for a unit taken in long after it came in. A unit another reaction to its own entry (an area's enter trigger) takes in first, with entering false, still runs OnUnitCreated once, when its entry arrives, after that reaction (HandleEntered), as the game runs one event's triggers in no fixed order. An illusion is taken in as a plain unit, not as its type's class, with no starting components and no OnCreated (decision 77).</summary>
         internal static Unit? TakeIn(unit handle, Scope? scope, bool entering)
         {
             var existing = Find(handle);
@@ -116,14 +116,14 @@ namespace Moonwell
                 }
             }
 
-            if (entering && Events.Wants(Hook.OnUnitCreated) && !made.HasEnded)
+            if (!entering && !made.HasEnded)
             {
-                EnterComponents(Game.Instance, made);
-                var player = Player.Existing(made.Owner.Slot);
-                if (player != null && !made.HasEnded && !made.ending)
-                {
-                    EnterComponents(player, made);
-                }
+                made.awaitsEntry = true;
+            }
+
+            if (entering)
+            {
+                RunCreated(made);
             }
 
             if (!made.HasEnded)
@@ -138,6 +138,22 @@ namespace Moonwell
 #endif
 
             return made;
+        }
+
+        /// <summary>Runs the map's OnUnitCreated for a unit that has come into the game, on the game's components and then on its owner's player's. TakeIn calls it for a unit that enters, and HandleEntered for one another reaction took in first. Nothing runs when no component wants it or the unit has ended.</summary>
+        internal static void RunCreated(Unit made)
+        {
+            if (!Events.Wants(Hook.OnUnitCreated) || made.HasEnded)
+            {
+                return;
+            }
+
+            EnterComponents(Game.Instance, made);
+            var player = Player.Existing(made.Owner.Slot);
+            if (player != null && !made.HasEnded && !made.ending)
+            {
+                EnterComponents(player, made);
+            }
         }
 
         /// <summary>The object of a unit whose type no class is registered for: a Hero for a hero, a Unit for any other.</summary>
