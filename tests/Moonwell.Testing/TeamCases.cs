@@ -219,7 +219,7 @@ namespace Moonwell.Testing
             Expect.True(!world.GamePaused, "a game with two people is not paused");
         }
 
-        /// <summary>Game.PauseOnResult false keeps the game running behind the box: Win and Lose tell the world not to pause.</summary>
+        /// <summary>Game.PauseOnResult false in the fake world: Win and Lose tell it not to pause. The real game still pauses for a person's own box (seen 12-04).</summary>
         public static void KeptRunningBehindBox(FakeWorld world)
         {
             StartOnePerson(world);
