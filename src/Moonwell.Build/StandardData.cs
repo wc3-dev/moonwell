@@ -142,7 +142,8 @@ namespace Moonwell.Build
         /// <remarks>
         /// A set's tables replace whole files of the base's, so a set can read a field the same in every mode that the base
         /// tables read by mode (the Ice Troll's missile art). The data lists the keys by mode of each set that does not read
-        /// the base's; a set it does not list reads the base's.
+        /// the base's; a set it does not list reads the base's. Unseen in the game: the readings are the files', not a set
+        /// run in each graphics mode.
         /// </remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The field's id.</param>
