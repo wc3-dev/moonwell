@@ -814,6 +814,66 @@ namespace Moonwell.Testing
             Expect.Equal(0, area.ChildCount, "and the area keeps none");
         }
 
+        /// <summary>Makes a unit with a raw native inside the square, as the game spawns one: nothing in Moonwell has taken it in.</summary>
+        private static unit SpawnedInside(FakeWorld world)
+        {
+            var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
+            world.MoveUnit(handle, 10f, 10f);
+            return handle;
+        }
+
+        /// <summary>The game runs the area's region enter before the world's enter of a unit it spawned inside the area (it runs one event's triggers in no fixed order): the area takes the unit in, and OnUnitCreated runs once, when the world's enter arrives; the area heard the unit enter.</summary>
+        public static void CreatedOnceWhenAreaEnterComesFirst(FakeWorld world)
+        {
+            var fake = Fresh();
+            var watch = Game.Instance.Add(new CreatedWatch());
+            var area = Added(world, new LogArea(Square()));
+            var handle = SpawnedInside(world);
+            fake.Enter(fake.Regions[0], handle);
+            var unit = KnownUnits.Find(handle)!;
+            Expect.True(unit != null && area.Has(unit), "the area took the unit in and it is inside");
+            Expect.Equal(0, watch.Seen.Count, "OnUnitCreated has not run before the world's enter");
+            Inbound.Entered(handle);
+            Expect.Equal(1, watch.Seen.Count, "OnUnitCreated's runs once the world's enter arrived");
+            Expect.True(watch.Seen[0] == unit, "the unit it was given");
+            Expect.Equal(1, area.Log.Count, "the area's reactions: " + string.Join(", ", area.Log.ToArray()));
+            Expect.Equal("entered ?", area.Log[0], "the area heard the unit enter");
+            world.Advance(AreaTracker.Interval * 3f);
+            Expect.Equal(1, watch.Seen.Count, "and no run after");
+        }
+
+        /// <summary>The world's enter of a unit comes before the area's: OnUnitCreated runs once, with the world's enter, and not again when the area takes the known unit in; the area heard the unit enter.</summary>
+        public static void CreatedOnceWhenWorldEnterComesFirst(FakeWorld world)
+        {
+            var fake = Fresh();
+            var watch = Game.Instance.Add(new CreatedWatch());
+            var area = Added(world, new LogArea(Square()));
+            var handle = SpawnedInside(world);
+            Inbound.Entered(handle);
+            Expect.Equal(1, watch.Seen.Count, "OnUnitCreated's runs at the world's enter");
+            fake.Enter(fake.Regions[0], handle);
+            Expect.Equal(1, watch.Seen.Count, "OnUnitCreated's runs after the area's enter");
+            Expect.Equal("entered ?", string.Join(", ", area.Log.ToArray()), "the area's reactions");
+        }
+
+        /// <summary>A unit the area takes in with no world enter coming (one that was in the world long before) runs no OnUnitCreated, and a unit Unit.Create made, which the game then sends a world enter for, runs one only when it was made.</summary>
+        public static void CreatedNotRunForUnitsNotEntering(FakeWorld world)
+        {
+            var fake = Fresh();
+            var watch = Game.Instance.Add(new CreatedWatch());
+            var area = Added(world, new LogArea(Square()));
+            var old = SpawnedInside(world);
+            fake.Enter(fake.Regions[0], old);
+            Expect.True(KnownUnits.Find(old) != null && area.Has(KnownUnits.Find(old)!), "the area took the old unit in");
+            var made = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(0), 20f, 20f, Game.Instance);
+            Expect.Equal(1, watch.Seen.Count, "OnUnitCreated's runs: the one Unit.Create made");
+            Expect.True(watch.Seen[0] == made, "the unit it was given");
+            Inbound.Entered(made.Handle);
+            Expect.Equal(1, watch.Seen.Count, "the world's enter of the unit Unit.Create made runs none again");
+            world.Advance(AreaTracker.Interval * 3f);
+            Expect.Equal(1, watch.Seen.Count, "and nothing runs for the old unit");
+        }
+
 #if DEBUG
         /// <summary>The stay of a unit that is not inside is reported in a development build.</summary>
         public static void StayNotInsideReported(FakeWorld world)

@@ -57,6 +57,9 @@ namespace Moonwell
         /// <summary>Whether this summon dies when its summoner dies or leaves the game.</summary>
         internal bool diesWithSummoner;
 
+        /// <summary>Whether the unit was taken in before its own entry event arrived, so the map's OnUnitCreated has not run for it: set at a take-in that is not an entry, cleared when the entry arrives (J319). The game fires the world's entry once for a unit, as it comes in, so one taken in long after never has it cleared and runs none.</summary>
+        internal bool awaitsEntry;
+
         /// <summary>The unit's pet (J71); null when none.</summary>
         internal Unit? pet;
 

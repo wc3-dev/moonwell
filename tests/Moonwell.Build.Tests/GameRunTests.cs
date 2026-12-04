@@ -573,5 +573,43 @@ namespace Moonwell.Build.Tests
                 new[] { "started", "survived", "agility rose = True", "heard pick-up = True", "hero holds it = False", "-- run over" },
                 result.Lines);
         }
+
+        /// <summary>
+        /// The fixture AreaCreatedInTheGame, played in the game: sixty footmen are made with the raw native CreateUnit inside an
+        /// Area's rect, ten waves of six, so that the game's order of the area's enter trigger and the world's enter trigger
+        /// can vary (it runs one event's triggers in no fixed order). Each must reach the area's OnUnitEntered and the map's
+        /// OnUnitCreated exactly once (J319: with the area's trigger first, OnUnitCreated never ran). The line that counts
+        /// which came first is not asserted: it is the game's choice.
+        /// </summary>
+        [LaunchFact]
+        public void a_unit_the_game_makes_inside_an_area_reaches_on_unit_created_once()
+        {
+            var folder = folders.TemporaryCopyOf("AreaCreatedInTheGame");
+            var build = new StringWriter();
+            Assert.True(Cli.Run(new[] { "build", folder }, build, build, (_, _) => throw new InvalidOperationException("build starts nothing")) == 0, build.ToString());
+
+            var result = GameRunner.Run(new GameRunOptions
+            {
+                Map = Path.Combine(folder, "build", "AreaCreatedInTheGame.w3x"),
+                File = "MoonwellTests\\AreaCreatedInTheGame.txt",
+                Rules = Rules,
+                WaitForFree = TimeSpan.FromSeconds(0.1),
+                WaitForTurn = TimeSpan.FromMinutes(20),
+                Hidden = GameRunOptions.LaunchHidden,
+                Progress = output.WriteLine,
+            });
+
+            foreach (var line in result.Lines)
+            {
+                output.WriteLine(line);
+            }
+
+            output.WriteLine(result.Verdict);
+            output.WriteLine(result.Detail);
+            Assert.True(result.Passed, result.Verdict);
+            Assert.Equal(
+                new[] { "started", "spawned = 60", "heard by the area once = True", "reached OnUnitCreated once = True", "-- run over" },
+                result.Lines.Where(line => !line.StartsWith("order:", StringComparison.Ordinal)).ToArray());
+        }
     }
 }

@@ -569,7 +569,8 @@ public sealed class KillCounter : UnitComponent
   their components, and a pick-up that a reaction undid (the item dropped or removed) runs none. A sale runs before the
   buyer's pick-up. Moonwell takes in a unit and an item it has not seen when one of these is wanted.
   `OnUnitCreated` runs once for each unit, when it comes into the game (one that came in before anything wanted it
-  runs none); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
+  runs none; one that an `Area`'s enter or other code takes in just before its own entry arrives still runs it, once,
+  when the entry arrives); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
   Moonwell has made the map's frames again (see Frames).
 - A hero's own reactions, `OnLevelUp(int reachedLevel)` and `OnSkillLearned(Ability learnedAbility)`, go on a hero
