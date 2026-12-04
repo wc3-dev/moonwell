@@ -26,8 +26,8 @@ public class OwnCodeTests(ITestOutputHelper output)
             + "inside a block it would run on that machine only, so what it does (a repeating timer, and its ending) is checked as one machine's own; not decided whether it is",
         ["ScrollList() > ScrollList.Rows > ScrollList.Clicked > Frame.Raise"] = "subscribes a lambda to a click on a row it made, followed as the window's Grab is; "
             + "Raise runs each handler of a list, which the check cannot follow",
-        ["ShopWindow() > Grid.Columns"] = "making a slot sets Draggable, whose first use listens for the mouse's release once for the whole map (Drags.Listen creates a trigger); "
-            + "the lazy listen of a first use, as GameUi's before 0.25.0 was, so not decided whether it may run in a block",
+        ["ShopWindow() > Grid.Columns"] = "making a slot subscribes a lambda to its Dropped, followed as the window's Grab is; the lambda gives the drop to the grid's Moved handlers "
+            + "through Kit.Raise, which runs each handler of a list and which the check cannot follow",
     };
 
     [Fact]
