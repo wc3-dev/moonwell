@@ -249,7 +249,7 @@ namespace Moonwell.Build.Tests
             LuaLoad.Check(lua, new List<string>());
         }
 
-        // CS is the global xLua uses, not one of Moonwell's compiled script's, so a map's CS is kept and not renamed.
+        // Moonwell's compiled script makes no global CS, so a map's CS is kept and not renamed.
         [Fact]
         public void a_jass_global_named_cs_is_kept_as_cs()
         {
