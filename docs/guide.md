@@ -5479,7 +5479,8 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   map keep their LuaLS type comments (`---@param`, `---@return`, `---@type`) for the editor, and a trigger's functions,
   and every function of a Lua map but the three above, are `---@private`. To call another function of the old script, or
   read one of its variables, from C# (`Lua.OldMap.udg_Gold`), put `---@binding` in the comments right above it in
-  `old_map.lua`; the variable needs a `---@type` comment as well.
+  `old_map.lua`; the variable needs a `---@type` comment as well. When C# names one without it, the build fails with a
+  `warning:` line saying which line of `old_map.lua` needs it.
 
 To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` functions and its line in
 `InitCustomTriggers` from `old_map.lua`. A protected map, whose script is obfuscated or hidden, cannot be taken apart;
