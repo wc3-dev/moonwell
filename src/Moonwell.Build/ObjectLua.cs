@@ -213,8 +213,9 @@ namespace Moonwell.Build
         /// the only ones CSharp.lua can call.
         /// </summary>
         /// <param name="used">The used classes.</param>
+        /// <param name="leftOut">The map's object classes CSharp.lua left out (<see cref="LeftOutClasses"/>), each with its base's full name: written after the used classes; none when null.</param>
         /// <returns>The library's Lua.</returns>
-        public static string Definitions(IReadOnlyList<UsedClass> used)
+        public static string Definitions(IReadOnlyList<UsedClass> used, IReadOnlyDictionary<string, string>? leftOut = null)
         {
             var text = new StringBuilder();
             text.Append("-- The classes of Moonwell.Objects the map uses, written by the build: CSharp.lua leaves them out.\n");
@@ -259,18 +260,27 @@ namespace Moonwell.Build
                 text.Append("end)\n");
             }
 
+            if (leftOut != null)
+            {
+                text.Append(LeftOutClasses.Lua(leftOut));
+            }
+
             text.Append(LibraryEnd).Append('\n');
             return text.ToString();
         }
 
-        /// <summary>Adds the used classes of <c>Moonwell.Objects</c> to the types of <c>System.init</c>: each right after the class of the runtime its kind base inherits, bases first.</summary>
+        /// <summary>
+        /// Adds the used classes of <c>Moonwell.Objects</c> to the types of <c>System.init</c>: each right after the class of the runtime
+        /// its kind base inherits, bases first. Then each of the map's object classes CSharp.lua left out, right after its base.
+        /// </summary>
         /// <param name="script">The compiled script.</param>
         /// <param name="used">The used classes.</param>
+        /// <param name="leftOut">The map's object classes CSharp.lua left out (<see cref="LeftOutClasses"/>), each with its base's full name; none when null.</param>
         /// <returns>The script with the classes in its types.</returns>
-        /// <exception cref="BuildException">The script has no types list, or it lacks the class of the runtime a kind base inherits.</exception>
-        public static string AddToInit(string script, IReadOnlyList<UsedClass> used)
+        /// <exception cref="BuildException">The script has no types list, or it lacks the class of the runtime a kind base inherits, or the base of a class left out.</exception>
+        public static string AddToInit(string script, IReadOnlyList<UsedClass> used, IReadOnlyDictionary<string, string>? leftOut = null)
         {
-            if (!used.Any(one => one.InObjects))
+            if (!used.Any(one => one.InObjects) && (leftOut == null || leftOut.Count == 0))
             {
                 return script;
             }
@@ -320,6 +330,22 @@ namespace Moonwell.Build
             {
                 names.RemoveAll(name => moving.Contains(name));
                 names.InsertRange(names.FindLastIndex(name => byName.TryGetValue(name, out var one) && one.InObjects) + 1, moving);
+            }
+
+            // A class left out comes right after its base, which is a stub, a class of the runtime or one of the map's CSharp.lua
+            // compiled; no class inherits it (LeftOutClasses.Find).
+            if (leftOut != null && leftOut.Count > 0)
+            {
+                var children = leftOut.GroupBy(entry => entry.Value, StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.Select(entry => entry.Key).OrderBy(name => name, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+                var listed = names.ToHashSet(StringComparer.Ordinal);
+                var missing = children.Keys.Where(name => !listed.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).FirstOrDefault();
+                if (missing != null)
+                {
+                    throw new BuildException($"the compiled script's System.init does not list {missing}, which {children[missing][0]} inherits");
+                }
+
+                names = names.SelectMany(name => children.TryGetValue(name, out var those) ? those.Prepend(name) : new[] { name }).ToList();
             }
 
             var list = new StringBuilder();
