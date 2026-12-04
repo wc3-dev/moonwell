@@ -68,6 +68,8 @@ This guide describes Moonwell 0.26.0; the guide for 0.25.0 is at the
 
 Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
 install. Name an install outside `C:\Program Files (x86)\Warcraft III` with the `MOONWELL_WAR3` environment variable.
+The build keeps a copy of those two files in `%LOCALAPPDATA%\Moonwell\scripts`; the `MOONWELL_SCRIPTS` environment
+variable names another folder for it, and `moonwell game scripts` fills it, which helps where the build may not write.
 Install the `moonwell` command once:
 
 ```
@@ -254,6 +256,35 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
+### The command card's texts
+
+`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
+the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+
+```csharp
+Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandText { Tip = "Halt" };
+```
+
+- The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
+  Abilities), `Purchase` (Sell Items), `Cancel`, `CancelBuild`, `CancelTrain`, `CancelRevive`, `Build` and the workers'
+  `BuildHuman`, `BuildOrc`, `BuildNightElf`, `BuildUndead` and `BuildNaga`: one for each section `[Cmd...]` of the
+  game's `Units\CommandStrings.txt`.
+- **The build writes the whole file.** A `Units\CommandStrings.txt` in a map replaces the game's whole file, so a button
+  it leaves out loses its text. When `Commands` sets any text, the build writes the file into the map: it starts from
+  the map's own copy when it has one (`assets\Units\CommandStrings.txt`, then the map's folder), else from the game's
+  file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
+  different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
+- **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
+  language shows English command texts, the ones it sets and the game's.
+- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
+  map's own at that path replaces the game's whole file as well.
+- A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
+  the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
+  only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
+- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+  map has no copy of its own.
 
 ## Objects
 
@@ -715,6 +746,12 @@ is in the game, and use that. Where a unit died is kept as its `X` and `Y` when 
 `OnUnitDied`) sees the death, so a timer started there can read them after the corpse is gone. In the
 quarter second before Moonwell notices a removal, a read that gives 0 on a removed unit keeps the last value too. A read is safe in
 `Local.For`, a change is not.
+
+A map that calls the game's unit field natives itself (`Natives.BlzGetUnitIntegerField` and the Real, Boolean and String
+ones, the setters, and `BlzGetUnitWeapon*Field`) must give each unit only a field its kind has. A field the unit's kind
+lacks (a hero's attribute fields on a unit that is not a hero) crashes the game to the desktop, and `pcall` does not
+catch it, so check the kind first (`Natives.IsHeroUnitId`, `Natives.IsUnitType(u, Natives.UNIT_TYPE_STRUCTURE)`). The
+members here read only fields every unit, hero and building has.
 
 | Unit | |
 |---|---|
@@ -3740,6 +3777,25 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   it, so a click there stops there. There are no events for the mouse coming onto a frame or going off it: listening for
   them makes the cursor flicker over the frame (seen), and a tooltip shows what hovering is for. A handler that throws is reported, and the frame's other handlers still run. A frame for one
   player hears only that player, and subscribing inside `Local.For` is refused (MW0048).
+- `Enabled = false` turns a frame off for everyone. To turn a shared frame off for one player, call
+  `SetEnabledFor(player, false)` (and `true` to turn it on again): it is synced, so every machine keeps who the frame
+  is off for, and on that player's machine the frame stops taking the mouse (an icon button draws its grey look). It is
+  how a screen that every player sees disables a player's choices once they pick, with no copy of each button per seat.
+  `Enabled` set inside `Local.For` is refused (MW0001), as the other machines would still take the frame for on, and so
+  is `SetEnabledFor`; `IsEnabledFor(player)` reads the same on every machine (`Enabled`, and not turned off for that
+  player), and may be read inside `Local.For`. The two are independent: `Enabled = true` does not turn on a frame
+  turned off for a player, and `Enabled = false` turns it off for all. Only the frame itself is turned off, not the
+  frames in it. A click, wheel turn or edit a player sent before the turn-off reached every machine still arrives; it is
+  dropped on every machine, so it does not run the choice. In a simulation, `Click(frame, player)` throws for a frame
+  turned off for that player.
+
+  ```csharp
+  choice.Clicked += who =>
+  {
+      foreach (var c in choices) c.SetEnabledFor(who, false); // synced: the others' buttons stay on
+      Pick(who, choice);
+  };
+  ```
 - After a click on a button, an icon button or a check box, Moonwell gives the keyboard back to the game on that
   player's machine, so the hotkeys go on (a clicked button keeps it otherwise, seen); a text box keeps it while typed in.
   Giving it back blinks the clicked frame's tooltip and the cursor once (seen). `KeepsKeyboard = true` leaves the
@@ -3855,6 +3911,20 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
+  `Menu` holds the game's menu's own buttons, `Pause`, `SaveGame`, `LoadGame`, `Options`, `Help`, `Tips`, `EndGame` and
+  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone: a map that saves its progress to a
+  file of its own can switch off Save Game, or give it its own word. An empty `Text` is the game's own label, and set
+  empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
+  player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
+  menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
+  set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
+  Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the check only read the frames),
+  what the button's hotkey does while it is disabled or hidden (S for Save Game), whether the game puts a button back in
+  a game with several players, and what a load does to them.
+
+  ```csharp
+  foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
+  ```
   `ChatBox` is the game's chat box, the edit box a player types a chat line into, read only: `Text` is what the player
   has typed in it so far (empty when it is not open), `TextChanged += (who, text) => ...` runs at each change with the
   whole text (a letter, Backspace, a paste, and the clearing when a line is sent), and `Submitted += (who, line) => ...`
@@ -4420,6 +4490,9 @@ var mode = Dialog.Create("Pick a mode", this);
 mode.AddButton("Easy", who => votes[who] = Mode.Easy, hotkey: 'E');
 mode.AddButton("Hard", who => votes[who] = Mode.Hard, hotkey: 'H');
 mode.ShowTo(Player.Users);
+
+var timer = After(30f, () => Start(MostVoted(votes)));                    // the map's timer
+TimerWindow.Show("Mode selection", timer, this);                         // the game's timer window, counting it down
 ```
 
 - `Board.Create(title, rows, scope)` makes a row for each of the rows, any list (players, teams, heroes), and
@@ -4447,6 +4520,12 @@ mode.ShowTo(Player.Users);
   ended. A dialog shown from a button's action waits behind those waiting already. `End()` takes it off every screen.
 - In single player a dialog pauses the game while it shows (seen), so a timer that waits for the answers waits too.
   14 buttons fit on the screen (seen); a development build reports more than `Dialog.MaxButtons`.
+- `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
+  game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
+  when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
+  ends with its scope, and by itself once its timer has ended. `Title`, `TitleColor` and `TimeColor` (white unless
+  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. How two timer windows
+  stack is not seen yet.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 
@@ -4564,9 +4643,12 @@ count:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
-- A cancelled unit's refund that is exactly the cost of a build that never started, in the instant of a cancel event of
-  the player's, forgets that build's cost whether it comes before or after the event. The build's own refund is then
-  missed.
+- A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
+  event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
+  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
+  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
+  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
+  which may take a waiting build of the same cost off.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -5138,10 +5220,11 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
   type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
-  every mistake of every file, each with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole
-  number`, and a JSON file's at its key or list item, `data\quests.json:6: Rates holds a number in one place and text in
-  another; a list's items share one shape`. A file it can't read at all, as a CSV with a quote that is not closed or a
-  file that is not JSON, is one mistake, at the line where reading stopped, and the other files are still read. It names
+  every mistake of every file, each with its line and the column of the cell: `data\units.csv:4:9: the column Life is
+  int, and '1.5' is not a whole number`, and a JSON file's at its key or list item, `data\quests.json:6:5: Rates holds
+  a number in one place and text in another; a list's items share one shape`. A file it can't read at all, as a CSV with
+  a quote that is not closed or a file that is not JSON, is one mistake, at the line where reading stopped (a JSON
+  file's with its column too), and the other files are still read. It names
   at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
@@ -5464,7 +5547,8 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   map keep their LuaLS type comments (`---@param`, `---@return`, `---@type`) for the editor, and a trigger's functions,
   and every function of a Lua map but the three above, are `---@private`. To call another function of the old script, or
   read one of its variables, from C# (`Lua.OldMap.udg_Gold`), put `---@binding` in the comments right above it in
-  `old_map.lua`; the variable needs a `---@type` comment as well.
+  `old_map.lua`; the variable needs a `---@type` comment as well. When C# names one without it, the build fails with a
+  `warning:` line saying which line of `old_map.lua` needs it.
 
 To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` functions and its line in
 `InitCustomTriggers` from `old_map.lua`. A protected map, whose script is obfuscated or hidden, cannot be taken apart;
@@ -5657,8 +5741,9 @@ names in it is warned of as missing, as for a file the map does not have.
     takes it. `Looks.Round(path)` and a Kit `UnitFrame` with `RoundPortrait` find them all. The copies take room in the
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
-    for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
-    then stops. A folder `Of` names that is not there is one of them too. The table itself is not packed, and its
+    for the files in `data`, the build names every mistake of every looks and models table, each with its line and
+    column, and then stops. A folder `Of` names that is not there, or the game's files not readable for a row with `Of`
+    of `objects`, is one of them too, for each such row. The table itself is not packed, and its
     texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
@@ -5758,6 +5843,7 @@ ends with 2.
 | `moonwell objects --to-map` | Builds, showing the checklist, then writes the built object files, the files from `assets/` and the list that names them into `map.w3x/`, so World Editor lists the objects declared in code and shows their models and icons; close World Editor first |
 | `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`). A texture named with a tileset's letter in front, as Hive models name a tileset's own textures (`ReplaceableTextures\Splats\N_HumanTownHallUberSplat.blp`), is found last in that tileset's files without the letter (`War3.w3mod:_tilesets/n.w3mod:ReplaceableTextures/Splats/HumanTownHallUberSplat.dds`); `moonwell mdx`, the build's texture warnings and Moonwell Editor's preview find it the same way |
 | `moonwell game extract <path>` | Writes the game's file into the current folder, under the name the game stores it by; `--out` names the file or the folder instead. A folder, or a path with `*`, writes every file there at its game path, so `--out assets` puts each where the map would replace it |
+| `moonwell game scripts` | Writes the game's `common.j` and `Blizzard.j` into the folder the build keeps them in for this build of the game, and says which. Use it when the build cannot write there (a sandboxed shell that denies renaming a file): it writes each file directly, over one already there. `--out <folder>` writes under that folder instead, a cache root to copy to the other computer or to name in `MOONWELL_SCRIPTS`, which replaces `%LOCALAPPDATA%\Moonwell\scripts` for the build and `moonwell import` |
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`) |
 
 Each takes the project's folder after the command, as `build` does; `new` takes the name, and `import` the map first.

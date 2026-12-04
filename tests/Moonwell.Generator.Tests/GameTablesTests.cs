@@ -304,37 +304,54 @@ public class GameTablesTests
     }
 
     [Fact]
-    public void a_mode_suffix_spelled_two_ways_is_one_key_and_the_key_read_last_wins()
+    public void a_mode_suffix_spelled_two_ways_is_one_key_the_first_in_a_section_and_the_later_file_wins()
     {
         // As the nglm unit has portrait:SD and portrait:sd. unitskin.txt is read before unitweaponsskin.txt.
         using var copy = new TempExport(MiniExport());
-        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nportrait:SD=first\r\nportrait:sd=second\r\nmodelScale:HD=1.5\r\nname:Sd=kept\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nportrait:SD=first\r\nportrait:sd=second\r\nscaleTest:HD=1.5\r\nnameTest:Sd=kept\r\niconTest:HD=a\r\niconTest:hd=b\r\n");
         File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nportrait:SD=third\r\n");
 
         var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
 
         Assert.Equal("third", footman["portrait:sd"]);
         Assert.DoesNotContain("portrait:SD", footman.Keys);
-        Assert.Equal("1.5", footman["modelScale:hd"]);
-        Assert.DoesNotContain("modelScale:HD", footman.Keys);
-        Assert.Equal("kept", footman["name:sd"]);
+        Assert.Equal("1.5", footman["scaleTest:hd"]);
+        Assert.DoesNotContain("scaleTest:HD", footman.Keys);
+        Assert.Equal("kept", footman["nametest:sd"]);
+        Assert.Equal("a", footman["iconTest:hd"]);
+        Assert.DoesNotContain("iconTest:HD", footman.Keys);
     }
 
     [Fact]
-    public void keys_that_differ_only_in_case_are_one_key_and_the_key_read_last_wins()
+    public void keys_that_differ_only_in_case_are_one_key_the_first_in_a_section_and_the_later_file_wins()
     {
-        // unitskin.txt is read before unitweaponsskin.txt; the key keeps the spelling it was first read with.
+        // As Srmg has modelScale=1 and later ModelScale=1.2 and the game reads 1.0. unitskin.txt is read before
+        // unitweaponsskin.txt; the key keeps the spelling it was first read with.
         using var copy = new TempExport(MiniExport());
-        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nCaseTest=first\r\ncasetest=second\r\nname:SD=a\r\n");
-        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nCASETEST=third\r\nNAME:sd=b\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nCaseTest=first\r\ncasetest=second\r\nCaseTwo=a\r\nname:SD=a\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nCASETWO=third\r\nNAME:sd=b\r\n");
 
         var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
 
-        Assert.Equal("third", footman["CaseTest"]);
-        Assert.Equal("third", footman["casetest"]);
+        Assert.Equal("first", footman["CaseTest"]);
+        Assert.Equal("first", footman["casetest"]);
         Assert.Single(footman.Keys, key => string.Equals(key, "casetest", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("third", footman["CaseTwo"]);
         Assert.Equal("b", footman["name:sd"]);
         Assert.Single(footman.Keys, key => string.Equals(key, "name:sd", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void a_line_with_text_after_the_bracket_is_not_a_header_and_its_keys_repeat_the_sections()
+    {
+        // As unitskin.txt has "[Hleo] leonid" after [fapo]: the game reads fapo as the Apothecary, the first values.
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nRepeatTest=first\r\n\r\n[Hxxx] note\r\nRepeatTest=second\r\nOnlyLater=kept\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("first", footman["RepeatTest"]);
+        Assert.Equal("kept", footman["OnlyLater"]);
     }
 
     [Fact]

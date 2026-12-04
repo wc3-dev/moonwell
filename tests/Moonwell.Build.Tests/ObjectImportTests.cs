@@ -71,6 +71,39 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_shop_selling_more_than_twelve_items_is_imported_with_beyond_limits_and_builds_with_all_of_them_in_order()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            var sold = "epah,I000,elae,eagt,eash,bspd,ebtf,afac,eame,I001,amrc,spsh,wild,ecav";
+            Add(map, Kind.Item, file =>
+            {
+                file.AddCustom("ratc", "I000").Set("unam", 0, 0, new FieldValue.Text("Acorn"));
+                file.AddCustom("stwp", "I001").Set("unam", 0, 0, new FieldValue.Text("Pebble"));
+            });
+            Add(map, Kind.Unit, file =>
+            {
+                var shop = file.AddCustom("ngme", "n000");
+                shop.Set("unam", 0, 0, new FieldValue.Text("Long Shop"));
+                shop.Set("usei", 0, 0, new FieldValue.Text(sold));
+            });
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs")).Replace("\r\n", "\n");
+            Assert.Contains("    [ObjectId(\"n000\")]\n    [BeyondLimits(\"Sells\")]\n    public sealed class LongShop : ", units);
+            var order = System.Text.RegularExpressions.Regex.Matches(units, @"Sells\.(?:Set|Add)<([^>]+)>\(\);").SelectMany(match => match.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries)).ToList();
+            Assert.Equal(14, order.Count);
+            Assert.EndsWith(".Acorn", order[1]);
+            Assert.EndsWith(".Pebble", order[9]);
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "n000");
+            Assert.Equal(new FieldValue.Text(sold), built.Find("usei", 0)!.Value);
+        }
+
+        [Fact]
         public void an_object_with_a_field_the_classes_cannot_say_stays_in_the_files_with_one_naming_it()
         {
             var project = Project();

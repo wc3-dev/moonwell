@@ -712,14 +712,14 @@ public class StandardObjectsTests
     }
 
     [Fact]
-    public void a_key_spelled_in_two_cases_is_one_key_and_the_standard_object_reads_the_later_value()
+    public void a_key_spelled_in_two_cases_is_one_key_and_the_standard_object_reads_the_first_value()
     {
         using var copy = new Copy();
         copy.Replace("doodads/doodadskins.txt", "[ZPlp]", "Name=WESTRING_DOOD_LPLP", "Name=WESTRING_DOOD_LPLP\r\nname=WESTRING_DEST_SUMMER_TREE_WALL");
 
         var doodad = Find(Of(copy.Tables(), Kind.Doodad), "ZPlp");
 
-        Assert.Equal("Summer Tree Wall", doodad.Name);
+        Assert.Equal("Lilypad", doodad.Name);
     }
 
     [Fact]

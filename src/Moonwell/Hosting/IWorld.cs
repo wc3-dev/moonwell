@@ -1085,6 +1085,27 @@ namespace Moonwell.Hosting
         /// <summary>Destroys a dialog and its buttons' triggers.</summary>
         void EndDialog(dialog dialog);
 
+        /// <summary>Makes a timer window on a native timer of its own, not started and not displayed: CreateTimer and CreateTimerDialog.</summary>
+        timerdialog MakeTimerWindow();
+
+        /// <summary>Starts the window's timer, once, at the seconds: TimerStart, with no callback, which the window counts down from.</summary>
+        void CountTimerWindow(timerdialog window, float seconds);
+
+        /// <summary>The seconds the window's timer has left: TimerGetRemaining.</summary>
+        float TimerWindowLeft(timerdialog window);
+
+        /// <summary>Sets a timer window's title.</summary>
+        void TitleTimerWindow(timerdialog window, string title);
+
+        /// <summary>Sets the colour of a timer window's title, or of its time.</summary>
+        void ColorTimerWindow(timerdialog window, bool title, Color color);
+
+        /// <summary>On this machine: displays a timer window or hides it.</summary>
+        void DisplayTimerWindow(timerdialog window, bool shown);
+
+        /// <summary>Destroys a timer window and its native timer.</summary>
+        void EndTimerWindow(timerdialog window);
+
         /// <summary>Whether a unit is in a transport: IsUnitLoaded.</summary>
         bool IsLoaded(unit unit);
 
