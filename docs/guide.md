@@ -55,6 +55,7 @@ This guide describes Moonwell 0.26.0; the guide for 0.25.0 is at the
 - [JSON](#json)
 - [Data files](#data-files)
 - [Code that runs while the map builds](#code-that-runs-while-the-map-builds)
+- [The game's tables with your map's](#the-games-tables-with-your-maps)
 - [Lua libraries](#lua-libraries)
 - [Old maps](#old-maps)
 - [C# the game's Lua cannot run](#c-the-games-lua-cannot-run)
@@ -5432,6 +5433,28 @@ public class CreepPathTests
 - A `Fail`, or any `BuildFailure`, is kept as the result's `Failure`. Any other exception goes up to the test as it was
   thrown, with its stack.
 - `dotnet test tests\BuildTime` runs them. `moonwell build` does not.
+
+## The game's tables with your map's
+
+A tool or test of your own can read the game's unit, ability, item and other tables as the game reads them for your map:
+the install's tables with the files the map imports over them (`Units\UnitData.slk`, a strings file), and then the map's
+object files (`war3map.w3u` and the others, `war3mapSkin.*`) applied. `MapTables` is in the `Moonwell.MapFiles` package.
+
+```csharp
+using var map = MapTables.Open(@"C:\maps\MyMap.w3x");          // a map folder, .w3x or .w3m; the install is MOONWELL_WAR3 or the usual folder
+var footman = map.Objects(Kind.Unit, null).Single(unit => unit.Id == "h001");
+Console.WriteLine(footman.Values["HP"]);                        // the map's value, as the tables spell it
+```
+
+- `Objects(kind, set)` gives each object's values by key, as `GameTables.Objects` does for the game alone (`set` is null,
+  or `melee_v0`, `custom_v0` or `custom_v1`). A change to a standard unit is in its row; a custom unit is a row of its own, a
+  copy of its base unit's with its changes. `Fields` says which key a field is.
+- `map.Tables` is the `GameTables` over the game and the map's own files, for the metadata and the labels. A map's file
+  replaces the game's wherever the tables look for it, a balance set's and the locale's included.
+- A change to a field the tables do not know is kept under its field id and listed by `map.Unknown(kind)`.
+- `MapTables.Open(map, gameFolder)` takes the game's folder; `MapTables.OpenExport(map, exportFolder)` takes an export of
+  it (a `war3.w3mod` folder). `GameTables.OpenInstall(gameFolder, mapFiles)` is the same with the map's files given as a
+  dictionary of their paths in the map.
 
 ## Lua libraries
 
