@@ -63,6 +63,9 @@ namespace Moonwell.Hosting
         /// <summary>A building's construction starts, is cancelled or finishes.</summary>
         Construction,
 
+        /// <summary>A building's own upgrade (a Town Hall to a Keep) starts, is cancelled or finishes.</summary>
+        Upgrade,
+
         /// <summary>A building finishes training a unit.</summary>
         Train,
 
