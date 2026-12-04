@@ -32,10 +32,37 @@ namespace Moonwell.AI
         private Option? logged;
 #endif
 
-        /// <summary>Adds an option, after those added before.</summary>
+#if !MOONWELL_LUA
+
+        /// <summary>The game each option was added in, in the order of the options; on .NET only.</summary>
+        private readonly List<Game?> addedIn = new List<Game?>();
+#endif
+
+        /// <summary>
+        /// Adds an option, after those added before. On .NET, an option added in an earlier game, and not added again in this
+        /// one, that is this option or has its name takes its place in the list instead, as a map keeping the choice in a
+        /// static field adds its options in its start code, which a test's second start runs again. Two adds in one game give
+        /// two options.
+        /// </summary>
         public void Add(Option option)
         {
+#if MOONWELL_LUA
             options.Add(option);
+#else
+            var now = Option.GameNow();
+            for (var i = 0; i < options.Count; i++)
+            {
+                if (addedIn[i] != now && (options[i] == option || options[i].Name == option.Name))
+                {
+                    options[i] = option;
+                    addedIn[i] = now;
+                    return;
+                }
+            }
+
+            options.Add(option);
+            addedIn.Add(now);
+#endif
         }
 
         /// <summary>How much more than the current option's score another needs to win, as a part of it: 0.1, the default, and a current option at 0.73 stays against 0.80 and gives way to 0.81. Below 0 throws an ArgumentException.</summary>

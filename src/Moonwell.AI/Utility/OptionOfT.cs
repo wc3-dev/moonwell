@@ -9,7 +9,10 @@ namespace Moonwell.AI
     /// <c>new Option&lt;Job&gt;("build", Build) { { "urgency", job =&gt; job.Urgency, 0, 10, Curve.Rising }, { "distance", job =&gt; DistanceTo(job), 0, 4096, Curve.Falling } }</c>.
     /// An input reads the thing, or a fact on the brain's blackboard, scales it from its min..max to 0..1 and puts it
     /// through its curve. The option's score for a thing is its inputs' scores multiplied and evened out over how many
-    /// there are, times its weight; with no inputs, its weight, the same for every thing.
+    /// there are, times its weight; with no inputs, its weight, the same for every thing. A map may keep an option in a static
+    /// field and give it inputs in its start code. On .NET a test's second start adds them again, and an input added in an
+    /// earlier game takes the place of the input added again (the same name or fact, an unnamed one the same lambda), so each
+    /// stays once.
     /// </summary>
     /// <typeparam name="T">The things the option is scored for.</typeparam>
     public sealed class Option<T> : IEnumerable
@@ -64,49 +67,49 @@ namespace Moonwell.AI
         /// <summary>An input reading a value of 0..1 from the thing, put through a curve; the AI tools name it by its place, "input 1".</summary>
         public void Add(Func<T, float> read, Curve curve)
         {
-            AddInput("input " + (inputs.Count + 1), (board, item) => read(item), 0f, 1f, curve);
+            AddInput("input " + (inputs.Count + 1), read, (board, item) => read(item), 0f, 1f, curve);
         }
 
         /// <summary>An input reading a value from the thing, scaled from min..max to 0..1, then put through a curve; the AI tools name it by its place. A max below the min reverses the range; a min equal to the max throws an ArgumentException.</summary>
         public void Add(Func<T, float> read, float min, float max, Curve curve)
         {
-            AddInput("input " + (inputs.Count + 1), (board, item) => read(item), min, max, curve);
+            AddInput("input " + (inputs.Count + 1), read, (board, item) => read(item), min, max, curve);
         }
 
         /// <summary>A named input reading a value of 0..1 from the thing, put through a curve.</summary>
         public void Add(string name, Func<T, float> read, Curve curve)
         {
-            AddInput(name, (board, item) => read(item), 0f, 1f, curve);
+            AddInput(name, null, (board, item) => read(item), 0f, 1f, curve);
         }
 
         /// <summary>A named input reading a value from the thing, scaled from min..max to 0..1, then put through a curve. A max below the min reverses the range; a min equal to the max throws an ArgumentException.</summary>
         public void Add(string name, Func<T, float> read, float min, float max, Curve curve)
         {
-            AddInput(name, (board, item) => read(item), min, max, curve);
+            AddInput(name, null, (board, item) => read(item), min, max, curve);
         }
 
         /// <summary>An input whose fact is 0..1 already, put through a curve: the same for every thing.</summary>
         public void Add(Fact<float> fact, Curve curve)
         {
-            AddInput(fact.Name, (board, item) => board.Read(fact), 0f, 1f, curve);
+            AddInput(fact.Name, null, (board, item) => board.Read(fact), 0f, 1f, curve);
         }
 
         /// <summary>An input whose fact is scaled from min..max to 0..1, then put through a curve: the same for every thing. A max below the min reverses the range; a min equal to the max throws an ArgumentException.</summary>
         public void Add(Fact<float> fact, float min, float max, Curve curve)
         {
-            AddInput(fact.Name, (board, item) => board.Read(fact), min, max, curve);
+            AddInput(fact.Name, null, (board, item) => board.Read(fact), min, max, curve);
         }
 
         /// <summary>An input whose fact is scaled from min..max to 0..1, then put through a curve: the same for every thing. A max below the min reverses the range; a min equal to the max throws an ArgumentException.</summary>
         public void Add(Fact<int> fact, float min, float max, Curve curve)
         {
-            AddInput(fact.Name, (board, item) => board.Read(fact), min, max, curve);
+            AddInput(fact.Name, null, (board, item) => board.Read(fact), min, max, curve);
         }
 
         /// <summary>An input whose fact gives 0 for false and 1 for true, put through a curve: the same for every thing.</summary>
         public void Add(Fact<bool> fact, Curve curve)
         {
-            AddInput(fact.Name, (board, item) => board.Read(fact) ? 1f : 0f, 0f, 1f, curve);
+            AddInput(fact.Name, null, (board, item) => board.Read(fact) ? 1f : 0f, 0f, 1f, curve);
         }
 
         /// <summary>
@@ -163,15 +166,36 @@ namespace Moonwell.AI
         }
 #endif
 
-        /// <summary>Adds an input; a min equal to the max throws an ArgumentException.</summary>
-        private void AddInput(string name, Func<Blackboard, T, float> read, float min, float max, Curve curve)
+        /// <summary>
+        /// Adds an input; a min equal to the max throws an ArgumentException. An unnamed input passes its lambda as
+        /// <paramref name="unnamed"/>, which tells it from another; a named input or a fact passes null.
+        /// </summary>
+        private void AddInput(string name, Delegate? unnamed, Func<Blackboard, T, float> read, float min, float max, Curve curve)
         {
             if (min == max)
             {
                 throw new ArgumentException("The input \"" + name + "\" of the option \"" + Name + "\" needs a min and a max that differ, not both " + min + ".");
             }
 
+#if MOONWELL_LUA
             inputs.Add(new Input(name, read, min, max, curve));
+#else
+            // The input added in an earlier game, and not added again in this one, that is the same one is what a test's second
+            // start adds again: the new input takes its place, and an unnamed one keeps its place's name. The same is the same
+            // name for a named input or a fact, and the same lambda for an unnamed one. Two adds in one game give two inputs.
+            var now = Option.GameNow();
+            for (var i = 0; i < inputs.Count; i++)
+            {
+                var old = inputs[i];
+                if (old.AddedIn != now && (unnamed == null ? old.Unnamed == null && old.Name == name : old.Unnamed != null && old.Unnamed.Method == unnamed.Method))
+                {
+                    inputs[i] = new Input(old.Name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed };
+                    return;
+                }
+            }
+
+            inputs.Add(new Input(name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed });
+#endif
         }
 
         /// <summary>A value read from a thing or a fact, the range it is scaled from and the curve it is put through.</summary>
@@ -191,6 +215,14 @@ namespace Moonwell.AI
 
             /// <summary>What the scaled value is put through.</summary>
             internal readonly Curve Curve;
+#if !MOONWELL_LUA
+
+            /// <summary>The game the input was added in, on .NET only.</summary>
+            internal Game? AddedIn;
+
+            /// <summary>The lambda an unnamed input reads with; null for a named input or a fact. On .NET only.</summary>
+            internal Delegate? Unnamed;
+#endif
 #if DEBUG
 
             /// <summary>The value the last Score read, for the AI tools; 0 before any.</summary>
