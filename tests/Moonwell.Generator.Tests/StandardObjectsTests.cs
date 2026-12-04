@@ -725,7 +725,7 @@ public class StandardObjectsTests
     [Fact]
     public void an_ability_has_the_fields_that_list_the_id_of_another_ability_of_its_code()
     {
-        // As Cac1 lists ACac, whose code is AOac, and the game reads it for every ability of code AOac (ADCa, AIcq). Here
+        // As Cac1 lists ACac, whose code is AOac, so ADCa and AIcq have it in their data (the build reads their standard values; the game ignores a map's Cac1 on ADCa, seen 12-04). Here
         // AHhb and AHtb have the code Axxx, Hhb1 lists AHhb, and Htb1 no longer lists AHtb: Storm Bolt has Hhb1, on its DataA.
         using var copy = new Copy();
         copy.Replace("units/abilitymetadata.slk", "K\"Htb1\"", "AHtb,ANfb", "ANfb");
