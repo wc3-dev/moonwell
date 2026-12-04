@@ -46,6 +46,8 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddHudChat(list);
+            AddSimulationFrames(list);
             AddLetterbox(list);
             AddAutoPosition(list);
             AddScaledMinimap(list);
@@ -1893,6 +1895,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.inventory-gone", Run = ItemCases.InventoryGone });
         }
 
+        /// <summary>Adds the cases for the frames world a Simulation installs.</summary>
+        private static void AddSimulationFrames(List<Case> list)
+        {
+            list.Add(new Case { Name = "frames.simulation-start-screen", Run = SimulationFramesCases.StartScreen });
+            list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
+            list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
+        }
+
         /// <summary>Adds the frames package's cases.</summary>
         private static void AddFrames(List<Case> list)
         {
@@ -2263,6 +2273,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.hidden-in-transport", Run = FloatingTextCases.HiddenInTransport });
             list.Add(new Case { Name = "floating-text.ends-with-unit", Run = FloatingTextCases.EndsWithUnit });
             list.Add(new Case { Name = "floating-text.shown-to", Run = FloatingTextCases.ShownTo });
+            list.Add(new Case { Name = "floating-text.set-visible", Run = FloatingTextCases.SetVisible });
+            list.Add(new Case { Name = "floating-text.set-visible-on-unit", Run = FloatingTextCases.SetVisibleOnUnit });
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
@@ -2279,6 +2291,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "sounds.music-playlist-loops", Run = SoundCases.MusicPlaylistLoops });
             list.Add(new Case { Name = "sounds.music-replaced-and-stopped", Run = SoundCases.MusicReplacedAndStopped });
             list.Add(new Case { Name = "sounds.music-missing-file", Run = SoundCases.MusicMissingFile });
+            list.Add(new Case { Name = "sounds.music-label", Run = SoundCases.MusicLabel });
             list.Add(new Case { Name = "sounds.music-play-once", Run = SoundCases.MusicPlayOnce });
         }
 
@@ -2374,6 +2387,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.keeps-percent", Run = StatCases.KeepsPercent });
             list.Add(new Case { Name = "stats.owned-most-through-level", Run = StatCases.OwnedMostThroughLevel });
             list.Add(new Case { Name = "stats.named-ready", Run = StatCases.NamedReady });
+            list.Add(new Case { Name = "stats.steps", Run = StatCases.Steps });
+            list.Add(new Case { Name = "stats.step-keeping", Run = StatCases.StepKeeping });
+            list.Add(new Case { Name = "stats.below-zero", Run = StatCases.BelowZero });
         }
 
         /// <summary>Adds the cases for saving stats, a base by text and the data recipe.</summary>
@@ -2403,6 +2419,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.sale-reactions", Run = ShopCases.SaleReactions });
             list.Add(new Case { Name = "shops.unknown-shop", Run = ShopCases.UnknownShop });
             list.Add(new Case { Name = "shops.stock", Run = ShopCases.Stock });
+            list.Add(new Case { Name = "shops.map-hears-items", Run = ShopCases.MapHearsItems });
+            list.Add(new Case { Name = "shops.map-hears-powerup", Run = ShopCases.MapHearsPowerup });
+            list.Add(new Case { Name = "shops.buy-item", Run = ShopCases.BuyItem });
+            list.Add(new Case { Name = "shops.buy-refused", Run = ShopCases.BuyRefused });
+            list.Add(new Case { Name = "shops.buy-added-and-hire", Run = ShopCases.BuyAddedAndHire });
         }
 
         /// <summary>Adds the cases for research (decision 213).</summary>
@@ -2641,6 +2662,11 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Adds the item, destructable, damage, ability and buff cases, and the rest (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddHudChat(List<Case> list)
+        {
+            list.Add(new Case { Name = "hud.chat-messages-visible", Run = HudCases.ChatMessagesVisible });
+        }
+
         private static void AddLast(List<Case> list)
         {
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });

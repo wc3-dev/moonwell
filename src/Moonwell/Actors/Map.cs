@@ -34,6 +34,18 @@ namespace Moonwell
         /// <summary>The picture and texts the map shows while it loads; null keeps the loading screen World Editor set (decision 412).</summary>
         public LoadingScreen? LoadingScreen { get; protected set; }
 
+        /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
+        public CameraBounds? CameraBounds { get; protected set; }
+
+        /// <summary>The tileset whose day and night models light the map, as World Editor's lighting; null keeps the one World Editor set, which is the tileset's own unless it was changed.</summary>
+        public LightEnvironment? LightEnvironment { get; protected set; }
+
+        /// <summary>The sound environment, as World Editor's; null keeps the one World Editor set.</summary>
+        public SoundEnvironment? SoundEnvironment { get; protected set; }
+
+        /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
+        public AmbientSounds? AmbientSounds { get; protected set; }
+
         /// <summary>The game data version the map plays with; ForsakenKingdom, World Editor's default, when the map sets none.</summary>
         public DataVersion DataVersion { get; protected set; } = DataVersion.ForsakenKingdom;
 

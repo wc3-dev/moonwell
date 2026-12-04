@@ -50,6 +50,7 @@ namespace Moonwell.Build
             info.RecommendedPlayers = Replace(info.RecommendedPlayers, settings.RecommendedPlayers, "recommended players", texts, log);
             LoadingScreens.Apply(info, settings.LoadingScreen, texts, log);
 
+            MapScenery.Apply(map, settings, log, project.MapName);
             MapSetup.Apply(map, settings, log, project.MapName);
             MapSetup.ApplyTiles(map, settings, project.MapName);
             NoteEmptyComputers(info, log);

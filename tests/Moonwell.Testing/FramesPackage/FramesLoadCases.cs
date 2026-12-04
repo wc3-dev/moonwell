@@ -243,7 +243,7 @@ namespace Moonwell.Testing
                 Load(world, frames);
             }
 
-            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+            Expect.Equal(146, frames.Lookups, "73 at the install, and 73 again at the load");
         }
 
         /// <summary>With no frame and no view of the HUD used, the install listens for a load, so it is the same on every machine, and a load looks up the HUD's frames again and makes none.</summary>
@@ -252,7 +252,7 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "a load listened for from the install");
             Load(world, frames);
-            Expect.Equal(144, frames.Lookups, "72 at the install, and 72 again at the load");
+            Expect.Equal(146, frames.Lookups, "73 at the install, and 73 again at the load");
             Expect.Equal(0, frames.Frames.Count, "no frame made");
         }
 
