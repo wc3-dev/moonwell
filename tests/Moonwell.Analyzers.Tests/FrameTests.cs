@@ -43,6 +43,21 @@ public class FrameTests
     }
 
     [Fact]
+    public void turning_a_frame_off_for_a_player_is_synced_so_inside_local_for_it_is_mw0001_and_reading_is_allowed()
+    {
+        var found = MapCode.Check("""
+            var label = Screen.Add(new Label(), Game.Instance);
+            label.SetEnabledFor(p, false);
+            var off = label.IsEnabledFor(p);
+            Local.For(p, () => label.SetEnabledFor(p, false));
+            Local.For(p, () => label.Enabled = false);
+            Local.For(p, () => { var on = label.IsEnabledFor(p) && label.Enabled; });
+            """);
+
+        Assert.Equal(new[] { "MW0001: label.SetEnabledFor(p, false)", "MW0001: label.Enabled" }, found);
+    }
+
+    [Fact]
     public void setting_a_piece_of_the_hud_inside_local_for_is_mw0001_and_reading_one_is_allowed()
     {
         var found = MapCode.Check("""
