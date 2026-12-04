@@ -1,3 +1,5 @@
+using System.Reflection;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Moonwell.Tool;
 
@@ -61,7 +63,11 @@ namespace Moonwell.Build.Tests
         {
             var text = Text();
 
-            Assert.Contains("/// <summary>Pushes a unit away.</summary>\n        [global::Moonwell.LuaLibrary]\n        public static bool push(global::Moonwell.Unit target, float distance, float? angle = null) => push__lua(target.Handle, distance, angle);", text);
+            Assert.Contains(
+                "/// <summary>Pushes a unit away.</summary>\n        [global::Moonwell.LuaLibrary]\n        public static bool push(global::Moonwell.Unit target, float distance, float? angle = null)\n"
+                + "        {\n            if (target is null)\n            {\n                throw new global::System.ArgumentNullException(\"target\", \"Knockback.push: target must not be null\");\n            }\n\n"
+                + "            return push__lua(target.Handle, distance, angle);\n        }",
+                text);
             Assert.Contains("/// @CSharpLua.Template = \"_G.Knockback.push({0}, {1}, {2})\"\n        private static bool push__lua(global::Moonwell.unit? target, float distance, float? angle)", text);
         }
 
@@ -78,7 +84,8 @@ namespace Moonwell.Build.Tests
         {
             var text = Text();
 
-            Assert.Contains("public static void onLand(global::System.Func<global::Moonwell.Unit, float, bool> onLand) => onLand__lua((global::System.Func<global::Moonwell.unit?, float, bool>)((global::Moonwell.unit? a0, float a1) => onLand(global::Moonwell.Unit.Of(a0)!, a1)));", text);
+            Assert.Contains("public static void onLand(global::System.Func<global::Moonwell.Unit, float, bool> onLand)\n", text);
+            Assert.Contains("            onLand__lua((global::System.Func<global::Moonwell.unit?, float, bool>)((global::Moonwell.unit? a0, float a1) => onLand(global::Moonwell.Unit.Of(a0)!, a1)));", text);
         }
 
         [Fact]
@@ -128,9 +135,250 @@ namespace Moonwell.Build.Tests
             Assert.Contains("Knockback.strength(300", script);
         }
 
+        [Fact]
+        public void a_null_for_a_required_parameter_throws_an_argument_null_exception_before_the_library_is_called()
+        {
+            var source = """
+                ---@param first string
+                ---@param second string
+                ---@param third? string
+                ---@param whatever any
+                function Knockback.pair(first, second, third, whatever) end
+                """;
+            var text = NamespacedFor(source);
+            Assert.Contains("\"Knockback.pair: first must not be null\"", text);
+            Assert.Contains("\"Knockback.pair: second must not be null\"", text);
+            Assert.DoesNotContain("third must not", text);
+            Assert.DoesNotContain("whatever must not", text);
+            var pair = Compile(text, false).GetType("Lua.Knockback")!.GetMethod("pair")!;
+
+            var first = Assert.IsType<ArgumentNullException>(Assert.Throws<TargetInvocationException>(() => pair.Invoke(null, new object?[] { null, "b", null, null })).InnerException);
+            Assert.Equal("first", first.ParamName);
+            Assert.StartsWith("Knockback.pair: first must not be null", first.Message, StringComparison.Ordinal);
+            var second = Assert.IsType<ArgumentNullException>(Assert.Throws<TargetInvocationException>(() => pair.Invoke(null, new object?[] { "a", null, null, null })).InnerException);
+            Assert.Equal("second", second.ParamName);
+            // Given both, the call goes on to Lua, which .NET cannot run.
+            Assert.IsType<InvalidOperationException>(Assert.Throws<TargetInvocationException>(() => pair.Invoke(null, new object?[] { "a", "b", null, null })).InnerException);
+        }
+
+        [Fact]
+        public void the_check_is_written_for_the_moonwell_objects_the_game_types_and_callbacks_but_not_for_values_or_object()
+        {
+            var text = NamespacedFor("""
+                ---@param owner player
+                ---@param at location
+                ---@param done fun(): boolean
+                ---@param count integer
+                ---@param anything table
+                ---@param maybe? unit
+                function Knockback.many(owner, at, done, count, anything, maybe) end
+                """);
+
+            foreach (var name in new[] { "owner", "at", "done" })
+            {
+                Assert.Contains($"if ({name} is null)", text);
+            }
+
+            foreach (var name in new[] { "count", "anything", "maybe" })
+            {
+                Assert.DoesNotContain($"if ({name} is null)", text);
+            }
+
+            Assert.Empty(Diagnostics(text, true));
+        }
+
+        [Fact]
+        public void an_optional_parameter_before_a_required_one_has_no_default()
+        {
+            var text = NamespacedFor("""
+                ---@param a? unit
+                ---@param b unit
+                ---@param c? number
+                ---@param d? number
+                function f(a, b, c, d) end
+
+                ---@param a? number
+                ---@param b? number
+                ---@param c number
+                ---@param d? number
+                function g(a, b, c, d) end
+                """);
+
+            Assert.Contains("f(global::Moonwell.Unit? a, global::Moonwell.Unit b, float? c = null, float? d = null)", text);
+            Assert.Contains("g(float? a, float? b, float c, float? d = null)", text);
+            Assert.Empty(Diagnostics(text, true));
+        }
+
+        [Fact]
+        public void a_callback_keeps_each_arguments_optionality_and_is_written_without_nullable_warnings()
+        {
+            var text = NamespacedFor("""
+                ---@param onLine fun(line: string?)
+                function readLine(onLine) end
+
+                ---@param onText fun(text: string)
+                function readText(onText) end
+
+                ---@param onCount fun(count: integer?, flag: boolean, other: any, named?: number)
+                function readMore(onCount) end
+
+                ---@param onUnit fun(owner: player, who?: unit, what: item?): string?
+                function readUnits(onUnit) end
+                """);
+
+            Assert.Contains("readLine(global::System.Action<string?> onLine)", text);
+            Assert.Contains("readText(global::System.Action<string> onText)", text);
+            Assert.Contains("readMore(global::System.Action<int?, bool, object?, float?> onCount)", text);
+            Assert.Contains("readUnits(global::System.Func<global::Moonwell.Player, global::Moonwell.Unit?, global::Moonwell.Item?, string?> onUnit)", text);
+            Assert.Contains("(string? a0) => onLine(a0)", text);
+            Assert.Contains("(string? a0) => onText(a0!)", text);
+            Assert.Contains("(int? a0, bool a1, object? a2, float? a3) => onCount(a0, a1, a2, a3)", text);
+            Assert.Contains("(global::Moonwell.player? a0, global::Moonwell.unit? a1, global::Moonwell.item? a2) => onUnit(global::Moonwell.Player.Of(a0)!, global::Moonwell.Unit.Of(a1), global::Moonwell.Item.Of(a2))", text);
+            Assert.Empty(Diagnostics(text, true));
+        }
+
+        [Fact]
+        public void a_file_marked_bindings_explicit_binds_only_what_is_marked_binding()
+        {
+            var lines = """
+                -- The library of an imported map.
+                ---@bindings explicit
+
+                ---@binding
+                ---@param x number
+                function Wanted(x) end
+
+                function Unwanted(x) end
+
+                ---@binding
+                ---@type integer
+                udg_Wanted = 0
+
+                ---@type integer
+                udg_Unwanted = 0
+
+                ---@binding
+                ---@private
+                function PrivateStill() end
+
+                ---@bindings explicit
+                function NotAMarkerHere() end
+                """.Split('\n');
+
+            var text = Wrapped(LuaLibraries.Bindings(lines, "Old", "lua/old.lua").ToList());
+
+            Assert.Contains("void Wanted(float x)", text);
+            Assert.Contains("int udg_Wanted", text);
+            Assert.DoesNotContain("Unwanted", text);
+            Assert.DoesNotContain("PrivateStill", text);
+            Assert.DoesNotContain("NotAMarkerHere", text);
+        }
+
+        [Fact]
+        public void a_file_without_the_marker_binds_everything_and_the_marker_after_the_first_statement_is_not_one()
+        {
+            var late = """
+                function First() end
+
+                ---@bindings explicit
+                function Second() end
+
+                ---@binding
+                function Third() end
+                """.Split('\n');
+            var text = Wrapped(LuaLibraries.Bindings(late, "Old", "lua/old.lua").ToList());
+
+            Assert.Contains("void First()", text);
+            Assert.Contains("void Second()", text);
+            Assert.Contains("void Third()", text);
+            // A marker that is no more than a longer word is none either.
+            var other = Wrapped(LuaLibraries.Bindings(new[] { "---@bindings explicitly", "function Kept() end" }, "Old", "lua/old.lua").ToList());
+            Assert.Contains("void Kept()", other);
+        }
+
+        [Fact]
+        public void a_null_for_a_required_parameter_fails_at_the_call_in_the_built_script()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            Directory.CreateDirectory(Path.Combine(project, "lua"));
+            File.WriteAllText(
+                Path.Combine(project, "lua", "knock_back.lua"),
+                "Knockback = {}\n\n---@type string\nudg_Report = \"\"\n\n---@param owner string\nfunction Knockback.push(owner)\n    error(\"the library was reached\")\nend\n");
+            File.WriteAllText(
+                Path.Combine(project, "Map.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class SampleMap : Map\n    {\n        public SampleMap()\n        {\n            Name = \"Sample map\";\n            Author = \"Moonwell\";\n            Description = \"Built by the tests.\";\n            RecommendedPlayers = \"Any\";\n            Components.Add(new Probe());\n        }\n    }\n}\n");
+            File.WriteAllText(
+                Path.Combine(project, "Probe.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Probe : GameComponent\n    {\n        public override void OnGameStart()\n        {\n"
+                + "            try\n            {\n                Lua.Knockback.push(null!);\n            }\n            catch (System.ArgumentNullException caught)\n            {\n                Lua.KnockBack.udg_Report = caught.Message;\n            }\n        }\n    }\n}\n");
+
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+
+            Assert.True(exitCode == 0, error.ToString() + output);
+            var script = File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua"));
+            using var game = new GameStandIn();
+            game.Run(script);
+            // The game starts the map's components from a timer.
+            game.Run("pending = {}");
+            game.Give("TimerGetElapsed", "function() return 0 end");
+            game.Give("TimerStart", "function(timer, timeout, periodic, callback) pending[#pending + 1] = callback end");
+            game.Run("main()");
+            game.Run("for round = 1, 3 do local due = pending; pending = {}; for i = 1, #due do due[i]() end end");
+            var report =(string)game.Run("return udg_Report")[0];
+            Assert.Equal("Knockback.push: owner must not be null (Parameter 'owner')", report);
+        }
+
         private static List<(string Table, string Method)> Classes() => LuaLibraries.Bindings(Library.Split('\n'), "KnockBack", "lua/knockback.lua").ToList();
 
         private static string Text() => Wrapped(Classes());
+
+        // A library's text as the written bindings file has it, with its namespace and nullable context, so it can be compiled.
+        private static string NamespacedFor(string library)
+        {
+            var classes = LuaLibraries.Bindings(library.Split('\n'), "Old", "lua/old.lua").ToList();
+            return "#nullable enable\nnamespace Lua\n{\n" + string.Join("\n", classes.GroupBy(one => one.Table).Select(group => "public static partial class " + group.Key + " {\n" + string.Concat(group.Select(one => one.Method)) + "}")) + "\n}\n";
+        }
+
+        // What the compiler says of the text against Moonwell and the game's types, warnings included.
+        private static List<Diagnostic> Diagnostics(string text, bool warnings)
+        {
+            return Compilation(text).GetDiagnostics().Where(one => one.Severity == DiagnosticSeverity.Error || (warnings && one.Severity == DiagnosticSeverity.Warning)).ToList();
+        }
+
+        private static CSharpCompilation Compilation(string text)
+        {
+            var references = new List<MetadataReference>();
+            foreach (var path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator))
+            {
+                if (!Path.GetFileName(path).StartsWith("Moonwell", StringComparison.Ordinal))
+                {
+                    references.Add(MetadataReference.CreateFromFile(path));
+                }
+            }
+
+            foreach (var name in new[] { "Moonwell.dll", "Moonwell.Natives.dll" })
+            {
+                references.Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, name)));
+            }
+
+            return CSharpCompilation.Create(
+                "LuaBindings",
+                new[] { CSharpSyntaxTree.ParseText(text) },
+                references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        }
+
+        // The text compiled and loaded, to call the bindings from .NET, where the Lua they call cannot run.
+        private static Assembly Compile(string text, bool warnings)
+        {
+            Assert.Empty(Diagnostics(text, warnings));
+            using var stream = new MemoryStream();
+            var result = Compilation(text).Emit(stream);
+            Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+            return Assembly.Load(stream.ToArray());
+        }
 
         // The methods in classes, as the written file has them, for the syntax check.
         private static string Wrapped(IEnumerable<(string Table, string Method)> classes)
