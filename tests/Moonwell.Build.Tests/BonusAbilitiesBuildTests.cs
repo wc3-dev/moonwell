@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code reads Stat.Damage, Stat.Armor or Stat.AttackSpeed gets Moonwell's three bonus abilities, which give nothing until the runtime sets them (decision 221).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class BonusAbilitiesBuildTests : IDisposable
     {
         private const string UsesArmor = "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Settings : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            Game.Print(Stat.Armor.Name);\n        }\n    }\n}\n";

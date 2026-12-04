@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The Fails fixture built both ways and run in Lua: its reported errors name the C# file and line.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     [Trait("Loads", "BuiltMap")]
     public sealed class ErrorLinesTests : IClassFixture<ErrorLinesTests.FailsBuilds>
     {

@@ -18,15 +18,19 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The lowest height it fits, a share of the biome's range.</summary>
+        [LocalSafe]
         public float FromHeight { get; set; }
 
         /// <summary>The highest height it fits, a share of the biome's range.</summary>
+        [LocalSafe]
         public float ToHeight { get; set; }
 
         /// <summary>The gentlest slope it fits, in degrees.</summary>
+        [LocalSafe]
         public float FromSlope { get; set; }
 
         /// <summary>The steepest slope it fits, in degrees; 90 for any.</summary>
+        [LocalSafe]
         public float ToSlope { get; set; }
     }
 
@@ -44,6 +48,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The tile it paints, one of <c>Tile</c>'s; 0 throws ArgumentException.</summary>
+        [LocalSafe]
         public int Tile
         {
             get => tile;
@@ -59,6 +64,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The share of the corners it paints, in patches about 512 across; 1 paints every corner that fits.</summary>
+        [LocalSafe]
         public float Cover { get; set; }
 
         /// <summary>Its number among its biome's paint rules, from 1, which its patches' seed comes from.</summary>
@@ -75,6 +81,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The kinds of pathing it takes.</summary>
+        [LocalSafe]
         public Pathing Kinds { get; set; }
     }
 
@@ -94,6 +101,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The destructable type of its trees; 0 throws ArgumentException.</summary>
+        [LocalSafe]
         public int Type
         {
             get => type;
@@ -109,9 +117,11 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>A tile the biome paints where a tree stands, or 0 for any corner.</summary>
+        [LocalSafe]
         public int OnTile { get; set; }
 
         /// <summary>How many of the type's models its trees take from; fewer than 1 throws ArgumentException.</summary>
+        [LocalSafe]
         public int Variations
         {
             get => variations;
@@ -141,9 +151,11 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The share of the corners in its patches.</summary>
+        [LocalSafe]
         public float Cover { get; set; }
 
         /// <summary>The share of a patch's corners with a tree, 1 for a thick forest.</summary>
+        [LocalSafe]
         public float Density { get; set; }
     }
 
@@ -162,6 +174,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>About how far apart the walls are, in the game's units; 0 or less throws ArgumentException.</summary>
+        [LocalSafe]
         public float Spacing
         {
             get => spacing;
@@ -169,6 +182,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>How many trees thick the walls are; 0 or less throws ArgumentException.</summary>
+        [LocalSafe]
         public float Width
         {
             get => width;
@@ -176,6 +190,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The share of their length left open, in gaps about 512 across.</summary>
+        [LocalSafe]
         public float Gaps { get; set; }
 
         private static float Above0(float value, string name)
@@ -199,6 +214,7 @@ namespace Moonwell.Procgen
         }
 
         /// <summary>The share of the corners that fit that get a tree.</summary>
+        [LocalSafe]
         public float Chance { get; set; }
     }
 }

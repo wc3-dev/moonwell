@@ -411,6 +411,13 @@ namespace Moonwell
         private static void Register(Stat stat)
         {
             made ??= new Dictionary<string, Stat>();
+#if !MOONWELL_LUA
+            // A stat made before the last reset gives its name up to one made since, as a start made it anew.
+            if (made.TryGetValue(stat.Name, out var kept) && kept.madeBefore)
+            {
+                made.Remove(stat.Name);
+            }
+#endif
             if (made.ContainsKey(stat.Name))
             {
                 Dev.Report("Stat", "a stat named " + stat.Name + " was made already: Stat.Named finds the first, so give the stats different names");
@@ -595,15 +602,32 @@ namespace Moonwell
         }
 
 #if !MOONWELL_LUA
+        /// <summary>Whether the stat was made before the last reset; a stat made since with its name takes its place in Named. .NET only.</summary>
+        private bool madeBefore;
+
         /// <summary>
-        /// Puts every ready-made and game stat made so far back as its first use made it, the same object, and forgets which
-        /// game stats have a base for a type, on .NET only: FakeWorld.Install calls it, so what one case or simulation set on
-        /// them (From, Formula, CappedBy, SetBase, Least, Most, Whole) does not reach the next. A map's own stats are its static
-        /// fields, made once in a process, and keep their place in Named. The game never resets, so a map has none of this.
+        /// Puts every stat made so far back as made, the same object, on .NET only: FakeWorld.Install calls it, so what one case
+        /// or simulation set on them does not reach the next, and a link a map's start makes is made once a start. Every stat
+        /// loses its links (From, Formula, CappedBy, and the stats that read it) and its bases for a class or type; a ready-made
+        /// or game stat takes its first use's Least, Most and Whole again too, and which game stats have a base for a type is
+        /// forgotten. A map's own stat keeps its limits, which a start sets rather than adds to, and its place in Named until a
+        /// stat of its name is made again: a map's static fields are made once in a process, a stat its start makes at each
+        /// start. The game never resets, so a map has none of this.
         /// </summary>
-        internal static void PutBackReadyMade()
+        // shortcut: a stat made with a name already taken in the same game is reported and not kept by name, so it is not put
+        // back here; revisit if a map is found to hold such a stat across starts.
+        internal static void PutBackAsMade()
         {
             gameWithBases = null;
+            if (made != null)
+            {
+                foreach (var stat in made.Values)
+                {
+                    stat.DropLinks();
+                    stat.madeBefore = true;
+                }
+            }
+
             foreach (var field in typeof(Stat).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic))
             {
                 if (field.FieldType == typeof(Stat) && field.GetValue(null) is Stat old)
@@ -637,6 +661,13 @@ namespace Moonwell
             Least = fresh.Least;
             Most = fresh.Most;
             Whole = fresh.Whole;
+            madeBefore = fresh.madeBefore;
+            DropLinks();
+        }
+
+        /// <summary>Drops every link and base.</summary>
+        private void DropLinks()
+        {
             cappedBy = null;
             classBases = null;
             typeBases = null;

@@ -6,7 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The build's list of the places where a map turns a Moonwell rule off.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class SilencedTests : IDisposable
     {
         private const string Library = """

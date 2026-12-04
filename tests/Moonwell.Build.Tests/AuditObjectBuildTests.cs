@@ -7,7 +7,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The objects a build writes after the full audit's object fixes: each case builds a copy of the Sample with its own objects.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class AuditObjectBuildTests : IDisposable
     {
         private readonly TestFolders folders;

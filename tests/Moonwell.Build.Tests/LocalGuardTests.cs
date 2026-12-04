@@ -8,7 +8,7 @@ namespace Moonwell.Build.Tests
     /// at the line inside it, and the change still happens; what one machine may do is not reported. A release build has no
     /// check and reports nothing.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     [Trait("Loads", "BuiltMap")]
     public sealed class LocalGuardTests : IClassFixture<LocalGuardTests.GuardRuns>
     {

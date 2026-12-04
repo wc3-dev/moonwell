@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Moonwell.Frames")]
 [assembly: InternalsVisibleTo("Moonwell.Input")]
 [assembly: InternalsVisibleTo("Moonwell.Interactions")]
+[assembly: InternalsVisibleTo("Moonwell.Json")]
 [assembly: InternalsVisibleTo("Moonwell.Physics")]
 [assembly: InternalsVisibleTo("Moonwell.Procgen")]
 [assembly: InternalsVisibleTo("Moonwell.Terrain")]

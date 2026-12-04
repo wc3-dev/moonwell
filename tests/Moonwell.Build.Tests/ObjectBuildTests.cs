@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class ObjectBuildTests : IDisposable
     {
         private const string RecommendedPlayers = "RecommendedPlayers = \"Any\";";

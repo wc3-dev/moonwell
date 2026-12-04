@@ -10,6 +10,7 @@ namespace Moonwell.Objects
     /// @CSharpLua.Ignore
     [global::Moonwell.Objects.SharedField("bhps", "MaxLife", Label = "Hit Points", Min = 0, Max = 99999, HasLimits = true, NonNegative = true, Holds = typeof(float))]
     [global::Moonwell.Objects.SharedField("bnam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
+    [global::Moonwell.LocalSafe]
     public abstract class StandardDestructable : global::Moonwell.Destructable
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =

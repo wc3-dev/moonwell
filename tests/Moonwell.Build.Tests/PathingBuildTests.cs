@@ -5,7 +5,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map that uses the pathing package (decision 243) builds and loads, gets the twelve helper unit types, and installs the package after the terrain with their ids; one that does not gets none.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     [Trait("Loads", "BuiltMap")]
     public sealed class PathingBuildTests
     {
