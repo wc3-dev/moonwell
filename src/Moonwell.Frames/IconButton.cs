@@ -100,7 +100,7 @@ namespace Moonwell
         {
             var look = Look();
             FramesSystem.World.PaintFrame(iconFrame!, look);
-            FramesSystem.World.FadeFrame(iconFrame!, enabled || look != icon ? 255 : DisabledAlpha);
+            FramesSystem.World.FadeFrame(iconFrame!, EnabledHere() || look != icon ? 255 : DisabledAlpha);
         }
 
         /// <summary>What an empty button draws: nothing.</summary>
@@ -118,7 +118,7 @@ namespace Moonwell
                 return EmptyLook;
             }
 
-            return enabled || !icon.StartsWith(GameIcons) ? icon : @"ReplaceableTextures\CommandButtonsDisabled\DISBTN" + icon.Substring(GameIcons.Length);
+            return EnabledHere() || !icon.StartsWith(GameIcons) ? icon : @"ReplaceableTextures\CommandButtonsDisabled\DISBTN" + icon.Substring(GameIcons.Length);
         }
 
         /// <summary>The icon follows the cursor while the button is held, unless DragIcon is set.</summary>

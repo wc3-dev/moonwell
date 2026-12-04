@@ -140,6 +140,15 @@ namespace Moonwell
             base.Place();
         }
 
+        /// <summary>The event for a text the map set, dropped because the text box is turned off for that player, is no longer waited for.</summary>
+        internal override void EventDropped(int kind, float value, string eventText)
+        {
+            if (kind == FrameEvents.TextChanged)
+            {
+                sent?.Remove(eventText);
+            }
+        }
+
         /// <summary>A new text is kept and runs TextChanged; Enter runs Submitted.</summary>
         internal override void Receive(int kind, Player who, float value, string eventText)
         {

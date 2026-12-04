@@ -44,7 +44,7 @@ namespace Moonwell
             }
 
             MakeCatcher();
-            if (!Catches(enabled))
+            if (!Catches(EnabledHere()))
             {
                 world.EnableFrame(catcher!, false);
             }
@@ -72,7 +72,7 @@ namespace Moonwell
                 MakeCatcher();
             }
 
-            TakeMouse(enabled);
+            TakeMouse(EnabledHere());
         }
 
         /// <summary>Takes an ended panel's catcher with its frame: on as Enabled says, and for an empty panel only when it is listened to.</summary>
@@ -82,7 +82,7 @@ namespace Moonwell
             base.TakeOver(old);
             if (catcher != null)
             {
-                FramesSystem.World.EnableFrame(catcher, Catches(enabled));
+                FramesSystem.World.EnableFrame(catcher, Catches(EnabledHere()));
             }
             else if (WantsMouse())
             {
