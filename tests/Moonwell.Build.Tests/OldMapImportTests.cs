@@ -86,6 +86,84 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_jass_script_is_marked_explicit_and_binds_only_the_start_functions_and_destructables_the_import_names()
+        {
+            var lua = OldMapImport.FromJass(
+                Jass.Replace("trigger                 gg_trg_Hello", "destructable            gg_dest_LTlt_0012          = null\n    trigger                 gg_trg_Hello"),
+                new HashSet<string> { "main", "config", "CreateAllUnits" },
+                new HashSet<string> { "gg_unit_Hpal_0002" }).Replace("\r\n", "\n");
+
+            Assert.StartsWith("---@bindings explicit\n", lua);
+            Assert.Contains("---@binding\nfunction InitGlobals()", lua);
+            Assert.Contains("---@binding\nfunction InitCustomTriggers()", lua);
+            Assert.Contains("---@binding\n---@type destructable\ngg_dest_LTlt_0012 = nil", lua);
+            // The rest keeps its LuaLS types for the editor, and is not marked.
+            Assert.Contains("---@param value integer\n---@return integer\nfunction Half(value)", lua);
+            Assert.Contains("---@type integer\nudg_Gold = 0", lua);
+            Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(lua, @"^---@binding\b", System.Text.RegularExpressions.RegexOptions.Multiline).Count);
+        }
+
+        [Fact]
+        public void the_bindings_of_an_imported_script_are_only_the_marked_ones()
+        {
+            var lines = Converted().Split('\n');
+
+            var text = string.Concat(LuaLibraries.Bindings(lines, "OldMap", "lua/old_map.lua").Select(binding => binding.Method));
+
+            Assert.Contains("InitGlobals", text);
+            Assert.Contains("InitCustomTriggers", text);
+            Assert.DoesNotContain("Half", text);
+            Assert.DoesNotContain("udg_Gold", text);
+            Assert.DoesNotContain("udg_Heroes", text);
+        }
+
+        [Fact]
+        public void a_lua_script_with_typed_comments_gets_the_marker_and_one_without_them_does_not()
+        {
+            var typed = OldMapImport.FromLua("gg_dest_LTlt_0012 = nil\nfunction InitGlobals()\nend\n", new HashSet<string>(), new HashSet<string>());
+            var untyped = OldMapImport.FromLua("function Helper()\nend\n", new HashSet<string>(), new HashSet<string>());
+
+            Assert.Equal("---@bindings explicit\n---@binding\n---@type destructable\ngg_dest_LTlt_0012 = nil\n---@binding\nfunction InitGlobals()\nend\n\n", typed);
+            Assert.DoesNotContain("---@bindings", untyped);
+        }
+
+        [Fact]
+        public void an_imported_jass_map_builds_and_runs_its_old_script_with_only_the_marked_bindings()
+        {
+            var map = Path.Combine(folders.TemporaryFolderOutsideRepository(), "oldmap");
+            CopyFolder(Path.Combine(TestFolders.Fixture("Sample"), "map"), map);
+            File.Delete(Path.Combine(map, "war3map.lua"));
+            File.WriteAllText(Path.Combine(map, "war3map.j"), Jass);
+            var project = folders.TemporaryCopyOf("Sample");
+            File.Delete(Path.Combine(project, "Hello.cs"));
+
+            OldMapImport.Run(map, project, new StringWriter());
+
+            var library = File.ReadAllText(Path.Combine(project, "lua", "old_map.lua"));
+            Assert.StartsWith("---@bindings explicit", library);
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+            Assert.Contains("Lua.OldMap.InitCustomTriggers();", File.ReadAllText(Path.Combine(project, "OldScript.cs")));
+            var bindings = File.ReadAllText(Directory.GetFiles(Path.Combine(project, "build", "generated"), "*.cs", SearchOption.AllDirectories).Single(path => File.ReadAllText(path).Contains("InitGlobals")));
+            Assert.DoesNotContain("Half", bindings);
+            Assert.DoesNotContain("udg_Gold", bindings);
+            var script = File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua"));
+            Assert.Contains("function Trig_Hello_Actions()", script);
+        }
+
+        private static void CopyFolder(string from, string to)
+        {
+            foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(to, Path.GetRelativePath(from, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
+        }
+
+        [Fact]
         public void a_lua_script_loses_what_moonwell_makes_and_hides_all_but_its_start()
         {
             var lua = OldMapImport.FromLua(
@@ -93,7 +171,7 @@ namespace Moonwell.Build.Tests
                 new HashSet<string> { "CreateRegions" },
                 new HashSet<string> { "gg_rct_Spawn" });
 
-            Assert.Equal("gg_trg_Hello = nil\n---@type destructable\ngg_dest_LTlt_0012 = nil\n\n---@private\nfunction Lib.helper(x) return x end\n---@private\nfunction Trig_Hello_Actions()\nend\n\nfunction InitCustomTriggers()\nend\n\n", lua);
+            Assert.Equal("---@bindings explicit\ngg_trg_Hello = nil\n---@binding\n---@type destructable\ngg_dest_LTlt_0012 = nil\n\n---@private\nfunction Lib.helper(x) return x end\n---@private\nfunction Trig_Hello_Actions()\nend\n\n---@binding\nfunction InitCustomTriggers()\nend\n\n", lua);
         }
 
         [Fact]
@@ -118,7 +196,10 @@ namespace Moonwell.Build.Tests
         {
             var project = folders.TemporaryCopyOf("Sample");
             Directory.CreateDirectory(Path.Combine(project, "lua"));
-            File.WriteAllText(Path.Combine(project, "lua", "old_map.lua"), Converted());
+            // The old script's C# wants Half and udg_Gold, so it marks them ---@binding by hand, as the docs say.
+            File.WriteAllText(
+                Path.Combine(project, "lua", "old_map.lua"),
+                Converted().Replace("---@param value integer", "---@binding\n---@param value integer").Replace("---@type integer\nudg_Gold", "---@binding\n---@type integer\nudg_Gold"));
             File.WriteAllText(
                 Path.Combine(project, "OldScript.cs"),
                 "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class OldScript : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            Lua.OldMap.InitGlobals();\n            Lua.OldMap.udg_Gold = Lua.OldMap.Half(Lua.OldMap.udg_Gold);\n            Lua.OldMap.InitCustomTriggers();\n        }\n    }\n}\n");
