@@ -3,7 +3,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The object checks of decision 260: each case builds a copy of the Sample with its own objects.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     public sealed class ObjectChecksBuildTests : IDisposable
     {
         private const string StormBolt = "Moonwell.Objects.Human.Abilities.StormBolt";

@@ -8,6 +8,7 @@ namespace Moonwell.Json
     /// A JSON object: <c>new JsonObject { ["gold"] = 25 }</c>. Its keys keep the order they were added or parsed in, so a
     /// loop over one goes the same way on every machine.
     /// </summary>
+    [LocalSafe]
     public sealed class JsonObject : JsonNode, IEnumerable<KeyValuePair<string, JsonNode?>>
     {
         private readonly OrderedMap<string, JsonNode?> values = new OrderedMap<string, JsonNode?>();

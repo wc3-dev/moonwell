@@ -9,7 +9,7 @@ namespace Moonwell.Build.Tests
     /// The core files the trim leaves out one by one (spans, the rarer collections, Random, Console, File), checked on the
     /// package's own files: kept when the code names them, out of a map that does not, and named by no core file that stays.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class ScriptLibrariesTests : IDisposable
     {
         // A use of each group as CSharp.lua writes it (a probe of the compiler, 2026-12-01), and a check that it runs.

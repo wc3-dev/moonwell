@@ -1,7 +1,7 @@
 namespace Moonwell.Build.Tests
 {
     /// <summary>What the build registers for dummy casts (B13): the dummy's type, each spell's order and requirements, and the dummy's id kept free.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class DummyTypeTests : IClassFixture<DeclarationsTests.BuiltObjects>
     {
         private readonly DeclarationsTests.BuiltObjects built;

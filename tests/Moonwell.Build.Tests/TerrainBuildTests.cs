@@ -6,7 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the terrain package gets its grid written and installed; a map without it carries none of it.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     [Trait("Loads", "BuiltMap")]
     public sealed class TerrainBuildTests : IDisposable
     {

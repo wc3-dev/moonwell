@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code names RealTime shares the first person's date while it loads; a map that does not shares nothing.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     [Trait("Loads", "BuiltMap")]
     public sealed class RealTimeBuildTests : IDisposable
     {

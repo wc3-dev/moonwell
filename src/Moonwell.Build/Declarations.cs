@@ -319,7 +319,7 @@ namespace Moonwell.Build
             }
             catch (TargetInvocationException wrapped) when (wrapped.InnerException != null)
             {
-                throw MapClasses.ConstructionError(wrapped.InnerException, name, project);
+                throw MapClasses.ConstructionError(wrapped.InnerException, name, project, kind);
             }
 
             var put = (IReadOnlyDictionary<string, object?>)kindBase.GetProperty("Declared", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;

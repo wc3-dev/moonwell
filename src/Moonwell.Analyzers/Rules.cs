@@ -57,7 +57,7 @@ public static class Rules
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The game's Lua has 32-bit integers and single-precision floats. [SyncUnchecked] on the method turns this check off in its own body, except for decimal, which is wrong in the game's Lua wherever it runs.");
+        description: "The game's Lua has 32-bit integers and single-precision floats. The rule rejects long, ulong, uint, double and decimal where the code writes them (a declaration, a literal, a cast) and where a member of .NET or a library gives one (Math.PI, Math.Sin(x), long.Parse(s), double.MaxValue, decimal.Parse(s), Average()); a double cast straight to float or int ((float)Math.Sqrt(x)) is rounded the same in both, and is allowed. [SyncUnchecked] on the method turns this check off in its own body, except for decimal, which is wrong in the game's Lua wherever it runs.");
 
     public static readonly DiagnosticDescriptor Desyncs = new(
         "MW0006",

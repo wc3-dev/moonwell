@@ -3,6 +3,7 @@ using System;
 namespace Moonwell.Json
 {
     /// <summary>Text that <see cref="JsonNode.Parse"/> cannot read: no JSON, or nested deeper than 64.</summary>
+    [LocalSafe]
     public sealed class JsonException : Exception
     {
         /// <summary>Makes the exception for a problem at a place in the text.</summary>

@@ -4,7 +4,7 @@ using Moonwell.Tool;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The map's own Lua libraries: linked before the map's code, and called through bindings their comments type (decisions 255, 256).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class LuaLibrariesTests : IDisposable
     {
         private const string Library = """

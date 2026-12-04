@@ -16,6 +16,7 @@ namespace Moonwell.Objects
     [global::Moonwell.Objects.SharedField("umvh", "FlyHeight", Label = "Height", Min = -1000, Max = 1000, HasLimits = true, Holds = typeof(float))]
     [global::Moonwell.Objects.SharedField("unam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.Objects.SharedField("usca", "Scale", Label = "Scaling Value", Min = 0.1, Max = 10, HasLimits = true, NonNegative = true, Holds = typeof(float))]
+    [global::Moonwell.LocalSafe]
     public abstract class StandardUnit : global::Moonwell.Unit
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =

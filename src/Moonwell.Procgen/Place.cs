@@ -218,6 +218,7 @@ namespace Moonwell.Procgen
             groups[difficulty - 1].Add((int[])types.Clone());
         }
 
+        [LocalSafe]
         public IEnumerator<Place> GetEnumerator()
         {
             return places.GetEnumerator();

@@ -10,7 +10,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the physics package builds, and its script loads with the package's code in it and its placed bridges written; the Sample, without it, carries none of the package.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     [Trait("Loads", "BuiltMap")]
     public sealed class PhysicsBuildTests : IDisposable
     {

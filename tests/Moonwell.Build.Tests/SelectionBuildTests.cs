@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code reads a player's selection listens for selections from the start; one that doesn't is not made to (decision 203).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class SelectionBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

@@ -1,3 +1,4 @@
+using Moonwell.AI;
 using Moonwell.Engine;
 using Moonwell.Testing;
 
@@ -90,6 +91,114 @@ public class LeftoverTests
         // Each start is a fresh game: the second does not add the link again on top of the first's.
         Assert.Equal(10.0f, LifeAPoint());
         Assert.Equal(10.0f, LifeAPoint());
+    }
+
+    /// <summary>A map whose start links its own stats: two kept in static fields, one made at its first use, one made in the start itself.</summary>
+    private sealed class RageMap : Map
+    {
+        internal static readonly Stat Rage = new Stat("Leftover rage");
+
+        internal static readonly Stat Power = new Stat("Leftover power");
+
+        private static Stat? fury;
+
+        internal static Stat Fury => fury ??= new Stat("Leftover fury");
+
+        internal static Stat? Made;
+
+        public RageMap()
+        {
+            Components.Add(new RageStart());
+        }
+    }
+
+    private sealed class RageStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            RageMap.Power.From(RageMap.Rage, 2.0f);
+            RageMap.Fury.Formula(read => read(RageMap.Rage) * 3.0f, RageMap.Rage);
+            RageMap.Made = new Stat("Leftover made").From(RageMap.Rage, 5.0f);
+        }
+    }
+
+    /// <summary>What a point of rage gives a footman's power, fury and the stat the start made, in a fresh start of the map, and whether Stat.Named finds that start's stat.</summary>
+    private static (float Power, float Fury, float Made, bool Named) RageAPoint()
+    {
+        Simulation.Start(new RageMap());
+        var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+        unit.SetBase(RageMap.Rage, 1.0f);
+        return (unit.Get(RageMap.Power), unit.Get(RageMap.Fury), unit.Get(RageMap.Made!), ReferenceEquals(Stat.Named("Leftover made"), RageMap.Made));
+    }
+
+    [Fact]
+    public void A_link_the_maps_start_gives_its_own_stats_is_made_once_a_simulation()
+    {
+        Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
+        Assert.Equal((2.0f, 3.0f, 5.0f, true), RageAPoint());
+    }
+
+    /// <summary>A map that counts kills in a score kept in a static field, shown on a scoreboard its start makes.</summary>
+    private sealed class KillsMap : Map
+    {
+        internal static readonly Score Kills = new Score("Leftover kills");
+
+        internal static readonly List<Scoreboard> Boards = new List<Scoreboard>();
+
+        public KillsMap()
+        {
+            Components.Add(new KillsStart());
+        }
+    }
+
+    private sealed class KillsStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            // The test's stand-in for the game's frames, which a simulation leaves out.
+            FrameCases.Installed();
+            var board = Screen.Add(new Scoreboard(), Game.Instance);
+            board.Column(KillsMap.Kills);
+            KillsMap.Boards.Add(board);
+        }
+    }
+
+    [Fact]
+    public void A_scoreboard_of_an_earlier_start_does_not_follow_a_score_the_map_keeps()
+    {
+        KillsMap.Boards.Clear();
+        Simulation.Start(new KillsMap());
+        KillsMap.Kills.Add(Player.One, 1);
+        var first = KillsMap.Boards[0];
+        Assert.Equal("1", first.cells[3].Text);
+
+        Simulation.Start(new KillsMap());
+        KillsMap.Kills.Add(Player.One, 5);
+        Assert.Equal("5", KillsMap.Boards[1].cells[3].Text);
+        Assert.Equal("1", first.cells[3].Text);
+        Assert.Single(KillsMap.Kills.changed!);
+    }
+
+    /// <summary>A choice kept in a static field, of two options with no inputs, so each scores its weight.</summary>
+    private static readonly Option Hold = new Option("Leftover hold", () => { });
+
+    private static readonly Option Push = new Option("Leftover push", () => { });
+
+    private static readonly Choice Plan = new Choice { Hold, Push };
+
+    [Fact]
+    public void A_choice_the_map_keeps_starts_with_no_current_option_in_a_new_start()
+    {
+        Simulation.Start();
+        Hold.Weight = 1.0f;
+        Push.Weight = 0.5f;
+        Assert.Same(Hold, Plan.Pick(Game.Instance.Blackboard()));
+
+        // A fresh pick between 1 and 1.05 gives the best; a current Hold kept from before would stay, as 1.05 is under 1.1.
+        Simulation.Start();
+        Assert.Null(Plan.Current);
+        Push.Weight = 1.05f;
+        Assert.Same(Push, Plan.Pick(Game.Instance.Blackboard()));
     }
 
     [Fact]

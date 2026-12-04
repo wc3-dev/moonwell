@@ -5,6 +5,7 @@ using System.Text;
 namespace Moonwell.Json
 {
     /// <summary>A JSON number, bool or string. A number is an int when it is whole and within int, else a float.</summary>
+    [LocalSafe]
     public sealed class JsonValue : JsonNode
     {
         private readonly Kind kind;

@@ -5,7 +5,7 @@ using Moonwell.Tool;
 namespace Moonwell.Build.Tests
 {
     /// <summary><c>moonwell import</c>'s second half: an old map's object data as declared classes, which build back to the same fields (decision 257).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     public sealed class ObjectImportTests : IDisposable
     {
         private readonly TestFolders folders;

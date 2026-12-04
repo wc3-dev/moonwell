@@ -9,8 +9,26 @@ namespace Moonwell
     /// <summary>The runtime's static state: the world it talks to, and the state each task adds.</summary>
     public static class Runtime
     {
+#if MOONWELL_LUA
         /// <summary>The world the runtime talks to; set by Reset.</summary>
         internal static IWorld World = null!;
+#else
+        private static IWorld? world;
+
+        /// <summary>
+        /// The world the runtime talks to; set by Reset. On .NET there is none while the build constructs the map's classes,
+        /// before any game exists, and reading it then throws <see cref="NoGameException"/>, which the build names as the
+        /// class calling the game. The game's Lua keeps a plain field.
+        /// </summary>
+        internal static IWorld World
+        {
+            get => world ?? throw new NoGameException("the game's world");
+            set => world = value;
+        }
+
+        /// <summary>Whether there is a world: not while the build constructs the map's classes.</summary>
+        internal static bool HasWorld => world != null;
+#endif
 
         /// <summary>The scheduler that runs the timers; set by Reset.</summary>
         internal static Scheduler Scheduler = null!;

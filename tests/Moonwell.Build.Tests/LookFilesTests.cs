@@ -181,7 +181,7 @@ namespace Moonwell.Build.Tests
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map built with a looks table: its code names the copies and asks for a round one.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 1")]
     public sealed class LookFilesBuildTests : IDisposable
     {
         private readonly TestFolders folders;
@@ -274,14 +274,21 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_folder_that_is_not_there_stops_the_build()
+        public void every_folder_of_names_that_is_not_there_is_a_mistake_of_the_list()
         {
-            var copy = folders.TemporaryCopyOfSample();
-            File.WriteAllText(Path.Combine(copy, "assets", "Icons.looks.csv"), "Name,Of,Round\nRound,Wolfs,yes\n");
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Wolves"));
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "Icons.looks.csv"), "Name,Of,Round\nRound,Wolfs,yes\nWolves,Wolves,yes\nEvery,objects,yes\nBears,Bears/Grey,yes\n");
 
-            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+            var error = Assert.Throws<BuildException>(() => LookFiles.WriteNames(project));
 
-            Assert.Equal(@"assets\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs", error.Message);
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs",
+                    @"assets\Icons.looks.csv:5: Of is objects or a folder in assets, and there is no assets\Bears\Grey",
+                },
+                error.Message.Split(Environment.NewLine));
         }
 
         [InstallFact]

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     [Trait("Loads", "BuiltMap")]
     public sealed class ObjectLuaTests : IClassFixture<ObjectLuaTests.CompiledObjects>
     {

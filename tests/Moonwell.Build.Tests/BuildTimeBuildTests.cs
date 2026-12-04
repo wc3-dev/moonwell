@@ -5,7 +5,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with build code built through the command: its results are in the game, and none of the build code is (decisions 371 to 374).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class BuildTimeBuildTests : IDisposable
     {
         private readonly FixtureBuilds fixtures;

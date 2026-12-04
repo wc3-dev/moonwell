@@ -17,7 +17,7 @@ using WorldEditorRegion = War3Net.Build.Environment.Region;
 namespace Moonwell.Build.Tests
 {
     /// <summary><c>moonwell import --terrain</c>: another map's ground, and its doodads when asked for, in a project's map (J137).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class TerrainImportTests : IDisposable
     {
         // The files of the ground, all of which the other map has.

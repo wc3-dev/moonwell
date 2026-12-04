@@ -214,6 +214,7 @@ namespace Moonwell
         }
 
         /// <summary>Gives the game the lightning's ends where they are now; nothing while either unit is gone, as its end ends the lightning.</summary>
+        [InStep("the heights it gives are this machine's ground (HeightAt), and only place the bolt as this machine draws it: the bolt is moved on every machine, and nothing reads a bolt's ends back from the game")]
         private void Draw()
         {
             if (handle == null || HasEnded || (from != null && from.IsGone) || (to != null && to.IsGone))

@@ -41,6 +41,7 @@ namespace Moonwell.Objects
         }
 
         /// <summary>The number of entries in the list.</summary>
+        [LocalSafe]
         public int Count
         {
             get { return entries.Count; }
@@ -304,6 +305,7 @@ namespace Moonwell.Objects
         }
 
         /// <summary>Whether the list holds this class.</summary>
+        [LocalSafe]
         public bool Contains<TObject>()
             where TObject : T
         {

@@ -32,6 +32,7 @@ namespace Moonwell.Build.Tests
     }
 
     /// <summary>The runner that plays a built map in the game with nobody at the keyboard: its file reading and its watch, and one run in the game.</summary>
+    [Collection("Builds alone")]
     public sealed class GameRunTests : IDisposable
     {
         private static readonly RunRules Rules = new RunRules
