@@ -8,12 +8,25 @@ namespace Moonwell.AI
     /// Something a brain can do, for a <see cref="Choice"/>, with the inputs that score it:
     /// <c>new Option("flee", Flee) { { Life, Curve.Falling }, { EnemiesNear, 0, 6, Curve.Rising } }</c>. An input reads a
     /// fact, scales it from its min..max to 0..1 and puts it through its curve. The option's score is its inputs' scores
-    /// multiplied and evened out over how many there are, times its weight; with no inputs, its weight.
+    /// multiplied and evened out over how many there are, times its weight; with no inputs, its weight. A map may keep an
+    /// option in a static field and give it inputs in its start code. On .NET a test's second start adds them again, and an
+    /// input added in an earlier game takes the place of the input of the same fact added again, so each stays once.
     /// </summary>
     public sealed class Option : IEnumerable
     {
         /// <summary>The inputs, in the order added.</summary>
         internal readonly List<Input> inputs = new List<Input>();
+#if !MOONWELL_LUA
+
+        /// <summary>
+        /// The game now, or null while the build constructs the map's classes, which have none. What an add remembers, on .NET
+        /// only: the game has one game, so its script has none of this.
+        /// </summary>
+        internal static Game? GameNow()
+        {
+            return Runtime.HasWorld ? Game.Instance : null;
+        }
+#endif
 
         /// <summary>What the option does, run by Run.</summary>
         private readonly Action run;
@@ -132,7 +145,24 @@ namespace Moonwell.AI
                 throw new ArgumentException("The input \"" + fact + "\" of the option \"" + Name + "\" needs a min and a max that differ, not both " + min + ".");
             }
 
+#if MOONWELL_LUA
             inputs.Add(new Input(fact, read, min, max, curve));
+#else
+            // The input of the same fact added in an earlier game, and not added again in this one, is what a test's second
+            // start adds again: the new input takes its place and stays once. Two adds in one game give two inputs.
+            var input = new Input(fact, read, min, max, curve);
+            input.AddedIn = GameNow();
+            for (var i = 0; i < inputs.Count; i++)
+            {
+                if (inputs[i].AddedIn != input.AddedIn && inputs[i].Name == fact)
+                {
+                    inputs[i] = input;
+                    return;
+                }
+            }
+
+            inputs.Add(input);
+#endif
         }
 
         /// <summary>A fact read as a number, the range it is scaled from and the curve it is put through.</summary>
@@ -152,6 +182,11 @@ namespace Moonwell.AI
 
             /// <summary>What the scaled value is put through.</summary>
             internal readonly Curve Curve;
+#if !MOONWELL_LUA
+
+            /// <summary>The game the input was added in, on .NET only.</summary>
+            internal Game? AddedIn;
+#endif
 #if DEBUG
 
             /// <summary>The value the last Score read, for the AI tools; 0 before any.</summary>
