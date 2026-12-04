@@ -447,6 +447,91 @@ public class GameTablesTests
         Assert.Contains("itemdata.slk", error.Message);
     }
 
+    private static Dictionary<string, byte[]> MapFiles(params (string Path, string Text)[] files)
+    {
+        return files.ToDictionary(file => file.Path, file => System.Text.Encoding.UTF8.GetBytes(file.Text));
+    }
+
+    [Fact]
+    public void a_maps_table_replaces_the_games_whatever_the_path_spelling()
+    {
+        // The map's unitdata.slk has two rows: hfoo, whose sort it changes, and a new hmap. Hpal is not in it.
+        var map = MapFiles((
+            @"UNITS\UnitData.SLK",
+            "ID;PWXL;N;E\r\nB;X3;Y3;D0\r\nC;X1;Y1;K\"unitID\"\r\nC;X2;K\"sort\"\r\nC;X3;K\"prio\"\r\n"
+            + "C;X1;Y2;K\"hfoo\"\r\nC;X2;K\"zz\"\r\nC;X3;K7\r\nC;X1;Y3;K\"hmap\"\r\nC;X2;K\"zy\"\r\nC;X3;K\"new\"\r\nE\r\n"));
+
+        var units = GameTables.OpenExport(MiniExport(), map).Objects(Kind.Unit, null);
+
+        Assert.Equal(new[] { "hfoo", "hmap" }, units.Select(u => u.Id));
+        Assert.Equal("zz", Find(units, "hfoo").Values["sort"]);
+        Assert.Equal("7", Find(units, "hfoo").Values["prio"]);
+        Assert.Equal("420", Find(units, "hfoo").Values["HP"]);
+        Assert.Equal("zy", Find(units, "hmap").Values["sort"]);
+    }
+
+    [Fact]
+    public void a_maps_table_replaces_a_balance_sets_copy_too()
+    {
+        // The game's melee_v0 gives the footman 450 hit points.
+        var map = MapFiles((
+            "units/unitbalance.slk",
+            "ID;PWXL;N;E\r\nB;X2;Y3;D0\r\nC;X1;Y1;K\"unitBalanceID\"\r\nC;X2;K\"HP\"\r\n"
+            + "C;X1;Y2;K\"hfoo\"\r\nC;X2;K777\r\nC;X1;Y3;K\"Hpal\"\r\nC;X2;K888\r\nE\r\n"));
+        var tables = GameTables.OpenExport(MiniExport(), map);
+
+        Assert.Equal("777", Find(tables.Objects(Kind.Unit, null), "hfoo").Values["HP"]);
+        Assert.Equal("777", Find(tables.Objects(Kind.Unit, "melee_v0"), "hfoo").Values["HP"]);
+        Assert.Equal("888", Find(tables.Objects(Kind.Unit, "custom_v0"), "Hpal").Values["HP"]);
+    }
+
+    [Fact]
+    public void a_maps_strings_file_replaces_the_locales()
+    {
+        var map = MapFiles((@"Units\HumanUnitStrings.txt", "[hfoo]\r\nName=Mapfoot\r\nTip=Train it\r\n"));
+
+        var units = GameTables.OpenExport(MiniExport(), map).Objects(Kind.Unit, null);
+
+        Assert.Equal("Mapfoot", Find(units, "hfoo").Values["Name"]);
+        Assert.Equal("Train it", Find(units, "hfoo").Values["Tip"]);
+        Assert.DoesNotContain("Name", Find(units, "Hpal").Values.Keys);
+    }
+
+    [Fact]
+    public void a_file_the_map_lacks_is_read_from_the_game()
+    {
+        var map = MapFiles((@"Units\HumanUnitStrings.txt", "[hfoo]\r\nName=Mapfoot\r\n"), (@"Sound\Other.txt", "x"));
+
+        var tables = GameTables.OpenExport(MiniExport(), map);
+
+        Assert.Equal("100", Find(tables.Objects(Kind.Unit, null), "Hpal").Values["HP"]);
+        Assert.Equal("Hit Points Maximum (Base)", tables.Label("WESTRING_UEVAL_UHPM"));
+    }
+
+    [Fact]
+    public void a_maps_file_nothing_reads_leaves_the_tables_as_the_games()
+    {
+        var plain = GameTables.OpenExport(MiniExport()).Objects(Kind.Unit, null);
+
+        var withMap = GameTables.OpenExport(MiniExport(), MapFiles(("war3map.w3u", "x"))).Objects(Kind.Unit, null);
+
+        Assert.Equal(plain.Select(u => u.Id), withMap.Select(u => u.Id));
+        Assert.Equal(Find(plain, "hfoo").Values, Find(withMap, "hfoo").Values);
+    }
+
+    [Fact]
+    public void a_missing_file_names_the_game_and_the_map()
+    {
+        using var copy = new TempExport(MiniExport());
+        var tables = GameTables.OpenExport(copy.Folder, MapFiles((@"Units\UnitData.slk", "")));
+        File.Delete(Path.Combine(copy.Folder, "units", "abilitydata.slk"));
+
+        var error = Assert.Throws<FileNotFoundException>(() => tables.Objects(Kind.Ability, null));
+
+        Assert.Contains(copy.Folder, error.Message);
+        Assert.Contains("1 file of the map", error.Message);
+    }
+
     private sealed class TempExport : IDisposable
     {
         public TempExport(string source)

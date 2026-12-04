@@ -32,7 +32,7 @@ at a time on the machine.
 |---|---|---|---|
 | `Moonwell.Analyzers.Tests` | The analyzer's rules: C# snippets compiled against Moonwell's projects, with every analyzer run on them. Also the guide's contents and its list of rules | nothing | 36 s (874 tests) |
 | `Moonwell.Objects.Tests` | The generated standard objects of `Moonwell.Objects` | nothing | 36 s (153) |
-| `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids (`Moonwell.MapFiles`), on files in its `Fixtures` | nothing | 10 s (297) |
+| `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids, and the game's tables with the map's own files and objects (`Moonwell.MapFiles`), on files in its `Fixtures` and the Generator tests' `MiniExport` | nothing | 10 s (297) |
 | `Moonwell.Generator.Tests` | The generator's parts, on files in its `Fixtures` | the game for the tests marked `[InstallFact]`, which are skipped without it | 53 s (457) |
 | `Moonwell.Tests` | Every case of `tests/Moonwell.Testing` run on .NET, on the fake world of `src/Moonwell.Simulation`; each case again on two machines, which must stay the same (`TwinTests`); checks of Moonwell's own code | nothing | 61 s (5,005) |
 | `Moonwell.Lua.Tests` | The same cases compiled to Lua as a map build compiles a map, and run in Lua (NLua) | the game: the compile reads its `common.j` and `Blizzard.j` (`src/Moonwell.Build/GameScripts.cs`). `LuaInTheGameTests` play the cases in the game, only with `MOONWELL_LAUNCH=1` | 7 min 24 s (4,744) |
