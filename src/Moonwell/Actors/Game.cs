@@ -135,7 +135,13 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the victory and defeat boxes pause a game with one person, as the game's own do; true unless set. False has the game's functions act as in a game of several people (the "was victorious" line shows), but the person's own victory box still stops a single-player game (seen 12-04).</summary>
+        /// <summary>
+        /// Whether the victory and defeat boxes pause a game with one person, as the game's own do; true unless set. False has the
+        /// game's functions act as in a game of several people (the "was victorious" line shows), but it does not stop the pause:
+        /// a shown dialog pauses a single-player game, and the result boxes are dialogs (seen 12-04). To keep the game running
+        /// behind the person's own box, use Win(dialog: false), which shows no box, or let the map show its own result and call
+        /// Win later; Draw keeps the game running behind its box.
+        /// </summary>
         public static bool PauseOnResult
         {
             get { return !Player.KeepRunning; }

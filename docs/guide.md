@@ -4708,8 +4708,11 @@ neutral result does): the slot turns `Left`, the units stay, and `OnLeave` does 
 "Game over." box with OK and the line that they left, and the game runs on behind it (seen 12-04). It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
 the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
 pause the game, as the game's own do. `Game.PauseOnResult = false` has the game's functions act as in a game of several
-people, so the "was victorious" or "was defeated" line shows too, but the person's own victory box still stops a
-single-player game (seen 12-04).
+people, so the "was victorious" or "was defeated" line shows too, but it does not stop that pause: a shown dialog pauses a
+single-player game, and the result boxes are dialogs, so the person's own box still stops it (seen 12-04). The person's
+own `Lose` box is unseen with `PauseOnResult = false`, and is expected to stop the game the same way. To keep the game
+running behind the person's own victory box, use `Win(dialog: false)`, which shows no box and ends their game at once,
+or let the map show its own result with frames and call `Win` later. `player.Draw()` keeps the game running behind its box.
 `player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
 so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
 refused.
