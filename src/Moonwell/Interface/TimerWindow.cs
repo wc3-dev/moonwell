@@ -1,0 +1,221 @@
+using System;
+
+namespace Moonwell
+{
+    /// <summary>
+    /// The game's timer window (top right) counting down a Moonwell Timer, in a scope, which ends it when it ends, as End does.
+    /// It ends on its own once its timer has ended: a one-shot timer that ran, or one ended or stopped. Given shownTo, it is made
+    /// on every machine and shown on that player's only (decision 206). Every read gives what was set or the timer's own, the
+    /// same on every machine. A saved game load does nothing to it, as with Board and Dialog: the game's window and its timer
+    /// are handles the save keeps. Moonwell's timers run on Moonwell's own scheduler, which the game's window cannot read, so the
+    /// window counts on a native timer of its own, set again to the timer's Remaining whenever it is off by more than 0.05 s,
+    /// as checked every 0.25 s. That follows a repeating timer into its next interval, Moonwell's time halting in debug mode and
+    /// the timer's end. shortcut: how two timer windows stack on the screen, and what a window reads in the up to 0.25 s between
+    /// a repeating timer's run and its follow-up, are unseen in the game; check both before a map depends on them.
+    /// </summary>
+    public sealed class TimerWindow : Scoped
+    {
+        /// <summary>How often the window checks its timer, in seconds.</summary>
+        private const float Follow = 0.25f;
+
+        /// <summary>How far the window's countdown may be off the timer's Remaining before it is set again, in seconds.</summary>
+        private const float Drift = 0.05f;
+
+        private readonly Player? shownTo;
+
+        private string title;
+
+        private bool visible = true;
+
+        private Color titleColor = Color.White;
+
+        private Color timeColor = Color.White;
+
+        private timerdialog? handle;
+
+        private Timer? following;
+
+        private TimerWindow(string title, Timer timer, Player? shownTo)
+        {
+            this.title = title ?? "";
+            Timer = timer;
+            this.shownTo = shownTo;
+        }
+
+        /// <summary>The title, over the time.</summary>
+        [LocalSafe]
+        public string Title
+        {
+            get
+            {
+                return title;
+            }
+
+            set
+            {
+                if (!HasEnded)
+                {
+                    title = value ?? "";
+                    if (handle != null)
+                    {
+                        Runtime.World.TitleTimerWindow(handle, title);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The timer the window counts down.</summary>
+        [LocalSafe]
+        public Timer Timer { get; }
+
+        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way.</summary>
+        [LocalSafe]
+        public bool Visible
+        {
+            get
+            {
+                return visible;
+            }
+
+            set
+            {
+                if (HasEnded || handle == null)
+                {
+                    return;
+                }
+
+                visible = value;
+                Display();
+            }
+        }
+
+        /// <summary>The title's colour; white unless set.</summary>
+        [LocalSafe]
+        public Color TitleColor
+        {
+            get
+            {
+                return titleColor;
+            }
+
+            set
+            {
+                titleColor = value;
+                if (handle != null && !HasEnded)
+                {
+                    Runtime.World.ColorTimerWindow(handle, true, value);
+                }
+            }
+        }
+
+        /// <summary>The time's colour; white unless set.</summary>
+        [LocalSafe]
+        public Color TimeColor
+        {
+            get
+            {
+                return timeColor;
+            }
+
+            set
+            {
+                timeColor = value;
+                if (handle != null && !HasEnded)
+                {
+                    Runtime.World.ColorTimerWindow(handle, false, value);
+                }
+            }
+        }
+
+        /// <summary>The game's timer window, for anything Moonwell does not do; null for one that ended before it was made.</summary>
+        [LocalSafe]
+        public timerdialog? Handle => handle;
+
+        /// <summary>
+        /// Shows the game's timer window, titled, counting down a Moonwell timer, in a scope, which ends it when it ends, and
+        /// returns it. Given shownTo, only that player sees it. In a scope that has ended, or for a timer that has, it ends at once.
+        /// </summary>
+        public static TimerWindow Show(string title, Timer timer, Scope scope, Player? shownTo = null)
+        {
+            var made = new TimerWindow(title, timer, shownTo);
+            made.Open(scope);
+            return made;
+        }
+
+        /// <summary>Whether a player sees the window: it is the one it was given to, or everyone's. The same on every machine.</summary>
+        [LocalSafe]
+        public bool IsShownTo(Player player)
+        {
+            return shownTo == null || shownTo == player;
+        }
+
+        /// <summary>Makes the game's window in the scope, titled and coloured, counting from the timer, and displays it.</summary>
+        private void Open(Scope scope)
+        {
+            scope.Adopt(this);
+            if (HasEnded)
+            {
+                return;
+            }
+
+            if (Timer.HasEnded)
+            {
+                End();
+                return;
+            }
+
+            handle = Runtime.World.MakeTimerWindow();
+            Runtime.World.TitleTimerWindow(handle, title);
+            Runtime.World.ColorTimerWindow(handle, true, titleColor);
+            Runtime.World.ColorTimerWindow(handle, false, timeColor);
+            Runtime.World.CountTimerWindow(handle, Timer.Remaining);
+            following = scope.OwnEvery(Follow, Check);
+            Display();
+        }
+
+        // Displays or hides the window on this machine: shown unless hidden, and to this machine's player.
+        private void Display()
+        {
+            if (handle != null && !HasEnded)
+            {
+                var here = shownTo == null || Runtime.World.IsLocal(shownTo.Handle);
+                Runtime.World.DisplayTimerWindow(handle, visible && here);
+            }
+        }
+
+        // Runs on every machine, as the timer's reads do. Sets the countdown again when it is off from the timer, and ends the
+        // window once the timer has.
+        private void Check()
+        {
+            if (HasEnded || handle == null)
+            {
+                return;
+            }
+
+            if (Timer.HasEnded)
+            {
+                End();
+                return;
+            }
+
+            var remaining = Timer.Remaining;
+            if (Math.Abs(Runtime.World.TimerWindowLeft(handle) - remaining) > Drift)
+            {
+                Runtime.World.CountTimerWindow(handle, remaining);
+            }
+        }
+
+        /// <summary>Takes the window off every screen and destroys it and its native timer.</summary>
+        internal override void Finish()
+        {
+            following?.End();
+            following = null;
+            if (handle != null)
+            {
+                Runtime.World.DisplayTimerWindow(handle, false);
+                Runtime.World.EndTimerWindow(handle);
+                handle = null;
+            }
+        }
+    }
+}

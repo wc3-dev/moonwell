@@ -243,7 +243,7 @@ namespace Moonwell.Testing
                 Load(world, frames);
             }
 
-            Expect.Equal(148, frames.Lookups, "74 at the install, and 74 again at the load");
+            Expect.Equal(180, frames.Lookups, "90 at the install, and 90 again at the load");
         }
 
         /// <summary>With no frame and no view of the HUD used, the install listens for a load, so it is the same on every machine, and a load looks up the HUD's frames again and makes none.</summary>
@@ -252,7 +252,7 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             Expect.True(world.Listening.Contains(Moonwell.Hosting.GameEvent.Loaded), "a load listened for from the install");
             Load(world, frames);
-            Expect.Equal(148, frames.Lookups, "74 at the install, and 74 again at the load");
+            Expect.Equal(180, frames.Lookups, "90 at the install, and 90 again at the load");
             Expect.Equal(0, frames.Frames.Count, "no frame made");
         }
 
@@ -280,6 +280,34 @@ namespace Moonwell.Testing
         private static System.Collections.Generic.IEnumerable<Wait> Scene()
         {
             yield return Wait.Seconds(2f);
+        }
+
+        /// <summary>A frame turned off for the local player is made again off after a load, an icon button greyed, and one turned off for another player is made again on; a click from the player it is off for is still dropped.</summary>
+        public static void OffForOnePlayer(FakeWorld world)
+        {
+            world.LocalSlot = 1;
+            var frames = FrameCases.Installed();
+            var panel = Screen.Add(new Panel { Template = "" }, Game.Instance);
+            var button = panel.Add(new Button { Text = "Orc" });
+            var icon = panel.Add(new IconButton { Icon = @"ReplaceableTextures\CommandButtons\BTNFootman.blp" });
+            var other = panel.Add(new Button { Text = "Elf" });
+            var clicked = 0;
+            button.Clicked += who => clicked++;
+            button.SetEnabledFor(Player.Two, false);
+            icon.SetEnabledFor(Player.Two, false);
+            other.SetEnabledFor(Player.One, false);
+
+            Load(world, frames);
+
+            var fake = frames.FrameOf(button.Handle!);
+            Expect.Equal(false, fake.Enabled, "off again for player two's machine");
+            var grey = frames.Frames.Find(f => f.Parent == frames.FrameOf(icon.Handle!) && f.Type == "BACKDROP")!;
+            Expect.Equal(@"ReplaceableTextures\CommandButtonsDisabled\DISBTNFootman.blp", grey.Texture, "the icon greyed again");
+            Expect.Equal(true, frames.FrameOf(other.Handle!).Enabled, "another player's off leaves it on here");
+            frames.Fire(fake, Click, 1);
+            Expect.Equal(0, clicked, "a click from player two is still dropped");
+            button.SetEnabledFor(Player.Two, true);
+            Expect.Equal(true, fake.Enabled, "and turned on again");
         }
 
         /// <summary>The game components' OnGameLoaded runs once after the frames are made again, and a component that has it listens for the load though the map has no frame.</summary>

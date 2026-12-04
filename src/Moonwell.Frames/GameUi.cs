@@ -49,6 +49,13 @@ namespace Moonwell
             BuildQueue = Keep(new HeldPiece(player, new[] { hud.BuildingDetail }, HeldPiece.Way.Scale, null));
             ChatMessages = Keep(new GamePiece(player, new[] { hud.ChatMessages }));
             ChatBox = FramesSystem.ChatBoxOf(player);
+            var buttons = new List<MenuButton>();
+            for (var i = 0; i < hud.MenuButtons.Length; i++)
+            {
+                buttons.Add(Keep(new MenuButton(player, hud.MenuButtons[i], hud.MenuLabels[i])));
+            }
+
+            Menu = new GameMenu(buttons);
         }
 
         /// <summary>A saved game loaded: each piece takes its game frames, looked up again on every machine, before the map's frames are made again, so a frame tied to a piece finds it.</summary>
@@ -178,6 +185,10 @@ namespace Moonwell
         /// <summary>The game's chat box, the edit box the player types a chat line into: the text typed so far, and Enter (see ChatBox). Read only, as the game lets a map neither read nor set its text; it is followed by the game's events on it. It has no Visible: it opens and closes by the player's Enter and Esc.</summary>
         [LocalSafe]
         public ChatBox ChatBox { get; }
+
+        /// <summary>The buttons of the game's menu (F10): Pause, SaveGame, LoadGame, Options, Help, Tips, EndGame and Return, each shown, enabled and labelled for this player alone, as in player.GameUi().Menu.SaveGame.Enabled = false.</summary>
+        [LocalSafe]
+        public GameMenu Menu { get; }
 
         /// <summary>Opens the game's menu (F10) on the player's screen, as a click on the top bar's Menu button does, even while the HUD or the top bar is hidden (seen 11-20, by the map's own click). Not inside Local.For: call it for the player whose button was clicked, as button.Clicked += who => who.GameUi().OpenMenu().</summary>
         public void OpenMenu()

@@ -122,7 +122,12 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">A row's folder does not exist, or the game's files are needed and cannot be read.</exception>
         public static List<RoundCopy> Rounds(MapProject project, Func<GameFiles, IReadOnlyList<string>> objectIcons, TextWriter log)
         {
-            var tables = Read(project);
+            return Rounds(project, Read(project), objectIcons, log);
+        }
+
+        // The tables as read; a test gives tables whose folders have gone since.
+        internal static List<RoundCopy> Rounds(MapProject project, List<Table> tables, Func<GameFiles, IReadOnlyList<string>> objectIcons, TextWriter log)
+        {
             var rounds = new List<RoundCopy>();
             var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var table in tables)
@@ -134,23 +139,34 @@ namespace Moonwell.Build
                 }
             }
 
+            var mistakes = new DataMistakes();
             GameFiles? game = null;
             try
             {
                 foreach (var table in tables)
                 {
+                    var inFile = mistakes.Of(@"assets\" + table.File);
                     foreach (var row in table.Rows.Where(row => row.Of != null))
                     {
-                        var where = $@"assets\{table.File}:{row.Line}";
+                        var where = table.Where(row, "Of");
                         IReadOnlyList<string> icons;
-                        if (string.Equals(row.Of, ObjectsWord, StringComparison.OrdinalIgnoreCase))
+                        try
                         {
-                            OpenGame(ref game, $"{where}: the icons the object data names are read from the game's files too, which cannot be read");
-                            icons = objectIcons(game!);
+                            if (string.Equals(row.Of, ObjectsWord, StringComparison.OrdinalIgnoreCase))
+                            {
+                                // my call: a game that cannot be opened is one mistake for each row that needs it, each at its Of cell.
+                                OpenGame(ref game, $"{where}: the icons the object data names are read from the game's files too, which cannot be read");
+                                icons = objectIcons(game!);
+                            }
+                            else
+                            {
+                                icons = InFolder(project, row.Of!, where);
+                            }
                         }
-                        else
+                        catch (BuildException failure)
                         {
-                            icons = InFolder(project, row.Of!, where);
+                            inFile.Add(row.Line, failure.Message);
+                            continue;
                         }
 
                         foreach (var path in icons)
@@ -181,6 +197,7 @@ namespace Moonwell.Build
                 game?.Dispose();
             }
 
+            mistakes.ThrowIfAny();
             return rounds;
         }
 
@@ -475,6 +492,11 @@ namespace Moonwell.Build
                 if (at.TryGetValue("Name", out var nameAt) && nameAt < columns.Count)
                 {
                     table.Columns[(line, "Name")] = columns[nameAt];
+                }
+
+                if (at.TryGetValue("Of", out var ofAt) && ofAt < columns.Count)
+                {
+                    table.Columns[(line, "Of")] = columns[ofAt];
                 }
             }
 
