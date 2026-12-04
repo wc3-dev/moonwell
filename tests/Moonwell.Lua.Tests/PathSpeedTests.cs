@@ -84,11 +84,12 @@ public class PathSpeedTests
 
             // J225: before, a whole lane's search to a hall past its barracks and towers asked up to 3,518 cells, as the A*
             // took most of the ground that looked nearer than the way round them; the same with a stop 2,560 short asked
-            // at most 2,329. Searched for from both ends, it asks at most 1,172.
+            // at most 2,329. Searched for from both ends a cell each in turn, it asked at most 1,172; from both, the end
+            // that meets what is in the way first taking the cells, at most 936.
             for (var i = PathMeasure.LaneStopCount; i < net.Count; i++)
             {
                 var asked = int.Parse(net[i].Substring(net[i].LastIndexOf(' ') + 1), System.Globalization.CultureInfo.InvariantCulture);
-                Assert.True(asked <= 1500, $"{PathMeasure.LaneName(i)} asked {asked} cells");
+                Assert.True(asked <= 1000, $"{PathMeasure.LaneName(i)} asked {asked} cells");
             }
         });
     }
