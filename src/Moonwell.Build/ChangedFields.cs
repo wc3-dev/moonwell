@@ -105,7 +105,7 @@ namespace Moonwell.Build
                 {
                     var field = fields[entry.Key.Substring(0, colon)];
                     var level = int.Parse(entry.Key.Substring(colon + 1), CultureInfo.InvariantCulture);
-                    if (level <= standardLevels && Same(field, entry.Value, standard.Value(root, field.Id, level, set)))
+                    if (level <= standardLevels && Same(field, entry.Value, root, level))
                     {
                         changed.Remove(entry.Key);
                     }
@@ -283,7 +283,7 @@ namespace Moonwell.Build
                     break;
                 default:
                     var typed = InFieldsType(field, value);
-                    if (!Same(field, typed, standard.Value(root, field.Id, 0, set)))
+                    if (!Same(field, typed, root, 0))
                     {
                         changed[field.Id] = Plain(typed);
                     }
@@ -318,7 +318,7 @@ namespace Moonwell.Build
             var differs = false;
             for (var i = 0; i < values.Length; i++)
             {
-                differs |= i + 1 > standardLevels || !Same(field, values.GetValue(i), standard.Value(root, field.Id, i + 1, set));
+                differs |= i + 1 > standardLevels || !Same(field, values.GetValue(i), root, i + 1);
             }
 
             if (differs)
@@ -534,12 +534,33 @@ namespace Moonwell.Build
             }
         }
 
-        // Whether a value is the one the standard text says; a standard object with no value reads as the type's default.
-        private static bool Same(StandardData.ObjectField field, object? value, string? text)
+        // Whether a value is what the game reads for the standard object, so that writing it changes nothing: the standard
+        // text's value, with these exceptions. A standard value that is empty (the data leaves it out, or the map's set has no
+        // column for it) reads as the type's empty: 0, false, no text, no list. A choice is none of those, so it is never the
+        // same as an empty value: the game reads an empty weapon type as none, not as the first one (Normal). A value the
+        // standard object reads differently in another graphics mode (an icon that is another file in Classic) is not the
+        // same either: the text here is the Definitive Edition's.
+        private bool Same(StandardData.ObjectField field, object? value, string root, int level)
         {
+            var text = standard.Value(root, field.Id, level, set);
+            if (standard.DiffersByMode(root, field.Id, level))
+            {
+                return false;
+            }
+
             if (field.Choice != null)
             {
+                if (string.IsNullOrEmpty(text) && !field.Choice.Flags)
+                {
+                    return false;
+                }
+
                 return Convert.ToInt32(value, CultureInfo.InvariantCulture) == field.Choice.Number(text);
+            }
+
+            if (text != null && text.Length == 0)
+            {
+                text = null;
             }
 
             switch (field.Type)

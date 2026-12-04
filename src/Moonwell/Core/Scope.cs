@@ -146,7 +146,7 @@ namespace Moonwell
         /// <summary>
         /// Hears a chat command by the start of its word: with <c>new CommandOptions { Prefix = true }</c>, <c>Command("rr", ...)</c>
         /// hears "-rr", "-rr1" and "-rr 5" with the rest "", "1" and "5" (what follows the name, trimmed, in the case typed). The
-        /// name matches in any case, unless <c>Exact = true</c>: then it matches in the case typed and the rest is everything after the name, untrimmed
+        /// name matches in any case. With <c>Exact = true</c> the rest is everything after the name, untrimmed
         /// ("-zoom  2000" gives "  2000"). Everything else is as Command without options.
         /// </summary>
         public ChatCommand Command(string name, Action<Player, string> heard, CommandOptions options)

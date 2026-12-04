@@ -31,7 +31,7 @@ namespace Moonwell
         /// <summary>How many commands are kept: those not ended, and those ended while a line is heard.</summary>
         internal static int Count => made?.Count ?? 0;
 
-        /// <summary>The word after the dash that the command hears, in lower case; an exact command's name is as given.</summary>
+        /// <summary>The word after the dash that the command hears, in lower case.</summary>
         [LocalSafe]
         public string Name { get; }
 
@@ -47,7 +47,7 @@ namespace Moonwell
             }
 
             var exact = options != null && options.Exact;
-            var command = new ChatCommand(exact ? name : name.ToLower(), heard, options != null && options.Prefix, exact);
+            var command = new ChatCommand(name.ToLower(), heard, options != null && options.Prefix, exact);
             if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats")
             {
                 Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command, so in a development build both run");
@@ -104,8 +104,7 @@ namespace Moonwell
             }
 
             var space = text.IndexOf(' ');
-            var typed = space < 0 ? text.Substring(1) : text.Substring(1, space - 1);
-            var word = typed.ToLower();
+            var word = (space < 0 ? text.Substring(1) : text.Substring(1, space - 1)).ToLower();
             var rest = space < 0 ? "" : text.Substring(space + 1).Trim();
 
             // A command may make or end commands: those made during the line wait for the next, and those ended leave after it.
@@ -116,7 +115,7 @@ namespace Moonwell
                 for (var i = 0; i < count; i++)
                 {
                     var command = made[i];
-                    if (command.HasEnded || !command.Matches(command.exact ? typed : word))
+                    if (command.HasEnded || !command.Matches(word))
                     {
                         continue;
                     }
@@ -162,13 +161,14 @@ namespace Moonwell
         {
             if (exact)
             {
+                // The name is as long as the word typed (ToLower, the culture-free form the runtime uses everywhere, keeps an ASCII name's length).
                 return text.Substring(1 + Name.Length);
             }
 
             return prefix ? text.Substring(1 + Name.Length).Trim() : trimmed;
         }
 
-        /// <summary>Whether the word after the dash is this command's: its name, or for a prefix command one that starts with it. The word is in lower case, except for an exact command, which gets it as typed and compares the case.</summary>
+        /// <summary>Whether the word after the dash is this command's: its name, or for a prefix command one that starts with it. The word and the name are both in lower case, also for an exact command: the game's chat event minds no case either.</summary>
         private bool Matches(string word)
         {
             return prefix ? word.StartsWith(Name, StringComparison.Ordinal) : word == Name;

@@ -520,15 +520,16 @@ public class ConstructorTests
     }
 
     [Fact]
-    public void making_a_slot_or_a_slot_grid_inside_local_for_is_mw0001_and_making_a_window_is_allowed()
+    public void making_a_slot_inside_local_for_is_allowed_and_making_a_slot_grid_is_still_mw0001()
     {
-        // A slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc (Drags.Listen).
+        // A slot is draggable, and Drags.Listen does nothing inside Local.For: the slot listens again when its frame is made, on every machine.
+        // A slot grid stays refused until the check of Moonwell's own code can tell the ending of its surplus slots apart (SlotGrid.Fit).
         var found = MapCode.Check("""
             Local.For(p, () => { var slot = new IconSlot(); });
             Local.For(p, () => { var grid = new SlotGrid(); });
             Local.For(p, () => { var window = new Window(); var bar = new StatusBar(); });
             """);
 
-        Assert.Equal(new[] { "MW0001: new IconSlot()", "MW0001: new SlotGrid()" }, found);
+        Assert.Equal(new[] { "MW0001: new SlotGrid()" }, found);
     }
 }

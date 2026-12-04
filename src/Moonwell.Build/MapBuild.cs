@@ -151,7 +151,7 @@ namespace Moonwell.Build
             BalanceCheck.Run(declarations, standard, data);
 
             var sourceMapIds = MapObjectIds.Defined(project);
-            var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds);
+            var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds, (kind, id) => standard.IsMissingOfKind(kind, id, data.ExistenceSet));
             var declaredIds = ids.Values.ToHashSet(StringComparer.Ordinal);
             var namedIds = MapObjectIds.NamedByKept(project, declaredIds).Union(MapObjectIds.NamedByOldScript(project, declaredIds)).ToHashSet(StringComparer.Ordinal);
             ObjectChecks.Run(

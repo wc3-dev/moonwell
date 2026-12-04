@@ -296,7 +296,11 @@ from `Moonwell.Objects`, by race and kind: `Human.Units.Paladin`, `Human.Abiliti
 World Editor lists without an editor suffix keeps it and the others get their id added: `Orc.Abilities.Shockwave` is
 the Tauren Chieftain's, `Orc.Abilities.ShockwaveAOs2` Cairne's. Campaign units that share a name all get their id
 (`ArthasHart`, `ArthasUear`). A class's hover shows its name, editor suffix and id: "Shockwave (Cairne), AOs2."
-Its constructor changes fields; a field it does not change keeps its base's value. Every new object
+Its constructor changes fields; a field it does not change keeps its base's value, and a value it sets that is the base's
+is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
+reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map's data set has no value for (it reads
+0, false or none, not the base tables' value), and a value that is the base's in one graphics mode but another in
+another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
@@ -455,6 +459,15 @@ To see a standard object's values, go to its class: Go to Definition on `Paladin
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#
 language server do). Its constructor sets each value of the base tables, World Editor's
 Default. A map on another data set plays that set's values for the fields it leaves unset.
+
+Some data sets lack standard objects: Default with Frozen Throne has no `fapo` (the Forsaken Apothecary) and 1,234 more.
+A class based on one of them fails the build, and so does `[Replaces]` of one: the game has no such object to change.
+`[ObjectId]` may name such an id, as `[ObjectId("fapo")]` on a class of another standard object (`Footman`): the build
+writes a custom object with that id, which has its base's fields and the class's changes, and nothing from the base
+tables' own `fapo`. Any other standard id stays refused. Seen in the game (3.0.1.24371): `CreateUnit` of `fapo` makes
+that unit. One quirk is unexplained: under the id `Aap5` an ability read the set's `Aslo` value for a data field the class
+wrote (`Slo1`) while its mana and duration applied, and under `AHnt`, `Amgi` and `AIa2` it did not, so check a data field
+of an ability made under a standard id in the game.
 
 ### Turning
 
@@ -4732,13 +4745,13 @@ hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest
 name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
 
 `new CommandOptions { Exact = true }` makes a command keep what was typed, for a map that cuts the line as an older
-script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not `-ZOOM`), and
+script did. The name still matches in any case (`Command("zoom", ..., exact)` hears `-zoom` and `-ZOOM`), and
 `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
 `" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
-`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
-the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`. The game's own chat event minds no case: a
-script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and `xx-abcxx`
-(seen 12-04), so a script that relied on its event alone heard `-ZOOM` too.
+`-rr`, `-rr1` and `-rr 5` and `-RR1`, giving `""`, `"1"`, `" 5"` and `"1"`. Without `Exact` the rest is trimmed, so `-ZOOM 2000` and
+`-zoom  2000` both give `"2000"`. The name matches in any case either way, as the game's own chat event minds no case:
+a script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and
+`xx-abcxx` (seen 12-04).
 
 `Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
 machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,
