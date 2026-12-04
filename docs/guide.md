@@ -4726,13 +4726,13 @@ hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest
 name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
 
 `new CommandOptions { Exact = true }` makes a command keep what was typed, for a map that cuts the line as an older
-script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not `-ZOOM`), and
+script did. The name still matches in any case (`Command("zoom", ..., exact)` hears `-zoom` and `-ZOOM`), and
 `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
 `" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
-`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
-the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`. The game's own chat event minds no case: a
-script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and `xx-abcxx`
-(seen 12-04), so a script that relied on its event alone heard `-ZOOM` too.
+`-rr`, `-rr1` and `-rr 5` and `-RR1`, giving `""`, `"1"`, `" 5"` and `"1"`. Without `Exact` the rest is trimmed, so `-ZOOM 2000` and
+`-zoom  2000` both give `"2000"`. The name matches in any case either way, as the game's own chat event minds no case:
+a script's event for `-Abc` with an exact match heard `-abc`, and one for `-abc` without heard `-ABC rest` and
+`xx-abcxx` (seen 12-04).
 
 `Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
 machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,
