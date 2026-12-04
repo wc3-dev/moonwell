@@ -60,5 +60,48 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal(new[] { "Moonwell.Ability", "Moonwell.Objects.StandardAbility", "Map.Other", "Map.Firebolt" }, Order(ObjectLua.AddToInit(script, used)));
         }
+
+        [Fact]
+        public void a_class_left_out_comes_right_after_its_base()
+        {
+            var script = "System.init({\n    types = {\n      \"Moonwell.Ability\",\n      \"Map.Firebolt\",\n      \"Map.Other\"\n    }\n  })";
+            var used = new[]
+            {
+                Class("Moonwell.Objects.StandardAbility", "Moonwell.Ability", true),
+                Class("Moonwell.Objects.Human.Abilities.StormBolt", "Moonwell.Objects.StandardAbility", true),
+                Class("Map.Firebolt", "Moonwell.Objects.Human.Abilities.StormBolt", false),
+            };
+            var leftOut = new Dictionary<string, string>
+            {
+                ["Map.Zap"] = "Moonwell.Objects.Human.Abilities.StormBolt",
+                ["Map.Bolt"] = "Moonwell.Objects.Human.Abilities.StormBolt",
+                ["Map.Tuned"] = "Map.Firebolt",
+            };
+
+            Assert.Equal(
+                new[]
+                {
+                    "Moonwell.Ability",
+                    "Moonwell.Objects.StandardAbility",
+                    "Moonwell.Objects.Human.Abilities.StormBolt",
+                    "Map.Bolt",
+                    "Map.Zap",
+                    "Map.Firebolt",
+                    "Map.Tuned",
+                    "Map.Other",
+                },
+                Order(ObjectLua.AddToInit(script, used, leftOut)));
+        }
+
+        [Fact]
+        public void a_class_left_out_whose_base_is_not_listed_is_an_error()
+        {
+            var script = "System.init({\n    types = {\n      \"Moonwell.Ability\"\n    }\n  })";
+            var leftOut = new Dictionary<string, string> { ["Map.Zap"] = "Map.Missing" };
+
+            var error = Assert.Throws<BuildException>(() => ObjectLua.AddToInit(script, Array.Empty<UsedClass>(), leftOut));
+
+            Assert.Equal("the compiled script's System.init does not list Map.Missing, which Map.Zap inherits", error.Message);
+        }
     }
 }

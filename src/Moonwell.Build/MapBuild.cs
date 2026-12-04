@@ -247,7 +247,7 @@ namespace Moonwell.Build
                 .ToList();
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             options.Step?.Invoke("Compile to Lua");
-            LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath));
+            LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log);
             options.Step?.Invoke("Pack the map");
             // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
             if (written.Count == 0)
@@ -327,7 +327,7 @@ namespace Moonwell.Build
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
             options.Step?.Invoke("Compile to Lua");
-            LuaCompiler.Compile(project, map, targetPath, options.Release);
+            LuaCompiler.Compile(project, map, targetPath, options.Release, log);
             options.Step?.Invoke("Pack the map");
             StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen));
         }
