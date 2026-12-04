@@ -18,6 +18,7 @@ namespace Moonwell.Tool
             ("mdx", "Show the files a model uses", new[] { "The model (.mdx), a file or a game path" }),
             ("game find", "Find files in the game's storage", new[] { "Path in the game's storage" }),
             ("game extract", "Copy files out of the game's storage", new[] { "Path in the game's storage" }),
+            ("game scripts", "Write the game's common.j and Blizzard.j to the build's script cache", Array.Empty<string>()),
         };
 
         /// <summary>Asks for a command and what it needs, when the output is a terminal a person can answer in.</summary>
