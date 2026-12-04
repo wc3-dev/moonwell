@@ -201,6 +201,166 @@ public class LeftoverTests
         Assert.Same(Push, Plan.Pick(Game.Instance.Blackboard()));
     }
 
+    /// <summary>What a map keeps in static fields for the utility AI: some inputs and options come from an initializer, once, and some from the map's start code, at every start.</summary>
+    private static class Held
+    {
+        internal static readonly Fact<float> Life = new Fact<float>("Leftover kept life");
+
+        internal static readonly Fact<float> Danger = new Fact<float>("Leftover kept danger");
+
+        internal static readonly Fact<float> Hunger = new Fact<float>("Leftover kept hunger");
+
+        /// <summary>An option whose inputs all come from the start code.</summary>
+        internal static readonly Option Started = new Option("Leftover started", () => { });
+
+        /// <summary>An option with an input from its initializer and one from the start code.</summary>
+        internal static readonly Option Mixed = new Option("Leftover mixed", () => { }) { { Life, Curve.Rising } };
+
+        /// <summary>An option of things with a named and an unnamed input from its initializer, and the same two from the start code.</summary>
+        internal static readonly Option<string> Things = new Option<string>("Leftover things", item => { })
+        {
+            { "length", item => item.Length, 0f, 10f, Curve.Rising },
+            { item => item.Length, 0f, 8f, Curve.Falling },
+        };
+
+        /// <summary>A choice whose options all come from the start code, one of them made anew at each.</summary>
+        internal static readonly Choice Plan = new Choice();
+
+        internal static readonly Option Kept = new Option("Leftover plan kept", () => { });
+
+        /// <summary>A choice with an option from its initializer and some from the start code.</summary>
+        internal static readonly Choice Mix = new Choice { new Option("Leftover mix first", () => { }) };
+
+        internal static readonly Choice<string> ThingPlan = new Choice<string>();
+
+        internal static readonly Option<string> ThingKept = new Option<string>("Leftover things kept", item => { });
+
+        internal static readonly Choice<string> ThingMix = new Choice<string> { new Option<string>("Leftover things first", item => { }) };
+
+        /// <summary>The start code of a map that keeps all of it in static fields.</summary>
+        internal static void Start()
+        {
+            Started.Add(Life, Curve.Rising);
+            Started.Add(Danger, 0f, 10f, Curve.Falling);
+            Mixed.Add(Danger, 0f, 10f, Curve.Falling);
+            Things.Add("width", item => item.Length, 0f, 6f, Curve.Rising);
+            Things.Add(item => item.Length, 0f, 12f, Curve.Rising);
+            Plan.Add(Kept);
+            Plan.Add(new Option("Leftover plan made anew", () => { }));
+            Mix.Add(new Option("Leftover mix second", () => { }));
+            ThingPlan.Add(ThingKept);
+            ThingPlan.Add(new Option<string>("Leftover things made anew", item => { }));
+            ThingMix.Add(new Option<string>("Leftover things second", item => { }));
+        }
+    }
+
+    private sealed class KeepsMap : Map
+    {
+        public KeepsMap()
+        {
+            Components.Add(new KeepsStart());
+        }
+    }
+
+    private sealed class KeepsStart : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            Held.Start();
+        }
+    }
+
+    private static void StartTwice()
+    {
+        Simulation.Start(new KeepsMap());
+        Simulation.Start(new KeepsMap());
+    }
+
+    private static Blackboard Board()
+    {
+        var board = Game.Instance.Blackboard();
+        board.Set(Held.Life, 0.3f);
+        board.Set(Held.Danger, 7.0f);
+        return board;
+    }
+
+    [Fact]
+    public void An_option_the_map_keeps_has_each_input_once_after_a_second_start_and_scores_as_after_one()
+    {
+        StartTwice();
+
+        Assert.Equal(new[] { "Leftover kept life", "Leftover kept danger" }, Held.Started.inputs.Select(i => i.Name));
+        var once = new Option("Leftover once", () => { }) { { Held.Life, Curve.Rising }, { Held.Danger, 0f, 10f, Curve.Falling } };
+        Assert.Equal(once.Score(Board()), Held.Started.Score(Board()));
+    }
+
+    [Fact]
+    public void An_option_the_map_keeps_with_an_initializer_input_keeps_it_and_the_start_codes_once_each()
+    {
+        StartTwice();
+
+        Assert.Equal(new[] { "Leftover kept life", "Leftover kept danger" }, Held.Mixed.inputs.Select(i => i.Name));
+    }
+
+    [Fact]
+    public void An_option_of_things_the_map_keeps_has_each_input_once_after_a_second_start_and_scores_as_after_one()
+    {
+        StartTwice();
+
+        // The unnamed inputs keep the places they had: the initializer's the second, the start code's the fourth.
+        Assert.Equal(new[] { "length", "input 2", "width", "input 4" }, Held.Things.inputs.Select(i => i.Name));
+        var once = new Option<string>("Leftover things once", item => { })
+        {
+            { "length", item => item.Length, 0f, 10f, Curve.Rising },
+            { item => item.Length, 0f, 8f, Curve.Falling },
+            { "width", item => item.Length, 0f, 6f, Curve.Rising },
+            { item => item.Length, 0f, 12f, Curve.Rising },
+        };
+        Assert.Equal(once.Score(Board(), "abcde"), Held.Things.Score(Board(), "abcde"));
+    }
+
+    [Fact]
+    public void An_option_adds_the_same_fact_twice_in_one_start_as_two_inputs()
+    {
+        Simulation.Start();
+        var option = new Option("Leftover twice", () => { });
+        option.Add(Held.Hunger, Curve.Rising);
+        option.Add(Held.Hunger, Curve.Falling);
+
+        Assert.Equal(2, option.inputs.Count);
+    }
+
+    [Fact]
+    public void A_choice_the_map_keeps_lists_each_option_once_after_a_second_start()
+    {
+        StartTwice();
+
+        Assert.Equal(new[] { "Leftover plan kept", "Leftover plan made anew" }, Held.Plan.options.Select(o => o.Name));
+        Assert.Same(Held.Kept, Held.Plan.options[0]);
+        Assert.Equal(new[] { "Leftover mix first", "Leftover mix second" }, Held.Mix.options.Select(o => o.Name));
+    }
+
+    [Fact]
+    public void A_choice_of_things_the_map_keeps_lists_each_option_once_after_a_second_start()
+    {
+        StartTwice();
+
+        Assert.Equal(new[] { "Leftover things kept", "Leftover things made anew" }, Held.ThingPlan.options.Select(o => o.Name));
+        Assert.Same(Held.ThingKept, Held.ThingPlan.options[0]);
+        Assert.Equal(new[] { "Leftover things first", "Leftover things second" }, Held.ThingMix.options.Select(o => o.Name));
+    }
+
+    [Fact]
+    public void A_choice_adds_the_same_option_twice_in_one_start_as_two_options()
+    {
+        Simulation.Start();
+        var choice = new Choice();
+        choice.Add(Held.Kept);
+        choice.Add(Held.Kept);
+
+        Assert.Equal(2, choice.options.Count);
+    }
+
     [Fact]
     public void A_kit_theme_set_in_a_case_is_not_the_next_cases()
     {

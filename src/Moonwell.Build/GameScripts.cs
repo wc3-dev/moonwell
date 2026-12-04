@@ -18,7 +18,7 @@ namespace Moonwell.Build
         /// <summary>The two files of the install, read into <paramref name="cacheRoot"/> when they are not there yet.</summary>
         /// <param name="gameFolder">The install's folder; null for MOONWELL_WAR3, else the usual folder.</param>
         /// <param name="cacheRoot">The folder that holds a folder for each build of the game.</param>
-        /// <exception cref="BuildException">There is no install, or its storage cannot be read or lacks a file.</exception>
+        /// <exception cref="BuildException">There is no install, its storage cannot be read or lacks a file, or the cache cannot be written.</exception>
         public static (string Common, string Blizzard) Find(string? gameFolder, string cacheRoot)
         {
             string install;
@@ -38,7 +38,15 @@ namespace Moonwell.Build
             var blizzard = Path.Combine(folder, Blizzard);
             if (!File.Exists(common) || !File.Exists(blizzard))
             {
-                Directory.CreateDirectory(folder);
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                }
+                catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+                {
+                    throw CannotWrite(common);
+                }
+
                 try
                 {
                     using var storage = CascStorage.Open(install);
@@ -67,7 +75,16 @@ namespace Moonwell.Build
 
             var bytes = storage.Read("War3.w3mod:Scripts/" + name) ?? throw new BuildException($"the game's storage has no Scripts/{name}");
             var written = path + "." + Guid.NewGuid().ToString("N");
-            File.WriteAllBytes(written, bytes);
+            try
+            {
+                File.WriteAllBytes(written, bytes);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                Discard(written);
+                throw CannotWrite(path);
+            }
+
             try
             {
                 File.Move(written, path);
@@ -75,6 +92,31 @@ namespace Moonwell.Build
             catch (IOException) when (File.Exists(path))
             {
                 File.Delete(written);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                Discard(written);
+                throw CannotWrite(path);
+            }
+        }
+
+        // The message names the cache file and the CLI's way to put both files there by hand. The folder ends in a slash, so
+        // game extract writes into it also when it is not there yet (without, it would write a file of the folder's name).
+        private static BuildException CannotWrite(string path)
+        {
+            var folder = Path.GetDirectoryName(path) + "/";
+            return new BuildException($"The cache file {path} cannot be written. Put both files there by hand: moonwell game extract War3.w3mod:Scripts/common.j --out \"{folder}\" and moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"{folder}\".");
+        }
+
+        // Removes what a failed write left behind; a file that cannot be removed is left as it is.
+        private static void Discard(string path)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
             }
         }
     }
