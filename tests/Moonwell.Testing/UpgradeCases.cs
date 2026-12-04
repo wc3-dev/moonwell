@@ -153,6 +153,58 @@ namespace Moonwell.Testing
             Expect.Equal(0, hall.upgradedFrom, "nothing kept");
         }
 
+        /// <summary>A hall class that logs its death and a cancel, for the death mid-upgrade.</summary>
+        private sealed class DyingHall : Unit
+        {
+            public override void OnDeath(Unit? killerUnit)
+            {
+                TestLog.Lines.Add("hall died " + Names.IdText(TypeId) + " default " + Names.IdText(Default.TypeId));
+            }
+
+            public override void OnUpgradeCancelled()
+            {
+                TestLog.Lines.Add("hall cancelled");
+            }
+        }
+
+        /// <summary>A keep class that logs its death.</summary>
+        private sealed class DyingKeep : Unit
+        {
+            public override void OnDeath(Unit? killerUnit)
+            {
+                TestLog.Lines.Add("keep died");
+            }
+        }
+
+        /// <summary>A game component that logs a death's object.</summary>
+        private sealed class DeathWatch : GameComponent
+        {
+            public override void OnUnitDied(Unit dyingUnit, Unit? killerUnit)
+            {
+                TestLog.Lines.Add("game died " + (dyingUnit is DyingHall ? "hall object" : "other object"));
+            }
+        }
+
+        /// <summary>
+        /// A building killed mid-upgrade dies as the upgrade's type, with no cancel (seen 12-04, game facts "0.27.0's new calls"):
+        /// its death runs OnDeath on the class it came in as, not the new type's class, with TypeId the new type and Default the
+        /// first type's, and the map's OnUnitDied gets the same object.
+        /// </summary>
+        public static void DeathMidUpgrade(FakeWorld world)
+        {
+            ObjectTypes.Unit(HallId, () => new DyingHall());
+            ObjectTypes.Unit(KeepId, () => new DyingKeep());
+            Game.Instance.Add(new DeathWatch());
+            var hall = Unit.Of(world.NewUnit(HallId, slot: 0))!;
+            world.StartUpgrade(hall.Handle);
+            TestLog.Lines.Clear();
+            // The game's type reads the new one in the death event, and no cancel or finish event comes.
+            world.MorphUnit(hall.Handle, KeepId);
+            world.KillBy(hall.Handle, null);
+            Expect.Equal("hall died h021 default h020,game died hall object", string.Join(",", TestLog.Lines), "the hall's OnDeath, as the Keep's type");
+            Expect.Same(hall, Unit.Of(hall.Handle)!, "the same object after the death");
+        }
+
         /// <summary>A reaction that throws is reported with its name, and the next still runs.</summary>
         public static void ThrowingReactionIsReported(FakeWorld world)
         {

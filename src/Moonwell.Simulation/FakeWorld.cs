@@ -1704,11 +1704,13 @@ namespace Moonwell
         /// <summary>
         /// Buys a good of a shop for a player as the game's IssueNeutralImmediateOrderById does (seen 11-08, 11-30): refused, with
         /// nothing changed, when the shop is gone, the good is not sold or sold out, no unit of the player stands within 300 of the
-        /// shop (for an item, with a free slot), or the player lacks the gold or lumber. Taken, it takes the cost and one from the
-        /// stock, makes the item or unit, tells the sale event inside the call when listened for, and gives an item to the buyer as a
-        /// pick-up. A unit is made for the buyer's player at the shop's place.
-        /// shortcut: the stock start delay and the first 2 s of a shop, a unit's food and the choice among several buyers beside the
-        /// shop are not simulated (the first unit made is taken); revisit when a map's sale depends on them.
+        /// shop (for an item, one with an inventory), or the player lacks the gold or lumber. The buyer is the unit made first
+        /// among them, near or far, and an item's buyer with every slot full refuses the sale, though another beside the shop
+        /// has room (seen 12-04). Taken, it takes the cost and one from the stock, makes the item or unit, tells the sale event
+        /// inside the call when listened for, and gives an item to the buyer as a pick-up. A unit is made for the buyer's player
+        /// at the shop's place.
+        /// shortcut: the stock start delay and the first 2 s of a shop, a unit's food, and the passive shop's refusal of a second
+        /// buy right after the first are not simulated; revisit when a map's sale depends on them.
         /// </summary>
         public bool BuyFrom(player buyer, unit shop, int typeId)
         {
@@ -1747,7 +1749,7 @@ namespace Moonwell
 
                 var dx = UnitX(candidate) - UnitX(shop);
                 var dy = UnitY(candidate) - UnitY(shop);
-                if (dx * dx + dy * dy > ShopReach * ShopReach || (isItem && !HasFreeSlot(candidate)))
+                if (dx * dx + dy * dy > ShopReach * ShopReach || (isItem && InventorySizeOf(candidate) == 0))
                 {
                     continue;
                 }
@@ -1756,7 +1758,8 @@ namespace Moonwell
                 break;
             }
 
-            if (by == null)
+            // The first one made is the buyer even when it has no room: the game then refuses, not another unit (seen 12-04).
+            if (by == null || (isItem && !HasFreeSlot(by)))
             {
                 return false;
             }
