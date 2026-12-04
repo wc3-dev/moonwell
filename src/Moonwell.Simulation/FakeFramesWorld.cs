@@ -740,18 +740,23 @@ namespace Moonwell
 
         private bool eventLeft;
 
+        /// <summary>How many times this machine was told to listen for mouse releases, and for Esc.</summary>
+        public int MouseUpListens, EscapeListens;
+
         /// <summary>This machine's cursor, in pixels from the window's top left.</summary>
         public int MouseX, MouseY;
 
         /// <summary>Listens for every player's mouse releases.</summary>
         public void ListenMouseUp(System.Action action)
         {
+            MouseUpListens++;
             mouseUp = action;
         }
 
         /// <summary>Listens for every player's Esc.</summary>
         public void ListenEscape(System.Action action)
         {
+            EscapeListens++;
             escape = action;
         }
 

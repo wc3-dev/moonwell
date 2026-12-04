@@ -2151,6 +2151,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.drag-follows-cursor", Run = DragCases.FollowsCursor });
             list.Add(new Case { Name = "frames.drag-past-the-edge", Run = DragCases.PastTheEdge });
             list.Add(new Case { Name = "frames.drag-other-machine", Run = DragCases.OtherMachine });
+            list.Add(new Case { Name = "frames.drag-listen-where-made", Run = DragCases.ListenWhereMade });
             list.Add(new Case { Name = "frames.drag-put-back", Run = DragCases.PutBack });
             list.Add(new Case { Name = "frames.drag-other-frames", Run = DragCases.OtherFrames });
             list.Add(new Case { Name = "frames.drag-two-players", Run = DragCases.TwoPlayers });
