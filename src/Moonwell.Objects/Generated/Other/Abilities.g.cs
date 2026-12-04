@@ -9294,6 +9294,33 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<int>(this, "uvg6"); }
                     set { Fields.Put("uvg6", value); }
                 }
+
+                /// <summary>Damage On Cast (uvg7), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("uvg7", Label = "Damage On Cast")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> DamageOnCast
+                {
+                    get { return Fields.GetLevels<float>(this, "uvg7"); }
+                    set { Fields.Put("uvg7", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit (uvg8), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg8", Label = "% Bonus Spell Crit")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCrit
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg8"); }
+                    set { Fields.Put("uvg8", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit Damage (uvg9), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg9", Label = "% Bonus Spell Crit Damage")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCritDamage
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg9"); }
+                    set { Fields.Put("uvg9", value); }
+                }
             }
 
             /// <summary>Grim Conviction (Talent 1), AUv1.</summary>
@@ -9399,6 +9426,33 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<int>(this, "uvg6"); }
                     set { Fields.Put("uvg6", value); }
+                }
+
+                /// <summary>Damage On Cast (uvg7), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("uvg7", Label = "Damage On Cast")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> DamageOnCast
+                {
+                    get { return Fields.GetLevels<float>(this, "uvg7"); }
+                    set { Fields.Put("uvg7", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit (uvg8), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg8", Label = "% Bonus Spell Crit")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCrit
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg8"); }
+                    set { Fields.Put("uvg8", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit Damage (uvg9), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg9", Label = "% Bonus Spell Crit Damage")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCritDamage
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg9"); }
+                    set { Fields.Put("uvg9", value); }
                 }
             }
 
@@ -9506,6 +9560,33 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<int>(this, "uvg6"); }
                     set { Fields.Put("uvg6", value); }
                 }
+
+                /// <summary>Damage On Cast (uvg7), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("uvg7", Label = "Damage On Cast")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> DamageOnCast
+                {
+                    get { return Fields.GetLevels<float>(this, "uvg7"); }
+                    set { Fields.Put("uvg7", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit (uvg8), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg8", Label = "% Bonus Spell Crit")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCrit
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg8"); }
+                    set { Fields.Put("uvg8", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit Damage (uvg9), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg9", Label = "% Bonus Spell Crit Damage")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCritDamage
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg9"); }
+                    set { Fields.Put("uvg9", value); }
+                }
             }
 
             /// <summary>Grim Conviction (Talent 3), AUv3.</summary>
@@ -9611,6 +9692,33 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<int>(this, "uvg6"); }
                     set { Fields.Put("uvg6", value); }
+                }
+
+                /// <summary>Damage On Cast (uvg7), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("uvg7", Label = "Damage On Cast")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> DamageOnCast
+                {
+                    get { return Fields.GetLevels<float>(this, "uvg7"); }
+                    set { Fields.Put("uvg7", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit (uvg8), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg8", Label = "% Bonus Spell Crit")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCrit
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg8"); }
+                    set { Fields.Put("uvg8", value); }
+                }
+
+                /// <summary>% Bonus Spell Crit Damage (uvg9), 0 to 100.</summary>
+                [global::Moonwell.Objects.Field("uvg9", Label = "% Bonus Spell Crit Damage")]
+                [global::Moonwell.Objects.Limits(0, 100)]
+                public global::Moonwell.Objects.Levels<int> BonusSpellCritDamage
+                {
+                    get { return Fields.GetLevels<int>(this, "uvg9"); }
+                    set { Fields.Put("uvg9", value); }
                 }
             }
 
@@ -17417,11 +17525,13 @@ namespace Moonwell.Objects
                 public ItemAuraCommand5()
                 {
                     Area = Levels(900f);
+                    AttackDamageIncrease = Levels(0.05f);
                     Buffs.Set<global::Moonwell.Objects.Orc.Buffs.CommandAura>();
                     CastTime = Levels(0f);
                     CheckDependencies = false;
                     Cooldown = Levels(0f);
                     Duration = Levels(0f);
+                    FlatBonus = Levels(false);
                     HeroAbility = false;
                     HeroDuration = Levels(0f);
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNDrum.blp";
@@ -17429,12 +17539,47 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    MeleeBonus = Levels(true);
                     Name = "Item Aura Command 5";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
+                    RangedBonus = Levels(true);
                     RequiredLevel = 0;
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Attack Damage Increase (Cac1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Cac1", Label = "Attack Damage Increase")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
+                {
+                    get { return Fields.GetLevels<float>(this, "Cac1"); }
+                    set { Fields.Put("Cac1", value); }
+                }
+
+                /// <summary>Melee Bonus (Ear2).</summary>
+                [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
+                public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear2"); }
+                    set { Fields.Put("Ear2", value); }
+                }
+
+                /// <summary>Ranged Bonus (Ear3).</summary>
+                [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
+                public global::Moonwell.Objects.Levels<bool> RangedBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear3"); }
+                    set { Fields.Put("Ear3", value); }
+                }
+
+                /// <summary>Flat Bonus (Ear4).</summary>
+                [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
+                public global::Moonwell.Objects.Levels<bool> FlatBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear4"); }
+                    set { Fields.Put("Ear4", value); }
                 }
             }
 
@@ -17447,11 +17592,13 @@ namespace Moonwell.Objects
                 public ItemAuraOfDarkness()
                 {
                     Area = Levels(900f);
+                    AttackDamageIncrease = Levels(8f);
                     Buffs.Set<global::Moonwell.Objects.Other.Buffs.EnvelopingDarkness>();
                     CastTime = Levels(0f);
                     CheckDependencies = false;
                     Cooldown = Levels(0f);
                     Duration = Levels(0f);
+                    FlatBonus = Levels(true);
                     HeroAbility = false;
                     HeroDuration = Levels(0f);
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNPossession.blp";
@@ -17459,14 +17606,49 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    MeleeBonus = Levels(true);
                     Name = "Item Aura of Darkness";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
+                    RangedBonus = Levels(true);
                     RequiredLevel = 0;
                     Target = "Abilities\\Spells\\Orc\\WarDrums\\DrumsCasterHeal.mdl";
                     TargetAttachmentPoint1 = "origin";
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.NonHero | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Attack Damage Increase (Cac1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Cac1", Label = "Attack Damage Increase")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
+                {
+                    get { return Fields.GetLevels<float>(this, "Cac1"); }
+                    set { Fields.Put("Cac1", value); }
+                }
+
+                /// <summary>Melee Bonus (Ear2).</summary>
+                [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
+                public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear2"); }
+                    set { Fields.Put("Ear2", value); }
+                }
+
+                /// <summary>Ranged Bonus (Ear3).</summary>
+                [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
+                public global::Moonwell.Objects.Levels<bool> RangedBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear3"); }
+                    set { Fields.Put("Ear3", value); }
+                }
+
+                /// <summary>Flat Bonus (Ear4).</summary>
+                [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
+                public global::Moonwell.Objects.Levels<bool> FlatBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear4"); }
+                    set { Fields.Put("Ear4", value); }
                 }
             }
 
@@ -17743,12 +17925,22 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    ManaPointsGained = Levels(2);
                     Name = "Item Aviana's Talons Mana";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Mana Points Gained (Impg), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Impg", Label = "Mana Points Gained")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> ManaPointsGained
+                {
+                    get { return Fields.GetLevels<int>(this, "Impg"); }
+                    set { Fields.Put("Impg", value); }
                 }
             }
 
@@ -23377,11 +23569,13 @@ namespace Moonwell.Objects
                 public ItemCurseOfPride()
                 {
                     Area = Levels(400f);
+                    AttackDamageIncrease = Levels(-0.15f);
                     Buffs.Set<global::Moonwell.Objects.Other.Buffs.PridesDownfall>();
                     CastTime = Levels(0f);
                     CheckDependencies = false;
                     Cooldown = Levels(0f);
                     Duration = Levels(0f);
+                    FlatBonus = Levels(false);
                     HeroAbility = false;
                     HeroDuration = Levels(0f);
                     Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNRegenerationAura.blp";
@@ -23389,14 +23583,49 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    MeleeBonus = Levels(true);
                     Name = "Item Curse of Pride";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
+                    RangedBonus = Levels(true);
                     RequiredLevel = 0;
                     Target = "Abilities\\Spells\\Undead\\RegenerationAura\\ObsidianRegenAura.mdl";
                     TargetAttachmentPoint1 = "origin";
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Attack Damage Increase (Cac1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Cac1", Label = "Attack Damage Increase")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
+                {
+                    get { return Fields.GetLevels<float>(this, "Cac1"); }
+                    set { Fields.Put("Cac1", value); }
+                }
+
+                /// <summary>Melee Bonus (Ear2).</summary>
+                [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
+                public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear2"); }
+                    set { Fields.Put("Ear2", value); }
+                }
+
+                /// <summary>Ranged Bonus (Ear3).</summary>
+                [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
+                public global::Moonwell.Objects.Levels<bool> RangedBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear3"); }
+                    set { Fields.Put("Ear3", value); }
+                }
+
+                /// <summary>Flat Bonus (Ear4).</summary>
+                [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
+                public global::Moonwell.Objects.Levels<bool> FlatBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear4"); }
+                    set { Fields.Put("Ear4", value); }
                 }
             }
 
@@ -24323,11 +24552,13 @@ namespace Moonwell.Objects
                 public ItemDarkCommandersAura()
                 {
                     Area = Levels(900f);
+                    AttackDamageIncrease = Levels(5f);
                     Buffs.Set<global::Moonwell.Objects.Other.Buffs.DarkCommandersPresence>();
                     CastTime = Levels(0f);
                     CheckDependencies = false;
                     Cooldown = Levels(0f);
                     Duration = Levels(0f);
+                    FlatBonus = Levels(true);
                     HeroAbility = false;
                     HeroDuration = Levels(0f);
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNBansheeRanger.blp";
@@ -24335,14 +24566,49 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    MeleeBonus = Levels(true);
                     Name = "Item Dark Commander's Aura";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
+                    RangedBonus = Levels(true);
                     RequiredLevel = 0;
                     Target = "Abilities\\Spells\\Orc\\WarDrums\\DrumsCasterHeal.mdl";
                     TargetAttachmentPoint1 = "origin";
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.NonHero | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Attack Damage Increase (Cac1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Cac1", Label = "Attack Damage Increase")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
+                {
+                    get { return Fields.GetLevels<float>(this, "Cac1"); }
+                    set { Fields.Put("Cac1", value); }
+                }
+
+                /// <summary>Melee Bonus (Ear2).</summary>
+                [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
+                public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear2"); }
+                    set { Fields.Put("Ear2", value); }
+                }
+
+                /// <summary>Ranged Bonus (Ear3).</summary>
+                [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
+                public global::Moonwell.Objects.Levels<bool> RangedBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear3"); }
+                    set { Fields.Put("Ear3", value); }
+                }
+
+                /// <summary>Flat Bonus (Ear4).</summary>
+                [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
+                public global::Moonwell.Objects.Levels<bool> FlatBonus
+                {
+                    get { return Fields.GetLevels<bool>(this, "Ear4"); }
+                    set { Fields.Put("Ear4", value); }
                 }
             }
 
@@ -25596,6 +25862,8 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     RequiredLevel = 0;
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground);
+                    TerrainDeformationAmplitude = Levels(-50f);
+                    TerrainDeformationDurationMs = Levels(300);
                     UseNewDefaultLevelCap = true;
                 }
 
@@ -25606,6 +25874,24 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<float>(this, "Wrs1"); }
                     set { Fields.Put("Wrs1", value); }
+                }
+
+                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                [global::Moonwell.Objects.Limits(-1000, 1000)]
+                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                {
+                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
+                    set { Fields.Put("Wrs2", value); }
+                }
+
+                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                {
+                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
+                    set { Fields.Put("Wrs3", value); }
                 }
             }
 
@@ -38051,12 +38337,22 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    ManaPointsGained = Levels(500);
                     Name = "Item Mana Regain";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Mana Points Gained (Impg), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Impg", Label = "Mana Points Gained")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> ManaPointsGained
+                {
+                    get { return Fields.GetLevels<int>(this, "Impg"); }
+                    set { Fields.Put("Impg", value); }
                 }
             }
 
@@ -43780,12 +44076,22 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
+                    ManaPointsGained = Levels(3);
                     Name = "Item Soulstealer Mana";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
                     UseNewDefaultLevelCap = true;
+                }
+
+                /// <summary>Mana Points Gained (Impg), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Impg", Label = "Mana Points Gained")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> ManaPointsGained
+                {
+                    get { return Fields.GetLevels<int>(this, "Impg"); }
+                    set { Fields.Put("Impg", value); }
                 }
             }
 
@@ -49531,6 +49837,8 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     RequiredLevel = 0;
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground);
+                    TerrainDeformationAmplitude = Levels(-50f);
+                    TerrainDeformationDurationMs = Levels(300);
                     UseNewDefaultLevelCap = true;
                 }
 
@@ -49541,6 +49849,24 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<float>(this, "Wrs1"); }
                     set { Fields.Put("Wrs1", value); }
+                }
+
+                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                [global::Moonwell.Objects.Limits(-1000, 1000)]
+                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                {
+                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
+                    set { Fields.Put("Wrs2", value); }
+                }
+
+                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                {
+                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
+                    set { Fields.Put("Wrs3", value); }
                 }
             }
 
