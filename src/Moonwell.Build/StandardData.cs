@@ -138,6 +138,25 @@ namespace Moonwell.Build
                 level);
         }
 
+        /// <summary>Whether a field's value in the base tables differs between the graphics modes (an icon that is another file in Classic).</summary>
+        /// <remarks>
+        /// shortcut: the modes are read from the base tables' rows only, so a balance set's own value is not compared by mode; the
+        /// build then writes a map's value of such a field whatever the set. Revisit when a set's value is found to differ by mode.
+        /// </remarks>
+        /// <param name="standardId">The id of the standard object.</param>
+        /// <param name="field">The field's id.</param>
+        /// <param name="level">The level of a per-level field, counted from 1; 0 for the others.</param>
+        /// <returns>True when the field's value, at the level (as <see cref="Value"/> reads a level past the last), is not the same in every mode; false for none, and for an object that does not exist.</returns>
+        public bool DiffersByMode(string standardId, string field, int level)
+        {
+            if (!objects.TryGetValue(standardId, out var standard) || standard.Modes.Count == 0)
+            {
+                return false;
+            }
+
+            return Moonwell.GameData.StandardObjects.ValueAt(key => standard.Modes.Contains(key) ? key : null, field, level) != null;
+        }
+
         /// <summary>The hero bonuses of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>
         /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
         /// <returns>The life each point of strength and the mana each point of intelligence adds.</returns>
@@ -276,7 +295,16 @@ namespace Moonwell.Build
                 }
             }
 
-            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing);
+            var modes = new HashSet<string>(StringComparer.Ordinal);
+            if (element.TryGetProperty("modes", out var differing))
+            {
+                foreach (var key in differing.EnumerateArray())
+                {
+                    modes.Add(key.GetString()!);
+                }
+            }
+
+            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing, modes);
         }
 
         private static Dictionary<string, string> ReadMap(JsonElement element)
@@ -298,6 +326,7 @@ namespace Moonwell.Build
         private sealed record StandardObject(
             IReadOnlyDictionary<string, string> Values,
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sets,
-            IReadOnlySet<string> MissingFrom);
+            IReadOnlySet<string> MissingFrom,
+            IReadOnlySet<string> Modes);
     }
 }

@@ -296,7 +296,11 @@ from `Moonwell.Objects`, by race and kind: `Human.Units.Paladin`, `Human.Abiliti
 World Editor lists without an editor suffix keeps it and the others get their id added: `Orc.Abilities.Shockwave` is
 the Tauren Chieftain's, `Orc.Abilities.ShockwaveAOs2` Cairne's. Campaign units that share a name all get their id
 (`ArthasHart`, `ArthasUear`). A class's hover shows its name, editor suffix and id: "Shockwave (Cairne), AOs2."
-Its constructor changes fields; a field it does not change keeps its base's value. Every new object
+Its constructor changes fields; a field it does not change keeps its base's value, and a value it sets that is the base's
+is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
+reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map's data set has no value for (it reads
+0, false or none, not the base tables' value), and a value that is the base's in one graphics mode but another in
+another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
