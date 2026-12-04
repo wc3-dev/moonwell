@@ -57,7 +57,7 @@ namespace Moonwell
         /// <summary>Whether it is in MovingTexts' redraws.</summary>
         private bool redrawing;
 
-        /// <summary>The alpha last given to the game, which the fade lowers; -1 until it is first coloured.</summary>
+        /// <summary>The alpha last given to the game, which the fade lowers and which is 0 while the text is hidden here; -1 until it is first coloured.</summary>
         private int shownAlpha = -1;
 
         /// <summary>Whether the unit it is on is seen and not in a transport; true for a text at a place.</summary>
@@ -284,7 +284,7 @@ namespace Moonwell
             return IsShownTo(player) && (hiddenFrom & (1u << player.Slot)) == 0;
         }
 
-        /// <summary>Shows or hides the text from one player, on a text made for everyone, as many times as the map likes; every machine makes the same call, and only that player's machine changes what the game draws. Visible to every player until hidden. It never shows a text to a player it was not made for with shownTo, and does nothing once the text has ended. Hidden, it still keeps its words, colour, place and end, and stays hidden through changes to them (seen 12-04); a text on a unit shows only when this and the unit's sight both allow it. While BlzHideOriginFrames hides the game's HUD, the game draws hidden texts at the screen's lower left (seen 12-04).</summary>
+        /// <summary>Shows or hides the text from one player, on a text made for everyone, as many times as the map likes; every machine makes the same call, and only that player's machine changes what the game draws. Visible to every player until hidden. It never shows a text to a player it was not made for with shownTo, and does nothing once the text has ended. Hidden, it still keeps its words, colour, place and end, and stays hidden through changes to them (seen 12-04); a text on a unit shows only when this and the unit's sight both allow it. While BlzHideOriginFrames hides the game's HUD, the game draws a hidden text at the screen's lower left (seen 12-04), so Moonwell also gives a hidden text alpha 0 and its alpha back when it shows (game check pending).</summary>
         [InStep("hiddenHere and drawn change on that player's machine only, and nothing else reads them but the game's own draw of the text there; the text is made on every machine (or not made, as with shownTo), so no handle differs")]
         public void SetVisible(Player player, bool visible)
         {
@@ -452,7 +452,7 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Gives the game the colour, its alpha lowered by the fade; only a change of alpha unless forced.</summary>
+        /// <summary>Gives the game the colour, its alpha lowered by the fade, or 0 while the text is hidden on this machine (the game draws a hidden text at the screen's lower left while the HUD is hidden); only a change of alpha unless forced.</summary>
         private void Paint(bool force)
         {
             if (handle == null)
@@ -468,6 +468,11 @@ namespace Moonwell
                 {
                     alpha = (int)(color.A * (left > 0.0f ? left : 0.0f) / fadeOut);
                 }
+            }
+
+            if (!drawn)
+            {
+                alpha = 0;
             }
 
             if (force || alpha != shownAlpha)
@@ -509,6 +514,7 @@ namespace Moonwell
             if (handle != null && shown != drawn)
             {
                 drawn = shown;
+                Paint(false);
                 Runtime.World.ShowText(handle, shown);
             }
         }
