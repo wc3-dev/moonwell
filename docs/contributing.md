@@ -22,11 +22,12 @@ nothing was not timed.
 ## Tests
 
 Each project under `tests/` runs on its own, as `dotnet test tests/Moonwell.Analyzers.Tests`; `--filter
-"FullyQualifiedName~GuideRulesTests"` runs some of it. Every run takes its settings from `tests/Tests.runsettings`: a
-run where no test finishes for 10 minutes is stopped and fails with "Test Run Aborted", as the Build tests' nested
-builds would otherwise wait forever. With `MOONWELL_LAUNCH=1` (below) the limit is 45 minutes
-(`tests/Tests.Launch.runsettings`), as a test that starts the game may wait behind another project's game: one game runs
-at a time on the machine.
+"FullyQualifiedName~GuideRulesTests"` runs some of it. `Moonwell.Tests` passes in both configurations (`-c Release` runs
+it as a map's release build; the one test that needs a development build is skipped there). Every run takes its settings
+from `tests/Tests.runsettings`: a run where no test finishes for 10 minutes is stopped and fails with "Test Run
+Aborted", as the Build tests' nested builds would otherwise wait forever. With `MOONWELL_LAUNCH=1` (below) the limit is
+45 minutes (`tests/Tests.Launch.runsettings`), as a test that starts the game may wait behind another project's game:
+one game runs at a time on the machine.
 
 | Project | What it tests | Needs | Time here |
 |---|---|---|---|
