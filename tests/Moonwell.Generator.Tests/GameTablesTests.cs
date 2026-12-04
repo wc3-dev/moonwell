@@ -321,6 +321,23 @@ public class GameTablesTests
     }
 
     [Fact]
+    public void keys_that_differ_only_in_case_are_one_key_and_the_key_read_last_wins()
+    {
+        // unitskin.txt is read before unitweaponsskin.txt; the key keeps the spelling it was first read with.
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nCaseTest=first\r\ncasetest=second\r\nname:SD=a\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nCASETEST=third\r\nNAME:sd=b\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("third", footman["CaseTest"]);
+        Assert.Equal("third", footman["casetest"]);
+        Assert.Single(footman.Keys, key => string.Equals(key, "casetest", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("b", footman["name:sd"]);
+        Assert.Single(footman.Keys, key => string.Equals(key, "name:sd", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void a_key_that_is_not_a_mode_suffixed_one_keeps_its_spelling()
     {
         using var copy = new TempExport(MiniExport());
