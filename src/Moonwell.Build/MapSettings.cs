@@ -13,7 +13,16 @@ namespace Moonwell.Build
     /// <param name="Slots">The slots the map class sets up, in its order; none keeps World Editor's players and forces.</param>
     /// <param name="Teams">The teams the slots name, numbered in the order the slots first name them.</param>
     /// <param name="Tiles">The ground tiles the map class declares, as their ids, in its order; none keeps World Editor's tile list.</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null);
+    /// <param name="LoadingScreen">The loading screen the map class sets; null keeps World Editor's.</param>
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null);
+
+    /// <summary>The loading screen the map class sets, read on .NET (decision 412).</summary>
+    /// <param name="Picture">The picture's path in assets\, as the map class wrote it.</param>
+    /// <param name="Title">The small line above the subtitle; empty shows none.</param>
+    /// <param name="Subtitle">The large line under the title; empty shows none.</param>
+    /// <param name="Text">The text under the subtitle; empty shows none.</param>
+    /// <param name="Texture">The map's <c>Moonwell.LoadingTexture</c> as its number: 0 Blp, 1 Pieces, 2 Dds.</param>
+    public sealed record LoadingScreenSetting(string Picture, string Title = "", string Subtitle = "", string Text = "", int Texture = 0);
 
     /// <summary>A slot the map class sets up, read on .NET (decision 198).</summary>
     /// <param name="Number">The slot, from 0.</param>

@@ -20,8 +20,9 @@ namespace Moonwell.Build
         /// <param name="map">The opened source map, with the script set.</param>
         /// <param name="log">Where notes for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
+        /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null)
         {
             Write(
                 project,
@@ -37,7 +38,8 @@ namespace Moonwell.Build
                     }
                 },
                 log,
-                rounds);
+                rounds,
+                loadingScreen);
         }
 
         /// <summary>Deletes the staged folder and writes it anew from the map's files, the info file, the script, the object files and the assets.</summary>
@@ -49,6 +51,7 @@ namespace Moonwell.Build
         /// <param name="standard">The standard data.</param>
         /// <param name="log">Where notes and warnings for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
+        /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -58,12 +61,13 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> standardClassIds,
             StandardData standard,
             TextWriter log,
-            IReadOnlyList<LookFiles.RoundCopy>? rounds = null)
+            IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
+            LoadingScreenSetting? loadingScreen = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -102,9 +106,14 @@ namespace Moonwell.Build
 
             if (!Directory.Exists(project.AssetsFolder))
             {
+                // A loading screen's picture is in the assets, so with none its mistake is named.
+                ImportList.Write(project.StagedFolder, loadingScreen == null ? Array.Empty<string>() : LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
                 mistakes.ThrowIfAny();
                 return;
             }
+
+            // The loading screen's picture is cut into its own textures, not packed as one (decision 412).
+            var picture = LoadingScreens.PictureName(loadingScreen);
 
             var packed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -112,8 +121,9 @@ namespace Moonwell.Build
             var imported = new List<string>();
             foreach (var file in assets)
             {
-                // A looks or models table is read by the build, not packed (decisions 321 and 399).
-                if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase))
+                // A looks or models table is read by the build, not packed (decisions 321 and 399), nor is the loading screen's picture.
+                if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(file, picture, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -156,6 +166,11 @@ namespace Moonwell.Build
                 {
                     log.WriteLine($@"note: {shown} replaces the map's file");
                 }
+            }
+
+            if (loadingScreen != null)
+            {
+                imported.AddRange(LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
             }
 
             // The grey copies and the looks' and models' copies are made from what was copied, and only once all of it was.
