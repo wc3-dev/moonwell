@@ -256,6 +256,35 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
 
+### The command card's texts
+
+`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
+the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+
+```csharp
+Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandText { Tip = "Halt" };
+```
+
+- The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
+  Abilities), `Purchase` (Sell Items), `Cancel`, `CancelBuild`, `CancelTrain`, `CancelRevive`, `Build` and the workers'
+  `BuildHuman`, `BuildOrc`, `BuildNightElf`, `BuildUndead` and `BuildNaga`: one for each section `[Cmd...]` of the
+  game's `Units\CommandStrings.txt`.
+- **The build writes the whole file.** A `Units\CommandStrings.txt` in a map replaces the game's whole file, so a button
+  it leaves out loses its text. When `Commands` sets any text, the build writes the file into the map: it starts from
+  the map's own copy when it has one (`assets\Units\CommandStrings.txt`, then the map's folder), else from the game's
+  file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
+  different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
+- **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
+  language shows English command texts, the ones it sets and the game's.
+- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
+  map's own at that path replaces the game's whole file as well.
+- A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
+  the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
+  only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
+- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+  map has no copy of its own.
+
 ## Objects
 
 A unit, hero, item, ability, buff, destructable, doodad or upgrade is a class that inherits one of the game's own,
