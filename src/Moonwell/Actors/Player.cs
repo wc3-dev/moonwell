@@ -739,7 +739,9 @@ namespace Moonwell
         /// pauses a single-player game, and its Continue ends their game, with the score screen unless scores is false; without
         /// the dialog it ends at once. The others play on. A player who has won or lost already, or is not in the game, is
         /// refused (decision 197). A slot the map seats a computer in takes a result as a player does; an empty one is refused.
-        /// Game.PauseOnResult false keeps the game running behind the box.
+        /// Game.PauseOnResult false shows the "was victorious" line as in a game of several people, but the person's own box
+        /// still stops a single-player game (seen 12-04), as any shown dialog does (seen 11-07). With dialog false there is no box, and
+        /// the person's game ends at once; to keep it running, the map shows its own result and calls Win later.
         /// </summary>
         public void Win(bool dialog = true, bool scores = true)
         {
@@ -753,7 +755,8 @@ namespace Moonwell
         /// Takes the player out of the game as a loser, as World Editor's Defeat does: its slot turns Left, its units stay, and
         /// OnLeave does not run. A person sees the defeat box with the message, or the game's own words without one; in single
         /// player it pauses the game and offers Restart. The others play on. A player who has won or lost already, or is not in
-        /// the game, is refused (decision 197).
+        /// the game, is refused (decision 197). Game.PauseOnResult false is unseen for the person's own defeat box; it is a dialog,
+        /// so it is expected to stop the game the same way, and Lose has no dialog argument to avoid it.
         /// </summary>
         public void Lose(string message = "")
         {
@@ -765,7 +768,7 @@ namespace Moonwell
 
         /// <summary>
         /// Takes the player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with a neutral result
-        /// does: its slot turns Left, its units stay, and no box is shown. It is the call for a draw, and for one player's
+        /// does: its slot turns Left and its units stay. The person sees a "Game over." box with OK, and the game runs on (seen 12-04). It is the call for a draw, and for one player's
         /// game ending with their units kept; OnLeave does not run. The same refusals as Win and Lose apply.
         /// </summary>
         public void Draw()

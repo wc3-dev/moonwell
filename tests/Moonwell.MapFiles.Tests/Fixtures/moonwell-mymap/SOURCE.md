@@ -1,6 +1,6 @@
 # Moonwell build of MyMap: object files written by Moonwell
 
-Copied unchanged on 2026-10-26 from `C:\Users\mdlsvensson\Repo\MyMap\build\MyMap\` (Sven's MyMap project on Moonwell
+Copied unchanged on 2026-10-26 from `C:\Users\mdlsvensson\Repo\MyMap\build\MyMap\` (mdlsvensson's MyMap project on Moonwell
 0.2.5, built on 2026-10-24): the object files, main and skin (`war3map.w3u`, `.w3t`, `.w3b`, `.w3a`, `.w3h`, `.w3q`
 and their `war3mapSkin` files; the build writes no `.w3d`), and `war3map.wts`. Moonwell's object data writer made
 them through War3Net, so they hold custom objects with several fields each, levels and data pointers, and a change to

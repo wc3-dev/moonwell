@@ -5,7 +5,7 @@ using System.Text;
 namespace Moonwell.GameData;
 
 /// <summary>
-/// The game's files in a Warcraft III install's CASC storage (<c>Data\data</c>), read in place (Sven, 2026-10-27; moved
+/// The game's files in a Warcraft III install's CASC storage (<c>Data\data</c>), read in place (mdlsvensson, 2026-10-27; moved
 /// here from Moonwell Editor, 2026-10-28). Ported from the scratch reader that read every icon and model of build 3.0.1: the active build config named in
 /// <c>.build.info</c>, the newest <c>.idx</c> file of each bucket, the encoding table and the text root, whose lines are
 /// <c>War3.w3mod:path|content key|...</c>. Only files stored locally can be read (the installed locale's among them).
