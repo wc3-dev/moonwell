@@ -184,17 +184,18 @@ namespace Moonwell.AI
             // start adds again: the new input takes its place, and an unnamed one keeps its place's name. The same is the same
             // name for a named input or a fact, and the same lambda for an unnamed one. Two adds in one game give two inputs.
             var now = Option.GameNow();
+            var kept = Option.InStaticSetup();
             for (var i = 0; i < inputs.Count; i++)
             {
                 var old = inputs[i];
-                if (old.AddedIn != now && (unnamed == null ? old.Unnamed == null && old.Name == name : old.Unnamed != null && old.Unnamed.Method == unnamed.Method))
+                if (!old.Kept && old.AddedIn != now && (unnamed == null ? old.Unnamed == null && old.Name == name : old.Unnamed != null && old.Unnamed.Method == unnamed.Method))
                 {
-                    inputs[i] = new Input(old.Name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed };
+                    inputs[i] = new Input(old.Name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed, Kept = kept };
                     return;
                 }
             }
 
-            inputs.Add(new Input(name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed });
+            inputs.Add(new Input(name, read, min, max, curve) { AddedIn = now, Unnamed = unnamed, Kept = kept });
 #endif
         }
 
@@ -219,6 +220,9 @@ namespace Moonwell.AI
 
             /// <summary>The game the input was added in, on .NET only.</summary>
             internal Game? AddedIn;
+
+            /// <summary>Whether it was added while a static constructor ran, the option's setup, which no later add replaces.</summary>
+            internal bool Kept;
 
             /// <summary>The lambda an unnamed input reads with; null for a named input or a fact. On .NET only.</summary>
             internal Delegate? Unnamed;

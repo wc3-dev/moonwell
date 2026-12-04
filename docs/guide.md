@@ -3200,7 +3200,7 @@ public class GuardTests
   `Option` or `Choice` (`Option<T>` and `Choice<T>` too) kept in a static field and given inputs or options in the
   map's start code has each once after a second start: an input or option of an earlier start takes the place of the
   same one added again (the same fact or name, the same lambda for an unnamed input, an option of the same name), and
-  what its initializer gave stays. Two adds in one start still give two. Set stats up in the
+  what a static initializer or static constructor gave stays, whichever start ran it first. Two adds in one start still give two. Set stats up in the
   map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
   test's second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
