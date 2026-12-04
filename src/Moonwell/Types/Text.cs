@@ -154,7 +154,8 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// The whole number typed text starts with, as the game's S2I reads it: spaces first, one sign, then digits up to
+        /// The whole number typed text starts with, as the game's S2I reads it: white space first (spaces, tabs and line
+        /// breaks), one sign ('-' or '+'), then digits up to
         /// the first other character, 0 when there are none ("12abc" is 12; "abc", "", "-" and null are 0). A number
         /// past the integers' ends holds at them: "99999999999" is 2147483647. Hexadecimal is not read ("0x10" is 0),
         /// and a decimal point ends the number ("1.9" is 1).
@@ -170,13 +171,14 @@ namespace Moonwell
             return Natives.S2I(text);
 #else
             var i = 0;
-            while (i < text.Length && text[i] == ' ')
+            // The game skips a space, a tab and a line feed before the number and reads '+' as a sign (game facts, 12-04).
+            // shortcut: a carriage return, a vertical tab and a form feed are skipped as C's isspace skips them, unseen in
+            // the game. Revisit if a probe reads them otherwise.
+            while (i < text.Length && (text[i] == ' ' || (text[i] >= '\t' && text[i] <= '\r')))
             {
                 i++;
             }
 
-            // shortcut: a leading '+', and a tab or other white space before the number, are unseen in the game; read
-            // as '+' a sign and only the space skipped. Revisit when a probe records them.
             var negative = false;
             if (i < text.Length && (text[i] == '-' || text[i] == '+'))
             {
@@ -206,8 +208,8 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// The number typed text starts with, as the game's S2R reads it: digits, then a decimal point and more digits,
-        /// up to the first other character, 0 when there are none. No space is skipped (" 1.5" is 0) and there is no
+        /// The number typed text starts with, as the game's S2R reads it: one sign ('-' or '+'), digits, then a decimal
+        /// point and more digits, up to the first other character, 0 when there are none (".5" is 0.5, "1." is 1). No space is skipped (" 1.5" is 0) and there is no
         /// exponent ("1e3" is 1). It sums the digits in the game's floats, so "1.5" can be a step off 1.5 and 0.1 reads
         /// as 0.100000001: compare with a margin, not with ==.
         /// </summary>
@@ -221,10 +223,11 @@ namespace Moonwell
 #if MOONWELL_LUA
             return Natives.S2R(text);
 #else
-            // shortcut: the sign, a leading '.', "1." and a null are unseen in the game; read as -1.5, 0.5, 1 and 0. The
-            // sum of the digits is nearest-rounded float arithmetic with the game's 0.1 (0x3dccccce): it gives the
-            // recorded 0.1, 0.7 and 1.001, but is a step off the recorded "1.5" (3fc00001) and "3.14159" (40490fd1).
-            // Revisit when a probe records more S2R values and the rounding can be pinned down.
+            // The sign, a leading '.' and "1." read as the game reads them (game facts, 12-04).
+            // shortcut: a null is unseen in the game and reads as 0. The sum of the digits is nearest-rounded float
+            // arithmetic with the game's 0.1 (0x3dccccce): it gives the recorded 0.1, 0.7 and 1.001, but is a step off
+            // the recorded "1.5" (3fc00001), "1.9" (3ff33334) and "3.14159" (40490fd1). Revisit when the game's
+            // rounding can be pinned down.
             var i = 0;
             var negative = false;
             if (i < text.Length && (text[i] == '-' || text[i] == '+'))
