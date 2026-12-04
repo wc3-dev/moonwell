@@ -100,10 +100,12 @@ namespace Moonwell.Build
             // The reference decides, not a Moonwell.Objects.dll an earlier build left beside the assembly. The pathing package's
             // helper units are object data, so a map that uses it takes this path too.
             IReadOnlyList<DeclaredObject> objects = Array.Empty<DeclaredObject>();
+            var standardForChecks = StandardData.Empty;
+            string? setForChecks = null;
             if (Declarations.UsesObjects(targetPath) || FileStore.ReferencesObjects(targetPath) || Declarations.Needs(targetPath, PathingAssemblyName))
             {
                 var objectsDll = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetPath))!, Declarations.ObjectsAssemblyName + ".dll");
-                objects = BuildWithObjects(project, settings, map, targetPath, objectsDll, options, log);
+                (objects, standardForChecks, setForChecks) = BuildWithObjects(project, settings, map, targetPath, objectsDll, options, log);
             }
             else
             {
@@ -115,7 +117,7 @@ namespace Moonwell.Build
                 StageWith(project, () => FramesToc.Write(project.StagedFolder, project.AssetsFolder, Declarations.Needs(targetPath, KitAssemblyName)));
             }
 
-            AssetChecks.Run(project, targetPath, objects, log);
+            AssetChecks.Run(project, targetPath, objects, log, standardForChecks, setForChecks);
 
             try
             {
@@ -132,7 +134,7 @@ namespace Moonwell.Build
         }
 
         // The map uses Moonwell.Objects: its declarations, ids, Lua, registry and object files are part of the build; gives the declared objects.
-        private static IReadOnlyList<DeclaredObject> BuildWithObjects(
+        private static (IReadOnlyList<DeclaredObject> Objects, StandardData Standard, string? Set) BuildWithObjects(
             MapProject project,
             MapSettings settings,
             War3Net.Build.Map map,
@@ -150,6 +152,8 @@ namespace Moonwell.Build
 
             var sourceMapIds = MapObjectIds.Defined(project);
             var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds);
+            var declaredIds = ids.Values.ToHashSet(StringComparer.Ordinal);
+            var namedIds = MapObjectIds.NamedByKept(project, declaredIds).Union(MapObjectIds.NamedByOldScript(project, declaredIds)).ToHashSet(StringComparer.Ordinal);
             ObjectChecks.Run(
                 declarations,
                 ids,
@@ -159,7 +163,7 @@ namespace Moonwell.Build
                 PlacedIds(map),
                 ObjectChecks.Read(targetPath),
                 log,
-                MapObjectIds.NamedByKept(project, ids.Values.ToHashSet(StringComparer.Ordinal)),
+                namedIds,
                 OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
@@ -259,7 +263,7 @@ namespace Moonwell.Build
                 StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen));
             }
 
-            return declarations.Objects;
+            return (declarations.Objects, standard, data.ValueSet);
         }
 
         // The icons' round copies the looks tables ask for; the game's tables are read only for a row of every object's icons.

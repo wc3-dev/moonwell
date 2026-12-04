@@ -370,7 +370,7 @@ namespace Moonwell.Build
             var stem = file[..^Extension.Length];
             var before = mistakes.Count;
             var className = mistakes.Check(0, () => DataWriter.Name(Path.GetFileName(stem), shown, "its file name"), string.Empty);
-            var lines = mistakes.Check<List<(int Line, List<string> Cells)>?>(0, () => DataWriter.CsvTable.Parse(text, shown), null);
+            var lines = mistakes.Check<List<(int Line, List<string> Cells, List<int> Columns)>?>(0, () => DataWriter.CsvTable.ParseAt(text, shown), null);
             if (lines == null)
             {
                 return null;
@@ -389,11 +389,11 @@ namespace Moonwell.Build
                 var column = header.Cells[i].Trim();
                 if (!Columns.Contains(column, StringComparer.OrdinalIgnoreCase))
                 {
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: no column {column}; a looks table has {string.Join(", ", Columns)}");
+                    mistakes.Add(header.Line, $"{DataMistakes.At(shown, header.Line, header.Columns[i])}: no column {column}; a looks table has {string.Join(", ", Columns)}");
                 }
                 else if (!at.TryAdd(column, i))
                 {
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: two columns {column}");
+                    mistakes.Add(header.Line, $"{DataMistakes.At(shown, header.Line, header.Columns[i])}: two columns {column}");
                 }
             }
 
@@ -406,26 +406,30 @@ namespace Moonwell.Build
 
             var table = new Table(file, stem, className);
             var members = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var (line, cells) in lines.Skip(1))
+            foreach (var (line, cells, columns) in lines.Skip(1))
             {
                 var where = $"{shown}:{line}";
                 var rowBefore = mistakes.Count;
                 if (cells.Count > header.Cells.Count)
                 {
-                    mistakes.Add(line, $"{where}: {cells.Count} values, and the header names {header.Cells.Count} columns");
+                    mistakes.Add(line, $"{DataMistakes.At(shown, line, columns[header.Cells.Count])}: {cells.Count} values, and the header names {header.Cells.Count} columns");
                 }
 
                 string Cell(string column) => at.TryGetValue(column, out var index) && index < cells.Count ? cells[index].Trim() : string.Empty;
 
+                // Where a mistake of a column's cell is: its column in the line, else only the line (the row has no such cell).
+                string WhereOf(string column) => at.TryGetValue(column, out var index) && index < cells.Count ? DataMistakes.At(shown, line, columns[index]) : where;
+
                 var name = Cell("Name");
-                var member = named ? mistakes.Check<string?>(line, () => DataWriter.Name(name, where, "the name"), null) : null;
+                var member = named ? mistakes.Check<string?>(line, () => DataWriter.Name(name, WhereOf("Name"), "the name"), null) : null;
                 var of = Cell("Of").Replace('/', '\\').Trim('\\');
                 if (member != null && of.Length == 0 && !members.Add(member))
                 {
-                    mistakes.Add(line, $"{where}: two rows make the name {member}");
+                    mistakes.Add(line, $"{WhereOf("Name")}: two rows make the name {member}");
                 }
 
-                var sides = new[] { "Left", "Top", "Right", "Bottom" }.Select(Cell).ToArray();
+                var sideNames = new[] { "Left", "Top", "Right", "Bottom" };
+                var sides = sideNames.Select(Cell).ToArray();
                 Region? region = null;
                 if (sides.Any(side => side.Length > 0))
                 {
@@ -434,7 +438,7 @@ namespace Moonwell.Build
                         mistakes.Add(line, $"{where}: a piece needs all of Left, Top, Right and Bottom");
                     }
 
-                    var values = sides.Where(side => side.Length > 0).Select(side => mistakes.Check<double?>(line, () => Fraction(side, where), null)).ToArray();
+                    var values = sideNames.Where(side => Cell(side).Length > 0).Select(side => mistakes.Check<double?>(line, () => Fraction(Cell(side), WhereOf(side)), null)).ToArray();
                     if (values.Length == 4 && values.All(value => value != null))
                     {
                         if (values[0] == values[2] || values[1] == values[3])
@@ -446,12 +450,12 @@ namespace Moonwell.Build
                     }
                 }
 
-                var colour = mistakes.Check(line, () => Colour(Cell("Color"), where), null);
-                var round = mistakes.Check(line, () => YesNo(Cell("Round"), "Round", where), false);
-                var bar = mistakes.Check(line, () => YesNo(Cell("Bar"), "Bar", where), false);
+                var colour = mistakes.Check(line, () => Colour(Cell("Color"), WhereOf("Color")), null);
+                var round = mistakes.Check(line, () => YesNo(Cell("Round"), "Round", WhereOf("Round")), false);
+                var bar = mistakes.Check(line, () => YesNo(Cell("Bar"), "Bar", WhereOf("Bar")), false);
                 if (of.Length > 0 && !string.Equals(of, ObjectsWord, StringComparison.OrdinalIgnoreCase) && hasFolder?.Invoke(of) == false)
                 {
-                    mistakes.Add(line, NoFolder(where, of));
+                    mistakes.Add(line, NoFolder(WhereOf("Of"), of));
                 }
 
                 // Whether a row with Of has the right values is asked only of a row whose values were all read.
@@ -468,6 +472,10 @@ namespace Moonwell.Build
                 }
 
                 table.Rows.Add(row);
+                if (at.TryGetValue("Name", out var nameAt) && nameAt < columns.Count)
+                {
+                    table.Columns[(line, "Name")] = columns[nameAt];
+                }
             }
 
             return mistakes.Count > before ? null : table;
@@ -483,23 +491,46 @@ namespace Moonwell.Build
         {
             var made = new List<string>();
             var tables = Read(project);
+            var mistakes = new DataMistakes();
             GameFiles? game = null;
             try
             {
                 foreach (var table in tables)
                 {
+                    var inFile = mistakes.Of(@"assets\" + table.File);
                     var rows = table.Rows.Where(row => row.Of == null).ToList();
-                    var source = rows.Count == 0 ? null : Source(project, table, ref game);
+                    Picture? source = null;
+                    if (rows.Count > 0)
+                    {
+                        // Without its texture the table's rows cannot be made, so it is said once for the table.
+                        try
+                        {
+                            source = Source(project, table, ref game);
+                        }
+                        catch (BuildException failure)
+                        {
+                            inFile.Add(0, failure.Message);
+                            continue;
+                        }
+                    }
+
                     foreach (var row in rows)
                     {
-                        var look = source == null ? Flat(table, row) : Look(source.Value, row);
-                        Write(project, CopyPath(table, row), look, made);
-                        if (row.Bar)
+                        try
                         {
-                            for (var step = 1; step < BarSteps; step++)
+                            var look = source == null ? Flat(table, row) : Look(source.Value, row);
+                            Write(project, CopyPath(table, row), look, made, table.Where(row, "Name"));
+                            if (row.Bar)
                             {
-                                Write(project, StepPath(table, row, step), Cut(look, step), made);
+                                for (var step = 1; step < BarSteps; step++)
+                                {
+                                    Write(project, StepPath(table, row, step), Cut(look, step), made, table.Where(row, "Name"));
+                                }
                             }
+                        }
+                        catch (BuildException failure)
+                        {
+                            inFile.Add(row.Line, failure.Message);
                         }
                     }
                 }
@@ -513,9 +544,18 @@ namespace Moonwell.Build
             {
                 if (round.Look is { } look)
                 {
-                    Write(project, round.Icon + "." + round.Name + ".blp", look, made);
+                    try
+                    {
+                        Write(project, round.Icon + "." + round.Name + ".blp", look, made, null);
+                    }
+                    catch (BuildException failure)
+                    {
+                        mistakes.Of("the round looks copies").Add(0, failure.Message);
+                    }
                 }
             }
+
+            mistakes.ThrowIfAny();
 
             if (made.Count > 0)
             {
@@ -661,12 +701,12 @@ namespace Moonwell.Build
             }
         }
 
-        private static void Write(MapProject project, string path, Picture picture, List<string> made)
+        private static void Write(MapProject project, string path, Picture picture, List<string> made, string? where)
         {
             var target = Path.Combine(project.StagedFolder, path);
             if (File.Exists(target))
             {
-                throw new BuildException($"the looks copy {path} would replace a file of the map's; rename the row or the file");
+                throw new BuildException($"{(where == null ? string.Empty : where + ": ")}the looks copy {path} would replace a file of the map's; rename the row or the file");
             }
 
             Images.Write(target, picture.Width, picture.Height, picture.Pixels);
@@ -730,6 +770,15 @@ namespace Moonwell.Build
         {
             /// <summary>The rows, in the file's order.</summary>
             public List<Row> Rows { get; } = new List<Row>();
+
+            /// <summary>The column in its line (from 1) of a row's cell, by the row's line and the column's name, for the messages of the copy step; a row of another place has none.</summary>
+            public Dictionary<(int Line, string Column), int> Columns { get; } = new Dictionary<(int Line, string Column), int>();
+
+            /// <summary>Where a row's cell is, for a message: <c>assets\file:line:column</c>, or <c>assets\file:line</c> with no column known.</summary>
+            public string Where(Row row, string column)
+            {
+                return DataMistakes.At(@"assets\" + File, row.Line, Columns.GetValueOrDefault((row.Line, column)));
+            }
         }
 
         /// <summary>A row of a looks table: one copy, or with <paramref name="Of"/> a round copy of each icon it names: a folder of the assets, or <c>objects</c>.</summary>

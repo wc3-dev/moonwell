@@ -28,6 +28,12 @@ namespace Moonwell.Build
             return file;
         }
 
+        /// <summary>Where a message says a mistake is: <c>file:line</c>, or <c>file:line:column</c> with a column (from 1, the cell's first character in the line) as compilers give it.</summary>
+        public static string At(string shown, int line, int column = 0)
+        {
+            return column > 0 ? $"{shown}:{line}:{column}" : $"{shown}:{line}";
+        }
+
         /// <summary>Stops the build with every mistake kept, one a line, when there is one.</summary>
         /// <exception cref="BuildException">A mistake was kept.</exception>
         public void ThrowIfAny()
