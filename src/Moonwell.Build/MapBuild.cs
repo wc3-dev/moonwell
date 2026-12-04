@@ -150,6 +150,8 @@ namespace Moonwell.Build
 
             var sourceMapIds = MapObjectIds.Defined(project);
             var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), sourceMapIds);
+            var declaredIds = ids.Values.ToHashSet(StringComparer.Ordinal);
+            var namedIds = MapObjectIds.NamedByKept(project, declaredIds).Union(MapObjectIds.NamedByOldScript(project, declaredIds)).ToHashSet(StringComparer.Ordinal);
             ObjectChecks.Run(
                 declarations,
                 ids,
@@ -159,7 +161,7 @@ namespace Moonwell.Build
                 PlacedIds(map),
                 ObjectChecks.Read(targetPath),
                 log,
-                MapObjectIds.NamedByKept(project, ids.Values.ToHashSet(StringComparer.Ordinal)),
+                namedIds,
                 OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
