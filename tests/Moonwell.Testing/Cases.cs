@@ -11,8 +11,11 @@ namespace Moonwell.Testing
         {
             var list = new List<Case>();
             AddFirst(list);
+            AddFirst2(list);
             AddAuditTimers(list);
             AddMiddle(list);
+            AddMiddle2(list);
+            AddMiddle3(list);
             AddHeroes(list);
             AddEffects(list);
             AddFloatingText(list);
@@ -31,22 +34,33 @@ namespace Moonwell.Testing
             AddShops(list);
             AddInventory(list);
             AddLast(list);
+            AddLast2(list);
+            AddLast3(list);
+            AddLast4(list);
             AddHitsAndHeals(list);
             AddStatsPackage(list);
             AddStatsReview(list);
             AddLiveDestructables(list);
             AddCompiler(list);
+            AddCompiler2(list);
             AddMaths(list);
             AddInteractions(list);
+            AddInteractions2(list);
             AddAuditInteractions(list);
             AddPhysics(list);
+            AddPhysics2(list);
+            AddPhysics3(list);
             AddTerrain(list);
             AddAuditMaths(list);
             AddAreas(list);
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddFrames2(list);
+            AddFrames3(list);
+            AddFrames4(list);
             AddHudChat(list);
+            AddChatBox(list);
             AddSimulationFrames(list);
             AddLetterbox(list);
             AddAutoPosition(list);
@@ -71,6 +85,7 @@ namespace Moonwell.Testing
             AddPlayerFiles(list);
             AddJson(list);
             AddDebug(list);
+            AddDebug2(list);
             AddPlaced(list);
             AddProcgen(list);
             AddAI(list);
@@ -912,6 +927,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.dummy.nested-reported", Run = DummyCases.NestedReported });
             list.Add(new Case { Name = "debug.dummy.no-order-reported", Run = DummyCases.NoOrderReported });
             list.Add(new Case { Name = "debug.item.carry-not-carried-reported", Run = CarryCases.NotCarriedReported });
+#endif
+        }
+
+        /// <summary>Adds the debug mode's cases, continued; they exist only in a development build, as the debug mode does.</summary>
+        private static void AddDebug2(List<Case> list)
+        {
+            // Every case here must be named debug.*: the release Lua test leaves those out of its count by that prefix.
+#if DEBUG
             list.Add(new Case { Name = "debug.realtime.now-early-reported", Run = RealTimeCases.NowEarlyReported });
             list.Add(new Case { Name = "debug.chat.debug-name-reported", Run = ChatCases.DebugNameReported });
             list.Add(new Case { Name = "debug.save.too-long-reported", Run = SaveCases.TooLongReported });
@@ -1030,6 +1053,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "interactions.find.filter", Run = FindCases.Filter });
             list.Add(new Case { Name = "interactions.find.fills", Run = FindCases.Fills });
             list.Add(new Case { Name = "interactions.find.in-rect", Run = FindCases.InRect });
+        }
+
+        /// <summary>Adds the interactions package's cases.</summary>
+        private static void AddInteractions2(List<Case> list)
+        {
             list.Add(new Case { Name = "interactions.find.in-polygon", Run = FindCases.InPolygon });
             list.Add(new Case { Name = "interactions.find.along-line", Run = FindCases.AlongLine });
             list.Add(new Case { Name = "interactions.find.along-slanted-line", Run = FindCases.AlongSlantedLine });
@@ -1141,6 +1169,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ground.bounce-no-gravity", Run = GroundCases.BounceNoGravity });
             list.Add(new Case { Name = "ground.cast-out-of-the-map", Run = GroundCases.CastOutOfTheMap });
             list.Add(new Case { Name = "homing.turn-rate", Run = ComponentCases.TurnRate });
+        }
+
+        /// <summary>Adds the physics package's cases.</summary>
+        private static void AddPhysics2(List<Case> list)
+        {
             list.Add(new Case { Name = "homing.circle", Run = ComponentCases.Circle });
             list.Add(new Case { Name = "homing.lost", Run = ComponentCases.Lost });
             list.Add(new Case { Name = "homing.fire-sets-target", Run = ComponentCases.FireSetsTarget });
@@ -1188,6 +1221,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "contact.item", Run = ContactCases.ItemHit });
             list.Add(new Case { Name = "contact.no-source", Run = ContactCases.NoSource });
             list.Add(new Case { Name = "contact.end-in-reaction", Run = ContactCases.EndInReaction });
+        }
+
+        /// <summary>Adds the physics package's cases.</summary>
+        private static void AddPhysics3(List<Case> list)
+        {
             list.Add(new Case { Name = "contact.owner", Run = ContactCases.Ownership });
             list.Add(new Case { Name = "contact.none-costs-nothing", Run = ContactCases.NoneCostsNothing });
             list.Add(new Case { Name = "contact.dead-source", Run = ContactCases.DeadSource });
@@ -1710,6 +1748,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ownership.ends-grandchildren", Run = OwnershipCases.EndsGrandchildren });
             list.Add(new Case { Name = "ownership.end-once", Run = OwnershipCases.EndOnce });
             list.Add(new Case { Name = "ownership.end-inside-end", Run = OwnershipCases.EndInsideEnd });
+        }
+
+        /// <summary>Adds the first cases: the harness, collections, errors, ownership, timers, hooks, actors and objects (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddFirst2(List<Case> list)
+        {
             list.Add(new Case { Name = "ownership.adopt-into-ended", Run = OwnershipCases.AdoptIntoEnded });
             list.Add(new Case { Name = "ownership.child-ends-alone", Run = OwnershipCases.ChildEndsAlone });
             list.Add(new Case { Name = "ownership.adopt-while-ending", Run = OwnershipCases.AdoptWhileEnding });
@@ -1823,6 +1866,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "map.components-assigned", Run = MapCases.ComponentsAssigned });
             list.Add(new Case { Name = "map.components-add-many", Run = MapCases.ComponentsAddMany });
             list.Add(new Case { Name = "map.begin-takes-in-placed", Run = MapCases.BeginTakesInPlaced });
+        }
+
+        /// <summary>Adds the player, local, unit and inventory cases (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddMiddle2(List<Case> list)
+        {
             list.Add(new Case { Name = "map.player-components-per-player", Run = MapCases.PlayerComponentsPerPlayer });
             list.Add(new Case { Name = "map.player-components-in-order", Run = MapCases.PlayerComponentsInOrder });
             list.Add(new Case { Name = "map.player-components-assigned", Run = MapCases.PlayerComponentsAssigned });
@@ -1864,6 +1912,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.kill", Run = UnitCases.Kill });
             list.Add(new Case { Name = "units.kill-gone", Run = UnitCases.KillGone });
             list.Add(new Case { Name = "units.kill-twice", Run = UnitCases.KillTwice });
+        }
+
+        /// <summary>Adds the player, local, unit and inventory cases (Lua allows 200 locals in a function, and each case made here is one).</summary>
+        private static void AddMiddle3(List<Case> list)
+        {
             list.Add(new Case { Name = "units.kill-leaves-no-life", Run = UnitCases.KillLeavesNoLife });
             list.Add(new Case { Name = "units.life-below-threshold", Run = UnitCases.LifeBelowThreshold });
             list.Add(new Case { Name = "units.pause", Run = UnitCases.Pause });
@@ -1968,6 +2021,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.value-control-for-everyone-reported", Run = FrameCases.ValueControlForEveryoneReported });
             list.Add(new Case { Name = "frames.set-value-runs-nothing", Run = FrameCases.SetValueRunsNothing });
             list.Add(new Case { Name = "frames.slider-fast", Run = FrameCases.SliderFast });
+        }
+
+        /// <summary>Adds the frames package's cases.</summary>
+        private static void AddFrames2(List<Case> list)
+        {
             list.Add(new Case { Name = "frames.text-box-keeps-keyboard", Run = FrameCases.TextBoxKeepsKeyboard });
             list.Add(new Case { Name = "frames.text-area", Run = FrameCases.TextArea });
             list.Add(new Case { Name = "frames.progress-bar", Run = FrameCases.ProgressBar });
@@ -2017,6 +2075,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.tied-inside-ended", Run = FrameCases.TiedInsideEnded });
             list.Add(new Case { Name = "frames.tie-to-ended-refused", Run = FrameCases.TieToEndedRefused });
             list.Add(new Case { Name = "frames.unmade-tied-holds", Run = FrameCases.UnmadeTiedHolds });
+        }
+
+        /// <summary>Adds the frames package's cases.</summary>
+        private static void AddFrames3(List<Case> list)
+        {
             list.Add(new Case { Name = "frames.slider-same-value-after-drag", Run = FrameCases.SliderSameValueAfterDrag });
             list.Add(new Case { Name = "frames.text-box-same-text-after-typing", Run = FrameCases.TextBoxSameTextAfterTyping });
             list.Add(new Case { Name = "frames.slider-pool-keeps-range", Run = FrameCases.SliderPoolKeepsRange });
@@ -2069,6 +2132,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.drag-ended-and-loaded", Run = DragCases.EndedAndLoaded });
             list.Add(new Case { Name = "frames.drag-icons", Run = DragCases.Icons });
             list.Add(new Case { Name = "frames.drag-dropped-throws", Run = DragCases.DroppedThrows });
+        }
+
+        /// <summary>Adds the frames package's cases.</summary>
+        private static void AddFrames4(List<Case> list)
+        {
             list.Add(new Case { Name = "frames.drag-empty-not-picked", Run = DragCases.EmptyNotPicked });
             list.Add(new Case { Name = "kit.window-made", Run = KitCases.WindowMade });
             list.Add(new Case { Name = "kit.themes", Run = KitCases.Themes });
@@ -2684,6 +2752,20 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.chat-messages-visible", Run = HudCases.ChatMessagesVisible });
         }
 
+        /// <summary>The game's chat box: its typed text and Enter, from GameUi().ChatBox.</summary>
+        private static void AddChatBox(List<Case> list)
+        {
+            list.Add(new Case { Name = "chat-box.found-and-listened", Run = ChatBoxCases.FoundAndListened });
+            list.Add(new Case { Name = "chat-box.typing", Run = ChatBoxCases.Typing });
+            list.Add(new Case { Name = "chat-box.submitting", Run = ChatBoxCases.Submitting });
+            list.Add(new Case { Name = "chat-box.empty-and-esc", Run = ChatBoxCases.EmptyAndEsc });
+            list.Add(new Case { Name = "chat-box.enter-once", Run = ChatBoxCases.EnterOnce });
+            list.Add(new Case { Name = "chat-box.handlers", Run = ChatBoxCases.Handlers });
+            list.Add(new Case { Name = "chat-box.survives-a-load", Run = ChatBoxCases.SurvivesALoad });
+            list.Add(new Case { Name = "chat-box.not-found", Run = ChatBoxCases.NotFound });
+            list.Add(new Case { Name = "chat-box.in-a-simulation", Run = ChatBoxCases.InASimulation });
+        }
+
         private static void AddLast(List<Case> list)
         {
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });
@@ -2736,6 +2818,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "items.give-held-again", Run = ItemCases.GiveHeldItemAgain });
             list.Add(new Case { Name = "items.freed-slot-first", Run = ItemCases.FreedSlotFirst });
             list.Add(new Case { Name = "items.player-gone-before-read", Run = ItemCases.PlayerGoneBeforeRead });
+        }
+
+        private static void AddLast2(List<Case> list)
+        {
             list.Add(new Case { Name = "items.gone-reads-last", Run = ItemCases.ItemGoneReadsLast });
             list.Add(new Case { Name = "items.gone-before-sweep", Run = ItemCases.GoneBeforeSweep });
             list.Add(new Case { Name = "items.shared-without-handle", Run = ItemCases.SharedWithoutHandle });
@@ -2786,6 +2872,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "damage-package.removed-mid-stage", Run = StageCases.RemovedMidStage });
             list.Add(new Case { Name = "damage-package.melee-or-ranged", Run = StageCases.MeleeOrRanged });
             list.Add(new Case { Name = "damage-package.attack-type-change", Run = StageCases.AttackTypeChange });
+        }
+
+        private static void AddLast3(List<Case> list)
+        {
             list.Add(new Case { Name = "damage-package.defense-type-for-one-hit", Run = StageCases.DefenseTypeForOneHit });
             list.Add(new Case { Name = "damage-package.attack-type-reads-late", Run = StageCases.AttackTypeReadsLate });
             list.Add(new Case { Name = "damage-package.lethal-spare", Run = LandingCases.LethalSpare });
@@ -2836,6 +2926,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cast.ends-with-unit", Run = AbilityCases.EndsWithUnit });
             list.Add(new Case { Name = "cast.other-ability-end-keeps", Run = AbilityCases.OtherAbilityEndKeeps });
             list.Add(new Case { Name = "cast.map-cast-listens", Run = AbilityCases.MapCastListens });
+        }
+
+        private static void AddLast4(List<Case> list)
+        {
             list.Add(new Case { Name = "buff.ticks-then-expiry", Run = BuffCases.TicksThenExpiry });
             list.Add(new Case { Name = "buff.refresh", Run = BuffCases.Refresh });
             list.Add(new Case { Name = "buff.separate", Run = BuffCases.Separate });
@@ -2953,6 +3047,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.forms.declarations", Run = FormCases.Declarations });
             list.Add(new Case { Name = "compiler.forms.ranges", Run = FormCases.Ranges });
             list.Add(new Case { Name = "compiler.forms.ref-elements", Run = FormCases.RefElements });
+        }
+
+        /// <summary>Adds the cases for what the compiler writes. A function of more than 200 cases does not load: each is a local in its Lua.</summary>
+        private static void AddCompiler2(List<Case> list)
+        {
             list.Add(new Case { Name = "compiler.forms.params", Run = FormCases.Params });
             list.Add(new Case { Name = "compiler.forms.strings", Run = FormCases.Strings });
             list.Add(new Case { Name = "compiler.forms.boxed-text", Run = FormCases.BoxedText });
