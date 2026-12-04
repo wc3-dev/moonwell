@@ -161,7 +161,11 @@ namespace Moonwell.Build
         {
             var at = Regex.Match(failure.Message, @"^SourceLocation\((.+)@(\d+):(\d+)\)");
             var where = at.Success ? $"{at.Groups[1].Value}({at.Groups[2].Value},{at.Groups[3].Value}): " : string.Empty;
-            var cause = failure.InnerException is { } error ? $" ({error.GetType().Name}: {error.Message})" : string.Empty;
+            // With no place and no inner error, the message is the compiler's own reason ("check depend failed, A, B: Compiler
+            // has a bug, ..."), kept up to its boilerplate.
+            var own = failure.Message.Split(new[] { ": Compiler has a bug" }, StringSplitOptions.None)[0];
+            var cause = failure.InnerException is { } error ? $" ({error.GetType().Name}: {error.Message})"
+                : !at.Success && own.Length > 0 ? $" ({own})" : string.Empty;
             return where + "CSharp.lua cannot compile this code" + cause + "; write it another way. The guide's section \"C# the game's Lua cannot run\" lists the forms known to stop it";
         }
     }
