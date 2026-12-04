@@ -48,6 +48,7 @@ namespace Moonwell.Build
             info.MapAuthor = Replace(info.MapAuthor, settings.Author, "author", texts, log);
             info.MapDescription = Replace(info.MapDescription, settings.Description, "description", texts, log);
             info.RecommendedPlayers = Replace(info.RecommendedPlayers, settings.RecommendedPlayers, "recommended players", texts, log);
+            LoadingScreens.Apply(info, settings.LoadingScreen, texts, log);
 
             MapSetup.Apply(map, settings, log, project.MapName);
             MapSetup.ApplyTiles(map, settings, project.MapName);
