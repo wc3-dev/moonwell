@@ -1105,6 +1105,143 @@ namespace Moonwell.Testing
             Expect.True(Stat.Named("Crit changes") == null, "an unknown name finds nothing");
         }
 
+        /// <summary>A step is made once on the number the unit has and rounded at once: x0.8 then x1.12 on 101 is 81 and then 91 where two modifiers give 90; a later modifier works on the stepped base, and a game stat that is not whole is refused.</summary>
+        public static void Steps(FakeWorld world)
+        {
+            var handle = world.NewUnit(Id("hfoo"));
+            var unit = Unit.Of(handle)!;
+            world.SetMaxLife(handle, 101.0f);
+            unit.Step(Stat.MaxLife, times: 0.8f);
+            Expect.Near(81.0f, world.MaxLifeOf(handle), "101 x 0.8 = 80.8, rounded at once");
+            unit.Step(Stat.MaxLife, times: 1.12f);
+            Expect.Near(91.0f, world.MaxLifeOf(handle), "81 x 1.12 = 90.72, rounded again");
+            Expect.Near(91.0f, unit.Get(Stat.MaxLife), "read back");
+
+            var other = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMaxLife(other.Handle, 101.0f);
+            var holder = Game.Instance.Add(new Holder());
+            other.Modify(Stat.MaxLife, holder, times: 0.8f);
+            other.Modify(Stat.MaxLife, holder, times: 1.12f);
+            Expect.Near(90.0f, world.MaxLifeOf(other.Handle), "two modifiers round once at the end");
+
+            var upgrade = unit.Modify(Stat.MaxLife, 10.0f, heldBy: holder);
+            Expect.Near(101.0f, world.MaxLifeOf(handle), "a later modifier sits on the stepped base");
+            unit.Step(Stat.MaxLife, amount: 9.0f, percent: 50.0f);
+            Expect.Near(160.0f, world.MaxLifeOf(handle), "(91 + 9) x 1.5 = 150 on the base, and the modifier's 10 on it");
+            Expect.Near(150.0f, unit.GetBase(Stat.MaxLife), "the base is the stepped number");
+            upgrade.End();
+            Expect.Near(150.0f, world.MaxLifeOf(handle), "the modifier gone, the step stays");
+            unit.Step(Stat.MaxLife, times: 0.0f);
+            Expect.Near(1.0f, world.MaxLifeOf(handle), "never below 1");
+
+            var before = world.Printed.Count;
+            unit.Step(Stat.Armor, times: 2.0f);
+            Expect.True(world.Printed.Count > before, "a stat that is not whole in the game is refused and reported");
+
+            var hero = Unit.Of(world.NewUnit(Id("Hpal"), hero: true))!;
+            world.SetStats(hero.Handle, 22, 13, 17);
+            hero.Step(Stat.Strength, times: 1.1f);
+            Expect.Equal(24, world.StrengthOf(hero.Handle, false), "22 x 1.1 = 24.2, rounded");
+            hero.Modify(Stat.Strength, 10.0f, heldBy: holder);
+            hero.Step(Stat.Strength, amount: 1.0f);
+            Expect.Equal(35, world.StrengthOf(hero.Handle, false), "a step of an attribute under a modifier steps the base: 24 + 1 + 10");
+
+            var rage = new Stat("Step rage", 10.0f, whole: true);
+            hero.Step(rage, times: 1.25f);
+            Expect.Near(13.0f, hero.Get(rage), "a map's own whole stat, 12.5 rounded half up");
+            hero.Step(rage, times: 0.5f);
+            Expect.Near(7.0f, hero.Get(rage), "6.5 rounded half up");
+        }
+
+        /// <summary>A step of the most life or mana keeps the life or mana at the same percent by default, or as it is, or moves it by what the most moved, whether Moonwell owns the stat or not.</summary>
+        public static void StepKeeping(FakeWorld world)
+        {
+            var handle = world.NewUnit(Id("hfoo"));
+            var unit = Unit.Of(handle)!;
+            world.SetMaxLife(handle, 100.0f);
+            world.SetLife(handle, 50.0f);
+            unit.Step(Stat.MaxLife, times: 2.0f);
+            Expect.Near(200.0f, world.MaxLifeOf(handle), "doubled");
+            Expect.Near(100.0f, world.LifeOf(handle), "the percent stays by default");
+
+            world.SetLife(handle, 50.0f);
+            unit.Step(Stat.MaxLife, times: 2.0f, keeping: Keeping.Amount);
+            Expect.Near(400.0f, world.MaxLifeOf(handle), "doubled again");
+            Expect.Near(50.0f, world.LifeOf(handle), "the life stays as it is");
+            unit.Step(Stat.MaxLife, times: 0.1f, keeping: Keeping.Amount);
+            Expect.Near(40.0f, world.MaxLifeOf(handle), "cut to a tenth");
+            Expect.Near(40.0f, world.LifeOf(handle), "the life falls to the new most");
+
+            world.SetLife(handle, 10.0f);
+            unit.Step(Stat.MaxLife, times: 2.5f, keeping: Keeping.Gain);
+            Expect.Near(100.0f, world.MaxLifeOf(handle), "40 x 2.5");
+            Expect.Near(70.0f, world.LifeOf(handle), "the life gains the 60 the most did");
+            unit.Step(Stat.MaxLife, times: 0.5f, keeping: Keeping.Gain);
+            Expect.Near(50.0f, world.MaxLifeOf(handle), "halved");
+            Expect.Near(20.0f, world.LifeOf(handle), "and loses the 50");
+            unit.Step(Stat.MaxLife, amount: -45.0f, keeping: Keeping.Gain);
+            Expect.Near(5.0f, world.MaxLifeOf(handle), "to 5");
+            Expect.Near(1.0f, world.LifeOf(handle), "a life never goes below 1");
+
+            var mage = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMaxMana(mage.Handle, 100.0f);
+            world.SetMana(mage.Handle, 20.0f);
+            mage.Step(Stat.MaxMana, amount: 100.0f, keeping: Keeping.Gain);
+            Expect.Near(200.0f, world.MaxManaOf(mage.Handle), "the most mana");
+            Expect.Near(120.0f, world.ManaOf(mage.Handle), "the mana gains what the most did");
+            mage.Step(Stat.MaxMana, amount: -190.0f, keeping: Keeping.Gain);
+            Expect.Near(10.0f, world.MaxManaOf(mage.Handle), "to 10");
+            Expect.Near(0.0f, world.ManaOf(mage.Handle), "120 less the 190 the most lost is held at 0");
+
+            var owned = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            owned.SetBase(Stat.MaxLife, 100.0f);
+            world.SetLife(owned.Handle, 50.0f);
+            owned.Step(Stat.MaxLife, times: 2.0f, keeping: Keeping.Amount);
+            Expect.Near(200.0f, world.MaxLifeOf(owned.Handle), "an owned most steps its base");
+            Expect.Near(50.0f, world.LifeOf(owned.Handle), "and keeps the life as it is");
+            Expect.Near(200.0f, owned.GetBase(Stat.MaxLife), "the base");
+            owned.Step(Stat.MaxLife, times: 0.5f);
+            Expect.Near(25.0f, world.LifeOf(owned.Handle), "the percent by default: 50 of 200 is 25 of 100");
+
+            var dead = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMaxLife(dead.Handle, 100.0f);
+            dead.Kill();
+            dead.Step(Stat.MaxLife, times: 2.0f);
+            Expect.Near(0.0f, world.LifeOf(dead.Handle), "a dead unit stays dead");
+        }
+
+        /// <summary>A game stat's total is held at 0 or more by default; a unit given no least, or a stat's Least set to none, may go below 0 on that unit only.</summary>
+        public static void BelowZero(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            var handle = world.NewUnit(Id("hbar"));
+            var building = Unit.Of(handle)!;
+            var spare = Unit.Of(world.NewUnit(Id("hbar")))!;
+            world.SetRegen(handle, true, 2.0f);
+            world.SetRegen(spare.Handle, true, 2.0f);
+            building.Modify(Stat.ManaRegen, -5.0f, heldBy: holder);
+            spare.Modify(Stat.ManaRegen, -5.0f, heldBy: holder);
+            Expect.Near(0.0f, world.RegenOf(handle, true), "held at 0 by default");
+            building.SetLeast(Stat.ManaRegen, null);
+            Expect.Near(-3.0f, world.RegenOf(handle, true), "no least: the regeneration goes below 0");
+            Expect.Near(-3.0f, building.Get(Stat.ManaRegen), "and reads back");
+            Expect.Near(0.0f, world.RegenOf(spare.Handle, true), "another unit keeps the floor");
+            Expect.Near(0.0f, spare.Get(Stat.ManaRegen), "and reads it");
+            building.Modify(Stat.ManaRegen, percent: 100.0f, heldBy: holder);
+            Expect.Near(-6.0f, world.RegenOf(handle, true), "a percent works on a negative sum");
+            building.SetLeast(Stat.ManaRegen, -1.0f);
+            Expect.Near(-1.0f, world.RegenOf(handle, true), "a least of -1");
+            building.ResetLeast(Stat.ManaRegen);
+            Expect.Near(0.0f, world.RegenOf(handle, true), "reset to the stat's own");
+
+            var drain = Unit.Of(world.NewUnit(Id("hbar")))!;
+            world.SetRegen(drain.Handle, true, 2.0f);
+            drain.Modify(Stat.ManaRegen, -5.0f, heldBy: holder);
+            Stat.ManaRegen.Least = null;
+            drain.Modify(Stat.ManaRegen, -1.0f, heldBy: holder);
+            Expect.Near(-4.0f, world.RegenOf(drain.Handle, true), "a stat's Least set to none lets every unit go below 0 at its next change");
+        }
+
         /// <summary>A score is 0 until counted, adds and sets, and runs the Scoreboard's handlers only when it changes.</summary>
         public static void Scores(FakeWorld world)
         {

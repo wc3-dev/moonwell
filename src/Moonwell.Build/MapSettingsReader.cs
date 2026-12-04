@@ -97,7 +97,41 @@ namespace Moonwell.Build
                 slots,
                 teams,
                 ((IEnumerable<int>?)SettingOf(map, "Tiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) ?? Enumerable.Empty<int>()).ToList(),
-                ReadLoadingScreen(map, name));
+                ReadLoadingScreen(map, name),
+                ReadCameraBounds(map),
+                SettingOf(map, "LightEnvironment").GetValue(map) is { } light ? Convert.ToInt32(light, CultureInfo.InvariantCulture) : null,
+                ReadSoundEnvironment(map, name),
+                ReadAmbient(map, "Day"),
+                ReadAmbient(map, "Night"));
+        }
+
+        // The map's CameraBounds, read across the load context by its properties; null when the map sets none.
+        private static CameraBoundsSetting? ReadCameraBounds(object map)
+        {
+            var bounds = SettingOf(map, "CameraBounds").GetValue(map);
+            return bounds == null ? null : new CameraBoundsSetting((float)Value(bounds, "Left")!, (float)Value(bounds, "Bottom")!, (float)Value(bounds, "Right")!, (float)Value(bounds, "Top")!);
+        }
+
+        // World Editor's names for the sound environments in the map info; the enum crosses the load context as its number.
+        private static readonly string[] SoundEnvironments = { "Default", "Dungeon", "lake", "psychotic" };
+
+        private static string ReadSoundEnvironment(object map, string name)
+        {
+            if (SettingOf(map, "SoundEnvironment").GetValue(map) is not { } environment)
+            {
+                return string.Empty;
+            }
+
+            var number = Convert.ToInt32(environment, CultureInfo.InvariantCulture);
+            return number >= 0 && number < SoundEnvironments.Length
+                ? SoundEnvironments[number]
+                : throw new BuildException($"{name}.SoundEnvironment is {environment}, which this version of Moonwell does not know; use Default, Dungeon, Lake or Psychotic");
+        }
+
+        private static string ReadAmbient(object map, string time)
+        {
+            var sounds = SettingOf(map, "AmbientSounds").GetValue(map);
+            return sounds == null ? string.Empty : (string?)Value(sounds, time) ?? string.Empty;
         }
 
         // The map's LoadingScreen, read across the load context by its properties; null when the map sets none.

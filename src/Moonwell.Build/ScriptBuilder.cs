@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using War3Net.Build;
 using War3Net.Build.Extensions;
 using War3Net.Build.Providers;
@@ -63,6 +64,30 @@ namespace Moonwell.Build
         public static bool MadeByScript(DoodadData doodad)
         {
             return (doodad.State & (DoodadState.NonSolidVisible | DoodadState.Normal)) == 0;
+        }
+
+        // shortcut: World Editor writes the ambient sounds from the tileset only, and War3Net's main takes no other, so the lines it
+        // wrote are changed in its text; drop this when the fork's main takes the labels from the map's info.
+        protected override void GenerateMain(Map map, IndentedTextWriter writer)
+        {
+            var (day, night) = MapScenery.AmbientSounds(map);
+            if (day.Length == 0 && night.Length == 0)
+            {
+                base.GenerateMain(map, writer);
+                return;
+            }
+
+            var made = IndentedTextWriter.New(writer);
+            base.GenerateMain(map, made);
+            var text = made.ToString()!;
+            text = Replace(text, "SetAmbientDaySound", day);
+            text = Replace(text, "SetAmbientNightSound", night);
+            writer.Write(text);
+        }
+
+        private static string Replace(string main, string call, string label)
+        {
+            return label.Length == 0 ? main : Regex.Replace(main, "call " + call + @"\( ""[^""]*"" \)", "call " + call + "( \"" + label + "\" )");
         }
 
         protected override bool ShouldGenerateDestructableVariable(DoodadData doodadData)

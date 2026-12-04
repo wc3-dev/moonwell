@@ -20,5 +20,11 @@ namespace Moonwell
 
         /// <summary>A unit's pet changes: one bit for the unit's and its components' OnPetChanged and the map components' OnUnitPetChanged (J71).</summary>
         internal const int OnPetChanged = 32;
+
+        /// <summary>A unit picks up or drops an item, as the map components' OnItemPickedUp and OnItemDropped hear it for any unit and item, with or without a class (J299). The unit's and the item's own reactions have their own bits in Hook.</summary>
+        internal const int OnMapItem = 64;
+
+        /// <summary>A shop sells an item, as the map components' OnItemSold hears it for any shop and item (J299). The shop's own reaction has OnResearchOrSale.</summary>
+        internal const int OnMapSale = 128;
     }
 }

@@ -7,7 +7,7 @@ namespace Moonwell
     /// A player's own view of the game's HUD, from player.GameUi(): each piece set here changes only that player's screen,
     /// and lasts until set again, as a camera's does. Reads give what was set, the same on every machine; setting is not
     /// allowed inside Local.For. What the game shows or places again by itself is set again every second on the player's
-    /// machine. The chat, the game's messages and moving the hero buttons are left out, as the game crashes or draws them
+    /// machine. Moving the chat and the game's messages, and moving the hero buttons, are left out, as the game crashes or draws them
     /// wrong (seen 10-15 and 11-05).
     /// </summary>
     public sealed class GameUi
@@ -47,6 +47,7 @@ namespace Moonwell
             InventoryText = Keep(new HeldPiece(player, new[] { hud.InventoryText }, HeldPiece.Way.Alpha, null));
             InventoryCover = Keep(new HeldPiece(player, new[] { hud.InventoryCover }, HeldPiece.Way.Scale, null));
             BuildQueue = Keep(new HeldPiece(player, new[] { hud.BuildingDetail }, HeldPiece.Way.Scale, null));
+            ChatMessages = Keep(new GamePiece(player, new[] { hud.ChatMessages }));
         }
 
         /// <summary>A saved game loaded: each piece takes its game frames, looked up again on every machine, before the map's frames are made again, so a frame tied to a piece finds it.</summary>
@@ -167,6 +168,11 @@ namespace Moonwell
         /// <summary>A building's panel in the selection panel while it trains or researches: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel when clicked. It moves with SelectionIcons, and hidden it takes the building's name with it; UnitName hides the name alone. An idle building shows UnitDetails instead (seen 11-13).</summary>
         [LocalSafe]
         public GamePiece BuildQueue { get; }
+
+        /// <summary>The game's chat messages, the lines players' chat and the game's own messages print at the lower left; it only shows and hides, never moves, as moving it crashes the game (seen 11-05). Hidden, it leaves the chat's own box and Enter alone.</summary>
+        /// <remarks>shortcut: hiding it by ShowFrame is held unseen in the game (the natives are the same as for the other pieces); not seen yet: that it hides, that it holds when the game draws a new line, and what hiding the whole HUD does to it. Revisit with a probe.</remarks>
+        [LocalSafe]
+        public GamePiece ChatMessages { get; }
 
         /// <summary>Opens the game's menu (F10) on the player's screen, as a click on the top bar's Menu button does, even while the HUD or the top bar is hidden (seen 11-20, by the map's own click). Not inside Local.For: call it for the player whose button was clicked, as button.Clicked += who => who.GameUi().OpenMenu().</summary>
         public void OpenMenu()

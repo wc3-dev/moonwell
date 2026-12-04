@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Moonwell.Hosting;
 
-namespace Moonwell.Testing
+namespace Moonwell
 {
     /// <summary>The game as the frames package sees it, faked: it records each frame the package makes and what it sets.</summary>
     public sealed class FakeFramesWorld : IFramesWorld

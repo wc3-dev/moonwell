@@ -1,0 +1,152 @@
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using War3Net.Build.Common;
+using War3Net.Build.Info;
+
+namespace Moonwell.Build
+{
+    /// <summary>
+    /// Writes the map class's playable area, lighting, sound environment and ambient sounds as World Editor writes them: the first
+    /// three into <c>war3map.w3i</c>, which the script's <c>main</c> reads, as World Editor's own main does, and the ambient sounds
+    /// into the main, where World Editor writes the tileset's.
+    /// </summary>
+    public static class MapScenery
+    {
+        // The margins the game keeps the camera inside the playable area by once the game has started (seen): war3map.w3i's camera
+        // bounds are the playable area less these, as World Editor writes them.
+        private const float SideMargin = 512f;
+        private const float EdgeMargin = 256f;
+
+        // A ground tile's width and height.
+        private const float Tile = 128f;
+
+        // The ambient sounds the map class set, by the opened map, for the script builder: war3map.w3i has no field for them.
+        private static readonly ConditionalWeakTable<War3Net.Build.Map, string[]> Ambient = new ConditionalWeakTable<War3Net.Build.Map, string[]>();
+
+        /// <summary>Writes the settings' scenery into the opened map; keeps what World Editor set for each setting left out.</summary>
+        /// <param name="map">The opened map, with its info and its ground.</param>
+        /// <param name="settings">The map class's settings.</param>
+        /// <param name="log">The build log; a value that replaces a different one is noted in it.</param>
+        /// <param name="mapName">The map folder's name, for the errors.</param>
+        /// <exception cref="BuildException">The playable area cannot be used, or a lighting is no tileset the game has.</exception>
+        public static void Apply(War3Net.Build.Map map, MapSettings settings, TextWriter log, string mapName = "map")
+        {
+            var info = map.Info!;
+            if (settings.CameraBounds is { } bounds)
+            {
+                ApplyBounds(map, info, bounds, settings.TypeName, log, mapName);
+            }
+
+            if (settings.LightEnvironment is { } light)
+            {
+                var tileset = (Tileset)light;
+                if (!Enum.IsDefined(tileset))
+                {
+                    throw new BuildException($"{settings.TypeName}.LightEnvironment is {light}, which is no lighting this version of Moonwell knows");
+                }
+
+                if (info.LightEnvironment != Tileset.Unspecified && info.LightEnvironment != tileset)
+                {
+                    log.WriteLine($"note: the map's lighting {info.LightEnvironment} in World Editor is replaced by the map class's {tileset}");
+                }
+
+                info.LightEnvironment = tileset;
+            }
+
+            if (settings.SoundEnvironment.Length > 0)
+            {
+                var held = info.SoundEnvironment;
+                if (!string.IsNullOrEmpty(held) && !string.Equals(held, "Default", StringComparison.Ordinal) && held != settings.SoundEnvironment)
+                {
+                    log.WriteLine($"note: the map's sound environment {held} in World Editor is replaced by the map class's {settings.SoundEnvironment}");
+                }
+
+                info.SoundEnvironment = settings.SoundEnvironment;
+            }
+
+            if (settings.AmbientDaySound.Length > 0 || settings.AmbientNightSound.Length > 0)
+            {
+                Ambient.AddOrUpdate(map, new[] { settings.AmbientDaySound, settings.AmbientNightSound });
+            }
+        }
+
+        /// <summary>The ambient sounds the map class set for the opened map: day, then night; an empty one keeps the tileset's.</summary>
+        /// <param name="map">The opened map.</param>
+        internal static (string Day, string Night) AmbientSounds(War3Net.Build.Map map)
+        {
+            return Ambient.TryGetValue(map, out var sounds) ? (sounds[0], sounds[1]) : (string.Empty, string.Empty);
+        }
+
+        private static void ApplyBounds(War3Net.Build.Map map, MapInfo info, CameraBoundsSetting bounds, string type, TextWriter log, string mapName)
+        {
+            var ground = map.Environment ?? throw new BuildException($@"{type}.CameraBounds: the map has no {mapName}\war3map.w3e to take its size from");
+            var name = $"{type}.CameraBounds ";
+            if (bounds.Right <= bounds.Left || bounds.Top <= bounds.Bottom)
+            {
+                throw new BuildException(name + $"({Text(bounds)}) has no width or height; give the left and bottom edges below the right and top");
+            }
+
+            if (bounds.Left < ground.Left || bounds.Bottom < ground.Bottom || bounds.Right > ground.Right || bounds.Top > ground.Top)
+            {
+                throw new BuildException(name + $"({Text(bounds)}) is past the ground, which goes from {Number(ground.Left)}, {Number(ground.Bottom)} to {Number(ground.Right)}, {Number(ground.Top)}");
+            }
+
+            var left = Tiles(bounds.Left - ground.Left);
+            var right = Tiles(ground.Right - bounds.Right);
+            var bottom = Tiles(bounds.Bottom - ground.Bottom);
+            var top = Tiles(ground.Top - bounds.Top);
+            if (left == null || right == null || bottom == null || top == null)
+            {
+                throw new BuildException(name + $"({Text(bounds)}) has an edge that is not a whole number of tiles from the ground's edge; the ground goes from {Number(ground.Left)}, {Number(ground.Bottom)} to {Number(ground.Right)}, {Number(ground.Top)}, so an edge is that plus a multiple of {Number(Tile)}");
+            }
+
+            // The camera bounds the game starts with are inside the area by the margins, so the area must be larger than both.
+            if (bounds.Right - bounds.Left <= 2 * SideMargin || bounds.Top - bounds.Bottom <= 2 * EdgeMargin)
+            {
+                throw new BuildException(name + $"({Text(bounds)}) is too small: the camera keeps {Number(SideMargin)} inside the left and right edges and {Number(EdgeMargin)} inside the top and bottom, so the area must be wider than {Number(2 * SideMargin)} and higher than {Number(2 * EdgeMargin)}");
+            }
+
+            var before = Playable(ground, info);
+            var after = (Left: bounds.Left, Bottom: bounds.Bottom, Right: bounds.Right, Top: bounds.Top);
+            if (before != null && before.Value != after)
+            {
+                var held = before.Value;
+                log.WriteLine($"note: the map's playable area {Number(held.Left)}, {Number(held.Bottom)} to {Number(held.Right)}, {Number(held.Top)} in World Editor is replaced by the map class's {Number(after.Left)}, {Number(after.Bottom)} to {Number(after.Right)}, {Number(after.Top)}");
+            }
+
+            info.CameraBoundsComplements = new RectangleMargins(left.Value, right.Value, bottom.Value, top.Value);
+            info.PlayableMapAreaWidth = (int)((ground.Right - ground.Left) / Tile) - left.Value - right.Value;
+            info.PlayableMapAreaHeight = (int)((ground.Top - ground.Bottom) / Tile) - bottom.Value - top.Value;
+            info.CameraBounds = new Quadrilateral(
+                new Vector2(bounds.Left + SideMargin, bounds.Bottom + EdgeMargin),
+                new Vector2(bounds.Right - SideMargin, bounds.Top - EdgeMargin),
+                new Vector2(bounds.Left + SideMargin, bounds.Top - EdgeMargin),
+                new Vector2(bounds.Right - SideMargin, bounds.Bottom + EdgeMargin));
+        }
+
+        // The playable area the info holds, as the script's main takes it; null for an info too old to say.
+        private static (float Left, float Bottom, float Right, float Top)? Playable(War3Net.Build.Environment.MapEnvironment ground, MapInfo info)
+        {
+            return info.CameraBoundsComplements is { } margins
+                ? (ground.Left + (margins.Left * Tile), ground.Bottom + (margins.Bottom * Tile), ground.Right - (margins.Right * Tile), ground.Top - (margins.Top * Tile))
+                : null;
+        }
+
+        private static int? Tiles(float distance)
+        {
+            var tiles = distance / Tile;
+            return tiles == MathF.Floor(tiles) ? (int)tiles : null;
+        }
+
+        private static string Text(CameraBoundsSetting bounds)
+        {
+            return $"{Number(bounds.Left)}, {Number(bounds.Bottom)} to {Number(bounds.Right)}, {Number(bounds.Top)}";
+        }
+
+        private static string Number(float value)
+        {
+            return value.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+}

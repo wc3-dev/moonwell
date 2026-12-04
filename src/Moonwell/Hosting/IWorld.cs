@@ -341,6 +341,9 @@ namespace Moonwell.Hosting
         /// <summary>Takes an item type off sale in a shop (RemoveItemFromStock).</summary>
         void RemoveStock(unit shop, int itemId);
 
+        /// <summary>Buys a good of a shop for a player, as a click on the shop's button does (IssueNeutralImmediateOrderById); the game's answer.</summary>
+        bool BuyFrom(player buyer, unit shop, int typeId);
+
         /// <summary>Gives a unit an ability at level 1; false, and nothing changes, when the unit has it already or there is no such ability.</summary>
         bool AddAbility(unit unit, int abilityId);
 
@@ -958,6 +961,9 @@ namespace Moonwell.Hosting
 
         /// <summary>Plays one file of music on this machine now, and makes it the map's music, which the game goes back to.</summary>
         void StartMusic(string path);
+
+        /// <summary>Plays one of the game's own music labels, such as "Music", on this machine now, and makes it the map's music: the game plays and shuffles its own playlist for the label.</summary>
+        void StartMusicLabel(string label);
 
         /// <summary>Stops the music on this machine, fading or at once, and leaves the map with no music to go back to.</summary>
         void StopAllMusic(bool fadeOut);

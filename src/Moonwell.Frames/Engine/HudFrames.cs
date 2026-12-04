@@ -13,6 +13,9 @@ namespace Moonwell.Engine
 
         internal readonly framehandle HeroBar;
 
+        /// <summary>ORIGIN_FRAME_CHAT_MSG, the game's chat messages; only shown and hidden, as moving it crashes the game (seen 11-05).</summary>
+        internal readonly framehandle ChatMessages;
+
         internal readonly framehandle[] TopBar;
 
         internal readonly framehandle[] MinimapButtons;
@@ -95,6 +98,7 @@ namespace Moonwell.Engine
             AlliesButton = world.GameFrame("UpperButtonBarAlliesButton")!;
             QuestsButton = world.GameFrame("UpperButtonBarQuestsButton")!;
             LogButton = world.GameFrame("UpperButtonBarChatButton")!;
+            ChatMessages = world.OriginFrame(13, 0)!;
         }
 
         /// <summary>Puts a frame far above the screen, where the map that found these put them, on this machine, at no size when sized; the way that frees a game frame's clicks and holds where hiding does not (seen 11-12 and 13). A String is never sized here.</summary>
