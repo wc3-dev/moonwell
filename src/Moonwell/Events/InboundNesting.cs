@@ -208,10 +208,10 @@ namespace Moonwell
             Leave();
         }
 
-        /// <summary>A person typed a chat line with a dash in it.</summary>
+        /// <summary>A person typed a chat line, a command or plain text.</summary>
         internal static void ChatArrived(player p, string text)
         {
-            Enter("a chat command");
+            Enter("a chat line");
             HandleChatArrived(p, text);
             Leave();
         }

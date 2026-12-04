@@ -252,6 +252,40 @@ namespace Moonwell.Testing
             Expect.Equal("0:00", Text.Clock(-3.0f), "below 0");
         }
 
+        /// <summary>Text.ToInt reads a number as the game's S2I does (game facts): spaces, one sign, digits, held at the integers' ends.</summary>
+        public static void ToInt(FakeWorld world)
+        {
+            Expect.Equal(12, Text.ToInt("12abc"), "digits up to the first other character");
+            Expect.Equal(0, Text.ToInt("abc"), "no digits");
+            Expect.Equal(0, Text.ToInt(""), "empty");
+            Expect.Equal(0, Text.ToInt(null!), "null");
+            Expect.Equal(0, Text.ToInt("-"), "a sign alone");
+            Expect.Equal(-7, Text.ToInt("-7"), "a minus");
+            Expect.Equal(42, Text.ToInt("   42"), "leading spaces");
+            Expect.Equal(-42, Text.ToInt("  -42"), "leading spaces, then a sign");
+            Expect.Equal(0, Text.ToInt("--5"), "one sign only");
+            Expect.Equal(1, Text.ToInt("1.9"), "a decimal point ends it");
+            Expect.Equal(1, Text.ToInt("1e3"), "no exponent");
+            Expect.Equal(0, Text.ToInt("0x10"), "no hexadecimal");
+            Expect.Equal(int.MaxValue, Text.ToInt("2147483647"), "the largest");
+            Expect.Equal(int.MaxValue, Text.ToInt("99999999999"), "held at the largest");
+            Expect.Equal(int.MinValue, Text.ToInt("-2147483648"), "the smallest");
+            Expect.Equal(int.MinValue, Text.ToInt("-99999999999999999999"), "held at the smallest");
+        }
+
+        /// <summary>Text.ToReal reads a number as the game's S2R does (game facts): no space, no exponent, the digits summed in the game's floats.</summary>
+        public static void ToReal(FakeWorld world)
+        {
+            Expect.Near(0.0f, Text.ToReal(null!), "null");
+            Expect.Near(0.0f, Text.ToReal(""), "empty");
+            Expect.Near(0.0f, Text.ToReal("abc"), "no digits");
+            Expect.Near(12.0f, Text.ToReal("12abc"), "a whole number");
+            Expect.Near(0.0f, Text.ToReal(" 1.5"), "no leading space is skipped");
+            Expect.Near(1.0f, Text.ToReal("1e3"), "no exponent");
+            Expect.Near(1.5f, Text.ToReal("1.5"), "1.5 within a step");
+            Expect.Near(3.14159f, Text.ToReal("3.14159"), "3.14159 within a step");
+        }
+
         /// <summary>Text.TimeOfDay writes hours as a 24-hour clock.</summary>
         public static void TimeOfDay(FakeWorld world)
         {

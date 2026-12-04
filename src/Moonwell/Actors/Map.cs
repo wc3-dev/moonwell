@@ -31,6 +31,9 @@ namespace Moonwell
         /// </summary>
         public string SaveKey { get; protected set; } = "";
 
+        /// <summary>The picture and texts the map shows while it loads; null keeps the loading screen World Editor set (decision 412).</summary>
+        public LoadingScreen? LoadingScreen { get; protected set; }
+
         /// <summary>The game data version the map plays with; ForsakenKingdom, World Editor's default, when the map sets none.</summary>
         public DataVersion DataVersion { get; protected set; } = DataVersion.ForsakenKingdom;
 

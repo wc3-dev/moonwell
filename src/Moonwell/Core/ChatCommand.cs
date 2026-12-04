@@ -16,21 +16,27 @@ namespace Moonwell
 
         private readonly Action<Player, string> heard;
 
-        private ChatCommand(string name, Action<Player, string> heard)
+        private readonly bool prefix;
+
+        private readonly bool exact;
+
+        private ChatCommand(string name, Action<Player, string> heard, bool prefix = false, bool exact = false)
         {
             Name = name;
             this.heard = heard;
+            this.prefix = prefix;
+            this.exact = exact;
         }
 
         /// <summary>How many commands are kept: those not ended, and those ended while a line is heard.</summary>
         internal static int Count => made?.Count ?? 0;
 
-        /// <summary>The word after the dash that the command hears, in lower case.</summary>
+        /// <summary>The word after the dash that the command hears, in lower case; an exact command's name is as given.</summary>
         [LocalSafe]
         public string Name { get; }
 
         /// <summary>Makes a command in a scope, and listens for every person's chat from the first one on.</summary>
-        internal static ChatCommand Make(Scope scope, string name, Action<Player, string> heard)
+        internal static ChatCommand Make(Scope scope, string name, Action<Player, string> heard, CommandOptions? options = null)
         {
             if (name.Length == 0 || name.IndexOf(' ') >= 0 || name[0] == '-')
             {
@@ -40,7 +46,8 @@ namespace Moonwell
                 return refused;
             }
 
-            var command = new ChatCommand(name.ToLower(), heard);
+            var exact = options != null && options.Exact;
+            var command = new ChatCommand(exact ? name : name.ToLower(), heard, options != null && options.Prefix, exact);
             if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats")
             {
                 Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command, so in a development build both run");
@@ -58,6 +65,14 @@ namespace Moonwell
             }
 
             made.Add(command);
+            Listen();
+            scope.Adopt(command);
+            return command;
+        }
+
+        /// <summary>Starts listening for every person's chat, once, as the first command or chat listener is made.</summary>
+        internal static void Listen()
+        {
             if (!listening)
             {
                 listening = true;
@@ -66,16 +81,19 @@ namespace Moonwell
                     Runtime.World.ListenChat(person.Handle);
                 }
             }
-
-            scope.Adopt(command);
-            return command;
         }
 
         /// <summary>
-        /// A person typed a chat line with a dash in it, anywhere, as the game's chat event gives it: when it starts with the
-        /// dash, each command of its word runs, the oldest first.
+        /// A person typed a chat line, as the game's chat event gives it: when it starts with the dash, each command of its word
+        /// runs, the oldest first; then every chat listener runs, the oldest first, whether the line was a command or not.
         /// </summary>
         internal static void Heard(Player from, string text)
+        {
+            RunCommands(from, text);
+            ChatListener.Heard(from, text);
+        }
+
+        private static void RunCommands(Player from, string text)
         {
             if (made == null || text.Length < 2 || text[0] != '-')
             {
@@ -83,7 +101,8 @@ namespace Moonwell
             }
 
             var space = text.IndexOf(' ');
-            var word = (space < 0 ? text.Substring(1) : text.Substring(1, space - 1)).ToLower();
+            var typed = space < 0 ? text.Substring(1) : text.Substring(1, space - 1);
+            var word = typed.ToLower();
             var rest = space < 0 ? "" : text.Substring(space + 1).Trim();
 
             // A command may make or end commands: those made during the line wait for the next, and those ended leave after it.
@@ -94,14 +113,14 @@ namespace Moonwell
                 for (var i = 0; i < count; i++)
                 {
                     var command = made[i];
-                    if (command.Name != word || command.HasEnded)
+                    if (command.HasEnded || !command.Matches(command.exact ? typed : word))
                     {
                         continue;
                     }
 
                     try
                     {
-                        command.heard(from, rest);
+                        command.heard(from, command.Rest(text, rest));
                     }
                     catch (Exception error)
                     {
@@ -135,7 +154,24 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether a command of that word, in lower case, is live.</summary>
+        /// <summary>What the command is given: an exact command gets everything after its name untrimmed ("-zoom  2000" gives "  2000"), the others what follows trimmed.</summary>
+        private string Rest(string text, string trimmed)
+        {
+            if (exact)
+            {
+                return text.Substring(1 + Name.Length);
+            }
+
+            return prefix ? text.Substring(1 + Name.Length).Trim() : trimmed;
+        }
+
+        /// <summary>Whether the word after the dash is this command's: its name, or for a prefix command one that starts with it. The word is in lower case, except for an exact command, which gets it as typed and compares the case.</summary>
+        private bool Matches(string word)
+        {
+            return prefix ? word.StartsWith(Name, StringComparison.Ordinal) : word == Name;
+        }
+
+        /// <summary>Whether a live command hears that word, in lower case.</summary>
         internal static bool Has(string word)
         {
             if (made == null)
@@ -145,7 +181,7 @@ namespace Moonwell
 
             for (var i = 0; i < made.Count; i++)
             {
-                if (made[i].Name == word && !made[i].HasEnded)
+                if (!made[i].HasEnded && made[i].Matches(word))
                 {
                     return true;
                 }

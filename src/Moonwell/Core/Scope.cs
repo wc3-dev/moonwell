@@ -144,6 +144,28 @@ namespace Moonwell
         }
 
         /// <summary>
+        /// Hears a chat command by the start of its word: with <c>new CommandOptions { Prefix = true }</c>, <c>Command("rr", ...)</c>
+        /// hears "-rr", "-rr1" and "-rr 5" with the rest "", "1" and "5" (what follows the name, trimmed, in the case typed). The
+        /// name matches in any case, unless <c>Exact = true</c>: then it matches in the case typed and the rest is everything after the name, untrimmed
+        /// ("-zoom  2000" gives "  2000"). Everything else is as Command without options.
+        /// </summary>
+        public ChatCommand Command(string name, Action<Player, string> heard, CommandOptions options)
+        {
+            return ChatCommand.Make(this, name, heard, options);
+        }
+
+        /// <summary>
+        /// Hears every chat line, a command or plain text, from any person, on every machine, as a child of this scope: <c>Chat((player,
+        /// text) => ...)</c> gets the line as the game gives it, untrimmed. It ends when the scope ends, or when the listener given
+        /// back ends. On one line the commands run first, then the listeners, each the oldest first. The game tells nothing of whether
+        /// a line went to allies or to all.
+        /// </summary>
+        public ChatListener Chat(Action<Player, string> heard)
+        {
+            return ChatListener.Make(this, heard);
+        }
+
+        /// <summary>
         /// Reads a player's save from the default slot's file on their computer, and hands it to every machine once it has
         /// arrived, as a child of this scope: nothing runs if the scope ends first. Null when there is no file, when it fails
         /// its check (it is then written to the log), when the player leaves first, or when they are not a person playing.

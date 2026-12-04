@@ -58,6 +58,7 @@ namespace Moonwell
             Inbound.CodeOrders = 0;
             Sharing.Reset();
             ChatCommand.Reset();
+            ChatListener.Reset();
             RealClock.Reset();
             ReplayGuard.Reset();
             SaveGame.Reset();

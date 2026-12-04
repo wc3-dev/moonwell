@@ -12,6 +12,9 @@ namespace Moonwell
         /// <summary>The armor.</summary>
         public float Armor;
 
+        /// <summary>The defense type a unit starts with, which the damage package reads: on .NET its object data's; Normal for numbers a test gives.</summary>
+        public DefenseType DefenseType = DefenseType.Normal;
+
         /// <summary>How far the attack reaches, centre to centre.</summary>
         public float AttackRange;
 

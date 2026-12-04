@@ -84,6 +84,33 @@ namespace Moonwell.Tests
             Expect.Near(2.0f, footman.Get(Stat.Armor), "armor");
         }
 
+        /// <summary>A footman of the map's own with another speed and defense type.</summary>
+        [ObjectId("H0K2")]
+        private sealed class QuickGuard : Human.Units.Footman
+        {
+            public QuickGuard()
+            {
+                Speed = 350;
+                DefenseType = DefenseType.Divine;
+            }
+        }
+
+        /// <summary>A unit takes its defense type from its object data, as it takes its life and move speed: a standard footman's and hero's, and a map's own class's.</summary>
+        [Fact]
+        public void DefenseTypeFromObjectData()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var damage = (Moonwell.Hosting.IDamageWorld)sim.World;
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(TypeCodes.DefenseCode(new Human.Units.Footman().DefenseType), damage.DefenseType(footman.Handle), "the footman's");
+            Expect.True(damage.DefenseType(footman.Handle) != 4, "which is not Normal");
+            var king = Unit.Create<Human.Units.MountainKing>(Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(5, damage.DefenseType(king.Handle), "a hero's");
+            var guard = Unit.Create<QuickGuard>(Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(6, damage.DefenseType(guard.Handle), "the map's own class's, divine");
+            Expect.Near(350.0f, guard.Get(Stat.MoveSpeed), "and its move speed");
+        }
+
         /// <summary>
         /// Start(map) reads a hero's life with its strength counted, by the bonus the map's build used, so a class's constructor
         /// reads MaxLife as the build does: 100 and 24 strength at 25 a point make the Mountain King's 700.

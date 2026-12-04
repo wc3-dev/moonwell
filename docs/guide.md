@@ -164,6 +164,53 @@ A `moonwell run` game seats the computers World Editor's players set up on a map
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
 
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Blp`, the default, writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side, which
+    the model shows at full resolution.
+  - `LoadingTexture.Pieces` cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the game's own
+    loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Keep `Blp` or `Pieces` for a picture of soft gradients.
+  - All three, at 1920 by 1080 and one BLP or DDS at 4096 by 2304, were seen in classic and Reforged graphics.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
+  picture, above the texts; Selectable and none draw none (seen). The build notes it and leaves the HUD race as it is,
+  as it picks the game's HUD too; set the map's HUD race to none in World Editor for the picture alone.
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
 ## Objects
 
 A unit, hero, item, ability, buff, destructable, doodad or upgrade is a class that inherits one of the game's own,
@@ -698,6 +745,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
 
 | `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
+
+A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
 
 `ItemIn` is not for `Local.For`: it takes in an item Moonwell has not seen, which has to happen on every machine.
 Moonwell listens for pick-ups and drops from the start, so an item a unit picks up is taken in; one a unit held before
@@ -2992,6 +3041,21 @@ public class GuardTests
   map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
   game shows the person's own name.
+- With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
+  `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
+  gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
+  lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
+  over this. A game started with no map seats nothing.
+- `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
+  (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
+- `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
+  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+- With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
+  or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
+  unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
+  loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
+  the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
+  polygon there, or the map's own bounds.
 - `Run(seconds)` plays steps of 0.02 s, the seconds rounded to whole steps, a half step up. `RunUntil(check, seconds)`
   stops at the first step its check holds and gives true, or false when it never did. In each step Moonwell's timers
   run first, the brains' own 0.02 s step among them, so brains think as in the game; then each unit acts, in the order
@@ -3001,8 +3065,8 @@ public class GuardTests
   the game's seconds so far.
 - A unit plays by its type's numbers: on .NET those of its object data (the map's class for the type, else the standard
   object), or those `SetNumbers(typeId, new UnitNumbers { ... })` gives for units made from then on. A unit takes its
-  attack range, cooldown, damage, dice and acquisition range when it is made; its life, mana, move speed and armor start
-  from them and count as they are at each step. From its object data it also starts with its type's abilities at level
+  attack range, cooldown, damage, dice and acquisition range when it is made; its life, mana, move speed, armor and
+  defense type (which the damage package reads in a hit) start from them and count as they are at each step; `UnitNumbers.DefenseType` is Normal unless given. From its object data it also starts with its type's abilities at level
   1, so a Priest has Heal and 75 of its 200 mana; a hero's hero abilities wait to be learned. Numbers from `SetNumbers`
   give no abilities, and mana only by their `Mana` and `MaxMana`. A unit of a type with no numbers never moves, and its
   orders are neither counted nor held.
@@ -3052,7 +3116,7 @@ public class GuardTests
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; an attack's damage point and a missile's flight
   (a swing lands at once); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain, Areas, Input and Physics systems. A simulation shows how the
+  evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
@@ -4214,6 +4278,12 @@ screen line shows 1,023 characters, and a colour code takes 10: `Rainbow` and `G
 keep within them, while `Alternate` and `Confetti` fit about 90 letters. The game shows no alpha in text, and `|r` goes
 back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Text.TimeOfDay(6.5f)` "06:30".
 
+`Text.ToInt("12abc")` and `Text.ToReal("1.5")` read a number from typed text as the game's `S2I` and `S2R` do, and
+give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
+skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
+throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
+sums the digits in the game's floats, so compare it with a margin, not with `==`.
+
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
 passes a band again and again, 20 letters a second unless `speed:` is set.
@@ -4339,6 +4409,26 @@ in any case. `rest` is what follows, trimmed, so `-zoom 2000` gives `"2000"`. It
 them all, and ends with its scope, or when the `ChatCommand` it gives back ends. A chat line holds 127 characters. A
 name that is empty, holds a space or starts with the dash is reported and refused in every build, and a development
 build reports `debug`, `step`, `speed` and `stats`, the debug mode's own commands, since both would run there.
+
+A command hears the whole word after the dash. `Command("rr", (player, rest) => ..., new CommandOptions { Prefix = true })`
+hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest` as `""`, `"1"` and `"5"`, and
+`-pg3` for `Command("pg", ..., prefix)` gives `"3"`. The name still matches in any case, and `rest` is what follows the
+name, trimmed, in the case typed, so a word that holds its own arguments (`-ud1-ur-na-it7`) arrives whole after the name.
+
+`new CommandOptions { Exact = true }` makes a command match as an older script's chat event did, for a map that must
+behave as that script did. The name must match in the case typed (`Command("zoom", ..., exact)` hears `-zoom` and not
+`-ZOOM`), and `rest` is everything after the name, untrimmed: `-zoom  2000` gives `"  2000"`, `-zoom 2000` gives
+`" 2000"` (the space is kept) and `-zoom` gives `""`. It combines with `Prefix`: `Command("rr", ..., exact + prefix)` hears
+`-rr`, `-rr1` and `-rr 5` but not `-RR1`, giving `""`, `"1"` and `" 5"`. Without `Exact` the name matches in any case and
+the rest is trimmed, so `-ZOOM 2000` and `-zoom  2000` both give `"2000"`.
+
+`Chat((player, text) => ...)` on a scope reacts to every chat line, a command or plain text, from any person, on every
+machine, and ends with its scope or when the `ChatListener` it gives back ends. `text` is the line as the game gives it,
+untrimmed. A line that starts with a dash reaches both kinds: the commands run first, the oldest first, then the chat
+listeners, the oldest first; plain text reaches only the listeners. A handler made during a line hears from the next
+line, and one that throws is reported while the rest still run. The game tells nothing of whether a line went to allies
+or to all, so the listener gets no such flag. The game's own chat box (its text, Enter) is not reachable from `GameUi`.
+In the simulation, `world.Chat(player, text)` sends a line of either kind.
 
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`
