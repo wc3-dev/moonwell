@@ -21,11 +21,18 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit enters the map: it is taken in when its type is registered, when a component wants to hear of entries, or once the interactions package tracks units (KnownUnits.EveryUnit). A hero is also taken in while a component wants OnHeroLevelUp, so its level is known before its first level-up.</summary>
+        /// <summary>A unit enters the map: it is taken in when its type is registered, when a component wants to hear of entries, or once the interactions package tracks units (KnownUnits.EveryUnit). A hero is also taken in while a component wants OnHeroLevelUp, so its level is known before its first level-up. A unit another reaction to its own entry took in first (an area's enter trigger, which the game may run before this one) runs the map's OnUnitCreated now, once, after that reaction; the game fires the entry once for a unit, so one taken in long after never does.</summary>
         private static void HandleEntered(unit handle)
         {
-            if (KnownUnits.Find(handle) != null)
+            var known = KnownUnits.Find(handle);
+            if (known != null)
             {
+                if (known.awaitsEntry)
+                {
+                    known.awaitsEntry = false;
+                    KnownUnits.RunCreated(known);
+                }
+
                 return;
             }
 
