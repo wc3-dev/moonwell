@@ -2160,8 +2160,11 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - A test that runs on .NET gets the same route as the game: the search decides by whole numbers only, which .NET,
   desktop Lua and the game's 32-bit integers give alike, where the game's floats round differently from both.
 - A search costs about the cells that look nearer than the way round what is in it. A target a unit can't stand on,
-  such as a hall's middle, is searched for from both ends at once, so buildings round it cost a far search about what
-  they cost a short one from beside them.
+  such as a hall's middle, is searched for from both ends, which share what they find, and the end that meets what is
+  in the way first takes the cells, so buildings round it cost a far search about what they cost a short one from
+  beside them, and a hall behind a wall 4,000 long about what the nearer end alone costs, 21,100 cells asked on a
+  ground not asked before where a cell each in turn asked 31,400. A map's lane searches to halls past their barracks
+  and towers ask at most 940.
 - `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
   each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
   goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
@@ -4661,15 +4664,19 @@ count:
   build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
   starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
   0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
-  amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
-  wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
+  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so of two
+  builds with the same cost the oldest is taken for refunded; if that was the other builder's and the builder left in
+  the list then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
 - A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
   event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
-  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
-  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
-  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
-  which may take a waiting build of the same cost off.
+  leaves that build waiting, and the build's own refund is found. A hero trained with a token costs no gold and its
+  cancel gives the token back, so a rise of the player's hero tokens is that cancel's refund, before the event or
+  after it, and a build's refund in the same instant is the build's. Of two builds with the same cost that wait, a
+  refund takes the oldest off. The refunds of the queued units and research of a building that dies (no cancel event
+  follows) come before its death: a build they took off the list is put back when the death comes, and so is a build
+  whose own refund came in the instant of any building's death. What is still missed: a token's rise that comes after
+  a build's refund in the instant of the cancel, which leaves that build waiting.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
