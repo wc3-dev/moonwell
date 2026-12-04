@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 
 namespace Moonwell.Testing
@@ -10,6 +11,7 @@ namespace Moonwell.Testing
     /// The big ground (SetupBig) is 32,768 across, playable from -16000 to 16000 (J206): a hall of 8 by 8 cells at (6000, 0),
     /// another at (6000, 8000) behind a wall at x 0 to 64 from y 6016 to 9984, a closed box 10 cells wide round (6000, -4000),
     /// a closed area 128 cells wide round (6000, -10000) with a hall in its middle, and a wall across the whole area at y 13056.
+    /// The lanes ground (SetupLanes) is a map's four bases in one terrain, with their lanes' searches to each hall (J225).
     /// Not a case: PathSpeedTests in Moonwell.Lua.Tests times it in Lua and in .NET.
     /// </summary>
     public static class PathMeasure
@@ -125,15 +127,123 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>
-        /// Finds a route on the big ground and gives whether it reaches and its last point, as Route does, and its length in
-        /// tenths as a whole number. The turns between are left out (J210, see PathSpeedTests).
-        /// </summary>
+        /// <summary>Finds a route on the big ground and gives it as Route does, and its length in tenths as a whole number.</summary>
         public static string BigRoute(int route)
         {
             var path = Find(BigRoutes[route]);
-            var end = path.Points[path.Points.Count - 1];
-            return (path.Reaches ? "reaches " : "short ") + (int)end.X + "," + (int)end.Y + " " + (int)(path.Length * 10f);
+            return Text(path) + " " + (int)(path.Length * 10f);
+        }
+
+        /// <summary>The lanes ground's searches (J225): the stretches of 12 lanes with a stop 2,560 short of each hall, then without.</summary>
+        private static readonly List<float[]> LaneRoutes = new List<float[]>();
+
+        /// <summary>How many searches with the stops the lanes ground has; the rest are without.</summary>
+        public static int LaneStopCount { get; private set; }
+
+        /// <summary>How many searches the lanes ground has.</summary>
+        public static int LaneCount => LaneRoutes.Count;
+
+        /// <summary>What each of the lanes ground's searches is, for the report.</summary>
+        public static string LaneName(int route)
+        {
+            var r = LaneRoutes[route];
+            return (route < LaneStopCount ? "stops " : "whole ") + (int)r[1] + "," + (int)r[2] + " to " + (int)r[3] + "," + (int)r[4];
+        }
+
+        /// <summary>
+        /// Installs a fresh world with the lanes ground (J225), as a map's four bases in one terrain: open ground 12,000 across,
+        /// a base at the middle of each side 5,120 from the centre, each a hall 512 square and, 640 toward each other base, a
+        /// barracks 384 square with a tower 128 square either side of where its wave comes out, 320 past it. Each base's
+        /// lane round each corner and through the middle goes from there to the corner, a stop 2,560 short of the other hall,
+        /// and that hall, a search each; then the same without the stop. Square footprints; the map's own ground had cliffs.
+        /// </summary>
+        public static void SetupLanes()
+        {
+            FakeWorld.Install();
+            terrain = new FakeTerrainWorld { AreaMinX = -6000f, AreaMinY = -6000f, AreaMaxX = 6000f, AreaMaxY = 6000f };
+            const int corners = 97;
+            var text = new StringBuilder();
+            for (var k = 0; k < corners * corners; k++)
+            {
+                text.Append(GridText.Corner(0f, 2));
+            }
+
+            Terrain.Install(terrain, corners, corners, -6144f, -6144f, text.ToString());
+            var squares = new List<float[]>();
+            LaneRoutes.Clear();
+            var whole = new List<float[]>();
+            for (var side = 0; side < 4; side++)
+            {
+                var spotX = WayX(side) * 5120f;
+                var spotY = WayY(side) * 5120f;
+                squares.Add(new[] { spotX, spotY, 256f });
+                foreach (var other in new[] { side + 1, side + 3, side + 2 })
+                {
+                    var placeX = spotX + WayX(other) * 640f;
+                    var placeY = spotY + WayY(other) * 640f;
+                    squares.Add(new[] { placeX, placeY, 192f });
+                    var spawnX = placeX + WayX(other) * 320f;
+                    var spawnY = placeY + WayY(other) * 320f;
+                    squares.Add(new[] { spawnX + WayX(other + 1) * 192f, spawnY + WayY(other + 1) * 192f, 64f });
+                    squares.Add(new[] { spawnX - WayX(other + 1) * 192f, spawnY - WayY(other + 1) * 192f, 64f });
+                    var hallX = WayX(other) * 5120f;
+                    var hallY = WayY(other) * 5120f;
+                    var stopX = hallX + WayX(side) * 2560f;
+                    var stopY = hallY + WayY(side) * 2560f;
+                    var fromX = spawnX;
+                    var fromY = spawnY;
+                    if (other != side + 2)
+                    {
+                        var cornerX = (WayX(side) + WayX(other)) * 5120f;
+                        var cornerY = (WayY(side) + WayY(other)) * 5120f;
+                        LaneRoutes.Add(new[] { 32f, fromX, fromY, cornerX, cornerY });
+                        whole.Add(new[] { 32f, fromX, fromY, cornerX, cornerY });
+                        fromX = cornerX;
+                        fromY = cornerY;
+                    }
+
+                    LaneRoutes.Add(new[] { 32f, fromX, fromY, stopX, stopY });
+                    LaneRoutes.Add(new[] { 32f, stopX, stopY, hallX, hallY });
+                    whole.Add(new[] { 32f, fromX, fromY, hallX, hallY });
+                }
+            }
+
+            LaneStopCount = LaneRoutes.Count;
+            LaneRoutes.AddRange(whole);
+            terrain.Occupied = (x, y) =>
+            {
+                foreach (var square in squares)
+                {
+                    if (x >= square[0] - square[2] && x < square[0] + square[2] && y >= square[1] - square[2] && y < square[1] + square[2])
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            };
+            Paths.Install(new FakePathingWorld(terrain));
+        }
+
+        // The way to a side, 0 north, 1 east, 2 south, 3 west, and on round.
+        private static float WayX(int side)
+        {
+            side %= 4;
+            return side == 1 ? 1f : side == 3 ? -1f : 0f;
+        }
+
+        private static float WayY(int side)
+        {
+            side %= 4;
+            return side == 0 ? 1f : side == 2 ? -1f : 0f;
+        }
+
+        /// <summary>Finds one of the lanes ground's searches and gives it as BigRoute does, and how many cells it asked the item about.</summary>
+        public static string LaneRoute(int route)
+        {
+            var asked = Asked;
+            var path = Find(LaneRoutes[route]);
+            return Text(path) + " " + (int)(path.Length * 10f) + " asked " + (Asked - asked);
         }
 
         /// <summary>Installs a fresh world with the ground; the cells' item answers start empty, as at a map's first search.</summary>
@@ -161,7 +271,12 @@ namespace Moonwell.Testing
         /// <summary>Finds a route and gives its points as whole numbers, "x,y" with spaces between, and whether it reaches.</summary>
         public static string Route(int route)
         {
-            var path = Find(Routes[route]);
+            return Text(Find(Routes[route]));
+        }
+
+        // Whether a route reaches, and its points as whole numbers.
+        private static string Text(Moonwell.Route path)
+        {
             var text = new StringBuilder(path.Reaches ? "reaches" : "short");
             foreach (var point in path.Points)
             {
