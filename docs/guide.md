@@ -5772,9 +5772,12 @@ field and property initializers and static constructor when the class is first r
 constructor through the map's own code, and rejects the call in a static field, property or constructor of the map
 class, of a base class, of a component the constructor adds to `Components`, of a class whose static member it reads,
 and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
-registration and is left alone, and so is a call in a lambda, an override, or a call through an interface or a
-delegate, which the rule does not follow. Ask for the id in `OnGameStart` or later, or in a property that reads it on
-first use. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
+registration and is left alone, and so is a call in a lambda, a method given as a delegate (`Changed = Refresh`, which
+runs when the delegate is called), an override, or a call through an interface or a delegate, which the rule does not
+follow. A property's getter counts where the property is read, and its setter where it is written. The message names
+the way the constructor reached the call (`new Settings → new Spawner → Ids's static setup`). Ask for the id in
+`OnGameStart` or later, or read it lazily: a property that asks for it on first use, or a `Func<int>` such as
+`() => ObjectTypes.IdOf<T>()` kept now and called then. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
 `Simulation.Start(new Settings())` makes it before the call, when an earlier start's classes may still be registered.
 The rule does not see `Unit.Create<T>` and the other calls that ask for the id inside Moonwell: they throw the same
 way, but need the game to be running.
