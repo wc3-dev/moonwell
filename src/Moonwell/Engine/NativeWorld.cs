@@ -2595,6 +2595,13 @@ namespace Moonwell.Engine
             Natives.PlayMusic(path);
         }
 
+        /// <summary>SetMapMusic with the game's shuffle on, then PlayMusic: the game's own music again (game facts, 11-06).</summary>
+        public void StartMusicLabel(string label)
+        {
+            Natives.SetMapMusic(label, true, 0);
+            Natives.PlayMusic(label);
+        }
+
         /// <summary>StopMusic and ClearMapMusic.</summary>
         public void StopAllMusic(bool fadeOut)
         {
@@ -3151,6 +3158,12 @@ namespace Moonwell.Engine
         public void RemoveStock(unit shop, int itemId)
         {
             Natives.RemoveItemFromStock(shop, itemId);
+        }
+
+        /// <summary>Buys a good of a shop for a player: IssueNeutralImmediateOrderById.</summary>
+        public bool BuyFrom(player buyer, unit shop, int typeId)
+        {
+            return Natives.IssueNeutralImmediateOrderById(buyer, shop, typeId);
         }
 
         /// <summary>Hands a research's start, cancel or finish to Researching.</summary>

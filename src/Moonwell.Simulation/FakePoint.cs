@@ -1,4 +1,4 @@
-namespace Moonwell.Testing
+namespace Moonwell
 {
     /// <summary>A point of a frame tied to a point of another, as the package gave it to the fake world.</summary>
     public sealed class FakePoint

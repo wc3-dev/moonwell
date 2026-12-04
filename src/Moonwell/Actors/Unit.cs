@@ -2012,6 +2012,20 @@ namespace Moonwell
         /// <summary>Adds an amount to the base: a set of the base plus the amount, for a tome or a level. For a game stat nobody set a base for, it starts from the game's present base (less Moonwell's part), and Moonwell owns the stat from then on (see SetBase).</summary>
         public void AddBase(Stat stat, float amount) => Stats.AddBase(stat, amount, "Unit.AddBase");
 
+        /// <summary>
+        /// One step on the stat's base, rounded at once: (base + amount) x (1 + percent / 100) x times, a whole number for the most life and mana, the attributes and the damage (the game keeps them whole), and never below 1 for the most life. Two steps of times 0.8 and then 1.12 on 101 give 81 and then 91, where two modifiers
+        /// round once at the end and give 90. The step is made once, on the number the unit has now: it is not held and has no scope, and the stat's modifiers stay and work on the new base, so a later upgrade sits on it. What From and Formula add is not stepped.
+        /// For a game stat Moonwell owns, the step is its new base; for another, the game's own number moves by the step, and what a level or an item added stays. A game stat that is not a whole number in the game (armor, speeds, regeneration, range) is refused: use SetBase or AddBase.
+        /// Keeping says what the unit's life (for the most life) or mana (for the most mana) does, by default staying at the same percent; it does nothing for another stat. A map's own stat is stepped on its base and rounded when it is whole.
+        /// </summary>
+        public void Step(Stat stat, float amount = 0.0f, float percent = 0.0f, float times = 1.0f, Keeping keeping = Keeping.Percent) => Stats.Step(stat, amount, percent, times, keeping, "Unit.Step");
+
+        /// <summary>Sets the least a stat's total can be on this unit, in place of the stat's own (0 for the game's stats): null for no least, so the total may go below 0, as a building's mana regeneration or an armor. Other stats and other units keep the stat's own. It is not saved (a StatSet keeps bases). ResetLeast takes it off.</summary>
+        public void SetLeast(Stat stat, float? least) => Stats.SetLeast(stat, least);
+
+        /// <summary>Takes off the least set for this unit with SetLeast, so the stat's own holds again.</summary>
+        public void ResetLeast(Stat stat) => Stats.ResetLeast(stat);
+
         /// <summary>The modifiers on a stat, a copy in the order they were made, so a loop may end them. Those a stacking rule leaves out are in it; Counts says which.</summary>
         [LocalSafe]
         public IReadOnlyList<Modifier> Modifiers(Stat stat) => stats != null ? stats.Modifiers(stat) : StatSheet.NoModifiers;
@@ -2409,6 +2423,44 @@ namespace Moonwell
             {
                 Runtime.World.RemoveStock(Handle, ObjectTypes.IdOf<T>());
             }
+        }
+
+        /// <summary>
+        /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
+        /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
+        /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
+        /// the unit the item goes to when several are near is not known), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
+        /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
+        /// 11-08, 11-30). False once the shop is gone.
+        /// </summary>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool Sell<T>(Player buyer) where T : Item
+        {
+            return Sell(ObjectTypes.IdOf<T>(), buyer);
+        }
+
+        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); whether it needs food, and where it stands, is not recorded as seen. OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool SellUnit<T>(Player buyer) where T : Unit
+        {
+            return Sell(ObjectTypes.IdOf<T>(), buyer);
+        }
+
+        /// <summary>Has this shop sell the good of a type to a player, by its id, for an object known only from data, an item or a unit; as <c>Sell&lt;T&gt;</c>.</summary>
+        /// <param name="typeId">The type id of the item or unit.</param>
+        /// <param name="buyer">The player who buys and pays.</param>
+        public bool Sell(int typeId, Player buyer)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.BuyFrom(buyer.Handle, Handle, typeId);
+            Inbound.CodeOrders--;
+            return taken;
         }
 
         /// <summary>Runs when a player selects the unit, before the unit's components see it: a click, a drag, a control group or code, as the game's event says, so a click on a unit already selected runs it again. It comes a moment after Select (0.1 to 0.2 s in single player, the network's delay online), and Selection already holds the unit. A unit the game drops from a selection with no event (it dies, is removed, hidden, gets Locust or changes hands) runs no OnDeselected (decision 203).</summary>

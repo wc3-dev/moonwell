@@ -10,11 +10,19 @@ namespace Moonwell
 
         /// <summary>
         /// A sale. For an item sold the shop is the selling unit, for a pawn the buying unit (seen 11-08). Runs only for a shop
-        /// Moonwell knows (of a registered class, or holding components); the sold item or unit is taken in then.
+        /// Moonwell knows (of a registered class, or holding components); the sold item or unit is taken in then. When a map
+        /// component wants OnItemSold, an item sold at any shop runs it: the shop is taken in too. Order: the shop's own
+        /// reaction, its components', then the game's map components', the buyer's player's and the shop's player's.
         /// </summary>
         internal static void FromGame(int kind, unit selling, unit buying, item? soldItem, unit? soldUnit)
         {
             var shop = KnownUnits.Find(kind == ItemPawned ? buying : selling);
+            var mapHears = kind == ItemSold && Events.Wants2(Hook2.OnMapSale);
+            if (shop == null && mapHears)
+            {
+                shop = Unit.Of(selling);
+            }
+
             if (shop == null || shop.HasEnded)
             {
                 return;
@@ -60,6 +68,48 @@ namespace Moonwell
             }
 
             shop.EndDispatch();
+            if (mapHears && item != null && !shop.HasEnded)
+            {
+                var shopSlot = shop.Owner.Slot;
+                var buyerSlot = other.Owner.Slot;
+                MapSold(Game.Instance, item, shop, other);
+                var first = Player.Existing(buyerSlot);
+                if (first != null)
+                {
+                    MapSold(first, item, shop, other);
+                }
+
+                var second = Player.Existing(shopSlot);
+                if (second != null && shopSlot != buyerSlot)
+                {
+                    MapSold(second, item, shop, other);
+                }
+            }
+        }
+
+        /// <summary>Runs OnItemSold on the map components of an actor, in add order.</summary>
+        private static void MapSold(Actor actor, Item item, Unit shop, Unit buyer)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnMapSale) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnItemSold(item, shop, buyer);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnItemSold", error);
+                }
+            }
+
+            actor.EndDispatch();
         }
 
         /// <summary>Runs one sale reaction on the shop or on one of its components.</summary>

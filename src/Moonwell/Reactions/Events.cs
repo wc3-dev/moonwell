@@ -147,6 +147,17 @@ namespace Moonwell
                 Listen(GameEvent.Sale);
             }
 
+            if ((mask2 & Hook2.OnMapItem) != 0)
+            {
+                Listen(GameEvent.PickUp);
+                Listen(GameEvent.Drop);
+            }
+
+            if ((mask2 & Hook2.OnMapSale) != 0)
+            {
+                Listen(GameEvent.Sale);
+            }
+
             if ((mask2 & Hook2.OnConstruction) != 0)
             {
                 Listen(GameEvent.Construction);

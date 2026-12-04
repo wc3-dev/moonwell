@@ -14,7 +14,19 @@ namespace Moonwell.Build
     /// <param name="Teams">The teams the slots name, numbered in the order the slots first name them.</param>
     /// <param name="Tiles">The ground tiles the map class declares, as their ids, in its order; none keeps World Editor's tile list.</param>
     /// <param name="LoadingScreen">The loading screen the map class sets; null keeps World Editor's.</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null);
+    /// <param name="CameraBounds">The playable area the map class sets; null keeps World Editor's.</param>
+    /// <param name="LightEnvironment">The map's <c>Moonwell.LightEnvironment</c> as its tileset letter; null keeps World Editor's.</param>
+    /// <param name="SoundEnvironment">The sound environment's name in the map info; empty keeps World Editor's.</param>
+    /// <param name="AmbientDaySound">The ambient sound of the day; empty keeps the tileset's.</param>
+    /// <param name="AmbientNightSound">The ambient sound of the night; empty keeps the tileset's.</param>
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "");
+
+    /// <summary>The playable area the map class sets, read on .NET.</summary>
+    /// <param name="Left">The left edge, in world coordinates.</param>
+    /// <param name="Bottom">The bottom edge.</param>
+    /// <param name="Right">The right edge.</param>
+    /// <param name="Top">The top edge.</param>
+    public sealed record CameraBoundsSetting(float Left, float Bottom, float Right, float Top);
 
     /// <summary>The loading screen the map class sets, read on .NET (decision 412).</summary>
     /// <param name="Picture">The picture's path in assets\, as the map class wrote it.</param>
