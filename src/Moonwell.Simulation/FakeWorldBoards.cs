@@ -4,7 +4,7 @@ using Moonwell.Hosting;
 
 namespace Moonwell
 {
-    /// <summary>The fake world's multiboards, leaderboards and dialogs.</summary>
+    /// <summary>The fake world's multiboards, leaderboards, dialogs and timer windows.</summary>
     public sealed partial class FakeWorld
     {
         /// <summary>The multiboards the runtime made, in the order made.</summary>
@@ -24,6 +24,11 @@ namespace Moonwell
         private readonly Dictionary<leaderboard, FakeLeaderboard> leaderboards = new Dictionary<leaderboard, FakeLeaderboard>();
 
         private readonly Dictionary<dialog, FakeDialog> dialogs = new Dictionary<dialog, FakeDialog>();
+
+        /// <summary>The timer windows the runtime made, in the order made.</summary>
+        public List<FakeTimerWindow> TimerWindows = new List<FakeTimerWindow>();
+
+        private readonly Dictionary<timerdialog, FakeTimerWindow> timerWindows = new Dictionary<timerdialog, FakeTimerWindow>();
 
         /// <summary>The board this machine displays, as the game shows one at a time; null for none.</summary>
         public FakeBoard? DisplayedBoard
@@ -227,6 +232,76 @@ namespace Moonwell
             LiveDialog(dialog).Ended = true;
         }
 
+        /// <summary>Makes a timer window, its timer not started: it reads 0 seconds left.</summary>
+        public timerdialog MakeTimerWindow()
+        {
+            var made = new timerdialog();
+            var fake = new FakeTimerWindow { World = this };
+            timerWindows[made] = fake;
+            TimerWindows.Add(fake);
+            return made;
+        }
+
+        /// <summary>Starts a timer window's timer at the seconds, counting down with the world's time from now.</summary>
+        public void CountTimerWindow(timerdialog window, float seconds)
+        {
+            var fake = LiveTimerWindow(window);
+            fake.CountedFrom = seconds < 0.0f ? 0.0f : seconds;
+            fake.CountedAt = Time;
+            fake.Counts++;
+        }
+
+        /// <summary>The seconds a timer window's timer has left.</summary>
+        public float TimerWindowLeft(timerdialog window)
+        {
+            return LiveTimerWindow(window).Left;
+        }
+
+        /// <summary>Titles a timer window.</summary>
+        public void TitleTimerWindow(timerdialog window, string title)
+        {
+            LiveTimerWindow(window).Title = title;
+        }
+
+        /// <summary>Colours a timer window's title or its time.</summary>
+        public void ColorTimerWindow(timerdialog window, bool title, Color color)
+        {
+            var fake = LiveTimerWindow(window);
+            if (title)
+            {
+                fake.TitleColor = color;
+            }
+            else
+            {
+                fake.TimeColor = color;
+            }
+        }
+
+        /// <summary>Displays or hides a timer window on this machine.</summary>
+        public void DisplayTimerWindow(timerdialog window, bool shown)
+        {
+            LiveTimerWindow(window).Displayed = shown;
+        }
+
+        /// <summary>Destroys a timer window and its timer; a second end fails the case.</summary>
+        public void EndTimerWindow(timerdialog window)
+        {
+            var fake = LiveTimerWindow(window);
+            fake.Ended = true;
+            fake.Displayed = false;
+        }
+
+        private FakeTimerWindow LiveTimerWindow(timerdialog window)
+        {
+            var fake = timerWindows[window];
+            if (fake.Ended)
+            {
+                throw new ExpectationFailed("the runtime asked the game about a timer window it had ended");
+            }
+
+            return fake;
+        }
+
         private FakeBoard LiveBoard(multiboard board)
         {
             var fake = boards[board];
@@ -333,5 +408,34 @@ namespace Moonwell
         public int Hotkey;
 
         public Action<player> Clicked = p => { };
+    }
+
+    /// <summary>A timer window of the fake world, with its own timer: it counts down with the world's time from the last count.</summary>
+    public sealed class FakeTimerWindow
+    {
+        internal FakeWorld World = null!;
+
+        public string Title = "";
+
+        /// <summary>The colours of its title and its time.</summary>
+        public Color TitleColor, TimeColor;
+
+        /// <summary>Whether this machine displays it, and whether it ended.</summary>
+        public bool Displayed, Ended;
+
+        /// <summary>The seconds its timer was last started at, the world's time then, and how often it was started.</summary>
+        public float CountedFrom, CountedAt;
+
+        public int Counts;
+
+        /// <summary>The seconds its timer has left now; 0 once it ran out, or before it was started.</summary>
+        public float Left
+        {
+            get
+            {
+                var left = CountedFrom - (World.Time - CountedAt);
+                return left > 0.0f ? left : 0.0f;
+            }
+        }
     }
 }
