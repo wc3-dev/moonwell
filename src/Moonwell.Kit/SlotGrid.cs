@@ -221,7 +221,7 @@ namespace Moonwell
             remove { Unsubscribe(moved, value); }
         }
 
-        /// <summary>Swaps this slot's icon and tooltip with another slot's, as a drop's Moved handler does: the tooltips move between them and do not end (Sven, 11-07).</summary>
+        /// <summary>Swaps this slot's icon and tooltip with another slot's, as a drop's Moved handler does: the tooltips move between them and do not end (mdlsvensson, 11-07).</summary>
         public void SwapWith(IconSlot other)
         {
             if (other == this || HasEnded || other.HasEnded)

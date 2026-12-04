@@ -318,7 +318,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Whether a button, an icon button or a check box keeps the keyboard after a click. Unless set, it gives the keyboard back to the game on the clicking player's machine, so the hotkeys go on, and its tooltip and the cursor blink once (seen); set, nothing blinks, and the game's hotkeys stop until the player clicks the world (Sven, 11-03). False unless set.</summary>
+        /// <summary>Whether a button, an icon button or a check box keeps the keyboard after a click. Unless set, it gives the keyboard back to the game on the clicking player's machine, so the hotkeys go on, and its tooltip and the cursor blink once (seen); set, nothing blinks, and the game's hotkeys stop until the player clicks the world (seen in the game, 11-03). False unless set.</summary>
         [LocalSafe]
         public bool KeepsKeyboard
         {
@@ -479,7 +479,7 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Swaps two frames' tooltips without ending them, for a kit slot's SwapWith (Sven, 11-07): each goes to the other
+        /// Swaps two frames' tooltips without ending them, for a kit slot's SwapWith (mdlsvensson, 11-07): each goes to the other
         /// frame, a made one moved into that frame's slot, and what was tied to the frame it left is tied to the one it joins.
         /// A made tooltip cannot go to a frame not made: that is refused and nothing changes.
         /// </summary>
@@ -630,7 +630,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Makes the tooltip in the slot of the frame's mouse on the frame's layer (Sven, 11-03: the screen's whole width beneath the HUD, or over the HUD), above the frame unless the map placed it; a tooltip taken away, ended or left by an ended frame leaves the slot showing nothing.</summary>
+        /// <summary>Makes the tooltip in the slot of the frame's mouse on the frame's layer (mdlsvensson, 11-03: the screen's whole width beneath the HUD, or over the HUD), above the frame unless the map placed it; a tooltip taken away, ended or left by an ended frame leaves the slot showing nothing.</summary>
         private void MakeTip()
         {
             var mouse = MouseHandle;

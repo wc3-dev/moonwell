@@ -228,7 +228,7 @@ namespace Moonwell
         }
     }
 
-    /// <summary>What a summon's scope holds of it: when the scope ends, the summon dies, as at the end of its time (agreed with Sven, 11-08); when the summon leaves the game first, it only lets go.</summary>
+    /// <summary>What a summon's scope holds of it: when the scope ends, the summon dies, as at the end of its time (agreed with mdlsvensson, 11-08); when the summon leaves the game first, it only lets go.</summary>
     internal sealed class SummonHold : Scoped
     {
         /// <summary>The summon held.</summary>
