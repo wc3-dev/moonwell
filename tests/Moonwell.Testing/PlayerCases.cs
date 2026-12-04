@@ -374,6 +374,28 @@ namespace Moonwell.Testing
             Expect.Equal(Player.NoLimit, Player.One.MaxAllowed<TestHero>(), "the limit lifted");
         }
 
+        /// <summary>A raw object id is limited and read like a class: per player, 0 forbids, NoLimit lifts, a negative number reads as no limit.</summary>
+        public static void PlayersMaxAllowedById(FakeWorld world)
+        {
+            var id = ObjectTypes.FourCC("h0AB");
+            ObjectTypes.Id<TestHero>(ObjectTypes.FourCC("H001"));
+
+            Expect.Equal(Player.NoLimit, Player.One.MaxAllowed(id), "no limit until set");
+            Player.One.SetMaxAllowed(id, 0);
+            Expect.Equal(0, Player.One.MaxAllowed(id), "forbidden");
+            Expect.Equal(Player.NoLimit, Player.Two.MaxAllowed(id), "another player's limit");
+            Player.One.SetMaxAllowed(id, 4);
+            Expect.Equal(4, world.TechMaxOf(world.PlayerAt(0), id), "the game's limit");
+            Player.One.SetMaxAllowed(id, -5);
+            Expect.Equal(Player.NoLimit, Player.One.MaxAllowed(id), "a negative number is no limit");
+            Player.One.SetMaxAllowed(id, 2);
+            Player.One.SetMaxAllowed(id, Player.NoLimit);
+            Expect.Equal(Player.NoLimit, Player.One.MaxAllowed(id), "the limit lifted");
+
+            Player.One.SetMaxAllowed(ObjectTypes.FourCC("H001"), 3);
+            Expect.Equal(3, Player.One.MaxAllowed<TestHero>(), "the id form is the class form's");
+        }
+
         /// <summary>An ability is made available or not for a player.</summary>
         public static void PlayersAbilityAvailable(FakeWorld world)
         {

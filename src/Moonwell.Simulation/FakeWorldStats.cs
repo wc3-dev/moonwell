@@ -70,6 +70,10 @@ namespace Moonwell
         public void SetAttackCooldown(unit unit, float seconds)
         {
             attackCooldowns[unit] = seconds;
+            if (played.TryGetValue(unit, out var unitPlay))
+            {
+                unitPlay.AttackCooldown = seconds;
+            }
         }
 
         /// <summary>A unit's acquisition range.</summary>
