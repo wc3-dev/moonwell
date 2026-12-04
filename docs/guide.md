@@ -715,6 +715,8 @@ is in the game, and use that. Where a unit died is kept as its `X` and `Y` when 
 quarter second before Moonwell notices a removal, a read that gives 0 on a removed unit keeps the last value too. A read is safe in
 `Local.For`, a change is not.
 
+A map that calls the game's unit field natives itself (`Natives.BlzGetUnitIntegerField` and the Real, Boolean and String ones, the setters, and `BlzGetUnitWeapon*Field`) must give each unit only a field its kind has. A field the unit's kind lacks (a hero's attribute fields on a unit that is not a hero) crashes the game to the desktop, and `pcall` does not catch it, so check the kind first (`Natives.IsHeroUnitId`, `Natives.IsUnitType(u, Natives.UNIT_TYPE_STRUCTURE)`). The members here read only fields every unit, hero and building has.
+
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
