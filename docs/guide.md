@@ -2147,8 +2147,11 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - A test that runs on .NET gets the same route as the game: the search decides by whole numbers only, which .NET,
   desktop Lua and the game's 32-bit integers give alike, where the game's floats round differently from both.
 - A search costs about the cells that look nearer than the way round what is in it. A target a unit can't stand on,
-  such as a hall's middle, is searched for from both ends at once, so buildings round it cost a far search about what
-  they cost a short one from beside them.
+  such as a hall's middle, is searched for from both ends, which share what they find, and the end that meets what is
+  in the way first takes the cells, so buildings round it cost a far search about what they cost a short one from
+  beside them, and a hall behind a wall 4,000 long about what the nearer end alone costs, 21,100 cells asked on a
+  ground not asked before where a cell each in turn asked 31,400. A map's lane searches to halls past their barracks
+  and towers ask at most 940.
 - `Paths.FindPathFor(typeId, places)`, or `Paths.FindPath(size, places)`, gives one route from the first place through
   each of the others in order, such as a lane that turns at chosen corners. Where a place can't be reached, the route
   goes to the reachable spot nearest it and on from there. `Reaches` is true only when every place after the first is
