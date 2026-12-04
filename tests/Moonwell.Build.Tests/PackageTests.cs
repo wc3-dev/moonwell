@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Moonwell.Build.Tests
 {
-    [Collection("Sample")]
+    [Collection("Builds alone")]
     public sealed class PackageTests : IClassFixture<PackedMoonwell>, IDisposable
     {
         private readonly PackedMoonwell packed;

@@ -1,9 +1,9 @@
 namespace Moonwell.Build
 {
     /// <summary>
-    /// The mistakes found in the map's data files (<c>data\</c>, the <c>.looks.csv</c> and <c>.models.csv</c> tables), kept so
-    /// one build reports them all: by file in the order first found, each file's by line, each once, at most
-    /// <see cref="MostPerFile"/> a file and a line counting the rest.
+    /// The mistakes found in the map's data files (<c>data\</c>, the <c>.looks.csv</c> and <c>.models.csv</c> tables), or in the
+    /// files the stage copies into the map, kept so one build reports them all: by file in the order first found, each file's
+    /// by line, each once, at most <see cref="MostPerFile"/> a file and a line counting the rest.
     /// </summary>
     internal sealed class DataMistakes
     {

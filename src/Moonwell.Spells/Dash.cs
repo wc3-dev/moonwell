@@ -17,12 +17,15 @@ namespace Moonwell.Spells
         }
 
         /// <summary>The farthest it goes; 600 unless set.</summary>
+        [LocalSafe]
         public float Distance { get; set; } = 600.0f;
 
         /// <summary>How long it takes; 0.4 unless set.</summary>
+        [LocalSafe]
         public float Seconds { get; set; } = 0.4f;
 
         /// <summary>How near the caster a unit is hit; 100 unless set.</summary>
+        [LocalSafe]
         public float Radius { get; set; } = 100.0f;
 
         /// <summary>Pushes the caster and hits along the way, every 1/32 s, until the push stops; held by this ability.</summary>

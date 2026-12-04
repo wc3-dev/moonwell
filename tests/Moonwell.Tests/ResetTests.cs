@@ -37,6 +37,15 @@ public class ResetTests
         Assert.Contains("ResetProbe.Kept", finding);
     }
 
+    [Fact]
+    public void A_link_left_on_a_stat_is_named()
+    {
+        var report = InFreshCopy(nameof(ResetProbe.CheckPlantedStat));
+        Assert.Equal(2, report.Findings.Length);
+        Assert.StartsWith("The stat \"Planted source\" keeps its readers after a link with no reset after it", report.Findings[0]);
+        Assert.StartsWith("The stat \"Planted reader\" keeps its formulas after a link with no reset after it", report.Findings[1]);
+    }
+
     /// <summary>Runs one of ResetProbe's checks in a fresh, collectible copy of every Moonwell assembly in the test's folder, this one included, and unloads it after.</summary>
     private static (string[] Findings, string Notes) InFreshCopy(string check)
     {

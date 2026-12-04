@@ -9,25 +9,25 @@ namespace Moonwell.Json
         private const int MostDepth = 64;
 
         private readonly string text;
+        private readonly JsonNode? read;
         private int at;
 
+        // Reads the whole text as it is made, so the check of Moonwell's own code sees that the reading changes only this reader.
         private JsonReader(string text)
         {
             this.text = text;
+            SkipSpace();
+            read = Value(0);
+            SkipSpace();
+            if (at < text.Length)
+            {
+                throw Error("more follows the JSON");
+            }
         }
 
         internal static JsonNode? Parse(string text)
         {
-            var reader = new JsonReader(text);
-            reader.SkipSpace();
-            var node = reader.Value(0);
-            reader.SkipSpace();
-            if (reader.at < text.Length)
-            {
-                throw reader.Error("more follows the JSON");
-            }
-
-            return node;
+            return new JsonReader(text).read;
         }
 
         private JsonNode? Value(int depth)

@@ -231,7 +231,8 @@ public sealed class Champion : Human.Units.Paladin
   named apart: `Inferno.InfernalDuration`, `Taunt.PreferHostiles` and `PreferFriendlies`, `WindWalk.BackstabDamage` and
   `Backstab`, `HealingModifier.HealingPercent`.
 - A field with no live value (`Model`, `Tooltip`, `GoldCost`) keeps World Editor's name, is set only in the constructor
-  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere.
+  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere,
+  inside `Local.For` too, as do a `Levels` value, a field's `Is<T>()` and a list field's `Count` and `Contains<T>()`.
   A set anywhere else fails the build, which names the class and method but no line:
   `MyMap.Heroes.Champion.OnKill sets GoldCost; declared fields are set only in the constructor, or in a method that only
   constructors call`. C# itself accepts `unit.GoldCost = 5` in any code, as the setter is public for such a method to
@@ -280,7 +281,12 @@ public sealed class Champion : Human.Units.Paladin
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
   id the class doesn't have are error MW0049. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
-- A constructor may compute, but must not call the game: the build fails at such a line. A live member with no declared
+- A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
+  game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
+  so a native, a timer (`After`), `Game.Print`, a player's gold or any other call that needs the game fails the build,
+  naming the line and the call. Such work goes in the class's `OnCreated` (a unit, hero, item or destructable),
+  `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
+  component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
@@ -1920,7 +1926,8 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
 - While a worker walks to lay a building down, `unit.CurrentOrder` (and the order reactions' `order.Name`) is the
   building's four-character id, `"hhou"` for a Farm: the game gives that order no name of its own.
 - These calls move a hidden helper or item, so they change game state and are not for `Local.For`; `BuildPlace` only
-  reads the table.
+  reads the table, and so do `CollisionOf` and `MovementOf`. `Refresh` and `Wall` change what every machine shares, and
+  are not for `Local.For` either.
 
 ## Procedural terrain
 
@@ -2195,6 +2202,10 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
 - `Noise` and `Field` are the numbers under it, for a map's own generators: `Noise.At(seed, x, y)` is smooth noise
   from 0 to 1, `Noise.Layered` adds finer layers, and a `Field` is a grid of numbers to fill (`Field.FromNoise`),
   `Normalize`, `FadeEdges` and `Smooth`.
+- Inside `Local.For` a generator, a biome and its rules, a plan, a place, a road, a field and `Noise` are read, and
+  `Plan` and `Field.FromNoise` make what only the block holds. Setting a number, adding a rule, a place or a road,
+  `Make`, `Grow`, `Apply` and a field's `Normalize`, `FadeEdges` and `Smooth` change an object every machine holds or
+  the game, and are not for `Local.For` (MW0001).
 - A plan of 53 by 53 corners took 62 ms to work out in the game, and its 2,601 craters 14 ms to make (3.0.1.24371).
   Planned and made in one go with tiles and blocked corners it took 132 ms, a frozen frame; made in steps of 1 to
   8 ms no frame was longer than the game's own (about 30 ms), and at 4 ms a step it took 1 s (3.0.1.24371).
@@ -2954,10 +2965,12 @@ public class GuardTests
 - `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
-- Each start is a fresh game. It puts the ready-made stats (`Stat.MaxLife` and the rest) back as they were made, without
-  the links, bases and limits given them before, and turns `StatsSystem.ShowTexts` back on. Set stats up in the map's
-  start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a test's
-  second start would not see it.
+- Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
+  map's own stats in static fields too, puts the ready-made stats' limits back as they were made, and turns
+  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. A `Choice` kept in a static
+  field starts with no current option, and a scoreboard of an earlier start lets go of a `Score` kept in one. Set stats up in the
+  map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
+  test's second start would not see it.
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
@@ -3268,6 +3281,8 @@ public sealed class Firebolt : Bolt
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
+- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
+  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas
 
@@ -4500,6 +4515,10 @@ which is in each player's language. The build rejects, as compile errors:
   of your own (`ShowTo(p, () => ...)`, where `ShowTo` gives it to `Local.For`) is checked as part of the block; calling
   that parameter outside `Local.For` too is MW0040. A delegate it cannot follow (a list's element, a library's
   result) is MW0039: write the lambda in place.
+- A member of Moonwell's inside it that its package does not mark safe (MW0001 too), in every package: a member is
+  allowed there only when it reads, or changes only what one player sees or hears, as each section says. A unit's or
+  item's `Default` is made at its first read by its class's constructor, so inside a block the constructor of each class
+  of yours the object may be is checked, as a `new` is.
 - A library's method, property, constructor or operator inside it (MW0039 too): a library project of your own, or a
   NuGet package. The analyzer cannot see a library's code, so the library says what a block may call, with
   `[LocalSafe]` or `[MachineLocal]` (below). .NET's own classes need no mark.
@@ -4518,7 +4537,9 @@ which is in each player's language. The build rejects, as compile errors:
   clock. Use `Game.Random`, or `new Dice(seed)` with a seed every machine shares (see Random numbers).
 - `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
   `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
-  (MW0005).
+  (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
+  `Average()`); use `MathF`, `int.Parse` and `float`. A `double` cast straight to `float` or `int`
+  (`(float)Math.Sqrt(x)`, `(int)Math.Floor(x)`) is fine.
 - A blizzard.j function that changes the game inside its own `GetLocalPlayer()` block, such as
   `SelectGroupForPlayerBJ`, which desyncs wherever it runs (MW0006).
 
@@ -4707,6 +4728,9 @@ gold)` says whether it is one. A missing key reads as null. An object's keys kee
 so a loop over one goes the same way on every machine. `ToJsonString()` writes compact JSON with letters outside ASCII as
 they are. A node is in one object or array at most, as in .NET.
 
+All of it may be used inside `Local.For` on a tree made there. Changing a tree every machine holds there is MW0048, and
+so is taking a node of one into a tree made there, as that sets the node's parent.
+
 `JsonNode.Parse` throws a `JsonException`, whose `Position` says where, for text that is no JSON or nests deeper than 64,
 and a file a player edited can be either: catch it where you read one.
 
@@ -4739,10 +4763,12 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
   the top of the file is `All`.
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
-  type doesn't take are mistakes. The build reads on past each one, then stops and names every mistake of every file,
-  a CSV's with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole number`. A file it can't
-  read at all, as a CSV with a quote that is not closed or a file that is not JSON, is one mistake, and the other files
-  are still read. It names at most 50 for a file and counts the rest. Only the files directly in `data` are read.
+  type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
+  every mistake of every file, each with its line: `data\units.csv:4: the column Life is int, and '1.5' is not a whole
+  number`, and a JSON file's at its key or list item, `data\quests.json:6: Rates holds a number in one place and text in
+  another; a list's items share one shape`. A file it can't read at all, as a CSV with a quote that is not closed or a
+  file that is not JSON, is one mistake, at the line where reading stopped, and the other files are still read. It names
+  at most 50 for a file and counts the rest. Only the files directly in `data` are read.
 
 ## Code that runs while the map builds
 
@@ -5105,7 +5131,6 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | `==` or `!=` on two values held as `object` (`object a = 1, b = 1; a == b`) | compares the values: two equal numbers, bools or strings are equal, where .NET compares the references (`false` for two boxed `1`s) | `Equals`, or the typed values compared |
 | `Max` or `Min` with a selector to a nullable (`xs.Max(x => (int?)x.Level)`) of an empty sequence | throws "NoElements" where .NET gives `null` | `xs.Any()` tested first |
 | `int.MinValue / -1` | gives a number where .NET throws `OverflowException` | a test for `-1` before dividing |
-| a `double`, `long` or `decimal` the analyzer does not see by its word (MW0005 sees the words and literals): `Math.PI`, `Math.E`, `Math.Tau` or another `Math` result made into text, `long.Parse` or `ulong.Parse` of a number past `int`'s range, `decimal.MaxValue`, `decimal.Parse` | not .NET's digits (`3.1415926535898` in desktop Lua), an `OverflowException`, `-1` | `MathF.PI`, `int.Parse`, `float` |
 | an expression tree or `IQueryable` (`Expression<Func<int, int>> e = x => x + 1`, `AsQueryable()`) | the lambda is a plain function, so `e.Compile()` fails, and `Queryable` is missing | a `Func<...>` and `IEnumerable` |
 
 What works is most of the language: classes, structs, records, primary constructors, interfaces and default methods,
@@ -5128,7 +5153,9 @@ names in it is warned of as missing, as for a file the map does not have.
 
 - A PNG goes in as a BLP, the game's texture format, at the same path: code and object data name
   `war3mapImported\BTNFire.blp` for `assets\war3mapImported\BTNFire.png`. Each side must be a power of two (64 by 64
-  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused.
+  for an icon), and a see-through part stays see-through. A PNG and a BLP of the same name are refused. A name that
+  is not ASCII, a PNG the build can't read or whose side is not a power of two, and a second file of one name in the map
+  are each a mistake: the build copies on past each one, then stops and names them all.
 - An icon whose name starts with `BTN` or `PASBTN`, a PNG or a BLP, gets the grey copy a disabled button shows: the
   game reads it from `ReplaceableTextures\CommandButtonsDisabled\DIS` and the icon's file name, wherever the icon is,
   and without one shows the icon in colour (seen). The build makes it the way the game's HD copies are, unless
@@ -5186,8 +5213,8 @@ names in it is warned of as missing, as for a file the map does not have.
     map: about 15 KB for an icon of 64 by 64, 50 KB for one of 256 by 256, as some Reforged icons are.
   - A column the table does not have, a share outside 0 to 1 or a colour that is not six hex digits is a mistake. As
     for the files in `data`, the build names every mistake of every looks and models table, each with its line, and
-    then stops. A folder `Of` names that is not there stops the build, naming the line. The table itself is not
-    packed, and its texture is not listed as unused.
+    then stops. A folder `Of` names that is not there is one of them too. The table itself is not packed, and its
+    texture is not listed as unused.
 - A `ModelView` shows copies of the game's models, which the build makes as a `.models.csv` anywhere in `assets/` lists
   them. A row is one copy, made beside the table, and code names it through `Models`, written before the compile as
   `Looks` is:

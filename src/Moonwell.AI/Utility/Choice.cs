@@ -56,7 +56,25 @@ namespace Moonwell.AI
 
         /// <summary>The option the last Pick gave; null before any, or when it gave null.</summary>
         [LocalSafe]
+#if MOONWELL_LUA
         public Option? Current { get; private set; }
+#else
+        public Option? Current
+        {
+            get { return game == Game.Instance ? current : null; }
+            private set { current = value; }
+        }
+
+        private Option? current;
+
+        /// <summary>
+        /// The game of the last Pick, on .NET only. A test's new game starts the choice afresh, as a map may keep it in a static
+        /// field across starts: no current option, and in a development build listed again with nothing forced. The game has
+        /// one game, so its script has none of this; the Lua-hosted cases run many games in one script, but none keeps a choice
+        /// across them. Null before any Pick.
+        /// </summary>
+        private Game? game;
+#endif
 
         /// <summary>
         /// Scores every option once, in the order added, and gives the one to run, which becomes <see cref="Current"/>. The
@@ -66,6 +84,20 @@ namespace Moonwell.AI
         /// </summary>
         public Option? Pick(Blackboard board)
         {
+#if !MOONWELL_LUA
+            if (game != Game.Instance)
+            {
+                game = Game.Instance;
+                current = null;
+#if DEBUG
+                tooled = true;
+                listed = false;
+                forced = null;
+                logged = null;
+#endif
+            }
+
+#endif
             Option? best = null;
             var bestScore = 0f;
             var currentScore = 0f;
