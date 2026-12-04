@@ -3739,6 +3739,25 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   it, so a click there stops there. There are no events for the mouse coming onto a frame or going off it: listening for
   them makes the cursor flicker over the frame (seen), and a tooltip shows what hovering is for. A handler that throws is reported, and the frame's other handlers still run. A frame for one
   player hears only that player, and subscribing inside `Local.For` is refused (MW0048).
+- `Enabled = false` turns a frame off for everyone. To turn a shared frame off for one player, call
+  `SetEnabledFor(player, false)` (and `true` to turn it on again): it is synced, so every machine keeps who the frame
+  is off for, and on that player's machine the frame stops taking the mouse (an icon button draws its grey look). It is
+  how a screen that every player sees disables a player's choices once they pick, with no copy of each button per seat.
+  `Enabled` set inside `Local.For` is refused (MW0001), as the other machines would still take the frame for on, and so
+  is `SetEnabledFor`; `IsEnabledFor(player)` reads the same on every machine (`Enabled`, and not turned off for that
+  player), and may be read inside `Local.For`. The two are independent: `Enabled = true` does not turn on a frame
+  turned off for a player, and `Enabled = false` turns it off for all. Only the frame itself is turned off, not the
+  frames in it. A click, wheel turn or edit a player sent before the turn-off reached every machine still arrives; it is
+  dropped on every machine, so it does not run the choice. In a simulation, `Click(frame, player)` throws for a frame
+  turned off for that player.
+
+  ```csharp
+  choice.Clicked += who =>
+  {
+      foreach (var c in choices) c.SetEnabledFor(who, false); // synced: the others' buttons stay on
+      Pick(who, choice);
+  };
+  ```
 - After a click on a button, an icon button or a check box, Moonwell gives the keyboard back to the game on that
   player's machine, so the hotkeys go on (a clicked button keeps it otherwise, seen); a text box keeps it while typed in.
   Giving it back blinks the clicked frame's tooltip and the cursor once (seen). `KeepsKeyboard = true` leaves the

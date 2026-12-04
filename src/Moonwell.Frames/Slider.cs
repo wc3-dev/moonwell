@@ -183,6 +183,15 @@ namespace Moonwell
             Raise(valueChanged, who, eventValue, "ValueChanged");
         }
 
+        /// <summary>The event for a value the map set, dropped because the slider is turned off for that player, is no longer waited for.</summary>
+        internal override void EventDropped(int kind, float eventValue, string text)
+        {
+            if (kind == FrameEvents.SliderChanged)
+            {
+                sent?.Remove(eventValue);
+            }
+        }
+
         /// <summary>Keeps a value the map sets, when it changes the one Value reads, to know its event when the game sends it back. A set whose event never comes, as when the slider's player has left, is forgotten after eight more.</summary>
         private void Expect(float kept)
         {
