@@ -717,6 +717,12 @@ is in the game, and use that. Where a unit died is kept as its `X` and `Y` when 
 quarter second before Moonwell notices a removal, a read that gives 0 on a removed unit keeps the last value too. A read is safe in
 `Local.For`, a change is not.
 
+A map that calls the game's unit field natives itself (`Natives.BlzGetUnitIntegerField` and the Real, Boolean and String
+ones, the setters, and `BlzGetUnitWeapon*Field`) must give each unit only a field its kind has. A field the unit's kind
+lacks (a hero's attribute fields on a unit that is not a hero) crashes the game to the desktop, and `pcall` does not
+catch it, so check the kind first (`Natives.IsHeroUnitId`, `Natives.IsUnitType(u, Natives.UNIT_TYPE_STRUCTURE)`). The
+members here read only fields every unit, hero and building has.
+
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
@@ -3741,6 +3747,25 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   it, so a click there stops there. There are no events for the mouse coming onto a frame or going off it: listening for
   them makes the cursor flicker over the frame (seen), and a tooltip shows what hovering is for. A handler that throws is reported, and the frame's other handlers still run. A frame for one
   player hears only that player, and subscribing inside `Local.For` is refused (MW0048).
+- `Enabled = false` turns a frame off for everyone. To turn a shared frame off for one player, call
+  `SetEnabledFor(player, false)` (and `true` to turn it on again): it is synced, so every machine keeps who the frame
+  is off for, and on that player's machine the frame stops taking the mouse (an icon button draws its grey look). It is
+  how a screen that every player sees disables a player's choices once they pick, with no copy of each button per seat.
+  `Enabled` set inside `Local.For` is refused (MW0001), as the other machines would still take the frame for on, and so
+  is `SetEnabledFor`; `IsEnabledFor(player)` reads the same on every machine (`Enabled`, and not turned off for that
+  player), and may be read inside `Local.For`. The two are independent: `Enabled = true` does not turn on a frame
+  turned off for a player, and `Enabled = false` turns it off for all. Only the frame itself is turned off, not the
+  frames in it. A click, wheel turn or edit a player sent before the turn-off reached every machine still arrives; it is
+  dropped on every machine, so it does not run the choice. In a simulation, `Click(frame, player)` throws for a frame
+  turned off for that player.
+
+  ```csharp
+  choice.Clicked += who =>
+  {
+      foreach (var c in choices) c.SetEnabledFor(who, false); // synced: the others' buttons stay on
+      Pick(who, choice);
+  };
+  ```
 - After a click on a button, an icon button or a check box, Moonwell gives the keyboard back to the game on that
   player's machine, so the hotkeys go on (a clicked button keeps it otherwise, seen); a text box keeps it while typed in.
   Giving it back blinks the clicked frame's tooltip and the cursor once (seen). `KeepsKeyboard = true` leaves the
@@ -4421,6 +4446,9 @@ var mode = Dialog.Create("Pick a mode", this);
 mode.AddButton("Easy", who => votes[who] = Mode.Easy, hotkey: 'E');
 mode.AddButton("Hard", who => votes[who] = Mode.Hard, hotkey: 'H');
 mode.ShowTo(Player.Users);
+
+var timer = After(30f, () => Start(MostVoted(votes)));                    // the map's timer
+TimerWindow.Show("Mode selection", timer, this);                         // the game's timer window, counting it down
 ```
 
 - `Board.Create(title, rows, scope)` makes a row for each of the rows, any list (players, teams, heroes), and
@@ -4448,6 +4476,12 @@ mode.ShowTo(Player.Users);
   ended. A dialog shown from a button's action waits behind those waiting already. `End()` takes it off every screen.
 - In single player a dialog pauses the game while it shows (seen), so a timer that waits for the answers waits too.
   14 buttons fit on the screen (seen); a development build reports more than `Dialog.MaxButtons`.
+- `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
+  game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
+  when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
+  ends with its scope, and by itself once its timer has ended. `Title`, `TitleColor` and `TimeColor` (white unless
+  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. How two timer windows
+  stack is not seen yet.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 
@@ -4565,9 +4599,12 @@ count:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
-- A cancelled unit's refund that is exactly the cost of a build that never started, in the instant of a cancel event of
-  the player's, forgets that build's cost whether it comes before or after the event. The build's own refund is then
-  missed.
+- A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
+  event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
+  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
+  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
+  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
+  which may take a waiting build of the same cost off.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -5766,9 +5803,12 @@ field and property initializers and static constructor when the class is first r
 constructor through the map's own code, and rejects the call in a static field, property or constructor of the map
 class, of a base class, of a component the constructor adds to `Components`, of a class whose static member it reads,
 and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
-registration and is left alone, and so is a call in a lambda, an override, or a call through an interface or a
-delegate, which the rule does not follow. Ask for the id in `OnGameStart` or later, or in a property that reads it on
-first use. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
+registration and is left alone, and so is a call in a lambda, a method given as a delegate (`Changed = Refresh`, which
+runs when the delegate is called), an override, or a call through an interface or a delegate, which the rule does not
+follow. A property's getter counts where the property is read, and its setter where it is written. The message names
+the way the constructor reached the call (`new Settings → new Spawner → Ids's static setup`). Ask for the id in
+`OnGameStart` or later, or read it lazily: a property that asks for it on first use, or a `Func<int>` such as
+`() => ObjectTypes.IdOf<T>()` kept now and called then. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
 `Simulation.Start(new Settings())` makes it before the call, when an earlier start's classes may still be registered.
 The rule does not see `Unit.Create<T>` and the other calls that ask for the id inside Moonwell: they throw the same
 way, but need the game to be running.

@@ -13,8 +13,8 @@ namespace Moonwell.Analyzers;
 /// The game makes the map as the argument of <c>Runtime.Start</c>, so the map's constructor runs first, with the static setup of
 /// every class it reaches: the call throws, the script stops, and nothing is shown. The rule follows the map's constructor through
 /// the map's own code (what it makes, calls and reads, and the static setup of each class it touches) and rejects each
-/// <c>IdOf</c> it meets. What a lambda holds, an override, and a call through an interface or a delegate are not followed, as they
-/// may run later.
+/// <c>IdOf</c> it meets, naming the way the constructor reached it. What a lambda holds, a method given as a delegate
+/// (<c>Changed = Refresh</c>), an override, and a call through an interface or a delegate are not followed, as they may run later.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
@@ -62,6 +62,9 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
         private readonly HashSet<INamedTypeSymbol> made = new(SymbolEqualityComparer.Default);
         private readonly HashSet<Location> reported = new();
 
+        // How the constructor reached the code being visited, for the message.
+        private readonly List<string> path = new();
+
         // An object of the type is made with the constructor (the one without parameters when none is given): the type's static
         // setup, its field initializers, then the constructor, after the base type's.
         public void Make(INamedTypeSymbol type, IMethodSymbol? constructor)
@@ -84,6 +87,7 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
+            path.Add("new " + type.Name);
             var syntaxes = constructor == null ? new List<ConstructorDeclarationSyntax>() : ConstructorsOf(constructor);
             var chained = syntaxes.Any(c => c.Initializer != null && c.Initializer.IsKind(SyntaxKind.ThisConstructorInitializer));
             var based = syntaxes.Any(c => c.Initializer != null && c.Initializer.IsKind(SyntaxKind.BaseConstructorInitializer));
@@ -101,6 +105,8 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
             {
                 Visit(syntax);
             }
+
+            path.RemoveAt(path.Count - 1);
         }
 
         private static List<ConstructorDeclarationSyntax> ConstructorsOf(IMethodSymbol constructor) =>
@@ -140,6 +146,7 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                 Touch(parent);
             }
 
+            path.Add(type.Name + "'s static setup");
             foreach (var part in type.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<TypeDeclarationSyntax>())
             {
                 foreach (var member in part.Members)
@@ -158,6 +165,8 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                     }
                 }
             }
+
+            path.RemoveAt(path.Count - 1);
         }
 
         // A method or accessor is called: its class is touched when it is static, and its code runs.
@@ -180,10 +189,15 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
+            path.Add(method.MethodKind is MethodKind.PropertyGet or MethodKind.PropertySet
+                ? method.ContainingType.Name + "." + ((IPropertySymbol)method.AssociatedSymbol!).Name
+                : method.ContainingType.Name + "." + method.Name);
             foreach (var reference in method.DeclaringSyntaxReferences)
             {
                 Visit(reference.GetSyntax());
             }
+
+            path.RemoveAt(path.Count - 1);
         }
 
         private static bool InSource(ISymbol symbol) => symbol.DeclaringSyntaxReferences.Length > 0;
@@ -224,12 +238,13 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
             }
         }
 
-        // A name that reads a member: a method called or given as a delegate, a property, or a static field.
+        // A name that reads a member: a method called, a property read or written, or a static field. A method given as a
+        // delegate runs when the delegate is called, which may be later, as a lambda's code does, so it is not followed (J334).
         private void Name(SyntaxNode name, SemanticModel model)
         {
             switch (model.GetSymbolInfo(name, context.CancellationToken).Symbol)
             {
-                case IMethodSymbol method when method.MethodKind != MethodKind.Constructor:
+                case IMethodSymbol method when method.MethodKind != MethodKind.Constructor && IsCalled(name):
                     Call(method);
                     break;
                 case IPropertySymbol property:
@@ -238,12 +253,13 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                         Touch(property.ContainingType);
                     }
 
-                    if (property.GetMethod != null)
+                    var (read, written) = Use(name);
+                    if (read && property.GetMethod != null)
                     {
                         Call(property.GetMethod);
                     }
 
-                    if (property.SetMethod != null)
+                    if (written && property.SetMethod != null)
                     {
                         Call(property.SetMethod);
                     }
@@ -252,6 +268,41 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                 case IFieldSymbol { IsStatic: true, IsConst: false } field:
                     Touch(field.ContainingType);
                     break;
+            }
+        }
+
+        // The whole expression a member's name ends: a.b.Name, a?.Name, or the name alone.
+        private static SyntaxNode Whole(SyntaxNode name)
+        {
+            var whole = name;
+            while (whole.Parent is MemberAccessExpressionSyntax access && access.Name == whole || whole.Parent is MemberBindingExpressionSyntax)
+            {
+                whole = whole.Parent;
+            }
+
+            return whole;
+        }
+
+        // Whether a method's name is called here, not given as a delegate.
+        private static bool IsCalled(SyntaxNode name) =>
+            Whole(name) is var whole && whole.Parent is InvocationExpressionSyntax call && call.Expression == whole;
+
+        // Whether a property's name is read here, written, or both (x += 1, x++, ref x).
+        private static (bool Read, bool Written) Use(SyntaxNode name)
+        {
+            var whole = Whole(name);
+            switch (whole.Parent)
+            {
+                case AssignmentExpressionSyntax assignment when assignment.Left == whole:
+                    return (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression), true);
+                case PrefixUnaryExpressionSyntax unary when unary.IsKind(SyntaxKind.PreIncrementExpression) || unary.IsKind(SyntaxKind.PreDecrementExpression):
+                    return (true, true);
+                case PostfixUnaryExpressionSyntax unary when unary.IsKind(SyntaxKind.PostIncrementExpression) || unary.IsKind(SyntaxKind.PostDecrementExpression):
+                    return (true, true);
+                case ArgumentSyntax argument when !argument.RefKindKeyword.IsKind(SyntaxKind.None):
+                    return (true, true);
+                default:
+                    return (true, false);
             }
         }
 
@@ -282,7 +333,7 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            context.ReportDiagnostic(Diagnostic.Create(Rules.IdBeforeRegistration, location, call.ToString(), Where(call), method.TypeArguments[0].Name));
+            context.ReportDiagnostic(Diagnostic.Create(Rules.IdBeforeRegistration, location, call.ToString(), Where(call), string.Join(" → ", path)));
         }
 
         // What of its class the call is in: a static field or property's value, a static constructor, a constructor or another member.
