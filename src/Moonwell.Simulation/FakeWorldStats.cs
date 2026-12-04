@@ -163,10 +163,10 @@ namespace Moonwell
             set[LevelKey(abilityId, levelIndex)] = value;
         }
 
-        /// <summary>The cast range set for a unit's ability at a level; 0 until set.</summary>
+        /// <summary>The cast range set for a unit's ability at a level; until set, its object data's as SetAbilityData gave it, else 0.</summary>
         public float AbilityRange(unit unit, int abilityId, int levelIndex)
         {
-            return abilityRanges.TryGetValue(unit, out var set) && set.TryGetValue(LevelKey(abilityId, levelIndex), out var range) ? range : 0.0f;
+            return abilityRanges.TryGetValue(unit, out var set) && set.TryGetValue(LevelKey(abilityId, levelIndex), out var range) ? range : (dataRanges.TryGetValue(LevelKey(abilityId, levelIndex), out var given) ? given : 0.0f);
         }
 
         /// <summary>Sets the cast range of a unit's ability at a level.</summary>

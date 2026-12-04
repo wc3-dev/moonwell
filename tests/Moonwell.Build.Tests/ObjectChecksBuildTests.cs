@@ -1,3 +1,6 @@
+using System.Text;
+using War3Net.Build.Extensions;
+using War3Net.Build.Object;
 using Xunit;
 
 namespace Moonwell.Build.Tests
@@ -229,9 +232,109 @@ namespace Moonwell.Build.Tests
             Assert.Equal(expected, error.Message);
         }
 
-        private string Build(string objects)
+        private const string SpareObjects = """
+            using Moonwell.Objects;
+
+            namespace Sample
+            {
+                [ObjectId("A002")]
+                public sealed class Spare : Moonwell.Objects.Human.Abilities.HolyLight
+                {
+                }
+            }
+            """;
+
+        private const string Unused = "Sample.Spare is declared but nothing uses it";
+
+        [Fact]
+        public void an_imported_map_whose_old_script_cannot_be_read_gets_no_nothing_uses_it()
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "local a = 1\nfunction f() end\n"));
+
+            Assert.DoesNotContain(Unused, log);
+        }
+
+        [Fact]
+        public void an_imported_map_whose_old_script_can_be_read_still_gets_it()
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "function InitGlobals()\nend\n"));
+
+            Assert.Contains(Unused, log);
+        }
+
+        [Fact]
+        public void a_class_an_object_the_files_keep_names_is_used()
+        {
+            var log = Build(SpareObjects, copy =>
+            {
+                // World Editor's unit h900, which no class declares, lists the ability A002 a class declares.
+                var source = new UnitObjectData(ObjectDataFormatVersion.v3);
+                var unit = new SimpleObjectModification { OldId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("hpea")), NewId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("h900")) };
+                unit.Unk.Add(0);
+                unit.Modifications.Add(new SimpleObjectDataModification { Id = BitConverter.ToInt32(Encoding.ASCII.GetBytes("uabi")), Type = ObjectDataType.String, Value = "A002,Aatk" });
+                source.NewUnits.Add(unit);
+                using var stream = File.Create(Path.Combine(copy, "map", "war3map.w3u"));
+                using var writer = new BinaryWriter(stream, Encoding.UTF8);
+                writer.Write(source);
+            });
+
+            Assert.DoesNotContain(Unused, log);
+        }
+
+        [Fact]
+        public void a_standard_class_alone_leaves_an_imported_maps_object_files_and_log_as_they_are()
+        {
+            // The same map twice: the typed API names the standard Invulnerable, the id API gives its id. Neither declares a class.
+            var typed = BuildImported("unit.AddAbility<Moonwell.Objects.Other.Abilities.Invulnerable>();", out var typedStaged);
+            var byId = BuildImported("unit.AddAbility(Moonwell.ObjectTypes.FourCC(\"Avul\"));", out var byIdStaged);
+
+            Assert.DoesNotContain("keeps", typed);
+            Assert.DoesNotContain("kept:", typed);
+            Assert.Equal(byId, typed);
+            foreach (var file in new[] { "war3map.w3u", "war3mapSkin.w3u" })
+            {
+                Assert.Equal(File.ReadAllBytes(Path.Combine(byIdStaged, file)), File.ReadAllBytes(Path.Combine(typedStaged, file)));
+            }
+        }
+
+        private string BuildImported(string call, out string staged)
         {
             var copy = folders.TemporaryCopyOfSample();
+            WriteLibrary(copy, "function InitGlobals()\nend\n");
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), "namespace Sample { }\n");
+            File.WriteAllText(Path.Combine(copy, "Uses.cs"), "namespace Sample { public static class Uses { public static void Give(Moonwell.Unit unit) { " + call + " } } }\n");
+            foreach (var name in new[] { "war3map.w3u", "war3mapSkin.w3u" })
+            {
+                var source = new UnitObjectData(ObjectDataFormatVersion.v3);
+                foreach (var id in new[] { "h900", "h901", "h902" })
+                {
+                    var unit = new SimpleObjectModification { OldId = BitConverter.ToInt32(Encoding.ASCII.GetBytes("hpea")), NewId = BitConverter.ToInt32(Encoding.ASCII.GetBytes(id)) };
+                    unit.Unk.Add(0);
+                    unit.Modifications.Add(new SimpleObjectDataModification { Id = BitConverter.ToInt32(Encoding.ASCII.GetBytes("unam")), Type = ObjectDataType.String, Value = "Kept " + id });
+                    source.NewUnits.Add(unit);
+                }
+
+                using var stream = File.Create(Path.Combine(copy, "map", name));
+                using var writer = new BinaryWriter(stream, Encoding.UTF8);
+                writer.Write(source);
+            }
+
+            var log = new StringWriter();
+            MapBuild.Run(copy, new BuildOptions(), log);
+            staged = Path.Combine(copy, "build", "Sample");
+            return string.Join("|", log.ToString().Split('\n').Where(line => line.StartsWith("warning:", StringComparison.Ordinal) || line.StartsWith("kept:", StringComparison.Ordinal)).Select(line => line.TrimEnd().Replace(copy, "<copy>", StringComparison.Ordinal)));
+        }
+
+        private static void WriteLibrary(string copy, string text)
+        {
+            Directory.CreateDirectory(Path.Combine(copy, "lua"));
+            File.WriteAllText(Path.Combine(copy, "lua", "old_map.lua"), text);
+        }
+
+        private string Build(string objects, Action<string>? prepare = null)
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            prepare?.Invoke(copy);
             File.WriteAllText(Path.Combine(copy, "Objects.cs"), objects);
             var log = new StringWriter();
             MapBuild.Run(copy, new BuildOptions(), log);
