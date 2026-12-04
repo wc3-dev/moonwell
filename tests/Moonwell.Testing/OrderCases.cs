@@ -447,6 +447,79 @@ namespace Moonwell.Testing
             Expect.Equal("", unit.CurrentOrder, "idle after a stop");
         }
 
+        /// <summary>An order given by its id goes to the game with its place or target, is recorded by the fake as the order's name (or its number when the fake knows none), answers what the game answers, and fires the order event with its kind and id.</summary>
+        public static void ById(FakeWorld world)
+        {
+            var unit = Arena(world, out var game);
+            var other = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            world.PlaceUnit(other, 300f, 400f);
+
+            Expect.True(unit.Order(852667), "taken, with no place and no target");
+            var none = game.Heard!;
+            Expect.True(none.Kind == OrderKind.None, "no place and no target");
+            Expect.Equal(852667, none.Id, "the id");
+            Expect.Equal(852667, world.CurrentOrderOf(unit.Handle), "the unit's order");
+
+            Expect.True(unit.OrderAt(852092, 10f, 20f), "taken, at a place");
+            var place = game.Heard!;
+            Expect.True(place.Kind == OrderKind.Place, "a place order");
+            Expect.Equal(852092, place.Id, "the place order's id");
+            Expect.Near(10f, place.X, "its X");
+            Expect.Near(20f, place.Y, "its Y");
+
+            Expect.True(unit.OrderOn(851983, Unit.Of(other)!), "taken, on a unit");
+            var target = game.Heard!;
+            Expect.True(target.Kind == OrderKind.Target, "a target order");
+            Expect.Equal(851983, target.Id, "the target order's id");
+            Expect.Same(Unit.Of(other), target.Target, "the target");
+
+            Expect.Equal("id 852667, point id holybolt, target id attack", string.Join(", ", world.Orders.ToArray()), "the calls recorded");
+            Expect.Equal(2, world.OrderPoints.Count, "the place");
+            Expect.Equal(1, world.OrderTargets.Count, "the target");
+            Expect.Near(20f, world.OrderPoints[1], "the place's y");
+
+            world.OrderAnswer = false;
+            TestLog.Lines.Clear();
+            Expect.True(!unit.Order(852667), "refused");
+            Expect.True(!unit.OrderAt(852092, 1f, 2f), "refused at a place");
+            Expect.True(!unit.OrderOn(851983, Unit.Of(other)!), "refused on a unit");
+            ExpectLog(new string[0], "no order event for a refused order");
+        }
+
+        /// <summary>An order by its id does nothing, and gives false, once the unit is gone, or the target of a target order is.</summary>
+        public static void ByIdGone(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            var gone = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            var goneUnit = Unit.Of(gone)!;
+            world.VanishUnit(gone);
+            world.Advance(0.3f);
+            Expect.True(goneUnit.IsGone, "the target is gone");
+            world.Orders.Clear();
+
+            Expect.True(!unit.OrderOn(851983, goneUnit), "no order on a gone target");
+            Expect.Equal(0, world.Orders.Count, "nothing given for a gone target");
+
+            var other = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            var self = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            world.VanishUnit(self.Handle);
+            world.Advance(0.3f);
+            Expect.True(self.IsGone, "the unit is gone");
+            Expect.True(!self.Order(852667), "no order from a gone unit");
+            Expect.True(!self.OrderAt(852667, 1f, 2f), "no order at a place from a gone unit");
+            Expect.True(!self.OrderOn(852667, Unit.Of(other)!), "no order on a target from a gone unit");
+            Expect.Equal(0, world.Orders.Count, "nothing given");
+        }
+
+        /// <summary>Orders.NameOf gives the game's string of an order id, the type's four characters for a building's, and "" for one with no string.</summary>
+        public static void NameOfId(FakeWorld world)
+        {
+            Expect.Equal("holybolt", Orders.NameOf(852092), "a spell's order");
+            Expect.Equal("move", Orders.NameOf(851986), "a base order");
+            Expect.Equal("hhou", Orders.NameOf(ObjectTypes.FourCC("hhou")), "a building's");
+            Expect.Equal("", Orders.NameOf(852667), "an id with no string");
+        }
+
         /// <summary>An order given inside an order reaction runs its reactions nested; past 16 deep it is reported and runs nothing.</summary>
         public static void Nested(FakeWorld world)
         {
