@@ -442,6 +442,34 @@ namespace Moonwell
             unitTypes[u] = typeId;
         }
 
+        /// <summary>A building starts an upgrade of its own (a Town Hall to a Keep), as the game's upgrade start event: its type id is unchanged, and the upgrade reactions run when something listens for them.</summary>
+        public void StartUpgrade(unit building)
+        {
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Started);
+            }
+        }
+
+        /// <summary>A building's upgrade is cancelled, as the game's upgrade cancel event: its type id is unchanged.</summary>
+        public void CancelUpgrade(unit building)
+        {
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Cancelled);
+            }
+        }
+
+        /// <summary>A building's upgrade finishes, as the game's upgrade finish event: its type id is the new type first (MorphUnit), on the same handle.</summary>
+        public void FinishUpgrade(unit building, int newTypeId)
+        {
+            MorphUnit(building, newTypeId);
+            if (Listening.Contains(GameEvent.Upgrade))
+            {
+                Upgrading.FromGame(building, Upgrading.Finished);
+            }
+        }
+
         /// <summary>Makes an item vanish the way the game does: its type id reads 0 and nothing is told.</summary>
         public void VanishItem(item i)
         {
@@ -1918,17 +1946,46 @@ namespace Moonwell
         /// <summary>Each Win and Lose, in order: "win 0", with "(no dialog)" or "(no scores)" when off, or "lose 2: message".</summary>
         public List<string> Results = new List<string>();
 
+        /// <summary>Whether a result's box has paused the game: one with a person's box, in a game with one person, not told to keep it running.</summary>
+        public bool GamePaused;
+
         /// <summary>Takes a player out as a winner, as the game does: its slot stays Playing.</summary>
-        public void Win(player player, bool dialog, bool scores)
+        public void Win(player player, bool dialog, bool scores, bool pause)
         {
-            Results.Add("win " + SlotOf(player) + (dialog ? "" : " (no dialog)") + (scores ? "" : " (no scores)"));
+            Results.Add("win " + SlotOf(player) + (dialog ? "" : " (no dialog)") + (scores ? "" : " (no scores)") + (pause ? "" : " (no pause)"));
+            PauseForBox(player, dialog && pause);
         }
 
         /// <summary>Takes a player out as a loser, as the game does: its slot turns Left.</summary>
-        public void Lose(player player, string message)
+        public void Lose(player player, string message, bool pause)
+        {
+            PauseForBox(player, pause);
+            slotStates[SlotOf(player)] = (int)SlotState.Left;
+            Results.Add("lose " + SlotOf(player) + (pause ? "" : " (no pause)") + ": " + message);
+        }
+
+        /// <summary>Takes a player out as neither winner nor loser: its slot turns Left, with no box.</summary>
+        public void Draw(player player)
         {
             slotStates[SlotOf(player)] = (int)SlotState.Left;
-            Results.Add("lose " + SlotOf(player) + ": " + message);
+            Results.Add("draw " + SlotOf(player));
+        }
+
+        // A person's box pauses a game with one person (bj_isSinglePlayer); a computer's result has no box.
+        private void PauseForBox(player player, bool pauses)
+        {
+            if (!pauses || ControllerOf(player) != (int)Controller.User)
+            {
+                return;
+            }
+
+            var people = 0;
+            foreach (var slot in controllers.Keys)
+            {
+                people += controllers[slot] == (int)Controller.User && slotStates.TryGetValue(slot, out var state) && state == (int)SlotState.Playing ? 1 : 0;
+            }
+
+            GamePaused |= people <= 1;
         }
 
         /// <summary>Whether the other is an ally: the same slot, or one the source is passive to.</summary>
@@ -4081,6 +4138,9 @@ namespace Moonwell
         public List<FakeBolt> Bolts = new List<FakeBolt>();
         public List<FakeVision> Visions = new List<FakeVision>();
         public List<FakePing> Pings = new List<FakePing>();
+
+        /// <summary>Every camera pan asked for any player, in order, whether or not that player is the local one.</summary>
+        public List<FakeCameraPan> CameraPans = new List<FakeCameraPan>();
         public List<FakeIcon> Icons = new List<FakeIcon>();
 
         /// <summary>The fog of war and the black mask, on until set.</summary>
@@ -4200,6 +4260,18 @@ namespace Moonwell
         public void Ping(float x, float y, float seconds, int red, int green, int blue, bool flashy)
         {
             Pings.Add(new FakePing { X = x, Y = y, Seconds = seconds, Red = red, Green = green, Blue = blue, Flashy = flashy });
+        }
+
+        /// <summary>Records a pan at the game's own glide.</summary>
+        public void PanCamera(player p, float x, float y)
+        {
+            CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y });
+        }
+
+        /// <summary>Records a pan over some seconds.</summary>
+        public void PanCameraTimed(player p, float x, float y, float seconds)
+        {
+            CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y, Timed = true, Seconds = seconds });
         }
 
         /// <summary>A minimap icon at a place.</summary>

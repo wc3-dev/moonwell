@@ -206,6 +206,11 @@ namespace Moonwell.Engine
                     Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, () => ConstructionAction(Constructing.Cancelled));
                     Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_FINISH, () => ConstructionAction(Constructing.Finished));
                     break;
+                case GameEvent.Upgrade:
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_START, () => UpgradeAction(Upgrading.Started));
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, () => UpgradeAction(Upgrading.Cancelled));
+                    Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_FINISH, () => UpgradeAction(Upgrading.Finished));
+                    break;
                 case GameEvent.Train:
                     Register(Natives.EVENT_PLAYER_UNIT_TRAIN_FINISH, TrainAction);
                     break;
@@ -1279,16 +1284,42 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Takes a player out as a winner, as World Editor's Victory: CustomVictoryBJ.</summary>
-        public void Win(player player, bool dialog, bool scores)
+        public void Win(player player, bool dialog, bool scores, bool pause)
         {
-            Natives.CustomVictoryBJ(player, dialog, scores);
+            WithoutPause(pause, () => Natives.CustomVictoryBJ(player, dialog, scores));
         }
 
         /// <summary>Takes a player out as a loser, as World Editor's Defeat: CustomDefeatBJ, with the game's own words, in each player's language, for an empty message (the box's text only, so it may differ between machines).</summary>
         [InStep("the game's own words, in each player's language, are only the text the defeat box shows; Player.Lose runs it on every machine for the same player, and nothing a map may call inside Local.For reaches it (the mark takes this whole member, so keep it out of such code)")]
-        public void Lose(player player, string message)
+        public void Lose(player player, string message, bool pause)
         {
-            Natives.CustomDefeatBJ(player, message.Length > 0 ? message : Natives.GetLocalizedString("GAMEOVER_DEFEAT_MSG"));
+            WithoutPause(pause, () => Natives.CustomDefeatBJ(player, message.Length > 0 ? message : Natives.GetLocalizedString("GAMEOVER_DEFEAT_MSG")));
+        }
+
+        /// <summary>Takes a player out as neither winner nor loser: RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL.</summary>
+        public void Draw(player player)
+        {
+            Natives.RemovePlayerPreserveUnitsBJ(player, Natives.PLAYER_GAME_RESULT_NEUTRAL, false);
+        }
+
+        // The result boxes pause a game with one person when bj_isSinglePlayer is set (the BJs' dialogs read it as they open, inside the call): a call not to pause clears it for the call's length and puts it back.
+        private static void WithoutPause(bool pause, Action call)
+        {
+            if (pause || !Natives.bj_isSinglePlayer)
+            {
+                call();
+                return;
+            }
+
+            Natives.bj_isSinglePlayer = false;
+            try
+            {
+                call();
+            }
+            finally
+            {
+                Natives.bj_isSinglePlayer = true;
+            }
         }
 
         /// <summary>The level of an ability on a unit; 0 when the unit has none.</summary>
@@ -2505,6 +2536,24 @@ namespace Moonwell.Engine
             Natives.PingMinimapEx(x, y, seconds, red, green, blue, flashy);
         }
 
+        /// <summary>PanCameraTo, where the player is the local one.</summary>
+        public void PanCamera(player p, float x, float y)
+        {
+            if (Natives.GetLocalPlayer() == p)
+            {
+                Natives.PanCameraTo(x, y);
+            }
+        }
+
+        /// <summary>PanCameraToTimed, where the player is the local one.</summary>
+        public void PanCameraTimed(player p, float x, float y, float seconds)
+        {
+            if (Natives.GetLocalPlayer() == p)
+            {
+                Natives.PanCameraToTimed(x, y, seconds);
+            }
+        }
+
         /// <summary>CreateMinimapIcon, shown wherever the player has not seen the ground too (FOG_OF_WAR_MASKED), as the campaign's are.</summary>
         public minimapicon MakeIcon(string path, float x, float y, int red, int green, int blue)
         {
@@ -3190,6 +3239,19 @@ namespace Moonwell.Engine
             catch (Exception error)
             {
                 Errors.Report("Moonwell.Construction", error);
+            }
+        }
+
+        /// <summary>Hands a building's upgrade start, cancel or finish to Upgrading: the building is the event's trigger unit.</summary>
+        private static void UpgradeAction(int kind)
+        {
+            try
+            {
+                Upgrading.FromGame(Natives.GetTriggerUnit(), kind);
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Upgrade", error);
             }
         }
 
