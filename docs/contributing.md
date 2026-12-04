@@ -59,6 +59,11 @@ names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and
 keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
 `MOONWELL_LAUNCH` no test starts the game.
 
+`tests/Moonwell.GameRun` judges the lines the map writes to its run file. A scenario fails itself by writing a line that
+starts with `FAIL` (or `ERROR`; `--fail <start>` adds more starts). A scenario whose lines show a failure only in
+numbers, or that never wrote a line it should, is judged with `--expect <start>` (repeatable, or `GameRunOptions.Expect`):
+the run passes only if some line starts with each expected start, and the verdict names those no line starts with.
+
 Such a test shows the game on the screen and gives it the focus for the length of its run. With
 `MOONWELL_LAUNCH_HIDDEN=1` as well (or `--hidden` for `tests/Moonwell.GameRun` itself), the game plays on a hidden
 Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
