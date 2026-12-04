@@ -16,9 +16,18 @@ public class OwnCodeTests(ITestOutputHelper output)
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        ["Frame.Add > Frame.MakeTree > Frame.Make"] = "a frame's or Kit window's constructor adds frames it made to frames it made (a field of the object, "
-            + "or the object given to KitTicks.Place), which have no frame in the game yet, so MakeTree does not run there; the check tells an object made "
-            + "only when it is this, and cannot tell that the frame's handle is still null. Seen once Scope.Adopt's ending of a child was taken off",
+        // Seen once the report through Frame.Add's making of a frame was closed (the check now tells a frame made in the code
+        // read from one that has its frame in the game): each was behind it, and is a path of its own.
+        ["Scoreboard() > Scoreboard.Refresh > Scoreboard.Write > Scoped.End"] = "ends a cell made by an earlier write when the rows shrink, of which there is none while the constructor "
+            + "runs; the check follows End through every OnEnd in Moonwell, a cast's included, whose ending changes Decks.count, and cannot tell that the list of cells is empty",
+        ["TalentWindow() > TalentWindow.Refresh > TalentWindow.ShowTip > Frame.Tooltip > Scoped.End"] = "the Tooltip setter ends the tooltip before it, of which there is none "
+            + "while the constructor runs; the same path through every OnEnd as the scoreboard's, and the check cannot tell that the tooltip is still null",
+        ["Window() > Window.Grab > Scope.Every"] = "subscribes Grab to a click on the bar it made, and the check follows the handler as if the constructor ran it: on a frame made "
+            + "inside a block it would run on that machine only, so what it does (a repeating timer, and its ending) is checked as one machine's own; not decided whether it is",
+        ["ScrollList() > ScrollList.Rows > ScrollList.Clicked > Frame.Raise"] = "subscribes a lambda to a click on a row it made, followed as the window's Grab is; "
+            + "Raise runs each handler of a list, which the check cannot follow",
+        ["ShopWindow() > Grid.Columns"] = "making a slot sets Draggable, whose first use listens for the mouse's release once for the whole map (Drags.Listen creates a trigger); "
+            + "the lazy listen of a first use, as GameUi's before 0.25.0 was, so not decided whether it may run in a block",
     };
 
     [Fact]
@@ -346,5 +355,117 @@ public class OwnCodeTests(ITestOutputHelper output)
             "Piece.cs:25: Box.Lock > Box.locked is changed",
             "Piece.cs:44: Box.Covered.set > CreateTimer creates a handle",
         }, report.Faults);
+    }
+
+    // The shape of Frame.Add and the windows built on it: a frame has its frame in the game once it is added to one that
+    // has, and until then keeps what is added to it to make with it. A constructor adds the frames it made to itself.
+    private const string FrameTrees = """
+        using System.Collections.Generic;
+
+        namespace Moonwell
+        {
+            public class Frame
+            {
+                internal framehandle? handle;
+
+                private readonly List<Frame> children = new List<Frame>();
+
+                public T Add<T>(T child)
+                    where T : Frame
+                {
+                    if (handle != null)
+                    {
+                        child.Make(handle);
+                    }
+                    else
+                    {
+                        children.Add(child);
+                    }
+
+                    return child;
+                }
+
+                internal void Make(framehandle parent)
+                {
+                    handle = parent;
+                    Natives.CreateTimer();
+                    foreach (var child in children)
+                    {
+                        child.Make(parent);
+                    }
+                }
+            }
+        }
+
+        namespace Moonwell.Piece
+        {
+            public sealed class Row : Frame
+            {
+                public bool Visible { get; set; }
+            }
+
+            public static class Layout
+            {
+                internal static Frame? Shared;
+
+                internal static T Place<T>(Frame parent, T child)
+                    where T : Frame
+                {
+                    return parent.Add(child);
+                }
+
+                internal static T PlaceInShared<T>(Frame parent, T child)
+                    where T : Frame
+                {
+                    parent = Shared!;
+                    return parent.Add(child);
+                }
+            }
+
+            public sealed class Window : Frame
+            {
+                FIELD
+
+                public Window(Frame given)
+                {
+                    ADD
+                }
+            }
+        }
+        """;
+
+    private const string Bar = "private readonly Frame bar;";
+
+    [Theory]
+    [InlineData("Add(new Row());", "")]
+    [InlineData("var title = Add(new Row()); Add(new Row());", "")]
+    [InlineData("Layout.Place(this, new Row());", "")]
+    [InlineData("new Row().Add(new Row());", "")]
+    [InlineData("var title = Add(new Row()); title.Add(new Row());", "")]
+    [InlineData("var title = new Row { Visible = true }; title.Add(new Row());", "")]
+    [InlineData("bar = Add(new Row()); bar.Add(new Row());", Bar)]
+    [InlineData("bar = Layout.Place(this, new Row()); bar.Add(new Row()); Layout.Place(bar, new Row());", Bar)]
+    public void a_constructor_adding_frames_it_made_to_the_frame_it_makes_or_to_one_made_there_is_not_reported(string add, string field)
+    {
+        var report = OwnCode.CheckPiece(FrameTrees.Replace("ADD", add).Replace("FIELD", field));
+
+        Assert.Empty(report.Faults);
+    }
+
+    [Theory]
+    [InlineData("given.Add(new Row());", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("given.Add(this);", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("Layout.Place(given, new Row());", "Window() > Layout.Place > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("Layout.Shared!.Add(new Row());", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("Layout.PlaceInShared(this, new Row());", "Window() > Layout.PlaceInShared > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("var title = given; title.Add(new Row());", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("bar = given; bar.Add(new Row());", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("bar = Layout.Shared!; bar.Add(new Row());", "Window() > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    [InlineData("bar = Add(new Row()); Layout.Place(given, bar);", "Window() > Layout.Place > Frame.Add > Frame.Make > CreateTimer creates a handle")]
+    public void a_constructor_adding_a_frame_to_one_given_from_outside_or_kept_in_a_static_is_reported(string add, string path)
+    {
+        var report = OwnCode.CheckPiece(FrameTrees.Replace("ADD", add).Replace("FIELD", add.Contains("bar") ? Bar : string.Empty));
+
+        Assert.Equal(new[] { "Piece.cs:LINE: " + path }, report.Faults.Select(fault => System.Text.RegularExpressions.Regex.Replace(fault, @"Piece\.cs:\d+:", "Piece.cs:LINE:")));
     }
 }
