@@ -25,7 +25,7 @@ namespace Moonwell
         /// <summary>Makes a grid of one slot, to be given Columns and Rows and added to a window or another frame.</summary>
         // [ChangesState]: its slots are draggable, and the first draggable frame listens for every player's mouse releases and Esc
         // (Drags.Listen). Drags.Listen does nothing inside Local.For and the slots listen again when they are made, on every machine, so
-        // that no longer splits the machines; the mark stays as the analyzer lane's, to be revisited there.
+        // that no longer splits the machines; the mark stays until the analyzer's rules for it are looked at again.
         [ChangesState]
         public SlotGrid()
         {
@@ -151,7 +151,7 @@ namespace Moonwell
         /// <summary>Makes a slot that stands alone, in no grid, to be placed by the map: dragged, dropped on and swapped as a grid's slots are.</summary>
         // [ChangesState]: a slot is draggable, and the first draggable frame listens for every player's mouse releases and Esc
         // (Drags.Listen). Drags.Listen does nothing inside Local.For and the slot listens again when it is made, on every machine, so
-        // that no longer splits the machines; the mark stays as the analyzer lane's, to be revisited there.
+        // that no longer splits the machines; the mark stays until the analyzer's rules for it are looked at again.
         [ChangesState]
         public IconSlot()
             : this(null, -1)
