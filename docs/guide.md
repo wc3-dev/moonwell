@@ -5371,11 +5371,30 @@ Lua.Knockback.push(hero, 300f);   // the class is the table's, or the file's (kn
 | `unit`, `item`, `destructable`, `player` | Moonwell's `Unit`, `Item`, `Destructable`, `Player`, turned into the game's handle and back |
 | another of the game's types (`timer`, `effect`, `rect`) | that handle |
 | `fun(u: unit, x: number): boolean` | `Func<Unit, float, bool>`: a lambda, given Moonwell's objects |
+| `fun(line: string?)`, `fun(line?: string)` | `Action<string?>`; each argument keeps its `?` (`integer?` is `int?`, `any` is `object?`) |
 | `name?`, `type?` or `type\|nil` | optional, `null` for nil |
 | anything else, or no comment | `object` |
 
 - A method (`function T:f()`), a local function, a function marked `---@private` and a function's `...` are left out; the
   library can still use them.
+- A `null` for a parameter that is not optional, and is a Moonwell object, a game type, a `string` or a callback, throws an
+  `ArgumentNullException` naming the function (`Knockback.push was given null (Parameter 'owner')`, the parameter named once) where it is
+  called, not an error inside the library. A parameter typed `any` or as a table takes `null`. An optional parameter
+  followed by a required one has no default (`Unit? a, Unit b`), as C# allows a default only before other defaults.
+- A file whose comments before its first statement hold `---@bindings explicit` gets bindings only for the functions and
+  typed globals whose comments hold `---@binding`; a library of thousands of functions, as an imported map has, then
+  makes the few the map calls instead of all of them. A file without the line gets every function but the `---@private`
+  ones, as above.
+
+  ```lua
+  ---@bindings explicit
+
+  ---@binding
+  ---@param owner player
+  function Knockback.push(owner) ... end
+
+  function Knockback.internal() ... end   -- no binding
+  ```
 - A global typed with `---@type` on the line above (`---@type integer` above `udg_Gold = 0`) is a property of the file's
   class, `Lua.OldMap.udg_Gold`, read and set; setting it inside `Local.For` is an error, as calling a function is.
 - The analyzer cannot see into Lua, so a library function inside `Local.For` is an error (MW0001), unless its comments
