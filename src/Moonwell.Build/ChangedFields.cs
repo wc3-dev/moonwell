@@ -92,7 +92,7 @@ namespace Moonwell.Build
             {
                 if (!entry.Key.Contains(':') && entry.Value != null)
                 {
-                    Whole(className, fields[entry.Key], entry.Value, root, levels, standardLevels, changed, references);
+                    Whole(className, Known(className, kind, fields, entry.Key), entry.Value, root, levels, standardLevels, changed, references);
                 }
             }
 
@@ -103,7 +103,7 @@ namespace Moonwell.Build
                 var colon = entry.Key.LastIndexOf(':');
                 if (colon >= 0)
                 {
-                    var field = fields[entry.Key.Substring(0, colon)];
+                    var field = Known(className, kind, fields, entry.Key.Substring(0, colon));
                     var level = int.Parse(entry.Key.Substring(colon + 1), CultureInfo.InvariantCulture);
                     if (level <= standardLevels && Same(field, entry.Value, standard.Value(root, field.Id, level, set)))
                     {
@@ -116,7 +116,44 @@ namespace Moonwell.Build
                 }
             }
 
+            CheckReadByGame(className, kind, root, changed);
             return changed;
+        }
+
+        // A field the class put must be one of its kind's: a raw put of an id the metadata does not have is an error naming it.
+        private static StandardData.ObjectField Known(string className, string kind, IReadOnlyDictionary<string, StandardData.ObjectField> fields, string id)
+        {
+            return fields.TryGetValue(id, out var field)
+                ? field
+                : throw new BuildException($"{className}: {id} is not a field of any {kind} (the game's metadata has no such field); check the field's id");
+        }
+
+        // shortcut: only Cac1 on ADCa is seen (3.0.1.24371, 12-04): the game takes a field from the map's ability data only on an
+        // ability whose base id the metadata lists, and Cac1 lists ACac (and AIcd), not ADCa, which has the code of ACac. The other
+        // fields listed by the id of another ability of the base's code (Ear2 to Ear4 on ADCa, 374 in all) are unseen, so they stay
+        // writable; revisit when the game shows one of them ignored too, or taken.
+        private static readonly IReadOnlyDictionary<(string Base, string Field), string> IgnoredByGame = new Dictionary<(string, string), string>
+        {
+            [("ADCa", "Cac1")] = "ACac",
+        };
+
+        // A value put on a field the game ignores on this base is an error: the build would write it and the game would not read it.
+        private static void CheckReadByGame(string className, string kind, string root, SortedDictionary<string, object?> changed)
+        {
+            if (kind != "ability")
+            {
+                return;
+            }
+
+            foreach (var key in changed.Keys)
+            {
+                var colon = key.IndexOf(':');
+                var id = colon < 0 ? key : key.Substring(0, colon);
+                if (IgnoredByGame.TryGetValue((root, id), out var listed))
+                {
+                    throw new BuildException($"{className}: {id} is read only on {listed}; an ability based on {root} ignores it (seen in the game, 3.0.1.24371): base the ability on {listed} to set it");
+                }
+            }
         }
 
         // The field that holds the number of levels of an object of a kind; empty for a kind without levels.

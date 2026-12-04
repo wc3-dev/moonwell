@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Moonwell.Build;
@@ -131,14 +130,15 @@ namespace Moonwell.Tool
                 End(failure != null);
             }
 
-            if (failure != null && failure is not BuildException)
-            {
-                ExceptionDispatchInfo.Throw(failure);
-            }
-
+            // A failure that is not the build's own is an error too, with its type and message, so that the error count and the
+            // summary line say the build failed; its stack follows the summary.
             if (failure is BuildException stop)
             {
                 Failed(stop.Message);
+            }
+            else if (failure != null)
+            {
+                Failed($"unexpected error: {failure.GetType().Name}: {failure.Message}");
             }
 
             if (problems.Count > 0)
@@ -163,6 +163,11 @@ namespace Moonwell.Tool
             if (failure != null)
             {
                 Print($"[red]✗[/] Build failed: {Count(errors, "error")}{(warnings > 0 ? ", " + Count(warnings, "warning") : string.Empty)}", true);
+                if (failure is not BuildException)
+                {
+                    Print($"[dim]{(failure.StackTrace ?? string.Empty).EscapeMarkup()}[/]", true);
+                }
+
                 return null;
             }
 
