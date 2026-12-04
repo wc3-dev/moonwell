@@ -2111,6 +2111,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.portrait-picture", Run = HudCases.PortraitPicture });
             list.Add(new Case { Name = "hud.portrait-picture-hidden-hud", Run = HudCases.PortraitPictureHiddenHud });
             list.Add(new Case { Name = "hud.fill-piece", Run = HudCases.FillPiece });
+            list.Add(new Case { Name = "menu.buttons-for-one-player", Run = MenuCases.ButtonsForOnePlayer });
+            list.Add(new Case { Name = "menu.on-the-other-machine", Run = MenuCases.OnTheOtherMachine });
+            list.Add(new Case { Name = "menu.text-given-back", Run = MenuCases.TextGivenBack });
+            list.Add(new Case { Name = "menu.set-once-and-kept", Run = MenuCases.SetOnceAndKept });
+            list.Add(new Case { Name = "menu.untouched-left-alone", Run = MenuCases.UntouchedLeftAlone });
+            list.Add(new Case { Name = "menu.button-the-game-lacks", Run = MenuCases.ButtonTheGameLacks });
+            list.Add(new Case { Name = "menu.after-load", Run = MenuCases.AfterLoad });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-over-minimap", Run = HudCases.FrameOverMinimap });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });
@@ -2144,6 +2151,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.drag-follows-cursor", Run = DragCases.FollowsCursor });
             list.Add(new Case { Name = "frames.drag-past-the-edge", Run = DragCases.PastTheEdge });
             list.Add(new Case { Name = "frames.drag-other-machine", Run = DragCases.OtherMachine });
+            list.Add(new Case { Name = "frames.drag-listen-where-made", Run = DragCases.ListenWhereMade });
             list.Add(new Case { Name = "frames.drag-put-back", Run = DragCases.PutBack });
             list.Add(new Case { Name = "frames.drag-other-frames", Run = DragCases.OtherFrames });
             list.Add(new Case { Name = "frames.drag-two-players", Run = DragCases.TwoPlayers });
@@ -2563,6 +2571,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.refund-after-the-event-forgets-the-build", Run = SpendingCases.RefundAfterTheEventForgetsTheBuild });
             list.Add(new Case { Name = "spending.refund-after-the-event-leaves-the-other", Run = SpendingCases.RefundAfterTheEventLeavesTheOther });
             list.Add(new Case { Name = "spending.refund-after-the-event-keeps-the-other-matched", Run = SpendingCases.RefundAfterTheEventKeepsTheOtherMatched });
+            list.Add(new Case { Name = "spending.training-refund-keeps-the-build", Run = SpendingCases.TrainingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.building-refund-keeps-the-build", Run = SpendingCases.BuildingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.training-refund-then-build-refund", Run = SpendingCases.TrainingRefundThenBuildRefund });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
@@ -2587,7 +2598,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "unit-states.flying-and-ground", Run = UnitStateCases.FlyingAndGround });
             list.Add(new Case { Name = "unit-states.defense-type", Run = UnitStateCases.Defense });
             list.Add(new Case { Name = "unit-states.expire", Run = UnitStateCases.Expire });
-            list.Add(new Case { Name = "unit-states.expire-restarts", Run = UnitStateCases.ExpireRestarts });
+            list.Add(new Case { Name = "unit-states.expire-earlier-end", Run = UnitStateCases.ExpireEarlierEnd });
             list.Add(new Case { Name = "unit-states.add-ability-permanent", Run = UnitStateCases.AddAbilityPermanent });
             list.Add(new Case { Name = "unit-states.gone-unit", Run = UnitStateCases.GoneUnit });
         }

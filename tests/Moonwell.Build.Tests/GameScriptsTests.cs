@@ -6,6 +6,7 @@ namespace Moonwell.Build.Tests
     /// The game's common.j and Blizzard.j, read from the install on this computer (MOONWELL_WAR3, else the usual folder);
     /// without one the test that needs it is skipped.
     /// </summary>
+    [Collection("Builds alone")]
     public sealed class GameScriptsTests : IDisposable
     {
         private const string BuildInfo =
@@ -81,7 +82,7 @@ namespace Moonwell.Build.Tests
 
         // A folder where common.j is meant to go makes the move fail for any user, without admin rights.
         [InstallFact]
-        public void a_cache_file_that_cannot_be_written_is_a_build_error_naming_the_game_extract_command()
+        public void a_cache_file_that_cannot_be_written_is_a_build_error_naming_the_game_scripts_command()
         {
             var install = GameInstall.Find()!;
             var folder = Path.Combine(root, "cache", GameInstall.Build(install).Key);
@@ -91,9 +92,43 @@ namespace Moonwell.Build.Tests
 
             var common = Path.Combine(folder, "common.j");
             Assert.Contains("The cache file " + common + " cannot be written.", error.Message);
-            Assert.Contains("moonwell game extract War3.w3mod:Scripts/common.j --out \"" + folder + "/\"", error.Message);
-            Assert.Contains("moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"" + folder + "/\"", error.Message);
+            Assert.Contains("with moonwell game scripts,", error.Message);
+            Assert.Contains("moonwell game scripts --out \"" + Path.Combine(root, "cache") + "\" and set MOONWELL_SCRIPTS to that folder.", error.Message);
             Assert.Empty(Directory.GetFiles(folder, "common.j.*"));
+        }
+
+        [Fact]
+        public void the_cache_root_is_the_folder_MOONWELL_SCRIPTS_names_and_an_empty_value_is_unset()
+        {
+            var before = Environment.GetEnvironmentVariable(GameScripts.Variable);
+            try
+            {
+                Environment.SetEnvironmentVariable(GameScripts.Variable, root);
+                Assert.Equal(root, GameScripts.CacheRoot);
+
+                Environment.SetEnvironmentVariable(GameScripts.Variable, string.Empty);
+                Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "scripts"), GameScripts.CacheRoot);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(GameScripts.Variable, before);
+            }
+        }
+
+        [InstallFact]
+        public void seeding_writes_both_files_over_any_already_there()
+        {
+            var install = GameInstall.Find()!;
+            var folder = Path.Combine(root, "cache", GameInstall.Build(install).Key);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "common.j"), "old");
+
+            var seeded = GameScripts.Seed(null, Path.Combine(root, "cache"));
+
+            Assert.Equal(folder, seeded);
+            Assert.NotEqual("old", File.ReadAllText(Path.Combine(folder, "common.j")));
+            Assert.True(new FileInfo(Path.Combine(folder, "Blizzard.j")).Length > 0);
+            Assert.Equal(2, Directory.GetFiles(folder).Length);
         }
     }
 }

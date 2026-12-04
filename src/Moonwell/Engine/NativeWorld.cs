@@ -2692,8 +2692,8 @@ namespace Moonwell.Engine
             Natives.QuestSetFailed(quest, failed);
         }
 
-        /// <summary>QuestSetEnabled, on this machine only: a quest enabled on one machine shows in that player's log only (seen 11-07).</summary>
-        [InStep("the quest is made on every machine, and enabled only in the log of the machine of the player it is shown to (game facts, 11-07: seen in that player's log alone, in single player); nothing the game runs reads whether a quest is enabled")]
+        /// <summary>QuestSetEnabled, on this machine only: a quest enabled on one machine shows in that player's log only (seen 11-07 in single player; not seen with two machines).</summary>
+        [InStep("the quest is made on every machine and enabled in one player's log only, as seen in single player (game facts, 11-07); enabling a quest for one player inside a local-player block is common practice in maps, but not seen with two machines; nothing the game runs reads whether a quest is enabled")]
         public void ShowQuest(quest quest, bool shown) => Natives.QuestSetEnabled(quest, shown);
 
         /// <summary>DestroyQuest.</summary>
@@ -3358,11 +3358,11 @@ namespace Moonwell.Engine
                 WatchResource(slot, false);
             }
 
-            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundAction);
-            Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAction);
+            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAfterAction);
+            Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAfterAction);
+            Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundBeforeAction);
+            Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundBeforeAction);
+            Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAfterAction);
             Register(Natives.EVENT_PLAYER_UNIT_DEATH, () =>
             {
                 if (Natives.IsUnitType(Natives.GetTriggerUnit(), Natives.UNIT_TYPE_STRUCTURE))
@@ -3409,10 +3409,16 @@ namespace Moonwell.Engine
             });
         }
 
-        /// <summary>The trigger unit's owner gets back what it paid.</summary>
-        private static void RefundAction()
+        /// <summary>The trigger unit's owner gets back what it paid, after this event.</summary>
+        private static void RefundAfterAction()
         {
-            SpendingAction(Spending.Refunded);
+            SpendingAction(slot => Spending.Refunded(slot, false));
+        }
+
+        /// <summary>The trigger unit's owner got back what it paid, before this event.</summary>
+        private static void RefundBeforeAction()
+        {
+            SpendingAction(slot => Spending.Refunded(slot, true));
         }
 
         /// <summary>Tells Spending the slot of the trigger unit's owner.</summary>
