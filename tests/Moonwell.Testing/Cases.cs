@@ -2575,6 +2575,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.training-refund-keeps-the-build", Run = SpendingCases.TrainingRefundKeepsTheBuild });
             list.Add(new Case { Name = "spending.building-refund-keeps-the-build", Run = SpendingCases.BuildingRefundKeepsTheBuild });
             list.Add(new Case { Name = "spending.training-refund-then-build-refund", Run = SpendingCases.TrainingRefundThenBuildRefund });
+            list.Add(new Case { Name = "spending.token-hero-cancel-leaves-the-builds-refund", Run = SpendingCases.TokenHeroCancelLeavesTheBuildsRefund });
+            list.Add(new Case { Name = "spending.token-hero-cancel-leaves-the-builds-refund-token-last", Run = SpendingCases.TokenHeroCancelLeavesTheBuildsRefundTokenLast });
+            list.Add(new Case { Name = "spending.paid-hero-cancel-claims-its-refund", Run = SpendingCases.PaidHeroCancelClaimsItsRefund });
+            list.Add(new Case { Name = "spending.two-builds-of-one-cost", Run = SpendingCases.TwoBuildsOfOneCost });
+            list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuild });
+            list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build-with-lumber", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuildWithLumber });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
