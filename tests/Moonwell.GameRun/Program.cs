@@ -7,13 +7,16 @@ using Moonwell.GameRun;
 // understand and 3 when it could not play (no game, no map, another game that runs).
 Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
-    usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]...
+    usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--game <exe>] [--docs <folder>]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
       --fail        a start of a line that fails the run; repeatable (default ERROR and FAIL)
+      --expect      a start of a line the run must write; repeatable. The run fails if no line starts with it, so a
+                    scenario whose lines show a failure only in numbers can be judged. A scenario can fail itself
+                    by writing a line that starts with one of the --fail starts
       --limit       seconds the whole run may take (default 300)
       --load-limit  seconds the file may take to come (default 120)
       --stall       seconds the file may stay the same before the game is resumed once (default 60)
@@ -31,6 +34,7 @@ string? map = null;
 string? file = null;
 var rules = new RunRules { Stall = TimeSpan.FromSeconds(60) };
 var fail = new List<string>();
+var expect = new List<string>();
 var program = GameRunOptions.DefaultProgram;
 string? docs = null;
 var waitFree = TimeSpan.Zero;
@@ -50,6 +54,7 @@ for (var i = 0; i < args.Length; i++)
             case "--over": rules = rules with { OverLine = Value() }; break;
             case "--loading": rules = rules with { LoadingLine = Value() }; break;
             case "--fail": fail.Add(Value()); break;
+            case "--expect": expect.Add(Value()); break;
             case "--limit": rules = rules with { Limit = SecondsValue() }; break;
             case "--load-limit": rules = rules with { LoadLimit = SecondsValue() }; break;
             case "--stall": rules = rules with { Stall = SecondsValue() }; break;
@@ -90,6 +95,7 @@ var options = new GameRunOptions
     Program = program,
     Rules = rules,
     FailWhen = fail.Count > 0 ? fail : new[] { "ERROR", "FAIL" },
+    Expect = expect,
     WaitForFree = waitFree,
     WaitForTurn = waitFree,
     Hidden = hidden,

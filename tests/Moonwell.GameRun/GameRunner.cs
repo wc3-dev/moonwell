@@ -27,6 +27,13 @@ public sealed record GameRunOptions
     public IReadOnlyList<string> FailWhen { get; init; } = new[] { "ERROR", "FAIL" };
 
     /// <summary>
+    /// The starts of lines the run must write: it passes only if, for each, some line starts with it. None by default. A
+    /// scenario fails itself by writing a line that starts with one of <see cref="FailWhen"/>; this fails a run whose lines
+    /// show a failure only in numbers, or that never wrote the line it should.
+    /// </summary>
+    public IReadOnlyList<string> Expect { get; init; } = Array.Empty<string>();
+
+    /// <summary>
     /// How long to wait for a game this runner did not start to end before giving up; nothing is ended. None by default: a
     /// run that waits starts its own game the moment a person quits theirs, and takes over their screen.
     /// </summary>
@@ -93,6 +100,7 @@ public sealed record GameRunOptions
 /// <param name="FocusLostAt">When the game was seen to lose the focus before its start was seen (<see cref="RunWatch.FocusLostAt"/>).</param>
 /// <param name="FocusBackAt">When it was seen with the focus again before that (<see cref="RunWatch.FocusBackAt"/>).</param>
 /// <param name="Hidden">Whether the game played on a hidden desktop.</param>
+/// <param name="Missing">The starts in <see cref="GameRunOptions.Expect"/> that no line starts with; empty by default.</param>
 public sealed record GameRunResult(
     RunOutcome Outcome,
     IReadOnlyList<string> Lines,
@@ -105,13 +113,17 @@ public sealed record GameRunResult(
     bool ResumedEarly = false,
     TimeSpan? FocusLostAt = null,
     TimeSpan? FocusBackAt = null,
-    bool Hidden = false)
+    bool Hidden = false,
+    IReadOnlyList<string>? Missing = null)
 {
+    /// <summary>The starts in <see cref="GameRunOptions.Expect"/> that no line starts with.</summary>
+    public IReadOnlyList<string> Missing { get; init; } = Missing ?? Array.Empty<string>();
+
     /// <summary>
-    /// Whether the run passed: it is over, no line fails, and the game was not resumed. What a map measures after a
+    /// Whether the run passed: it is over, no line fails, every expected start has a line, and the game was not resumed. What a map measures after a
     /// resume may be off, and the runner cannot tell whether it is, so such a run never passes.
     /// </summary>
-    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && ResumedAt == null;
+    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null;
 
     /// <summary>The one line a person reads: PASS or FAIL, why, and the game's version.</summary>
     public string Verdict
@@ -120,8 +132,10 @@ public sealed record GameRunResult(
         {
             var why = Outcome switch
             {
-                RunOutcome.Over when Failing.Count == 0 => $"the run is over; {Lines.Count} line(s), none failing",
-                RunOutcome.Over => $"the run is over; {Failing.Count} of {Lines.Count} line(s) failing",
+                RunOutcome.Over when Failing.Count == 0 && Missing.Count == 0 => $"the run is over; {Lines.Count} line(s), none failing",
+                RunOutcome.Over when Failing.Count == 0 => $"the run is over; {Lines.Count} line(s), none failing, but no line starts with: {string.Join("; ", Missing)}",
+                RunOutcome.Over when Missing.Count == 0 => $"the run is over; {Failing.Count} of {Lines.Count} line(s) failing",
+                RunOutcome.Over => $"the run is over; {Failing.Count} of {Lines.Count} line(s) failing, and no line starts with: {string.Join("; ", Missing)}",
                 RunOutcome.NoFile when MapOpened => "the game loaded the map, but no run file came: the map wrote none (a Lua error before it?), or the game never got past its loading screen",
                 RunOutcome.NoFile => "the game never opened the map: is the Battle.net app running and logged in? (started from a sandboxed shell the game may never log in: start the run from PowerShell or a normal terminal)",
                 RunOutcome.StuckLoading => "the run's file kept its loading line, also after the game was resumed: the game did not get past its loading screen, or the map wrote nothing after it",
@@ -235,6 +249,12 @@ public static class GameRunner
         return lines.Where(line => starts.Any(start => line.StartsWith(start, StringComparison.Ordinal))).ToList();
     }
 
+    /// <summary>The starts that no line starts with, in the order given.</summary>
+    public static IReadOnlyList<string> MissingStarts(IReadOnlyList<string> lines, IReadOnlyList<string> expected)
+    {
+        return expected.Where(start => !lines.Any(line => line.StartsWith(start, StringComparison.Ordinal))).ToList();
+    }
+
     /// <summary>
     /// The focus before the start was seen, for the detail line: the first 8 readings that differ from the one before, then
     /// how many more. On a hidden desktop the game cannot have the focus of the screen's desktop, where it is read, so
@@ -296,7 +316,7 @@ public static class GameRunner
                 desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
                 $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
             }.OfType<string>());
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null);
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect));
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
