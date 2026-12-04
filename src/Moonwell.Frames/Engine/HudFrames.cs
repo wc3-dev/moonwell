@@ -2,7 +2,7 @@ using Moonwell.Hosting;
 
 namespace Moonwell.Engine
 {
-    /// <summary>The game's HUD frames, looked up on every machine when the package starts, as a frame's first lookup gives it a handle id (a claim); looked up at main they are the same at the game's start (seen 11-05).</summary>
+    /// <summary>The game's HUD frames, looked up on every machine when the package starts, at the game's first instant (the register step, not main), as a frame's first lookup gives it a handle id (a claim). Most are already there at main and are the same at the game's start (seen 11-05), but the chat box is not made until the first instant (seen 12-03), so the lookup waits for it; after a saved game loads they are looked up again.</summary>
     internal sealed class HudFrames
     {
         internal readonly framehandle ConsoleBackdrop;
