@@ -42,7 +42,7 @@ public sealed record ObjectRows(string Id, IReadOnlyDictionary<string, string> V
 /// <summary>
 /// The game's tables: metadata tables, per-object tables and text, and the editor's labels, read as strings exactly as
 /// the files spell them, from an install's storage (<see cref="OpenInstall(string)"/>) or from an export of it, the
-/// <c>war3.w3mod</c> folder (<see cref="OpenExport"/>).
+/// <c>war3.w3mod</c> folder (<see cref="OpenExport(string)"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -159,7 +159,7 @@ public sealed class GameTables : IDisposable
 
     /// <summary>
     /// Opens the install in <paramref name="gameFolder"/> (the folder with <c>.build.info</c>; see
-    /// <see cref="GameInstall"/>) and reads its labels, as <see cref="OpenExport"/> does. The tables keep the storage
+    /// <see cref="GameInstall"/>) and reads its labels, as <see cref="OpenExport(string)"/> does. The tables keep the storage
     /// open until they are disposed.
     /// </summary>
     /// <exception cref="IOException">There is no install there, or its storage cannot be read.</exception>
@@ -186,6 +186,42 @@ public sealed class GameTables : IDisposable
     public static GameTables OpenInstall(GameFiles files)
     {
         return OpenInstall(files, files.Build.Locale);
+    }
+
+    /// <summary>
+    /// Opens the export in <paramref name="folder"/> with a map's own files over it, as <see cref="OpenExport(string)"/>
+    /// does: see <see cref="OpenInstall(string, IReadOnlyDictionary{string, byte[]})"/> for how the map's files count.
+    /// </summary>
+    public static GameTables OpenExport(string folder, IReadOnlyDictionary<string, byte[]> mapFiles)
+    {
+        ArgumentNullException.ThrowIfNull(mapFiles);
+        return Opened(new GameTables(new OverlayFiles(new FolderFiles(folder), mapFiles), null, null, ExportLocale));
+    }
+
+    /// <summary>
+    /// Opens the install in <paramref name="gameFolder"/> with a map's own files over it, as
+    /// <see cref="OpenInstall(string)"/> does. <paramref name="mapFiles"/> are the map's files by their path in the map
+    /// (<c>Units\UnitData.slk</c>; case and <c>\</c> or <c>/</c> do not matter): a file the tables read is the map's
+    /// when the map has it, else the game's. A map's file replaces the game's wherever the tables look for it: the base
+    /// file, a balance set's copy and the locale's. Only the files under <c>Units\</c>, <c>Doodads\</c> and
+    /// <c>UI\</c> that the tables read matter; any other is ignored. The tables' <see cref="Build"/> and
+    /// <see cref="Locale"/> are the install's.
+    /// </summary>
+    /// <exception cref="IOException">There is no install there, or its storage cannot be read.</exception>
+    /// <exception cref="FileNotFoundException">The installed locale's files are not stored on this computer.</exception>
+    public static GameTables OpenInstall(string gameFolder, IReadOnlyDictionary<string, byte[]> mapFiles)
+    {
+        ArgumentNullException.ThrowIfNull(mapFiles);
+        var files = GameFiles.Open(gameFolder);
+        try
+        {
+            return Opened(new GameTables(new OverlayFiles(new StorageFiles(files.Storage), mapFiles), files, files.Build, files.Build.Locale));
+        }
+        catch
+        {
+            files.Dispose();
+            throw;
+        }
     }
 
     internal static GameTables OpenInstall(GameFiles files, string locale)
