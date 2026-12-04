@@ -4597,9 +4597,12 @@ count:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
-- A cancelled unit's refund that is exactly the cost of a build that never started, in the instant of a cancel event of
-  the player's, forgets that build's cost whether it comes before or after the event. The build's own refund is then
-  missed.
+- A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
+  event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
+  leaves that build waiting, and the build's own refund is found. What is still missed: a token-trained hero's cancel
+  gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting; two
+  builds of the same cost; and the refunds of the queued units of a building that dies (no cancel event follows),
+  which may take a waiting build of the same cost off.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
