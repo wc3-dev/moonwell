@@ -29,9 +29,9 @@ public sealed record ChoiceEntry(int Index, string Text, string Label, IReadOnly
 /// <param name="Id">The object id.</param>
 /// <param name="Values">
 /// The values by key. A lookup ignores case, as the game reads a profile key: <c>name</c> and <c>Name</c>, from one file
-/// or two, are one key. The key keeps the spelling it was first read with, and the value read last replaces the earlier
-/// one, as for any key a later file repeats (the same call as for a mode suffix spelled two ways, see
-/// <see cref="GameTables"/>). A mode suffix is always lower case.
+/// or two, are one key. The key keeps the spelling it was first read with. Given again in one section it keeps its first
+/// value, as the game reads it (see <see cref="GameTables"/>); a later file's value replaces an earlier file's. A mode
+/// suffix is always lower case.
 /// </param>
 /// <param name="Wrapped">
 /// The keys (compared without regard to case) whose last text-file value was wrapped in one pair of quotes, which <paramref name="Values"/> has
@@ -57,7 +57,11 @@ public sealed record ObjectRows(string Id, IReadOnlyDictionary<string, string> V
 /// whatever its case, as the game and World Editor read it: the Command Aura buff <c>BOac</c> has its strings under
 /// <c>[Boac]</c>. A section that spells an id exactly goes to that id first. A key's graphics mode suffix (<c>:sd</c>,
 /// <c>:hd</c>, <c>:de</c>) is kept in lower case. Every key is merged without regard to case, so <c>portrait:SD</c> and
-/// <c>portrait:sd</c> are one key, and so are <c>name</c> and <c>Name</c>: the value read last, under the spelling read first.
+/// <c>portrait:sd</c> are one key, and so are <c>name</c> and <c>Name</c>, under the spelling read first. A key given again in
+/// one section keeps its first value, as the game reads it (<c>Srmg</c> has <c>modelScale=1</c> and later
+/// <c>ModelScale=1.2</c> and reads 1.0, seen 12-04); a later file's value replaces an earlier file's. A line such as
+/// <c>[Hleo] leonid</c> is not a section header, so its keys belong to the section before it and repeat the keys of
+/// <c>[fapo]</c>; the first value is kept, and the game reads <c>fapo</c> as the Apothecary (seen 12-04).
 /// </para>
 /// <para>
 /// A balance set (<c>melee_v0</c>, <c>custom_v0</c>, <c>custom_v1</c>) holds whole replacement files: a file the
@@ -215,7 +219,7 @@ public sealed class GameTables : IDisposable
     /// </summary>
     private void ReadLabels(string relative)
     {
-        var text = ReadSections(Require(relative, null), out _, firstWins: true);
+        var text = ReadSections(Require(relative, null), out _);
         if (text.TryGetValue(LabelsSection, out var section))
         {
             foreach (var label in section)
@@ -465,9 +469,10 @@ public sealed class GameTables : IDisposable
     /// <summary>
     /// A key with its graphics mode suffix (<c>:sd</c>, <c>:hd</c>, <c>:de</c>) in lower case; any other key as it is. The
     /// files spell the suffix of some key two ways (<c>portrait:SD</c> in one place, <c>portrait:sd</c> in another, as the
-    /// nglm unit's does), which would leave both keys in <see cref="ObjectRows.Values"/>. Merged under one spelling, the key
-    /// read last replaces the earlier one. That is a call: nothing recorded says which spelling the game reads, so the later
-    /// file's value wins, as it does for any key a later file repeats. (The nglm unit's two values are the same.)
+    /// nglm unit's does), which would leave both keys in <see cref="ObjectRows.Values"/>. Merged under one spelling: given
+    /// twice in one section the first is kept (the game reads a repeated key without regard to case and keeps the first,
+    /// seen on Srmg, 12-04), and across files the later file's value wins, as it does for any key a later file repeats.
+    /// (The nglm unit's two values are the same.)
     /// </summary>
     private static string Spelled(string key)
     {
@@ -608,12 +613,12 @@ public sealed class GameTables : IDisposable
     /// A <c>[section]</c> and <c>key=value</c> text file. The keys of one section are the same key without regard to case. A line that is blank, starts with <c>//</c> or has no
     /// <c>=</c> is ignored; a value wrapped in one pair of quotes loses them and its key is in
     /// <paramref name="wrapped"/> (by section). A section repeated in the file is merged. A key given twice in a section
-    /// takes the later value, or with <paramref name="firstWins"/> the first.
+    /// keeps the first value, as the game does (seen on the Srmg unit, whose skin section has <c>modelScale=1</c> and
+    /// later <c>ModelScale=1.2</c> and reads 1.0, 12-04); a later file's value still replaces an earlier file's.
     /// </summary>
     private Dictionary<string, Dictionary<string, string>> ReadSections(
         string file,
-        out Dictionary<string, HashSet<string>> wrapped,
-        bool firstWins = false)
+        out Dictionary<string, HashSet<string>> wrapped)
     {
         var sections = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         wrapped = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
@@ -644,7 +649,7 @@ public sealed class GameTables : IDisposable
             if (section != null && wrappedKeys != null && equals >= 0)
             {
                 var key = line.Substring(0, equals).Trim();
-                if (firstWins && section.ContainsKey(key))
+                if (section.ContainsKey(key))
                 {
                     continue;
                 }
