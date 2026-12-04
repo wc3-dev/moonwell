@@ -276,7 +276,7 @@ namespace Moonwell.Build
                 }
                 else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Object", StringComparison.Ordinal))
                 {
-                    line = field.Property == null ? null : References(field.Property, field.Held, given, classes, standards);
+                    line = field.Property == null ? null : References(field, given, classes, standards, ref lifts);
                     if (line != null)
                     {
                         plain.Add(line);
@@ -355,9 +355,12 @@ namespace Moonwell.Build
             return text.ToString();
         }
 
-        // A list or reference set by its classes: the map's own new objects by theirs, the rest by their standard class.
-        private static string? References(string property, Type held, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards)
+        // A list or reference set by its classes: the map's own new objects by theirs, the rest by their standard class. "lifts"
+        // is set when the list is longer than its field's MaxEntries, which only [BeyondLimits] allows, as for a text's entries.
+        internal static string? References(Field field, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards, ref bool lifts)
         {
+            var property = field.Property!;
+            var held = field.Held;
             if (value is not FieldValue.Text text)
             {
                 return null;
@@ -386,13 +389,15 @@ namespace Moonwell.Build
                 return held.Name.StartsWith("ObjectList", StringComparison.Ordinal) ? $"{property}.Clear();" : null;
             }
 
+            // The list keeps each class once, and the build counts it as it grows.
+            lifts |= field.Rules.MaxEntries is { } most && names.Distinct().Count() > most;
             var lines = new List<string> { $"{property}.Set<{string.Join(", ", names.Take(8))}>();" };
             lines.AddRange(names.Skip(8).Select(name => $"{property}.Add<{name}>();"));
             return string.Join("\n            ", lines);
         }
 
         // A value as a C# literal of the type the field holds; null when the type cannot hold it.
-        private static string? Literal(Type held, FieldValue value, IReadOnlyDictionary<uint, string> texts, Standards standards)
+        internal static string? Literal(Type held, FieldValue value, IReadOnlyDictionary<uint, string> texts, Standards standards)
         {
             var raw = value switch
             {
@@ -454,7 +459,7 @@ namespace Moonwell.Build
                 ?? (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? members.FirstOrDefault(one => NumberOf(one.Member) == number).Member?.Name : null);
 
             var type = GlobalName(held);
-            if (held.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == "FlagsAttribute"))
+            if (IsFlags(held))
             {
                 var tokens = raw.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(token => token != "_").ToList();
                 if (tokens.Count == 0)
@@ -474,6 +479,8 @@ namespace Moonwell.Build
 
             return Find(raw.Trim()) is { } found ? type + "." + found : null;
         }
+
+        private static bool IsFlags(Type type) => type.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == FlagsRule + "Attribute");
 
         private static List<(FieldInfo Member, List<string> Texts)> MembersOf(Type type)
         {
@@ -520,7 +527,7 @@ namespace Moonwell.Build
         // What the build allows of a field, read from the same attributes it checks with (RuleChecks in Moonwell.Objects): null when it
         // takes the value; "lifts" is set when it takes it only under [BeyondLimits] (a range, a length, a number of entries); else
         // what it allows instead, however the class is marked.
-        private static string? Refusal(Field field, Type held, FieldValue value, IReadOnlyDictionary<uint, string> texts, Standards standards, ref bool lifts)
+        internal static string? Refusal(Field field, Type held, FieldValue value, IReadOnlyDictionary<uint, string> texts, Standards standards, ref bool lifts)
         {
             if (field.Property == null)
             {
@@ -574,7 +581,7 @@ namespace Moonwell.Build
 
             if (held.IsEnum && Literal(held, value, texts, standards) is { } literal && EnumNumber(held, literal) is { } bits)
             {
-                var flags = held.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == "FlagsAttribute");
+                var flags = IsFlags(held);
                 if (flags && (bits & ~AllBits(held)) != 0)
                 {
                     return "only the values of " + held.Name + " and their combinations";
@@ -700,6 +707,17 @@ namespace Moonwell.Build
             public string? Carrier { get; set; }
         }
 
+        private const string FlagsRule = "Flags";
+
+        /// <summary>
+        /// The attributes whose rules import reads (<c>[Limits]</c> as "Limits"), the ones RuleChecks in Moonwell.Objects enforces;
+        /// ObjectImportRulesTests holds the two lists to each other, so that a rule the build gains is one import reads too.
+        /// </summary>
+        internal static IReadOnlyList<string> RuleAttributes { get; } = new[] { "Limits", "NonNegative", "Required", "MaxLength", "MaxEntries", "ListedValues", "NumberList", FlagsRule };
+
+        /// <summary>The members of <c>[SharedField]</c> that import reads as rules, which RuleChecks reads of it.</summary>
+        internal static IReadOnlyList<string> SharedRuleMembers { get; } = new[] { "HasLimits", "Min", "Max", "NonNegative", "Required" };
+
         /// <summary>A field of a standard class: the type it holds, its property (null for one the class sets by id only) and limits.</summary>
         internal sealed record Field(Type Held, string? Property, Rules Rules);
 
@@ -772,8 +790,8 @@ namespace Moonwell.Build
 
                     foreach (var shared in current.GetCustomAttributesData().Where(attribute => attribute.AttributeType.Name == "SharedFieldAttribute"))
                     {
-                        bool Flag(string member) => shared.NamedArguments.Any(named => named.MemberName == member && named.TypedValue.Value is true);
-                        double Named(string member, double otherwise) => shared.NamedArguments.Where(named => named.MemberName == member).Select(named => System.Convert.ToDouble(named.TypedValue.Value, CultureInfo.InvariantCulture)).DefaultIfEmpty(otherwise).First();
+                        bool Flag(string member) => SharedRuleMembers.Contains(member) && shared.NamedArguments.Any(named => named.MemberName == member && named.TypedValue.Value is true);
+                        double Named(string member, double otherwise) => SharedRuleMembers.Contains(member) ? shared.NamedArguments.Where(named => named.MemberName == member).Select(named => System.Convert.ToDouble(named.TypedValue.Value, CultureInfo.InvariantCulture)).DefaultIfEmpty(otherwise).First() : otherwise;
                         var hasLimits = Flag("HasLimits");
                         names.TryAdd((string)shared.ConstructorArguments[0].Value!, ((string)shared.ConstructorArguments[1].Value!, new Rules(
                             hasLimits ? Named("Min", double.NegativeInfinity) : double.NegativeInfinity,
@@ -791,7 +809,7 @@ namespace Moonwell.Build
                         var attributes = property.GetCustomAttributesData();
                         if (attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == "FieldAttribute")?.ConstructorArguments[0].Value is string id)
                         {
-                            CustomAttributeData? Find(string name) => attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == name + "Attribute");
+                            CustomAttributeData? Find(string name) => RuleAttributes.Contains(name) ? attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == name + "Attribute") : throw new InvalidOperationException(name + " is no attribute of RuleAttributes");
                             int? Count(string name) => Find(name) is { } data ? System.Convert.ToInt32(data.ConstructorArguments[0].Value, CultureInfo.InvariantCulture) : null;
                             var limits = Find("Limits");
                             names.TryAdd(id, (property.Name, new Rules(
