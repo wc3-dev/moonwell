@@ -32,8 +32,8 @@ namespace UnreadBaseValues
         }
     }
 
-    // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in the other modes; the balance sets' tables
-    // read the plain axe in every mode. The Footman's life is the same everywhere.
+    // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in the other modes under the base tables; the
+    // balance sets' files give the plain axe alone, which is unseen in the game, so the build still writes it under a set.
     [ObjectId("h003")]
     public class Thrower : Moonwell.Objects.Creeps.Units.IceTroll
     {

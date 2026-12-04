@@ -42,6 +42,26 @@ namespace Moonwell.Build
             new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
             new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
 
+        /// <summary>Standard data with only the objects of a Values JSON's <c>objects</c> property (as <c>unit.json</c> writes them), for a test of what the data says of an object.</summary>
+        /// <param name="json">A JSON object with an <c>objects</c> property.</param>
+        /// <returns>The standard data, with no fields, no gameplay constants and the objects under the kind <c>unit</c>.</returns>
+        internal static StandardData FromObjectsJson(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            var objects = new Dictionary<string, StandardObject>(StringComparer.Ordinal);
+            foreach (var entry in document.RootElement.GetProperty("objects").EnumerateObject())
+            {
+                objects[entry.Name] = ReadObject(entry.Value);
+            }
+
+            return new StandardData(
+                KindFiles.ToDictionary(kind => kind, kind => (IReadOnlyList<ObjectField>)new List<ObjectField>(), StringComparer.Ordinal),
+                KindFiles.ToDictionary(kind => kind, kind => (IReadOnlySet<string>)new HashSet<string>(objects.Keys), StringComparer.Ordinal),
+                objects,
+                new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
+                new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
+        }
+
         /// <summary>A field of an object kind, as the metadata describes it.</summary>
         /// <param name="Id">The field's four-character id.</param>
         /// <param name="Type">The field's type: <c>int</c>, <c>float</c>, <c>bool</c>, <c>string</c>, <c>objectList</c>, <c>objectRef</c> or <c>choice</c>.</param>
@@ -138,12 +158,13 @@ namespace Moonwell.Build
                 level);
         }
 
-        /// <summary>Whether a field's value in a set of tables differs between the graphics modes (an icon that is another file in Classic).</summary>
+        /// <summary>Whether a field's value in the base tables or in a set's differs between the graphics modes (an icon that is another file in Classic).</summary>
         /// <remarks>
-        /// A set's tables replace whole files of the base's, so a set can read a field the same in every mode that the base
-        /// tables read by mode (the Ice Troll's missile art). The data lists the keys by mode of each set that does not read
-        /// the base's; a set it does not list reads the base's. Unseen in the game: the readings are the files', not a set
-        /// run in each graphics mode.
+        /// A set's tables replace whole files of the base's, and the data lists the keys by mode of each set that does not read
+        /// the base's. A field differs by mode in a set when either the base tables' list or the set's own says so, never
+        /// fewer than the base's: the files say a set reads the Ice Troll's missile art alike in every mode, but that is not
+        /// seen in the game (the game may layer the base's Reforged line over the set's file), so a map's value of it is
+        /// still written until a game check shows it.
         /// </remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The field's id.</param>
@@ -157,8 +178,11 @@ namespace Moonwell.Build
                 return false;
             }
 
-            var modes = set != null && standard.SetModes.TryGetValue(set, out var own) ? own : standard.Modes;
-            return modes.Count > 0 && Moonwell.GameData.StandardObjects.ValueAt(key => modes.Contains(key) ? key : null, field, level) != null;
+            var own = set != null && standard.SetModes.TryGetValue(set, out var listed) ? listed : null;
+            return Moonwell.GameData.StandardObjects.ValueAt(
+                key => standard.Modes.Contains(key) || (own != null && own.Contains(key)) ? key : null,
+                field,
+                level) != null;
         }
 
         /// <summary>The hero bonuses of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>
