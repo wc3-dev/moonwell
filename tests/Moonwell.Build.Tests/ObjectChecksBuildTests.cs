@@ -262,6 +262,24 @@ namespace Moonwell.Build.Tests
             Assert.Contains(Unused, log);
         }
 
+        [Theory]
+        [InlineData("CreateUnit(Player(0), FourCC(\"A002\"), 0.0, 0.0, 0.0)")]
+        [InlineData("CreateUnit(Player(0), FourCC('A002'), 0.0, 0.0, 0.0)")]
+        public void a_class_the_readable_old_script_names_by_its_id_is_used(string call)
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "function InitGlobals()\n    " + call + "\nend\n"));
+
+            Assert.DoesNotContain(Unused, log);
+        }
+
+        [Fact]
+        public void a_class_the_readable_old_script_names_only_by_another_id_is_still_unused()
+        {
+            var log = Build(SpareObjects, copy => WriteLibrary(copy, "function InitGlobals()\n    CreateUnit(Player(0), FourCC(\"A009\"), 0.0, 0.0, 0.0)\nend\n"));
+
+            Assert.Contains(Unused, log);
+        }
+
         [Fact]
         public void a_class_an_object_the_files_keep_names_is_used()
         {
