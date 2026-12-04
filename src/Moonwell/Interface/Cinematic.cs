@@ -29,9 +29,6 @@ namespace Moonwell
 
         private static List<Cinematic> Playing => playing ??= new List<Cinematic>();
 
-        /// <summary>Counts the fades, so a fade's later end does not take away a newer fade's colour.</summary>
-        private static int fades;
-
         private readonly Func<Cinematic, IEnumerable<Wait>> scene;
 
         private readonly Player? shownTo;
@@ -141,7 +138,7 @@ namespace Moonwell
             return Transmission.Say(this, speaker, text, voice, shownTo, name, seconds);
         }
 
-        /// <summary>Covers the watchers' screens with a colour, black unless given, over the seconds; it stays until FadeIn, or until the cinematic ends, which fades it back in over 1 s. <c>yield return</c> waits for it.</summary>
+        /// <summary>Covers the watchers' screens with a colour, black unless given, over the seconds; it stays until FadeIn, or until the cinematic ends, which fades it back in over 1 s. <c>yield return</c> waits for it. Outside a cinematic, Game.FadeOut does this.</summary>
         public Wait FadeOut(float seconds, Color? color = null)
         {
             fadeColor = color ?? Color.Black;
@@ -150,7 +147,7 @@ namespace Moonwell
             return Wait.Seconds(seconds);
         }
 
-        /// <summary>Uncovers the watchers' screens over the seconds, from the last fade's colour, black at the start. <c>yield return</c> waits for it.</summary>
+        /// <summary>Uncovers the watchers' screens over the seconds, from the last fade's colour, black at the start. <c>yield return</c> waits for it. Outside a cinematic, Game.FadeIn does this.</summary>
         public Wait FadeIn(float seconds)
         {
             fadedOut = false;
@@ -207,7 +204,6 @@ namespace Moonwell
         {
             playing = null;
             listening = false;
-            fades = 0;
             ScreenChanged = null;
             LetterboxComing = null;
         }
@@ -235,7 +231,7 @@ namespace Moonwell
             }
             else if (filtered)
             {
-                ClearFilter(fades);
+                ClearFilter(ScreenFades.Newest);
             }
 
             if (ShownHere())
@@ -364,21 +360,12 @@ namespace Moonwell
         private int Filter(int fromAlpha, int toAlpha, float seconds)
         {
             filtered = true;
-            fades++;
-            if (ShownHere())
-            {
-                Runtime.World.ScreenFilter(fadeColor.R, fadeColor.G, fadeColor.B, fromAlpha, toAlpha, seconds);
-            }
-
-            return fades;
+            return ScreenFades.Begin(fadeColor, fromAlpha, toAlpha, seconds, ShownHere());
         }
 
         private void ClearFilter(int fade)
         {
-            if (fade == fades && ShownHere())
-            {
-                Runtime.World.EndScreenFilter();
-            }
+            ScreenFades.End(fade, ShownHere());
         }
     }
 }

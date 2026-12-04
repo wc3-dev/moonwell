@@ -4123,6 +4123,12 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
 - `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
   them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s.
+- `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
+  round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
+  it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
+  seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
+  screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
+  screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
 - `cine.Camera()`, with `Moonwell.Input`, changes the camera of every person watching, as a player's `Camera()` does.
   The camera stays where the scene left it: put it back in `Ended`.
 
