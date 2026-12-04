@@ -79,9 +79,6 @@ namespace Moonwell.Hosting
         /// <summary>Changes a field of a player's camera over some seconds, on that player's machine only. The code is as in CameraField; angles are in degrees.</summary>
         void SetField(player p, int field, float value, float seconds);
 
-        /// <summary>Pans a player's camera to a place over some seconds, on that player's machine only.</summary>
-        void PanCamera(player p, float x, float y, float seconds);
-
         /// <summary>Locks a player's camera on a unit with an offset in the world's directions, on that player's machine only.</summary>
         void FollowUnit(player p, unit u, float offsetX, float offsetY);
 

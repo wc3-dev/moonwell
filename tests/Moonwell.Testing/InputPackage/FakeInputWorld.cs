@@ -50,7 +50,7 @@ namespace Moonwell.Testing
         /// <summary>The changes for a screen, as "screen slot x y" and "cursor slot show" or "cursor slot hide", in order.</summary>
         public List<string> Calls = new List<string>();
 
-        /// <summary>One change the package made to a player's camera: its kind ("field", "pan", "follow", "stop", "reset", "bounds", "apply", "map-bounds", "input", "hotkey", "shake", "unshake" or "model"), the slot, and what the kind uses of the rest.</summary>
+        /// <summary>One change the package made to a player's camera: its kind ("field", "follow", "stop", "reset", "bounds", "apply", "map-bounds", "input", "hotkey", "shake", "unshake" or "model"), the slot, and what the kind uses of the rest.</summary>
         public sealed class CameraCall
         {
             /// <summary>What changed.</summary>
@@ -323,15 +323,6 @@ namespace Moonwell.Testing
             var call = Record("field", p);
             call.Field = field;
             call.A = value;
-            call.Seconds = seconds;
-        }
-
-        /// <summary>Remembers the pan.</summary>
-        public void PanCamera(player p, float x, float y, float seconds)
-        {
-            var call = Record("pan", p);
-            call.A = x;
-            call.B = y;
             call.Seconds = seconds;
         }
 

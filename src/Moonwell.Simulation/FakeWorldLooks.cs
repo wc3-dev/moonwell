@@ -41,6 +41,15 @@ namespace Moonwell
         public bool Flashy;
     }
 
+    /// <summary>A camera pan asked for a player.</summary>
+    public sealed class FakeCameraPan
+    {
+        /// <summary>The player, the place, whether seconds were given (false is the game's own glide), and the seconds.</summary>
+        public player Player = null!;
+        public float X, Y, Seconds;
+        public bool Timed;
+    }
+
     /// <summary>A minimap icon the runtime asked the fake world for.</summary>
     public sealed class FakeIcon
     {
