@@ -1,4 +1,6 @@
 using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Moonwell.MapFiles;
 using War3Net.Build.Extensions;
 using Xunit;
@@ -69,6 +71,47 @@ namespace Moonwell.Build.Tests
             Assert.Contains("                    public readonly bool Boss;\n", written);
             Assert.Contains("                public static readonly StepsItem[] Steps = new StepsItem[] { new StepsItem(\"Go\", 1f, false), new StepsItem(\"Fight\", 2.5f, true) };\n", written);
             Assert.Contains("            public static readonly float[] Rates = new float[] { 1f, 2.5f };\n", written);
+        }
+
+        [Fact]
+        public void a_json_list_of_objects_holding_lists_of_objects_names_the_inner_classes_by_the_classes_they_are_nested_in()
+        {
+            var written = Write(("delta.json", """
+                {
+                  "Routes": [
+                    { "Name": "North", "Points": [ { "X": 1, "Y": 2, "Marks": [ { "Id": 7 } ] }, { "X": 3, "Y": 4, "Marks": [] } ] },
+                    { "Name": "South", "Points": [] }
+                  ],
+                  "Lanes": [ { "Name": "Mid", "Points": [ { "X": 5, "Y": 6, "Marks": [ { "Id": 8 } ] } ] } ]
+                }
+                """));
+
+            Assert.Contains("            public sealed class RoutesItem\n", written);
+            Assert.Contains("                public sealed class PointsItem\n", written);
+            Assert.Contains("                    public sealed class MarksItem\n", written);
+            Assert.Contains("new RoutesItem(\"North\", new RoutesItem.PointsItem[] { new RoutesItem.PointsItem(1, 2, new RoutesItem.PointsItem.MarksItem[] { new RoutesItem.PointsItem.MarksItem(7) }), new RoutesItem.PointsItem(3, 4, new RoutesItem.PointsItem.MarksItem[0]) })", written);
+            Assert.Contains("new RoutesItem(\"South\", new RoutesItem.PointsItem[0])", written);
+            Assert.Contains("new LanesItem(\"Mid\", new LanesItem.PointsItem[] { new LanesItem.PointsItem(5, 6, new LanesItem.PointsItem.MarksItem[] { new LanesItem.PointsItem.MarksItem(8) }) })", written);
+            Assert.Empty(CompileErrors(written));
+        }
+
+        // The errors of compiling the text of Data.g.cs by itself.
+        internal static IReadOnlyList<string> CompileErrors(string text)
+        {
+            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+                .Split(Path.PathSeparator)
+                .Where(path => !Path.GetFileName(path).StartsWith("Moonwell", StringComparison.Ordinal))
+                .Select(path => MetadataReference.CreateFromFile(path))
+                .ToList();
+            var compilation = CSharpCompilation.Create(
+                "DataProbe",
+                new[] { CSharpSyntaxTree.ParseText(text) },
+                references,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            return compilation.GetDiagnostics()
+                .Where(one => one.Severity == DiagnosticSeverity.Error)
+                .Select(one => one.ToString())
+                .ToList();
         }
 
         [Theory]

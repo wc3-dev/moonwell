@@ -88,6 +88,65 @@ namespace Moonwell.Testing
             Expect.Equal(0, Player.One.LumberSpent, "lumber");
         }
 
+        /// <summary>A build's refund that comes after a cancel event of the player's in the same instant is taken off and the build no longer waits, so later income of its cost is no refund.</summary>
+        public static void RefundAfterTheEventForgetsTheBuild(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 80, 20);
+            Order(world, 0, Barracks, 200, 50);
+            world.Advance(1f);
+            Spending.Refunded(0);
+            Back(world, 0, 80, 20);
+            Expect.Equal(200, Player.One.GoldSpent, "gold refunded");
+            Expect.Equal(50, Player.One.LumberSpent, "lumber refunded");
+            world.Advance(1f);
+            Gold(world, 0, 80);
+            Lumber(world, 0, 20);
+            Expect.Equal(200, Player.One.GoldSpent, "income of its cost is not taken off");
+            Expect.Equal(50, Player.One.LumberSpent, "nor its lumber");
+        }
+
+        /// <summary>After such a refund, the start of a build of the same cost takes off the other one waiting, not a forgotten one.</summary>
+        public static void RefundAfterTheEventLeavesTheOther(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 160, 60);
+            Order(world, 0, Barracks, 160, 60);
+            world.Advance(1f);
+            Spending.Refunded(0);
+            Back(world, 0, 160, 60);
+            world.Advance(1f);
+            Spending.BuildStarted(0, Barracks);
+            Expect.Equal(160, Player.One.GoldSpent, "one refunded, one started");
+            world.Advance(1f);
+            Gold(world, 0, 160);
+            Lumber(world, 0, 60);
+            Expect.Equal(160, Player.One.GoldSpent, "nothing waits any more");
+            Expect.Equal(60, Player.One.LumberSpent, "nor its lumber");
+        }
+
+        /// <summary>After such a refund, the other build of the same cost is still matched by its own refund, and nothing waits after it.</summary>
+        public static void RefundAfterTheEventKeepsTheOtherMatched(FakeWorld world)
+        {
+            Player.One.Gold = 1000;
+            Player.One.Lumber = 1000;
+            Order(world, 0, Farm, 80, 20);
+            Order(world, 0, Barracks, 80, 20);
+            Order(world, 0, Peasant, 200, 50);
+            world.Advance(1f);
+            Spending.Refunded(0);
+            Back(world, 0, 80, 20);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(200, Player.One.GoldSpent, "both refunded");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(200, Player.One.GoldSpent, "a third rise is income");
+            Expect.Equal(50, Player.One.LumberSpent, "and its lumber");
+        }
+
         /// <summary>A building's or an upgrade's refund comes before its event, and so do a killed building's two queued units; what the game keeps stays spent.</summary>
         public static void RefundBeforeTheEvent(FakeWorld world)
         {

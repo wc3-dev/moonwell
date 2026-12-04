@@ -433,6 +433,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "teams.seated-bot-takes-result", Run = TeamCases.SeatedBotTakesResult });
             list.Add(new Case { Name = "teams.draw-ends-neutral", Run = TeamCases.DrawEndsNeutral });
             list.Add(new Case { Name = "teams.game-draw", Run = TeamCases.GameDraw });
+            list.Add(new Case { Name = "teams.simulation-seats-alliances", Run = TeamCases.SimulationSeatsTeamAlliances });
             list.Add(new Case { Name = "teams.box-pauses", Run = TeamCases.BoxPauses });
             list.Add(new Case { Name = "teams.kept-running-behind-box", Run = TeamCases.KeptRunningBehindBox });
             list.Add(new Case { Name = "teams.over-team", Run = TeamCases.OverTeam });
@@ -2539,6 +2540,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.falls-count", Run = SpendingCases.FallsCount });
             list.Add(new Case { Name = "spending.code-is-not-spending", Run = SpendingCases.CodeIsNotSpending });
             list.Add(new Case { Name = "spending.refund-after-the-event", Run = SpendingCases.RefundAfterTheEvent });
+            list.Add(new Case { Name = "spending.refund-after-the-event-forgets-the-build", Run = SpendingCases.RefundAfterTheEventForgetsTheBuild });
+            list.Add(new Case { Name = "spending.refund-after-the-event-leaves-the-other", Run = SpendingCases.RefundAfterTheEventLeavesTheOther });
+            list.Add(new Case { Name = "spending.refund-after-the-event-keeps-the-other-matched", Run = SpendingCases.RefundAfterTheEventKeepsTheOtherMatched });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
