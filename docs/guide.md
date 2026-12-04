@@ -3180,8 +3180,10 @@ public class GuardTests
 
 - `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
   class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
-  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), registers its
-  object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then every `OnGameStart`.
+  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), with teammates
+  allied as the built map's `config` makes them (`Alliance.Allied`, plus shared vision and shared control when the team
+  has them), registers its object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then
+  every `OnGameStart`.
   `Simulation.Start(map)` does the same with a map the test made before the call, when an earlier start's classes may
   still be registered, so it cannot show that throw. `Simulation.Start()` starts an empty game, with nothing of the
   map's, for units and brains the test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
@@ -4557,10 +4559,9 @@ count:
   amounts in between is taken for the refund, and the real one is then missed. Of two builds with the same cost, if the
   wrong one is taken for refunded and its builder then goes, the other's refund is missed. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
-- The cost of a build that never starts is forgotten when its refund comes, but not when the refund comes after a cancel
-  event of the player's in the same instant. The refund is taken off then too, but the cost stays until something else
-  removes it, such as the builder's death. Until then, later income of exactly that gold and lumber may be taken for a
-  refund, and the start of a build with the same cost may remove that cost instead of its own.
+- A cancelled unit's refund that is exactly the cost of a build that never started, in the instant of a cancel event of
+  the player's, forgets that build's cost whether it comes before or after the event. The build's own refund is then
+  missed.
 - Refunds with no such event are not taken off: those of a building that is removed or changes owner with something in
   its queue, and of a hero that `hero.Revive` revives while an altar does.
 - Other income takes nothing off: items sold back, gold and lumber items, bounties, Pillage and Unsummon. Upkeep is no
@@ -4570,8 +4571,7 @@ count:
   helping, `hero.Revive` while an altar revives the hero, gold sent to an ally, builds queued with Shift, builds ordered
   on a target instead of a place, a builder that changes owner or whose player leaves, buildings killed in combat (the
   check killed them by code), buildings killed with a hero in training or several kinds of work queued, other income
-  that matches a refund or comes in the same instant as one, a build's refund that comes after a cancel event in the
-  same instant, or Reforged graphics.
+  that matches a refund or comes in the same instant as one, or Reforged graphics.
 
 `player.Units` is a new list at each read of the player's living units, in the game's order: hidden ones too (inside a
 transport), Moonwell's dummies left out. It takes in a unit Moonwell has not met yet, so it is not for `Local.For`.
