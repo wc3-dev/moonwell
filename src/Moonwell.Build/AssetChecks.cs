@@ -32,8 +32,11 @@ namespace Moonwell.Build
         /// <param name="targetPath">The map's built assembly.</param>
         /// <param name="objects">The declared objects; none for a map without Moonwell.Objects.</param>
         /// <param name="log">Where the warnings go.</param>
-        public static void Run(MapProject project, string targetPath, IReadOnlyList<DeclaredObject> objects, TextWriter log)
+        /// <param name="standard">The standard data, for the variation count of an object that does not set its own; empty when not known.</param>
+        /// <param name="set">The data set the standard values are read in.</param>
+        public static void Run(MapProject project, string targetPath, IReadOnlyList<DeclaredObject> objects, TextWriter log, StandardData? standard = null, string? set = null)
         {
+            standard ??= StandardData.Empty;
             GameFiles game;
             try
             {
@@ -52,10 +55,10 @@ namespace Moonwell.Build
                     .ToList();
                 var inMap = new HashSet<string>(staged.Select(Key), StringComparer.OrdinalIgnoreCase);
                 var declaredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var references = DeclaredReferences(objects, declaredPaths)
+                var references = DeclaredReferences(objects, declaredPaths, standard, set)
                     .Concat(CodeReferences(targetPath, declaredPaths))
-                    .Concat(KeptReferences(project.StagedFolder, declaredPaths))
-                    .Concat(AssetDataReferences(project.AssetsFolder, game));
+                    .Concat(KeptReferences(project.StagedFolder, declaredPaths, standard, set))
+                    .Concat(AssetDataReferences(project.AssetsFolder, game, standard, set));
                 foreach (var reference in references)
                 {
                     Check(reference, inMap, game, log);
@@ -97,12 +100,12 @@ namespace Moonwell.Build
         }
 
         // Each path the declared objects' values name, once for each class and field; the paths go into data too.
-        private static IEnumerable<Reference> DeclaredReferences(IReadOnlyList<DeclaredObject> objects, HashSet<string> data)
+        private static IEnumerable<Reference> DeclaredReferences(IReadOnlyList<DeclaredObject> objects, HashSet<string> data, StandardData standard, string? set)
         {
             var seen = new HashSet<(string, string)>();
             foreach (var declared in objects)
             {
-                var variations = VariationCount(declared.Kind, declared.Changed.Select(one => (one.Key.Split(':')[0], one.Value)));
+                var variations = VariationCount(declared.Kind, declared.Changed.Select(one => (one.Key.Split(':')[0], one.Value)), standard, set, declared.StandardRoot);
                 foreach (var (field, value) in declared.Changed)
                 {
                     if (value is not string text)
@@ -143,7 +146,7 @@ namespace Moonwell.Build
         }
 
         // The paths the staged object files name that no declared object does: the source map's objects no class declares.
-        private static IEnumerable<Reference> KeptReferences(string stagedFolder, HashSet<string> data)
+        private static IEnumerable<Reference> KeptReferences(string stagedFolder, HashSet<string> data, StandardData standard, string? set)
         {
             var seen = new HashSet<(string, string)>();
             foreach (var fileKind in Moonwell.MapFiles.Kinds.All)
@@ -170,7 +173,7 @@ namespace Moonwell.Build
                     foreach (var entry in objectFile.Original.Concat(objectFile.Custom))
                     {
                         var id = SourceObjectFile.IdOf(entry);
-                        var variations = VariationCount(kind, entry.Mods.Select(mod => (mod.Field, (object?)SourceObjectFile.ValueOf(mod))));
+                        var variations = VariationCount(kind, entry.Mods.Select(mod => (mod.Field, (object?)SourceObjectFile.ValueOf(mod))), standard, set, entry.BaseId.Length > 0 ? entry.BaseId : entry.Id);
                         foreach (var mod in entry.Mods)
                         {
                             if (SourceObjectFile.ValueOf(mod) is not string text)
@@ -192,7 +195,7 @@ namespace Moonwell.Build
         }
 
         // The paths the object data in the assets' own SLK and text files name: those at the game's paths, which replace the game's.
-        private static IEnumerable<Reference> AssetDataReferences(string assetsFolder, GameFiles game)
+        private static IEnumerable<Reference> AssetDataReferences(string assetsFolder, GameFiles game, StandardData standard, string? set)
         {
             var files = AssetFiles.Find(assetsFolder)
                 .Where(file => file.EndsWith(".slk", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".txt", StringComparison.OrdinalIgnoreCase));
@@ -204,7 +207,7 @@ namespace Moonwell.Build
                 }
 
                 var lines = File.ReadAllLines(System.IO.Path.Combine(assetsFolder, file), Encoding.Latin1);
-                var cells = file.EndsWith(".slk", StringComparison.OrdinalIgnoreCase) ? SlkCells(lines, file) : TextCells(lines);
+                var cells = file.EndsWith(".slk", StringComparison.OrdinalIgnoreCase) ? SlkCells(lines, file, standard, set) : TextCells(lines);
                 var seen = new HashSet<(string, string)>();
                 foreach (var (row, field, text, variations) in cells)
                 {
@@ -248,7 +251,7 @@ namespace Moonwell.Build
         // A table in SLK form: C records with an X column and a Y row (each stays as it was when a record leaves it out) and a K
         // value, a number or a quoted text. The first row names the columns, the first column the rows. A destructable's or
         // doodad's table has the number of variations in numVar.
-        private static IEnumerable<(string Row, string Field, string Text, int Variations)> SlkCells(string[] lines, string file)
+        private static IEnumerable<(string Row, string Field, string Text, int Variations)> SlkCells(string[] lines, string file, StandardData standard, string? set)
         {
             var values = new Dictionary<(int Column, int Row), string>();
             int column = 1, row = 1;
@@ -288,7 +291,16 @@ namespace Moonwell.Build
                 var count = -1;
                 if (withVariations && string.Equals(name, "file", StringComparison.OrdinalIgnoreCase))
                 {
-                    count = numbers > 0 && values.TryGetValue((numbers, one.Key.Row), out var number) && int.TryParse(number, out var parsed) ? Math.Max(parsed, 1) : 1;
+                    if (numbers > 0 && values.TryGetValue((numbers, one.Key.Row), out var number) && int.TryParse(number, out var parsed))
+                    {
+                        count = Math.Max(parsed, 1);
+                    }
+                    else
+                    {
+                        // A row that leaves numVar out is the standard object of its id, or a custom one with no base known here.
+                        var rowId = values.GetValueOrDefault((1, one.Key.Row), string.Empty);
+                        count = StandardCount(file.EndsWith("doodads.slk", StringComparison.OrdinalIgnoreCase) ? "dvar" : "bvar", rowId, standard, set);
+                    }
                 }
 
                 yield return (values.GetValueOrDefault((1, one.Key.Row), one.Key.Row.ToString(CultureInfo.InvariantCulture)), name, one.Value, count);
@@ -301,8 +313,8 @@ namespace Moonwell.Build
             return (kind == "destructable" && field == "bfil") || (kind == "doodad" && field == "dfil");
         }
 
-        // The number of variations an object sets (bvar, dvar), at least 1; 1 too when it sets none.
-        private static int VariationCount(string kind, IEnumerable<(string Field, object? Value)> values)
+        // The number of variations an object sets (bvar, dvar), at least 1; else its base object's standard count; 1 when neither is known.
+        private static int VariationCount(string kind, IEnumerable<(string Field, object? Value)> values, StandardData standard, string? set, string baseId)
         {
             var field = kind == "destructable" ? "bvar" : kind == "doodad" ? "dvar" : string.Empty;
             foreach (var (name, value) in values)
@@ -313,9 +325,14 @@ namespace Moonwell.Build
                 }
             }
 
-            // shortcut: an object that does not set its variation count is checked for its first variation only, as the standard
-            // object's count is not known here; revisit when the build passes the standard data to the asset check.
-            return 1;
+            return field.Length == 0 ? 1 : StandardCount(field, baseId, standard, set);
+        }
+
+        // The variation count the standard data gives an object, at least 1; 1 when it has none.
+        private static int StandardCount(string field, string standardId, StandardData standard, string? set)
+        {
+            var text = standardId.Length == 0 ? null : standard.Value(standardId, field, 0, set);
+            return text != null && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(1, count) : 1;
         }
 
         private static void Check(Reference reference, HashSet<string> inMap, GameFiles game, TextWriter log)
