@@ -18,11 +18,8 @@ namespace Moonwell
         [LocalSafe]
         public bool HasEnded { get; private set; }
 
-        /// <summary>The older sibling in its parent's list of children; null for the oldest.</summary>
-        internal Scoped? before;
-
-        /// <summary>The newer sibling in its parent's list of children; null for the newest.</summary>
-        internal Scoped? after;
+        /// <summary>Its place in its parent's list of children, while it is in it.</summary>
+        internal int slot = -1;
 
         /// <summary>Whether this object is in its parent's list of children.</summary>
         internal bool linked;
@@ -58,9 +55,9 @@ namespace Moonwell
             {
                 // Set first: a child adopted while they end, from a child's OnRemoved, ends at once, and is not run.
                 scope.childrenEnded = true;
-                while (scope.newest != null)
+                while (scope.NewestChild() != null)
                 {
-                    var child = scope.newest;
+                    var child = scope.NewestChild()!;
                     scope.Unlink(child);
                     child.End();
                 }

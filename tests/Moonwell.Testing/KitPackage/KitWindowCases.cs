@@ -212,9 +212,10 @@ namespace Moonwell.Testing
         private static List<Frame> Kids(Frame frame)
         {
             var kids = new List<Frame>();
-            for (var scoped = frame.newest; scoped != null; scoped = scoped.before)
+            var now = frame.ChildrenNow();
+            for (var k = now.Length - 1; k >= 0; k--)
             {
-                if (scoped is Frame child)
+                if (now[k] is Frame child)
                 {
                     kids.Add(child);
                 }

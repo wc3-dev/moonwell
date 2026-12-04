@@ -91,8 +91,14 @@ namespace Moonwell
         {
             var names = new List<string>();
             var counts = new List<int>();
-            for (var child = scope.newest; child != null; child = child.before)
+            for (var k = scope.childSlots.Count - 1; k >= 0; k--)
             {
+                var child = scope.childSlots[k];
+                if (child == null)
+                {
+                    continue;
+                }
+
                 var name = Names.NameOf(child);
                 var at = names.IndexOf(name);
                 if (at < 0)
