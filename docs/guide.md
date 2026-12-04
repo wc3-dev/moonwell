@@ -506,8 +506,8 @@ public sealed class KillCounter : UnitComponent
 - Reactions to the whole map (`OnGameStart`, `OnUnitCreated`, `OnUnitDamaged`, `OnUnitDied`, `OnUnitCast`,
   `OnHeroLevelUp`, `OnHeroSkillLearned`, `OnLeave`, `OnAllianceChanged`) go on a game or player component. A game
   component hears them for every unit; a player's components only for its own player's units: the unit's owner (the
-  caster's for `OnUnitCast`), for `OnUnitDamaged` the damaged unit's owner, then the source's, and for `OnUnitDied` the
-  dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
+  caster's for `OnUnitCast`, which runs when the spell takes effect, as `OnCast` does), for `OnUnitDamaged` the damaged
+  unit's owner, then the source's, and for `OnUnitDied` the dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
   and `OnUnitPetChanged` ([Pets](#pets)).
@@ -2995,7 +2995,7 @@ public class GuardTests
     [Fact]
     public void AGuardAnswersTheAlarmOnce()
     {
-        var sim = Simulation.Start(new Settings(), seed: 7);     // the map's start, as the game runs it
+        var sim = Simulation.Start<Settings>(seed: 7);           // the map's start, as the game runs it
         var guard = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
         guard.Add(new Guard { HomeX = 0f, HomeY = 0f });
         var raider = Unit.Create(ObjectTypes.FourCC("ogru"), Player.Two, 1500f, 0f, Game.Instance);
@@ -3010,21 +3010,24 @@ public class GuardTests
     [Fact]
     public void TheRaidsAreBeaten()
     {
-        var sim = Simulation.Start(new Settings());
+        var sim = Simulation.Start<Settings>();
         Assert.True(sim.RunUntil(() => sim.Alive(Player.Two) == 0, 600f));   // ten minutes of the map's own raids
         Assert.True(sim.Alive(Player.One) > 0);
     }
 }
 ```
 
-- `Simulation.Start(map)` starts the map as the game would: its slots playing on their teams (slot 0 as a person when
-  it lists none), its object classes registered, its `Components`, its `PlayerComponents` on each playing slot, then
-  every `OnGameStart`. `Simulation.Start()` starts an empty game, with nothing of the map's, for units and brains the
-  test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
+- `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
+  class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
+  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), registers its
+  object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then every `OnGameStart`.
+  `Simulation.Start(map)` does the same with a map the test made before the call, when an earlier start's classes may
+  still be registered, so it cannot show that throw. `Simulation.Start()` starts an empty game, with nothing of the
+  map's, for units and brains the test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
-- `Simulation.Start(map, components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
+- `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
 - Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
@@ -5460,6 +5463,22 @@ nothing on the screen. Move the field to another class, set it on first use, or 
 rest, are safe keys. The rule does not see a key class from a library, or a generic class of your own that makes a
 dictionary keyed by its type parameter.
 
+The game makes the map class first, as the argument of `Runtime.Start`, and registers the map's object classes only after
+that. `ObjectTypes.IdOf<T>()` throws for a class that is not registered yet, so a call that runs while the map is made
+stops the script with nothing on the screen (MW0067): `private static readonly int BlinkId = ObjectTypes.IdOf<Blink>();`
+in the map class is such a call. What runs before the registration is the map's constructor and field initializers,
+what they make, call or read, and the static setup of each class they touch (the game's Lua runs a class's static
+field and property initializers and static constructor when the class is first read or made). So the rule follows the
+constructor through the map's own code, and rejects the call in a static field, property or constructor of the map
+class, of a base class, of a component the constructor adds to `Components`, of a class whose static member it reads,
+and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
+registration and is left alone, and so is a call in a lambda, an override, or a call through an interface or a
+delegate, which the rule does not follow. Ask for the id in `OnGameStart` or later, or in a property that reads it on
+first use. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
+`Simulation.Start(new Settings())` makes it before the call, when an earlier start's classes may still be registered.
+The rule does not see `Unit.Create<T>` and the other calls that ask for the id inside Moonwell: they throw the same
+way, but need the game to be running.
+
 The build loads the script in Lua without running it, as the game does first, and stops with the C# file and line when
 Lua refuses it. Lua allows 200 locals in a function: each parameter, local variable and object or collection
 initializer is one, and so are some values the compiler keeps (`?.`, a switch expression), so a method that adds 200
@@ -5654,3 +5673,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0063 | [A generic type's private static member named through other type arguments](#c-the-games-lua-cannot-run) | `public class Pool<T> { static int count; public static int Shared() => Pool<int>.count; }` | `public class Pool<T> { internal static int count; public static int Shared() => Pool<int>.count; }` |
 | MW0064 | [An enum or char made into text through a generic type parameter](#c-the-games-lua-cannot-run) | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday); }` | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday.ToString()); }` |
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
+| MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
