@@ -121,6 +121,25 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_destructable_that_sets_no_variation_count_is_checked_for_the_variations_of_its_standard_object()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            Directory.CreateDirectory(Path.Combine(project, "assets", "Models"));
+            File.WriteAllText(Path.Combine(project, "assets", "Models", "Fence_0.mdx"), "x");
+            WriteKept(project, Kind.Destructable, file =>
+            {
+                // Based on a standard destructable of several variations; it sets only its model's path.
+                file.AddCustom("LTlt", "B000").Set("bfil", 0, 0, new FieldValue.Text(@"Models\Fence_.mdl"));
+            });
+
+            var warnings = Lines(Build(project), "warning  ").Where(line => line.Contains("bfil names", StringComparison.Ordinal)).ToArray();
+
+            Assert.Equal(
+                new[] { @"warning  war3map.w3b B000: bfil names Models\Fence_.mdl, whose variation Models\Fence_1.mdl neither the game nor the map has" },
+                warnings);
+        }
+
+        [Fact]
         public void the_object_data_in_the_assets_at_the_games_paths_is_checked()
         {
             var project = folders.TemporaryCopyOf("Sample");
