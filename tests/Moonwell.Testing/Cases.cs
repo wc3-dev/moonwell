@@ -2088,6 +2088,20 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text-box-same-text-after-typing", Run = FrameCases.TextBoxSameTextAfterTyping });
             list.Add(new Case { Name = "frames.slider-pool-keeps-range", Run = FrameCases.SliderPoolKeepsRange });
             list.Add(new Case { Name = "frames.text-box-limit-kept", Run = FrameCases.TextBoxLimitKept });
+            list.Add(new Case { Name = "frames.enabled-for-reads", Run = EnabledForCases.ReadsPerPlayer });
+            list.Add(new Case { Name = "frames.enabled-for-their-machine", Run = EnabledForCases.TurnsOffOnTheirMachine });
+            list.Add(new Case { Name = "frames.enabled-for-independent", Run = EnabledForCases.IndependentOfEnabled });
+            list.Add(new Case { Name = "frames.enabled-for-guard-click", Run = EnabledForCases.GuardDropsClick });
+            list.Add(new Case { Name = "frames.enabled-for-guard-every-machine", Run = EnabledForCases.GuardDropsOnEveryMachine });
+            list.Add(new Case { Name = "frames.enabled-for-guard-other-events", Run = EnabledForCases.GuardDropsOtherEvents });
+            list.Add(new Case { Name = "frames.enabled-for-guard-slider-echo", Run = EnabledForCases.GuardRetiresSliderEcho });
+            list.Add(new Case { Name = "frames.enabled-for-icon-button", Run = EnabledForCases.IconButtonGreyOnTheirMachineOnly });
+            list.Add(new Case { Name = "frames.enabled-for-made-after", Run = EnabledForCases.MadeAfterIsOff });
+            list.Add(new Case { Name = "frames.enabled-for-pool", Run = EnabledForCases.PoolDoesNotCarryOff });
+            list.Add(new Case { Name = "frames.enabled-for-catchers", Run = EnabledForCases.CatchersFollow });
+            list.Add(new Case { Name = "frames.enabled-for-ended", Run = EnabledForCases.EndedDoesNothing });
+            list.Add(new Case { Name = "frames.enabled-for-simulation", Run = SimulationFramesCases.ClickOffForOnePlayer });
+            list.Add(new Case { Name = "frames.load-enabled-for", Run = FramesLoadCases.OffForOnePlayer });
             list.Add(new Case { Name = "hud.looked-up-at-install", Run = HudCases.LookedUpAtInstall });
             list.Add(new Case { Name = "hud.piece-for-one-player", Run = HudCases.PieceForOnePlayer });
             list.Add(new Case { Name = "hud.command-button-by-scale", Run = HudCases.CommandButtonByScale });
@@ -2403,7 +2417,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cinematics.hides-over-frames", Run = CinematicCases.HidesOverFrames });
         }
 
-        /// <summary>Adds the multiboard, leaderboard and dialog cases.</summary>
+        /// <summary>Adds the multiboard, leaderboard, dialog and timer window cases.</summary>
         private static void AddBoardsAndDialogs(List<Case> list)
         {
             list.Add(new Case { Name = "boards.cells", Run = BoardCases.Cells });
@@ -2416,6 +2430,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dialogs.click", Run = BoardCases.Dialogs });
             list.Add(new Case { Name = "dialogs.queue", Run = BoardCases.DialogQueue });
             list.Add(new Case { Name = "dialogs.ends", Run = BoardCases.DialogEnds });
+            list.Add(new Case { Name = "timer-windows.counts", Run = BoardCases.TimerWindowCounts });
+            list.Add(new Case { Name = "timer-windows.repeats", Run = BoardCases.TimerWindowRepeats });
+            list.Add(new Case { Name = "timer-windows.follows-end", Run = BoardCases.TimerWindowFollowsEnd });
+            list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
+            list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
+            list.Add(new Case { Name = "timer-windows.settings", Run = BoardCases.TimerWindowSettings });
         }
 
         /// <summary>The spell framework's cases (decision 225).</summary>
@@ -2543,6 +2563,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.refund-after-the-event-forgets-the-build", Run = SpendingCases.RefundAfterTheEventForgetsTheBuild });
             list.Add(new Case { Name = "spending.refund-after-the-event-leaves-the-other", Run = SpendingCases.RefundAfterTheEventLeavesTheOther });
             list.Add(new Case { Name = "spending.refund-after-the-event-keeps-the-other-matched", Run = SpendingCases.RefundAfterTheEventKeepsTheOtherMatched });
+            list.Add(new Case { Name = "spending.training-refund-keeps-the-build", Run = SpendingCases.TrainingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.building-refund-keeps-the-build", Run = SpendingCases.BuildingRefundKeepsTheBuild });
+            list.Add(new Case { Name = "spending.training-refund-then-build-refund", Run = SpendingCases.TrainingRefundThenBuildRefund });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
             list.Add(new Case { Name = "spending.unsummon-is-income", Run = SpendingCases.UnsummonIsIncome });
             list.Add(new Case { Name = "spending.unstarted-build-is-refunded", Run = SpendingCases.UnstartedBuildIsRefunded });
