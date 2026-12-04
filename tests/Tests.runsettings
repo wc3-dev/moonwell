@@ -7,6 +7,7 @@
   it attaches lists the test that was running with Completed="False". A full run's longest stretch without a
   finished test is under a minute, so 10 minutes is a hang and not a slow machine. A nested dotnet process the
   stopped test started may be left running; it is the one whose command line names that test's project copy.
+  A run with MOONWELL_LAUNCH=1 takes tests/Tests.Launch.runsettings instead, with a longer limit.
 -->
 <RunSettings>
   <DataCollectionRunSettings>
