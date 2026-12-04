@@ -65,6 +65,11 @@ Windows desktop instead: nothing shows, and no window on the screen can take its
 seen or answered, so the run fails with the crash, and the game's picture can't be taken there. The game then
 writes `windowmode=0` to `War3Preferences.txt`, so keep a copy of that file and put it back after.
 
+`tests/Moonwell.GameRun` judges the lines the map writes to its run file. A scenario fails itself by writing a line that
+starts with `FAIL` (or `ERROR`; `--fail <start>` adds more starts). A scenario whose lines show a failure only in
+numbers, or that never wrote a line it should, is judged with `--expect <start>` (repeatable, or `GameRunOptions.Expect`):
+the run passes only if some line starts with each expected start, and the verdict names those no line starts with.
+
 The times are those of `dotnet test --no-build` on the machine this page was written on, with the game installed and
 `MOONWELL_LAUNCH` not set, so each project ran all its tests but those that start the game (two in
 `Moonwell.Lua.Tests`).

@@ -255,7 +255,7 @@ namespace Moonwell
             return World.AliveOf(player.Slot);
         }
 
-        /// <summary>Sets up the map's slots as the game does from its war3map.w3i: each playing, with its controller and race, on its team, numbered in the order the slots first name them, and passive to the others on it.</summary>
+        /// <summary>Sets up the map's slots as the game does from its war3map.w3i: each playing, with its controller and race, on its team, numbered in the order the slots first name them, and allied to the others on it as the built map's config makes them: each gives each other what its team gives (Allied, plus shared vision and shared control when the team has them).</summary>
         private static void Seat(FakeWorld world, List<Slot> slots)
         {
             // The slots the map does not list, as the game has them: 0 to 23 empty with no controller, 24 to 27 playing as the creeps (game-facts, probe `players`).
@@ -304,8 +304,8 @@ namespace Moonwell
                     var other = slots[j];
                     if (other.Team == slot.Team && other.Number != slot.Number)
                     {
-                        world.SetAllianceOf(world.PlayerAt(slot.Number), world.PlayerAt(other.Number), (int)Alliance.Passive);
-                        world.SetAllianceOf(world.PlayerAt(other.Number), world.PlayerAt(slot.Number), (int)Alliance.Passive);
+                        world.SetAllianceOf(world.PlayerAt(slot.Number), world.PlayerAt(other.Number), (int)slot.Team.Gives);
+                        world.SetAllianceOf(world.PlayerAt(other.Number), world.PlayerAt(slot.Number), (int)slot.Team.Gives);
                     }
                 }
             }

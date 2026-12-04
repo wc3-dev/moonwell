@@ -275,6 +275,41 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_give_of_lists_of_objects_holding_lists_of_objects_names_the_inner_classes_by_the_classes_they_are_nested_in()
+        {
+            var folder = Only("""
+                using System.Collections.Generic;
+                using Moonwell.BuildTime;
+
+                public sealed record RoutePoint(int X, int Y);
+
+                public sealed record Route(string Name, List<RoutePoint> Points);
+
+                public sealed class Gives : BuildStep
+                {
+                    public override void Run()
+                    {
+                        var routes = new List<Route>
+                        {
+                            new Route("North", new List<RoutePoint> { new RoutePoint(1, 2), new RoutePoint(3, 4) }),
+                            new Route("South", new List<RoutePoint>()),
+                        };
+                        Give("Delta", new { Routes = routes });
+                    }
+                }
+                """);
+
+            var (project, log) = Run(folder);
+            var data = Data(project);
+
+            Assert.Equal(string.Empty, log);
+            Assert.Contains("                public sealed class PointsItem\n", data);
+            Assert.Contains("new RoutesItem(\"North\", new RoutesItem.PointsItem[] { new RoutesItem.PointsItem(1, 2), new RoutesItem.PointsItem(3, 4) })", data);
+            Assert.Contains("new RoutesItem(\"South\", new RoutesItem.PointsItem[0])", data);
+            Assert.Empty(DataWriterTests.CompileErrors(data));
+        }
+
+        [Fact]
         public void a_give_and_a_data_file_of_one_name_is_an_error_naming_both()
         {
             var folder = folders.TemporaryCopyOf("BuildTime");
