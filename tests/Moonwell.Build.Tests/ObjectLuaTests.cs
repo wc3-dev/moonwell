@@ -397,9 +397,52 @@ namespace Moonwell.Build.Tests
         {
             using var game = compiled.Start();
 
-            // Tuned's constructor runs Firebolt's (Levels and PerLevel), then Set by level and Set of a whole field.
+            // Tuned only declares, so its class has no constructor of its own in the game: Firebolt's runs (Levels and PerLevel). Its
+            // Set by level and Set of a whole field are in the values the build wrote.
             // The damage is a float, so Lua prints it with its point (C18); the count is an int.
             Assert.Equal("100.0 250.0 300.0 3", Query(game, "local t = Objects.Tuned(); local d = t:getDamage(); return d:get(1) .. ' ' .. d:get(2) .. ' ' .. d:get(3) .. ' ' .. d:getCount()"));
+        }
+
+        [Fact]
+        public void object_classes_that_only_declare_are_left_out_of_csharplua()
+        {
+            var leftOut = LeftOutClasses.Find(compiled.AssemblyPath, compiled.Declarations.Objects, compiled.Declarations.Used);
+
+            // Left in: Arthas adds a component and DarkArthas inherits it, Firebolt has a lambda and Tuned inherits it, Duelist has a
+            // lambda, Gate sets a static field, Recruiter calls the core's Default, Veteran a helper of the map's, and Sentinel and
+            // Flask have reactions. DarkArthas and Tuned are left out on a base CSharp.lua compiles.
+            Assert.Equal(
+                new[]
+                {
+                    "Objects.Burn", "Objects.Claws", "Objects.DarkArthas", "Objects.Drilled", "Objects.Elemental", "Objects.Forge", "Objects.Mage",
+                    "Objects.Portal", "Objects.Rock", "Objects.Steady", "Objects.StrongFootman", "Objects.Tuned", "Objects.Zap",
+                },
+                leftOut.Keys.OrderBy(name => name, StringComparer.Ordinal));
+            Assert.Equal("Objects.Arthas", leftOut["Objects.DarkArthas"]);
+            Assert.Equal("Moonwell.Objects.Human.Units.Footman", leftOut["Objects.Mage"]);
+            Assert.Equal("Moonwell.Objects.Items.ClawsOfAttack15", leftOut["Objects.Claws"]);
+
+            // CSharp.lua compiled a stub of each on the class's own lines, and the build wrote the class on its base.
+            Assert.Equal(compiled.Source.Split('\n').Length, compiled.Marked.Split('\n').Length);
+            Assert.Contains("/// @CSharpLua.Ignore\npublic class Mage : Moonwell.Objects.Human.Units.Footman { }\n", compiled.Marked);
+            Assert.DoesNotContain("AttackType.Magic", compiled.Marked);
+            foreach (var script in new[] { compiled.Script, compiled.ReleaseScript })
+            {
+                Assert.Contains("  namespace.class(\"Mage\", function () return { base = function (out) return { out.Moonwell.Objects.Human.Units.Footman } end } end)\n", script);
+                Assert.Contains("  namespace.class(\"Tuned\", function () return { base = function (out) return { out.Objects.Firebolt } end } end)\n", script);
+                Assert.DoesNotContain("namespace.class(\"Mage\", function (namespace)", script);
+                Assert.Contains("namespace.class(\"Arthas\", function (namespace)", script);
+            }
+        }
+
+        [Fact]
+        public void a_class_left_out_is_made_and_inherits_in_lua()
+        {
+            using var game = compiled.Start();
+
+            Assert.True(Truth(game, "local t = Objects.Tuned(); return getmetatable(t) == Objects.Tuned and System.is(t, Objects.Firebolt) and System.is(t, Moonwell.Ability)"));
+            Assert.True(Truth(game, "return System.is(Objects.DarkArthas(), Objects.Arthas)"));
+            Assert.True(Truth(game, "return System.is(Moonwell.ObjectTypes.UnitMaker(Moonwell.ObjectTypes.FourCC('h003'))(), Objects.Mage)"));
         }
 
         [Fact]
@@ -704,7 +747,8 @@ namespace Moonwell.Build.Tests
             Assert.Equal("yes yes 1048640", Query(game, "return Objects.Report.Chosen(Objects.Mage(), Objects.Zap())"));
 
             // The enums are ignored: CSharp.lua writes their members as numbers (a debug build names them in a comment) and no Lua of their own.
-            Assert.Contains("33 --[[Moonwell.Objects.Targets.Air | Moonwell.Objects.Targets.Enemies]]", compiled.Script);
+            // The mage only declares, so it is left out (J271); Report's read of its targets is compiled.
+            Assert.Contains("(mage:getAttack1TargetsAllowed() & 32 --[[Targets.Enemies]])", compiled.Script);
             // Report's enum methods name the type (MoonwellObjects.DeathType, a nil in the game); nothing defines it.
             Assert.DoesNotMatch(@"(?<![gs]et|MoonwellObjects\.)DeathType", compiled.ReleaseScript);
             Assert.DoesNotContain("Moonwell.Objects.Targets", compiled.ReleaseScript);
@@ -914,6 +958,9 @@ namespace Moonwell.Build.Tests
                 Entry = File.ReadAllText(EntryWriter.Write(project, settings, true));
                 Script = LuaCompiler.Compile(project, map, assembly, false, Declarations, Ids, Standard, null);
                 Stubs = File.ReadAllText(Path.Combine(project.GeneratedFolder, "ObjectStubs.g.cs"));
+                AssemblyPath = assembly;
+                Source = File.ReadAllText(Path.Combine(folder, "Objects.cs"));
+                Marked = File.ReadAllText(Path.Combine(project.BuildFolder, "marked", "Objects.cs"));
                 ReleaseScript = LuaCompiler.Compile(project, SourceMap.Open(project, settings, TextWriter.Null), assembly, true, Declarations, Ids, Standard, null);
             }
 
@@ -931,6 +978,15 @@ namespace Moonwell.Build.Tests
 
             /// <summary>The stubs of the used classes CSharp.lua compiled.</summary>
             public string Stubs { get; }
+
+            /// <summary>The map's built assembly.</summary>
+            public string AssemblyPath { get; }
+
+            /// <summary>The fixture's Objects.cs as written.</summary>
+            public string Source { get; }
+
+            /// <summary>Objects.cs as CSharp.lua compiled it: marked, with the classes that only declare as stubs.</summary>
+            public string Marked { get; }
 
             /// <summary>The script of a release build, which has no comments.</summary>
             public string ReleaseScript { get; }
