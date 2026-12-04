@@ -5377,7 +5377,7 @@ Lua.Knockback.push(hero, 300f);   // the class is the table's, or the file's (kn
 - A method (`function T:f()`), a local function, a function marked `---@private` and a function's `...` are left out; the
   library can still use them.
 - A `null` for a parameter that is not optional, and is a Moonwell object, a game type, a `string` or a callback, throws an
-  `ArgumentNullException` naming the function and the parameter (`Knockback.push: owner must not be null`) where it is
+  `ArgumentNullException` naming the function (`Knockback.push was given null (Parameter 'owner')`, the parameter named once) where it is
   called, not an error inside the library. A parameter typed `any` or as a table takes `null`. An optional parameter
   followed by a required one has no default (`Unit? a, Unit b`), as C# allows a default only before other defaults.
 - A file whose comments before its first statement hold `---@bindings explicit` gets bindings only for the functions and

@@ -65,7 +65,7 @@ namespace Moonwell.Build.Tests
 
             Assert.Contains(
                 "/// <summary>Pushes a unit away.</summary>\n        [global::Moonwell.LuaLibrary]\n        public static bool push(global::Moonwell.Unit target, float distance, float? angle = null)\n"
-                + "        {\n            if (target is null)\n            {\n                throw new global::System.ArgumentNullException(\"target\", \"Knockback.push: target must not be null\");\n            }\n\n"
+                + "        {\n            if (target is null)\n            {\n                throw new global::System.ArgumentNullException(\"target\", \"Knockback.push was given null\");\n            }\n\n"
                 + "            return push__lua(target.Handle, distance, angle);\n        }",
                 text);
             Assert.Contains("/// @CSharpLua.Template = \"_G.Knockback.push({0}, {1}, {2})\"\n        private static bool push__lua(global::Moonwell.unit? target, float distance, float? angle)", text);
@@ -146,15 +146,15 @@ namespace Moonwell.Build.Tests
                 function Knockback.pair(first, second, third, whatever) end
                 """;
             var text = NamespacedFor(source);
-            Assert.Contains("\"Knockback.pair: first must not be null\"", text);
-            Assert.Contains("\"Knockback.pair: second must not be null\"", text);
+            Assert.Contains("ArgumentNullException(\"first\", \"Knockback.pair was given null\")", text);
+            Assert.Contains("ArgumentNullException(\"second\", \"Knockback.pair was given null\")", text);
             Assert.DoesNotContain("third must not", text);
             Assert.DoesNotContain("whatever must not", text);
             var pair = Compile(text, false).GetType("Lua.Knockback")!.GetMethod("pair")!;
 
             var first = Assert.IsType<ArgumentNullException>(Assert.Throws<TargetInvocationException>(() => pair.Invoke(null, new object?[] { null, "b", null, null })).InnerException);
             Assert.Equal("first", first.ParamName);
-            Assert.StartsWith("Knockback.pair: first must not be null", first.Message, StringComparison.Ordinal);
+            Assert.StartsWith("Knockback.pair was given null", first.Message, StringComparison.Ordinal);
             var second = Assert.IsType<ArgumentNullException>(Assert.Throws<TargetInvocationException>(() => pair.Invoke(null, new object?[] { "a", null, null, null })).InnerException);
             Assert.Equal("second", second.ParamName);
             // Given both, the call goes on to Lua, which .NET cannot run.
@@ -327,7 +327,7 @@ namespace Moonwell.Build.Tests
             game.Run("main()");
             game.Run("for round = 1, 3 do local due = pending; pending = {}; for i = 1, #due do due[i]() end end");
             var report =(string)game.Run("return udg_Report")[0];
-            Assert.Equal("Knockback.push: owner must not be null (Parameter 'owner')", report);
+            Assert.Equal("Knockback.push was given null (Parameter 'owner')", report);
         }
 
         private static List<(string Table, string Method)> Classes() => LuaLibraries.Bindings(Library.Split('\n'), "KnockBack", "lua/knockback.lua").ToList();

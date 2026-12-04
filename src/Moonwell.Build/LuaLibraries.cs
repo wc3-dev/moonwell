@@ -270,7 +270,7 @@ namespace Moonwell.Build
                 text.Append($"        public static {result} {Identifier(name)}({string.Join(", ", outer)})\n        {{\n");
                 foreach (var parameter in checks)
                 {
-                    text.Append($"            if ({Identifier(parameter)} is null)\n            {{\n                throw new global::System.ArgumentNullException(\"{parameter}\", \"{lua}: {parameter} must not be null\");\n            }}\n\n");
+                    text.Append($"            if ({Identifier(parameter)} is null)\n            {{\n                throw new global::System.ArgumentNullException(\"{parameter}\", \"{lua} was given null\");\n            }}\n\n");
                 }
 
                 text.Append($"            {(returns == null ? string.Empty : "return ")}{body};\n        }}\n\n");
