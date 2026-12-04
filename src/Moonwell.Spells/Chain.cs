@@ -17,18 +17,23 @@ namespace Moonwell.Spells
         }
 
         /// <summary>How many jumps after the first hit; 3 unless set.</summary>
+        [LocalSafe]
         public int Jumps { get; set; } = 3;
 
         /// <summary>How far a jump reaches; 500 unless set.</summary>
+        [LocalSafe]
         public float JumpRange { get; set; } = 500.0f;
 
         /// <summary>Each jump's damage as a share of the last's; 0.85 unless set.</summary>
+        [LocalSafe]
         public float Falloff { get; set; } = 0.85f;
 
         /// <summary>The seconds between jumps; 0.2 unless set.</summary>
+        [LocalSafe]
         public float Delay { get; set; } = 0.2f;
 
         /// <summary>The lightning between two units, a LightningKind; chain lightning unless set, none when empty.</summary>
+        [LocalSafe]
         public string Look { get; set; } = LightningKind.ChainLightningPrimary;
 
         /// <summary>Hits the target at once and jumps on, held by this ability so that it goes on after the cast has ended.</summary>

@@ -8,6 +8,7 @@ namespace Moonwell.Objects
 {
     /// <summary>The fields of an ability, which every standard ability class has.</summary>
     /// @CSharpLua.Ignore
+    [global::Moonwell.LocalSafe]
     public abstract class StandardAbility : global::Moonwell.Ability
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =

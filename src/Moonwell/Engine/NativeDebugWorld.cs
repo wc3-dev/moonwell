@@ -214,6 +214,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Moves a line to two other ground points: MoveLightningEx.</summary>
+        [InStep("the heights it gives are this machine's ground, and only place the line as this machine draws it: the line is moved on every machine, and nothing reads a line's ends back from the game")]
         public void MoveLine(int line, float x1, float y1, float x2, float y2)
         {
             var bolt = lines[line];

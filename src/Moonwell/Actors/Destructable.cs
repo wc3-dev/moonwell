@@ -79,7 +79,11 @@ namespace Moonwell
         protected virtual T DeclaredValue<T>(string field)
         {
             // The build has no world; the classes it reads override this.
+#if MOONWELL_LUA
             if (Runtime.World == null)
+#else
+            if (!Runtime.HasWorld)
+#endif
             {
                 return default(T)!;
             }

@@ -16,11 +16,9 @@ public class OwnCodeTests(ITestOutputHelper output)
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        ["Unit.Default.get > ObjectTypes.DefaultOf"] = "a unit's Default is the default object of the class it came in as, made by the map's constructor at its first read; "
-            + "the map's analyzer follows the constructor for Default<T>() but cannot know the class behind a unit's Default inside Local.For",
-        ["Item.Default.get > ObjectTypes.DefaultOf"] = "as for a unit's Default, for an item's",
-        ["Scope.Adopt > Scoped.End > Scoped.OnEnd"] = "a frame's or Kit window's constructor adds its own new frames; the check follows "
-            + "the End that Adopt gives a child of a scope already ended, which a new frame never is, and then every override of OnEnd",
+        ["Frame.Add > Frame.MakeTree > Frame.Make"] = "a frame's or Kit window's constructor adds frames it made to frames it made (a field of the object, "
+            + "or the object given to KitTicks.Place), which have no frame in the game yet, so MakeTree does not run there; the check tells an object made "
+            + "only when it is this, and cannot tell that the frame's handle is still null. Seen once Scope.Adopt's ending of a child was taken off",
     };
 
     [Fact]
@@ -29,7 +27,7 @@ public class OwnCodeTests(ITestOutputHelper output)
         var report = OwnCode.CheckSource();
 
         var read = $"checked {report.Members} members a map may call in a block, {report.Constructors} constructors, {report.Statics} static parts "
-            + $"in {report.MembersSeconds:0.0} s, and {report.Branches} branches on a value of one machine in {report.BranchesSeconds:0.0} s; "
+            + $"in {report.MembersSeconds:0.0} s, and {report.Branches} branches on a value of one machine and {report.Calls} calls given one in {report.BranchesSeconds:0.0} s; "
             + $"{report.Accepted.Count} taken on [InStep]'s reason";
         output.WriteLine(read);
         output.WriteLine(string.Join("\n", report.Faults));
@@ -183,6 +181,109 @@ public class OwnCodeTests(ITestOutputHelper output)
         var report = OwnCode.CheckPiece(LetterboxBranch.Replace("BRANCH", "if (!LetterboxHere()) { Restore(); }"));
 
         Assert.Empty(report.Faults);
+    }
+
+    // The shape of the terrain package's load look before 0.25.0 (Changes.Walk): a height read on this machine, rounded by
+    // a helper of its own, decided a correction that went through the shared crater pace, so the pace's count, its queue
+    // and its timer differed between machines. The fix sends the correction through a member of one machine.
+    private const string LoadLook = """
+        using System.Collections.Generic;
+
+        namespace Moonwell
+        {
+            internal sealed class InStepAttribute : System.Attribute
+            {
+                public InStepAttribute(string why)
+                {
+                }
+            }
+        }
+
+        namespace Moonwell.Piece
+        {
+            public static class Look
+            {
+                internal static location? Spot;
+
+                private static readonly List<float> waiting = new List<float>();
+
+                private static float allowance;
+
+                private static float Quarter(float amount)
+                {
+                    return (float)System.Math.Floor(amount * 4f + 0.5f) / 4f;
+                }
+
+                private static void Crater(float by)
+                {
+                    if (allowance >= 1f)
+                    {
+                        allowance -= 1f;
+                        return;
+                    }
+
+                    waiting.Add(by);
+                }
+
+                [InStep("changes only this machine's own ground")]
+                private static void SetRight(float by)
+                {
+                }
+
+                internal static void Walk()
+                {
+                    var off = Quarter(1f - Natives.GetLocationZ(Spot!));
+                    if (off != 0f)
+                    {
+                        CORRECT
+                    }
+                }
+            }
+        }
+        """;
+
+    [Fact]
+    public void a_value_of_one_machine_through_a_helper_that_decides_a_shared_pace_is_reported_at_the_branch_and_the_call()
+    {
+        var report = OwnCode.CheckPiece(LoadLook.Replace("CORRECT", "Crater(off);"));
+
+        Assert.Equal(new[]
+        {
+            "Piece.cs:47: Look.Walk branches on off, read on this machine, and one side: Look.Crater > Look.allowance is changed",
+            "Piece.cs:49: Look.Walk gives off, read on this machine, to Look.Crater > Look.waiting, which is changed",
+        }, report.Faults);
+    }
+
+    [Fact]
+    public void a_correction_through_a_member_of_one_machine_is_not_reported()
+    {
+        var report = OwnCode.CheckPiece(LoadLook.Replace("CORRECT", "SetRight(off);"));
+
+        Assert.Empty(report.Faults);
+    }
+
+    [Fact]
+    public void a_loop_run_as_often_as_a_value_of_one_machine_says_is_reported()
+    {
+        var report = OwnCode.CheckPiece("""
+            namespace Moonwell.Piece
+            {
+                public static class Loops
+                {
+                    internal static location? Spot;
+
+                    internal static void Make()
+                    {
+                        for (var i = 0; i < Natives.GetLocationZ(Spot!); i++)
+                        {
+                            Natives.CreateTimer();
+                        }
+                    }
+                }
+            }
+            """);
+
+        Assert.Equal(new[] { "Piece.cs:9: Loops.Make branches on Natives.GetLocationZ(Spot!), read on this machine, and one side: CreateTimer creates a handle" }, report.Faults);
     }
 
     private const string Members = """

@@ -67,9 +67,12 @@ namespace Moonwell.Build
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
-            CheckNames(project.MapName, RelativeFiles(project.MapFolder));
+            // Each name, file of the same name and texture the copy refuses is kept and the next file copied, so one build names
+            // them all: a refused file is left out, which no later check reads. A file that cannot be copied at all still stops it.
+            var mistakes = new DataMistakes();
+            CheckNames(project.MapName, RelativeFiles(project.MapFolder), mistakes);
             var assets = AssetFiles.Find(project.AssetsFolder);
-            CheckNames("assets", assets);
+            CheckNames("assets", assets, mistakes);
 
             if (Directory.Exists(project.StagedFolder))
             {
@@ -97,52 +100,67 @@ namespace Moonwell.Build
             File.WriteAllText(Path.Combine(project.StagedFolder, "war3map.lua"), script);
             writeObjectFiles(project.StagedFolder);
 
-            if (Directory.Exists(project.AssetsFolder))
+            if (!Directory.Exists(project.AssetsFolder))
             {
-                var packed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                mistakes.ThrowIfAny();
+                return;
+            }
 
-                // A file that replaces one of the map's is listed already, or is no import (war3map.wts).
-                var imported = new List<string>();
-                foreach (var file in assets)
+            var packed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            // A file that replaces one of the map's is listed already, or is no import (war3map.wts).
+            var imported = new List<string>();
+            foreach (var file in assets)
+            {
+                // A looks or models table is read by the build, not packed (decisions 321 and 399).
+                if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase))
                 {
-                    // A looks or models table is read by the build, not packed (decisions 321 and 399).
-                    if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var name = Images.PackedName(file);
-                    if (packed.TryGetValue(name, out var other))
-                    {
-                        throw new BuildException($@"assets\{other} and assets\{file} are both {name} in the map; keep one");
-                    }
-
-                    packed[name] = file;
-                    var target = Path.Combine(project.StagedFolder, name);
-                    var replaced = File.Exists(target) ? File.ReadAllBytes(target) : null;
-                    if (replaced == null)
-                    {
-                        imported.Add(name);
-                    }
-
-                    if (Images.IsPng(file))
-                    {
-                        Images.WriteBlp(Path.Combine(project.AssetsFolder, file), Path.Combine(project.StagedFolder, name), $@"assets\{file}");
-                    }
-                    else
-                    {
-                        Copy(project.AssetsFolder, file, project.StagedFolder);
-                    }
-
-                    // The same file in both is a copy `moonwell objects --to-map` put in the map, and needs no note.
-                    if (replaced != null && !replaced.AsSpan().SequenceEqual(File.ReadAllBytes(target)))
-                    {
-                        log.WriteLine($@"note: assets\{file} replaces the map's file");
-                    }
+                    continue;
                 }
 
-                ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
+                var shown = $@"assets\{file}";
+                var name = Images.PackedName(file);
+                if (packed.TryGetValue(name, out var other))
+                {
+                    mistakes.Of(shown).Add(0, $@"assets\{other} and {shown} are both {name} in the map; keep one");
+                    continue;
+                }
+
+                packed[name] = file;
+                var target = Path.Combine(project.StagedFolder, name);
+                var replaced = File.Exists(target) ? File.ReadAllBytes(target) : null;
+                if (Images.IsPng(file))
+                {
+                    try
+                    {
+                        Images.WriteBlp(Path.Combine(project.AssetsFolder, file), target, shown);
+                    }
+                    catch (BuildException refused)
+                    {
+                        mistakes.Of(shown).Add(0, refused.Message);
+                        continue;
+                    }
+                }
+                else
+                {
+                    Copy(project.AssetsFolder, file, project.StagedFolder);
+                }
+
+                if (replaced == null)
+                {
+                    imported.Add(name);
+                }
+
+                // The same file in both is a copy `moonwell objects --to-map` put in the map, and needs no note.
+                if (replaced != null && !replaced.AsSpan().SequenceEqual(File.ReadAllBytes(target)))
+                {
+                    log.WriteLine($@"note: {shown} replaces the map's file");
+                }
             }
+
+            // The grey copies and the looks' and models' copies are made from what was copied, and only once all of it was.
+            mistakes.ThrowIfAny();
+            ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
         }
 
         // The w3e is copied as it is unless the map class added tiles to its list (decision 283); then War3Net writes it, which
@@ -208,8 +226,8 @@ namespace Moonwell.Build
         }
 
         // War3Net packs a file under a hash of its name's UTF-16 letters, and Storm, the game's archive reader, hashes the name's bytes:
-        // the two agree on ASCII only. From U+0200 War3Net cannot pack the name at all.
-        private static void CheckNames(string folderName, IEnumerable<string> files)
+        // the two agree on ASCII only. From U+0200 War3Net cannot pack the name at all. A name is named once, at its first such letter.
+        private static void CheckNames(string folderName, IEnumerable<string> files, DataMistakes mistakes)
         {
             foreach (var file in files)
             {
@@ -217,7 +235,8 @@ namespace Moonwell.Build
                 {
                     if (letter.Value < ' ' || letter.Value > '~')
                     {
-                        throw new BuildException($@"{folderName}\{file} has ""{letter}"" in its name; a file in the map must be named with ASCII characters only, so rename it");
+                        mistakes.Of($@"{folderName}\{file}").Add(0, $@"{folderName}\{file} has ""{letter}"" in its name; a file in the map must be named with ASCII characters only, so rename it");
+                        break;
                     }
                 }
             }

@@ -19,6 +19,7 @@ namespace Moonwell.Objects
     [global::Moonwell.Objects.SharedField("unam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.Objects.SharedField("usca", "Scale", Label = "Scaling Value", Min = 0.1, Max = 10, HasLimits = true, NonNegative = true, Holds = typeof(float))]
     [global::Moonwell.Objects.SharedField("ustr", "Strength", Label = "Starting Strength", Min = 1, Max = 100, HasLimits = true, Holds = typeof(int))]
+    [global::Moonwell.LocalSafe]
     public abstract class StandardHero : global::Moonwell.Hero
     {
         private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =

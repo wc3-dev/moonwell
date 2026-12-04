@@ -5,7 +5,7 @@ using War3Net.Build.Extensions;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code casts with a dummy gets the dummy type and each spell's order (B13); one that doesn't gets neither.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class DummyBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

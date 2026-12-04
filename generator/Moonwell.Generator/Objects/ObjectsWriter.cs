@@ -96,6 +96,8 @@ public static class ObjectsWriter
             text.Append($"    {SharedFieldAttribute(field, SharedFields.MemberOf(kind, field.Id)!)}\n");
         }
 
+        // A map's Local.For may read a field, its declared value; a field is set only in a constructor, which the build checks.
+        text.Append("    [global::Moonwell.LocalSafe]\n");
         text.Append($"    public abstract class {name} : {Runtime}.{(hero ? "Hero" : kind.ToString())}\n    {{\n");
         text.Append("        private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =\n");
         text.Append("            new global::System.Collections.Generic.Dictionary<string, global::System.Type>\n            {\n");

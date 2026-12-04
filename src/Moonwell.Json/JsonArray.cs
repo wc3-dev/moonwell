@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace Moonwell.Json
 {
     /// <summary>A JSON array: <c>new JsonArray { 1, 2.5f, "three" }</c>.</summary>
+    [LocalSafe]
     public sealed class JsonArray : JsonNode, IEnumerable<JsonNode?>
     {
         private readonly List<JsonNode?> items = new List<JsonNode?>();

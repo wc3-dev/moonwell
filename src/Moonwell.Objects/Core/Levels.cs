@@ -30,18 +30,21 @@ namespace Moonwell.Objects
         }
 
         /// <summary>One value for every level: <c>Name = "Sharpened Blades"</c>, as <c>PerLevel(level => "Sharpened Blades")</c>.</summary>
+        [LocalSafe]
         public static implicit operator Levels<T>(T value)
         {
             return new Levels<T>(level => value);
         }
 
         /// <summary>The number of levels; 0 for a formula that has not been resolved.</summary>
+        [LocalSafe]
         public int Count
         {
             get { return values.Length; }
         }
 
         /// <summary>The value of a level, counted from 1; a formula that has not been resolved answers any level from 1.</summary>
+        [LocalSafe]
         public T this[int level]
         {
             get

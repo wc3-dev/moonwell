@@ -6,7 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the spell templates builds (decision 226): its script loads with the package's code, and each template's Channel ability is written with the targeting and options its template set, though the package names Channel's fields only in .NET.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 3")]
     [Trait("Loads", "BuiltMap")]
     public sealed class SpellsBuildTests
     {

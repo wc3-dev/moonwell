@@ -3,7 +3,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The files the build reads as the map's code: the stage and the stubs' look at the source agree.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     public sealed class CompiledFilesTests : IDisposable
     {
         private readonly SampleBuilds builds;

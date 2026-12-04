@@ -183,7 +183,7 @@ namespace Moonwell
             child.Parent = this;
             if (HasEnded || childrenEnded)
             {
-                child.End();
+                EndAdopted(child);
                 return;
             }
 
@@ -202,6 +202,16 @@ namespace Moonwell
                 Leaks.ScopeGrew(this);
             }
 #endif
+        }
+
+        /// <summary>
+        /// Ends a child adopted by a scope that has ended, at once. The check of Moonwell's own code would follow every
+        /// override of OnEnd from here, a Cast's too, as it cannot tell the child's class.
+        /// </summary>
+        [InStep("runs only when the adopting scope has ended. Code of one machine adopts in a frame's or Kit window's constructor, which adds frames it made to frames it made, none ended, so this does not run there. A child made before is one whose Parent Adopt changes: in a member a map may call the check reports that write, and in a constructor it is left to MakersOwn's shortcut, as any write to an object given")]
+        private static void EndAdopted(Scoped child)
+        {
+            child.End();
         }
 
         /// <summary>Leaves this scope out of a development build's leak report, as it holds many things by design: Procgen's ground (decision 326).</summary>

@@ -4,7 +4,7 @@ using War3Net.IO.Mpq;
 namespace Moonwell.Build.Tests
 {
     /// <summary><c>moonwell import</c>: an existing map as a Moonwell project, its old script kept running as a Lua library (decision 257).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     public sealed class OldMapImportTests : IDisposable
     {
         // An old map's script as World Editor writes it: its setup, which Moonwell's script makes again, a trigger and a variable.

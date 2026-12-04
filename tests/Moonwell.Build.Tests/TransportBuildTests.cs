@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map whose code reads a unit's transport or cargo listens for loads and unloads from the start; one that doesn't is not made to (decision 219).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class TransportBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with the damage package installs it from its Main; the Sample, without it, carries none of it.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     [Trait("Loads", "BuiltMap")]
     public sealed class DamageBuildTests : IDisposable
     {

@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map that reads a ready-made stat whose effect is the stats package's stops without it; one that references the package has it installed after the damage package, whatever its code names of it (decision 390).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 5")]
     public sealed class StatsBuildTests : IDisposable
     {
         private const string Reads = "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Settings : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            Game.Print(READ);\n        }\n    }\n}\n";

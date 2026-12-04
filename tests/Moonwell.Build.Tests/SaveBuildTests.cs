@@ -4,7 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A map with save classes gets the code that writes and reads each, a SaveKey checked, and its record file (decision 180).</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     [Trait("Loads", "BuiltMap")]
     public sealed class SaveBuildTests : IDisposable
     {

@@ -19,12 +19,15 @@ namespace Moonwell.Spells
         }
 
         /// <summary>How far from its middle it hits; 250 unless set.</summary>
+        [LocalSafe]
         public float Radius { get; set; } = 250.0f;
 
         /// <summary>The model played at its middle; none unless set.</summary>
+        [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
         /// <summary>Whether it blasts around the caster, with no target, instead of at a place; false unless set.</summary>
+        [LocalSafe]
         public bool AroundCaster
         {
             get => aroundCaster;

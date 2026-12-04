@@ -7,7 +7,7 @@ namespace Moonwell.Build.Tests
     /// A map whose code names GoldSpent or LumberSpent watches every player's gold and lumber from the start, with the
     /// events that make a rise a refund; a map that names neither makes none of those triggers.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 4")]
     [Trait("Loads", "BuiltMap")]
     public sealed class SpendingBuildTests : IDisposable
     {

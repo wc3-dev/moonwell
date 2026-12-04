@@ -9,7 +9,7 @@ namespace Moonwell.Build.Tests
     /// development script carries the mode. A map with the interactions and areas packages carries their views in a
     /// development build only, and so does a map with the AI package its tools.
     /// </summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class DebugBuildTests : IDisposable
     {
         private readonly SampleBuilds builds;

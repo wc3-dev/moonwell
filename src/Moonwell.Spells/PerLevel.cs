@@ -13,6 +13,7 @@ namespace Moonwell.Spells
         }
 
         /// <summary>One value for every level.</summary>
+        [LocalSafe]
         public static implicit operator PerLevel(float value)
         {
             return new PerLevel(value);

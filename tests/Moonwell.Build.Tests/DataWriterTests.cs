@@ -6,7 +6,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>The C# the build writes from the files in data\ (decision 259), and a map built with it.</summary>
-    [Collection("Sample")]
+    [Collection("Builds 2")]
     public sealed class DataWriterTests : IDisposable
     {
         private readonly TestFolders folders;
@@ -80,7 +80,7 @@ namespace Moonwell.Build.Tests
         [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3: the row's name X is taken by an earlier row")]
         [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1: the column A:number asks for the type number; use int, float or text")]
         [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
-        [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json: All holds a number in one place and text in another; a list's items share one shape")]
+        [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json:1: All holds a number in one place and text in another; a list's items share one shape")]
         [InlineData("2nd.json", "{}", @"data\2nd.json: its file name makes no C# name ('2nd'); start it with a letter")]
         public void a_file_the_build_cannot_make_into_csharp_fails_it(string file, string text, string expected)
         {
@@ -106,8 +106,8 @@ namespace Moonwell.Build.Tests
                     @"data\units.csv:4: the column Life is int, and '1.5' is not a whole number",
                     @"data\units.csv:4: the row's name Footman is taken by an earlier row",
                     @"data\units.csv:5: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only",
-                    @"data\waves.json: Rates holds a number in one place and text in another; a list's items share one shape",
-                    @"data\waves.json: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\waves.json:1: Rates holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:1: the key 2x makes no C# name ('2x'); start it with a letter",
                 },
                 Lines(error));
         }
@@ -123,9 +123,51 @@ namespace Moonwell.Build.Tests
             var lines = Lines(error);
             Assert.Equal(4, lines.Length);
             Assert.Equal(@"data\a.csv:2: a quoted value has no closing quote", lines[0]);
-            Assert.StartsWith(@"data\b.json is not JSON: ", lines[1]);
+            Assert.StartsWith(@"data\b.json:1: the file is not JSON: ", lines[1]);
             Assert.Equal(@"data\c.csv:2: the column A is int, and 'y' is not a whole number", lines[2]);
             Assert.Equal(@"data\c.csv:3: the column A is int, and 'w' is not a whole number", lines[3]);
+        }
+
+        [Fact]
+        public void a_json_files_mistakes_are_each_named_at_the_line_the_reader_found_it_on()
+        {
+            // Line 4 repeats a key; 5 and 6 are a list whose item on 6 differs; 8 is a key whose objects need a class line 7
+            // took; 10 is an item of that list of objects with a key that makes no name and a value that differs from line 9's.
+            var error = Assert.Throws<BuildException>(() => Write(("quests.json", """
+                {
+                  "Title": "The Keep",
+                  "2nd": 1,
+                  "Title": "again",
+                  "Rates": [1,
+                    "a"],
+                  "StepsItem": 1,
+                  "Steps": [
+                    { "Text": "Go", "Count": 1 },
+                    { "Text": 2, "2x": 3 }
+                  ]
+                }
+                """)));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\quests.json:3: the key 2nd makes no C# name ('2nd'); start it with a letter",
+                    @"data\quests.json:4: the key Title makes the name Title, which another key makes",
+                    @"data\quests.json:6: Rates holds a number in one place and text in another; a list's items share one shape",
+                    @"data\quests.json:8: the key Steps needs the class StepsItem, which another key makes",
+                    @"data\quests.json:10: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\quests.json:10: Steps.Text holds text in one place and a number in another; a list's items share one shape",
+                },
+                Lines(error));
+        }
+
+        [Fact]
+        public void a_file_that_is_not_json_is_named_at_the_line_the_reader_stopped_on()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(("b.json", "{\n  \"Rates\": [1,\n    2 }\n")));
+
+            Assert.StartsWith(@"data\b.json:3: the file is not JSON: ", error.Message);
+            Assert.DoesNotContain("LineNumber", error.Message);
         }
 
         [Fact]
@@ -137,7 +179,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     @"data\Waves.csv and data\waves.json both make Data.Waves; rename one",
-                    @"data\waves.json: All holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:1: All holds a number in one place and text in another; a list's items share one shape",
                 },
                 Lines(error));
         }
@@ -188,6 +230,44 @@ namespace Moonwell.Build.Tests
                 },
                 Lines(error));
             Assert.False(File.Exists(Path.Combine(MapProject.Find(copy).GeneratedFolder, DataWriter.FileName)));
+        }
+
+        [Fact]
+        public void a_build_reports_every_mistake_of_its_csv_json_looks_and_models_files_once_in_one_list_and_writes_no_map()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var project = MapProject.Find(copy);
+            Directory.CreateDirectory(project.DataFolder);
+            File.WriteAllText(Path.Combine(project.DataFolder, "units.csv"), "Id,Life:int\nFootman,x\n");
+            File.WriteAllText(Path.Combine(project.DataFolder, "waves.json"), "[\n  { \"Count\": 1 },\n  { \"Count\": \"many\" },\n  { \"Count\": \"few\" }\n]\n");
+            File.WriteAllText(Path.Combine(project.DataFolder, "zones.json"), "{\n  \"North\": 1,\n  \"North\": 2,\n");
+            var assets = Path.Combine(copy, "assets", "war3mapImported");
+            Directory.CreateDirectory(assets);
+            File.WriteAllText(Path.Combine(assets, "Icons.looks.csv"), "Name,Of,Round\nWolves,Wolfs,yes\nBears,Bares,yes\nBoars,Boars,maybe\n");
+            File.WriteAllText(Path.Combine(assets, "Heroes.models.csv"), "Name,Model\nFootman,Footman\n");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            // By file in the order the build reads them (data\ by name, then looks, then models tables), each file's by line.
+            var lines = Lines(error);
+            Assert.Equal(
+                new[]
+                {
+                    @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
+                    @"data\waves.json:3: All.Count holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:4: All.Count holds a number in one place and text in another; a list's items share one shape",
+                    @"assets\war3mapImported\Icons.looks.csv:2: Of is objects or a folder in assets, and there is no assets\Wolfs",
+                    @"assets\war3mapImported\Icons.looks.csv:3: Of is objects or a folder in assets, and there is no assets\Bares",
+                    @"assets\war3mapImported\Icons.looks.csv:4: Round is yes, no or empty, not maybe",
+                    @"assets\war3mapImported\Icons.looks.csv:4: Of is objects or a folder in assets, and there is no assets\Boars",
+                    @"assets\war3mapImported\Heroes.models.csv:2: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                },
+                lines.Where(line => !line.StartsWith(@"data\zones.json", StringComparison.Ordinal)).ToArray());
+
+            // zones.json stops being JSON at its end, past the repeated key, which is then not reached.
+            Assert.StartsWith(@"data\zones.json:4: the file is not JSON: ", lines[3]);
+            Assert.Equal(9, lines.Length);
+            Assert.False(File.Exists(project.ArchivePath));
         }
 
         [Fact]

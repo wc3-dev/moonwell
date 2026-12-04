@@ -42,15 +42,13 @@ namespace Moonwell.Build
         {
             // The map's own C# that runs here (a tooltip's formula) and CSharp.lua (a negative constant) write numbers in the
             // current culture, and the game reads them as the invariant culture writes them: 37.5 and -1, not a Swedish 37,5
-            // and its minus sign U+2212. Threads the build starts take it too; the caller gets its cultures back.
+            // and its minus sign U+2212. The current culture flows with the build's execution context into the tasks and
+            // threads it starts, and no further: the process's defaults are left alone, so builds running side by side in one
+            // process do not undo each other's. The caller gets its cultures back.
             var culture = CultureInfo.CurrentCulture;
             var uiCulture = CultureInfo.CurrentUICulture;
-            var threadCulture = CultureInfo.DefaultThreadCurrentCulture;
-            var threadUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
-            CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
             try
             {
                 return Build(path, options, log);
@@ -59,8 +57,6 @@ namespace Moonwell.Build
             {
                 CultureInfo.CurrentCulture = culture;
                 CultureInfo.CurrentUICulture = uiCulture;
-                CultureInfo.DefaultThreadCurrentCulture = threadCulture;
-                CultureInfo.DefaultThreadCurrentUICulture = threadUiCulture;
             }
         }
 

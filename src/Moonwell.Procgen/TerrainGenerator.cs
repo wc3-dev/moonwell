@@ -124,9 +124,11 @@ namespace Moonwell.Procgen
         public int Seed { get; }
 
         /// <summary>How far in from the area's edge the heights fade to the ground as it was, so an area inside a hand-made map has no seam; 0 for no fade, for areas that meet each other.</summary>
+        [LocalSafe]
         public float EdgeFade { get; set; } = 512f;
 
         /// <summary>The tile painted along roads, one of <c>Tile</c>'s; 0 (as it starts) leaves the tiles the rules paint.</summary>
+        [LocalSafe]
         public int RoadTile { get; set; }
 
         /// <summary>
@@ -134,6 +136,7 @@ namespace Moonwell.Procgen
         /// area into what lies under it, and across the borders of a <c>Mix</c>'s patches. Heights blend smoothly over it,
         /// and tiles, trees and blocking come from one biome or the other in ragged patches. 0 gives sharp borders.
         /// </summary>
+        [LocalSafe]
         public float BiomeBlend { get; set; } = 512f;
 
         /// <summary>

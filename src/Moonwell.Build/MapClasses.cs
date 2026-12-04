@@ -14,7 +14,15 @@ namespace Moonwell.Build
             return type.FullName!.Replace('+', '.');
         }
 
-        public static BuildException ConstructionError(Exception inner, string name, MapProject project)
+        // Thrown by Moonwell's runtime on .NET when code reaches for the game while there is none (Runtime.World, Game.Instance).
+        private const string NoGameExceptionName = "Moonwell.NoGameException";
+
+        /// <summary>The build's error for a class whose construction threw.</summary>
+        /// <param name="inner">What the constructor threw.</param>
+        /// <param name="name">The class constructed.</param>
+        /// <param name="project">The map project; lines in messages are relative to its folder.</param>
+        /// <param name="kind">The class's kind as <see cref="Declarations"/> names it (unit, hero, ability, ...), "map" for the map class, or null when not known: it says where game work goes.</param>
+        public static BuildException ConstructionError(Exception inner, string name, MapProject project, string? kind = null)
         {
             // A static field or a static constructor that throws surfaces as the type initializer's failure.
             while (inner is TypeInitializationException { InnerException: not null })
@@ -34,6 +42,11 @@ namespace Moonwell.Build
 
             var place = frame == null ? null : LineOf(frame, project);
             var prefix = place == null ? string.Empty : place + ": ";
+            if (inner.GetType().FullName == NoGameExceptionName)
+            {
+                return new BuildException($"{prefix}{name} calls the game while it is declared: {CalledFromProject(inner, project) ?? What(inner)} needs the game, which is not there while the build reads the class; {WorkGoes(kind, frame)}");
+            }
+
             if (inner is BadImageFormatException || IsLiveMemberWithoutGame(inner))
             {
                 return new BuildException($"{prefix}{name} calls the game while it is declared; game work starts from a reaction or the game's start");
@@ -53,6 +66,73 @@ namespace Moonwell.Build
 
             var thrownIn = new StackTrace(inner, false).GetFrame(0)?.GetMethod()?.DeclaringType?.FullName;
             return thrownIn == "Moonwell.Unit" || thrownIn == "Moonwell.Hero" || thrownIn == "Moonwell.Item";
+        }
+
+        // What a NoGameException says was reached for (the game's world, Game.Instance), read across the load context.
+        private static string What(Exception inner)
+        {
+            return (string?)inner.GetType().GetProperty("What")?.GetValue(inner) ?? "it";
+        }
+
+        // The member the map's own code called that reached for the game: the frame just inside its first frame in the project,
+        // as Game.Print, Player.Gold or Scope.After. Null when the call is the map's own frame (it read Game.Instance itself, or
+        // the member was inlined into it), when What names it.
+        private static string? CalledFromProject(Exception inner, MapProject project)
+        {
+            var frames = new StackTrace(inner, true).GetFrames();
+            var root = project.Folder + Path.DirectorySeparatorChar;
+            for (var i = 1; i < frames.Length; i++)
+            {
+                var file = frames[i].GetFileName();
+                if (file != null && file.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    var method = frames[i - 1].GetMethod();
+                    var type = method?.DeclaringType;
+                    if (method == null || type == null || type.FullName == "Moonwell.Runtime")
+                    {
+                        return null;
+                    }
+
+                    var member = method.Name.StartsWith("get_", StringComparison.Ordinal) || method.Name.StartsWith("set_", StringComparison.Ordinal)
+                        ? method.Name.Substring(4)
+                        : method.Name == ".ctor" ? "new" : method.Name;
+                    var typeName = type.Name.Split('`')[0];
+                    return member == "new" ? "new " + typeName : typeName + "." + member;
+                }
+            }
+
+            return null;
+        }
+
+        // Where the game work of a class goes: a component's own hook when the call is in a component's code, else the kind's.
+        // A buff is a component too, so a class of one of the kinds takes its kind's.
+        private static string WorkGoes(string? kind, StackFrame? frame)
+        {
+            var declaring = frame?.GetMethod()?.DeclaringType;
+            for (var type = declaring != null && Declarations.KindBaseOf(declaring) == null ? declaring : null; type != null; type = type.BaseType)
+            {
+                switch (type.FullName)
+                {
+                    case "Moonwell.GameComponent":
+                        return "a game component's game work goes in its OnGameStart";
+                    case "Moonwell.Component":
+                        return "a component's game work goes in its OnAdded";
+                }
+            }
+
+            return kind switch
+            {
+                "unit" => "a unit's game work goes in its class's OnCreated, which runs for each unit in the game",
+                "hero" => "a hero's game work goes in its class's OnCreated, which runs for each hero in the game",
+                "item" => "an item's game work goes in its class's OnCreated, which runs for each item in the game",
+                "destructable" => "a destructable's game work goes in its class's OnCreated, which runs for each destructable in the game",
+                "ability" => "an ability's game work goes in its class's OnLearned, or a reaction such as OnCast",
+                "upgrade" => "an upgrade's game work goes in its class's OnResearched",
+                "buff" => "a buff's game work goes in its class's OnApply",
+                "doodad" => "a doodad's class runs nothing in the game: do the work in a game component's OnGameStart",
+                "map" => "the map's game work goes in a game component's OnGameStart",
+                _ => "game work starts from a reaction or the game's start",
+            };
         }
 
         internal static string? FirstLineInProject(StackTrace trace, MapProject project)

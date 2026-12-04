@@ -555,6 +555,7 @@ namespace Moonwell
         }
 
         /// <summary>Keeps a class's default object, gone, and gives it.</summary>
+        [InStep("marks gone, and keeps once per class, an object its caller has just made with the class's constructor (Make), which the map's check follows: a machine that reads a class's default object first only makes it earlier than the others, which make the same object at their first read")]
         private static Widget KeepClassDefault(Type kind, Widget made)
         {
             if (classDefaults == null)
@@ -640,6 +641,7 @@ namespace Moonwell
         }
 
         /// <summary>The default object of a unit type, made once: by the class registered for the type, else, when a class registered with the id asks before its maker is registered (a setup of the map's own; Registering registers every maker first), as that class with its own constructor (ClassOfId), else as a Hero for a hero type and a Unit for any other (as KnownUnits.TakeIn makes a unit), with the type id, no handle, and gone. </summary>
+        [InStep("the maker it runs is the parameterless constructor of the map's class registered for the type (ObjectTypes.Unit<T>), which the map's check follows wherever the map reads a Default inside Local.For (SyncFollow: DefaultMade, DefaultsMade); Moonwell's own part is a cache filled once, with an object of the same class and type id on every machine")]
         private static Unit DefaultUnit(int typeId, bool hero, Type? asked)
         {
             if (unitDefaults == null)
@@ -663,6 +665,7 @@ namespace Moonwell
         }
 
         /// <summary>The default object of an item type, made once: by the class registered for the type, else as the class that asks before its maker is registered (as DefaultUnit), else as an Item, with the type id, no handle, and gone. </summary>
+        [InStep("as DefaultUnit's: the maker is the map's registered item class's constructor, which the map's check follows where it reads a Default inside Local.For")]
         private static Item DefaultItem(int typeId, Type? asked)
         {
             if (itemDefaults == null)

@@ -203,14 +203,20 @@ namespace Moonwell.Build
         // The assets' textures in a folder and the folders inside it.
         private static List<string> InFolder(MapProject project, string folder, string where)
         {
+            // Read has named a folder that is not there already; this stays for one gone since.
             if (!Directory.Exists(Path.Combine(project.AssetsFolder, folder)))
             {
-                throw new BuildException($@"{where}: Of is {ObjectsWord} or a folder in assets, and there is no assets\{folder}");
+                throw new BuildException(NoFolder(where, folder));
             }
 
             return AssetFiles.Find(project.AssetsFolder)
                 .Where(file => file.StartsWith(folder + @"\", StringComparison.OrdinalIgnoreCase) && IconExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
                 .ToList();
+        }
+
+        private static string NoFolder(string where, string folder)
+        {
+            return $@"{where}: Of is {ObjectsWord} or a folder in assets, and there is no assets\{folder}";
         }
 
         // An icon of a row with Of, its path without extension: the assets' own, the source map's, else the game's; null when none has it.
@@ -314,7 +320,9 @@ namespace Moonwell.Build
                     continue;
                 }
 
-                var table = Parse(file, text, inFile);
+                // A folder Of names is looked for here, before the compile, so a build names each one that is not there with the
+                // tables' other mistakes.
+                var table = Parse(file, text, inFile, folder => Directory.Exists(Path.Combine(project.AssetsFolder, folder)));
                 if (table == null)
                 {
                     continue;
@@ -351,8 +359,12 @@ namespace Moonwell.Build
         /// table that cannot be split into lines and cells, or has none, ends there; a column it does not take, or a second
         /// of a name, is said once at the header and its values are not read.
         /// </summary>
+        /// <param name="file">Its path in the assets.</param>
+        /// <param name="text">Its text.</param>
+        /// <param name="mistakes">Where the mistakes go.</param>
+        /// <param name="hasFolder">Whether the assets have a folder, by its path in them, for a row's <c>Of</c>; null to not ask.</param>
         /// <returns>The table, or null when it has a mistake.</returns>
-        internal static Table? Parse(string file, string text, DataMistakes.InFile mistakes)
+        internal static Table? Parse(string file, string text, DataMistakes.InFile mistakes, Func<string, bool>? hasFolder = null)
         {
             var shown = @"assets\" + file;
             var stem = file[..^Extension.Length];
@@ -437,6 +449,10 @@ namespace Moonwell.Build
                 var colour = mistakes.Check(line, () => Colour(Cell("Color"), where), null);
                 var round = mistakes.Check(line, () => YesNo(Cell("Round"), "Round", where), false);
                 var bar = mistakes.Check(line, () => YesNo(Cell("Bar"), "Bar", where), false);
+                if (of.Length > 0 && !string.Equals(of, ObjectsWord, StringComparison.OrdinalIgnoreCase) && hasFolder?.Invoke(of) == false)
+                {
+                    mistakes.Add(line, NoFolder(where, of));
+                }
 
                 // Whether a row with Of has the right values is asked only of a row whose values were all read.
                 if (mistakes.Count > rowBefore || member == null)

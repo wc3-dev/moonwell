@@ -8,9 +8,21 @@ namespace Moonwell
         {
         }
 
+#if MOONWELL_LUA
         /// <summary>The game of this runtime; set by Runtime.Reset.</summary>
         [LocalSafe]
         public static Game Instance { get; internal set; } = null!;
+#else
+        private static Game? instance;
+
+        /// <summary>The game of this runtime; set by Runtime.Reset. While the build constructs the map's classes there is none, and reading it fails the build with the line that read it.</summary>
+        [LocalSafe]
+        public static Game Instance
+        {
+            get => instance ?? throw new NoGameException("Game.Instance");
+            internal set => instance = value;
+        }
+#endif
 
         private static Dice? random;
 

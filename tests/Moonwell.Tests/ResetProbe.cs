@@ -46,7 +46,7 @@ internal static class ResetProbe
         ["Moonwell.Engine.AreasView.instance"] = "the areas' debug view, made on first use; it has no fields",
 
         // Kept for the process on purpose.
-        ["Moonwell.Stat.made"] = "a map's own stats are static fields, made once in a process; forgetting them would lose Stat.Named for them. A case's own stat stays too, so each gives its stats names of their own",
+        ["Moonwell.Stat.made"] = "a map's own stats are static fields, made once in a process; forgetting them would lose Stat.Named for them. A case's own stat stays too, until a stat of its name is made again. What a reset leaves on the stats it holds is checked by StatsLeftLinked",
         ["Moonwell.AI.BrainTools.facts"] = "facts are static fields, made once in a process; -fact finds them here",
         ["Moonwell.AI.Minds.boardsMade"] = "never reused, so a value kept for an old blackboard is never another's",
         ["Moonwell.AI.BrainLog.run"] = "counts up at each log start, so a brain's lines are noted anew in a new run",
@@ -158,6 +158,48 @@ internal static class ResetProbe
         return Run(new List<Case> { new Case { Name = "planted", Run = world => Moonwell.AI.Minds.NextBoard() } }, kept);
     }
 
+    /// <summary>The stats check's own check: a stat linked to another, with no reset after, has both named.</summary>
+    internal static (string[] Findings, string Notes) CheckPlantedStat()
+    {
+        FakeWorld.Install();
+        var source = new Stat("Planted source");
+        new Stat("Planted reader").From(source, 1.0f);
+        return (StatsLeftLinked("a link with no reset after it", new HashSet<string>()).ToArray(), string.Empty);
+    }
+
+    /// <summary>
+    /// What a reset left on the stats made so far: a map's own stat sits in a static field of the map's, which no reset makes
+    /// again and this check cannot see, so each stat is reached through Stat.made, which keeps every one by name. After a reset
+    /// a stat holds no object but its name (no link, reader or base), as a start that links it again would otherwise link it
+    /// twice. Each stat and field is named once, in seen.
+    /// </summary>
+    private static IEnumerable<string> StatsLeftLinked(string after, HashSet<string> seen)
+    {
+        var made = (IDictionary?)typeof(Stat).GetField("made", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null);
+        if (made == null)
+        {
+            yield break;
+        }
+
+        var held = typeof(Stat).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(field => !field.FieldType.IsValueType && field.FieldType != typeof(string))
+            .ToArray();
+        foreach (Stat stat in made.Values)
+        {
+            foreach (var field in held)
+            {
+                var value = field.GetValue(stat);
+                if (value != null && seen.Add(stat.Name + "." + field.Name))
+                {
+                    var text = new StringBuilder();
+                    Describe(text, value, 1);
+                    yield return "The stat \"" + stat.Name + "\" keeps its " + field.Name + " after " + after + ": " + text
+                        + ". A stat is kept across resets (a map holds it in a static field), so a reset must put it back as made: Stat.PutBackAsMade.";
+                }
+            }
+        }
+    }
+
     /// <summary>Runs the cases, each on a reset, and compares every field not kept after each one's reset with a fresh reset.</summary>
     private static (string[] Findings, string Notes) Run(List<Case> cases, Dictionary<string, string> kept)
     {
@@ -184,6 +226,7 @@ internal static class ResetProbe
         }
 
         freshShots = fresh;
+        var linkedStats = new HashSet<string>();
         var dirtied = new HashSet<FieldInfo>();
         var failed = new List<string>();
         foreach (var testCase in cases)
@@ -212,6 +255,7 @@ internal static class ResetProbe
             }
 
             var after = Reset(field => !left.Contains(field) && !replaced.Contains(field) && !IsForgotten(field));
+            findings.AddRange(StatsLeftLinked("the reset after the case " + testCase.Name, linkedStats));
             foreach (var field in fields)
             {
                 if (left.Contains(field) || IsForgotten(field))
