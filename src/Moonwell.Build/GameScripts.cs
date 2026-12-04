@@ -74,7 +74,17 @@ namespace Moonwell.Build
                 foreach (var name in new[] { Common, Blizzard })
                 {
                     var bytes = storage.Read("War3.w3mod:Scripts/" + name) ?? throw new BuildException($"the game's storage has no Scripts/{name}");
-                    File.WriteAllBytes(Path.Combine(folder, name), bytes);
+                    var path = Path.Combine(folder, name);
+                    try
+                    {
+                        File.WriteAllBytes(path, bytes);
+                    }
+                    catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+                    {
+                        // A half-written file would be read as the game's by the next build: remove it.
+                        Discard(path);
+                        throw;
+                    }
                 }
             }
             catch (UnauthorizedAccessException failure)
