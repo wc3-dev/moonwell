@@ -94,7 +94,6 @@ namespace Moonwell.Build.Tests
 
         public void SetField(player p, int field, float value, float seconds) => throw Unused();
 
-        public void PanCamera(player p, float x, float y, float seconds) => throw Unused();
 
         public void FollowUnit(player p, unit u, float offsetX, float offsetY) => throw Unused();
 

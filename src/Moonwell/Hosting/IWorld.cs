@@ -327,10 +327,13 @@ namespace Moonwell.Hosting
         bool IsEnemyOf(player source, player other);
 
         /// <summary>Takes a player out of the game as a winner, with the game's victory box for a person.</summary>
-        void Win(player player, bool dialog, bool scores);
+        void Win(player player, bool dialog, bool scores, bool pause);
 
         /// <summary>Takes a player out of the game as a loser, with the game's defeat box for a person; an empty message is the game's own words.</summary>
-        void Lose(player player, string message);
+        void Lose(player player, string message, bool pause);
+
+        /// <summary>Takes a player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL does: no box, and the player's units stay.</summary>
+        void Draw(player player);
 
         /// <summary>The level of an ability on a unit; 0 when the unit has none.</summary>
         int AbilityLevel(unit unit, int abilityId);
@@ -898,6 +901,12 @@ namespace Moonwell.Hosting
 
         /// <summary>Pings the minimap on this machine: a colour of 0-255 parts, flashy or not.</summary>
         void Ping(float x, float y, float seconds, int red, int green, int blue, bool flashy);
+
+        /// <summary>Pans a player's camera to a place at the game's own glide (PanCameraTo), on that player's machine only.</summary>
+        void PanCamera(player p, float x, float y);
+
+        /// <summary>Pans a player's camera to a place over some seconds (PanCameraToTimed), on that player's machine only; 0 is at once.</summary>
+        void PanCameraTimed(player p, float x, float y, float seconds);
 
         /// <summary>Makes a minimap icon of a model at a place, coloured, shown over the black mask.</summary>
         minimapicon MakeIcon(string path, float x, float y, int red, int green, int blue);

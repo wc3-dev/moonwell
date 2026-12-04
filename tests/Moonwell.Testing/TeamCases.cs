@@ -153,6 +153,95 @@ namespace Moonwell.Testing
             Expect.True(world.Logged[1].Contains("not in the game"), "an empty slot: " + world.Logged[1]);
         }
 
+        /// <summary>A slot the map seats a computer in without a player in it takes results; one nobody plays is refused.</summary>
+        public static void SeatedBotTakesResult(FakeWorld world)
+        {
+            StartTwoTeams(world);
+            world.SetSlot(5, SlotState.Empty, Controller.Computer);
+            world.SetSlot(6, SlotState.Empty, Controller.None);
+
+            Player.Get(5).Lose("Out.");
+            Player.Get(6).Win();
+
+            Expect.Equal(1, world.Results.Count, "results");
+            Expect.Equal("lose 5: Out.", world.Results[0], "the bot's loss");
+            Expect.True(Player.Get(5).HasLost, "the bot has lost");
+            Expect.Equal(1, world.Logged.Count, "the empty slot refused");
+            Expect.True(world.Logged[0].Contains("not in the game"), "the empty slot: " + world.Logged[0]);
+        }
+
+        /// <summary>Draw ends a player's game as neutral, with no box: the slot turns Left, the player has drawn, and a second result is refused.</summary>
+        public static void DrawEndsNeutral(FakeWorld world)
+        {
+            StartTwoTeams(world);
+
+            Player.Two.Draw();
+            Player.Two.Win();
+
+            Expect.Equal(1, world.Results.Count, "results");
+            Expect.Equal("draw 1", world.Results[0], "the draw");
+            Expect.True(Player.Two.HasDrawn && !Player.Two.HasWon && !Player.Two.HasLost, "the player has drawn");
+            Expect.True(Player.Two.SlotState == SlotState.Left, "the slot turns Left");
+            Expect.True(!world.GamePaused, "no box, no pause");
+            Expect.Equal(1, world.Logged.Count, "the second result refused");
+        }
+
+        /// <summary>Game.Draw ends every player's game in the game as neutral; one with a result already is left as it is.</summary>
+        public static void GameDraw(FakeWorld world)
+        {
+            StartTwoTeams(world);
+            Player.Four.Lose();
+            world.Results.Clear();
+
+            Game.Draw();
+
+            Expect.Equal(3, world.Results.Count, "results");
+            Expect.Equal("draw 0", world.Results[0], "first");
+            Expect.Equal("draw 1", world.Results[1], "second");
+            Expect.Equal("draw 2", world.Results[2], "third");
+            Expect.Equal(0, world.Logged.Count, "nothing refused");
+            Expect.True(Player.Four.HasLost && !Player.Four.HasDrawn, "the loser stays a loser");
+        }
+
+        /// <summary>A person's result box pauses a game with one person, and a map that sets nothing keeps that; a computer's result and a game with two people do not pause.</summary>
+        public static void BoxPauses(FakeWorld world)
+        {
+            StartOnePerson(world);
+
+            Player.Two.Lose();
+            Expect.True(!world.GamePaused, "a computer's result has no box");
+            Player.One.Win();
+            Expect.True(world.GamePaused, "the victory box pauses a single-player game");
+
+            world.GamePaused = false;
+            world.SetSlot(2, SlotState.Playing, Controller.User);
+            Player.Three.Lose();
+            Expect.True(!world.GamePaused, "a game with two people is not paused");
+        }
+
+        /// <summary>Game.PauseOnResult false keeps the game running behind the box: Win and Lose tell the world not to pause.</summary>
+        public static void KeptRunningBehindBox(FakeWorld world)
+        {
+            StartOnePerson(world);
+            Game.PauseOnResult = false;
+
+            Player.One.Lose("Out.");
+            Player.Two.Win();
+
+            Expect.True(!world.GamePaused, "kept running");
+            Expect.Equal("lose 0 (no pause): Out.", world.Results[0], "the loss");
+            Expect.Equal("win 1 (no pause)", world.Results[1], "the win");
+        }
+
+        // One person in slot 0 and computers in 1 and 2.
+        private static void StartOnePerson(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.Computer);
+            world.SetSlot(2, SlotState.Playing, Controller.Computer);
+            Runtime.Install(new TwoTeams(), () => { });
+        }
+
         /// <summary>Game.Over with a team: the others lose first, then the team wins; a player with a result already is left out.</summary>
         public static void OverTeam(FakeWorld world)
         {

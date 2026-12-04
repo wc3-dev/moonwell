@@ -122,6 +122,26 @@ namespace Moonwell
             Finish(winner, null, dialog, scores);
         }
 
+        /// <summary>Ends the game as a draw: every player in the game takes the neutral end of Player.Draw, in slot order, their units kept. A player who has won or lost already is left as they are.</summary>
+        public static void Draw()
+        {
+            var playing = Player.Playing;
+            for (var i = 0; i < playing.Count; i++)
+            {
+                if (!playing[i].HasResult)
+                {
+                    playing[i].Draw();
+                }
+            }
+        }
+
+        /// <summary>Whether the victory and defeat boxes pause a game with one person, as the game's own do; true unless set. False keeps the game running behind the box for Win, Lose and Over.</summary>
+        public static bool PauseOnResult
+        {
+            get { return !Player.KeepRunning; }
+            set { Player.KeepRunning = !value; }
+        }
+
         // Loses every player in the game who is not a winner, then wins the winners; one with a result already is left as it is.
         private static void Finish(Player? winner, Team? winners, bool dialog, bool scores)
         {

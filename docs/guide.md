@@ -1801,6 +1801,10 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   given a colour and seconds; they change nothing in the game, as `Print` does. `PingStyle.Flashy` adds rings, and
   `PingStyle.Attack` is the game's red warning ping. A pure red (255, 0, 0) is drawn 254, 0, 0, as `Blizzard.j` does,
   since the game would make it the warning ping.
+- `player.PanCamera(x, y)` pans that player's camera at the game's own glide, and `player.PanCamera(x, y, seconds)` over some
+  seconds (0 is at once); it moves only that player's camera, so it is safe anywhere. A map that only pans needs no
+  `Moonwell.Input`; its `player.Camera().PanTo(x, y, seconds)` is this same call. In tests, `world.CameraPans` lists each pan
+  with its player.
 - `MinimapIcon.Create(path, x, y, color, scope)` puts an icon on the minimap and `unit.AddMinimapIcon(path, color,
   scope)` one that follows a unit and ends when the unit ends. `MinimapIcon.QuestGiver`, `QuestObjective`,
   `QuestBonus`, `QuestTurnIn`, `Boss` and `ControlPoint` are the campaign's, the same in HD and SD, and any model works.
@@ -4579,6 +4583,14 @@ Restart in single player. A loser's slot turns `Left` and a winner's stays `Play
 neither runs `OnLeave`, which is for a player who quits. `Game.Over(Arena.West)` ends the game: the team's players in
 the game win and everyone else in it loses, the losers first; `Game.Over(player)` has one winner. A player who has won
 or lost already is left as they are, and a second `Win` or `Lose`, or one for a player not in the game, is refused.
+A slot the map seats a computer in without a player is played by the map and takes a result as any player does; a slot
+nobody plays is refused. `player.Draw()` ends one player's game as neither winner nor loser (as
+`RemovePlayerPreserveUnitsBJ` with a neutral result does): no box, the slot turns `Left`, the units stay, and `OnLeave`
+does not run. It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
+the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
+pause the game, as the game's own do; `Game.PauseOnResult = false` keeps it running behind the box for `Win`, `Lose` and
+`Game.Over`. The game's functions then act as in a game of several people, so the "was defeated" or "was victorious"
+line shows too. What the game shows after a draw, and a result for a seated computer, are not seen in the game yet.
 `player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
 so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
 refused.
@@ -4722,7 +4734,7 @@ public sealed class Tally : GameComponent
 - A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
   building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.
-  Upgrading a Town Hall to a Keep is no construction and runs none of the three.
+  Upgrading a Town Hall to a Keep is no construction and runs none of the three; it has its own reactions (below).
 - `OnTrained`'s unit has come into the game: its `OnCreated` and the map's `OnUnitCreated` have run.
 - The game has no delivery event, so Moonwell reads one from two that come in the same instant: the player's gathered
   gold or lumber rises, then the game orders the worker back to its mine or tree. The building is the one the worker's
@@ -4730,6 +4742,44 @@ public sealed class Tally : GameComponent
   rise of the player's gathered gold, which upkeep may make less than the load. Gold or lumber that comes in with no
   trip (a wisp's lumber, an acolyte's or an entangled mine's gold) and gold set by code run none: read the player's
   `GoldGathered` and `LumberGathered` for those. A map with `OnDelivered` listens for every unit's orders.
+
+### A building's upgrade
+
+A building's own upgrade (a Town Hall to a Keep, a Keep to a Castle) runs three reactions on the building, its
+components and the map's components, the same way a construction does:
+
+```csharp
+[ObjectId("h000")]
+public sealed class Hall : Human.Units.TownHall
+{
+    public override void OnUpgradeStarted() { }
+    public override void OnUpgradeCancelled() { }
+    public override void OnUpgradeFinished(int previousTypeId) { }
+}
+
+public sealed class Tiers : GameComponent
+{
+    public override void OnUpgradeFinished(Unit building, int previousTypeId) { }
+}
+```
+
+- Each runs on the building's class, then its components, then the game's components, then the building's owner's. The
+  game's own start, cancel and finish events for an upgrade are what runs them. Research is a different thing and has
+  its own reactions (above); a construction's reactions run for neither.
+- The type id changes when the upgrade finishes, not when it starts, on the same unit. A start and a cancel see the old
+  `TypeId`; the finish sees the new one, and `previousTypeId` is the type the building had before: the one it had at
+  the start when Moonwell saw it, else the last one Moonwell had read, and 0 when it knows none (a building it first
+  met at its finish).
+- The unit keeps its object. A building that was a map's `Hall` is still that object, of that class with that class's
+  components, fields and `Default`, after it is a Keep: no object of the map's class for the new type is made or
+  swapped in, so `OnUpgradeFinished` runs on the class the building came in as. A class for the Keep's type is for
+  buildings that are placed or built as Keeps. To know the new type, read `TypeId` or compare it with `previousTypeId`;
+  a map that only reads `TypeId` each tick can use these instead.
+- A building Moonwell does not hold yet is taken in at its upgrade, without the map's `OnUnitCreated` (it did not come
+  into the game now).
+- Not seen in the game: whether a building destroyed during its upgrade fires the cancel event (a Town Hall killed
+  mid-upgrade gave no refund, but no event was read), and what the game gives as the new type at the start, so the
+  start has no new type to give. Moonwell runs nothing for a building that dies mid-upgrade.
 
 ### The 3.0 bag and equipment slots
 
