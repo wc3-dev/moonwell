@@ -2451,7 +2451,7 @@ namespace Moonwell
         /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
         /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
         /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
-        /// the unit the item goes to when several are near is not known), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// with several near, not the nearest nor the selected one: an older hero farther away took it, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
         /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
         /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
         /// 11-08, 11-30). False once the shop is gone.
@@ -2462,7 +2462,7 @@ namespace Moonwell
             return Sell(ObjectTypes.IdOf<T>(), buyer);
         }
 
-        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); whether it needs food, and where it stands, is not recorded as seen. OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
+        /// <summary>Has this shop sell a unit class, a mercenary, to a player, as <c>Sell&lt;T&gt;</c> does for an item; the shop must list the unit in its Units Sold (a unit put on sale by code is sold by nobody, seen 11-08). It costs what the unit does (seen 11-08 for a hired mercenary: the cost, then the sale event); it takes its food at once, a hire past the food cap is refused with nothing paid, and it stands beside the shop (seen 12-04). OnUnitSold runs, with the unit made. False once the shop is gone.</summary>
         /// <param name="buyer">The player who buys and pays.</param>
         public bool SellUnit<T>(Player buyer) where T : Unit
         {

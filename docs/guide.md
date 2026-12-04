@@ -3886,9 +3886,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
   when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
-  `ChatMessages` (the game's chat and message lines at the lower left, which only shows and hides; hiding them is not seen in the
-  game yet), each have
-  `Visible`. With the whole HUD hidden, a piece set `Visible` shows
+  `ChatMessages` (the players' chat lines at the lower left, which only shows and hides; hidden, a line sent meanwhile
+  shows once it is shown again, and the lines a map prints stay, as they are not in it, seen 12-04), each have `Visible`. With the whole HUD hidden, a piece set `Visible` shows
   alone: item buttons come without the inventory's text and cover, and the selection icons without one unit's details,
   a building's queue and the name, unless those are set `Visible` too. The queue moves with the selection icons, and
   hidden it takes the building's name with it. What the game shows or places again by itself is set again every second
@@ -4696,14 +4695,15 @@ Restart in single player. A loser's slot turns `Left` and a winner's stays `Play
 neither runs `OnLeave`, which is for a player who quits. `Game.Over(Arena.West)` ends the game: the team's players in
 the game win and everyone else in it loses, the losers first; `Game.Over(player)` has one winner. A player who has won
 or lost already is left as they are, and a second `Win` or `Lose`, or one for a player not in the game, is refused.
-A slot the map seats a computer in without a player is played by the map and takes a result as any player does; a slot
-nobody plays is refused. `player.Draw()` ends one player's game as neither winner nor loser (as
-`RemovePlayerPreserveUnitsBJ` with a neutral result does): no box, the slot turns `Left`, the units stay, and `OnLeave`
-does not run. It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
+A slot the map seats a computer in without a player is played by the map and takes a result as any player does (its
+victory or defeat event fires, and the person sees "was victorious" or "was defeated", seen 12-04); a slot nobody plays
+is refused. `player.Draw()` ends one player's game as neither winner nor loser (as `RemovePlayerPreserveUnitsBJ` with a
+neutral result does): the slot turns `Left`, the units stay, and `OnLeave` does not run. The person who drew sees a
+"Game over." box with OK and the line that they left, and the game runs on behind it (seen 12-04). It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
 the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
-pause the game, as the game's own do; `Game.PauseOnResult = false` keeps it running behind the box for `Win`, `Lose` and
-`Game.Over`. The game's functions then act as in a game of several people, so the "was defeated" or "was victorious"
-line shows too. What the game shows after a draw, and a result for a seated computer, are not seen in the game yet.
+pause the game, as the game's own do. `Game.PauseOnResult = false` has the game's functions act as in a game of several
+people, so the "was victorious" or "was defeated" line shows too, but the person's own victory box still stops a
+single-player game (seen 12-04).
 `player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
 so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
 refused.
@@ -4951,8 +4951,10 @@ bool byId = market.Sell(ObjectTypes.FourCC("pman"), player); // an object known 
   `OnItemSold` (or `OnUnitSold`) runs inside the call, then the buyer picks the item up. It answers whether the game took
   the order; false takes nothing and runs nothing. The game needs a unit of the player's beside the shop (sold to at
   300, refused at 350), with a free slot for an item, the gold and lumber, and the good on sale with some in stock, after
-  its stock start delay and the shop's first 2 s. Which unit gets the item when several are near is not known, nor
-  where a hired unit stands or whether it needs food. A simulation sells as the game does for what it knows: set a shop's
+  its stock start delay and the shop's first 2 s. With several units near, the item went to the same one whatever was
+  selected, and not to the nearest: a Paladin 292 away made before an Archmage 180 away took it each time (seen 12-04).
+  A hired unit takes its food at once, a hire past the food cap is refused with nothing paid, and the unit stands beside
+  the shop (seen 12-04). A simulation sells as the game does for what it knows: set a shop's
   own goods with `world.SetSold(shop, typeId, stock)` (`isUnit: true` for a mercenary) and prices with
   `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s.
 
