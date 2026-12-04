@@ -2208,10 +2208,10 @@ namespace Moonwell.Objects
                     AnimationBlendTimeSeconds = 0.15f;
                     AnimationCastBackswing = 0.25f;
                     AnimationCastPoint = 0.25f;
-                    AnimationRunSpeed = 290f;
-                    AnimationWalkSpeed = 290f;
+                    AnimationRunSpeed = 270f;
+                    AnimationWalkSpeed = 270f;
                     Armor = 0;
-                    ArmorType = global::Moonwell.Objects.ArmorType.Metal;
+                    ArmorType = global::Moonwell.Objects.ArmorType.Flesh;
                     Attack1AnimationBackswingPoint = 0.25f;
                     Attack1AnimationDamagePoint = 0.25f;
                     Attack1AreaOfEffectFullDamage = 25;
@@ -2257,7 +2257,7 @@ namespace Moonwell.Objects
                     DeathType = global::Moonwell.Objects.DeathType.CanRaiseDoesDecay;
                     DefenseType = global::Moonwell.DefenseType.None;
                     DefenseUpgradeBonus = 2;
-                    ElevationSampleRadius = 30f;
+                    ElevationSampleRadius = 50f;
                     FlyHeight = 0f;
                     FogOfWarSampleRadius = 0f;
                     Food = 2;
@@ -2278,7 +2278,7 @@ namespace Moonwell.Objects
                     HitPointRegen = 0.25f;
                     HitPointsRegenerationType = global::Moonwell.Objects.RegenType.Always;
                     Hotkey = "A";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNLeonid.blp";
+                    Icon = "ReplaceableTextures\\CommandButtons\\BTNApothecary.blp";
                     IsABuilding = false;
                     Level = 3;
                     LumberBountyAwardedBase = 0;
@@ -2294,7 +2294,7 @@ namespace Moonwell.Objects
                     Model = "Units\\Forsaken\\Apothecary\\Apothecary";
                     ModelFileExtraVersions = 0;
                     Name = "Apothecary";
-                    NormalSkin = "AInv";
+                    NormalSkin = "Aiun,Afab,Afuf,Afhs";
                     OccluderHeight = 0f;
                     OcclusionTypeHD = global::Moonwell.Objects.OcclusionType.Auto;
                     OrientationInterpolation = 0;
@@ -2312,16 +2312,16 @@ namespace Moonwell.Objects
                     RepairGoldCost = 145;
                     RepairLumberCost = 20;
                     RepairTime = 24;
-                    Scale = 0.9f;
+                    Scale = 1.1f;
                     ScaleProjectiles = true;
                     SelectionCircleHeight = 0f;
                     SelectionCircleOnWater = false;
-                    SelectionScale = 1.2f;
-                    ShadowImageCenterX = 65f;
-                    ShadowImageCenterY = 65f;
-                    ShadowImageHeight = 170f;
+                    SelectionScale = 1.5f;
+                    ShadowImageCenterX = 50f;
+                    ShadowImageCenterY = 50f;
+                    ShadowImageHeight = 120f;
                     ShadowImageUnit = global::Moonwell.Objects.ShadowImage.Shadow;
-                    ShadowImageWidth = 170f;
+                    ShadowImageWidth = 120f;
                     ShowAirToGroundIndicators = false;
                     SightRadiusNight = 900;
                     SightRange = 1400;
@@ -2346,7 +2346,7 @@ namespace Moonwell.Objects
                     TurnRate = 0.6f;
                     Type = global::Moonwell.Objects.MoveType.Foot;
                     UnitClassification = global::Moonwell.Objects.UnitClass.Undead;
-                    UnitSoundSet = "Leonid";
+                    UnitSoundSet = "ForsakenApothecary";
                     UpgradesUsed.Set<global::Moonwell.Objects.Undead.Upgrades.Backpack, global::Moonwell.Objects.Other.Upgrades.GlyphOfUltravision>();
                     UseClickHelper = false;
                     UseExtendedLineOfSight = false;
@@ -3639,8 +3639,8 @@ namespace Moonwell.Objects
                     AnimationBlendTimeSeconds = 0.15f;
                     AnimationCastBackswing = 1.53f;
                     AnimationCastPoint = 0.3f;
-                    AnimationRunSpeed = 240f;
-                    AnimationWalkSpeed = 240f;
+                    AnimationRunSpeed = 270f;
+                    AnimationWalkSpeed = 270f;
                     Armor = 0;
                     ArmorType = global::Moonwell.Objects.ArmorType.Flesh;
                     Attack1AnimationBackswingPoint = 0.55f;
@@ -4094,8 +4094,8 @@ namespace Moonwell.Objects
                     AnimationBlendTimeSeconds = 0.15f;
                     AnimationCastBackswing = 1.008f;
                     AnimationCastPoint = 0.452f;
-                    AnimationRunSpeed = 290f;
-                    AnimationWalkSpeed = 290f;
+                    AnimationRunSpeed = 320f;
+                    AnimationWalkSpeed = 320f;
                     Armor = 2;
                     ArmorType = global::Moonwell.Objects.ArmorType.Metal;
                     Attack1AnimationBackswingPoint = 0.41f;
@@ -4178,9 +4178,9 @@ namespace Moonwell.Objects
                     ManaRegen = 0.01f;
                     Set("uhpm", 100);
                     Set("umpm", 0);
-                    MaximumPitchAngleDegrees = 10f;
+                    MaximumPitchAngleDegrees = 45f;
                     MaximumRollAngleDegrees = 10f;
-                    Model = "units\\human\\TheCaptain\\TheCaptain";
+                    Model = "Units\\Undead\\UndeadRivendare\\UndeadRivendare";
                     ModelFileExtraVersions = 0;
                     Name = "Death Knight";
                     NormalSkin = "AInv";
@@ -4206,12 +4206,12 @@ namespace Moonwell.Objects
                     ScaleProjectiles = true;
                     SelectionCircleHeight = 0f;
                     SelectionCircleOnWater = false;
-                    SelectionScale = 1.25f;
-                    ShadowImageCenterX = 65f;
-                    ShadowImageCenterY = 65f;
-                    ShadowImageHeight = 170f;
+                    SelectionScale = 1.85f;
+                    ShadowImageCenterX = 70f;
+                    ShadowImageCenterY = 70f;
+                    ShadowImageHeight = 140f;
                     ShadowImageUnit = global::Moonwell.Objects.ShadowImage.Shadow;
-                    ShadowImageWidth = 170f;
+                    ShadowImageWidth = 140f;
                     ShowAirToGroundIndicators = false;
                     SightRadiusNight = 800;
                     SightRange = 1800;
@@ -4238,13 +4238,13 @@ namespace Moonwell.Objects
                     TurnRate = 0.5f;
                     Type = global::Moonwell.Objects.MoveType.Foot;
                     UnitClassification = global::Moonwell.Objects.UnitClass.Undead;
-                    UnitSoundSet = "TheCaptain";
+                    UnitSoundSet = "URivendare";
                     UseClickHelper = false;
                     UseExtendedLineOfSight = false;
                 }
             }
 
-            /// <summary>Death Knight (Death Knight), Ubtr.</summary>
+            /// <summary>Noble (Ubtr).</summary>
             /// @CSharpLua.Ignore
             [global::Moonwell.Objects.Standard("Ubtr")]
             public class BaronRivendareUbtr : global::Moonwell.Objects.StandardHero
@@ -4332,7 +4332,7 @@ namespace Moonwell.Objects
                     HitPointsRegenerationType = global::Moonwell.Objects.RegenType.Blight;
                     Hotkey = "D";
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNRivendare.blp";
-                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-RivendareUndead.blp";
+                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-deathknight.blp";
                     Intelligence = 17;
                     IntelligencePerLevel = 1.8f;
                     IsABuilding = false;
@@ -4349,8 +4349,7 @@ namespace Moonwell.Objects
                     MaximumRollAngleDegrees = 10f;
                     Model = "Units\\Human\\BaronRivendare\\BaronRivendare";
                     ModelFileExtraVersions = 0;
-                    Name = "Death Knight";
-                    NameEditorSuffix = "(Death Knight)";
+                    Name = "Noble";
                     NormalSkin = "AInv";
                     OccluderHeight = 0f;
                     OcclusionTypeHD = global::Moonwell.Objects.OcclusionType.Auto;
@@ -4402,8 +4401,8 @@ namespace Moonwell.Objects
                     TintingColor1Red = 255;
                     TintingColor2Green = 255;
                     TintingColor3Blue = 255;
-                    TooltipAwaken = "Death Knight";
-                    TooltipRevive = "Death Knight";
+                    TooltipAwaken = "Revive Noble";
+                    TooltipRevive = "Revive Noble";
                     TransportedSize = 1;
                     TurnRate = 0.5f;
                     Type = global::Moonwell.Objects.MoveType.Foot;
@@ -17612,7 +17611,7 @@ namespace Moonwell.Objects
                     Attack1RangeMotionBuffer = 250f;
                     Attack1ShowUI = true;
                     Attack1TargetsAllowed = global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Item | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Ward;
-                    Attack1WeaponSound = global::Moonwell.WeaponSound.MetalMediumSlice;
+                    Attack1WeaponSound = global::Moonwell.WeaponSound.MetalHeavySlice;
                     Attack1WeaponType = global::Moonwell.Objects.WeaponType.Normal;
                     Attack2AnimationBackswingPoint = 0.433f;
                     Attack2AnimationDamagePoint = 0.433f;
@@ -17842,7 +17841,7 @@ namespace Moonwell.Objects
                     HitPointsRegenerationType = global::Moonwell.Objects.RegenType.Always;
                     Hotkey = "F";
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNGarekT2.blp";
-                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-deathknight.blp";
+                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-GarekT2.blp";
                     Intelligence = 17;
                     IntelligencePerLevel = 1.8f;
                     IsABuilding = false;
@@ -18015,7 +18014,7 @@ namespace Moonwell.Objects
                     HitPointsRegenerationType = global::Moonwell.Objects.RegenType.Always;
                     Hotkey = "F";
                     Icon = "ReplaceableTextures\\CommandButtons\\BTNGarekT3.blp";
-                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-deathknight.blp";
+                    IconScoreScreen = "UI\\Glues\\ScoreScreen\\scorescreen-hero-GarekT3.blp";
                     Intelligence = 17;
                     IntelligencePerLevel = 1.8f;
                     IsABuilding = false;
