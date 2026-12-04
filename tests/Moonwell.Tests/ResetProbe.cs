@@ -28,7 +28,10 @@ namespace Moonwell.Tests;
 /// </summary>
 internal static class ResetProbe
 {
-    /// <summary>The fields kept across resets on purpose, each with why a value an earlier case left cannot change a later one.</summary>
+    /// <summary>
+    /// The fields kept across resets on purpose, each with why a value an earlier case left cannot change a later one. A field
+    /// only a development build compiles is listed under <c>#if DEBUG</c>, so a release build checks the fields it has.
+    /// </summary>
     internal static readonly Dictionary<string, string> Kept = new()
     {
         // Made on first use from what never changes.
@@ -43,17 +46,31 @@ internal static class ResetProbe
         ["Moonwell.ObjectNumbers.standards"] = "Moonwell.Objects' standard unit classes by id, found by reflection on first use",
         ["Moonwell.ObjectNumbers.abilityStandards"] = "Moonwell.Objects' standard ability classes by id, found by reflection on first use",
         ["Moonwell.Registry.standards"] = "Moonwell.Objects' standard classes and their makers, found by reflection on first use",
+#if DEBUG
         ["Moonwell.Engine.AreasView.instance"] = "the areas' debug view, made on first use; it has no fields",
+#endif
 
         // Kept for the process on purpose.
         ["Moonwell.Stat.made"] = "a map's own stats are static fields, made once in a process; forgetting them would lose Stat.Named for them. A case's own stat stays too, until a stat of its name is made again. What a reset leaves on the stats it holds is checked by StatsLeftLinked",
+#if DEBUG
         ["Moonwell.AI.BrainTools.facts"] = "facts are static fields, made once in a process; -fact finds them here",
+#endif
         ["Moonwell.AI.Minds.boardsMade"] = "never reused, so a value kept for an old blackboard is never another's",
+#if DEBUG
         ["Moonwell.AI.BrainLog.run"] = "counts up at each log start, so a brain's lines are noted anew in a new run",
+#endif
+#if DEBUG
         ["Moonwell.DebugPanel.generation"] = "counts up at each reset, so a panel line of an earlier run sees it is stale",
+#endif
+#if DEBUG
         ["Moonwell.DebugSession.stepNumber"] = "counts up at each reset, so a step of an earlier run sees it is stale",
+#endif
+#if DEBUG
         ["Moonwell.Local.changeReported"] = "set back at the start of each outermost Local.For block, the only place it is read",
+#endif
+#if DEBUG
         ["Moonwell.Engine.InteractionsView.instance"] = "the interactions' debug view, made on first use: Draw empties its lists and sets LastDrawKept",
+#endif
 
         // Written before every read, so an old value is never read.
         ["Moonwell.Engine.Guard.answer"] = "Accept writes it, and its caller reads it straight after",
@@ -71,10 +88,20 @@ internal static class ResetProbe
         ["Moonwell.Engine.Contacts.heldX"] = "scratch normals, made once, written before each read",
         ["Moonwell.Engine.Contacts.heldY"] = "scratch normals, made once, written before each read",
         ["Moonwell.Engine.Pushes.reacted"] = "set to false before each push's step, and read and cleared within it",
+#if DEBUG
         ["Moonwell.DebugSession.lastX"] = "read only while clicked, which DebugSession.Reset clears, and written with it",
+#endif
+#if DEBUG
         ["Moonwell.DebugSession.lastY"] = "read only while clicked, which DebugSession.Reset clears, and written with it",
+#endif
+#if DEBUG
         ["Moonwell.Profiler.startedAt"] = "set when the profiler starts, before On lets anything read it",
+#endif
         ["Moonwell.Engine.AreaTracker.current"] = "Current makes a new one when its game is not Game.Instance or its world not the installed one, and Existing gives none then",
+#if !DEBUG
+        // A development build's AISystem.Install makes it before the first reset, so a case's value is compared there.
+        ["Moonwell.AI.Minds.current"] = "Current makes a new one when its game is not Game.Instance, and Now reads it only while its game is Game.Instance; a release build's install makes none, so a reset leaves the last case's",
+#endif
 
         // Counters only cases read, each setting it to 0 before it counts.
         ["Moonwell.Engine.MouseReactions.Lookups"] = "a count for the cases, which set it to 0 before counting",
