@@ -141,8 +141,7 @@ namespace Moonwell.Build
                 }
 
                 var atTop = raw.Length > 0 && !char.IsWhiteSpace(raw[0]);
-                var hidden = comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@private\b"))
-                    || (explicitOnly && !comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@binding\b")));
+                var hidden = IsPrivate(comments) || (explicitOnly && !HasBinding(comments));
                 var found = Function.Match(line);
                 if (found.Success && atTop && !hidden)
                 {
@@ -161,6 +160,80 @@ namespace Moonwell.Build
                 comments.Clear();
             }
         }
+
+        /// <summary>
+        /// The top-level functions and globals of one file that <see cref="Bindings"/> leaves out, for a build error that names one: a
+        /// function or global of an explicit file with no <c>---@binding</c> above it, one marked <c>---@private</c>, and a global with
+        /// no <c>---@type</c> comment (which is never bound).
+        /// </summary>
+        /// <param name="lines">The file's lines.</param>
+        /// <param name="fileClass">The class a global function goes under, made from the file's name.</param>
+        internal static IReadOnlyList<HiddenName> Hidden(IReadOnlyList<string> lines, string fileClass)
+        {
+            var found = new List<HiddenName>();
+            var explicitOnly = IsExplicit(lines);
+            var comments = new List<string>();
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var raw = lines[i];
+                var line = raw.Trim();
+                if (line.StartsWith("---", StringComparison.Ordinal))
+                {
+                    comments.Add(line);
+                    continue;
+                }
+
+                if (raw.Length > 0 && !char.IsWhiteSpace(raw[0]))
+                {
+                    var isPrivate = IsPrivate(comments);
+                    var marked = HasBinding(comments);
+                    var unmarked = explicitOnly && !marked;
+                    var function = Function.Match(line);
+                    if (function.Success)
+                    {
+                        if (isPrivate || unmarked)
+                        {
+                            found.Add(new HiddenName(function.Groups[2].Success ? function.Groups[1].Value : fileClass,
+                                function.Groups[2].Success ? function.Groups[2].Value : function.Groups[1].Value, i + 1, isPrivate, false, marked, false));
+                        }
+                    }
+                    else if (Global.Match(line) is { Success: true } global)
+                    {
+                        var untyped = !comments.Any(comment => TypeComment.IsMatch(comment));
+                        if (isPrivate || unmarked || untyped)
+                        {
+                            found.Add(new HiddenName(fileClass, global.Groups[1].Value, i + 1, isPrivate, true, marked, untyped));
+                        }
+                    }
+                }
+
+                comments.Clear();
+            }
+
+            return found;
+        }
+
+        /// <summary>One name <see cref="Hidden"/> found.</summary>
+        /// <param name="Table">The class C# would find it under.</param>
+        /// <param name="Name">The name.</param>
+        /// <param name="Line">Its line in the file, counted from 1.</param>
+        /// <param name="Private">True when its comments hold <c>---@private</c>.</param>
+        /// <param name="IsGlobal">True for a global variable, false for a function.</param>
+        /// <param name="Marked">True when its comments hold <c>---@binding</c>.</param>
+        /// <param name="Untyped">True for a global with no <c>---@type</c> comment.</param>
+        internal sealed record HiddenName(string Table, string Name, int Line, bool Private, bool IsGlobal, bool Marked, bool Untyped);
+
+        /// <summary>The class a library file's names go under (<c>OldMap</c> for <c>old_map.lua</c>).</summary>
+        /// <param name="file">The file's path.</param>
+        internal static string ClassName(string file) => ClassOf(file);
+
+        /// <summary>Whether the comments before the file's first statement hold ---@bindings explicit.</summary>
+        /// <param name="lines">The file's lines.</param>
+        internal static bool ExplicitBindings(IReadOnlyList<string> lines) => IsExplicit(lines);
+
+        private static bool IsPrivate(List<string> comments) => comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@private\b"));
+
+        private static bool HasBinding(List<string> comments) => comments.Any(comment => Regex.IsMatch(comment, @"^---\s*@binding\b"));
 
         // Whether the comments before the file's first statement hold ---@bindings explicit, which binds a function or global only
         // when its own comments hold ---@binding.

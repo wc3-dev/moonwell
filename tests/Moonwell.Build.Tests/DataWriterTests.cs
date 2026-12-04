@@ -115,15 +115,15 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("bad.csv", "Id,A\nx,1,2\n", @"data\bad.csv:2: 3 values, and the header names 2 columns")]
-        [InlineData("bad.csv", "Id,A:int\nx,1.5\n", @"data\bad.csv:2: the column A is int, and '1.5' is not a whole number")]
-        [InlineData("bad.csv", "Id,A:float\nx,much\n", @"data\bad.csv:2: the column A is float, and 'much' is not a number")]
+        [InlineData("bad.csv", "Id,A\nx,1,2\n", @"data\bad.csv:2:5: 3 values, and the header names 2 columns")]
+        [InlineData("bad.csv", "Id,A:int\nx,1.5\n", @"data\bad.csv:2:3: the column A is int, and '1.5' is not a whole number")]
+        [InlineData("bad.csv", "Id,A:float\nx,much\n", @"data\bad.csv:2:3: the column A is float, and 'much' is not a number")]
         [InlineData("bad.csv", "Id,A\n\"x,1\n", @"data\bad.csv:2: a quoted value has no closing quote")]
         [InlineData("bad.csv", "", @"data\bad.csv has no header line")]
-        [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3: the row's name X is taken by an earlier row")]
-        [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1: the column A:number asks for the type number; use int, float or text")]
-        [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
-        [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json:1: All holds a number in one place and text in another; a list's items share one shape")]
+        [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3:1: the row's name X is taken by an earlier row")]
+        [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1:4: the column A:number asks for the type number; use int, float or text")]
+        [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2:1: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
+        [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json:1:5: All holds a number in one place and text in another; a list's items share one shape")]
         [InlineData("2nd.json", "{}", @"data\2nd.json: its file name makes no C# name ('2nd'); start it with a letter")]
         public void a_file_the_build_cannot_make_into_csharp_fails_it(string file, string text, string expected)
         {
@@ -142,15 +142,16 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"data\units.csv:1: the column Speed:number asks for the type number; use int, float or text",
-                    @"data\units.csv:1: the column 2nd makes no C# name ('2nd'); start it with a letter",
-                    @"data\units.csv:3: 5 values, and the header names 4 columns",
-                    @"data\units.csv:3: the column Life is int, and 'x' is not a whole number",
-                    @"data\units.csv:4: the column Life is int, and '1.5' is not a whole number",
-                    @"data\units.csv:4: the row's name Footman is taken by an earlier row",
-                    @"data\units.csv:5: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only",
-                    @"data\waves.json:1: Rates holds a number in one place and text in another; a list's items share one shape",
-                    @"data\waves.json:1: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\units.csv:1:13: the column Speed:number asks for the type number; use int, float or text",
+                    @"data\units.csv:1:26: the column 2nd makes no C# name ('2nd'); start it with a letter",
+                    @"data\units.csv:3:16: 5 values, and the header names 4 columns",
+                    @"data\units.csv:3:8: the column Life is int, and 'x' is not a whole number",
+                    @"data\units.csv:4:9: the column Life is int, and '1.5' is not a whole number",
+                    @"data\units.csv:4:1: the row's name Footman is taken by an earlier row",
+                    @"data\units.csv:5:1: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only",
+                    @"data\waves.json:1:16: Rates holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:1:35: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\waves.json:1:48: the key 2x makes no C# name ('2x'); start it with a letter",
                 },
                 Lines(error));
         }
@@ -166,9 +167,10 @@ namespace Moonwell.Build.Tests
             var lines = Lines(error);
             Assert.Equal(4, lines.Length);
             Assert.Equal(@"data\a.csv:2: a quoted value has no closing quote", lines[0]);
-            Assert.StartsWith(@"data\b.json:1: the file is not JSON: ", lines[1]);
-            Assert.Equal(@"data\c.csv:2: the column A is int, and 'y' is not a whole number", lines[2]);
-            Assert.Equal(@"data\c.csv:3: the column A is int, and 'w' is not a whole number", lines[3]);
+            Assert.StartsWith(@"data\b.json:1:", lines[1]);
+            Assert.Contains(": the file is not JSON: ", lines[1]);
+            Assert.Equal(@"data\c.csv:2:3: the column A is int, and 'y' is not a whole number", lines[2]);
+            Assert.Equal(@"data\c.csv:3:3: the column A is int, and 'w' is not a whole number", lines[3]);
         }
 
         [Fact]
@@ -194,12 +196,12 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"data\quests.json:3: the key 2nd makes no C# name ('2nd'); start it with a letter",
-                    @"data\quests.json:4: the key Title makes the name Title, which another key makes",
-                    @"data\quests.json:6: Rates holds a number in one place and text in another; a list's items share one shape",
-                    @"data\quests.json:8: the key Steps needs the class StepsItem, which another key makes",
-                    @"data\quests.json:10: the key 2x makes no C# name ('2x'); start it with a letter",
-                    @"data\quests.json:10: Steps.Text holds text in one place and a number in another; a list's items share one shape",
+                    @"data\quests.json:3:3: the key 2nd makes no C# name ('2nd'); start it with a letter",
+                    @"data\quests.json:4:3: the key Title makes the name Title, which another key makes",
+                    @"data\quests.json:6:5: Rates holds a number in one place and text in another; a list's items share one shape",
+                    @"data\quests.json:8:3: the key Steps needs the class StepsItem, which another key makes",
+                    @"data\quests.json:10:18: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\quests.json:10:7: Steps.Text holds text in one place and a number in another; a list's items share one shape",
                 },
                 Lines(error));
         }
@@ -209,8 +211,46 @@ namespace Moonwell.Build.Tests
         {
             var error = Assert.Throws<BuildException>(() => Write(("b.json", "{\n  \"Rates\": [1,\n    2 }\n")));
 
-            Assert.StartsWith(@"data\b.json:3: the file is not JSON: ", error.Message);
+            Assert.StartsWith(@"data\b.json:3:7: the file is not JSON: ", error.Message);
             Assert.DoesNotContain("LineNumber", error.Message);
+        }
+
+        [Fact]
+        public void a_json_syntax_error_is_named_at_its_column_in_characters_not_bytes()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(("b.json", "{\n  \"Å\": [1,, 2]\n}\n")));
+
+            Assert.StartsWith(@"data\b.json:2:11: the file is not JSON: ", error.Message);
+        }
+
+        [Fact]
+        public void a_json_key_and_item_mistake_is_named_at_the_key_or_item_column()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(("k.json", "{\n  \"ok\": 1,\n    \"2x\": [1, \"a\"]\n}\n")));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\k.json:3:5: the key 2x makes no C# name ('2x'); start it with a letter",
+                    @"data\k.json:3:15: 2x holds a number in one place and text in another; a list's items share one shape",
+                },
+                Lines(error));
+        }
+
+        [Fact]
+        public void every_wrong_header_cell_and_value_of_a_csv_file_is_named_at_its_column()
+        {
+            var error = Assert.Throws<BuildException>(() => Write(("c.csv", "Id, A:int ,B:number,2nd\nx,  1.5,2,3\n y,2,3,4,5\n")));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"data\c.csv:1:12: the column B:number asks for the type number; use int, float or text",
+                    @"data\c.csv:1:21: the column 2nd makes no C# name ('2nd'); start it with a letter",
+                    @"data\c.csv:2:5: the column A is int, and '  1.5' is not a whole number",
+                    @"data\c.csv:3:10: 5 values, and the header names 4 columns",
+                },
+                Lines(error));
         }
 
         [Fact]
@@ -222,7 +262,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     @"data\Waves.csv and data\waves.json both make Data.Waves; rename one",
-                    @"data\waves.json:1: All holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:1:5: All holds a number in one place and text in another; a list's items share one shape",
                 },
                 Lines(error));
         }
@@ -240,8 +280,8 @@ namespace Moonwell.Build.Tests
 
             var lines = Lines(error);
             Assert.Equal(51, lines.Length);
-            Assert.Equal(@"data\many.csv:2: the column A is int, and 'x' is not a whole number", lines[0]);
-            Assert.Equal(@"data\many.csv:51: the column A is int, and 'x' is not a whole number", lines[49]);
+            Assert.Equal(@"data\many.csv:2:4: the column A is int, and 'x' is not a whole number", lines[0]);
+            Assert.Equal(@"data\many.csv:51:5: the column A is int, and 'x' is not a whole number", lines[49]);
             Assert.Equal(@"and 10 more in data\many.csv", lines[50]);
         }
 
@@ -263,8 +303,8 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
-                    @"data\units.csv:3: the column Life is int, and 'y' is not a whole number",
+                    @"data\units.csv:2:9: the column Life is int, and 'x' is not a whole number",
+                    @"data\units.csv:3:8: the column Life is int, and 'y' is not a whole number",
                     @"assets\war3mapImported\A.looks.csv:2: a quoted value has no closing quote",
                     @"assets\war3mapImported\B.looks.csv:2:9: the colour black is not six hex digits, red, green and blue, as 00ff00",
                     @"assets\war3mapImported\B.looks.csv:3:1: two rows make the name Backing",
@@ -296,9 +336,9 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"data\units.csv:2: the column Life is int, and 'x' is not a whole number",
-                    @"data\waves.json:3: All.Count holds a number in one place and text in another; a list's items share one shape",
-                    @"data\waves.json:4: All.Count holds a number in one place and text in another; a list's items share one shape",
+                    @"data\units.csv:2:9: the column Life is int, and 'x' is not a whole number",
+                    @"data\waves.json:3:5: All.Count holds a number in one place and text in another; a list's items share one shape",
+                    @"data\waves.json:4:5: All.Count holds a number in one place and text in another; a list's items share one shape",
                     @"assets\war3mapImported\Icons.looks.csv:2:8: Of is objects or a folder in assets, and there is no assets\Wolfs",
                     @"assets\war3mapImported\Icons.looks.csv:3:7: Of is objects or a folder in assets, and there is no assets\Bares",
                     @"assets\war3mapImported\Icons.looks.csv:4:13: Round is yes, no or empty, not maybe",
@@ -308,7 +348,8 @@ namespace Moonwell.Build.Tests
                 lines.Where(line => !line.StartsWith(@"data\zones.json", StringComparison.Ordinal)).ToArray());
 
             // zones.json stops being JSON at its end, past the repeated key, which is then not reached.
-            Assert.StartsWith(@"data\zones.json:4: the file is not JSON: ", lines[3]);
+            Assert.StartsWith(@"data\zones.json:4:", lines[3]);
+            Assert.Contains(": the file is not JSON: ", lines[3]);
             Assert.Equal(9, lines.Length);
             Assert.False(File.Exists(project.ArchivePath));
         }

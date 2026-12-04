@@ -21,8 +21,9 @@ namespace Moonwell.Build
         /// <param name="log">Where notes for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
+        /// <param name="commands">The map class's command texts, for <see cref="CommandStrings"/>; null or none leaves the map's own file as it is.</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandTextSetting>? commands = null)
         {
             Write(
                 project,
@@ -39,7 +40,8 @@ namespace Moonwell.Build
                 },
                 log,
                 rounds,
-                loadingScreen);
+                loadingScreen,
+                commands);
         }
 
         /// <summary>Deletes the staged folder and writes it anew from the map's files, the info file, the script, the object files and the assets.</summary>
@@ -52,6 +54,7 @@ namespace Moonwell.Build
         /// <param name="log">Where notes and warnings for the modder go.</param>
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
+        /// <param name="commands">The map class's command texts, for <see cref="CommandStrings"/>; null or none leaves the map's own file as it is.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -62,12 +65,13 @@ namespace Moonwell.Build
             StandardData standard,
             TextWriter log,
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
-            LoadingScreenSetting? loadingScreen = null)
+            LoadingScreenSetting? loadingScreen = null,
+            IReadOnlyList<CommandTextSetting>? commands = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandTextSetting>? commands)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -107,7 +111,14 @@ namespace Moonwell.Build
             if (!Directory.Exists(project.AssetsFolder))
             {
                 // A loading screen's picture is in the assets, so with none its mistake is named.
-                ImportList.Write(project.StagedFolder, loadingScreen == null ? Array.Empty<string>() : LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
+                var own = new List<string>();
+                if (loadingScreen != null)
+                {
+                    own.AddRange(LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
+                }
+
+                WriteCommands(project, commands, own, log);
+                ImportList.Write(project.StagedFolder, own);
                 mistakes.ThrowIfAny();
                 return;
             }
@@ -173,9 +184,21 @@ namespace Moonwell.Build
                 imported.AddRange(LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
             }
 
+            // The command texts go over the map's own file, which the assets' replaced when they had one.
+            WriteCommands(project, commands, imported, log);
+
             // The grey copies and the looks' and models' copies are made from what was copied, and only once all of it was.
             mistakes.ThrowIfAny();
             ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
+        }
+
+        // The map class's command texts, set in the map's Units\CommandStrings.txt; adds the file to the imports. With none set the map's own file is left as it was copied.
+        private static void WriteCommands(MapProject project, IReadOnlyList<CommandTextSetting>? commands, List<string> imported, TextWriter log)
+        {
+            if (commands is { Count: > 0 })
+            {
+                imported.Add(CommandStrings.Write(project, commands, log));
+            }
         }
 
         // The w3e is copied as it is unless the map class added tiles to its list (decision 283); then War3Net writes it, which

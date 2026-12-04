@@ -330,6 +330,111 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Knockback.push was given null (Parameter 'owner')", report);
         }
 
+        private static readonly string[] ExplicitLibrary =
+        {
+            "---@bindings explicit",
+            "",
+            "---@binding",
+            "---@type integer",
+            "udg_Shown = 0",
+            "",
+            "---@param value integer",
+            "function Trig_Foo_Actions(value)",
+            "end",
+            "",
+            "---@type integer",
+            "udg_Gold = 0",
+            "",
+            "udg_Plain = 0",
+            "",
+            "---@binding",
+            "udg_Marked = 0",
+            "",
+            "---@private",
+            "function InitTrig_Foo()",
+            "end",
+            "",
+            "function Table.inner()",
+            "end",
+        };
+
+        private static IReadOnlyList<string> HintsFor(string error, params string[] library) =>
+            DotnetBuild.BindingHints(new[] { error }, new[] { ("lua\\old_map.lua", (IReadOnlyList<string>)library) });
+
+        private static string NoMember(string member) => $@"C:\Map\Probe.cs(9,30): error CS0117: 'OldMap' does not contain a definition for '{member}' [C:\Map\Map.csproj]";
+
+        [Fact]
+        public void the_build_says_an_unbound_function_of_an_explicit_library_needs_a_binding_mark()
+        {
+            var hints = HintsFor(NoMember("Trig_Foo_Actions"), ExplicitLibrary);
+
+            Assert.Equal(new[] { @"warning: lua\old_map.lua:8: Trig_Foo_Actions has no ---@binding above it, so C# can't use Lua.OldMap.Trig_Foo_Actions; put ---@binding in the comments right above it" }, hints);
+        }
+
+        [Fact]
+        public void the_build_says_an_unbound_global_without_a_type_needs_both_comments_and_a_marked_one_a_type()
+        {
+            Assert.Equal(
+                new[] { @"warning: lua\old_map.lua:12: udg_Gold has no ---@binding above it, so C# can't use Lua.OldMap.udg_Gold; put ---@binding in the comments right above it" },
+                HintsFor(NoMember("udg_Gold"), ExplicitLibrary));
+            Assert.Equal(
+                new[] { @"warning: lua\old_map.lua:14: udg_Plain has no ---@binding above it, so C# can't use Lua.OldMap.udg_Plain; put ---@binding in the comments right above it, and a ---@type comment too" },
+                HintsFor(NoMember("udg_Plain"), ExplicitLibrary));
+            Assert.Equal(
+                new[] { @"warning: lua\old_map.lua:17: udg_Marked has no ---@type comment, so C# can't use Lua.OldMap.udg_Marked; put ---@type in the comments right above it" },
+                HintsFor(NoMember("udg_Marked"), ExplicitLibrary));
+        }
+
+        [Fact]
+        public void the_build_says_a_private_function_is_private_to_the_old_script()
+        {
+            var hints = HintsFor(NoMember("InitTrig_Foo"), ExplicitLibrary);
+
+            Assert.Equal(new[] { @"warning: lua\old_map.lua:20: InitTrig_Foo is ---@private, so it is private to the old script and C# can't use Lua.OldMap.InitTrig_Foo" }, hints);
+        }
+
+        [Fact]
+        public void the_build_gives_no_binding_hint_for_a_name_the_file_lacks_a_bound_name_or_a_file_that_is_not_explicit()
+        {
+            Assert.Empty(HintsFor(NoMember("Missing"), ExplicitLibrary));
+            Assert.Empty(HintsFor(NoMember("udg_Shown"), ExplicitLibrary));
+            Assert.Empty(HintsFor(NoMember("Trig_Foo_Actions"), ExplicitLibrary.Skip(1).ToArray()));
+            Assert.Empty(HintsFor(NoMember("Trig_Foo_Actions").Replace("'OldMap'", "'Other'"), ExplicitLibrary));
+            Assert.Empty(HintsFor(@"C:\Map\Probe.cs(9,30): error CS0103: The name 'Trig_Foo_Actions' does not exist", ExplicitLibrary));
+        }
+
+        [Fact]
+        public void the_build_reads_the_names_in_the_quotes_of_another_language()
+        {
+            var hints = HintsFor("C:\\Map\\Probe.cs(9,30): error CS0117: \u201DOldMap\u201D inneh\u00E5ller ingen definition f\u00F6r \u201DTrig_Foo_Actions\u201D [C:\\Map\\Map.csproj]", ExplicitLibrary);
+
+            Assert.Single(hints);
+        }
+
+        [Fact]
+        public void a_build_whose_code_calls_an_unbound_function_of_an_explicit_library_fails_with_the_hint()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            Directory.CreateDirectory(Path.Combine(project, "lua"));
+            File.WriteAllText(Path.Combine(project, "lua", "old_map.lua"), "---@bindings explicit\n\n---@binding\nfunction Kept()\nend\n\nfunction Trig_Foo_Actions()\nend\n");
+            File.WriteAllText(
+                Path.Combine(project, "Map.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class SampleMap : Map\n    {\n        public SampleMap()\n        {\n            Name = \"Sample map\";\n            Author = \"Moonwell\";\n            Description = \"Built by the tests.\";\n            RecommendedPlayers = \"Any\";\n            Components.Add(new Probe());\n        }\n    }\n}\n");
+            File.WriteAllText(
+                Path.Combine(project, "Probe.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Probe : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            Lua.OldMap.Trig_Foo_Actions();\n        }\n    }\n}\n");
+
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+
+            Assert.NotEqual(0, exitCode);
+            var said = error.ToString() + output;
+            Assert.True(
+                said.Contains(@"warning: lua\old_map.lua:7: Trig_Foo_Actions has no ---@binding above it, so C# can't use Lua.OldMap.Trig_Foo_Actions", StringComparison.Ordinal),
+                said);
+        }
+
         private static List<(string Table, string Method)> Classes() => LuaLibraries.Bindings(Library.Split('\n'), "KnockBack", "lua/knockback.lua").ToList();
 
         private static string Text() => Wrapped(Classes());

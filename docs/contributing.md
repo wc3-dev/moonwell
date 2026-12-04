@@ -55,7 +55,8 @@ machine: the packing, which rebuilds `src`, fixed waits, and process-wide settin
 process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
-names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
+names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
+`MOONWELL_SCRIPTS` environment variable names; `moonwell game scripts` fills it. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
 keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
 `MOONWELL_LAUNCH` no test starts the game.
 
