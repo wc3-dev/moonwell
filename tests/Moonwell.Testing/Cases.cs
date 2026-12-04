@@ -433,6 +433,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "teams.seated-bot-takes-result", Run = TeamCases.SeatedBotTakesResult });
             list.Add(new Case { Name = "teams.draw-ends-neutral", Run = TeamCases.DrawEndsNeutral });
             list.Add(new Case { Name = "teams.game-draw", Run = TeamCases.GameDraw });
+            list.Add(new Case { Name = "teams.simulation-seats-alliances", Run = TeamCases.SimulationSeatsTeamAlliances });
             list.Add(new Case { Name = "teams.box-pauses", Run = TeamCases.BoxPauses });
             list.Add(new Case { Name = "teams.kept-running-behind-box", Run = TeamCases.KeptRunningBehindBox });
             list.Add(new Case { Name = "teams.over-team", Run = TeamCases.OverTeam });

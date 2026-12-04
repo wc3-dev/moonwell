@@ -3180,7 +3180,7 @@ public class GuardTests
 
 - `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
   class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
-  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), registers its
+  throws, MW0067), then puts its slots playing on their teams, teammates allied as the built map's config makes them (Allied, plus shared vision and shared control when the team has them; slot 0 as a person when it lists none), registers its
   object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then every `OnGameStart`.
   `Simulation.Start(map)` does the same with a map the test made before the call, when an earlier start's classes may
   still be registered, so it cannot show that throw. `Simulation.Start()` starts an empty game, with nothing of the
