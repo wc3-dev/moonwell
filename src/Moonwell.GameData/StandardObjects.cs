@@ -81,7 +81,8 @@ public sealed record StandardObject(
 /// <para>
 /// A field applies to a unit by its use flags (a building by <c>useBuilding</c>, a hero by <c>useHero</c>, any other
 /// unit by <c>useUnit</c>; a unit is a building when its <c>isbldg</c> is 1); to an ability when it is one of
-/// <see cref="Fields.SpecificOf"/> the ability (its id or its <c>code</c> is in the field's <c>Specific</c>), or, for a
+/// <see cref="Fields.SpecificOf"/> the ability (its id or its <c>code</c> is in the field's <c>Specific</c>, or the field lists
+/// the id of an ability whose code is this ability's), or, for a
 /// common field, when its <c>code</c> is not in the metadata's <c>notSpecific</c>; and to every object of another kind.
 /// Two fields of one ability that share a column, such as a common <c>Area</c> and a specific one, both get the value.
 /// </para>
@@ -115,8 +116,53 @@ public static class StandardObjects
     private const string KeyPrefix = "WESTRING_";
     private const string DefinitiveMode = "de";
 
+    // The last level whose value has no carry from the level before: the game keeps level 4's data for the levels past it.
+    private const int LastLevelOfItsOwn = 4;
+
     /// <summary>The graphics modes, by the names <see cref="StandardObject.Modes"/> uses: <c>sd</c> Classic, <c>hd</c> Reforged, <c>de</c> Definitive Edition. <see cref="StandardObject.Values"/> is the <c>de</c> reading.</summary>
     public static readonly IReadOnlyList<string> Modes = ["sd", "hd", "de"];
+
+    /// <summary>
+    /// The value of a per-level field at a level, given a way to read a key (<c>id:level</c>) of an object's values: the
+    /// level's own, else, for a level past the 4th, the value of the last level before it that has one. The values hold a level
+    /// up to the last column of the tables only, but the game reads an ability whose data is valued up to its 4th level
+    /// or later as that last level's value at every level past it: <c>BlzGetAbilityRealLevelField</c> at level 100 gave the
+    /// 4th's (3.0.1.24371, seen 12-02). A level up to the 4th with no value has none, and a field valued before the
+    /// 4th only (a level past the last of a one-level ability reads 0) has none past it.
+    /// </summary>
+    /// <param name="read">Gives the value of a key of the object's values, or null for none.</param>
+    /// <param name="field">The field's id.</param>
+    /// <param name="level">The level, counted from 1; 0 for a field with no levels, whose value is the key <paramref name="field"/>.</param>
+    /// <returns>The value, or null when the field has none at the level.</returns>
+    public static string? ValueAt(Func<string, string?> read, string field, int level)
+    {
+        if (level <= 0)
+        {
+            return read(field);
+        }
+
+        var own = read(LevelKey(field, level));
+        if (own != null || level <= LastLevelOfItsOwn)
+        {
+            return own;
+        }
+
+        for (var before = level - 1; before >= LastLevelOfItsOwn; before--)
+        {
+            var value = read(LevelKey(field, before));
+            if (value != null)
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static string LevelKey(string field, int level)
+    {
+        return field + ":" + level.ToString(CultureInfo.InvariantCulture);
+    }
 
     /// <summary>The standard objects of <paramref name="kind"/> ordered by id (ordinal), with the values of <paramref name="fields"/>.</summary>
     public static IReadOnlyList<StandardObject> Of(GameTables tables, Kind kind, IReadOnlyList<Field> fields)
@@ -162,7 +208,7 @@ public static class StandardObjects
             }
         }
 
-        var evaluator = new Evaluator(kind, plans);
+        var evaluator = new Evaluator(kind, plans, kind == Kind.Ability ? CodesOf(baseRows, setRows) : null);
 
         var objects = new List<StandardObject>(ids.Count);
         foreach (var id in ids)
@@ -171,6 +217,26 @@ public static class StandardObjects
         }
 
         return objects;
+    }
+
+    /// <summary>The code of each ability that has one, by id: the base tables' row, else the first set's that holds it.</summary>
+    private static Dictionary<string, string> CodesOf(
+        Dictionary<string, ObjectRows> baseRows,
+        Dictionary<string, Dictionary<string, ObjectRows>> setRows)
+    {
+        var codes = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var rows in new[] { baseRows }.Concat(setRows.Values))
+        {
+            foreach (var pair in rows)
+            {
+                if (!codes.ContainsKey(pair.Key) && Clean(new Row(pair.Value, DefinitiveMode).Get("code")) is { } code)
+                {
+                    codes[pair.Key] = code;
+                }
+            }
+        }
+
+        return codes;
     }
 
     private static Dictionary<string, ObjectRows> Index(IReadOnlyList<ObjectRows> rows)
@@ -493,9 +559,6 @@ public static class StandardObjects
         // The last level whose column the tables hold, for an ability field held in a column of each level; 0 otherwise.
         private int _lastLevel;
 
-        // The last level whose value has no carry from the level before: the game keeps level 4's data for the levels past it.
-        private const int LastLevelOfItsOwn = 4;
-
         public FieldPlan(Field field, MetaRow meta)
         {
             Field = field;
@@ -628,11 +691,13 @@ public static class StandardObjects
         private readonly FieldPlan? _levels;
         private readonly List<string> _nameIds = new();
         private readonly string? _suffixId;
+        private readonly IReadOnlyDictionary<string, string>? _codes;
 
-        public Evaluator(Kind kind, List<FieldPlan> plans)
+        public Evaluator(Kind kind, List<FieldPlan> plans, IReadOnlyDictionary<string, string>? codes = null)
         {
             _kind = kind;
             _plans = plans;
+            _codes = codes;
             _fields = plans.Select(plan => plan.Field).ToList();
             string? name = null;
             string? tooltip = null;
@@ -697,7 +762,7 @@ public static class StandardObjects
         /// <summary>The ids of the ability's own fields (<see cref="Fields.SpecificOf"/>); empty for any other kind.</summary>
         public List<string> OwnOf(string id, string? code)
         {
-            return _kind == Kind.Ability ? Fields.SpecificOf(_fields, id, code).Select(field => field.Id).ToList() : new List<string>();
+            return _kind == Kind.Ability ? Fields.SpecificOf(_fields, id, code, _codes).Select(field => field.Id).ToList() : new List<string>();
         }
 
         /// <summary>The name in <paramref name="values"/>: the <c>Name</c> field's (an upgrade's at level 1; a buff's tooltip first).</summary>

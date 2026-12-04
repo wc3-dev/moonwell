@@ -38,6 +38,30 @@ public class FieldsTests
         Assert.Empty(Fields.SpecificOf(fields, "Aabc", null));
     }
 
+    [Fact]
+    public void an_ability_has_too_the_fields_that_list_another_ability_of_its_code_unless_a_listed_one_has_the_column()
+    {
+        static Field Specific(string id, string column, params string[] specific)
+        {
+            return new Field(Kind.Ability, id, id, FieldType.Int, null, true, 1, false, specific, column);
+        }
+
+        var fields = new[]
+        {
+            Specific("Cac1", "DataA{level}", "ACac"),
+            Specific("Ear2", "DataB{level}", "AEar", "ACac"),
+            Specific("Oac1", "DataA{level}", "AOac"),
+        };
+        var codes = new Dictionary<string, string> { ["ACac"] = "AOac", ["AEar"] = "AEar" };
+
+        // ADCa has the code of ACac: it has Ear2, which ACac lists, but not Cac1, on the column Oac1 has by the code.
+        Assert.Equal(new[] { "Ear2", "Oac1" }, Fields.SpecificOf(fields, "ADCa", "AOac", codes).Select(field => field.Id));
+        Assert.Equal(new[] { "Cac1", "Ear2" }, Fields.SpecificOf(fields, "ACac", "AOac", codes).Select(field => field.Id));
+        Assert.Equal(new[] { "Ear2", "Oac1" }, Fields.SpecificOf(fields, "AOac", "AOac", codes).Select(field => field.Id));
+        Assert.Equal(new[] { "Oac1" }, Fields.SpecificOf(fields, "ADCa", "AOac").Select(field => field.Id));
+        Assert.Empty(Fields.SpecificOf(fields, "Aabc", null, codes));
+    }
+
     [Theory]
     [InlineData(Kind.Unit, "umvs", "Speed")]
     [InlineData(Kind.Unit, "udef", "Armor")]
