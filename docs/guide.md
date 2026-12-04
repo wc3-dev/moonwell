@@ -4023,7 +4023,8 @@ Quest.Create("The hidden shrine", text, this, discovered: false).Discover();    
 - The log shows an undiscovered quest as "Undiscovered Quest" with a "?" icon, a done requirement as "- text ( Completed
   )" and a completed or failed quest with "Completed" or "Failed" under its title (seen).
 - `shownTo: player` puts the quest in that player's log only, with its messages: it is made on every machine and shown
-  on that player's (seen in single player; with two players it is not checked yet).
+  on that player's (seen in single player; enabling a quest for one player inside a local-player block is common practice in
+  maps, but it is not seen with two machines yet).
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting and making are
   not.
 
