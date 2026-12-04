@@ -169,6 +169,16 @@ namespace Moonwell.Build
             return objects.TryGetValue(standardId, out var standard) && standard.MissingFrom.Contains(set ?? BaseSet);
         }
 
+        /// <summary>Whether a standard id of an object kind is one the set of tables leaves out.</summary>
+        /// <param name="kind">The kind, as for <see cref="Fields"/>.</param>
+        /// <param name="standardId">The id.</param>
+        /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <returns>True when the kind has a standard object with the id and the set's tables leave it out.</returns>
+        public bool IsMissingOfKind(string kind, string standardId, string? set)
+        {
+            return Ids(kind).Contains(standardId) && IsMissing(standardId, set);
+        }
+
         // Kept apart from Read so that nothing of the loaded assembly is on Read's frame when the context unloads.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static StandardData ReadIn(MapLoadContext context, string objectsDll)

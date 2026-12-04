@@ -455,6 +455,15 @@ To see a standard object's values, go to its class: Go to Definition on `Paladin
 language server do). Its constructor sets each value of the base tables, World Editor's
 Default. A map on another data set plays that set's values for the fields it leaves unset.
 
+Some data sets lack standard objects: Default with Frozen Throne has no `fapo` (the Forsaken Apothecary) and 1,234 more.
+A class based on one of them fails the build, and so does `[Replaces]` of one: the game has no such object to change.
+`[ObjectId]` may name such an id, as `[ObjectId("fapo")]` on a class of another standard object (`Footman`): the build
+writes a custom object with that id, which has its base's fields and the class's changes, and nothing from the base
+tables' own `fapo`. Any other standard id stays refused. Seen in the game (3.0.1.24371): `CreateUnit` of `fapo` makes
+that unit. One quirk is unexplained: under the id `Aap5` an ability read the set's `Aslo` value for a data field the class
+wrote (`Slo1`) while its mana and duration applied, and under `AHnt`, `Amgi` and `AIa2` it did not, so check a data field
+of an ability made under a standard id in the game.
+
 ### Turning
 
 Four fields of a unit's class set how it turns. Measured in the game (3.0.1, classic graphics):
