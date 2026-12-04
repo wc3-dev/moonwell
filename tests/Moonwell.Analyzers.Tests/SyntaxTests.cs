@@ -31,6 +31,13 @@ public class SyntaxTests
     [InlineData("MW0028", "var s = string.Join(\",\", new[] { Color.Red, Color.Blue });", "new[] { Color.Red, Color.Blue }")]
     [InlineData("MW0028", "var shown = new Queue<Color>(); var s = string.Join(\",\", shown);", "shown")]
     [InlineData("MW0028", "var shown = new OrderedSet<Color>(); var s = string.Join(\",\", shown);", "shown")]
+    // MW0028: what a list of enums joined by its numbers looks like beside Enum.GetValues<Color>(), which is joined by the names (seen 2026-12-02)
+    [InlineData("MW0028", "var s = string.Join(\",\", Enum.GetValues<Color>().Select(c => c));", "Enum.GetValues<Color>().Select(c => c)")]
+    [InlineData("MW0028", "var all = Enum.GetValues<Color>(); var copy = new Color[all.Length]; Array.Copy(all, copy, all.Length); var s = string.Join(\",\", copy);", "copy")]
+    [InlineData("MW0028", "Color[] a = [Color.Red, Color.Green]; var s = string.Join(\",\", a);", "a")]
+    [InlineData("MW0028", "var s = string.Concat(new[] { Color.Red, Color.Blue });", "new[] { Color.Red, Color.Blue }")]
+    [InlineData("MW0028", "var s = string.Join(\",\", new Color?[] { Color.Blue, null });", "new Color?[] { Color.Blue, null }")]
+    [InlineData("MW0028", "var s = string.Join(\",\", Enum.GetValues(typeof(Color)).Cast<Color>());", "Enum.GetValues(typeof(Color)).Cast<Color>()")]
     // MW0030: members the Lua core does not have (since CoreSystem 2.0.3-moonwell.9)
     [InlineData("MW0030", "var g = Guid.NewGuid();", "Guid")]
     [InlineData("MW0030", "async void Go(IAsyncEnumerable<int> xs) { await foreach (var n in xs) { } }", "await")]
@@ -92,6 +99,16 @@ public class SyntaxTests
             var cs = new[] { Color.Red };
             var first = cs[0];
             var s = "☺" + char.ToUpper('a');
+            """, Types));
+    }
+
+    [Fact]
+    public void the_values_of_an_enum_joined_straight_are_accepted()
+    {
+        // Enum.GetValues<Color>() given straight to string.Join or Concat is joined by the names (seen 2026-12-01 and 12-02).
+        Assert.Empty(MapCode.Check("""
+            var a = string.Join(",", Enum.GetValues<Color>());
+            var b = string.Concat(Enum.GetValues<Mode>());
             """, Types));
     }
 

@@ -461,6 +461,13 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         {
             foreach (var argument in invocation.ArgumentList.Arguments)
             {
+                // Enum.GetValues<Color>() itself is joined by the names (seen 2026-12-01, and 12-02 with 2.0.4-moonwell.32 and .33);
+                // a copy of it, a Select of it and an array or list made in code are joined by the numbers.
+                if (IsGenericGetValues(context, argument.Expression))
+                {
+                    continue;
+                }
+
                 // A list of enums, or of nullable enums or chars, is joined by its numbers; a list of chars by the chars.
                 var element = ItemOf(context.SemanticModel.GetTypeInfo(argument.Expression, context.CancellationToken).Type);
                 if (Boxable(element) is { } joined && (element!.TypeKind == TypeKind.Enum || element.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T))
@@ -531,6 +538,13 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(Rules.BoxedValue, invocation.GetLocation(), invocation.ToString(), "gives the char's number in the game's Lua; write \"\" + " + ((MemberAccessExpressionSyntax)invocation.Expression).Expression + " for its text"));
         }
     }
+
+    private static bool IsGenericGetValues(SyntaxNodeAnalysisContext context, ExpressionSyntax expression) =>
+        expression is InvocationExpressionSyntax
+        && context.SemanticModel.GetSymbolInfo(expression, context.CancellationToken).Symbol is IMethodSymbol
+        {
+            IsStatic: true, IsGenericMethod: true, Name: "GetValues", ContainingType.SpecialType: SpecialType.System_Enum,
+        };
 
     // ---- MW0064 ----
 
