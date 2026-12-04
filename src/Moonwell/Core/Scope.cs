@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Moonwell
 {
@@ -14,8 +15,13 @@ namespace Moonwell
         {
         }
 
-        /// <summary>The newest child, the first one to end.</summary>
-        internal Scoped? newest;
+        /// <summary>
+        /// The children in the order adopted, oldest first, null where one has left; the newest is last, as the nulls after it
+        /// are cut. A list, not a chain of siblings: the game writes a saved game's Lua state by following references, and a
+        /// chain of 90,000 children (Procgen's trees in one scope) ended the game at the save, where a list of 220,000 saved
+        /// (3.0.1.24371, game facts 12-02).
+        /// </summary>
+        internal readonly List<Scoped?> childSlots = new List<Scoped?>();
 
         /// <summary>Whether the children are ending or have ended; a child adopted from then on ends at once.</summary>
         internal bool childrenEnded;
@@ -187,13 +193,8 @@ namespace Moonwell
                 return;
             }
 
-            child.before = newest;
-            if (newest != null)
-            {
-                newest.after = child;
-            }
-
-            newest = child;
+            child.slot = childSlots.Count;
+            childSlots.Add(child);
             child.linked = true;
             count++;
 #if DEBUG
@@ -230,24 +231,56 @@ namespace Moonwell
                 return;
             }
 
-            if (child.after != null)
-            {
-                child.after.before = child.before;
-            }
-            else
-            {
-                newest = child.before;
-            }
-
-            if (child.before != null)
-            {
-                child.before.after = child.after;
-            }
-
-            child.before = null;
-            child.after = null;
+            childSlots[child.slot] = null;
+            child.slot = -1;
             child.linked = false;
             count--;
+            while (childSlots.Count > 0 && childSlots[childSlots.Count - 1] == null)
+            {
+                childSlots.RemoveAt(childSlots.Count - 1);
+            }
+
+            // Packed again, in order, once over half the slots are empty, so a scope whose children come and go stays small.
+            if (childSlots.Count > 32 && count * 2 < childSlots.Count)
+            {
+                var kept = 0;
+                for (var k = 0; k < childSlots.Count; k++)
+                {
+                    var held = childSlots[k];
+                    if (held != null)
+                    {
+                        held.slot = kept;
+                        childSlots[kept] = held;
+                        kept++;
+                    }
+                }
+
+                childSlots.RemoveRange(kept, childSlots.Count - kept);
+            }
+        }
+
+        /// <summary>The newest child, the first one to end; null when there is none.</summary>
+        internal Scoped? NewestChild()
+        {
+            return childSlots.Count > 0 ? childSlots[childSlots.Count - 1] : null;
+        }
+
+        /// <summary>The children now, oldest first: a copy, so a walk may end or add children as it goes.</summary>
+        internal Scoped[] ChildrenNow()
+        {
+            var now = new Scoped[count];
+            var at = 0;
+            for (var k = 0; k < childSlots.Count; k++)
+            {
+                var held = childSlots[k];
+                if (held != null)
+                {
+                    now[at] = held;
+                    at++;
+                }
+            }
+
+            return now;
         }
     }
 }

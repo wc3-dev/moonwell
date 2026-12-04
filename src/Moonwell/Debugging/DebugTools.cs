@@ -249,9 +249,10 @@ namespace Moonwell
             found.AddRange(roots);
             while (next < found.Count && found.Count < MostWalked)
             {
-                for (var child = found[next].newest; child != null && found.Count < MostWalked; child = child.before)
+                var slots = found[next].childSlots;
+                for (var k = slots.Count - 1; k >= 0 && found.Count < MostWalked; k--)
                 {
-                    if (child is Scope scope)
+                    if (slots[k] is Scope scope)
                     {
                         found.Add(scope);
                     }
@@ -280,9 +281,9 @@ namespace Moonwell
             }
 
             var children = new List<Scope>();
-            for (var child = scope.newest; child != null; child = child.before)
+            for (var k = scope.childSlots.Count - 1; k >= 0; k--)
             {
-                if (child is Scope inner)
+                if (scope.childSlots[k] is Scope inner)
                 {
                     var at = 0;
                     while (at < children.Count && children[at].count >= inner.count)

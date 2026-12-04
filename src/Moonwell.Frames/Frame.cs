@@ -498,7 +498,7 @@ namespace Moonwell
                 FramesSystem.World.FadeFrame(handle!, alpha);
             }
 
-            for (var item = Oldest(); item != null; item = item.after)
+            foreach (var item in ChildrenNow())
             {
                 if (item is Frame frame && !frame.HasEnded && frame.handle != null && frame.parentHandle == handle)
                 {
@@ -1150,7 +1150,7 @@ namespace Moonwell
             handle = null;
             ForgetParts();
             children.Clear();
-            for (var item = Oldest(); item != null; item = item.after)
+            foreach (var item in ChildrenNow())
             {
                 if (!(item is Frame frame) || frame.HasEnded || frame.handle == null)
                 {
@@ -1169,18 +1169,6 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The oldest of the frame's children in its scope, the first added; null when it has none.</summary>
-        private Scoped? Oldest()
-        {
-            var oldest = newest;
-            while (oldest?.before != null)
-            {
-                oldest = oldest.before;
-            }
-
-            return oldest;
-        }
-
         /// <summary>Forgets the game's frames a kind keeps that its MakeParts does not always make again.</summary>
         internal virtual void ForgetParts()
         {
@@ -1189,7 +1177,7 @@ namespace Moonwell
         /// <summary>Finds again, in this frame made anew after a load, the frames found in its template before, in the order found, and gives each what the map set on it, as Child did.</summary>
         private void FindAgain()
         {
-            for (var item = Oldest(); item != null; item = item.after)
+            foreach (var item in ChildrenNow())
             {
                 if (!(item is Frame frame) || !frame.foundInTemplate || frame.HasEnded)
                 {
@@ -1635,7 +1623,7 @@ namespace Moonwell
         /// <summary>Runs when the map gives the frame, one it is in or one it covers a new scale: a model view, whose model does not follow the scale of the frames it is in, scales it here. The frames in this one follow, and those covering it that set no size of their own.</summary>
         internal virtual void Rescaled()
         {
-            for (var item = Oldest(); item != null; item = item.after)
+            foreach (var item in ChildrenNow())
             {
                 if (item is Frame frame && !frame.HasEnded)
                 {

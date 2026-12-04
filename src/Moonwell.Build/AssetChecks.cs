@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.RegularExpressions;
 using Moonwell.GameData;
+using Moonwell.MapFiles;
 
 namespace Moonwell.Build
 {
@@ -49,12 +51,14 @@ namespace Moonwell.Build
                     .Select(file => Path.GetRelativePath(project.StagedFolder, file).Replace('/', '\\'))
                     .ToList();
                 var inMap = new HashSet<string>(staged.Select(Key), StringComparer.OrdinalIgnoreCase);
-                foreach (var (user, path) in Named(targetPath, objects))
+                var declaredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var references = DeclaredReferences(objects, declaredPaths)
+                    .Concat(CodeReferences(targetPath, declaredPaths))
+                    .Concat(KeptReferences(project.StagedFolder, declaredPaths))
+                    .Concat(AssetDataReferences(project.AssetsFolder, game));
+                foreach (var reference in references)
                 {
-                    if (!inMap.Contains(Key(path)) && !InGame(game, path))
-                    {
-                        log.WriteLine($"warning: {user} names {path}, which neither the game nor the map has");
-                    }
+                    Check(reference, inMap, game, log);
                 }
 
                 foreach (var model in staged.Where(file => file.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase)))
@@ -81,15 +85,24 @@ namespace Moonwell.Build
         }
 
         /// <summary>
-        /// Each path the declared objects' values and the map's own code name, once for each user: the class and field, or the
-        /// type whose code has it. A path object data names is not named again for code, as a constructor that sets it has it.
+        /// A path something names: who names it, the path, and the number of variations of a destructable's or doodad's model
+        /// (at least 1), -1 for a path that is no such model.
         /// </summary>
-        public static IEnumerable<(string User, string Path)> Named(string targetPath, IReadOnlyList<DeclaredObject> objects)
+        internal readonly record struct Reference(string User, string Path, int Variations = -1);
+
+        // The paths a text holds: it may list several, split by commas (a buff's Target lists two models).
+        private static IEnumerable<string> PathsIn(string text)
+        {
+            return text.Split(',').Select(piece => piece.Trim().Trim('"').Trim()).Where(IsPath);
+        }
+
+        // Each path the declared objects' values name, once for each class and field; the paths go into data too.
+        private static IEnumerable<Reference> DeclaredReferences(IReadOnlyList<DeclaredObject> objects, HashSet<string> data)
         {
             var seen = new HashSet<(string, string)>();
-            var data = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var declared in objects)
             {
+                var variations = VariationCount(declared.Kind, declared.Changed.Select(one => (one.Key.Split(':')[0], one.Value)));
                 foreach (var (field, value) in declared.Changed)
                 {
                     if (value is not string text)
@@ -97,28 +110,240 @@ namespace Moonwell.Build
                         continue;
                     }
 
-                    foreach (var path in text.Split(',').Select(piece => piece.Trim()).Where(IsPath))
+                    foreach (var path in PathsIn(text))
                     {
                         data.Add(path);
                         if (seen.Add(($"{declared.ClassName}: {field}", path)))
                         {
-                            yield return ($"{declared.ClassName}: {field}", path);
+                            yield return new Reference($"{declared.ClassName}: {field}", path, IsModelField(declared.Kind, field.Split(':')[0]) ? variations : -1);
                         }
                     }
                 }
             }
+        }
 
+        // Each path the map's own code names, once for each type. A path object data names is not named again for code, as a
+        // constructor that sets it has it.
+        private static IEnumerable<Reference> CodeReferences(string targetPath, HashSet<string> data)
+        {
+            var seen = new HashSet<(string, string)>();
             foreach (var assembly in CompiledFiles.MapAssemblies(targetPath))
             {
                 foreach (var (type, text) in CodeStrings(assembly))
                 {
-                    var path = text.Trim();
-                    if (IsPath(path) && !data.Contains(path) && seen.Add((type, path)))
+                    foreach (var path in PathsIn(text))
                     {
-                        yield return ($"{type}'s code", path);
+                        if (!data.Contains(path) && seen.Add((type, path)))
+                        {
+                            yield return new Reference($"{type}'s code", path);
+                        }
                     }
                 }
             }
+        }
+
+        // The paths the staged object files name that no declared object does: the source map's objects no class declares.
+        private static IEnumerable<Reference> KeptReferences(string stagedFolder, HashSet<string> data)
+        {
+            var seen = new HashSet<(string, string)>();
+            foreach (var fileKind in Moonwell.MapFiles.Kinds.All)
+            {
+                var kind = Moonwell.MapFiles.Kinds.Key(fileKind);
+                foreach (var name in new[] { Moonwell.MapFiles.Kinds.MainName(fileKind), Moonwell.MapFiles.Kinds.SkinName(fileKind) })
+                {
+                    var file = System.IO.Path.Combine(stagedFolder, name);
+                    if (!File.Exists(file))
+                    {
+                        continue;
+                    }
+
+                    ObjectFile objectFile;
+                    try
+                    {
+                        objectFile = ObjectFile.ReadLenient(fileKind, File.ReadAllBytes(file), name);
+                    }
+                    catch (ObjectFileException)
+                    {
+                        continue;
+                    }
+
+                    foreach (var entry in objectFile.Original.Concat(objectFile.Custom))
+                    {
+                        var id = SourceObjectFile.IdOf(entry);
+                        var variations = VariationCount(kind, entry.Mods.Select(mod => (mod.Field, (object?)SourceObjectFile.ValueOf(mod))));
+                        foreach (var mod in entry.Mods)
+                        {
+                            if (SourceObjectFile.ValueOf(mod) is not string text)
+                            {
+                                continue;
+                            }
+
+                            foreach (var path in PathsIn(text))
+                            {
+                                if (!data.Contains(path) && seen.Add(($"{name} {id}: {mod.Field}", path)))
+                                {
+                                    yield return new Reference($"{name} {id}: {mod.Field}", path, IsModelField(kind, mod.Field) ? variations : -1);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // The paths the object data in the assets' own SLK and text files name: those at the game's paths, which replace the game's.
+        private static IEnumerable<Reference> AssetDataReferences(string assetsFolder, GameFiles game)
+        {
+            var files = AssetFiles.Find(assetsFolder)
+                .Where(file => file.EndsWith(".slk", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".txt", StringComparison.OrdinalIgnoreCase));
+            foreach (var file in files)
+            {
+                if (game.Find(file, "hd") == null)
+                {
+                    continue;
+                }
+
+                var lines = File.ReadAllLines(System.IO.Path.Combine(assetsFolder, file), Encoding.Latin1);
+                var cells = file.EndsWith(".slk", StringComparison.OrdinalIgnoreCase) ? SlkCells(lines, file) : TextCells(lines);
+                var seen = new HashSet<(string, string)>();
+                foreach (var (row, field, text, variations) in cells)
+                {
+                    foreach (var path in PathsIn(text))
+                    {
+                        if (seen.Add(($"{row} {field}", path)))
+                        {
+                            yield return new Reference($@"assets\{file}: {row} {field}", path, variations);
+                        }
+                    }
+                }
+            }
+        }
+
+        // A text file of sections: [id] and then key=value lines; a line that starts with // is a comment.
+        private static IEnumerable<(string Row, string Field, string Text, int Variations)> TextCells(string[] lines)
+        {
+            var section = string.Empty;
+            foreach (var raw in lines)
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (line.StartsWith('[') && line.EndsWith(']'))
+                {
+                    section = line[1..^1];
+                    continue;
+                }
+
+                var equals = line.IndexOf('=');
+                if (equals > 0)
+                {
+                    yield return (section, line[..equals].Trim(), line[(equals + 1)..], -1);
+                }
+            }
+        }
+
+        // A table in SLK form: C records with an X column and a Y row (each stays as it was when a record leaves it out) and a K
+        // value, a number or a quoted text. The first row names the columns, the first column the rows. A destructable's or
+        // doodad's table has the number of variations in numVar.
+        private static IEnumerable<(string Row, string Field, string Text, int Variations)> SlkCells(string[] lines, string file)
+        {
+            var values = new Dictionary<(int Column, int Row), string>();
+            int column = 1, row = 1;
+            foreach (var line in lines)
+            {
+                if (!line.StartsWith("C;", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                foreach (var part in line.Split(';').Skip(1).Where(part => part.Length > 0))
+                {
+                    var rest = part[1..];
+                    if (part[0] == 'X' && int.TryParse(rest, out var x))
+                    {
+                        column = x;
+                    }
+                    else if (part[0] == 'Y' && int.TryParse(rest, out var y))
+                    {
+                        row = y;
+                    }
+                    else if (part[0] == 'K')
+                    {
+                        values[(column, row)] = rest.Trim('"');
+                    }
+                }
+            }
+
+            var headers = values.Where(one => one.Key.Row == 1).ToDictionary(one => one.Key.Column, one => one.Value);
+            var withVariations = System.IO.Path.GetFileName(file).ToLowerInvariant() is "destructabledata.slk" or "doodads.slk";
+            var numbers = withVariations
+                ? headers.Where(one => string.Equals(one.Value, "numVar", StringComparison.OrdinalIgnoreCase)).Select(one => one.Key).FirstOrDefault()
+                : 0;
+            foreach (var one in values.Where(one => one.Key.Row > 1).OrderBy(one => one.Key.Row).ThenBy(one => one.Key.Column))
+            {
+                var name = headers.GetValueOrDefault(one.Key.Column, one.Key.Column.ToString(CultureInfo.InvariantCulture));
+                var count = -1;
+                if (withVariations && string.Equals(name, "file", StringComparison.OrdinalIgnoreCase))
+                {
+                    count = numbers > 0 && values.TryGetValue((numbers, one.Key.Row), out var number) && int.TryParse(number, out var parsed) ? Math.Max(parsed, 1) : 1;
+                }
+
+                yield return (values.GetValueOrDefault((1, one.Key.Row), one.Key.Row.ToString(CultureInfo.InvariantCulture)), name, one.Value, count);
+            }
+        }
+
+        // The model file field of a destructable (bfil) and of a doodad (dfil): the game reads a variation's file for those.
+        private static bool IsModelField(string kind, string field)
+        {
+            return (kind == "destructable" && field == "bfil") || (kind == "doodad" && field == "dfil");
+        }
+
+        // The number of variations an object sets (bvar, dvar), at least 1; 1 too when it sets none.
+        private static int VariationCount(string kind, IEnumerable<(string Field, object? Value)> values)
+        {
+            var field = kind == "destructable" ? "bvar" : kind == "doodad" ? "dvar" : string.Empty;
+            foreach (var (name, value) in values)
+            {
+                if (name == field && value is int or float)
+                {
+                    return Math.Max(1, Convert.ToInt32(value, CultureInfo.InvariantCulture));
+                }
+            }
+
+            // shortcut: an object that does not set its variation count is checked for its first variation only, as the standard
+            // object's count is not known here; revisit when the build passes the standard data to the asset check.
+            return 1;
+        }
+
+        private static void Check(Reference reference, HashSet<string> inMap, GameFiles game, TextWriter log)
+        {
+            bool Has(string path) => inMap.Contains(Key(path)) || InGame(game, path);
+            if (Has(reference.Path))
+            {
+                return;
+            }
+
+            // The game loads a destructable's or doodad's model with the variation's number before the extension (RuinsArchway0_.mdl
+            // gives RuinsArchway0_0.mdx up to _2.mdx: from a map's observation, not recorded in the game facts), so those files count.
+            var extension = System.IO.Path.GetExtension(reference.Path);
+            if (reference.Variations > 0 && extension.ToUpperInvariant() is ".MDL" or ".MDX")
+            {
+                var missing = Enumerable.Range(0, reference.Variations)
+                    .Select(number => reference.Path[..^extension.Length] + number.ToString(CultureInfo.InvariantCulture) + extension)
+                    .FirstOrDefault(path => !Has(path));
+                if (missing == null)
+                {
+                    return;
+                }
+
+                log.WriteLine($"warning: {reference.User} names {reference.Path}, whose variation {missing} neither the game nor the map has");
+                return;
+            }
+
+            log.WriteLine($"warning: {reference.User} names {reference.Path}, which neither the game nor the map has");
         }
 
         /// <summary>

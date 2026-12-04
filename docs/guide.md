@@ -93,6 +93,7 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 | `Map.cs` | The map's settings, and the components the game starts with |
 | `Start.cs` | The game's start: makes the Champion and the footmen |
 | `Heroes/` | One feature: the Champion, its spell and its kill counter |
+| `.gitattributes` | Marks `map.w3x/**` as `-text`, so git stores the map's files (the CRLF ones too) as they are, whatever `core.autocrlf` is |
 | `map.w3x/` | The World Editor map, saved as a folder |
 | `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` or `.models.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](#assets)) |
 | `buildtime/` | Code that runs while the map builds and reads the map's files; make it when you need it ([Code that runs while the map builds](#code-that-runs-while-the-map-builds)) |
@@ -5022,6 +5023,7 @@ Lua.Knockback.push(hero, 300f);   // the class is the table's, or the file's (kn
 folder, so it plays as it did and its triggers move to C# one at a time:
 
 - The map's files go into `map`, all but its script, and its settings stay World Editor's, as `Map.cs` sets none.
+- A `.gitattributes` with `map.w3x/** -text` comes with the project, as with `moonwell new`, so git keeps the map's SLK, txt, fdf and toc files byte for byte.
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
@@ -5271,6 +5273,14 @@ names in it is warned of as missing, as for a file the map does not have.
 - The build warns of a path that object data or the map's code names (a texture, model or sound) that neither the game
   nor the map has, naming the class and field (`Sample.Arthas: uico`) or the type whose code has it. As in the game, a file
   under another extension of its kind counts: `.mdl` and `.mdx`; `.blp`, `.dds` and `.tga`; `.wav`, `.flac` and `.ogg`.
+- The check splits a text that lists paths at its commas (`"a.mdl,b.mdl"`) and checks each. A destructable's or
+  doodad's model counts as there when the game has the path itself or every variation file: the variation's number goes
+  before the extension (`RuinsArchway0_.mdl` is read as `RuinsArchway0_0.mdx` up to `_2.mdx`, for the number of
+  variations the object sets in `bvar` or `dvar`; one that sets none is checked for variation 0 only; seen in a map,
+  not in the game facts). It also checks the objects the map keeps in its object files (`war3map.w3u` and the others)
+  that no class declares, naming the file, the object and the field (`war3map.w3u h000: umdl`), and the object data in
+  `assets/`: an `.slk` or `.txt` file at one of the game's paths (`assets\Units\HumanUnitFunc.txt`), which replaces the
+  game's file, naming the file, the row and the column or key.
 - It warns the same way of a texture that an `.mdx` model in the map names and neither the game nor the map has,
   naming the model: a model's textures must be in `assets/` at the exact paths the model has for them.
 - The build also lists the textures, models and sounds in `assets/` that nothing in the built map names: not the

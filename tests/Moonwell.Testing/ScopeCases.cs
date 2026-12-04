@@ -11,6 +11,48 @@ namespace Moonwell.Testing
             return scope.Every(1.0f, () => { });
         }
 
+        /// <summary>
+        /// A scope holds 100,000 children in one list, not a chain of siblings (a saved game's writer follows references, and
+        /// a chain of 90,000 ended the game at the save, game facts 12-02). Ending most of them out of order packs the list
+        /// again, and the scope still counts, walks and ends the rest newest first.
+        /// </summary>
+        public static void ManyChildrenInAList(FakeWorld world)
+        {
+            var log = new List<string>();
+            var scope = new TestScope("scope", log);
+            var children = new List<TestScoped>();
+            for (var k = 0; k < 100000; k++)
+            {
+                var child = new TestScoped(k.ToString(), log);
+                scope.Adopt(child);
+                children.Add(child);
+            }
+
+            Expect.Equal(100000, scope.ChildCount, "every child counted");
+            Expect.Equal(100000, scope.childSlots.Count, "one list of them");
+
+            // Every child but each 1,000th ends by itself, from the oldest; the list packs as it goes.
+            for (var k = 0; k < children.Count; k++)
+            {
+                if (k % 1000 != 999)
+                {
+                    children[k].End();
+                }
+            }
+
+            Expect.Equal(100, scope.ChildCount, "the 100 left");
+            Expect.True(scope.childSlots.Count < 300, "the list packed, not 100,000 slots: " + scope.childSlots.Count);
+            var now = scope.ChildrenNow();
+            Expect.Equal(100, now.Length, "a walk sees the 100");
+            Expect.Same(children[999], now[0], "oldest first");
+            Expect.Same(children[99999], scope.NewestChild(), "the newest last");
+            log.Clear();
+            scope.End();
+            Expect.Equal("end scope,end 99999,end 98999", string.Join(",", log.GetRange(0, 3)), "the scope, then its children newest first");
+            Expect.Equal(101, log.Count, "each once");
+            Expect.Equal(0, scope.ChildCount, "none left");
+        }
+
         /// <summary>A timer made with a scope's After is the scope's: it runs once, and one still waiting ends with the scope.</summary>
         public static void AfterBelongsToItsScope(FakeWorld world)
         {
