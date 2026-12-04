@@ -726,6 +726,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "scope.after-belongs-to-its-scope", Run = ScopeCases.AfterBelongsToItsScope });
             list.Add(new Case { Name = "scope.every-belongs-to-its-scope", Run = ScopeCases.EveryBelongsToItsScope });
+            list.Add(new Case { Name = "scope.many-children-in-a-list", Run = ScopeCases.ManyChildrenInAList });
             list.Add(new Case { Name = "scope.death-after-is-the-units", Run = ScopeCases.DeathAfterIsTheUnits });
             list.Add(new Case { Name = "scope.impact-after-is-the-missiles", Run = ContactCases.ImpactAfterIsTheMissiles });
             list.Add(new Case { Name = "scope.struck-after-is-the-units", Run = ContactCases.StruckAfterIsTheUnits });
