@@ -31,7 +31,7 @@ namespace Moonwell
             types[typeId] = new float[0];
         }
 
-        /// <summary>A kept unit of the type, made ready as a new one: its owner, place and facing given, its life and mana as the game makes them, shown. Null when the type is not pooled or none is kept.</summary>
+        /// <summary>A kept unit of the type, made ready as a new one: its owner, place and facing given, its life and mana as the game makes them, shown, with pathing on. Null when the type is not pooled or none is kept.</summary>
         internal static unit? Take(int typeId, Player owner, float x, float y, float facing)
         {
             if (kept == null || !kept.TryGetValue(typeId, out var units) || units.Count == 0)
@@ -50,6 +50,7 @@ namespace Moonwell
             world.SetLife(handle, made[0]);
             world.SetMana(handle, made[1]);
             world.SetUnitShown(handle, true);
+            world.SetPathing(handle, true);
             return handle;
         }
 

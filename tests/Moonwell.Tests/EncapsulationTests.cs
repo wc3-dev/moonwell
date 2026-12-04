@@ -70,7 +70,7 @@ public class EncapsulationTests
             .Select(method => method.Name)
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToList();
-        Assert.Equal(new[] { "FourCC", "IdOf" }, shown);
+        Assert.Equal(new[] { "FourCC", "IconOf", "IdOf", "NameOf" }, shown);
     }
 
     [Fact]
