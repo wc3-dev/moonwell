@@ -3854,6 +3854,20 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
+  `Menu` holds the game's menu's own buttons, `Pause`, `SaveGame`, `LoadGame`, `Options`, `Help`, `Tips`, `EndGame` and
+  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone: a map that saves its progress to a
+  file of its own can switch off Save Game, or give it its own word. An empty `Text` is the game's own label, and set
+  empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
+  player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
+  menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
+  set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
+  Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the check only read the frames),
+  what the button's hotkey does while it is disabled or hidden (S for Save Game), whether the game puts a button back in
+  a game with several players, and what a load does to them.
+
+  ```csharp
+  foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
+  ```
   `ChatBox` is the game's chat box, the edit box a player types a chat line into, read only: `Text` is what the player
   has typed in it so far (empty when it is not open), `TextChanged += (who, text) => ...` runs at each change with the
   whole text (a letter, Backspace, a paste, and the clearing when a line is sent), and `Submitted += (who, line) => ...`

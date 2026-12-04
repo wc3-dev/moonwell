@@ -89,6 +89,9 @@ namespace Moonwell.Hosting
         /// <summary>Writes a frame's text.</summary>
         void WriteFrameText(framehandle frame, string text);
 
+        /// <summary>A frame's text as this machine has it: a game button's label, which differs between machines by the game's language.</summary>
+        string FrameText(framehandle frame);
+
         /// <summary>Aligns a frame's text, as the game numbers it: vertical 0 top, 1 middle, 2 bottom; horizontal 3 left, 4 centre, 5 right.</summary>
         void AlignFrameText(framehandle frame, int vertical, int horizontal);
 
