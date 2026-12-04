@@ -3958,9 +3958,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
   menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
   set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
-  Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the check only read the frames),
-  what the button's hotkey does while it is disabled or hidden (S for Save Game), whether the game puts a button back in
-  a game with several players, and what a load does to them.
+  A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
+  not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
+  the game stayed paused (seen). Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the
+  checks read the frames and pressed the keys), whether the game puts a button back in a game with several players, and
+  what a load does to them.
 
   ```csharp
   foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
@@ -4947,7 +4949,9 @@ public sealed class Tiers : GameComponent
   into the game now).
 - A building destroyed during its upgrade fires no cancel and no finish event, only its death, and in its death event
   and after it the building's type reads the upgrade's new type: a Town Hall killed mid-upgrade gave no refund and died
-  as a Keep (seen 12-04). Moonwell runs nothing for a building that dies mid-upgrade. Not seen in the game: what the
+  as a Keep (seen 12-04). Moonwell runs none of the three for a building that dies mid-upgrade; its death runs
+  `OnDeath` on the class it came in as, a `Hall`'s and not the Keep's class's, with `TypeId` already the new type and
+  `Default` the first type's, and the map's `OnUnitDied` gets the same object (seen 12-04). Not seen in the game: what the
   game gives as the new type at the start, so the start has no new type to give.
 
 ### The 3.0 bag and equipment slots

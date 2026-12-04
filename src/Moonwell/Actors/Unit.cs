@@ -2527,7 +2527,7 @@ namespace Moonwell
         /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
         /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
         /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
-        /// with several near, not the nearest nor the selected one: an older hero farther away took it, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// with several near, the one made first among those with an inventory, near or far, and none other when its slots are full: the sale is refused, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
         /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
         /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
         /// 11-08, 11-30). False once the shop is gone.
