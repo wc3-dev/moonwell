@@ -116,6 +116,7 @@ var options = new GameRunOptions
     WaitForTurn = waitFree,
     Hidden = hidden,
     Hd = hd,
+    StandInGame = Environment.GetEnvironmentVariable("MOONWELL_GAMERUN_STAND_IN") == "1",
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
 if (docs != null)

@@ -511,6 +511,16 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_game_of_another_file_name_is_still_checked_for_as_warcraft_iii_unless_it_is_a_stand_in()
+        {
+            var options = new GameRunOptions { Map = "m.w3x", File = "f.txt", Program = @"C:\x\Launcher.exe" };
+
+            Assert.Equal(GameRunner.ProcessName, options.GameProcessName);
+            Assert.Equal("Warcraft III", options.GameProcessName);
+            Assert.Equal("Launcher", (options with { StandInGame = true }).GameProcessName);
+        }
+
+        [Fact]
         public void a_mode_that_is_neither_classic_nor_reforged_is_refused_before_anything_starts()
         {
             var options = new GameRunOptions { Map = "m.w3x", File = "f.txt", Hd = 1 };

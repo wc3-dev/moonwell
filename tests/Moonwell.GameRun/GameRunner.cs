@@ -100,11 +100,17 @@ public sealed record GameRunOptions
     }
 
     /// <summary>
-    /// The name of the game's process: that of its program file, which is <see cref="GameRunner.ProcessName"/> for the game itself. The runner
-    /// refuses to start beside another process of that name, and takes its turn by it, so a program that stands in for the game in a test
-    /// (<c>--game</c>) is not held up by, and does not hold up, a real game or a real run.
+    /// Whether <see cref="Program"/> is a stand-in for the game in a test: the runner then refuses to start beside, and takes its turn by,
+    /// a process of the stand-in's name and not of the game's, so it is not held up by a real game or run. Off by default; the program sets it
+    /// only when MOONWELL_GAMERUN_STAND_IN=1.
     /// </summary>
-    public string GameProcessName => Path.GetFileNameWithoutExtension(Program);
+    public bool StandInGame { get; init; }
+
+    /// <summary>
+    /// The name of the game's process: <see cref="GameRunner.ProcessName"/> whatever <see cref="Program"/> is, unless it is a stand-in
+    /// (<see cref="StandInGame"/>), then its file's name. The runner refuses to start beside another process of that name.
+    /// </summary>
+    public string GameProcessName => StandInGame ? Path.GetFileNameWithoutExtension(Program) : GameRunner.ProcessName;
 
     /// <summary>The full path of the run's file.</summary>
     public string FilePath => Path.Combine(Documents, "CustomMapData", File);

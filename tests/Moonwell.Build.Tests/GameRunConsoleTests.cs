@@ -139,6 +139,7 @@ namespace Moonwell.Build.Tests
             var command = $"\"{runner}\" \"{map}\" --file run.txt --hd 2 --game \"{fake}\" --docs \"{documents}\" --kept-in \"{kept}\" --limit 3000 --load-limit 3000 --stall 3000";
             var environment = new Dictionary<string, string>
             {
+                ["MOONWELL_GAMERUN_STAND_IN"] = "1",
                 ["MOONWELL_FAKE_SETTINGS"] = settings,
                 ["MOONWELL_FAKE_CONTENT"] = Changed,
             };
