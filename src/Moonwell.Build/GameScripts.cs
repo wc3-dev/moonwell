@@ -12,8 +12,13 @@ namespace Moonwell.Build
         private const string Common = "common.j";
         private const string Blizzard = "Blizzard.j";
 
-        /// <summary>Where the files of each build of the game are kept.</summary>
-        public static string CacheRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "scripts");
+        /// <summary>The environment variable that names the folder holding a folder for each build of the game.</summary>
+        public const string Variable = "MOONWELL_SCRIPTS";
+
+        /// <summary>Where the files of each build of the game are kept: the folder MOONWELL_SCRIPTS names, else Moonwell's folder in the user's local application data.</summary>
+        public static string CacheRoot => Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } named
+            ? named
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "scripts");
 
         /// <summary>The two files of the install, read into <paramref name="cacheRoot"/> when they are not there yet.</summary>
         /// <param name="gameFolder">The install's folder; null for MOONWELL_WAR3, else the usual folder.</param>
@@ -21,18 +26,7 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">There is no install, its storage cannot be read or lacks a file, or the cache cannot be written.</exception>
         public static (string Common, string Blizzard) Find(string? gameFolder, string cacheRoot)
         {
-            string install;
-            GameBuild build;
-            try
-            {
-                install = GameInstall.Require(gameFolder);
-                build = GameInstall.Build(install);
-            }
-            catch (Exception failure) when (failure is IOException or InvalidDataException)
-            {
-                throw new BuildException(failure.Message + " The build reads common.j and Blizzard.j from the game.");
-            }
-
+            var (install, build) = Locate(gameFolder);
             var folder = Path.Combine(cacheRoot, build.Key);
             var common = Path.Combine(folder, Common);
             var blizzard = Path.Combine(folder, Blizzard);
@@ -62,6 +56,50 @@ namespace Moonwell.Build
             }
 
             return (common, blizzard);
+        }
+
+        /// <summary>Writes the install's two files into <paramref name="cacheRoot"/>'s folder for its build, each directly and over one already there, so it works where moving a file is denied.</summary>
+        /// <param name="gameFolder">The install's folder; null for MOONWELL_WAR3, else the usual folder.</param>
+        /// <param name="cacheRoot">The folder that holds a folder for each build of the game.</param>
+        /// <returns>The folder the files are in.</returns>
+        /// <exception cref="BuildException">There is no install, its storage cannot be read or lacks a file, or the folder cannot be written.</exception>
+        public static string Seed(string? gameFolder, string cacheRoot)
+        {
+            var (install, build) = Locate(gameFolder);
+            var folder = Path.Combine(cacheRoot, build.Key);
+            try
+            {
+                Directory.CreateDirectory(folder);
+                using var storage = CascStorage.Open(install);
+                foreach (var name in new[] { Common, Blizzard })
+                {
+                    var bytes = storage.Read("War3.w3mod:Scripts/" + name) ?? throw new BuildException($"the game's storage has no Scripts/{name}");
+                    File.WriteAllBytes(Path.Combine(folder, name), bytes);
+                }
+            }
+            catch (UnauthorizedAccessException failure)
+            {
+                throw new BuildException($"The scripts cannot be written into {folder}: {failure.Message}");
+            }
+            catch (IOException failure)
+            {
+                throw new BuildException($"The scripts cannot be written into {folder}, or the game's storage in {install} cannot be read: {failure.Message}");
+            }
+
+            return folder;
+        }
+
+        private static (string Install, GameBuild Build) Locate(string? gameFolder)
+        {
+            try
+            {
+                var install = GameInstall.Require(gameFolder);
+                return (install, GameInstall.Build(install));
+            }
+            catch (Exception failure) when (failure is IOException or InvalidDataException)
+            {
+                throw new BuildException(failure.Message + " The build reads common.j and Blizzard.j from the game.");
+            }
         }
 
         // Written beside the file and moved into place, so a build running at the same time never reads half of it; the
@@ -100,12 +138,12 @@ namespace Moonwell.Build
             }
         }
 
-        // The message names the cache file and the CLI's way to put both files there by hand. The folder ends in a slash, so
-        // game extract writes into it also when it is not there yet (without, it would write a file of the folder's name).
+        // The message names the cache file and the CLI's way to write both files there. The second way is for a cache
+        // elsewhere: --out takes a cache root, which MOONWELL_SCRIPTS then names.
         private static BuildException CannotWrite(string path)
         {
-            var folder = Path.GetDirectoryName(path) + "/";
-            return new BuildException($"The cache file {path} cannot be written. Put both files there by hand: moonwell game extract War3.w3mod:Scripts/common.j --out \"{folder}\" and moonwell game extract War3.w3mod:Scripts/Blizzard.j --out \"{folder}\".");
+            var root = Path.GetDirectoryName(Path.GetDirectoryName(path))!;
+            return new BuildException($"The cache file {path} cannot be written. Write both files there with moonwell game scripts, or into a folder of your own with moonwell game scripts --out \"{root}\" and set {Variable} to that folder.");
         }
 
         // Removes what a failed write left behind; a file that cannot be removed is left as it is.

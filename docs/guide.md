@@ -67,6 +67,8 @@ This guide describes Moonwell 0.26.0; the guide for 0.25.0 is at the
 
 Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
 install. Name an install outside `C:\Program Files (x86)\Warcraft III` with the `MOONWELL_WAR3` environment variable.
+The build keeps a copy of those two files in `%LOCALAPPDATA%\Moonwell\scripts`; the `MOONWELL_SCRIPTS` environment
+variable names another folder for it, and `moonwell game scripts` fills it, which helps where the build may not write.
 Install the `moonwell` command once:
 
 ```
@@ -5735,6 +5737,7 @@ ends with 2.
 | `moonwell objects --to-map` | Builds, showing the checklist, then writes the built object files, the files from `assets/` and the list that names them into `map.w3x/`, so World Editor lists the objects declared in code and shows their models and icons; close World Editor first |
 | `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`). A texture named with a tileset's letter in front, as Hive models name a tileset's own textures (`ReplaceableTextures\Splats\N_HumanTownHallUberSplat.blp`), is found last in that tileset's files without the letter (`War3.w3mod:_tilesets/n.w3mod:ReplaceableTextures/Splats/HumanTownHallUberSplat.dds`); `moonwell mdx`, the build's texture warnings and Moonwell Editor's preview find it the same way |
 | `moonwell game extract <path>` | Writes the game's file into the current folder, under the name the game stores it by; `--out` names the file or the folder instead. A folder, or a path with `*`, writes every file there at its game path, so `--out assets` puts each where the map would replace it |
+| `moonwell game scripts` | Writes the game's `common.j` and `Blizzard.j` into the folder the build keeps them in for this build of the game, and says which. Use it when the build cannot write there (a sandboxed shell that denies renaming a file): it writes each file directly, over one already there. `--out <folder>` writes under that folder instead, a cache root to copy to the other computer or to name in `MOONWELL_SCRIPTS`, which replaces `%LOCALAPPDATA%\Moonwell\scripts` for the build and `moonwell import` |
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`) |
 
 Each takes the project's folder after the command, as `build` does; `new` takes the name, and `import` the map first.
