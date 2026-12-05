@@ -6,22 +6,78 @@ namespace Moonwell.Tests;
 /// <summary>The float bits Text.ToReal gives where game facts record what the game's S2R gave; the Lua host has no single floats, so the cases leave these to the .NET side.</summary>
 public class TextNumberTests
 {
-    [Theory]
-    [InlineData("0.1", 0x3dccccce)]
-    [InlineData("0.7", 0x3f333334)]
-    [InlineData("1.001", 0x3f8020c5)]
-    public void ToReal_reads_the_digits_as_the_game_does(string text, int bits)
-    {
-        Assert.Equal(bits, BitConverter.SingleToInt32Bits(Text.ToReal(text)));
-    }
-
-    // game facts: S2R("1.5") is 3fc00001 and "3.14159" 40490fd1. The sum here lands a step below; this keeps that known gap
-    // within one step until a probe pins the game's rounding down.
+    // Every string the game's S2R was measured on (game facts), with the float bits it gave.
     [Theory]
     [InlineData("1.5", 0x3fc00001)]
+    [InlineData("1.9", 0x3ff33334)]
+    [InlineData("0.1", 0x3dccccce)]
+    [InlineData("0.3", 0x3e99999a)]
+    [InlineData("0.7", 0x3f333334)]
     [InlineData("3.14159", 0x40490fd1)]
-    public void ToReal_is_within_a_step_of_the_games_recorded_value(string text, int bits)
+    [InlineData("1.001", 0x3f8020c5)]
+    [InlineData("100000.1", 0x47c3500d)]
+    [InlineData("123456.789", 0x47f12065)]
+    [InlineData("0.000001", 0x358637be)]
+    [InlineData("16777217", 0x4b800000)]
+    [InlineData("2147483647", 0x4effffff)]
+    [InlineData("2147483648", 0x4effffff)]
+    [InlineData("99999999999", 0x51ba43b6)]
+    [InlineData("0.2", 0x3e4cccce)]
+    [InlineData("0.4", 0x3eccccce)]
+    [InlineData("0.5", 0x3f000000)]
+    [InlineData("0.6", 0x3f19999a)]
+    [InlineData("0.8", 0x3f4cccce)]
+    [InlineData("0.9", 0x3f666667)]
+    [InlineData("0.01", 0x3c23d70b)]
+    [InlineData("0.001", 0x3a83126f)]
+    [InlineData("0.0001", 0x38d1b718)]
+    [InlineData("0.00001", 0x3727c5ae)]
+    [InlineData("0.00002", 0x37a7c5ae)]
+    [InlineData("0.00005", 0x3851b719)]
+    [InlineData("0.11", 0x3de147af)]
+    [InlineData("0.123", 0x3dfbe76d)]
+    [InlineData("0.1234", 0x3dfcb924)]
+    [InlineData("0.12345", 0x3dfcd35d)]
+    [InlineData("0.123456", 0x3dfcd681)]
+    [InlineData("1.1", 0x3f8ccccd)]
+    [InlineData("2.5", 0x40200000)]
+    [InlineData("10.5", 0x41280000)]
+    [InlineData("99999999", 0x4cbebc1f)]
+    [InlineData("999999999", 0x4e6e6b27)]
+    [InlineData("9999999999", 0x501502f8)]
+    [InlineData("12345678901", 0x5037f706)]
+    [InlineData("100000000000", 0x51ba43b7)]
+    [InlineData("4294967296", 0x4f7fffff)]
+    [InlineData("33554435", 0x4c000000)]
+    [InlineData("16777219", 0x4b800001)]
+    [InlineData("-0.1", 0xbdccccce)]
+    [InlineData("0.10", 0x3dcccccd)]
+    [InlineData("0.100", 0x3dcccccd)]
+    [InlineData("0.1000000", 0x3dccccce)]
+    [InlineData("1.10", 0x3f8ccccd)]
+    [InlineData("3.141590", 0x40490fd0)]
+    [InlineData("00.1", 0x3dccccce)]
+    [InlineData("1.0", 0x3f800000)]
+    [InlineData("10", 0x41200000)]
+    [InlineData("100", 0x42c80000)]
+    [InlineData("1000000", 0x49742400)]
+    [InlineData("0.25", 0x3e800000)]
+    [InlineData("0.125", 0x3e000000)]
+    [InlineData("0.0625", 0x3d800000)]
+    [InlineData("1.25", 0x3fa00000)]
+    [InlineData("7", 0x40e00000)]
+    [InlineData("0.000000001", 0x30897060)]
+    [InlineData("0.0000001", 0x33d6bf97)]
+    [InlineData("0.00000001", 0x322bcc78)]
+    [InlineData("1.0000001", 0x3f800002)]
+    [InlineData("1.00000001", 0x3f800000)]
+    [InlineData("8388609", 0x4b000001)]
+    [InlineData("8388608.5", 0x4b000000)]
+    [InlineData("0.05", 0x3d4ccccd)]
+    [InlineData("0.15", 0x3e19999a)]
+    [InlineData("0.35", 0x3eb33334)]
+    public void ToReal_gives_the_games_float_bits(string text, uint bits)
     {
-        Assert.InRange(BitConverter.SingleToInt32Bits(Text.ToReal(text)), bits - 1, bits);
+        Assert.Equal(bits, (uint)BitConverter.SingleToInt32Bits(Text.ToReal(text)));
     }
 }

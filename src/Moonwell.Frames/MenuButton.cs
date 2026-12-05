@@ -6,8 +6,9 @@ namespace Moonwell
     /// on every machine; setting is not allowed inside Local.For. The game keeps what is set across the menu's closing
     /// and opening again, in single player (seen 12-04), so it is set at once and again only after a saved game loads.
     /// Visible hides or shows the button (a button hidden before the menu first opened, and one hidden while it was open,
-    /// read hidden when it opened, seen 12-04, by a read; that it does not draw is not seen). A button the game lacks in
-    /// a mode takes what is set and does nothing.
+    /// read hidden when it opened, seen 12-04; a hidden button leaves its gap, as the others keep their places, seen). A hidden or disabled button's
+    /// hotkey does nothing (S for Save Game, R for Return, seen 12-04); the hotkey belongs to the button, not its label, so
+    /// a relabelled button keeps its letter. A button the game lacks in a mode takes what is set and does nothing.
     /// </summary>
     public sealed class MenuButton : GamePiece
     {
@@ -31,7 +32,7 @@ namespace Moonwell
             this.label = label;
         }
 
-        /// <summary>Whether the player can click the button; true unless set. Disabled, the game's button reads disabled and is kept so (seen 12-04, by a read; that it is greyed, and what its hotkey does, are not seen).</summary>
+        /// <summary>Whether the player can click the button; true unless set. Disabled, the game's button reads disabled and is kept so, and its hotkey does nothing, and it draws greyed with its letter still marked (seen 12-04). Return disabled takes Esc with it: in single player neither R nor Esc then closed the menu, and the game stayed paused (seen 12-04), so give the player a way back before disabling Return: a click event on another of the menu's buttons that enables Return again and clicks it closed the menu (seen 12-04; click events run while the menu pauses the game, key events do not). Setting Enabled on Return to anything but true is warning MW0068.</summary>
         [LocalSafe]
         public bool Enabled
         {
@@ -47,7 +48,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The button's label; empty, the game's own, unless set. Set empty again, the game's own label, as this machine read it before the first set, is put back. A label set reads back on the game's button as set (seen 12-04); that it draws is not seen.</summary>
+        /// <summary>The button's label; empty, the game's own, unless set. Set empty again, the game's own label, as this machine read it before the first set, is put back. A label set reads back on the game's button as set, and draws in plain yellow with no letter marked (seen 12-04). The button keeps its hotkey whatever its label says (Return labelled "Back to it" still closed on R, seen 12-04).</summary>
         [LocalSafe]
         public string Text
         {

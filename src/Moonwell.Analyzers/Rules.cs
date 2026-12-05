@@ -259,6 +259,18 @@ public static class Rules
     /// <summary>The rule for a native the game crashes on, given one of its Strings or Textures.</summary>
     public static ImmutableArray<DiagnosticDescriptor> FrameParts { get; } = ImmutableArray.Create(FramePart);
 
+    public static readonly DiagnosticDescriptor MenuReturnDisabled = new(
+        "MW0068",
+        "Return to Game in the F10 menu disabled",
+        "Disabling Return also takes Esc: in single player the F10 menu can no longer be left and the game stays paused (seen); hide it with Visible = false to keep Esc, or give the player a way back (a click event on another menu button that enables Return and clicks it) and suppress this warning there",
+        "Frames",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The game's Return to Game button holds Esc as well as R. With player.GameUi().Menu.Return.Enabled set to false, neither R nor Esc closed the F10 menu in single player, and the game stayed paused for good (seen 12-04, twice). Hiding it with Return.Visible = false left Esc working: R did nothing and Esc closed the menu (seen). A way back that was seen to work: a FRAMEEVENT_CONTROL_CLICK event on another of the menu's buttons (Help, say) whose handler sets Return.Enabled to true and calls BlzFrameClick on Return's Handle closed the menu, as click events run while the menu pauses the game and key events do not. The rule reports Enabled set on GameMenu.Return to anything but the constant true; where a way back is given, suppress it.");
+
+    /// <summary>The rule for the F10 menu's Return button disabled.</summary>
+    public static ImmutableArray<DiagnosticDescriptor> MenuReturnDisableds { get; } = ImmutableArray.Create(MenuReturnDisabled);
+
     public static readonly DiagnosticDescriptor SpellBuff = new(
         "MW0051",
         "A buff a spell lists",

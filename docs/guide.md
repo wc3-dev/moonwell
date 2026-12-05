@@ -3958,9 +3958,15 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
   menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
   set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
-  Not seen yet: that a disabled, hidden or relabelled button looks so on the screen (the check only read the frames),
-  what the button's hotkey does while it is disabled or hidden (S for Save Game), whether the game puts a button back in
-  a game with several players, and what a load does to them.
+  A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
+  not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
+  the game stayed paused (seen); hiding it with `Visible = false` left Esc working, and the analyzer warns of a
+  disabled one (MW0068). A way back that works: a click event on another of the menu's buttons (Help, say)
+  that enables `Return` again and clicks it (`BlzFrameClick` on its `Handle`) closed the menu, as click events run
+  while the menu pauses the game and key events do not (seen). On the screen (seen in classic graphics): a hidden
+  button leaves its gap, as the others keep their places; a disabled one is greyed, its hotkey letter still marked; a
+  relabelled one shows its label in plain yellow, with no letter marked, though its hotkey still works. Not seen yet:
+  whether the game puts a button back in a game with several players, and what a load does to them.
 
   ```csharp
   foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
@@ -4571,8 +4577,11 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
   when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
   ends with its scope, and by itself once its timer has ended. `Title`, `TitleColor` and `TimeColor` (white unless
-  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. How two timer windows
-  stack is not seen yet.
+  set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
+  in one row at the top right, the first made at the right end and each new one to the left of the last, without
+  overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
+  (seen, three and four windows). A window hidden and shown again at once was left at its place while those made after
+  it moved part of the way right, over it (seen), so hiding and showing windows can make them overlap.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 
@@ -4611,7 +4620,7 @@ back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Te
 give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
 skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
 throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
-sums the digits in the game's floats, so compare it with a margin, not with `==`.
+reads the digits in the game's floats, cut toward zero, so compare it with a margin, not with `==`.
 
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
@@ -4947,7 +4956,9 @@ public sealed class Tiers : GameComponent
   into the game now).
 - A building destroyed during its upgrade fires no cancel and no finish event, only its death, and in its death event
   and after it the building's type reads the upgrade's new type: a Town Hall killed mid-upgrade gave no refund and died
-  as a Keep (seen 12-04). Moonwell runs nothing for a building that dies mid-upgrade. Not seen in the game: what the
+  as a Keep (seen 12-04). Moonwell runs none of the three for a building that dies mid-upgrade; its death runs
+  `OnDeath` on the class it came in as, a `Hall`'s and not the Keep's class's, with `TypeId` already the new type and
+  `Default` the first type's, and the map's `OnUnitDied` gets the same object (seen 12-04). Not seen in the game: what the
   game gives as the new type at the start, so the start has no new type to give.
 
 ### The 3.0 bag and equipment slots
@@ -6137,3 +6148,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0064 | [An enum or char made into text through a generic type parameter](#c-the-games-lua-cannot-run) | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday); }` | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday.ToString()); }` |
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
+| MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
