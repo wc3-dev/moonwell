@@ -330,6 +330,10 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
                 ? "is the destructable's value in the game: a destructable starts with full life; set MaxLife"
                 : "is the unit's value in the game: a unit starts with full life; set MaxLife";
         }
+        else if (text == "MoveSpeed")
+        {
+            why = "is the unit's value in the game, which a declared class's constructor cannot set; set Speed";
+        }
         else if (text == "Add")
         {
             why = "starts a component in the game, which a declared class's constructor cannot do; use Components.Add(...)";

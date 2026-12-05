@@ -2486,6 +2486,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.refused", Run = StatCases.Refused });
             list.Add(new Case { Name = "stats.green", Run = StatCases.Green });
             list.Add(new Case { Name = "stats.numbers", Run = StatCases.Numbers });
+            list.Add(new Case { Name = "stats.move-speed-member", Run = StatCases.MoveSpeedMember });
             list.Add(new Case { Name = "stats.limits", Run = StatCases.Limits });
             list.Add(new Case { Name = "stats.capped-by", Run = StatCases.CappedBy });
             list.Add(new Case { Name = "stats.named", Run = StatCases.Named });
