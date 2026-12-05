@@ -2606,6 +2606,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "spending.token-hero-cancel-leaves-the-builds-refund-token-last", Run = SpendingCases.TokenHeroCancelLeavesTheBuildsRefundTokenLast });
             list.Add(new Case { Name = "spending.paid-hero-cancel-claims-its-refund", Run = SpendingCases.PaidHeroCancelClaimsItsRefund });
             list.Add(new Case { Name = "spending.two-builds-of-one-cost", Run = SpendingCases.TwoBuildsOfOneCost });
+            list.Add(new Case { Name = "spending.builders-event-names-the-refunded-build", Run = SpendingCases.BuildersEventNamesTheRefundedBuild });
+            list.Add(new Case { Name = "spending.older-build-starts-after-the-newers-refund", Run = SpendingCases.OlderBuildStartsAfterNewersRefund });
+            list.Add(new Case { Name = "spending.older-builders-own-event-changes-nothing", Run = SpendingCases.OlderBuildersOwnEventChangesNothing });
+            list.Add(new Case { Name = "spending.only-the-first-event-counts", Run = SpendingCases.OnlyTheFirstEventCounts });
+            list.Add(new Case { Name = "spending.another-units-event-changes-nothing", Run = SpendingCases.AnotherUnitsEventChangesNothing });
+            list.Add(new Case { Name = "spending.removed-builder-keeps-the-oldest-taken", Run = SpendingCases.RemovedBuilderKeepsTheOldestTaken });
             list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuild });
             list.Add(new Case { Name = "spending.dying-buildings-queue-keeps-the-build-with-lumber", Run = SpendingCases.DyingBuildingsQueueKeepsTheBuildWithLumber });
             list.Add(new Case { Name = "spending.refund-before-the-event", Run = SpendingCases.RefundBeforeTheEvent });
