@@ -48,7 +48,7 @@ namespace Moonwell
         [LocalSafe]
         public Widget? Target { get; }
 
-        /// <summary>Whether the unit had orders queued after this one when it started (Shift-queued); the last of a queue starts as a fresh order does.</summary>
+        /// <summary>Whether the unit had other orders waiting behind this one when it started: those a player Shift-queued after it, or those a queued order from code went in front of. The last of a queue starts as a fresh order does.</summary>
         [LocalSafe]
         public bool IsQueued { get; }
 

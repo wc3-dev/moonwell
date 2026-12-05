@@ -291,15 +291,17 @@ Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandB
   build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
   `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
   free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
-  placing it stops the build. Not seen yet: a place moving a button in the game.
+  placing it stops the build. Seen: Stop and Hold Position, placed anew, stood there on a footman's card, a peasant's
+  and two other workers', and the other buttons of the footman's kept their places.
 - **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
   there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
   the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
   from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
   names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
-  build stops when they are given different ones), and `BuildNaga` has no key. **Not seen in the game yet**: whether the
-  map's key wins over the game's, and over the Human, Orc, Night Elf and Undead builders' own `CommandBasicStruct` lines;
-  the path is not checked, and a wrong one shows a green square.
+  build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
+  `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
+  `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
+  button's `Art`; another race's HUD is not seen. The path is not checked, and a wrong one shows a green square.
 - The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
@@ -327,8 +329,10 @@ Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A 
 them. One value per mode can only come from the map's own copy of `Units\UnitSkin.txt`, and that copy replaces the
 game's whole file, so it holds every line, with the changed lines changed.
 `moonwell game extract Units\UnitSkin.txt --out assets\Units\UnitSkin.txt` writes the game's file to start from, and
-[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. Not
-checked: whether the game reads a per-mode line for a new object's own id.
+[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. The
+game reads no section of that file for a new object's own id: a new object takes its base's lines, changed ones too,
+for each field its class doesn't set. So a value per mode can be given to a standard object only, and it reaches the
+map's objects based on it.
 
 ```csharp
 [ObjectId("H001")]
@@ -696,12 +700,14 @@ public sealed class KillCounter : UnitComponent
   the first of a class, whoever added it.
 - `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
   `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
-  `UnitCountBuffsEx`, in that order). A dispel of a positive magic buff only reads
-  `unit.RemoveGameBuffs(negative: false, physical: false)`. They reach the game's buffs only, not one put on by `Apply`.
-  What each filter matches, and how magic and physical, `timedLife`, `aura` and `autoDispel` combine with the polarity,
-  is the game's and not yet seen; the simulation reads them literally (a buff of a polarity and a kind asked for, an
-  aura's, timed life's or auto-dispel buff only with its flag), and a test says a buff's kind with the flags of
-  `GameBuffs.Give`. A gone unit counts 0 and takes no removal.
+  `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
+  false nothing is removed, while a count takes both. `magic`, `physical` and `autoDispel` narrow to buffs of that kind,
+  so `magic` and `physical` together match nothing, and with neither every buff is taken, a stun or Frost Armor's slow,
+  which are neither, included. `aura` and `timedLife` add the auras' buffs and a summon's timed life (removing it kills
+  the summon); the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. A dispel of a positive magic buff
+  only reads `unit.RemoveGameBuffs(negative: false, magic: true)`. They reach the game's buffs only, not one put on by
+  `Apply`. A test says a buff's kind with the flags of `GameBuffs.Give` (negative and magic unless given). A gone unit
+  counts 0 and takes no removal.
 - A buff class a spell lists (`Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
@@ -837,8 +843,8 @@ members here read only fields every unit, hero and building has.
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
-| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | add an order after the unit's current order and its queue, as a Shift-click does (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). Not seen in the game yet: what the calls answer, and whether a queued order on an idle unit starts at once |
-| `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`): `ClearOrders(true)` the queued ones only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone. Not seen in the game yet: whether the call fires an order event, and what a queued order does when its target is gone by its turn |
+| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place |
+| `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
@@ -2994,16 +3000,16 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   points nearest it, as `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and
   fights where it is, and walks back to where its fight started.
 - `ByAttackMove = true` makes it march instead and leave the fighting to the game, as a Castle Fight map's units do:
-  at its first think it gives the unit an `attack` (an attack-move) to the next point ahead on its route, taken up as
-  above, and queues an attack-move to each later point after it (`unit.QueueAt`), so the game carries the unit along the
-  route and picks its targets on the way. The brain gives no order after that: a think only watches the unit, which is
+  at its first think it has the unit attack-move (`attack`) to the next point ahead on its route, taken up as above, and
+  then to each later point (it orders the last point and queues the earlier ones, as the game runs queued orders newest
+  first), so the game carries the unit along the route and picks its targets on the way: a unit with an attack before a
+  building, and one that runs is followed however far off the route. The brain gives no order after that: a think only watches the unit, which is
   done once it stands within 64 of the last point. It has no full control, which would answer the game's own picks with
   hold position, and `Targets`, `Spells`, `PullBack`, `MeetRange` and `Leash` do not apply. Set it before the brain is
   added. A unit that goes idle on the way, as when something cleared its orders, stands until it is ordered again,
   unless `Resend` is set.
 - `Resend = new IdleResend { Period = 0.25f, BatchSize = 10, Throttle = 1f }` (those are the defaults) sends units
-  that stand idle (`CurrentOrder == ""`) on again, as the first order did: the attack-move to the next point ahead, the
-  later points queued. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
+  that stand idle (`CurrentOrder == ""`) on again, as the first orders did, from the next point ahead. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
   goes round them, taking up where the last period left off so that every idle unit has its turn, and sends on at most
   `BatchSize` of them (0 sets no limit), none that was sent on in the last `Throttle` seconds. The timer runs while a
   walker uses it; a walker whose unit has died or whose brain ended is forgotten. A unit at the last point is not sent.
@@ -3410,15 +3416,17 @@ public class GuardTests
   string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
   order the test or the map gives, whether or not the map's code reads it.
-- `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) keep a queue the test reads with `sim.World.QueueOf(unit.Handle)`:
-  the waiting orders in turn, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's
-  unit place are read at that moment, and `IsQueued` says whether more wait after it). On a unit with no current order
-  (idle, or holding position, which reads 0) the order starts at once with its event; otherwise it waits, with no event,
-  until the play ends the unit's order (a walk arriving, an attack ending), when the next starts in that step as a fresh
-  order held 8 steps and heard with its queue. `ClearOrders(true)` empties the queue and `ClearOrders()` also sets the
-  current order to 0 with no event. An order given without queuing drops the queue. A queued order on a unit that has
-  died by its turn is skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so its queue
-  only waits. These rules are the fake's, not seen in the game.
+- `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
+  event and the order the unit was on waits behind it. `sim.World.QueueOf(unit.Handle)` reads the waiting orders, in the
+  order they come back, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's unit
+  place are read at that moment, and `IsQueued` says whether more wait after it). When the play ends the unit's order (a
+  walk arriving, an attack ending), the next comes back in that step as a fresh order held 8 steps, with its event. A
+  queued attack on a unit drops the orders behind, a queued stop or hold ends at once, `ClearOrders(true)` empties the
+  queue, `ClearOrders()` also sets the current order to 0 with no event, and an order given without queuing drops the
+  queue. A waiting attack on a unit that has died or gone becomes an attack-move to its place, and other waiting orders
+  on it are skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so what waits stays.
+  Which orders the game refuses to queue (a spell the unit lacks, a paused or dead unit) is not modelled: set
+  `OrderAnswer` to false.
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of
@@ -4215,13 +4223,16 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   (seen). `Transmission.Play<Paladin>("Uther", text)` uses a unit class's portrait, for a speaker not on the map. Both
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
 - `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
-  them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s.
+  them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s,
+  and a newer fade of the game or of that player is left as it is.
 - `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
   round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
   it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
   seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
   screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
   screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
+  The cover is over the terrain and units; the HUD, and the health bars of a player who has them on, stay over it
+  (seen).
 - `cine.Camera()`, with `Moonwell.Input`, changes the camera of every person watching, as a player's `Camera()` does.
   The camera stays where the scene left it: put it back in `Ended`.
 
@@ -4650,8 +4661,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
   in one row at the top right, the first made at the right end and each new one to the left of the last, without
   overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
-  (seen, three and four windows). A window hidden and shown again at once was left at its place while those made after
-  it moved part of the way right, over it (seen), so hiding and showing windows can make them overlap.
+  (seen, three and four windows). While a window is hidden, those made after it move only part of the way right; shown
+  again, at once or seconds later, it is back at its old place with the next one over it (seen), so hiding and showing
+  windows can make them overlap.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 

@@ -20,7 +20,7 @@ namespace Moonwell.AI.Combat
             this.route = route;
         }
 
-        /// <summary>Reads the route and gives the orders: an attack-move to the next point ahead, the later points queued after it.</summary>
+        /// <summary>Reads the route and gives the orders: attack-moves to the next point ahead and then to each later point in turn.</summary>
         protected override void Start()
         {
             sent = null;
