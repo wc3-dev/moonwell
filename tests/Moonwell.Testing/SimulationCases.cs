@@ -321,6 +321,150 @@ namespace Moonwell.Testing
             Expect.True(unit.X == 400.0f && unit.Y == 600.0f, "the first stays on its point");
         }
 
+        /// <summary>
+        /// A queued order waits in the unit's queue while it walks, and starts, with its event, as a fresh order stood 8 steps, in
+        /// the step the walk before it arrives; the last starts as one with nothing queued after it. An idle unit starts a queued
+        /// order at once. The orders are counted as any are.
+        /// </summary>
+        public static void QueueRuns(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            unit.OrderAt("move", 270.0f, 0.0f); // stamped 1, ready at 9; ceil(270 x 50 / 270) = 50 steps, 9 to 58
+            Expect.True(unit.QueueAt(Orders.Move, 270.0f, 270.0f), "queued"); // starts at 58: stamped 59, ready at 67, walks 67 to 116
+            Expect.True(unit.QueueAt(Orders.Move, 0.0f, 270.0f), "and another"); // starts at 116: stamped 117, ready at 125, walks 125 to 174
+            Expect.Equal(2, sim.World.QueueOf(unit.Handle).Length, "two wait");
+            Steps(sim, 57);
+            Expect.Near(270.0f * 49.0f / 50.0f, unit.X, "the first order walks");
+            Expect.Equal(2, sim.World.QueueOf(unit.Handle).Length, "the two still wait");
+            Expect.Near(0.0f, unit.LastOrder!.Y, "the last order heard is the first");
+            Steps(sim, 1); // step 58
+            Expect.True(unit.X == 270.0f && unit.Y == 0.0f, "it arrives at 58");
+            Expect.Equal("move", unit.CurrentOrder, "and has the next order in that same step");
+            Expect.Equal(1, sim.World.QueueOf(unit.Handle).Length, "one waits");
+            Expect.Near(270.0f, unit.LastOrder!.Y, "the next order's event was heard");
+            Expect.True(unit.LastOrder!.IsQueued, "told as one with an order queued after it");
+            Expect.Equal(2, sim.OrdersOf(unit), "it is counted");
+            Steps(sim, 8); // steps 59 to 66 stood
+            Expect.Near(0.0f, unit.Y, "it stands 8 steps first");
+            Steps(sim, 1); // step 67
+            Expect.Near(270.0f / 50.0f, unit.Y, "then walks");
+            Steps(sim, 49); // step 116
+            Expect.True(unit.X == 270.0f && unit.Y == 270.0f, "it arrives at 116");
+            Expect.Equal("move", unit.CurrentOrder, "and has the last order in that same step");
+            Expect.Equal(0, sim.World.QueueOf(unit.Handle).Length, "nothing waits");
+            Expect.Near(0.0f, unit.LastOrder!.X, "the last order's event was heard");
+            Expect.True(!unit.LastOrder!.IsQueued, "told as one with nothing after it");
+            Steps(sim, 58); // step 174
+            Expect.True(unit.X == 0.0f && unit.Y == 270.0f, "it arrives at 174");
+            Expect.Equal("", unit.CurrentOrder, "and is idle");
+            Expect.Equal(3, sim.OrdersOf(unit), "three orders");
+
+            var idle = Make(Walker, Player.One, 0.0f, 1000.0f);
+            Expect.True(idle.QueueAt(Orders.Move, 270.0f, 1000.0f), "queued on an idle unit"); // after step 174: stamped 175
+            Expect.Equal("move", idle.CurrentOrder, "it starts at once");
+            Expect.Equal(0, sim.World.QueueOf(idle.Handle).Length, "nothing waits");
+            Expect.Equal(1, sim.OrdersOf(idle), "and is counted");
+        }
+
+        /// <summary>ClearOrders(true) drops the queue and the walk goes on; ClearOrders() also ends the walk where the unit is; an order not queued drops the queue, and a queued order whose target unit died by the time it starts is skipped.</summary>
+        public static void QueueClears(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var kept = Make(Walker, Player.One, 0.0f, 0.0f);
+            kept.OrderAt("move", 270.0f, 0.0f);
+            kept.QueueAt(Orders.Move, 270.0f, 270.0f);
+            kept.QueueAt(Orders.Move, 0.0f, 270.0f);
+            Steps(sim, 20);
+            kept.ClearOrders(true);
+            Expect.Equal(0, sim.World.QueueOf(kept.Handle).Length, "the queue is empty");
+            Expect.Equal("move", kept.CurrentOrder, "the walk goes on");
+            Steps(sim, 38); // step 58
+            Expect.True(kept.X == 270.0f && kept.Y == 0.0f, "to its end");
+            Expect.Equal("", kept.CurrentOrder, "where it stays");
+            Steps(sim, 60);
+            Expect.True(kept.X == 270.0f && kept.Y == 0.0f, "no next order started");
+
+            var stopped = Make(Walker, Player.One, 0.0f, 500.0f);
+            stopped.OrderAt("move", 270.0f, 500.0f);
+            stopped.QueueAt(Orders.Move, 270.0f, 770.0f);
+            Steps(sim, 20); // 12 walking steps
+            var x = stopped.X;
+            Expect.True(x > 0.0f && x < 270.0f, "walking");
+            stopped.ClearOrders();
+            Expect.Equal("", stopped.CurrentOrder, "idle at once");
+            Expect.Equal(0, sim.World.QueueOf(stopped.Handle).Length, "no queue");
+            Steps(sim, 100);
+            Expect.Near(x, stopped.X, "it stands where it was");
+            Expect.Near(500.0f, stopped.Y, "and goes nowhere");
+            Expect.Equal(1, sim.OrdersOf(stopped), "no order started");
+
+            var replaced = Make(Walker, Player.One, 0.0f, -500.0f);
+            replaced.OrderAt("move", 270.0f, -500.0f);
+            replaced.QueueAt(Orders.Move, 270.0f, 0.0f);
+            Steps(sim, 2);
+            replaced.OrderAt("move", 100.0f, -500.0f);
+            Expect.Equal(0, sim.World.QueueOf(replaced.Handle).Length, "an order not queued drops the queue");
+            Steps(sim, 100);
+            Expect.True(replaced.X == 100.0f && replaced.Y == -500.0f, "it walks the new order and ends there");
+            Expect.Equal("", replaced.CurrentOrder, "idle");
+            Expect.Equal(2, sim.OrdersOf(replaced), "the dropped order never started");
+
+            var follower = Make(Walker, Player.One, 0.0f, 2000.0f);
+            var friend = Make(Walker, Player.One, 500.0f, 2000.0f);
+            follower.OrderAt("move", 270.0f, 2000.0f);
+            follower.QueueOn(Orders.Move, friend);
+            follower.QueueAt(Orders.Move, 270.0f, 2270.0f);
+            Expect.Equal(2, sim.World.QueueOf(follower.Handle).Length, "two wait");
+            friend.Kill();
+            Steps(sim, 58);
+            Expect.True(follower.X == 270.0f && follower.Y == 2000.0f, "it arrives");
+            Expect.Equal(0, sim.World.QueueOf(follower.Handle).Length, "the order on the dead unit is skipped");
+            Expect.Near(2270.0f, follower.LastOrder!.Y, "and the next one started");
+        }
+
+        /// <summary>The simulation keeps a unit's LastOrder for every kind of order though the map never reads it: a place, a target, none, and each by id.</summary>
+        public static void LastOrderKept(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Attacker, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f, AttackRange = 100.0f, AttackCooldown = 1.0f, Damage = 10 });
+            sim.SetNumbers(Target, new UnitNumbers { Life = 100.0f, MoveSpeed = 200.0f });
+            var unit = Make(Attacker, Player.One, 10.0f, 20.0f);
+            var enemy = Make(Target, Player.Two, 3000.0f, 4000.0f);
+            Expect.True(unit.LastOrder == null, "none before an order");
+
+            unit.OrderAt(Orders.Attack, 300.0f, 400.0f);
+            var place = unit.LastOrder!;
+            Expect.Equal("attack", place.Name, "a place order's name");
+            Expect.True(place.Kind == OrderKind.Place, "its kind");
+            Expect.Near(300.0f, place.X, "its X");
+            Expect.Near(400.0f, place.Y, "its Y");
+
+            unit.OrderOn(Orders.Attack, enemy);
+            var target = unit.LastOrder!;
+            Expect.True(target.Kind == OrderKind.Target, "a target order's kind");
+            Expect.Same(enemy, target.Target, "its target");
+            Expect.Near(3000.0f, target.X, "its X");
+            Expect.Same(place, target.Previous, "and the order before it");
+
+            unit.Order(Orders.HoldPosition);
+            var none = unit.LastOrder!;
+            Expect.Equal("holdposition", none.Name, "an order with no place and no target");
+            Expect.True(none.Kind == OrderKind.None, "its kind");
+            Expect.Near(10.0f, none.X, "the unit's X");
+
+            unit.OrderAt(851986, 70.0f, 80.0f);
+            Expect.Equal("move", unit.LastOrder!.Name, "a place order by id");
+            Expect.Near(80.0f, unit.LastOrder!.Y, "its Y");
+            unit.OrderOn(851983, enemy);
+            Expect.Same(enemy, unit.LastOrder!.Target, "a target order by id");
+            Expect.Equal(851983, unit.LastOrder!.Id, "its id");
+            unit.Order(851993);
+            Expect.Equal("holdposition", unit.LastOrder!.Name, "an order by id with no place and no target");
+        }
+
         /// <summary>An attack chases to its range, swings every cooldown with no randomness and armor 0, kills at a known step with Moonwell's death reactions naming the attacker, and the attacker is idle the step after.</summary>
         public static void Duel(FakeWorld world)
         {
