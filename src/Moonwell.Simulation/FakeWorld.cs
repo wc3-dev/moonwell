@@ -1709,7 +1709,8 @@ namespace Moonwell
         /// Buys a good of a shop for a player as the game's IssueNeutralImmediateOrderById does (seen 11-08, 11-30): refused, with
         /// nothing changed, when the shop is gone, the good is not sold or sold out, no unit of the player stands within 300 of the
         /// shop (for an item, one with an inventory), or the player lacks the gold or lumber. The buyer is the unit made first
-        /// among them, near or far, and an item's buyer with every slot full refuses the sale, though another beside the shop
+        /// among them, near or far (shortcut: the game picks by where the units stand, by a rule not yet known, seen 12-05;
+        /// revisit when a probe settles it), and an item's buyer with every slot full refuses the sale, though another beside the shop
         /// has room (seen 12-04). Taken, it takes the cost and one from the stock, makes the item or unit, tells the sale event
         /// inside the call when listened for, and gives an item to the buyer as a pick-up. A unit is made for the buyer's player
         /// at the shop's place.
@@ -3635,7 +3636,7 @@ namespace Moonwell
         /// <summary>The first id of a type: the orders' own ids are below it (see Orders in the runtime).</summary>
         private const int FirstTypeId = 0x01000000;
 
-        /// <summary>How a by-id order reads in Orders: "id hpea" for a type's id, and the order's name or number for an order's own id ("id holybolt", "id 852667").</summary>
+        /// <summary>How a by-id order reads in Orders: "id hpea" for a type's id, and the order's name or number for an order's own id ("id holybolt", "id 851974").</summary>
         private string IdOrderText(int id)
         {
             if (id >= FirstTypeId)

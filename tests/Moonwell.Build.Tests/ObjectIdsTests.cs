@@ -163,6 +163,47 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Objects.Bolt has the id fapo, which a standard object has", other.Message);
         }
 
+        [Theory]
+        [InlineData("Aap5", "Aslo", "Objects.Bolt has the id Aap5, whose data slot A the game reads by Apl1 rather than its base's Slo1; give it an id of its own, such as A000")]
+        [InlineData("Aaca", "Aslo", "Objects.Bolt has the id Aaca, whose data slot B the game reads by aga1 rather than its base's Slo2; give it an id of its own, such as A000")]
+        [InlineData("AIa5", "Aslo", "Objects.Bolt has the id AIa5, whose data slot A the game reads by Iagi rather than its base's Slo1; give it an id of its own, such as A000")]
+        public void an_ability_under_a_standard_id_the_set_lacks_is_refused_when_a_field_names_the_id_for_a_slot_its_base_has(string id, string root, string message)
+        {
+            var error = Assert.Throws<BuildException>(() => AssignAbility(id, root));
+
+            Assert.Equal(message, error.Message);
+        }
+
+        [Fact]
+        public void an_ability_under_a_standard_id_the_set_lacks_is_taken_when_the_fields_naming_it_have_other_slots_than_its_base()
+        {
+            // AHnt is named only by Tau6 to TauA (slots F to J); Aslo has A to C.
+            var ids = AssignAbility("AHnt", "Aslo");
+
+            Assert.Equal("AHnt", ids["Objects.Bolt"]);
+        }
+
+        [Fact]
+        public void an_ability_under_an_id_no_field_names_is_taken()
+        {
+            Assert.Equal("A000", AssignAbility("A000", "Aslo")["Objects.Bolt"]);
+        }
+
+        [Fact]
+        public void a_unit_under_a_standard_id_is_not_checked_for_slots()
+        {
+            var standard = RealStandard.Value;
+
+            var ids = ObjectIds.Assign(
+                new[] { Obj("Objects.Bolt", "unit", root: "Aslo", pin: "fapo") },
+                standard.AllIds(),
+                None,
+                (kind, id) => kind == "unit" && id == "fapo",
+                standard.SlotClashOf);
+
+            Assert.Equal("fapo", ids["Objects.Bolt"]);
+        }
+
         [Fact]
         public void a_carrier_of_a_standard_id_the_set_lacks_fails()
         {
@@ -235,6 +276,21 @@ namespace Moonwell.Build.Tests
                 () => Assign(Obj("Objects.Footman", "unit", root: "hfoo", replaces: true, pin: "h001")));
 
             Assert.Equal("Objects.Footman replaces hfoo and cannot have an id of its own", error.Message);
+        }
+
+        private static readonly Lazy<StandardData> RealStandard = new(
+            () => StandardData.Read(Path.Combine(AppContext.BaseDirectory, "Moonwell.Objects.dll")));
+
+        // A class of the given base with a standard ability id, under custom_v1 (which lacks Aap5, Aaca, AIa5 and AHnt).
+        private static IReadOnlyDictionary<string, string> AssignAbility(string id, string root)
+        {
+            var standard = RealStandard.Value;
+            return ObjectIds.Assign(
+                new[] { Obj("Objects.Bolt", "ability", root: root, pin: id) },
+                standard.AllIds(),
+                None,
+                (kind, standardId) => standard.IsMissingOfKind(kind, standardId, "custom_v1"),
+                standard.SlotClashOf);
         }
 
         private static DeclaredObject Obj(

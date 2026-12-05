@@ -76,6 +76,16 @@ public class TextNumberTests
     [InlineData("0.05", 0x3d4ccccd)]
     [InlineData("0.15", 0x3e19999a)]
     [InlineData("0.35", 0x3eb33334)]
+    [InlineData("1999999999", 0x4eee6b26)]
+    [InlineData("1999999999.0", 0x4eee6b26)]
+    [InlineData("1999999999.5", 0x4eee6b26)]
+    [InlineData("3999999999", 0x4f6e6b26)]
+    [InlineData("4999999999", 0x4f9502f8)]
+    [InlineData("1.0000000001", 0x3f800000)]
+    [InlineData("0.0000000001", 0x2edbe701)]
+    [InlineData("0.00000000001", 0x2d2fec01)]
+    [InlineData("1.5000000000", 0x3fc00001)]
+    [InlineData("0000000001.5", 0x3fc00001)]
     public void ToReal_gives_the_games_float_bits(string text, uint bits)
     {
         Assert.Equal(bits, (uint)BitConverter.SingleToInt32Bits(Text.ToReal(text)));
