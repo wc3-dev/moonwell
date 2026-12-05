@@ -710,4 +710,87 @@ public class StandardObjectsTests
         Assert.Equal("Summer Tree Wall", destructable.Name);
         Assert.Equal("WESTRING_DEST_SUMMER_TREE_WALL", destructable.Values["bnam"]);
     }
+
+    [Fact]
+    public void an_ability_has_the_fields_that_list_the_id_of_another_ability_of_its_code()
+    {
+        // As Cac1 lists ACac, whose code is AOac, and the game reads it for every ability of code AOac (ADCa, AIcq). Here
+        // AHhb and AHtb have the code Axxx, Hhb1 lists AHhb, and Htb1 no longer lists AHtb: Storm Bolt has Hhb1, on its DataA.
+        using var copy = new Copy();
+        copy.Replace("units/abilitymetadata.slk", "K\"Htb1\"", "AHtb,ANfb", "ANfb");
+        copy.Replace("units/abilitydata.slk", "C;X1;Y3;K\"AHhb\"", "C;X2;K\"AHhb\"", "C;X2;K\"Axxx\"");
+        copy.Replace("units/abilitydata.slk", "C;X1;Y2;K\"AHtb\"", "C;X2;K\"AHtb\"", "C;X2;K\"Axxx\"");
+        var tables = copy.Tables();
+
+        var abilities = Of(tables, Kind.Ability);
+
+        var stormBolt = Find(abilities, "AHtb");
+        Assert.Equal("Axxx", stormBolt.Code);
+        Assert.Contains("Hhb1", stormBolt.Own);
+        var dataA = tables.Objects(Kind.Ability, null).Single(o => o.Id == "AHtb").Values["DataA1"];
+        Assert.Equal(dataA, stormBolt.Values["Hhb1:1"]);
+        Assert.Contains("Hhb1", Find(abilities, "AHhb").Own);
+    }
+
+    [Fact]
+    public void an_ability_of_another_code_has_not_the_fields_that_list_an_abilitys_id()
+    {
+        using var copy = new Copy();
+        copy.Replace("units/abilitymetadata.slk", "K\"Htb1\"", "AHtb,ANfb", "ANfb");
+        copy.Replace("units/abilitydata.slk", "C;X1;Y3;K\"AHhb\"", "C;X2;K\"AHhb\"", "C;X2;K\"Axxx\"");
+
+        var stormBolt = Find(Of(copy.Tables(), Kind.Ability), "AHtb");
+
+        Assert.DoesNotContain("Hhb1", stormBolt.Own);
+        Assert.DoesNotContain("Hhb1:1", stormBolt.Values.Keys);
+    }
+
+    [Fact]
+    public void a_field_listed_by_the_abilitys_own_id_keeps_its_column_from_one_listed_by_another_abilitys_id_of_its_code()
+    {
+        // AHtb lists Htb1 by its own id, on the column Hhb1 lists AHhb on: the code Axxx they share does not give it Hhb1 too.
+        using var copy = new Copy();
+        copy.Replace("units/abilitydata.slk", "C;X1;Y3;K\"AHhb\"", "C;X2;K\"AHhb\"", "C;X2;K\"Axxx\"");
+        copy.Replace("units/abilitydata.slk", "C;X1;Y2;K\"AHtb\"", "C;X2;K\"AHtb\"", "C;X2;K\"Axxx\"");
+
+        var stormBolt = Find(Of(copy.Tables(), Kind.Ability), "AHtb");
+
+        Assert.Contains("Htb1", stormBolt.Own);
+        Assert.DoesNotContain("Hhb1", stormBolt.Own);
+    }
+
+    [Fact]
+    public void a_level_past_the_4th_with_no_value_reads_the_last_valued_levels()
+    {
+        // BlzGetAbilityRealLevelField read an ability valued up to its 4th level as the 4th's at level 100 (3.0.1.24371, seen 12-02).
+        var values = new Dictionary<string, string>
+        {
+            ["Htb1:1"] = "100", ["Htb1:2"] = "200", ["Htb1:3"] = "300", ["Htb1:4"] = "325", ["Htb1:5"] = "325", ["Htb1:6"] = "400",
+        };
+
+        Assert.Equal("200", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 2));
+        Assert.Equal("400", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 6));
+        Assert.Equal("400", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 7));
+        Assert.Equal("400", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 100));
+        values.Remove("Htb1:5");
+        values.Remove("Htb1:6");
+        Assert.Equal("325", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 5));
+        Assert.Equal("325", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Htb1", 100));
+    }
+
+    [Fact]
+    public void a_level_up_to_the_4th_with_no_value_has_none_and_a_field_valued_before_the_4th_has_none_past_it()
+    {
+        var values = new Dictionary<string, string>
+        {
+            ["Slo1:1"] = "60", ["Slo1:2"] = "70", ["Slo2:1"] = "1", ["Slo2:2"] = "2", ["Slo2:3"] = "3", ["Slo2:5"] = "5", ["Slo0"] = "9",
+        };
+
+        Assert.Null(StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Slo1", 3));
+        Assert.Null(StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Slo1", 100));
+        Assert.Null(StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Slo2", 4));
+        Assert.Equal("5", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Slo2", 100));
+        Assert.Null(StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Nope", 100));
+        Assert.Equal("9", StandardObjects.ValueAt(key => values.GetValueOrDefault(key), "Slo0", 0));
+    }
 }

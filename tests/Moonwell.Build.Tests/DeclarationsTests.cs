@@ -308,6 +308,20 @@ namespace Moonwell.Build.Tests
             Assert.Null(standard.Value("nope", "uhpm", 0, null));
         }
 
+        [Fact]
+        public void a_level_past_the_last_the_tables_hold_reads_the_last_levels_value()
+        {
+            // The tables hold Storm Bolt's damage to level 6; the game reads the last level's value at every level past it (seen 12-02).
+            var standard = built.Standard;
+
+            var last = standard.Value("AHtb", "Htb1", 6, "melee_v0");
+            Assert.NotNull(last);
+            Assert.Equal(last, standard.Value("AHtb", "Htb1", 7, "melee_v0"));
+            Assert.Equal(last, standard.Value("AHtb", "Htb1", 100, "melee_v0"));
+            Assert.Equal(standard.Value("AHtb", "Htb1", 6, null), standard.Value("AHtb", "Htb1", 100, null));
+            Assert.Null(standard.Value("AHtb", "Htb2", 100, null));
+        }
+
         [Theory]
         [InlineData(2, 2, "400")]
         [InlineData(0, 2, "400")]

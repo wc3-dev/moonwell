@@ -105,7 +105,7 @@ namespace Moonwell.Build
             File.WriteAllText(Path.Combine(project.Folder, "OldScript.cs"), StartCode(project.Name, starts, destructables));
             File.WriteAllText(Path.Combine(project.Folder, "Map.cs"), SettingsCode(project.Name));
 
-            log.WriteLine($"moonwell: imported {Path.GetFileName(source)}: its files are in {project.MapName}, its script ({scriptName}) is lua\\{LibraryName}, started by OldScript.cs");
+            log.WriteLine($"moonwell: imported {Path.GetFileName(source)}: its files are in {project.MapName}, its script ({scriptName}) is lua\\{LibraryName}, started by OldScript.cs; C# can call only what has ---@binding above it there, so add it to a function of the old script you want to call");
         }
 
         /// <summary>
@@ -174,10 +174,11 @@ namespace Moonwell.Build
                 name =>
                 {
                     return functions.TryGetValue(name, out var signature) && (IsStart(name) || !IsTriggers(name))
-                        ? signature.Parameters.Select(one => $"---@param {one.Name} {LuaType(one.Type)}").Concat(signature.Returns == "nothing" ? Enumerable.Empty<string>() : new[] { "---@return " + LuaType(signature.Returns) })
+                        ? BindingIf(IsStart(name)).Concat(signature.Parameters.Select(one => $"---@param {one.Name} {LuaType(one.Type)}")).Concat(signature.Returns == "nothing" ? Enumerable.Empty<string>() : new[] { "---@return " + LuaType(signature.Returns) })
                         : new[] { "---@private" };
                 },
-                name => globals.TryGetValue(name, out var type) ? "---@type " + LuaType(type) : null);
+                name => globals.TryGetValue(name, out var type) ? DestructableBinding(name, LuaType(type)) + "---@type " + LuaType(type) : null,
+                explicitBindings: true);
         }
 
         /// <summary>A Lua script as the library: filtered, a <c>gg_dest_</c> global typed so <c>OldScript</c> can give it its destructable.</summary>
@@ -187,14 +188,22 @@ namespace Moonwell.Build
                 script,
                 dropFunctions,
                 dropGlobals,
-                name => IsStart(name) ? Enumerable.Empty<string>() : new[] { "---@private" },
-                name => name.StartsWith("gg_dest_", StringComparison.Ordinal) ? "---@type destructable" : null);
+                name => IsStart(name) ? BindingIf(true) : new[] { "---@private" },
+                name => name.StartsWith("gg_dest_", StringComparison.Ordinal) ? "---@binding\n---@type destructable" : null,
+                explicitBindings: false);
         }
+
+        // The marker a function the map's C# calls at import time carries, which the build reads as "bind this one".
+        private static IEnumerable<string> BindingIf(bool bound) => bound ? new[] { "---@binding" } : Enumerable.Empty<string>();
+
+        // "---@binding" and a line break for a destructable global OldScript names, else nothing.
+        private static string DestructableBinding(string name, string type) =>
+            name.StartsWith("gg_dest_", StringComparison.Ordinal) && type == "destructable" ? "---@binding\n" : "";
 
         // Takes out the functions and globals Moonwell's script makes, line by line as World Editor and the transpiler write them (a
         // function from its line to the first end at the line's start), and puts the comments given above each function and global
         // kept. A function the script names but defines on no line of its own (an obfuscated script) is left as it is.
-        private static string Filter(string script, ISet<string> dropFunctions, ISet<string> dropGlobals, Func<string, IEnumerable<string>> functionComments, Func<string, string?> globalComment)
+        private static string Filter(string script, ISet<string> dropFunctions, ISet<string> dropGlobals, Func<string, IEnumerable<string>> functionComments, Func<string, string?> globalComment, bool explicitBindings)
         {
             var text = new StringBuilder();
             var skipping = false;
@@ -236,7 +245,12 @@ namespace Moonwell.Build
                 text.Append(line).Append('\n');
             }
 
-            return text.ToString();
+            // With the marker on top, the build binds only what carries ---@binding (the start functions and the destructables OldScript
+            // names), so a big script is not bound whole. A Lua script gets it only when the comments written hold a typed one.
+            var result = text.ToString();
+            return explicitBindings || Regex.IsMatch(result, @"^---@(?:type|param|return)\b", RegexOptions.Multiline)
+                ? "---@bindings explicit\n" + result
+                : result;
         }
 
         // The functions OldScript calls, which stay in the bindings.
