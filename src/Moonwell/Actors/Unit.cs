@@ -1445,7 +1445,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again, which runs <c>OnOrdered</c> again and counts as given by code when it was, so full control does not take it for a player's (an order the game reads under another id than the one given, as a smart it carries out as a move, is not known, and counts as a player's); of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
+        /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again, which runs <c>OnOrdered</c> again and counts as given by code when it was, so full control does not take it for a player's (so does a smart the game reads as a move, coming back as either; any other order the game reads under another id than the one given is not known, and counts as a player's); of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
         public bool Queue(string order)
         {
             if (IsGone)
@@ -1542,6 +1542,12 @@ namespace Moonwell
         /// <summary>Hold position, the game's order id.</summary>
         private const int HoldOrderId = 851993;
 
+        /// <summary>Smart, the right-click, the game's order id.</summary>
+        private const int SmartOrderId = 851971;
+
+        /// <summary>Move, the game's order id.</summary>
+        private const int MoveOrderId = 851986;
+
         /// <summary>How many orders the unit keeps to know them coming back; the oldest go when more are queued.</summary>
         private const int MaxReturning = 16;
 
@@ -1595,7 +1601,7 @@ namespace Moonwell
             list.Add(coming);
         }
 
-        /// <summary>What the unit is on, from the last order heard, for the order id the game reads; null when that is not known (the last order kept is not that one: a stop, a toggle, a smart the game reads as a move).</summary>
+        /// <summary>What the unit is on, from the last order heard, for the order id the game reads; null when that is not known (the last order kept is not that one: a stop, a toggle). A smart the unit reads as a move is known, and may come back as either.</summary>
         private ReturningOrder? Remember(int currentId)
         {
             if (buildType != 0 && currentId == buildType)
@@ -1604,12 +1610,12 @@ namespace Moonwell
             }
 
             var last = LastOrder;
-            if (last == null || last.Id != currentId)
+            if (last == null || (last.Id != currentId && !(last.Id == SmartOrderId && currentId == MoveOrderId)))
             {
                 return null;
             }
 
-            return new ReturningOrder(last.Id, last.Kind, last.X, last.Y, last.Target == null ? null : WidgetHandle(last.Target), LastHeardFromCode, false);
+            return new ReturningOrder(last.Id, last.Kind, last.X, last.Y, last.Target == null ? null : WidgetHandle(last.Target), LastHeardFromCode, false, currentId);
         }
 
         /// <summary>Drops the orders the unit is expected to be given back: a plain order, a clearing of orders or an order not foreseen ends the game's queue.</summary>
