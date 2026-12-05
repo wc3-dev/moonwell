@@ -424,18 +424,17 @@ namespace Moonwell.Testing
             Expect.Equal(false, window.Visible, "still hidden");
         }
 
-        /// <summary>A hidden timer window is not checked: it does not end with its timer, and shown after the timer ended, it ends at once.</summary>
+        /// <summary>A hidden timer window is still checked: it ends with its timer, and shown after that, no window is made.</summary>
         public static void TimerWindowHiddenPastItsEnd(FakeWorld world)
         {
             var once = Game.Instance.After(1.0f, () => { });
             var window = TimerWindow.Show("Ran", once, Game.Instance);
             window.Visible = false;
-            world.Advance(1.5f);
-            Expect.Equal(false, window.HasEnded, "a hidden window does not end with its timer");
             var count = world.TimerWindows.Count;
+            world.Advance(1.5f);
+            Expect.Equal(true, window.HasEnded, "a hidden window ends with its timer, as a shown one does");
             window.Visible = true;
-            Expect.Equal(true, window.HasEnded, "shown after its timer ended, it ends at once");
-            Expect.Equal(count, world.TimerWindows.Count, "no window made for it");
+            Expect.Equal(count, world.TimerWindows.Count, "shown after it ended, no window is made for it");
         }
     }
 }

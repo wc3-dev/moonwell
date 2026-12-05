@@ -72,7 +72,7 @@ namespace Moonwell
         [LocalSafe]
         public Timer Timer { get; }
 
-        /// <summary>Whether the window shows. Set false, the game's window ends, so the windows made after it close the gap, and the Moonwell window waits with its title, colours and player, unchecked. Set true, a new game window is made at the left end of the row, as a new one is, counting the timer's time left; a window whose timer ended while hidden ends then. A window shown only to a player shows only to them either way. Seen 12-05, the game's own hide and show overlapped.</summary>
+        /// <summary>Whether the window shows. Set false, the game's window ends, so the windows made after it close the gap, and the Moonwell window waits with its title, colours and player, ending with its timer as a shown one does. Set true, a new game window is made at the left end of the row, as a new one is, counting the timer's time left. A window shown only to a player shows only to them either way. Seen 12-05, the game's own hide and show overlapped.</summary>
         [LocalSafe]
         public bool Visible
         {
@@ -183,8 +183,7 @@ namespace Moonwell
             Make();
         }
 
-        // Makes the game's window with the title, colours and the timer's time left, starts its check, and displays it. Run
-        // when the window is made and each time it is shown again.
+        /// <summary>Makes the game's window with the title, colours and the timer's time left, starts its check unless it runs already, and displays it: when the window is made and each time it is shown again.</summary>
         private void Make()
         {
             handle = Runtime.World.MakeTimerWindow();
@@ -192,11 +191,11 @@ namespace Moonwell
             Runtime.World.ColorTimerWindow(handle, true, titleColor);
             Runtime.World.ColorTimerWindow(handle, false, timeColor);
             Runtime.World.CountTimerWindow(handle, Timer.Remaining);
-            following = scope!.OwnEvery(Follow, Check);
+            following ??= scope!.OwnEvery(Follow, Check);
             Display();
         }
 
-        // Displays or hides the window on this machine: shown unless hidden, and to this machine's player.
+        /// <summary>Displays or hides the window on this machine: shown unless hidden, and to this machine's player.</summary>
         private void Display()
         {
             if (handle != null && !HasEnded)
@@ -206,11 +205,10 @@ namespace Moonwell
             }
         }
 
-        // Runs on every machine, as the timer's reads do. Sets the countdown again when it is off from the timer, and ends the
-        // window once the timer has.
+        /// <summary>Runs on every machine, as the timer's reads do. Ends the window once the timer has, hidden or not, and sets a shown window's countdown again when it is off from the timer.</summary>
         private void Check()
         {
-            if (HasEnded || handle == null)
+            if (HasEnded)
             {
                 return;
             }
@@ -221,6 +219,11 @@ namespace Moonwell
                 return;
             }
 
+            if (handle == null)
+            {
+                return;
+            }
+
             var remaining = Timer.Remaining;
             if (Math.Abs(Runtime.World.TimerWindowLeft(handle) - remaining) > Drift)
             {
@@ -228,12 +231,9 @@ namespace Moonwell
             }
         }
 
-        // Takes the game's window off every screen and destroys it and its native timer, and stops its check. Nothing to do
-        // while hidden, where there is no game window.
+        /// <summary>Takes the game's window off every screen and destroys it and its native timer; nothing while hidden, where there is none. The check goes on, so a hidden window still ends with its timer.</summary>
         private void Unmake()
         {
-            following?.End();
-            following = null;
             if (handle != null)
             {
                 Runtime.World.DisplayTimerWindow(handle, false);
@@ -245,6 +245,8 @@ namespace Moonwell
         /// <summary>Takes the window off every screen and destroys it and its native timer.</summary>
         internal override void Finish()
         {
+            following?.End();
+            following = null;
             Unmake();
         }
     }
