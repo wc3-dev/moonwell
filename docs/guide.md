@@ -2675,8 +2675,8 @@ protected override void OnAdded()
 - An order from code always goes through: the brain's own, the unit's `Order`, `OrderAt`, `OrderOn`, `Build` and
   `Train`, and the stop that `MoveTo` or a change of owner gives. The order that comes back after a queued one from
   code (`Queue`, `QueueAt`, `QueueOn`) counts as from code when it was, so a unit given a move and then a queued
-  order in front of it goes on with the move; one the unit's last order heard was a player's is answered as before. The repair the game orders a human's worker to do on
-  the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move
+  order in front of it goes on with the move; one that was a player's is answered as before. The repair the game
+  orders a human's worker to do on the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move
   does. An order the unit already carries when control begins goes on until the brain orders it.
 - An enemy right beside the unit is still hit, as on hold position. The unit doesn't sleep at night.
 - The unit is under full control while any of its brains has it. Setting it false, or the last such brain ending,
