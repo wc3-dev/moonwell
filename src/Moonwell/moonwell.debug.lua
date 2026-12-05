@@ -216,7 +216,7 @@ local guardChanged = {
   "TimerDialogSetTitle", "TimerDialogSetTitleColor", "TimerStart", "UnitAddAbility", "UnitAddItem", "UnitAddSleep",
   "UnitAddType", "UnitApplyTimedLife", "UnitCanSleep", "UnitDamageTarget", "UnitDropItemSlot", "UnitEquipItem",
   "UnitExtendedInventorySize", "UnitHasItem", "UnitMakeAbilityPermanent", "UnitModifySkillPoints",
-  "UnitRemoveAbility", "UnitRemoveBuffs", "UnitRemoveItem", "UnitStripHeroLevel", "UnitUnequipItem", "UnitUseItem",
+  "UnitRemoveAbility", "UnitRemoveBuffs", "UnitRemoveBuffsEx", "UnitRemoveItem", "UnitStripHeroLevel", "UnitUnequipItem", "UnitUseItem",
   "UnitUseItemPoint", "UnitUseItemTarget",
 }
 

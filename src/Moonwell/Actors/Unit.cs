@@ -807,6 +807,21 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). Not seen in the game: what each filter matches, and how magic and physical, timedLife, aura and autoDispel combine with positive and negative, are the game's own. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, physical: false)</c>. Does nothing once the unit is gone.</summary>
+        public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        {
+            if (InGame())
+            {
+                Runtime.World.RemoveGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel);
+            }
+        }
+
+        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx, with the same seven filters as <c>RemoveGameBuffs</c>). Not seen in the game: what each filter matches and how they combine are the game's own. It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
+        public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        {
+            return InGame() ? Runtime.World.CountGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel) : 0;
+        }
+
         /// <summary>Kills the unit as <c>Kill()</c> does, after setting <see cref="Explodes"/> to <paramref name="explode"/>, as Blizzard.j's ExplodeUnitBJ does (SetUnitExploded, then KillUnit): true has the unit burst apart as it dies, false has it fall as usual. Does nothing once the unit is gone.</summary>
         public void Kill(bool explode)
         {

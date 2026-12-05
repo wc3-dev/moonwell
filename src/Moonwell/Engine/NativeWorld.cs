@@ -1138,6 +1138,18 @@ namespace Moonwell.Engine
             Natives.ShowUnit(unit, false);
         }
 
+        /// <summary>UnitRemoveBuffsEx.</summary>
+        public void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            Natives.UnitRemoveBuffsEx(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
+        /// <summary>UnitCountBuffsEx.</summary>
+        public int CountGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            return Natives.UnitCountBuffsEx(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
         /// <summary>The level a player has of an upgrade; 0 when the player has none.</summary>
         public int UpgradeLevel(player p, int upgradeId)
         {

@@ -3447,6 +3447,18 @@ namespace Moonwell
             SetUnitShown(unit, false);
         }
 
+        /// <summary>Takes off the game buffs of a unit that the filters match (<see cref="FakeGameBuffs.RemoveMatching"/>).</summary>
+        public void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            GameBuffs.RemoveMatching(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
+        /// <summary>How many game buffs of a unit the filters match (<see cref="FakeGameBuffs.CountMatching"/>).</summary>
+        public int CountGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            return GameBuffs.CountMatching(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
         /// <summary>Whether a unit is in HiddenUnits.</summary>
         public bool IsHidden(unit unit)
         {
