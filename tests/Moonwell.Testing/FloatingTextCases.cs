@@ -253,6 +253,46 @@ namespace Moonwell.Testing
             footman.Remove();
         }
 
+        /// <summary>A text hidden on this machine is given alpha 0 by the game, stays at 0 through the fade's steps and through colour changes, and gets its faded alpha back when it shows; a text hidden by its unit's sight does the same.</summary>
+        public static void HiddenAlpha(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var text = FloatingText.Create("a", 0f, 0f, Game.Instance);
+            var made = world.Texts[0];
+            text.Color = new Color(255, 0, 0, 200);
+            text.FadeOut = 2f;
+            text.Duration = 10f;
+            Expect.Equal(200, made.Color![3], "full alpha while shown");
+            text.SetVisible(Player.Two, false);
+            Expect.Equal(200, made.Color![3], "another player's hiding does not touch it");
+            text.SetVisible(Player.One, false);
+            Expect.Equal(0, made.Color![3], "alpha 0 when hidden here");
+            Expect.Equal(255, made.Color![0], "its colour kept");
+            world.Advance(9f);
+            Expect.Equal(0, made.Color![3], "a fade tick while hidden gives no alpha");
+            text.Color = new Color(0, 255, 0, 100);
+            Expect.Equal(0, made.Color![3], "a new colour while hidden gives no alpha");
+            Expect.Equal(255, made.Color![1], "the new colour is kept");
+            text.SetVisible(Player.One, true);
+            Expect.True(made.Color![3] > 0 && made.Color![3] < 100, "shown again with the faded alpha");
+            Expect.Equal(true, made.Shown, "shown");
+            text.End();
+
+            var footman = NewFootman(world, out var handle);
+            var on = footman.AddText("Boss", Game.Instance);
+            var onMade = world.Texts[world.Texts.Count - 1];
+            Expect.Equal(255, onMade.Color![3], "full alpha in sight");
+            world.Unseen.Add(handle);
+            world.Advance(0.1f);
+            Expect.Equal(false, onMade.Shown, "hidden out of sight");
+            Expect.Equal(0, onMade.Color![3], "alpha 0 out of sight");
+            world.Unseen.Clear();
+            world.Advance(0.1f);
+            Expect.Equal(true, onMade.Shown, "shown in sight");
+            Expect.Equal(255, onMade.Color![3], "its alpha back");
+            footman.Remove();
+        }
+
         /// <summary>An Effect is drawn on the words from when it is set and redrawn by itself: Text reads the words, the colour's red, green and blue are not drawn while it runs, its alpha is, and null draws the words in their colour again. Ended, the text and the redraws' timer are gone.</summary>
         public static void Effect(FakeWorld world)
         {

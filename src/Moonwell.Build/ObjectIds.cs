@@ -12,6 +12,10 @@ namespace Moonwell.Build
         /// <param name="objects">The declared objects.</param>
         /// <param name="standardIds">The ids of the standard objects; no class may have one, and no suggested id is one.</param>
         /// <param name="sourceMapIds">The ids the source map's object files define; no suggested id is one of them.</param>
+        /// <param name="isMissingStandard">
+        /// Tells for an object kind and a standard id whether the map's data set leaves that standard object out (<see cref="StandardData.IsMissingOfKind"/>);
+        /// a class may take such an id, as a custom object of its own. Null for none.
+        /// </param>
         /// <returns>The id by class name, and by <c>&lt;class&gt;#carrier</c> for the carrier ability of a buff.</returns>
         /// <exception cref="BuildException">
         /// A class has no id (the message names a free id for each such class), an id is not valid, or two classes have one id.
@@ -19,7 +23,8 @@ namespace Moonwell.Build
         public static IReadOnlyDictionary<string, string> Assign(
             IReadOnlyList<DeclaredObject> objects,
             IReadOnlySet<string> standardIds,
-            IReadOnlySet<string> sourceMapIds)
+            IReadOnlySet<string> sourceMapIds,
+            Func<string, string, bool>? isMissingStandard = null)
         {
             var sorted = objects.OrderBy(declared => declared.ClassName, StringComparer.Ordinal).ToList();
             var claims = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
@@ -54,7 +59,7 @@ namespace Moonwell.Build
                 }
                 else
                 {
-                    Check(declared.ClassName, declared.Kind, declared.PinnedId, standardIds);
+                    Check(declared.ClassName, declared.Kind, declared.PinnedId, standardIds, isMissingStandard);
                     Claim(claims[SpaceOf(declared.Kind)], declared.PinnedId, declared.ClassName);
                     ids[declared.ClassName] = declared.PinnedId;
                 }
@@ -69,7 +74,7 @@ namespace Moonwell.Build
                     }
 
                     var key = declared.ClassName + CarrierSuffix;
-                    Check(key, "ability", declared.CarrierId, standardIds);
+                    Check(key, "ability", declared.CarrierId, standardIds, null);
                     Claim(claims["ability"], declared.CarrierId, key);
                     ids[key] = declared.CarrierId;
                 }
@@ -117,7 +122,12 @@ namespace Moonwell.Build
             return string.Join("\n", lines);
         }
 
-        private static void Check(string owner, string kind, string id, IReadOnlySet<string> standardIds)
+        // A standard id the map's data set leaves out is free to take: the game has no such object there, and a custom object with that
+        // id is made from its base alone (seen 12-04: no field comes from the base tables' own row of that id).
+        // shortcut: a custom ability under a standard id read the written Slo1 of one id (Aap5) as the set's Aslo value, though its
+        // mana and duration applied and the same entry under AHnt, Amgi and AIa2 applied it; unexplained, so check an ability's data
+        // fields in the game before relying on them under a standard id.
+        private static void Check(string owner, string kind, string id, IReadOnlySet<string> standardIds, Func<string, string, bool>? isMissingStandard)
         {
             if (id.Length != 4)
             {
@@ -136,7 +146,7 @@ namespace Moonwell.Build
                 throw new BuildException($"{owner} has the id \"{id}\", with a character that is not an ASCII letter, digit or sign");
             }
 
-            if (standardIds.Contains(id))
+            if (standardIds.Contains(id) && isMissingStandard?.Invoke(kind, id) != true)
             {
                 throw new BuildException($"{owner} has the id {id}, which a standard object has");
             }

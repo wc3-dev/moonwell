@@ -132,6 +132,23 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void an_exception_the_build_did_not_expect_is_an_error_with_its_type_and_message_and_its_stack_follows()
+        {
+            var (archive, output, error) = Show(false, (_, step) =>
+            {
+                step("Read the objects");
+                throw new KeyNotFoundException("The given key 'Oac1' was not present in the dictionary.");
+            });
+
+            Assert.Null(archive);
+            Assert.Matches(@"(?m)^  ✗ Read the objects\s*\d+\.\ds\r?$", output);
+            var lines = error.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).ToList();
+            Assert.Equal("  error    unexpected error: KeyNotFoundException: The given key 'Oac1' was not present in the dictionary.", lines[0]);
+            Assert.Equal("✗ Build failed: 1 error", lines[1]);
+            Assert.Contains(" at ", lines[2]);
+        }
+
+        [Fact]
         public void a_model_names_its_textures_and_its_emitters_models()
         {
             var model = Model(
