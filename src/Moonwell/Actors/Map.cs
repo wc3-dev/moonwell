@@ -34,6 +34,9 @@ namespace Moonwell
         /// <summary>The picture and texts the map shows while it loads; null keeps the loading screen World Editor set (decision 412).</summary>
         public LoadingScreen? LoadingScreen { get; protected set; }
 
+        /// <summary>The minimap's picture of the playable area, a PNG or a JPG in <c>assets\</c> such as <c>@"minimap\Siege.png"</c>, which the build scales to the area's part of the minimap and writes over the one World Editor saved; empty keeps World Editor's.</summary>
+        public string MinimapPicture { get; protected set; } = "";
+
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
 

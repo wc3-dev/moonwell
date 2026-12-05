@@ -22,8 +22,9 @@ namespace Moonwell.Build
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
+        /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandButtonSetting>? commands = null)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandButtonSetting>? commands = null, string? minimapPicture = null)
         {
             Write(
                 project,
@@ -41,7 +42,8 @@ namespace Moonwell.Build
                 log,
                 rounds,
                 loadingScreen,
-                commands);
+                commands,
+                minimapPicture);
         }
 
         /// <summary>Deletes the staged folder and writes it anew from the map's files, the info file, the script, the object files and the assets.</summary>
@@ -55,6 +57,7 @@ namespace Moonwell.Build
         /// <param name="rounds">The icons' round copies, for <see cref="LookFiles.Make"/>; null for none.</param>
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
+        /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -66,12 +69,13 @@ namespace Moonwell.Build
             TextWriter log,
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
             LoadingScreenSetting? loadingScreen = null,
-            IReadOnlyList<CommandButtonSetting>? commands = null)
+            IReadOnlyList<CommandButtonSetting>? commands = null,
+            string? minimapPicture = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands, minimapPicture);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -117,14 +121,16 @@ namespace Moonwell.Build
                     own.AddRange(LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
                 }
 
+                WriteMinimap(project, map, minimapPicture, assets, mistakes, log);
                 WriteCommands(project, commands, own, log);
                 ImportList.Write(project.StagedFolder, own);
                 mistakes.ThrowIfAny();
                 return;
             }
 
-            // The loading screen's picture is cut into its own textures, not packed as one (decision 412).
-            var picture = LoadingScreens.PictureName(loadingScreen);
+            // The loading screen's picture is cut into its own textures, not packed as one (decision 412), and the minimap's
+            // goes in as war3mapMap.blp.
+            var pictures = new[] { LoadingScreens.PictureName(loadingScreen), MinimapPictures.PictureName(minimapPicture) };
 
             var packed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -132,9 +138,9 @@ namespace Moonwell.Build
             var imported = new List<string>();
             foreach (var file in assets)
             {
-                // A looks or models table is read by the build, not packed (decisions 321 and 399), nor is the loading screen's picture.
+                // A looks or models table is read by the build, not packed (decisions 321 and 399), nor are the loading screen's and the minimap's pictures.
                 if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(file, picture, StringComparison.OrdinalIgnoreCase))
+                    || pictures.Contains(file, StringComparer.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -184,12 +190,23 @@ namespace Moonwell.Build
                 imported.AddRange(LoadingScreens.Write(project, loadingScreen, assets, mistakes, log));
             }
 
+            WriteMinimap(project, map, minimapPicture, assets, mistakes, log);
+
             // The command texts go over the map's own file, which the assets' replaced when they had one.
             WriteCommands(project, commands, imported, log);
 
             // The grey copies and the looks' and models' copies are made from what was copied, and only once all of it was.
             mistakes.ThrowIfAny();
             ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)));
+        }
+
+        private static void WriteMinimap(MapProject project, War3Net.Build.Map map, string? picture, IReadOnlyList<string> assets, DataMistakes mistakes, TextWriter log)
+        {
+            if (MinimapPictures.PictureName(picture) != null)
+            {
+                var info = map.Info!;
+                MinimapPictures.Write(project, picture!, (info.PlayableMapAreaWidth, info.PlayableMapAreaHeight), assets, mistakes, log);
+            }
         }
 
         // The map class's command buttons: their texts in the map's Units\CommandStrings.txt, their places in its Units\CommandFunc.txt
