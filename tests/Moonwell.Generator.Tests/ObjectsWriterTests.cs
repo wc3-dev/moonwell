@@ -800,6 +800,52 @@ public class ObjectsWriterTests
     }
 
     [Fact]
+    public void an_ability_values_file_names_the_abilities_the_data_fields_name_and_each_abilitys_own_data_fields()
+    {
+        static Field Data(string id, int slot, params string[] specific)
+        {
+            return new Field(Kind.Ability, id, id, FieldType.Float, null, true, slot, false, specific, "Data" + (char)('A' + slot - 1) + "{level}");
+        }
+
+        static StandardObject Ability(string id, params string[] own)
+        {
+            return new StandardObject(
+                Kind.Ability,
+                id,
+                "",
+                "",
+                false,
+                false,
+                null,
+                new Dictionary<string, string>(),
+                new Dictionary<string, IReadOnlyDictionary<string, string>>(),
+                Array.Empty<string>(),
+                Own: own);
+        }
+
+        var fields = new[]
+        {
+            Data("Apl1", 1, "Aap5"),
+            Data("Apl2", 2, "Aap5"),
+            Data("Slo1", 1, "Aslo"),
+            Data("Slo2", 2, "Aslo"),
+            Data("Tau6", 6, "AHnt"),
+            new Field(Kind.Ability, "aran", "Range", FieldType.Float, null, true, 0, false, Array.Empty<string>(), "Rng{level}"),
+        };
+
+        var json = ObjectsWriter.Values(new[] { Ability("Aslo", "Slo1", "Slo2"), Ability("Aap5", "Apl1", "Apl2"), Ability("Afoo", "aran") }, fields);
+
+        using var document = JsonDocument.Parse(json);
+        var named = document.RootElement.GetProperty("named");
+        Assert.Equal(new[] { "AHnt", "Aap5", "Aslo" }, named.EnumerateObject().Select(entry => entry.Name));
+        Assert.Equal(new[] { "Apl1", "Apl2" }, named.GetProperty("Aap5").EnumerateArray().Select(field => field.GetString()));
+        var slots = document.RootElement.GetProperty("slots");
+        Assert.Equal(new[] { "Aap5", "Aslo" }, slots.EnumerateObject().Select(entry => entry.Name));
+        Assert.Equal(new[] { "Slo1", "Slo2" }, slots.GetProperty("Aslo").EnumerateArray().Select(field => field.GetString()));
+        Assert.Equal(new[] { "objects" }, document.RootElement.EnumerateObject().Select(entry => entry.Name).Skip(3));
+    }
+
+    [Fact]
     public void values_json_is_one_field_and_one_object_a_line_in_ordinal_order()
     {
         var tables = MiniExport();

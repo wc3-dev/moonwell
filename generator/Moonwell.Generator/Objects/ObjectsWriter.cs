@@ -497,7 +497,8 @@ public static class ObjectsWriter
 
     /// <summary>
     /// The JSON of a kind's standard values: <c>fields</c> (id, type, perLevel, pointer, skin, store, and for a choice
-    /// the enum's name in <c>choice</c>), one per line, then
+    /// the enum's name in <c>choice</c>), one per line, then, for abilities, <c>named</c> (the data fields that name each ability id or
+    /// code in their <c>useSpecific</c>, by that id) and <c>slots</c> (each ability's own data fields), then
     /// <c>objects</c> by id, one per line, each with its <c>values</c>, the <c>sets</c> that differ and, only when
     /// there are any, the <c>modes</c> (the keys whose value differs between the graphics modes, the <c>values</c> being
     /// the Definitive Edition's), the <c>setModes</c> (for each set that differs between the modes in other keys than
@@ -525,7 +526,13 @@ public static class ObjectsWriter
             text.Append(i + 1 < fields.Count ? "},\n" : "}\n");
         }
 
-        text.Append("],\"objects\":{\n");
+        text.Append(']');
+        if (objects.Any(obj => obj.Kind == ObjectKind.Ability))
+        {
+            AppendDataSlots(text, objects, fields);
+        }
+
+        text.Append(",\"objects\":{\n");
         var ordered = objects.OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
         for (var i = 0; i < ordered.Count; i++)
         {
@@ -569,6 +576,29 @@ public static class ObjectsWriter
 
         text.Append("}}\n");
         return text.ToString();
+    }
+
+    // For abilities: "named", the data fields that name each ability id or code (Aap5: Apl1, Apl2, Apl3), and "slots", each ability's own data fields.
+    // The build tells from them that a custom ability under a standard id reads a data slot by other fields than its base's.
+    private static void AppendDataSlots(StringBuilder text, IReadOnlyList<StandardObject> objects, IReadOnlyList<Field> fields)
+    {
+        text.Append(",\"named\":{\n");
+        var named = Fields.NamingData(fields);
+        text.Append(string.Join(",\n", named.Select(entry => Json(entry.Key) + ":[" + string.Join(",", entry.Value.Select(field => Json(field.Id))) + "]")));
+        text.Append("\n},\"slots\":{\n");
+        var pointers = fields.ToDictionary(field => field.Id, field => field.DataPointer, StringComparer.Ordinal);
+        var lines = new List<string>();
+        foreach (var obj in objects.Where(obj => obj.Kind == ObjectKind.Ability).OrderBy(obj => obj.Id, StringComparer.Ordinal))
+        {
+            var own = obj.Own.Where(id => pointers.GetValueOrDefault(id) > 0).ToList();
+            if (own.Count > 0)
+            {
+                lines.Add(Json(obj.Id) + ":[" + string.Join(",", own.Select(Json)) + "]");
+            }
+        }
+
+        text.Append(string.Join(",\n", lines));
+        text.Append("\n}");
     }
 
     /// <summary>

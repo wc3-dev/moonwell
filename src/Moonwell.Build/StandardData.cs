@@ -19,19 +19,25 @@ namespace Moonwell.Build
         private readonly Dictionary<string, StandardObject> objects;
         private readonly Dictionary<string, HeroBonus> misc;
         private readonly Dictionary<string, HeroExperience> experience;
+        private readonly Dictionary<string, IReadOnlyList<string>> namedBy;
+        private readonly Dictionary<string, IReadOnlyList<string>> slotFields;
 
         private StandardData(
             Dictionary<string, IReadOnlyList<ObjectField>> fields,
             Dictionary<string, IReadOnlySet<string>> ids,
             Dictionary<string, StandardObject> objects,
             Dictionary<string, HeroBonus> misc,
-            Dictionary<string, HeroExperience> experience)
+            Dictionary<string, HeroExperience> experience,
+            Dictionary<string, IReadOnlyList<string>>? namedBy = null,
+            Dictionary<string, IReadOnlyList<string>>? slotFields = null)
         {
             this.fields = fields;
             this.ids = ids;
             this.objects = objects;
             this.misc = misc;
             this.experience = experience;
+            this.namedBy = namedBy ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            this.slotFields = slotFields ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         }
 
         /// <summary>No standard objects, no fields and no gameplay constants: for the build of a map that declares no objects.</summary>
@@ -71,6 +77,12 @@ namespace Moonwell.Build
         /// <param name="Store">How the object file stores the value: <c>int</c>, <c>real</c>, <c>unreal</c> or <c>string</c>.</param>
         /// <param name="Choice">For a field of type <c>choice</c>, the enum of <c>Moonwell.Objects</c> it holds; null for the others.</param>
         public sealed record ObjectField(string Id, string Type, bool PerLevel, int Pointer, bool Skin, string Store, Choice? Choice = null);
+
+        /// <summary>A data slot of a custom ability that the game reads by other fields than its base's.</summary>
+        /// <param name="Slot">The data slot's number (<c>DataA</c> is 1).</param>
+        /// <param name="ReadBy">The data field that names the ability's id, and that the game reads the slot by.</param>
+        /// <param name="BaseField">The base ability's data field of the same slot.</param>
+        public sealed record SlotClash(int Slot, string ReadBy, string BaseField);
 
         /// <summary>Reads the standard values embedded in the map's copy of <c>Moonwell.Objects.dll</c>.</summary>
         /// <param name="objectsDll">The path of <c>Moonwell.Objects.dll</c>, beside the map's assembly.</param>
@@ -224,6 +236,36 @@ namespace Moonwell.Build
             return Ids(kind).Contains(standardId) && IsMissing(standardId, set);
         }
 
+        /// <summary>
+        /// Whether the game would read a data slot of a custom ability by other fields than its base's. It reads a custom ability's data
+        /// slots by the fields whose <c>useSpecific</c> names its own id, where any does, not by the base's (seen 12-05): a custom
+        /// ability under the id <c>Aap5</c>, whose slot A is <c>Apl1</c>, reads <c>Aslo</c>'s <c>Slo1</c> as <c>Apl1</c>'s default.
+        /// </summary>
+        /// <param name="abilityId">The custom ability's id, a standard ability's id.</param>
+        /// <param name="baseId">The standard ability at the root of its base chain.</param>
+        /// <returns>The first slot (by number) both name, or null when the id is named by no data field or no slot is shared.</returns>
+        public SlotClash? SlotClashOf(string abilityId, string baseId)
+        {
+            if (!namedBy.TryGetValue(abilityId, out var reading) || !slotFields.TryGetValue(baseId, out var baseFields))
+            {
+                return null;
+            }
+
+            var pointers = fields["ability"].ToDictionary(field => field.Id, field => field.Pointer, StringComparer.Ordinal);
+            SlotClash? found = null;
+            foreach (var read in reading)
+            {
+                var slot = pointers.GetValueOrDefault(read);
+                var own = baseFields.FirstOrDefault(field => pointers.GetValueOrDefault(field) == slot);
+                if (own != null && (found == null || slot < found.Slot))
+                {
+                    found = new SlotClash(slot, read, own);
+                }
+            }
+
+            return found;
+        }
+
         // Kept apart from Read so that nothing of the loaded assembly is on Read's frame when the context unloads.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static StandardData ReadIn(MapLoadContext context, string objectsDll)
@@ -233,6 +275,8 @@ namespace Moonwell.Build
             var ids = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
             var objects = new Dictionary<string, StandardObject>(StringComparer.Ordinal);
             var choices = new Dictionary<string, Choice>(StringComparer.Ordinal);
+            Dictionary<string, IReadOnlyList<string>>? namedBy = null;
+            Dictionary<string, IReadOnlyList<string>>? slotFields = null;
             Choice ChoiceOf(string name)
             {
                 if (!choices.TryGetValue(name, out var choice))
@@ -253,6 +297,16 @@ namespace Moonwell.Build
                     ?? throw new BuildException($"{Path.GetFileName(objectsDll)} holds no {resource}");
                 using var document = JsonDocument.Parse(stream);
                 fields[kind] = ReadFields(document.RootElement.GetProperty("fields"), ChoiceOf);
+                if (document.RootElement.TryGetProperty("named", out var named))
+                {
+                    namedBy = ReadLists(named);
+                }
+
+                if (document.RootElement.TryGetProperty("slots", out var slots))
+                {
+                    slotFields = ReadLists(slots);
+                }
+
                 var kindIds = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var entry in document.RootElement.GetProperty("objects").EnumerateObject())
                 {
@@ -269,7 +323,7 @@ namespace Moonwell.Build
             }
 
             var (misc, experience) = ReadMisc(assembly, objectsDll);
-            return new StandardData(fields, ids, objects, misc, experience);
+            return new StandardData(fields, ids, objects, misc, experience, namedBy, slotFields);
         }
 
         private static (Dictionary<string, HeroBonus> Misc, Dictionary<string, HeroExperience> Experience) ReadMisc(Assembly assembly, string objectsDll)
@@ -293,6 +347,17 @@ namespace Moonwell.Build
             }
 
             return (misc, experience);
+        }
+
+        private static Dictionary<string, IReadOnlyList<string>> ReadLists(JsonElement element)
+        {
+            var lists = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            foreach (var entry in element.EnumerateObject())
+            {
+                lists[entry.Name] = entry.Value.EnumerateArray().Select(field => field.GetString()!).ToList();
+            }
+
+            return lists;
         }
 
         private static IReadOnlyList<ObjectField> ReadFields(JsonElement array, Func<string, Choice> choiceOf)
