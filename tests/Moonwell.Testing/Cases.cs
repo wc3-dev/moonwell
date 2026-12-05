@@ -2823,6 +2823,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.review-barrier-of-ended-holder", Run = StatEffectCases.BarrierOfEndedHolder });
             list.Add(new Case { Name = "stats-package.review-parry-at-the-limit", Run = StatEffectCases.ParryAtTheLimit });
             list.Add(new Case { Name = "stats-package.review-formula-or-cap-from-the-start", Run = StatAbilityCases.FormulaOrCapFromTheStart });
+            list.Add(new Case { Name = "stats-package.item-ability-scaled-on-pick-up", Run = StatAbilityCases.ItemAbilityScaledOnPickUp });
+            list.Add(new Case { Name = "stats-package.item-ability-given-back-at-drop", Run = StatAbilityCases.ItemAbilityGivenBackAtDrop });
+            list.Add(new Case { Name = "stats-package.item-ability-two-of-one-item", Run = StatAbilityCases.TwoOfOneItemEachScaled });
+            list.Add(new Case { Name = "stats-package.item-ability-follows-stat-changes", Run = StatAbilityCases.ItemAbilityFollowsStatChanges });
+            list.Add(new Case { Name = "stats-package.item-ability-held-before-the-stats", Run = StatAbilityCases.ItemHeldBeforeTheStats });
+            list.Add(new Case { Name = "stats-package.item-ability-covers-the-units-own", Run = StatAbilityCases.ItemAbilityCoveringTheUnitsOwn });
+            list.Add(new Case { Name = "stats-package.item-ability-scaled-again-after-a-slot-move", Run = StatAbilityCases.ItemAbilityScaledAgainAfterASlotMove });
+            list.Add(new Case { Name = "stats-package.item-ability-removed-while-carried", Run = StatAbilityCases.ItemAbilityRemovedWhileCarried });
         }
 
         /// <summary>Adds the item, destructable, damage, ability and buff cases, and the rest (Lua allows 200 locals in a function, and each case made here is one).</summary>

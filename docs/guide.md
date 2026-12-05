@@ -1514,8 +1514,16 @@ from its object data, times the stats, so set it again after (in `OnLearned`, or
 keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
 ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
-the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
-with the item too, and the next carrier's stats scale the scaled number. A unit that never had
+a separate instance that the game keeps on the item (seen 12-05): the package scales it with the carrier's stats while
+the unit carries the item, at the pick-up, at each change of the stats, and for an item carried before the stats were
+set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
+never on the first carrier's scale. Two of one item are two instances, and each is scaled and given back on its own.
+A map that sets an item ability's numbers through the unit (`ability.LiveCooldown`, `LiveManaCost`, `LiveRange`)
+should know that the unit-level calls reach only the instance added last: while the unit carries an item that gives
+the ability, they read and set the item's, not the unit's own instance of it, if the unit has one too. The package
+leaves the unit's own instance alone while the item covers it, and puts it again a moment after the drop; a number
+the map sets on an item's instance while it is carried is replaced at the next change of the stats and goes with the
+drop. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
