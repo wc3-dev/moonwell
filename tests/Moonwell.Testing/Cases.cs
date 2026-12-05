@@ -2544,6 +2544,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "shops.map-hears-powerup", Run = ShopCases.MapHearsPowerup });
             list.Add(new Case { Name = "shops.buy-item", Run = ShopCases.BuyItem });
             list.Add(new Case { Name = "shops.buy-refused", Run = ShopCases.BuyRefused });
+            list.Add(new Case { Name = "shops.buy-first-made", Run = ShopCases.BuyFirstMade });
             list.Add(new Case { Name = "shops.buy-added-and-hire", Run = ShopCases.BuyAddedAndHire });
         }
 
@@ -2569,6 +2570,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "upgrade.same-object", Run = UpgradeCases.SameObjectThroughUpgrade });
             list.Add(new Case { Name = "upgrade.plain-building-taken-in", Run = UpgradeCases.PlainBuildingTakenIn });
             list.Add(new Case { Name = "upgrade.cancel-keeps-type", Run = UpgradeCases.CancelKeepsType });
+            list.Add(new Case { Name = "upgrade.death-mid-upgrade", Run = UpgradeCases.DeathMidUpgrade });
             list.Add(new Case { Name = "upgrade.throwing-reaction-is-reported", Run = UpgradeCases.ThrowingReactionIsReported });
             list.Add(new Case { Name = "delivery.reaction-order", Run = DeliveryCases.ReactionOrder });
             list.Add(new Case { Name = "delivery.untaken-is-let-go", Run = DeliveryCases.UntakenIsLetGo });
