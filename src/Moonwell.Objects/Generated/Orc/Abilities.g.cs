@@ -4448,6 +4448,24 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<float>(this, "Wrs1"); }
                     set { Fields.Put("Wrs1", value); }
                 }
+
+                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                [global::Moonwell.Objects.Limits(-1000, 1000)]
+                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                {
+                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
+                    set { Fields.Put("Wrs2", value); }
+                }
+
+                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                {
+                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
+                    set { Fields.Put("Wrs3", value); }
+                }
             }
 
             /// <summary>War Stomp (AOws).</summary>
@@ -4501,6 +4519,24 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<float>(this, "Wrs1"); }
                     set { Fields.Put("Wrs1", value); }
+                }
+
+                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                [global::Moonwell.Objects.Limits(-1000, 1000)]
+                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                {
+                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
+                    set { Fields.Put("Wrs2", value); }
+                }
+
+                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                {
+                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
+                    set { Fields.Put("Wrs3", value); }
                 }
             }
 

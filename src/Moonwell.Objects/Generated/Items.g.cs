@@ -21854,7 +21854,7 @@ namespace Moonwell.Objects
             /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
             public RedDrakeEgg()
             {
-                Abilities.Set<global::Moonwell.Objects.Other.Abilities.ItemBlueDrakeSummon>();
+                Abilities.Set<global::Moonwell.Objects.Other.Abilities.ItemRedDrakeSummon>();
                 ActivelyUsed = true;
                 AllowCustomTeamColor = false;
                 ArmorType = global::Moonwell.Objects.ArmorType.Wood;
@@ -30379,7 +30379,7 @@ namespace Moonwell.Objects
             /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
             public TalismanOfTheWild()
             {
-                Abilities.Set<global::Moonwell.Objects.Other.Abilities.ItemBlueDragonspawnOverseerSummon>();
+                Abilities.Set<global::Moonwell.Objects.Other.Abilities.ItemFurbolgSummon>();
                 ActivelyUsed = true;
                 AllowCustomTeamColor = false;
                 ArmorType = global::Moonwell.Objects.ArmorType.Wood;

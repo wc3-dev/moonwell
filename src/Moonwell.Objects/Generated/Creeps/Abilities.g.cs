@@ -10196,6 +10196,14 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<float>(this, "Ndr9"); }
                     set { Fields.Put("Ndr9", value); }
                 }
+
+                /// <summary>Use Black Arrow Effect (NdrA).</summary>
+                [global::Moonwell.Objects.Field("NdrA", Label = "Use Black Arrow Effect")]
+                public global::Moonwell.Objects.Levels<bool> UseBlackArrowEffect
+                {
+                    get { return Fields.GetLevels<bool>(this, "NdrA"); }
+                    set { Fields.Put("NdrA", value); }
+                }
             }
 
             /// <summary>Life Regeneration Aura (Neutral), ACnr.</summary>
@@ -14822,6 +14830,14 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<float>(this, "Ndr9"); }
                     set { Fields.Put("Ndr9", value); }
                 }
+
+                /// <summary>Use Black Arrow Effect (NdrA).</summary>
+                [global::Moonwell.Objects.Field("NdrA", Label = "Use Black Arrow Effect")]
+                public global::Moonwell.Objects.Levels<bool> UseBlackArrowEffect
+                {
+                    get { return Fields.GetLevels<bool>(this, "NdrA"); }
+                    set { Fields.Put("NdrA", value); }
+                }
             }
 
             /// <summary>Slam (Thunder Lizard), ACt2.</summary>
@@ -17282,6 +17298,49 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<float>(this, "Tau5"); }
                     set { Fields.Put("Tau5", value); }
+                }
+
+                /// <summary>Bonus defense (Tau6), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("Tau6", Label = "Bonus defense")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusDefense
+                {
+                    get { return Fields.GetLevels<float>(this, "Tau6"); }
+                    set { Fields.Put("Tau6", value); }
+                }
+
+                /// <summary>Use defense value as percentage (Tau7).</summary>
+                [global::Moonwell.Objects.Field("Tau7", Label = "Use defense value as percentage")]
+                public global::Moonwell.Objects.Levels<bool> UseDefenseValueAsPercentage
+                {
+                    get { return Fields.GetLevels<bool>(this, "Tau7"); }
+                    set { Fields.Put("Tau7", value); }
+                }
+
+                /// <summary>Bonus Attack (Tau8), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("Tau8", Label = "Bonus Attack")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusAttack
+                {
+                    get { return Fields.GetLevels<float>(this, "Tau8"); }
+                    set { Fields.Put("Tau8", value); }
+                }
+
+                /// <summary>Use attack value as percentage (Tau9).</summary>
+                [global::Moonwell.Objects.Field("Tau9", Label = "Use attack value as percentage")]
+                public global::Moonwell.Objects.Levels<bool> UseAttackValueAsPercentage
+                {
+                    get { return Fields.GetLevels<bool>(this, "Tau9"); }
+                    set { Fields.Put("Tau9", value); }
+                }
+
+                /// <summary>Bonuses duration (TauA), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("TauA", Label = "Bonuses duration")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusesDuration
+                {
+                    get { return Fields.GetLevels<float>(this, "TauA"); }
+                    set { Fields.Put("TauA", value); }
                 }
             }
 

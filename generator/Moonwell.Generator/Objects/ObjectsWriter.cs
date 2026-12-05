@@ -201,11 +201,13 @@ public static class ObjectsWriter
     /// <param name="classes">The objects and their class names; every class name's outer is <paramref name="outer"/>.</param>
     /// <param name="fields">The fields of the abilities (used only for ability classes).</param>
     /// <param name="constructors">The constructors' lines; null for classes without constructors.</param>
+    /// <param name="codes">The code of each standard ability by its id, for the fields listed by another ability of its code; null for none.</param>
     public static string Group(
         string outer,
         IEnumerable<(StandardObject Object, ClassName Name)> classes,
         IReadOnlyList<Field> fields,
-        StandardConstructors? constructors = null)
+        StandardConstructors? constructors = null,
+        IReadOnlyDictionary<string, string>? codes = null)
     {
         var ordered = classes.OrderBy(c => c.Name.Name, StringComparer.Ordinal).ToList();
         var specificFields = fields.Where(field => field.Specific.Count > 0).ToList();
@@ -240,7 +242,7 @@ public static class ObjectsWriter
                 text.Append('\n');
             }
 
-            var own = obj.Kind == ObjectKind.Ability ? Fields.SpecificOf(specificFields, obj.Id, obj.Code) : new List<Field>();
+            var own = obj.Kind == ObjectKind.Ability ? Fields.SpecificOf(specificFields, obj.Id, obj.Code, codes) : new List<Field>();
             own = own.Select(f => f.Name == name.Name ? f with { Name = f.Name + Capitalize(f.Id) } : f).ToList();
             CheckNames(name.FullName, own);
 

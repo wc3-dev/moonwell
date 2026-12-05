@@ -53,10 +53,10 @@ namespace Moonwell.Engine
 
         private Timer? follow;
 
-        /// <summary>Listens for every player's mouse releases and Esc, once: at the first draggable frame or drop target.</summary>
+        /// <summary>Listens for every player's mouse releases and Esc, once: at the first draggable frame or drop target. Does nothing inside Local.For and leaves the listening undone, as the triggers it makes would exist on that machine only; a frame that is draggable or has Dropped handlers asks again when its game frame is made, on every machine, and a later call outside a local block listens.</summary>
         internal void Listen()
         {
-            if (listening)
+            if (listening || Local.Depth > 0)
             {
                 return;
             }

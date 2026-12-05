@@ -75,6 +75,16 @@ public sealed class GameFiles : IDisposable
     /// </summary>
     public byte[]? Read(string path, string mode = "sd") => Find(path, mode) is { } found ? _storage.Read(found) : null;
 
+    /// <summary>
+    /// The file at a path in one locale's folder (<c>_Locales/enUS.w3mod</c>), whatever locale is installed: null when that
+    /// locale's file is not stored on this computer (the install stores its own locale's files only).
+    /// </summary>
+    public byte[]? ReadLocale(string locale, string path)
+    {
+        var normalized = Normalized(path);
+        return normalized.Length == 0 ? null : _storage.Read($"{Root}_Locales/{locale}.w3mod:{normalized}");
+    }
+
     /// <summary>The storage path the game reads for <paramref name="path"/> in a graphics mode; null when it has none.</summary>
     public string? Find(string path, string mode = "sd")
     {

@@ -142,7 +142,7 @@ namespace Moonwell.Build
         // has none, ends there.
         private static void Csv(Lines lines, string name, string shown, string text, DataMistakes.InFile mistakes)
         {
-            var table = mistakes.Check<List<(int Line, List<string> Cells)>?>(0, () => CsvTable.Parse(text, shown), null);
+            var table = mistakes.Check<List<(int Line, List<string> Cells, List<int> Columns)>?>(0, () => CsvTable.ParseAt(text, shown), null);
             if (table == null)
             {
                 return;
@@ -157,23 +157,25 @@ namespace Moonwell.Build
             var header = table[0];
             var columns = new List<Column>();
             var names = new HashSet<string>(StringComparer.Ordinal) { "Row" };
-            foreach (var cell in header.Cells)
+            for (var cellAt = 0; cellAt < header.Cells.Count; cellAt++)
             {
+                var cell = header.Cells[cellAt];
+                var headerAt = DataMistakes.At(shown, header.Line, header.Columns[cellAt]);
                 var colon = cell.LastIndexOf(':');
                 var title = colon < 0 ? cell : cell.Substring(0, colon);
                 var forced = colon < 0 ? null : cell.Substring(colon + 1).Trim();
                 if (forced is not (null or "int" or "float" or "text"))
                 {
                     // Reported once here: its values are then typed as an unmarked column's.
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: the column {cell} asks for the type {forced}; use int, float or text");
+                    mistakes.Add(header.Line, $"{headerAt}: the column {cell} asks for the type {forced}; use int, float or text");
                     forced = null;
                 }
 
                 // A column that makes no name is still typed and read, named by its title in what is said of it.
-                var field = mistakes.Check<string?>(header.Line, () => Name(title, $"{shown}:{header.Line}", "the column " + cell), null);
+                var field = mistakes.Check<string?>(header.Line, () => Name(title, headerAt, "the column " + cell), null);
                 if (field != null && !names.Add(field))
                 {
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: two columns make the name {field}" + (field == "Row" ? ", which the rows' class has" : string.Empty));
+                    mistakes.Add(header.Line, $"{headerAt}: two columns make the name {field}" + (field == "Row" ? ", which the rows' class has" : string.Empty));
                 }
 
                 columns.Add(new Column(field ?? title.Trim(), forced));
@@ -182,10 +184,10 @@ namespace Moonwell.Build
             var rows = table.Skip(1).ToList();
             foreach (var row in rows.Where(row => row.Cells.Count > columns.Count))
             {
-                mistakes.Add(row.Line, $"{shown}:{row.Line}: {row.Cells.Count} values, and the header names {columns.Count} columns");
+                mistakes.Add(row.Line, $"{DataMistakes.At(shown, row.Line, row.Columns[columns.Count])}: {row.Cells.Count} values, and the header names {columns.Count} columns");
             }
 
-            var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty)), shown, mistakes)).ToList();
+            var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty, at < row.Cells.Count ? row.Columns[at] : 0)), shown, mistakes)).ToList();
             var rowNames = shapes.Count > 0 && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
             if (mistakes.Count > 0)
             {
@@ -221,16 +223,17 @@ namespace Moonwell.Build
         }
 
         // The member each row's name makes, its first column's; a name that makes none, or one taken, is kept as a mistake.
-        private static List<string> RowNames(List<(int Line, List<string> Cells)> rows, string name, string shown, DataMistakes.InFile mistakes)
+        private static List<string> RowNames(List<(int Line, List<string> Cells, List<int> Columns)> rows, string name, string shown, DataMistakes.InFile mistakes)
         {
             var rowNames = new List<string>();
             var taken = new HashSet<string>(StringComparer.Ordinal) { "All", "Row", name };
-            foreach (var (line, cells) in rows)
+            foreach (var (line, cells, columns) in rows)
             {
-                var rowName = mistakes.Check<string?>(line, () => Name(cells.Count > 0 ? cells[0] : string.Empty, $"{shown}:{line}", "the row's name"), null);
+                var at = DataMistakes.At(shown, line, columns.Count > 0 ? columns[0] : 0);
+                var rowName = mistakes.Check<string?>(line, () => Name(cells.Count > 0 ? cells[0] : string.Empty, at, "the row's name"), null);
                 if (rowName != null && !taken.Add(rowName))
                 {
-                    mistakes.Add(line, $"{shown}:{line}: the row's name {rowName} is taken" + (rowName is "All" or "Row" ? " by Moonwell" : rowName == name ? " by the file's class" : " by an earlier row"));
+                    mistakes.Add(line, $"{at}: the row's name {rowName} is taken" + (rowName is "All" or "Row" ? " by Moonwell" : rowName == name ? " by the file's class" : " by an earlier row"));
                 }
 
                 rowNames.Add(rowName ?? string.Empty);
@@ -241,11 +244,11 @@ namespace Moonwell.Build
 
         // The shape of a column: a list when a value holds a ;, of whole numbers, numbers or text by what every value is. A value
         // the type marked in the header does not take is kept as a mistake at its line, each of them.
-        private static Shape ColumnShape(Column column, IEnumerable<(int Line, string Value)> cells, string shown, DataMistakes.InFile mistakes)
+        private static Shape ColumnShape(Column column, IEnumerable<(int Line, string Value, int Column)> cells, string shown, DataMistakes.InFile mistakes)
         {
             var values = cells.ToList();
             var list = values.Any(cell => cell.Value.Contains(';'));
-            var parts = values.SelectMany(cell => (list ? Parts(cell.Value) : cell.Value.Trim().Length > 0 ? new[] { cell.Value } : Enumerable.Empty<string>()).Select(part => (cell.Line, Part: part))).ToList();
+            var parts = values.SelectMany(cell => (list ? Parts(cell.Value) : cell.Value.Trim().Length > 0 ? new[] { cell.Value } : Enumerable.Empty<string>()).Select(part => (cell.Line, Part: part, cell.Column))).ToList();
             var kind = column.Forced switch
             {
                 "int" => ScalarKind.Int,
@@ -253,15 +256,15 @@ namespace Moonwell.Build
                 "text" => ScalarKind.Text,
                 _ => parts.All(one => IsWhole(one.Part)) ? ScalarKind.Int : parts.All(one => IsNumber(one.Part)) ? ScalarKind.Float : ScalarKind.Text,
             };
-            foreach (var (line, part) in parts)
+            foreach (var (line, part, cellColumn) in parts)
             {
                 if (kind == ScalarKind.Int && !IsWhole(part))
                 {
-                    mistakes.Add(line, $"{shown}:{line}: the column {column.Name} is int, and '{part}' is not a whole number");
+                    mistakes.Add(line, $"{DataMistakes.At(shown, line, cellColumn)}: the column {column.Name} is int, and '{part}' is not a whole number");
                 }
                 else if (kind == ScalarKind.Float && !IsNumber(part))
                 {
-                    mistakes.Add(line, $"{shown}:{line}: the column {column.Name} is float, and '{part}' is not a number");
+                    mistakes.Add(line, $"{DataMistakes.At(shown, line, cellColumn)}: the column {column.Name} is float, and '{part}' is not a number");
                 }
             }
 
@@ -310,7 +313,7 @@ namespace Moonwell.Build
         {
             var file = new JsonFile(shown, typed, mistakes);
             object? root;
-            int rootLine;
+            Place rootLine;
             try
             {
                 (root, rootLine) = PlacedJson.Read(text, typed);
@@ -327,7 +330,7 @@ namespace Moonwell.Build
                 // shortcut: the place is cut from System.Text.Json's English message by its wording; a runtime that words it
                 // otherwise leaves it in, which repeats the place but says nothing wrong. Revisit if a test shows it left in.
                 var problem = Regex.Replace(failure.Message, @"\s*LineNumber: \d+ \| BytePositionInLine: \d+\.\s*$", string.Empty);
-                file.Add((int)(failure.LineNumber ?? 0) + 1, $"the file is not JSON: {problem}");
+                file.Add(PlacedJson.PlaceOfError(text, failure), $"the file is not JSON: {problem}");
                 return;
             }
 
@@ -370,7 +373,7 @@ namespace Moonwell.Build
         }
 
         // A static field: its value, with the classes of the objects in it beside it.
-        private static void StaticMember(Lines lines, string member, object? value, int line, HashSet<string> names, JsonFile file)
+        private static void StaticMember(Lines lines, string member, object? value, Place line, HashSet<string> names, JsonFile file)
         {
             var shape = ShapeOf(value, line, member, file);
             foreach (var type in Classes(shape, member))
@@ -443,7 +446,7 @@ namespace Moonwell.Build
         // empty list's items. Its mistakes are kept at the line of their key or item: a key that makes no name is read under the
         // key itself, a second key of a name is left out, and a list whose items differ takes the first item's shape, so each
         // item that differs from it is named once.
-        private static Shape? ShapeOf(object? value, int line, string where, JsonFile file)
+        private static Shape? ShapeOf(object? value, Place line, string where, JsonFile file)
         {
             switch (value)
             {
@@ -459,7 +462,7 @@ namespace Moonwell.Build
                     Shape? merged = null;
                     for (var at = 0; at < items.Count; at++)
                     {
-                        merged = Merge(merged, ShapeOf(items[at], items.Lines[at], where, file), where, file);
+                        merged = Merge(merged, ShapeOf(items[at], items.Places[at], where, file), where, file);
                     }
 
                     return new ListShape(merged) { Line = line };
@@ -620,8 +623,11 @@ namespace Moonwell.Build
         /// <summary>What a value holds; for a JSON value, the line it starts on, else 0.</summary>
         private abstract record Shape
         {
-            public int Line { get; init; }
+            public Place Line { get; init; }
         }
+
+        /// <summary>Where a JSON key or item starts: its line and its column, both from 1.</summary>
+        private readonly record struct Place(int Line, int Column);
 
         private sealed record Scalar(ScalarKind Kind) : Shape;
 
@@ -637,14 +643,14 @@ namespace Moonwell.Build
         private sealed record EmptyList(object? Sample);
 
         /// <summary>A JSON object's keys and values, in order, each with the line of its key.</summary>
-        private sealed class Fields : List<(string Key, object? Value, int Line)>
+        private sealed class Fields : List<(string Key, object? Value, Place Line)>
         {
         }
 
         /// <summary>A JSON list's items, with the line each starts on.</summary>
         private sealed class Items : List<object?>
         {
-            public List<int> Lines { get; } = new List<int>();
+            public List<Place> Places { get; } = new List<Place>();
         }
 
         /// <summary>
@@ -653,20 +659,20 @@ namespace Moonwell.Build
         /// </summary>
         private sealed record JsonFile(string Shown, bool Given, DataMistakes.InFile Mistakes)
         {
-            public void Add(int line, string message)
+            public void Add(Place line, string message)
             {
-                Mistakes.Add(Given ? 0 : line, $"{At(line)}: {message}");
+                Mistakes.Add(Given ? 0 : line.Line, $"{At(line)}: {message}");
             }
 
             // The name a key makes, or null with the mistake kept.
-            public string? Name(int line, string key)
+            public string? Name(Place line, string key)
             {
-                return Mistakes.Check<string?>(Given ? 0 : line, () => DataWriter.Name(key, At(line), "the key " + key), null);
+                return Mistakes.Check<string?>(Given ? 0 : line.Line, () => DataWriter.Name(key, At(line), "the key " + key), null);
             }
 
-            private string At(int line)
+            private string At(Place line)
             {
-                return Given ? Shown : $"{Shown}:{line}";
+                return Given ? Shown : DataMistakes.At(Shown, line.Line, line.Column);
             }
         }
 
@@ -680,29 +686,22 @@ namespace Moonwell.Build
             /// <param name="text">The JSON.</param>
             /// <param name="typed">A give's: each number keeps its type, and an object of one key, <c>BuildStep.EmptyList</c>, is an empty list.</param>
             /// <exception cref="JsonException">The text is not JSON; its line number is the reader's, from 0.</exception>
-            public static (object? Value, int Line) Read(string text, bool typed)
+            public static (object? Value, Place Line) Read(string text, bool typed)
             {
                 var bytes = Encoding.UTF8.GetBytes(text);
-                var starts = new List<int> { 0 };
-                for (var at = 0; at < bytes.Length; at++)
-                {
-                    if (bytes[at] == '\n')
-                    {
-                        starts.Add(at + 1);
-                    }
-                }
+                var starts = LineStarts(bytes);
 
                 var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
                 reader.Read();
-                var line = LineOf(starts, reader.TokenStartIndex);
-                var value = Value(ref reader, starts, typed);
+                var line = PlaceOf(bytes, starts, reader.TokenStartIndex);
+                var value = Value(ref reader, bytes, starts, typed);
 
                 // Past the value only white space and comments: anything else the reader refuses here.
                 reader.Read();
                 return (value, line);
             }
 
-            private static object? Value(ref Utf8JsonReader reader, List<int> starts, bool typed)
+            private static object? Value(ref Utf8JsonReader reader, byte[] bytes, List<int> starts, bool typed)
             {
                 switch (reader.TokenType)
                 {
@@ -711,9 +710,9 @@ namespace Moonwell.Build
                         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
                         {
                             var key = reader.GetString()!;
-                            var line = LineOf(starts, reader.TokenStartIndex);
+                            var line = PlaceOf(bytes, starts, reader.TokenStartIndex);
                             reader.Read();
-                            fields.Add((key, Value(ref reader, starts, typed), line));
+                            fields.Add((key, Value(ref reader, bytes, starts, typed), line));
                         }
 
                         // A give's empty list, written with a sample of its items' type to read the type from.
@@ -722,8 +721,8 @@ namespace Moonwell.Build
                         var items = new Items();
                         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
                         {
-                            items.Lines.Add(LineOf(starts, reader.TokenStartIndex));
-                            items.Add(Value(ref reader, starts, typed));
+                            items.Places.Add(PlaceOf(bytes, starts, reader.TokenStartIndex));
+                            items.Add(Value(ref reader, bytes, starts, typed));
                         }
 
                         return items;
@@ -741,11 +740,41 @@ namespace Moonwell.Build
                 }
             }
 
-            // The line, from 1, of a byte: how many lines start at or before it.
-            private static int LineOf(List<int> starts, long at)
+            /// <summary>Where a JSON reader stopped at an error: the reader's line and byte in the line, from 0, as a line and a column from 1.</summary>
+            public static Place PlaceOfError(string text, JsonException failure)
+            {
+                var bytes = Encoding.UTF8.GetBytes(text);
+                var starts = LineStarts(bytes);
+                var line = (int)(failure.LineNumber ?? 0);
+                if (line >= starts.Count)
+                {
+                    return new Place(line + 1, 0);
+                }
+
+                var at = Math.Min(starts[line] + (int)(failure.BytePositionInLine ?? 0), bytes.Length);
+                return PlaceOf(bytes, starts, at);
+            }
+
+            private static List<int> LineStarts(byte[] bytes)
+            {
+                var starts = new List<int> { 0 };
+                for (var at = 0; at < bytes.Length; at++)
+                {
+                    if (bytes[at] == '\n')
+                    {
+                        starts.Add(at + 1);
+                    }
+                }
+
+                return starts;
+            }
+
+            // The line and the column, both from 1, of a byte: how many lines start at or before it, and the characters before it in its line.
+            private static Place PlaceOf(byte[] bytes, List<int> starts, long at)
             {
                 var found = starts.BinarySearch((int)at);
-                return found >= 0 ? found + 1 : ~found;
+                var line = found >= 0 ? found + 1 : ~found;
+                return new Place(line, Encoding.UTF8.GetCharCount(bytes, starts[line - 1], (int)at - starts[line - 1]) + 1);
             }
         }
 

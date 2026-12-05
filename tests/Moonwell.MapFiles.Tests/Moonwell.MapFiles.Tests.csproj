@@ -24,4 +24,9 @@
     <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The small export the Generator tests read the game's tables from, for the map tables' tests. -->
+  <ItemGroup>
+    <None Include="..\Moonwell.Generator.Tests\Fixtures\MiniExport\**\*" LinkBase="Fixtures\MiniExport" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
