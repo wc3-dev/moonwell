@@ -19,8 +19,7 @@ namespace Moonwell.Analyzers;
 /// what the constructor is making, and is reported too. Code in a lambda or a local function may run later in the game,
 /// and is left alone. Also MW0015: a unit's <c>Level</c>, which has no setter in the game, is set only in the constructor
 /// of its declared class. And MW0037: <c>Default&lt;T&gt;()</c>, declared on <c>Widget</c>, of a class that is not of the
-/// kind the call is written on, or of a destructable class, which has no default object. And MW0069: a static field or
-/// static property written in that constructor, which the build's run would bake into the map.
+/// kind the call is written on, or of a destructable class, which has no default object.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
@@ -183,59 +182,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
                     CheckSetLevel(context, invocation);
                 }
             }
-            else if (node is AssignmentExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax or ArgumentSyntax)
-            {
-                CheckStaticWrite(context, node, type);
-            }
         }
-    }
-
-    // MW0069: a static written in the constructor: an assignment's target (each element of a tuple's), ++ or --, or a ref or out argument.
-    // shortcut: a static written in a method the constructor calls is not followed, since the walk stays in the constructor's body; revisit if a map shows one.
-    private static void CheckStaticWrite(SyntaxNodeAnalysisContext context, SyntaxNode node, INamedTypeSymbol type)
-    {
-        switch (node)
-        {
-            case AssignmentExpressionSyntax assignment:
-                CheckStaticTarget(context, assignment.Left, type);
-                break;
-            case PrefixUnaryExpressionSyntax unary when unary.OperatorToken.IsKind(SyntaxKind.PlusPlusToken) || unary.OperatorToken.IsKind(SyntaxKind.MinusMinusToken):
-                CheckStaticTarget(context, unary.Operand, type);
-                break;
-            case PostfixUnaryExpressionSyntax unary when unary.OperatorToken.IsKind(SyntaxKind.PlusPlusToken) || unary.OperatorToken.IsKind(SyntaxKind.MinusMinusToken):
-                CheckStaticTarget(context, unary.Operand, type);
-                break;
-            case ArgumentSyntax { RefKindKeyword: var keyword } argument when keyword.IsKind(SyntaxKind.RefKeyword) || keyword.IsKind(SyntaxKind.OutKeyword):
-                CheckStaticTarget(context, argument.Expression, type);
-                break;
-        }
-    }
-
-    // A written target that is a static field or static property (a constant is no write, and a local or an instance member is not static).
-    private static void CheckStaticTarget(SyntaxNodeAnalysisContext context, ExpressionSyntax target, INamedTypeSymbol type)
-    {
-        if (target is TupleExpressionSyntax tuple)
-        {
-            foreach (var element in tuple.Arguments)
-            {
-                CheckStaticTarget(context, element.Expression, type);
-            }
-
-            return;
-        }
-
-        if (target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax))
-        {
-            return;
-        }
-
-        var symbol = context.SemanticModel.GetSymbolInfo(target, context.CancellationToken).Symbol;
-        if (symbol is not (IFieldSymbol { IsStatic: true, IsConst: false } or IPropertySymbol { IsStatic: true }))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(Rules.StaticInDeclaration, target.GetLocation(), target.ToString(), type.Name));
     }
 
     private const string DefaultWhy = "reads the class's default object: a class's default object is what its constructor is making; read the field itself";

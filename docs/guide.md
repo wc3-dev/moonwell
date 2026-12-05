@@ -430,9 +430,7 @@ public sealed class Champion : Human.Units.Paladin
   `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
-  or destructable starts with full life, so set `MaxLife`. A static field or property written there (`Count++`,
-  `Registry.Last = this`) is error MW0069: the build's run would keep its value in the map, while the game starts it
-  fresh; set it in the code that runs in the game, such as `OnCreated`.
+  or destructable starts with full life, so set `MaxLife`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
   carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`, or `[ObjectId(Carrier = "A002")]` with `[Replaces]`. An id is four ASCII
@@ -6151,4 +6149,3 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
-| MW0069 | [A static written in a declared class's constructor](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; protected override void OnCreated() { Count++; } }`, in the game |

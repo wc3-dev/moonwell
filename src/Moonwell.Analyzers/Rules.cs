@@ -419,17 +419,8 @@ public static class Rules
         isEnabledByDefault: true,
         description: "A default object (unit.Default, Unit.Default<T>(), Item.Default<T>()) is the class's declared values, and the guide says it never changes. In the game a set on it does nothing. On .NET, where the build runs a map's code, it is one object shared by every read of the default, so a set changes what later reads of it give there, and the build and the game can differ. In the class's own constructor its default is MW0012 instead.");
 
-    public static readonly DiagnosticDescriptor StaticInDeclaration = new(
-        "MW0069",
-        "A static written in a declared class's constructor",
-        "'{0}' is a static written in the constructor of declared class '{1}': the build runs this constructor with no game, and its value would be baked into the map; set it in the map's code that runs in the game",
-        ObjectsCategory,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game, and in construction order. A static field or static property it writes (an assignment, a compound assignment, ++ or --, a ref or out argument) keeps the build's value, so the map is built with a count or a last object the build made. In the game the static starts fresh, so the two differ. A static written in a static constructor, a constant, a local, an instance member, and code in a lambda or a local function are left alone.");
-
     /// <summary>The rules for the constructor of a declared object class, and for a class's default object.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, LevelOutsideConstructor, DefaultKind, DefaultSet, StaticInDeclaration);
+    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, LevelOutsideConstructor, DefaultKind, DefaultSet);
 
     public static readonly DiagnosticDescriptor NoId = new(
         "MW0013",
