@@ -110,6 +110,7 @@ namespace Moonwell.Testing
         private static void AddUnitPlayerReads(List<Case> list)
         {
             list.Add(new Case { Name = "units.reads", Run = UnitPlayerReadCases.UnitReads });
+            list.Add(new Case { Name = "units.attack-kinds", Run = UnitPlayerReadCases.AttackKinds });
             list.Add(new Case { Name = "units.can-cast", Run = UnitPlayerReadCases.CanCast });
             list.Add(new Case { Name = "units.can-target-spells", Run = TargetCases.SpellTargets });
             list.Add(new Case { Name = "units.can-attack", Run = TargetCases.AttackTargets });
