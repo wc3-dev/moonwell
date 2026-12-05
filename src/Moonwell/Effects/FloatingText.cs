@@ -284,7 +284,7 @@ namespace Moonwell
             return IsShownTo(player) && (hiddenFrom & (1u << player.Slot)) == 0;
         }
 
-        /// <summary>Shows or hides the text from one player, on a text made for everyone, as many times as the map likes; every machine makes the same call, and only that player's machine changes what the game draws. Visible to every player until hidden. It never shows a text to a player it was not made for with shownTo, and does nothing once the text has ended. Hidden, it still keeps its words, colour, place and end; a text on a unit shows only when this and the unit's sight both allow it.</summary>
+        /// <summary>Shows or hides the text from one player, on a text made for everyone, as many times as the map likes; every machine makes the same call, and only that player's machine changes what the game draws. Visible to every player until hidden. It never shows a text to a player it was not made for with shownTo, and does nothing once the text has ended. Hidden, it still keeps its words, colour, place and end, and stays hidden through changes to them (seen 12-04); a text on a unit shows only when this and the unit's sight both allow it. While BlzHideOriginFrames hides the game's HUD, the game draws hidden texts at the screen's lower left (seen 12-04).</summary>
         [InStep("hiddenHere and drawn change on that player's machine only, and nothing else reads them but the game's own draw of the text there; the text is made on every machine (or not made, as with shownTo), so no handle differs")]
         public void SetVisible(Player player, bool visible)
         {

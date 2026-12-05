@@ -608,14 +608,15 @@ public sealed partial class SyncAnalyzer
         /// getters keep a last value only outside a block, and its searches make and install nothing inside one, by a test
         /// of Local.Depth, which counts the Local.For actions running on this machine: above 0 inside a block, 0 outside on
         /// every machine. An if or ?: on it leaves out its other side, and an if that leaves (return, throw) the code after it.
-        /// In code that runs on an object made in the code read (fresh), the object has not ended either.
+        /// In code that runs on an object made in the code read (fresh), the object has not ended either, and a frame made
+        /// there has no frame in the game yet.
         /// </summary>
-        private List<Microsoft.CodeAnalysis.Text.TextSpan> Unreached(IOperation body, bool inBlock, bool fresh = false)
+        private List<Microsoft.CodeAnalysis.Text.TextSpan> Unreached(IOperation body, bool inBlock, Walk? walk = null)
         {
             var spans = new List<Microsoft.CodeAnalysis.Text.TextSpan>();
             foreach (var choice in body.DescendantsAndSelf().OfType<IConditionalOperation>())
             {
-                if (Known(choice.Condition, inBlock, fresh) is not { } holds)
+                if (Known(choice.Condition, inBlock, walk) is not { } holds)
                 {
                     continue;
                 }
@@ -640,22 +641,29 @@ public sealed partial class SyncAnalyzer
         /// <summary>
         /// What a condition gives inside a block (inBlock) or outside every block, when that is known from its tests of
         /// Local.Depth against 0, and, on an object made in the code read (fresh), of whether it has ended (HasEnded, ending,
-        /// childrenEnded: false), joined with !, &amp;&amp; and ||; null when it is not known.
+        /// childrenEnded: false) and whether a frame made there has its frame in the game (handle == null: true), joined
+        /// with !, &amp;&amp; and ||; null when it is not known.
         /// </summary>
-        private bool? Known(IOperation condition, bool inBlock, bool fresh = false)
+        private bool? Known(IOperation condition, bool inBlock, Walk? walk = null)
         {
+            var fresh = walk?.Fresh == true;
+            if (walk != null && NoHandle(Unwrap(condition), walk) is { } noHandle)
+            {
+                return noHandle;
+            }
+
             switch (Unwrap(condition))
             {
                 case IMemberReferenceOperation { Member.Name: "HasEnded" or "ending" or "childrenEnded", Instance: IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } } ended
                     when fresh && (IsNamed(ended.Member.ContainingType, "Moonwell.Scoped") || IsNamed(ended.Member.ContainingType, "Moonwell.Scope")):
                     return false;
                 case IUnaryOperation { OperatorKind: UnaryOperatorKind.Not, Operand: var operand }:
-                    return Known(operand, inBlock, fresh) is { } inner ? !inner : null;
+                    return Known(operand, inBlock, walk) is { } inner ? !inner : null;
                 case IBinaryOperation { OperatorKind: BinaryOperatorKind.ConditionalOr } either:
-                    var (a, b) = (Known(either.LeftOperand, inBlock, fresh), Known(either.RightOperand, inBlock, fresh));
+                    var (a, b) = (Known(either.LeftOperand, inBlock, walk), Known(either.RightOperand, inBlock, walk));
                     return a == true || b == true ? true : a == false && b == false ? false : null;
                 case IBinaryOperation { OperatorKind: BinaryOperatorKind.ConditionalAnd } both:
-                    var (c, d) = (Known(both.LeftOperand, inBlock, fresh), Known(both.RightOperand, inBlock, fresh));
+                    var (c, d) = (Known(both.LeftOperand, inBlock, walk), Known(both.RightOperand, inBlock, walk));
                     return c == false || d == false ? false : c == true && d == true ? true : null;
                 case IBinaryOperation { LeftOperand: var left, RightOperand: var right } test:
                     var depth = Unwrap(left) is IFieldReferenceOperation { Field: { Name: "Depth" } field }
@@ -676,6 +684,33 @@ public sealed partial class SyncAnalyzer
                     return null;
             }
         }
+
+        /// <summary>
+        /// What a test of a frame's handle against null gives when the frame was made in the code read (Checker.IsMade): its
+        /// frame in the game is made only when it is added to a frame that has one, which that code does not do to it
+        /// without reaching the call that makes the frame (and so being reported itself). True for handle == null and
+        /// handle is null, false for handle != null and handle is not null; null for any other condition.
+        /// </summary>
+        private bool? NoHandle(IOperation condition, Walk walk)
+        {
+            var (value, isNull) = condition switch
+            {
+                IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals } test => (Handle(test.LeftOperand, test.RightOperand), true),
+                IBinaryOperation { OperatorKind: BinaryOperatorKind.NotEquals } test => (Handle(test.LeftOperand, test.RightOperand), false),
+                IIsPatternOperation { Pattern: IConstantPatternOperation { Value: var none } } test when IsNull(none) => (test.Value, true),
+                IIsPatternOperation { Pattern: INegatedPatternOperation { Pattern: IConstantPatternOperation { Value: var none } } } test when IsNull(none) => (test.Value, false),
+                _ => ((IOperation?)null, false),
+            };
+            return value is IFieldReferenceOperation { Field: { Name: "handle", IsStatic: false } field } read && IsNamed(field.ContainingType, "Moonwell.Frame") && IsMade(read.Instance, walk)
+                ? isNull
+                : null;
+        }
+
+        // The operand of a comparison with null that is not the null: handle == null or null == handle.
+        private static IOperation? Handle(IOperation left, IOperation right) =>
+            IsNull(right) ? Unwrap(left) : IsNull(left) ? Unwrap(right) : null;
+
+        private static bool IsNull(IOperation operation) => Unwrap(operation).ConstantValue is { HasValue: true, Value: null };
 
         /// <summary>
         /// Whether a write in a constructor a map may run in a block is one to what it makes: a field of an object, of the

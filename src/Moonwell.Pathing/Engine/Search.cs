@@ -6,12 +6,17 @@ namespace Moonwell.Engine
     /// The path search: A* over the game's 32 cells for a square of some cells, eight ways, never between two cells that
     /// touch only at a corner (the game's walkers don't, probe 11-09). Units are not in it (decision 244). The cell path is
     /// then cut to its turns: a turn is kept only where the straight line past it is not clear for the square. A target that
-    /// cannot be reached gives the path to the reachable cell nearest it, however far off it is (J206).
+    /// cannot be reached gives the path to the reachable cell nearest it, however far off it is (J206). A target the square
+    /// cannot stand on, such as a building's middle, is searched for from both ends at once (J225). Its costs, distances and
+    /// line checks are whole numbers, so .NET, desktop Lua and the game's Lua, whose floats round toward zero, choose the
+    /// same cells and give the same route (J210: summed in floats, the rounding broke ties between paths that cost the same,
+    /// differently in each).
     /// </summary>
     internal sealed class Search
     {
-        private const float Straight = 32f;
-        private const float Diagonal = 45.254834f;
+        /// <summary>The cost of a step to a cell beside, and across a corner: 99 / 70 is the square root of 2 to within 0.01%.</summary>
+        private const int Straight = 70;
+        private const int Diagonal = 99;
 
         /// <summary>How far from a target the square cannot stand on Around looks for a cell it can, in cells.</summary>
         private const int AroundRings = 16;
@@ -48,6 +53,7 @@ namespace Moonwell.Engine
             var start = Cells.Key(Cells.Of(fromX), Cells.Of(fromY));
             var goal = Cells.Key(Cells.Of(toX), Cells.Of(toY));
             var search = new Search(cells, movement, start);
+            search.Aim(toX, toY);
             var end = search.Run(goal, toX, toY, out var reached);
             var keys = new List<int>();
             for (var key = end; key != start; key = search.came[key])
@@ -91,6 +97,7 @@ namespace Moonwell.Engine
             }
 
             points.Add(last);
+            search.Straighten(points);
             return new Route(points, reached);
         }
 
@@ -100,8 +107,8 @@ namespace Moonwell.Engine
         /// <summary>The widest a band round a line is let grow before its lines are tested in parts: 4 cells.</summary>
         private const float BandCap = 128f;
 
-        /// <summary>How far a cell Clear asks can lie from its line: a step of 8 across a corner asks the two cells beside it, and 1 for rounding.</summary>
-        private const float BandMargin = 9f;
+        /// <summary>How far a cell Clear asks can lie from its line: a step of at most 8 each way across a corner asks the two cells beside it, and under 1.5 for the ends cut to whole units and the band's rounding.</summary>
+        private const float BandMargin = 10f;
 
         /// <summary>
         /// The first of the path's cells from one to another whose line from the anchor is not clear (Clear), or -1 when all are.
@@ -203,7 +210,7 @@ namespace Moonwell.Engine
             return true;
         }
 
-        /// <summary>The cell each cell the A* has seen was best reached from.</summary>
+        /// <summary>The cell each cell of the path was reached from, toward the start.</summary>
         private Dictionary<int, int> came = new Dictionary<int, int>();
 
         // The cell the path ends in. The A* goes to the target's cell, or, when the square cannot stand there, to the cells
@@ -221,12 +228,12 @@ namespace Moonwell.Engine
             }
             else
             {
-                Around(goal, toX, toY, goals);
+                Around(goal, goals);
             }
 
             if (goals.Count > 0)
             {
-                var end = Star(goals, new EdgeWalk(this, goals[0], startKey));
+                var end = Fits(goal) ? Forward(goals, true) : Race(goals);
                 if (end >= 0)
                 {
                     reached = end == goal;
@@ -242,29 +249,31 @@ namespace Moonwell.Engine
             // The walk is back where it met the wall between the two. The reachable cell nearest the target is beside that
             // wall, so one more time round gives it.
             goals.Clear();
-            var best = float.MaxValue;
+            var best = int.MaxValue;
             do
             {
                 walk.Follow();
-                best = Nearer(walk.Key, toX, toY, best, goals);
+                best = Nearer(walk.Key, best, goals);
             }
             while (!walk.IsRound);
 
             // No cell is near a target that is no number or infinitely far.
-            return goals.Count == 0 ? startKey : Star(goals, null);
+            return goals.Count == 0 ? startKey : Forward(goals, false);
         }
 
-        /// <summary>Gives the cells nearest a target where the square fits, all that are equally near: none when there is none within AroundRings cells.</summary>
-        private void Around(int goal, float toX, float toY, List<int> nearest)
+        /// <summary>Gives the cells nearest the target where the square fits, all that are equally near: none when there is none within AroundRings cells.</summary>
+        private void Around(int goal, List<int> nearest)
         {
             var col = Cells.ColOf(goal);
             var row = Cells.RowOf(goal);
-            var best = float.MaxValue;
+            var best = int.MaxValue;
             for (var ring = 1; ring <= AroundRings || nearest.Count > 0; ring++)
             {
-                // A ring's cells are at least this far from the target, so a ring farther than the nearest found has none as near.
-                var least = ring * Cells.Size - Cells.Size / 2f;
-                if (nearest.Count > 0 && least * least > best)
+                // A ring's cells are at least this far from the target, so a ring farther than the nearest found has none as
+                // near. Both sides are 256 times a square of a distance: Nearer's measure is the square's 16th less the
+                // target's quarters' squares over 256.
+                var least = 16 * (ring * 32 - 16);
+                if (nearest.Count > 0 && least * least > 4096 * best + 16 * (aimX * aimX + aimY * aimY))
                 {
                     return;
                 }
@@ -277,20 +286,60 @@ namespace Moonwell.Engine
                         var key = Cells.Key(col + i, row + j);
                         if (Fits(key))
                         {
-                            best = Nearer(key, toX, toY, best, nearest);
+                            best = Nearer(key, best, nearest);
                         }
                     }
                 }
             }
         }
 
-        // Keeps a cell in a list of the cells nearest a target when it is as near as those in it, and it alone when it is
-        // nearer. Gives the square of the nearest's distance. A distance that is no number is never near.
-        private static float Nearer(int key, float toX, float toY, float best, List<int> nearest)
+        /// <summary>The farthest a target's cell is counted from the middle of the map, in cells: twice the largest map's half, and near enough that Nearer's sums stay within the game's 32-bit integers.</summary>
+        private const int AimReach = 1920;
+
+        /// <summary>The target's cell, for Nearer, and how many quarters of a unit its middle lies past the target each way: aimed is false for a target that is no number or infinitely far.</summary>
+        private bool aimed;
+        private int aimCol;
+        private int aimRow;
+        private int aimX;
+        private int aimY;
+
+        // Takes the target for Nearer, cut to quarters of a unit (J210).
+        private void Aim(float toX, float toY)
         {
-            var dx = Cells.Middle(Cells.ColOf(key)) - toX;
-            var dy = Cells.Middle(Cells.RowOf(key)) - toY;
-            var distance = dx * dx + dy * dy;
+            aimed = !float.IsNaN(toX) && !float.IsNaN(toY) && !float.IsInfinity(toX) && !float.IsInfinity(toY);
+            if (aimed)
+            {
+                AimAt(toX, out aimCol, out aimX);
+                AimAt(toY, out aimRow, out aimY);
+            }
+        }
+
+        // A coordinate's cell, held within AimReach, and how many quarters of a unit the cell's middle lies past it: the
+        // product by 4 is exact in every float, so its floor is the same in every host.
+        private static void AimAt(float coordinate, out int cell, out int quarters)
+        {
+            const float reach = AimReach * Cells.Size;
+            coordinate = coordinate < -reach ? -reach : coordinate > reach ? reach : coordinate;
+            cell = Cells.Of(coordinate);
+            quarters = 64 - ((int)System.MathF.Floor(coordinate * 4f) - cell * 128);
+        }
+
+        // Keeps a cell in a list of the cells nearest the target when it is as near as those in it, and it alone when it is
+        // nearer, and gives the nearest's measure. The measure is the square of the distance in quarters of a unit, less the
+        // target's quarters' squares, which are the same for every cell, over 256: with the cell n cells from the target's
+        // and the target a quarters before its cell's middle, 64 n squared and n times a, both ways. It is in whole numbers, so .NET, desktop
+        // Lua and the game's Lua, whose floats round toward zero, find the same cells as near (J210). No cell is near a
+        // target that is no number or infinitely far.
+        private int Nearer(int key, int best, List<int> nearest)
+        {
+            if (!aimed)
+            {
+                return best;
+            }
+
+            var cols = Cells.ColOf(key) - aimCol;
+            var rows = Cells.RowOf(key) - aimRow;
+            var distance = 64 * (cols * cols + rows * rows) + cols * aimX + rows * aimY;
             if (distance < best)
             {
                 nearest.Clear();
@@ -320,88 +369,66 @@ namespace Moonwell.Engine
             return false;
         }
 
-        /// <summary>
-        /// A* from the start to some cells: the one it comes to first, or -1 when none can be reached. A walk from the first
-        /// of them toward the start takes a step for each cell the A* takes, until it is on a cell the A* has taken, so both
-        /// are on the same ground, or finds them cut off from each other, which ends the A* with -1.
-        /// </summary>
-        private int Star(List<int> goals, EdgeWalk? walk)
+        // The A* from the start to some cells, with a walk from the first of them that finds them cut off, or none: the
+        // cell it ends in, or -1.
+        private int Forward(List<int> goals, bool walk)
         {
-            came = new Dictionary<int, int>();
-            var cost = new Dictionary<int, float> { [startKey] = 0f };
-            var closed = new HashSet<int>();
-            var heap = new Heap();
-            heap.Push(startKey, Estimate(startKey, goals));
-            while (heap.Count > 0)
+            var star = new Star(this, Start(), goals, walk ? new EdgeWalk(this, goals[0], startKey) : null);
+            while (!star.Step())
             {
-                var key = heap.Pop();
-                if (!closed.Add(key))
-                {
-                    continue;
-                }
-
-                if (IsIn(key, goals))
-                {
-                    return key;
-                }
-
-                if (walk != null)
-                {
-                    if (closed.Contains(walk.Key))
-                    {
-                        walk = null;
-                    }
-                    else if (walk.Step())
-                    {
-                        return -1;
-                    }
-                }
-
-                var col = Cells.ColOf(key);
-                var row = Cells.RowOf(key);
-
-                // The cells beside it, asked once: a step across a corner needs the two of them it passes (J173).
-                var here = cost[key];
-                var west = Fits(Cells.Key(col - 1, row));
-                var east = Fits(Cells.Key(col + 1, row));
-                var south = Fits(Cells.Key(col, row - 1));
-                var north = Fits(Cells.Key(col, row + 1));
-                for (var i = -1; i <= 1; i++)
-                {
-                    for (var j = -1; j <= 1; j++)
-                    {
-                        if (i == 0 && j == 0)
-                        {
-                            continue;
-                        }
-
-                        var next = Cells.Key(col + i, row + j);
-                        if (closed.Contains(next))
-                        {
-                            continue;
-                        }
-
-                        var diagonal = i != 0 && j != 0;
-                        var beside = i < 0 ? west : east;
-                        var above = j < 0 ? south : north;
-                        var fits = diagonal ? Fits(next) && beside && above : i != 0 ? beside : above;
-                        if (!fits)
-                        {
-                            continue;
-                        }
-
-                        var g = here + (diagonal ? Diagonal : Straight);
-                        if (!cost.TryGetValue(next, out var old) || g < old)
-                        {
-                            cost[next] = g;
-                            came[next] = key;
-                            heap.Push(next, g + Estimate(next, goals));
-                        }
-                    }
-                }
             }
 
-            return -1;
+            came = star.Came;
+            return star.End;
+        }
+
+        /// <summary>
+        /// An A* from the start to the cells beside a target the square can't stand on, and one from them back to the start,
+        /// a cell each in turn, the first to end giving the path, or -1 when the two are cut off (J225). Such a target is
+        /// mostly a building with others round it, and an A* toward it takes every cell that looks nearer than the way round
+        /// them, which at the end of a far search is much of the ground between: on a map's lanes, a search to a hall past its
+        /// barracks and towers 9,000 away took 6,283 cells. From that end the way round comes first, and the same search took
+        /// 384, so 768 from both. Where what is in the way lies nearer the start, the start's end is the quicker. So the
+        /// search takes at most twice the cells of the quicker way, whichever it is.
+        /// </summary>
+        private int Race(List<int> goals)
+        {
+            var start = Start();
+            var forward = new Star(this, start, goals, new EdgeWalk(this, goals[0], startKey));
+            var backward = new Star(this, goals, start, new EdgeWalk(this, startKey, goals[0]));
+            while (true)
+            {
+                if (forward.Step())
+                {
+                    came = forward.Came;
+                    return forward.End;
+                }
+
+                if (backward.Step())
+                {
+                    return backward.End < 0 ? -1 : Turn(backward.Came);
+                }
+            }
+        }
+
+        // Turns links found from the target's end to run from the start, and gives the cell beside the target they end in.
+        private int Turn(Dictionary<int, int> back)
+        {
+            came = new Dictionary<int, int>();
+            var key = startKey;
+            while (back.TryGetValue(key, out var next))
+            {
+                came[next] = key;
+                key = next;
+            }
+
+            return key;
+        }
+
+        // The start's cell, alone in a list.
+        private List<int> Start()
+        {
+            return new List<int> { startKey };
         }
 
         /// <summary>Whether the square fits with its centre in a cell; the start's cell always does, as the unit is there.</summary>
@@ -443,17 +470,57 @@ namespace Moonwell.Engine
             return answer;
         }
 
-        /// <summary>Whether the square can go straight from one point to another: every cell its centre passes fits, checked every 8, and a step across a corner needs both cells beside it.</summary>
+        /// <summary>
+        /// Whether the square can go straight from one point to another: every cell its centre passes fits, checked at most
+        /// every 8 along the line, and a step across a corner needs both cells beside it. Worked out in whole numbers from the
+        /// points cut to whole units, so .NET, desktop Lua and the game's Lua, whose floats round toward zero, ask the same
+        /// cells (J210).
+        /// </summary>
         private bool Clear(Vector2 from, Vector2 to)
         {
-            var steps = (int)System.MathF.Ceiling(from.DistanceTo(to) / 8f);
-            var col = Cells.Of(from.X);
-            var row = Cells.Of(from.Y);
+            var fromX = Whole(from.X);
+            var fromY = Whole(from.Y);
+            var dx = Whole(to.X) - fromX;
+            var dy = Whole(to.Y) - fromY;
+
+            // An eighth of the way across and along together: no step goes farther than 8, nor more than 8 either way, so
+            // into at most the next cell each way.
+            var steps = ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) + 7) / 8;
+            var span = 32 * steps;
+            var col = Cells.Of(fromX);
+            var row = Cells.Of(fromY);
+
+            // Where the centre is in its cell, in steps' parts of a unit: each step adds the way across and along.
+            var inCol = (fromX - col * 32) * steps;
+            var inRow = (fromY - row * 32) * steps;
             for (var s = 1; s <= steps; s++)
             {
-                var t = (float)s / steps;
-                var nextCol = Cells.Of(from.X + (to.X - from.X) * t);
-                var nextRow = Cells.Of(from.Y + (to.Y - from.Y) * t);
+                var nextCol = col;
+                var nextRow = row;
+                inCol += dx;
+                if (inCol >= span)
+                {
+                    inCol -= span;
+                    nextCol++;
+                }
+                else if (inCol < 0)
+                {
+                    inCol += span;
+                    nextCol--;
+                }
+
+                inRow += dy;
+                if (inRow >= span)
+                {
+                    inRow -= span;
+                    nextRow++;
+                }
+                else if (inRow < 0)
+                {
+                    inRow += span;
+                    nextRow--;
+                }
+
                 if (nextCol == col && nextRow == row)
                 {
                     continue;
@@ -476,8 +543,39 @@ namespace Moonwell.Engine
             return true;
         }
 
+        /// <summary>How far from the middle of the map Clear takes a point, in units: far past every map, and near enough that its sums stay within the game's 32-bit integers.</summary>
+        private const float WholeReach = 1048576f;
+
+        // A coordinate cut to a whole unit below it, held within WholeReach; a coordinate that is no number is held at its least.
+        private static int Whole(float coordinate)
+        {
+            return coordinate >= WholeReach ? (int)WholeReach : coordinate > -WholeReach ? (int)System.MathF.Floor(coordinate) : -(int)WholeReach;
+        }
+
+        /// <summary>
+        /// Drops each turn the turns either side of it see each other past (Clear), from the first on (J210). The turns are
+        /// kept at the cell before the first one the last turn doesn't see, so where the cells bend toward a corner before
+        /// they go on past it, a turn would stay that a straight line passes; which way the cells bend is the A*'s choice
+        /// between paths that cost the same.
+        /// </summary>
+        private void Straighten(List<Vector2> points)
+        {
+            var k = 1;
+            while (k < points.Count - 1)
+            {
+                if (Clear(points[k - 1], points[k + 1]))
+                {
+                    points.RemoveAt(k);
+                }
+                else
+                {
+                    k++;
+                }
+            }
+        }
+
         /// <summary>The octile distance between two cells, which never overestimates the eight-way cost.</summary>
-        private static float Estimate(int from, int to)
+        private static int Estimate(int from, int to)
         {
             var dx = System.Math.Abs(Cells.ColOf(from) - Cells.ColOf(to));
             var dy = System.Math.Abs(Cells.RowOf(from) - Cells.RowOf(to));
@@ -487,7 +585,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>The least Estimate to any of some cells, which never overestimates the cost to the nearest.</summary>
-        private static float Estimate(int from, List<int> to)
+        private static int Estimate(int from, List<int> to)
         {
             var least = Estimate(from, to[0]);
             for (var i = 1; i < to.Count; i++)
@@ -505,6 +603,127 @@ namespace Moonwell.Engine
         private static Vector2 Middle(int key)
         {
             return new Vector2(Cells.Middle(Cells.ColOf(key)), Cells.Middle(Cells.RowOf(key)));
+        }
+
+        /// <summary>
+        /// An A* from some cells to others, a cell at a time: it ends at the one of the others it comes to first, or with -1
+        /// when none can be reached. A walk, when given, from one of the others toward the first, takes a step for each cell
+        /// the A* takes, until it is on a cell the A* has taken, so both are on the same ground, or finds them cut off from
+        /// each other, which ends the A* with -1. Of cells that score the same it takes the one estimated nearest a goal
+        /// first, so it goes on toward it rather than widen what it has taken (J210: on open ground, a far search takes few
+        /// more cells than its path).
+        /// </summary>
+        private sealed class Star
+        {
+            private readonly Search search;
+            private readonly List<int> goals;
+            private readonly Dictionary<int, int> cost = new Dictionary<int, int>();
+            private readonly HashSet<int> closed = new HashSet<int>();
+            private readonly Heap heap = new Heap();
+            private EdgeWalk? walk;
+
+            internal Star(Search search, List<int> sources, List<int> goals, EdgeWalk? walk)
+            {
+                this.search = search;
+                this.goals = goals;
+                this.walk = walk;
+                foreach (var source in sources)
+                {
+                    cost[source] = 0;
+                    var first = Estimate(source, goals);
+                    heap.Push(source, first, first);
+                }
+            }
+
+            /// <summary>The cell each cell it has seen was best reached from.</summary>
+            internal Dictionary<int, int> Came { get; } = new Dictionary<int, int>();
+
+            /// <summary>The goal it ended at, or -1 when none can be reached; read once Step is true.</summary>
+            internal int End { get; private set; } = -1;
+
+            /// <summary>Takes the next cell: true once it has ended.</summary>
+            internal bool Step()
+            {
+                while (heap.Count > 0)
+                {
+                    var key = heap.Pop();
+                    if (!closed.Add(key))
+                    {
+                        continue;
+                    }
+
+                    if (IsIn(key, goals))
+                    {
+                        End = key;
+                        return true;
+                    }
+
+                    if (walk != null)
+                    {
+                        if (closed.Contains(walk.Key))
+                        {
+                            walk = null;
+                        }
+                        else if (walk.Step())
+                        {
+                            return true;
+                        }
+                    }
+
+                    Open(key);
+                    return false;
+                }
+
+                return true;
+            }
+
+            // Puts the cells beside one it has taken on the heap, or lowers their cost.
+            private void Open(int key)
+            {
+                var col = Cells.ColOf(key);
+                var row = Cells.RowOf(key);
+
+                // The cells beside it, asked once: a step across a corner needs the two of them it passes (J173).
+                var here = cost[key];
+                var west = search.Fits(Cells.Key(col - 1, row));
+                var east = search.Fits(Cells.Key(col + 1, row));
+                var south = search.Fits(Cells.Key(col, row - 1));
+                var north = search.Fits(Cells.Key(col, row + 1));
+                for (var i = -1; i <= 1; i++)
+                {
+                    for (var j = -1; j <= 1; j++)
+                    {
+                        if (i == 0 && j == 0)
+                        {
+                            continue;
+                        }
+
+                        var next = Cells.Key(col + i, row + j);
+                        if (closed.Contains(next))
+                        {
+                            continue;
+                        }
+
+                        var diagonal = i != 0 && j != 0;
+                        var beside = i < 0 ? west : east;
+                        var above = j < 0 ? south : north;
+                        var fits = diagonal ? search.Fits(next) && beside && above : i != 0 ? beside : above;
+                        if (!fits)
+                        {
+                            continue;
+                        }
+
+                        var g = here + (diagonal ? Diagonal : Straight);
+                        if (!cost.TryGetValue(next, out var old) || g < old)
+                        {
+                            cost[next] = g;
+                            Came[next] = key;
+                            var rest = Estimate(next, goals);
+                            heap.Push(next, g + rest, rest);
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -665,7 +884,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>
-        /// A binary heap of cell keys, least score first. A key moving up or down is held aside and put once where it stops,
+        /// A binary heap of cell keys, least score first and of equal scores the least rest (the estimate). A key moving up or down is held aside and put once where it stops,
         /// with the same comparisons as swapping it each step, so keys come off in the same order. In Lua its lists are read
         /// and written in their slots (At, Put, Append, Drop), with no bounds check and no version: they never hold null, no
         /// foreach walks them, and every index is below the count (J173: the lists' checked reads and writes were most of a
@@ -674,46 +893,55 @@ namespace Moonwell.Engine
         private sealed class Heap
         {
             private readonly List<int> keys = new List<int>();
-            private readonly List<float> scores = new List<float>();
+            private readonly List<int> scores = new List<int>();
+            private readonly List<int> rests = new List<int>();
             private int count;
 
             internal int Count => count;
 
-            internal void Push(int key, float score)
+            internal void Push(int key, int score, int rest)
             {
                 var keys = this.keys;
                 var scores = this.scores;
+                var rests = this.rests;
                 var i = count++;
                 Append(keys, i, key);
                 Append(scores, i, score);
+                Append(rests, i, rest);
                 while (i > 0)
                 {
                     var parent = (i - 1) / 2;
                     var parentScore = At(scores, parent);
-                    if (parentScore <= score)
+                    var parentRest = At(rests, parent);
+                    if (parentScore < score || (parentScore == score && parentRest <= rest))
                     {
                         break;
                     }
 
                     Put(keys, i, At(keys, parent));
                     Put(scores, i, parentScore);
+                    Put(rests, i, parentRest);
                     i = parent;
                 }
 
                 Put(keys, i, key);
                 Put(scores, i, score);
+                Put(rests, i, rest);
             }
 
             internal int Pop()
             {
                 var keys = this.keys;
                 var scores = this.scores;
+                var rests = this.rests;
                 var top = At(keys, 0);
                 var last = --count;
                 var key = At(keys, last);
                 var score = At(scores, last);
+                var rest = At(rests, last);
                 Drop(keys, last);
                 Drop(scores, last);
+                Drop(rests, last);
                 if (last == 0)
                 {
                     return top;
@@ -725,17 +953,30 @@ namespace Moonwell.Engine
                     var left = i * 2 + 1;
                     var least = -1;
                     var leastScore = score;
-                    if (left < last && At(scores, left) < leastScore)
+                    var leastRest = rest;
+                    if (left < last)
                     {
-                        least = left;
-                        leastScore = At(scores, left);
+                        var s = At(scores, left);
+                        var r = At(rests, left);
+                        if (s < leastScore || (s == leastScore && r < leastRest))
+                        {
+                            least = left;
+                            leastScore = s;
+                            leastRest = r;
+                        }
                     }
 
                     var right = left + 1;
-                    if (right < last && At(scores, right) < leastScore)
+                    if (right < last)
                     {
-                        least = right;
-                        leastScore = At(scores, right);
+                        var s = At(scores, right);
+                        var r = At(rests, right);
+                        if (s < leastScore || (s == leastScore && r < leastRest))
+                        {
+                            least = right;
+                            leastScore = s;
+                            leastRest = r;
+                        }
                     }
 
                     if (least < 0)
@@ -745,11 +986,13 @@ namespace Moonwell.Engine
 
                     Put(keys, i, At(keys, least));
                     Put(scores, i, leastScore);
+                    Put(rests, i, leastRest);
                     i = least;
                 }
 
                 Put(keys, i, key);
                 Put(scores, i, score);
+                Put(rests, i, rest);
                 return top;
             }
 
