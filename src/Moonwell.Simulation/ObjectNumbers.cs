@@ -179,7 +179,7 @@ namespace Moonwell
             (32, UnitKind.Suicidal), (64, UnitKind.TownHall), (512, UnitKind.Ancient), (4096, UnitKind.Tauren),
         };
 
-        /// <summary>The kinds a unit type's object data gives: a structure for IsABuilding, one for each classification the game reads as a UNIT_TYPE, and a ranged attacker when its first enabled attack's weapon type is any but Normal.</summary>
+        /// <summary>The kinds a unit type's object data gives: a structure for IsABuilding, one for each classification the game reads as a UNIT_TYPE, a ranged or melee attacker by its first enabled attack's weapon type, and the air or ground attacker kinds by the targets of its enabled attacks.</summary>
         private static UnitKind[] KindsOf(object declared)
         {
             var found = new List<UnitKind>();
@@ -201,12 +201,50 @@ namespace Moonwell
             var attacks = Value(declared, "AttacksEnabled");
             var enabled = attacks == null ? 0 : Convert.ToInt32(attacks);
             var weapon = (enabled & 1) != 0 ? Value(declared, "Attack1WeaponType") : (enabled & 2) != 0 ? Value(declared, "Attack2WeaponType") : null;
-            if (weapon != null && Convert.ToInt32(weapon) != 0)
+            if (weapon != null)
             {
-                found.Add(UnitKind.Ranged);
+                found.Add(Convert.ToInt32(weapon) != 0 ? UnitKind.Ranged : UnitKind.Melee);
+            }
+
+            var reaches = new List<object?>();
+            if ((enabled & 1) != 0)
+            {
+                reaches.Add(Value(declared, "Attack1TargetsAllowed"));
+            }
+
+            if ((enabled & 2) != 0)
+            {
+                reaches.Add(Value(declared, "Attack2TargetsAllowed"));
+            }
+
+            var attacksAir = reaches.Exists(reach => ReachesTarget(reach, "Air"));
+            // shortcut: reads only the Ground flag of an enabled attack's targets, not Structure or Tree; not seen in the game, revisit when a siege or tree attacker is checked in game.
+            var attacksGround = reaches.Exists(reach => ReachesTarget(reach, "Ground"));
+
+            if (attacksAir)
+            {
+                found.Add(UnitKind.AttacksAir);
+            }
+
+            if (attacksGround)
+            {
+                found.Add(UnitKind.AttacksGround);
             }
 
             return found.ToArray();
+        }
+
+        /// <summary>Whether an attack's targets allow a member of Moonwell.Objects' Targets by its name, read from the flags the object data holds; false for none.</summary>
+        private static bool ReachesTarget(object? targets, string member)
+        {
+            if (targets == null || !targets.GetType().IsEnum)
+            {
+                return false;
+            }
+
+            var value = Convert.ToInt64(targets, CultureInfo.InvariantCulture);
+            var bit = Convert.ToInt64(Enum.Parse(targets.GetType(), member), CultureInfo.InvariantCulture);
+            return bit != 0 && (value & bit) == bit;
         }
 
         /// <summary>The ids of an object list's entries, a class's by its attributes and a standard object's with no class by its id text; an entry with no id is left out.</summary>
