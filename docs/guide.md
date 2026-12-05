@@ -291,15 +291,17 @@ Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandB
   build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
   `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
   free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
-  placing it stops the build. Not seen yet: a place moving a button in the game.
+  placing it stops the build. Seen: Stop and Hold Position, placed anew, stood there on a footman's card, a peasant's
+  and two other workers', and the other buttons of the footman's kept their places.
 - **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
   there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
   the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
   from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
   names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
-  build stops when they are given different ones), and `BuildNaga` has no key. **Not seen in the game yet**: whether the
-  map's key wins over the game's, and over the Human, Orc, Night Elf and Undead builders' own `CommandBasicStruct` lines;
-  the path is not checked, and a wrong one shows a green square.
+  build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
+  `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
+  `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
+  button's `Art`; another race's HUD is not seen. The path is not checked, and a wrong one shows a green square.
 - The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
@@ -4217,13 +4219,16 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   (seen). `Transmission.Play<Paladin>("Uther", text)` uses a unit class's portrait, for a speaker not on the map. Both
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
 - `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
-  them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s.
+  them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s,
+  and a newer fade of the game or of that player is left as it is.
 - `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
   round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
   it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
   seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
   screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
   screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
+  The cover is over the terrain and units; the HUD, and the health bars of a player who has them on, stay over it
+  (seen).
 - `cine.Camera()`, with `Moonwell.Input`, changes the camera of every person watching, as a player's `Camera()` does.
   The camera stays where the scene left it: put it back in `Ended`.
 
@@ -4652,8 +4657,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
   in one row at the top right, the first made at the right end and each new one to the left of the last, without
   overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
-  (seen, three and four windows). A window hidden and shown again at once was left at its place while those made after
-  it moved part of the way right, over it (seen), so hiding and showing windows can make them overlap.
+  (seen, three and four windows). While a window is hidden, those made after it move only part of the way right; shown
+  again, at once or seconds later, it is back at its old place with the next one over it (seen), so hiding and showing
+  windows can make them overlap.
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 

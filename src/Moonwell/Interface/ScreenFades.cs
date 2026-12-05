@@ -7,10 +7,14 @@ namespace Moonwell
         [InStep("a machine reads the count only against the numbers it handed out itself, to see whether a fade is still its newest, so one that counts a player's fade alone inside Local.For leaves what the others read the same")]
         private static int count;
 
-        /// <summary>The number of the newest fade.</summary>
-        internal static int Newest
+        // No initializer, as for count.
+        [InStep("it holds what this machine drew and only decides what this machine draws")]
+        private static int drawn;
+
+        /// <summary>Whether the fade is the last one drawn on this machine; another player's fade, drawn elsewhere, does not count.</summary>
+        internal static bool IsOnScreen(int fade)
         {
-            get { return count; }
+            return fade == drawn;
         }
 
         /// <summary>Counts a fade and, when it is drawn on this machine, starts it; returns its number. A machine that does not draw it still counts it, so the counts of the machines that do agree.</summary>
@@ -19,16 +23,17 @@ namespace Moonwell
             count++;
             if (draw)
             {
+                drawn = count;
                 Runtime.World.ScreenFilter(color.R, color.G, color.B, fromAlpha, toAlpha, seconds);
             }
 
             return count;
         }
 
-        /// <summary>Takes the cover away if the fade is still the newest, and this machine draws it.</summary>
+        /// <summary>Takes the cover away if this machine draws the fade and has drawn none since.</summary>
         internal static void End(int fade, bool draw)
         {
-            if (fade == count && draw)
+            if (draw && fade == drawn)
             {
                 Runtime.World.EndScreenFilter();
             }
@@ -37,6 +42,7 @@ namespace Moonwell
         internal static void Reset()
         {
             count = 0;
+            drawn = 0;
         }
     }
 }
