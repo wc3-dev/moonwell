@@ -264,6 +264,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.build.brain-train", Run = BuilderCases.BrainTrain });
             list.Add(new Case { Name = "ai.build.full-control", Run = BuilderCases.FullControl });
             list.Add(new Case { Name = "ai.build.refused-keeps-mark", Run = BuilderCases.RefusedKeepsMark });
+            list.Add(new Case { Name = "ai.build.queued-in-front", Run = BuilderCases.QueuedInFront });
             list.Add(new Case { Name = "ai.build.node", Run = BuilderCases.Node });
             list.Add(new Case { Name = "ai.build.node-fails", Run = BuilderCases.NodeFails });
             list.Add(new Case { Name = "ai.full-control.acquire", Run = FullControlCases.Acquire });
@@ -281,6 +282,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.full-control.set-early", Run = FullControlCases.SetEarly });
             list.Add(new Case { Name = "ai.full-control.in-play", Run = FullControlCases.InPlay });
             list.Add(new Case { Name = "ai.full-control.lean-on-in-play", Run = FullControlCases.LeanOnInPlay });
+            list.Add(new Case { Name = "ai.full-control.queued-comes-back", Run = FullControlCases.QueuedComesBack });
+            list.Add(new Case { Name = "ai.full-control.queued-stack", Run = FullControlCases.QueuedStack });
             list.Add(new Case { Name = "ai.utility.curves", Run = UtilityCases.Curves });
             list.Add(new Case { Name = "ai.utility.points", Run = UtilityCases.Points });
             list.Add(new Case { Name = "ai.utility.scores", Run = UtilityCases.Scores });
@@ -2470,6 +2473,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
             list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
             list.Add(new Case { Name = "timer-windows.settings", Run = BoardCases.TimerWindowSettings });
+            list.Add(new Case { Name = "timer-windows.hides", Run = BoardCases.TimerWindowHides });
+            list.Add(new Case { Name = "timer-windows.title-while-hidden", Run = BoardCases.TimerWindowTitleWhileHidden });
+            list.Add(new Case { Name = "timer-windows.ends-hidden", Run = BoardCases.TimerWindowEndsHidden });
+            list.Add(new Case { Name = "timer-windows.same-visible", Run = BoardCases.TimerWindowSameVisible });
+            list.Add(new Case { Name = "timer-windows.hidden-past-end", Run = BoardCases.TimerWindowHiddenPastItsEnd });
         }
 
         /// <summary>The spell framework's cases (decision 225).</summary>
@@ -2823,6 +2831,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.review-barrier-of-ended-holder", Run = StatEffectCases.BarrierOfEndedHolder });
             list.Add(new Case { Name = "stats-package.review-parry-at-the-limit", Run = StatEffectCases.ParryAtTheLimit });
             list.Add(new Case { Name = "stats-package.review-formula-or-cap-from-the-start", Run = StatAbilityCases.FormulaOrCapFromTheStart });
+            list.Add(new Case { Name = "stats-package.item-ability-scaled-on-pick-up", Run = StatAbilityCases.ItemAbilityScaledOnPickUp });
+            list.Add(new Case { Name = "stats-package.item-ability-given-back-at-drop", Run = StatAbilityCases.ItemAbilityGivenBackAtDrop });
+            list.Add(new Case { Name = "stats-package.item-ability-two-of-one-item", Run = StatAbilityCases.TwoOfOneItemEachScaled });
+            list.Add(new Case { Name = "stats-package.item-ability-follows-stat-changes", Run = StatAbilityCases.ItemAbilityFollowsStatChanges });
+            list.Add(new Case { Name = "stats-package.item-ability-held-before-the-stats", Run = StatAbilityCases.ItemHeldBeforeTheStats });
+            list.Add(new Case { Name = "stats-package.item-ability-covers-the-units-own", Run = StatAbilityCases.ItemAbilityCoveringTheUnitsOwn });
+            list.Add(new Case { Name = "stats-package.item-ability-scaled-again-after-a-slot-move", Run = StatAbilityCases.ItemAbilityScaledAgainAfterASlotMove });
+            list.Add(new Case { Name = "stats-package.item-ability-removed-while-carried", Run = StatAbilityCases.ItemAbilityRemovedWhileCarried });
         }
 
         /// <summary>Adds the item, destructable, damage, ability and buff cases, and the rest (Lua allows 200 locals in a function, and each case made here is one).</summary>

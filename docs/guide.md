@@ -862,7 +862,7 @@ members here read only fields every unit, hero and building has.
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
-| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place |
+| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
@@ -1515,8 +1515,16 @@ from its object data, times the stats, so set it again after (in `OnLearned`, or
 keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one of the stats changes and when the unit's abilities
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
 ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
-the other way: the game keeps its numbers on the item, through a drop and on its next carrier, so a stat's scale goes
-with the item too, and the next carrier's stats scale the scaled number. A unit that never had
+a separate instance that the game keeps on the item (seen 12-05): the package scales it with the carrier's stats while
+the unit carries the item, at the pick-up, at each change of the stats, and for an item carried before the stats were
+set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
+never on the first carrier's scale. Two of one item are two instances, and each is scaled and given back on its own.
+A map that sets an item ability's numbers through the unit (`ability.LiveCooldown`, `LiveManaCost`, `LiveRange`)
+should know that the unit-level calls reach only the instance added last: while the unit carries an item that gives
+the ability, they read and set the item's, not the unit's own instance of it, if the unit has one too. The package
+leaves the unit's own instance alone while the item covers it, and puts it again a moment after the drop; a number
+the map sets on an item's instance while it is carried is replaced at the next change of the stats and goes with the
+drop. A unit that never had
 one of these stats set is never touched. A base set for a type (`Stat.CastSpeed.SetBase<Blademaster>(30)`) acts on each unit as it
 comes in, for all six of these stats, as does a `From`, a `Formula` or a `CappedBy` on one of them; units already in the game get it at their next change of the stat.
 
@@ -2674,8 +2682,10 @@ protected override void OnAdded()
   map's `OnUnitOrdered` still hear them. An item's use, a toggle or an autocast change nothing the unit does and get
   no answer.
 - An order from code always goes through: the brain's own, the unit's `Order`, `OrderAt`, `OrderOn`, `Build` and
-  `Train`, and the stop that `MoveTo` or a change of owner gives. The repair the game orders a human's worker to do on
-  the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move
+  `Train`, and the stop that `MoveTo` or a change of owner gives. The order that comes back after a queued one from
+  code (`Queue`, `QueueAt`, `QueueOn`) counts as from code when it was, so a unit given a move and then a queued
+  order in front of it goes on with the move; one that was a player's is answered as before. The repair the game
+  orders a human's worker to do on the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move
   does. An order the unit already carries when control begins goes on until the brain orders it.
 - An enemy right beside the unit is still hit, as on hold position. The unit doesn't sleep at night.
 - The unit is under full control while any of its brains has it. Setting it false, or the last such brain ending,
@@ -4680,9 +4690,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
   in one row at the top right, the first made at the right end and each new one to the left of the last, without
   overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
-  (seen, three and four windows). While a window is hidden, those made after it move only part of the way right; shown
-  again, at once or seconds later, it is back at its old place with the next one over it (seen), so hiding and showing
-  windows can make them overlap.
+  (seen, three and four windows). Hiding a window ends the game's window, so those made after it close the gap; showing
+  it again makes a new game window at the left end of the row, with the same title, colours and time left, so the
+  windows do not overlap (`Handle` is null while hidden).
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
   showing are not. `Handle` on each is the game's, for anything Moonwell does not do.
 

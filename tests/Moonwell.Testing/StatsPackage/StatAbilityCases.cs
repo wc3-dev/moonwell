@@ -313,5 +313,174 @@ namespace Moonwell.Testing
             Expect.Near(10.0f, plain.AbilityOf(Slow).LiveCooldown, "a unit the formula gives nothing is untouched");
             Expect.True(plain.stats == null, "with no sheet of stats");
         }
+
+        private static readonly int ItemSpell = ObjectTypes.FourCC("Aits");
+        private static readonly int Charm = ObjectTypes.FourCC("I0ch");
+
+        /// <summary>A charm: an item of a type that gives ItemSpell, with two levels (cooldown 10 and 20, mana cost 50 and 80, cast range 600 and 700); the package installed. Each call makes another charm.</summary>
+        private static item NewCharm(FakeWorld world)
+        {
+            StatsSystem.Install();
+            world.SetItemAbilityData(Charm, ItemSpell, 0, 10.0f, 50, 600.0f);
+            world.SetItemAbilityData(Charm, ItemSpell, 1, 20.0f, 80, 700.0f);
+            return world.NewItem(Charm);
+        }
+
+        private static Unit NewBearer(FakeWorld world)
+        {
+            StatsSystem.Install();
+            return Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+        }
+
+        /// <summary>An item's ability is the item's own instance: picked up by a unit with the three stats, every level of it has the unit's scales, at once, and the unit's own call on the ability reaches the instance and reads the same.</summary>
+        public static void ItemAbilityScaledOnPickUp(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            unit.SetBase(Stat.ManaCostReduction, 20.0f);
+            unit.SetBase(Stat.CastRange, 50.0f);
+            var charm = NewCharm(world);
+            Expect.True(world.GiveItem(unit.Handle, charm), "picked up");
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "25 percent off 10");
+            Expect.Equal(40, world.ItemAbilityManaCost(charm, ItemSpell, 0), "20 percent off 50");
+            Expect.Near(900.0f, world.ItemAbilityRange(charm, ItemSpell, 0), "50 percent more than 600");
+            Expect.Near(15.0f, world.ItemAbilityCooldown(charm, ItemSpell, 1), "the second level too: 25 percent off 20");
+            Expect.Equal(64, world.ItemAbilityManaCost(charm, ItemSpell, 1), "20 percent off 80");
+            Expect.Near(1050.0f, world.ItemAbilityRange(charm, ItemSpell, 1), "50 percent more than 700");
+            var spell = unit.AbilityOf(ItemSpell);
+            Expect.Near(7.5f, spell.LiveCooldown, "the unit's own call reaches the item's instance, scaled once");
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a set again does not compound");
+        }
+
+        /// <summary>A drop gives the item's own numbers back, so the next carrier's stats work on them: no stats reads the own numbers, stats read own times its scale, never the first carrier's scale on top.</summary>
+        public static void ItemAbilityGivenBackAtDrop(FakeWorld world)
+        {
+            var first = NewBearer(world);
+            var second = NewBearer(world);
+            var plain = NewBearer(world);
+            first.SetBase(Stat.CooldownReduction, 25.0f);
+            second.SetBase(Stat.CooldownReduction, 50.0f);
+            var charm = NewCharm(world);
+            world.GiveItem(first.Handle, charm);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the first carrier's scale");
+            world.GiveItem(second.Handle, charm);
+            Expect.Near(5.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the second works on the item's own 10, not on the 7.5");
+            world.DropItem(second.Handle, charm);
+            world.GiveItem(plain.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a carrier with no stats reads the own number");
+            Expect.Near(20.0f, world.ItemAbilityCooldown(charm, ItemSpell, 1), "at the second level too");
+            Expect.Equal(80, world.ItemAbilityManaCost(charm, ItemSpell, 1), "and the mana cost");
+            Expect.Near(700.0f, world.ItemAbilityRange(charm, ItemSpell, 1), "and the range");
+            world.GiveItem(first.Handle, charm);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "and the first has it again at its own scale");
+        }
+
+        /// <summary>Two of one item on a unit are two instances: each is scaled, a stat change scales both, and a drop gives back the own numbers of the one dropped only.</summary>
+        public static void TwoOfOneItemEachScaled(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var plain = NewBearer(world);
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            var one = NewCharm(world);
+            var two = NewCharm(world);
+            world.GiveItem(unit.Handle, one);
+            world.GiveItem(unit.Handle, two);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(one, ItemSpell, 0), "the first is scaled");
+            Expect.Near(7.5f, world.ItemAbilityCooldown(two, ItemSpell, 0), "and the second");
+            var ids = world.AbilityIdsOf(unit.Handle);
+            Expect.Equal(2, ids.Count, "the unit's list has the ability twice");
+            unit.SetBase(Stat.CooldownReduction, 50.0f);
+            Expect.Near(5.0f, world.ItemAbilityCooldown(one, ItemSpell, 0), "a stat change scales the first, from its own number");
+            Expect.Near(5.0f, world.ItemAbilityCooldown(two, ItemSpell, 0), "and the second");
+            world.GiveItem(plain.Handle, one);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(one, ItemSpell, 0), "the one dropped has its own number back");
+            world.Advance(0.1f);
+            Expect.Near(5.0f, world.ItemAbilityCooldown(two, ItemSpell, 0), "the one still carried keeps its scale");
+        }
+
+        /// <summary>A stat change while the item is carried scales its instance from its own number, back to the own number when the stats return to no change, and again when they come back.</summary>
+        public static void ItemAbilityFollowsStatChanges(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            var charm = NewCharm(world);
+            world.GiveItem(unit.Handle, charm);
+            unit.SetBase(Stat.CooldownReduction, 40.0f);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "40 percent works on the own 10");
+            unit.SetBase(Stat.ManaCostReduction, 50.0f);
+            Expect.Equal(25, world.ItemAbilityManaCost(charm, ItemSpell, 0), "half of 50");
+            unit.SetBase(Stat.CooldownReduction, 0.0f);
+            unit.SetBase(Stat.ManaCostReduction, 0.0f);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "no change gives the own cooldown back");
+            Expect.Equal(50, world.ItemAbilityManaCost(charm, ItemSpell, 0), "and the own mana cost");
+            unit.SetBase(Stat.CooldownReduction, 20.0f);
+            Expect.Near(8.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "and a new change scales it again");
+        }
+
+        /// <summary>An item carried before the stats changed, or before the package ran, is unscaled until the first change, which takes it in; a unit with no stats that picks one up leaves its numbers alone.</summary>
+        public static void ItemHeldBeforeTheStats(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var plain = NewBearer(world);
+            var charm = NewCharm(world);
+            world.GiveItem(unit.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a unit with no stats leaves the item's numbers");
+            Expect.True(unit.stats == null, "and made no sheet of stats");
+            unit.SetBase(Stat.CooldownReduction, 40.0f);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the change scales the item it already carried");
+            world.GiveItem(plain.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "and the drop gives the own number back");
+        }
+
+        /// <summary>A unit that has the ability by code too: the item's instance is the one its own calls reach while the item is carried, so the package scales the instance of the item and leaves the unit's own alone, and puts it again a moment after the drop, at the stats then.</summary>
+        public static void ItemAbilityCoveringTheUnitsOwn(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var plain = NewBearer(world);
+            world.SetAbilityData(ItemSpell, 0, 8.0f, 30, 500.0f);
+            unit.SetBase(Stat.CooldownReduction, 50.0f);
+            var own = unit.AddAbility(ItemSpell);
+            Expect.Near(4.0f, own.LiveCooldown, "the unit's own: half of 8");
+            var charm = NewCharm(world);
+            world.GiveItem(unit.Handle, charm);
+            Expect.Near(5.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the item's instance: half of 10");
+            Expect.Near(5.0f, own.LiveCooldown, "the unit's calls reach the item's instance while it is carried");
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a change scales the item's instance from its own 10");
+            Expect.Near(7.5f, own.LiveCooldown, "and not the instance of the unit's own, which the calls do not reach");
+            world.GiveItem(plain.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the item has its own number back");
+            Expect.Near(4.0f, own.LiveCooldown, "the unit's own instance was not touched while the item covered it");
+            world.Advance(0.1f);
+            Expect.Near(6.0f, own.LiveCooldown, "a moment after the drop it is put again: 25 percent off its own 8");
+        }
+
+        /// <summary>The game fires a drop for a move between slots, and the item stays in its slot: its own numbers are given back, and the walk a moment later scales it again.</summary>
+        public static void ItemAbilityScaledAgainAfterASlotMove(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            var charm = NewCharm(world);
+            world.GiveItem(unit.Handle, charm);
+            Inbound.Dropped(unit.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the drop gave the own number back");
+            world.Advance(0.1f);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the unit still has the item a moment later, and it is scaled again");
+        }
+
+        /// <summary>An item removed while carried leaves nothing behind: its drop gives nothing back to a gone instance, and the unit's next change walks on.</summary>
+        public static void ItemAbilityRemovedWhileCarried(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            var charm = NewCharm(world);
+            world.GiveItem(unit.Handle, charm);
+            world.DeleteItem(charm);
+            world.Advance(0.1f);
+            unit.SetBase(Stat.CooldownReduction, 10.0f);
+            Expect.Equal(0, world.AbilityIdsOf(unit.Handle).Count, "the unit has no ability from the item");
+            Expect.Equal(0, world.AbilityLevel(unit.Handle, ItemSpell), "and no level of it");
+        }
     }
 }
