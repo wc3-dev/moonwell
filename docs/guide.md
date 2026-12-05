@@ -6020,7 +6020,9 @@ class, of a base class, of a component the constructor adds to `Components`, of 
 and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
 registration and is left alone, and so is a call in a lambda, a method given as a delegate (`Changed = Refresh`, which
 runs when the delegate is called), an override, or a call through an interface or a delegate, which the rule does not
-follow. A property's getter counts where the property is read, and its setter where it is written. The message names
+follow. Reading a static method as a delegate (`Register(Spawner.Begin)`) still runs its class's static setup in the
+game's Lua, so a static field or constructor of that class is checked, though the method's own code is not. A property's
+getter counts where the property is read, and its setter where it is written. The message names
 the way the constructor reached the call (`new Settings → new Spawner → Ids's static setup`). Ask for the id in
 `OnGameStart` or later, or read it lazily: a property that asks for it on first use, or a `Func<int>` such as
 `() => ObjectTypes.IdOf<T>()` kept now and called then. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;

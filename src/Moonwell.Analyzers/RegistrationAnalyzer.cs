@@ -13,8 +13,8 @@ namespace Moonwell.Analyzers;
 /// The game makes the map as the argument of <c>Runtime.Start</c>, so the map's constructor runs first, with the static setup of
 /// every class it reaches: the call throws, the script stops, and nothing is shown. The rule follows the map's constructor through
 /// the map's own code (what it makes, calls and reads, and the static setup of each class it touches) and rejects each
-/// <c>IdOf</c> it meets, naming the way the constructor reached it. What a lambda holds, a method given as a delegate
-/// (<c>Changed = Refresh</c>), an override, and a call through an interface or a delegate are not followed, as they may run later.
+/// <c>IdOf</c> it meets, naming the way the constructor reached it. What a lambda holds, the code of a method given as a delegate
+/// (<c>Changed = Refresh</c>; a static one still runs its class's static setup when read), an override, and a call through an interface or a delegate are not followed, as they may run later.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
@@ -240,12 +240,17 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
 
         // A name that reads a member: a method called, a property read or written, or a static field. A method given as a
         // delegate runs when the delegate is called, which may be later, as a lambda's code does, so it is not followed (J334).
+        // A static method read as a delegate still touches its class: reading it from the class's table runs the class's static
+        // setup in CSharp.lua (CoreSystem's staticCtorMetatable __index), as it does for a call (J372).
         private void Name(SyntaxNode name, SemanticModel model)
         {
             switch (model.GetSymbolInfo(name, context.CancellationToken).Symbol)
             {
                 case IMethodSymbol method when method.MethodKind != MethodKind.Constructor && IsCalled(name):
                     Call(method);
+                    break;
+                case IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Ordinary } method when !IsNameOf(name):
+                    Touch(method.ContainingType);
                     break;
                 case IPropertySymbol property:
                     if (property.IsStatic)
@@ -282,6 +287,10 @@ public sealed class RegistrationAnalyzer : DiagnosticAnalyzer
 
             return whole;
         }
+
+        // Whether the name is the argument of nameof, which reads nothing.
+        private static bool IsNameOf(SyntaxNode name) =>
+            name.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" });
 
         // Whether a method's name is called here, not given as a delegate.
         private static bool IsCalled(SyntaxNode name) =>
