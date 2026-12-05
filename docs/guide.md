@@ -317,9 +317,18 @@ Its constructor changes fields; a field it does not change keeps its base's valu
 is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
 reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map's data set has no value for (it reads
 0, false or none, not the base tables' value), and a value that is the base's in one graphics mode but another in
-another (a Footman's run speed in Classic). Every new object
+another (a Footman's run speed in Classic; the value then holds in every mode). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
+
+A class sets a field for every graphics mode, so one value it writes holds in Reforged and in Classic. The game keeps some
+unit values one for each mode in its `Units\UnitSkin.txt` (`run:sd`, `run:hd`, `modelScale:hd`, `Art:hd`). Reforged reads
+`:hd` (`:de` first in graphics mode 2) and Classic reads `:sd`, else the plain key. A value a class writes replaces all of
+them. One value per mode can only come from the map's own copy of `Units\UnitSkin.txt`. That copy replaces the game's
+whole file, so it must hold every line, with the changed lines changed. `moonwell game extract` writes the game's file to
+start from (`moonwell game extract Units\UnitSkin.txt --out assets\Units\UnitSkin.txt`), and [Assets](#assets) says how a
+file in `assets/` goes into the map. Moonwell doesn't write or check such a file. Not checked: whether the game reads a per-mode line for a new
+object's own id.
 
 ```csharp
 [ObjectId("H001")]
