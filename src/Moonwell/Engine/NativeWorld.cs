@@ -3441,13 +3441,18 @@ namespace Moonwell.Engine
             Register(Natives.EVENT_PLAYER_HERO_REVIVE_CANCEL, RefundAfterAction);
             Register(Natives.EVENT_PLAYER_UNIT_DEATH, () =>
             {
+                SpendingUnitHeard();
                 if (Natives.IsUnitType(Natives.GetTriggerUnit(), Natives.UNIT_TYPE_STRUCTURE))
                 {
                     SpendingAction(Spending.BuildingDied);
                 }
             });
+            // The builder's own order event (a stop, move or pause) comes right after the refund of its unstarted build.
+            Register(Natives.EVENT_PLAYER_UNIT_ISSUED_ORDER, SpendingUnitHeard);
+            Register(Natives.EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER, SpendingUnitHeard);
             Register(Natives.EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, () =>
             {
+                SpendingUnitHeard();
                 // A build order's id is its building's type id; the game's own order ids are all below a million.
                 var id = Natives.GetIssuedOrderId();
                 if (id >= 1000000)
@@ -3515,6 +3520,19 @@ namespace Moonwell.Engine
         private static void RefundBeforeAction()
         {
             SpendingAction(slot => Spending.Refunded(slot, true));
+        }
+
+        /// <summary>Tells Spending the trigger unit had an order event or died: the unit of the build a refund just took off.</summary>
+        private static void SpendingUnitHeard()
+        {
+            try
+            {
+                Spending.UnitHeard(Natives.GetTriggerUnit());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Spending", error);
+            }
         }
 
         /// <summary>Tells Spending the slot of the trigger unit's owner.</summary>

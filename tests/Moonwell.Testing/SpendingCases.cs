@@ -331,6 +331,137 @@ namespace Moonwell.Testing
             Expect.Equal(300, Player.One.GoldSpent, "a third rise of the cost is income");
         }
 
+        /// <summary>The newer of two builders with builds of one cost loses its build: the game gives the refund, then the builder's own event (stopped, moved, given to another player, or killed). The newer's build is the one taken, so the older's still waits, and its refund is found later, though the newer's builder is gone.</summary>
+        public static void BuildersEventNamesTheRefundedBuild(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            for (var way = 0; way < 4; way++)
+            {
+                var before = Player.One.GoldSpent;
+                var beforeLumber = Player.One.LumberSpent;
+                Order(world, 0, Farm, 80, 20);
+                var newer = Order(world, 0, Farm, 80, 20);
+                world.Advance(1f);
+                Back(world, 0, 80, 20);
+                if (way == 0)
+                {
+                    world.OrderUnit(newer, "stop");
+                }
+                else if (way == 1)
+                {
+                    world.OrderUnitAt(newer, "move", 10f, 10f);
+                }
+                else if (way == 2)
+                {
+                    Runtime.World.SetOwner(newer, world.PlayerAt(1));
+                }
+                else
+                {
+                    world.SlayUnit(newer);
+                }
+
+                Expect.Equal(before + 80, Player.One.GoldSpent, "the newer's refunded, way " + way);
+                world.Advance(1f);
+
+                // The newer's builder, if gone, is swept; the older's build waits.
+                Back(world, 0, 80, 20);
+                Expect.Equal(before, Player.One.GoldSpent, "the older's refund is found, way " + way);
+                Expect.Equal(beforeLumber, Player.One.LumberSpent, "and its lumber, way " + way);
+                world.Advance(1f);
+                Back(world, 0, 80, 20);
+                Expect.Equal(before, Player.One.GoldSpent, "nothing waits any more, way " + way);
+            }
+        }
+
+        /// <summary>The newer builder's build is the one refunded, so the older one's start is counted: it is spent, and a rise of its cost after it is income.</summary>
+        public static void OlderBuildStartsAfterNewersRefund(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            Order(world, 0, Farm, 80, 20);
+            var newer = Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            world.SlayUnit(newer);
+            world.Advance(1f);
+            Spending.BuildStarted(0, Farm);
+            Expect.Equal(80, Player.One.GoldSpent, "the older's started and stays spent");
+            Expect.Equal(20, Player.One.LumberSpent, "and its lumber");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(80, Player.One.GoldSpent, "nothing waits after the start, so a rise is income");
+            Expect.Equal(20, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>The older builder's own event after its refund takes nothing else: the newer's build still waits, and its refund is found.</summary>
+        public static void OlderBuildersOwnEventChangesNothing(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            var older = Order(world, 0, Farm, 80, 20);
+            Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            world.OrderUnit(older, "stop");
+            Expect.Equal(80, Player.One.GoldSpent, "the older's refunded");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "the newer's refund is found");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>Only the first event after a refund counts: a second builder's event in the instant, after the first's own, takes nothing more.</summary>
+        public static void OnlyTheFirstEventCounts(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            var older = Order(world, 0, Farm, 80, 20);
+            var newer = Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            world.SlayUnit(newer);
+            world.OrderUnit(older, "stop");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "the older's refund is found");
+            Expect.Equal(0, Player.One.LumberSpent, "and its lumber");
+        }
+
+        /// <summary>A unit that is no waiting build's builder changes nothing, in the instant of a refund.</summary>
+        public static void AnotherUnitsEventChangesNothing(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            Order(world, 0, Farm, 80, 20);
+            var newer = Order(world, 0, Farm, 80, 20);
+            var other = world.NewUnit(Peasant, slot: 0);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            world.OrderUnit(other, "stop");
+            Expect.Equal(80, Player.One.GoldSpent, "the refund stands");
+            world.SlayUnit(newer);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(0, Player.One.GoldSpent, "the newer's own event after it still named its build, and the older's refund is found");
+        }
+
+        /// <summary>A builder that is removed gives the refund and no event: the oldest build stays taken, and the removed one's is swept, so the oldest's own refund is missed, as before.</summary>
+        public static void RemovedBuilderKeepsTheOldestTaken(FakeWorld world)
+        {
+            Player.One.Gold = 5000;
+            Player.One.Lumber = 5000;
+            Order(world, 0, Farm, 80, 20);
+            var newer = Order(world, 0, Farm, 80, 20);
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            world.VanishUnit(newer);
+            Expect.Equal(80, Player.One.GoldSpent, "the refund is taken off");
+            world.Advance(1f);
+            Back(world, 0, 80, 20);
+            Expect.Equal(80, Player.One.GoldSpent, "the oldest was taken, so the older's refund is missed");
+        }
+
         /// <summary>A building dies with units queued: the game gives each one's cost back, before its death event and with no cancel event. A build waiting at exactly such a cost keeps waiting, and its own refund is found later.</summary>
         public static void DyingBuildingsQueueKeepsTheBuild(FakeWorld world)
         {
