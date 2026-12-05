@@ -110,6 +110,7 @@ namespace Moonwell.Testing
         private static void AddUnitPlayerReads(List<Case> list)
         {
             list.Add(new Case { Name = "units.reads", Run = UnitPlayerReadCases.UnitReads });
+            list.Add(new Case { Name = "units.attack-kinds", Run = UnitPlayerReadCases.AttackKinds });
             list.Add(new Case { Name = "units.can-cast", Run = UnitPlayerReadCases.CanCast });
             list.Add(new Case { Name = "units.can-target-spells", Run = TargetCases.SpellTargets });
             list.Add(new Case { Name = "units.can-attack", Run = TargetCases.AttackTargets });
@@ -172,6 +173,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.meet-range", Run = CombatCases.MeetRange });
             list.Add(new Case { Name = "ai.combat.lane-walker", Run = CombatCases.LaneWalkerSettings });
             list.Add(new Case { Name = "ai.combat.squad", Run = CombatCases.Squads });
+            list.Add(new Case { Name = "ai.combat.attack-march-walks", Run = AttackMarchCases.AttackMarchWalks });
+            list.Add(new Case { Name = "ai.combat.attack-march-takes-up-ahead", Run = AttackMarchCases.AttackMarchTakesUpAhead });
+            list.Add(new Case { Name = "ai.combat.attack-march-leaves-fighting-to-the-game", Run = AttackMarchCases.AttackMarchLeavesFightingToTheGame });
+            list.Add(new Case { Name = "ai.combat.idle-resend-sends-on", Run = AttackMarchCases.IdleResendSendsOn });
+            list.Add(new Case { Name = "ai.combat.idle-resend-batches", Run = AttackMarchCases.IdleResendBatches });
+            list.Add(new Case { Name = "ai.combat.idle-resend-no-limit", Run = AttackMarchCases.IdleResendNoLimit });
+            list.Add(new Case { Name = "ai.combat.idle-resend-throttles", Run = AttackMarchCases.IdleResendThrottles });
+            list.Add(new Case { Name = "ai.combat.idle-resend-forgets", Run = AttackMarchCases.IdleResendForgets });
         }
 
         /// <summary>Adds the cases for the fast simulation: its steps, the hold, walking, fighting, acquiring, seeds, the read-outs, the order names and casts.</summary>
@@ -2486,6 +2495,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.refused", Run = StatCases.Refused });
             list.Add(new Case { Name = "stats.green", Run = StatCases.Green });
             list.Add(new Case { Name = "stats.numbers", Run = StatCases.Numbers });
+            list.Add(new Case { Name = "stats.move-speed-member", Run = StatCases.MoveSpeedMember });
             list.Add(new Case { Name = "stats.limits", Run = StatCases.Limits });
             list.Add(new Case { Name = "stats.capped-by", Run = StatCases.CappedBy });
             list.Add(new Case { Name = "stats.named", Run = StatCases.Named });

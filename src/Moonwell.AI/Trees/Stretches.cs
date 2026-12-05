@@ -28,6 +28,19 @@ namespace Moonwell.AI
             return nearest;
         }
 
+        /// <summary>The index of the point a unit at a place takes a route up at: the end of the stretch nearest it, the later of two equally near, with the points within <c>UnitBrain.Reached</c> of it skipped in turn; the number of points when it has reached the last.</summary>
+        internal static int Ahead(IReadOnlyList<Vector2> points, float x, float y)
+        {
+            var next = Math.Min(Nearest(points, x, y, true) + 1, points.Count - 1);
+            var at = new Vector2(x, y);
+            while (next < points.Count && at.DistanceSquaredTo(points[next]) <= UnitBrain.Reached)
+            {
+                next++;
+            }
+
+            return next;
+        }
+
         /// <summary>The distance squared from a place to the nearest place on the straight stretch between two points.</summary>
         internal static float Squared(float x, float y, Vector2 from, Vector2 to)
         {

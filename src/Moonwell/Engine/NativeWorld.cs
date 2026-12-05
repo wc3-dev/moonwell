@@ -1028,6 +1028,12 @@ namespace Moonwell.Engine
                     return Natives.IsUnitType(unit, Natives.UNIT_TYPE_SAPPER);
                 case UnitKind.Ranged:
                     return Natives.IsUnitType(unit, Natives.UNIT_TYPE_RANGED_ATTACKER);
+                case UnitKind.Melee:
+                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_MELEE_ATTACKER);
+                case UnitKind.AttacksGround:
+                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_ATTACKS_GROUND);
+                case UnitKind.AttacksAir:
+                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_ATTACKS_FLYING);
                 default:
                     return false;
             }
