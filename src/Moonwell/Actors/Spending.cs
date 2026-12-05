@@ -33,7 +33,7 @@ namespace Moonwell
         /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
         private static bool[] refunding = new bool[Player.MaxSlots];
 
-        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the oldest, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. Revisit if the game ever tells whose refund it is, or if that is seen to matter.</summary>
+        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the oldest, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. The builder's own order or death event follows its refund in the same instant, unless it is removed (seen 12-05): revisit by taking the build of the builder that event names.</summary>
         private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
 
         /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
@@ -286,7 +286,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds. refundBefore is whether its own refund came before the event (a hall's upgrade, a building under construction) and not after it (training, research, an altar's revive). hero is whether it is a hero's training being cancelled: a hero trained with a token gives the token back and no gold, so a rise of the player's hero tokens in the instant is its refund, and until one comes its gold and lumber are owed as any unit's. shortcut: a token's rise that comes after a build's refund of the same instant leaves that refund taken for the cancel's (the order of the two is not recorded as seen); revisit when a game probe shows it.</summary>
+        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds. refundBefore is whether its own refund came before the event (a hall's upgrade, a building under construction) and not after it (training, research, an altar's revive). hero is whether it is a hero's training being cancelled: a hero trained with a token gives the token back and no gold, so a rise of the player's hero tokens in the instant is its refund, and until one comes its gold and lumber are owed as any unit's. The game gives the token back right after the cancel event, inside the cancel's call, so no other refund comes between them (seen 12-05).</summary>
         internal static void Refunded(int slot, bool refundBefore, bool hero = false)
         {
             if (slot < 0 || slot >= Player.MaxSlots)

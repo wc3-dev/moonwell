@@ -3431,7 +3431,7 @@ namespace Moonwell.Engine
 
             Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, () =>
             {
-                // shortcut: a hero's cancel is told as one whose refund may be a hero token. Whether the token's state event fires and when it comes against the cancel event is not recorded as seen; revisit when a game probe shows it.
+                // A hero's cancel is told as one whose refund may be a hero token: the token's state event comes after this one (seen 12-05).
                 var hero = Natives.IsHeroUnitId(Natives.GetTrainedUnitType());
                 SpendingAction(slot => Spending.Refunded(slot, false, hero));
             });

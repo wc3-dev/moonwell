@@ -161,10 +161,8 @@ namespace Moonwell.Build
         /// <summary>Whether a field's value in the base tables or in a set's differs between the graphics modes (an icon that is another file in Classic).</summary>
         /// <remarks>
         /// A set's tables replace whole files of the base's, and the data lists the keys by mode of each set that does not read
-        /// the base's. A field differs by mode in a set when either the base tables' list or the set's own says so, never
-        /// fewer than the base's: the files say a set reads the Ice Troll's missile art alike in every mode, but that is not
-        /// seen in the game (the game may layer the base's Reforged line over the set's file), so a map's value of it is
-        /// still written until a game check shows it.
+        /// the base's: that list is the set's, and the base's holds for the rest. So the game reads it: under the sets the Ice
+        /// Troll's missile art is the plain axe in Reforged too, where the base tables give it a file of its own (seen 12-05).
         /// </remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The field's id.</param>
@@ -178,9 +176,9 @@ namespace Moonwell.Build
                 return false;
             }
 
-            var own = set != null && standard.SetModes.TryGetValue(set, out var listed) ? listed : null;
+            var keys = set != null && standard.SetModes.TryGetValue(set, out var own) ? own : standard.Modes;
             return Moonwell.GameData.StandardObjects.ValueAt(
-                key => standard.Modes.Contains(key) || (own != null && own.Contains(key)) ? key : null,
+                key => keys.Contains(key) ? key : null,
                 field,
                 level) != null;
         }
