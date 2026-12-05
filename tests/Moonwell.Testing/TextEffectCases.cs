@@ -277,7 +277,7 @@ namespace Moonwell.Testing
             Expect.Equal(int.MinValue, Text.ToInt("-99999999999999999999"), "held at the smallest");
         }
 
-        /// <summary>Text.ToReal reads a number as the game's S2R does (game facts): no space, no exponent, the digits summed in the game's floats.</summary>
+        /// <summary>Text.ToReal reads a number as the game's S2R does (game facts): no space, no exponent, the digits read in the game's floats.</summary>
         public static void ToReal(FakeWorld world)
         {
             Expect.Near(0.0f, Text.ToReal(null!), "null");
