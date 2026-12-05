@@ -2993,6 +2993,14 @@ namespace Moonwell.Objects
                     get { return Fields.GetLevels<float>(this, "Ndr9"); }
                     set { Fields.Put("Ndr9", value); }
                 }
+
+                /// <summary>Use Black Arrow Effect (NdrA).</summary>
+                [global::Moonwell.Objects.Field("NdrA", Label = "Use Black Arrow Effect")]
+                public global::Moonwell.Objects.Levels<bool> UseBlackArrowEffect
+                {
+                    get { return Fields.GetLevels<bool>(this, "NdrA"); }
+                    set { Fields.Put("NdrA", value); }
+                }
             }
 
             /// <summary>Slow (Aslo).</summary>

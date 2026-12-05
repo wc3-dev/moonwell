@@ -22,17 +22,18 @@ nothing was not timed.
 ## Tests
 
 Each project under `tests/` runs on its own, as `dotnet test tests/Moonwell.Analyzers.Tests`; `--filter
-"FullyQualifiedName~GuideRulesTests"` runs some of it. Every run takes its settings from `tests/Tests.runsettings`: a
-run where no test finishes for 10 minutes is stopped and fails with "Test Run Aborted", as the Build tests' nested
-builds would otherwise wait forever. With `MOONWELL_LAUNCH=1` (below) the limit is 45 minutes
-(`tests/Tests.Launch.runsettings`), as a test that starts the game may wait behind another project's game: one game runs
-at a time on the machine.
+"FullyQualifiedName~GuideRulesTests"` runs some of it. `Moonwell.Tests` passes in both configurations (`-c Release` runs
+it as a map's release build; the one test that needs a development build is skipped there). Every run takes its settings
+from `tests/Tests.runsettings`: a run where no test finishes for 10 minutes is stopped and fails with "Test Run
+Aborted", as the Build tests' nested builds would otherwise wait forever. With `MOONWELL_LAUNCH=1` (below) the limit is
+45 minutes (`tests/Tests.Launch.runsettings`), as a test that starts the game may wait behind another project's game:
+one game runs at a time on the machine.
 
 | Project | What it tests | Needs | Time here |
 |---|---|---|---|
 | `Moonwell.Analyzers.Tests` | The analyzer's rules: C# snippets compiled against Moonwell's projects, with every analyzer run on them. Also the guide's contents and its list of rules | nothing | 36 s (874 tests) |
 | `Moonwell.Objects.Tests` | The generated standard objects of `Moonwell.Objects` | nothing | 36 s (153) |
-| `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids (`Moonwell.MapFiles`), on files in its `Fixtures` | nothing | 10 s (297) |
+| `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids, and the game's tables with the map's own files and objects (`Moonwell.MapFiles`), on files in its `Fixtures` and the Generator tests' `MiniExport` | nothing | 10 s (297) |
 | `Moonwell.Generator.Tests` | The generator's parts, on files in its `Fixtures` | the game for the tests marked `[InstallFact]`, which are skipped without it | 53 s (457) |
 | `Moonwell.Tests` | Every case of `tests/Moonwell.Testing` run on .NET, on the fake world of `src/Moonwell.Simulation`; each case again on two machines, which must stay the same (`TwinTests`); checks of Moonwell's own code | nothing | 61 s (5,005) |
 | `Moonwell.Lua.Tests` | The same cases compiled to Lua as a map build compiles a map, and run in Lua (NLua) | the game: the compile reads its `common.j` and `Blizzard.j` (`src/Moonwell.Build/GameScripts.cs`). `LuaInTheGameTests` play the cases in the game, only with `MOONWELL_LAUNCH=1` | 7 min 24 s (4,744) |
@@ -55,7 +56,8 @@ machine: the packing, which rebuilds `src`, fixed waits, and process-wide settin
 process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
-names. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
+names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
+`MOONWELL_SCRIPTS` environment variable names; `moonwell game scripts` fills it. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
 keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any of that is missing. Without
 `MOONWELL_LAUNCH` no test starts the game.
 
