@@ -1,10 +1,11 @@
+using System;
 using static Moonwell.AI.Nodes;
 
 namespace Moonwell.AI.Combat
 {
     /// <summary>
     /// The combat nodes a lane walker's tree is built of, for a map's own tree too: <c>using static
-    /// Moonwell.AI.Combat.CombatNodes;</c>. <c>Fight</c>, <c>PullBack</c> and <c>WalkLane</c> each make a new node of a
+    /// Moonwell.AI.Combat.CombatNodes;</c>. <c>Fight</c>, <c>PullBack</c>, <c>WalkLane</c> and <c>AttackMoveRoute</c> each make a new node of a
     /// fighter, which the fighter's own brain runs; <c>KeepPlace</c> and <c>Lead</c> each make one of a squad.
     /// </summary>
     public static class CombatNodes
@@ -48,6 +49,26 @@ namespace Moonwell.AI.Combat
             return Select(
                 When(fighter.ReturnsToSpot, MoveTo(() => fighter.spotX, () => fighter.spotY)),
                 FollowRoute(() => fighter.Route));
+        }
+
+        /// <summary>
+        /// Sends the fighter's unit along its route by attack-moves and leaves the walking and the fighting to the game. At its
+        /// start it takes the route up as <c>WalkLane</c> and <c>FollowRoute</c> do, at the end of the stretch nearest the unit,
+        /// the points within 64 of it skipped, gives the unit an attack-move to the next point and queues an attack-move to each
+        /// later point after it. It gives no order after that, so the unit's own picks and the queue are the game's. Running
+        /// while the unit lives, Succeeded once the unit stands within 64 of the last point; Failed with no route, for a dead or
+        /// removed unit, and for a first order the game refuses. A unit that goes idle on the way is not sent again by the node:
+        /// a lane walker's <c>Resend</c> does that.
+        /// </summary>
+        public static Node AttackMoveRoute(Fighter fighter)
+        {
+            return new AttackMoveRouteNode(() => fighter.Route);
+        }
+
+        /// <summary>Sends the unit along the route the function gives, read at the node's start, by attack-moves; as <c>AttackMoveRoute(Fighter)</c>.</summary>
+        public static Node AttackMoveRoute(Func<Route?> route)
+        {
+            return new AttackMoveRouteNode(route);
         }
 
         /// <summary>
