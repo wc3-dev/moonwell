@@ -120,6 +120,7 @@ namespace Moonwell
                 if (dead.Contains(made))
                 {
                     unitPlay.SeenDead = true;
+                    queues.Remove(made);
                     continue;
                 }
 
@@ -156,6 +157,7 @@ namespace Moonwell
 
                 Act(made, unitPlay, k);
                 RunDamageZero();
+                StartNextQueued(made);
             }
         }
 
