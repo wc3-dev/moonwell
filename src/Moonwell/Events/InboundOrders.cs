@@ -29,6 +29,9 @@ namespace Moonwell
         /// <summary>How many of Moonwell's calls that give a unit an order event are open now (its Order, OrderAt and OrderOn, MoveTo, Give to a slot, a change of owner): an order whose event comes inside one is from code. A count, so a nested call can't reset it.</summary>
         internal static int CodeOrders;
 
+        /// <summary>The value of CodeOrders inside the innermost open queue call (Queue, QueueAt, QueueOn), which an order given inside it, by a reaction, is deeper than. An order event with CodeOrders equal to it is the queued order's own, and leaves the orders the unit is expected to be given back as they are; any other order from code drops the game's queue.</summary>
+        internal static int QueueLevel;
+
         /// <summary>The last orders a unit keeps: the newest and the two before it.</summary>
         private const int KeptOrders = 3;
 
@@ -55,6 +58,12 @@ namespace Moonwell
         private static void HandleOrdered(unit handle, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable, int queue)
         {
             CheckUnloaded(handle);
+            if (handle == ownOrder)
+            {
+                // Moonwell's own hold is a plain order: it drops the game's queue.
+                Unit.Of(handle)?.ClearReturning();
+            }
+
             if (handle == ownOrder || id == UndefendOrder || (KnownUnits.Find(handle) == null && !Events.Wants(Hook.OnUnitOrdered)))
             {
                 return;
@@ -80,8 +89,23 @@ namespace Moonwell
                 ordered.boarding = null;
             }
 
+            // From code: inside a call of Moonwell's, or the order a queued one from code went in front of, coming back (seen 12-05).
+            // A plain order from code, and one that isn't the one expected back, drop what the unit was expected to be given back.
+            var fromCode = CodeOrders > 0;
+            if (!IsInstant(id) && !ordered.StunnedOrderCame)
+            {
+                if (CodeOrders == 0)
+                {
+                    fromCode = ordered.TakeReturning(id, kind, x, y, kind == OrderKind.Target ? WidgetOf(targetUnit, targetItem, targetDestructable) : null);
+                }
+                else if (CodeOrders != QueueLevel)
+                {
+                    ordered.ClearReturning();
+                }
+            }
+
             var raises = false;
-            if (ordered.buildType != 0 && !IsInstant(id) && !(id == ordered.buildType && CodeOrders > 0))
+            if (ordered.buildType != 0 && !IsInstant(id) && !(id == ordered.buildType && fromCode))
             {
                 // The game's order to raise the building counts as Build's; that and any other order end it (J54).
                 raises = RaisesBuilding(ordered, id, targetUnit);
@@ -121,12 +145,17 @@ namespace Moonwell
                 listener = null;
             }
 
-            listener?.Invoke(ordered, id, CodeOrders > 0 || raises || LoadsBoarding(ordered, id, targetUnit));
+            listener?.Invoke(ordered, id, fromCode || raises || LoadsBoarding(ordered, id, targetUnit));
             var order = new Order(ordered, id, Orders.NameOf(id), kind, x, y, target, queue > 1);
             order.Previous = repeats ? last!.Previous : last;
             var carried = ordered.Carried;
             ordered.OrdersHeard++;
             ordered.LastHeardId = id;
+            if (!IsInstant(id))
+            {
+                ordered.LastHeardFromCode = fromCode || raises;
+            }
+
             var heard = ordered.OrdersHeard;
             orderDepth++;
             try
@@ -284,6 +313,22 @@ namespace Moonwell
             {
                 ownOrder = before;
             }
+        }
+
+        /// <summary>The widget an order event is given to: the unit, else the item, else the destructable; null for none.</summary>
+        private static widget? WidgetOf(unit? targetUnit, item? targetItem, destructable? targetDestructable)
+        {
+            if (targetUnit != null)
+            {
+                return targetUnit;
+            }
+
+            if (targetItem != null)
+            {
+                return targetItem;
+            }
+
+            return targetDestructable;
         }
 
         /// <summary>Whether an order is the one the unit had: the order a stun's end gives back.</summary>

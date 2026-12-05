@@ -1836,6 +1836,19 @@ namespace Moonwell
         /// <summary>The level set on a unit for an ability; 0 when none was set.</summary>
         public int AbilityLevel(unit unit, int abilityId)
         {
+            var own = OwnAbilityLevel(unit, abilityId);
+            if (own > 0)
+            {
+                return own;
+            }
+
+            // An item's ability is the unit's too while the unit holds the item, at level 1 (seen 12-05).
+            return NewestItemInstance(unit, abilityId) != null ? 1 : 0;
+        }
+
+        /// <summary>The level set on a unit for an ability, not counting an ability a carried item gives; 0 when none was set.</summary>
+        private int OwnAbilityLevel(unit unit, int abilityId)
+        {
             if (abilityLevels.TryGetValue(unit, out var levels) && levels.TryGetValue(abilityId, out var level))
             {
                 return level;
@@ -2012,7 +2025,7 @@ namespace Moonwell
         public bool AddAbility(unit unit, int abilityId)
         {
             AbilityCalls.Add("add " + abilityId);
-            if (AbilityLevel(unit, abilityId) > 0)
+            if (OwnAbilityLevel(unit, abilityId) > 0)
             {
                 return false;
             }
@@ -2030,7 +2043,7 @@ namespace Moonwell
         /// <summary>Sets the level of an ability the unit has, kept from 1 to its level count, and answers the level set; 0, and nothing changes, for one it lacks, as SetUnitAbilityLevel does (seen 11-02).</summary>
         public int ChangeAbilityLevel(unit unit, int abilityId, int level)
         {
-            if (AbilityLevel(unit, abilityId) <= 0)
+            if (OwnAbilityLevel(unit, abilityId) <= 0)
             {
                 return 0;
             }
@@ -2127,12 +2140,25 @@ namespace Moonwell
         /// <summary>The full cooldown set for a unit's ability at a level; when none was set, its object data's while a Simulation plays on .NET, else 0.</summary>
         public float AbilityCooldown(unit unit, int abilityId, int levelIndex)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                return levelIndex >= 0 && levelIndex < instance.Cooldowns.Count ? instance.Cooldowns[levelIndex] : 0.0f;
+            }
+
             return cooldowns.TryGetValue(unit, out var set) && set.TryGetValue(LevelKey(abilityId, levelIndex), out var seconds) ? seconds : DeclaredCooldown(abilityId, levelIndex);
         }
 
         /// <summary>Sets the full cooldown of a unit's ability at a level.</summary>
         public void SetAbilityCooldown(unit unit, int abilityId, int levelIndex, float seconds)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                PutNumber(instance.Cooldowns, levelIndex, seconds);
+                return;
+            }
+
             if (!cooldowns.TryGetValue(unit, out var set))
             {
                 set = new Dictionary<long, float>();
@@ -2182,12 +2208,25 @@ namespace Moonwell
         /// <summary>The mana cost set for a unit's ability at a level; when none was set, its object data's while a Simulation plays on .NET, else 0.</summary>
         public int AbilityManaCost(unit unit, int abilityId, int levelIndex)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                return levelIndex >= 0 && levelIndex < instance.ManaCosts.Count ? instance.ManaCosts[levelIndex] : 0;
+            }
+
             return manaCosts.TryGetValue(unit, out var set) && set.TryGetValue(LevelKey(abilityId, levelIndex), out var mana) ? mana : DeclaredManaCost(abilityId, levelIndex);
         }
 
         /// <summary>Sets the mana cost of a unit's ability at a level.</summary>
         public void SetAbilityManaCost(unit unit, int abilityId, int levelIndex, int mana)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                PutNumber(instance.ManaCosts, levelIndex, mana);
+                return;
+            }
+
             if (!manaCosts.TryGetValue(unit, out var set))
             {
                 set = new Dictionary<long, int>();
@@ -2319,7 +2358,7 @@ namespace Moonwell
         public bool RemoveAbility(unit unit, int abilityId)
         {
             AbilityCalls.Add("remove " + abilityId);
-            var had = AbilityLevel(unit, abilityId) > 0;
+            var had = OwnAbilityLevel(unit, abilityId) > 0;
             SetAbilityLevel(unit, abilityId, 0);
             if (had)
             {
@@ -2757,6 +2796,7 @@ namespace Moonwell
         public void PutInSlot(unit unit, int slot, item item)
         {
             SlotsOf(unit)[slot] = item;
+            StampHeld(item);
         }
 
         /// <summary>Counts a call on a unit the world or the runtime has removed.</summary>
@@ -3996,6 +4036,7 @@ namespace Moonwell
                     }
 
                     slots[i] = item;
+                    StampHeld(item);
                     if (Listening.Contains(GameEvent.PickUp))
                     {
                         Inbound.PickedUp(unit, item);

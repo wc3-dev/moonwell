@@ -191,7 +191,7 @@ namespace Moonwell
             return false;
         }
 
-        /// <summary>The full cooldown of the ability at its level now, on this unit, in seconds; 0 when the unit lacks it or is gone. Setting it changes this unit's cooldown at this level only, from its next cast on (a level gained later has its own), and does nothing on a unit without the ability; a development build reports that.</summary>
+        /// <summary>The full cooldown of the ability at its level now, on this unit, in seconds; 0 when the unit lacks it or is gone. Setting it changes this unit's cooldown at this level only, from its next cast on (a level gained later has its own), and does nothing on a unit without the ability; a development build reports that. While the unit carries an item that gives the ability, it reads and sets the instance of the item carried last, not the unit's own (seen 12-05).</summary>
         [LocalSafe]
         public float LiveCooldown
         {
@@ -206,7 +206,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The factor the full cooldown is scaled by, 1 by default: the game gets the ability's own cooldown at the level times it, so a percent set again never compounds. Set by a stats package, which puts it again when the unit's abilities or one's level change; it reaches the game at the level the ability has now, when the unit has it.</summary>
+        /// <summary>The factor the full cooldown is scaled by, 1 by default: the game gets the ability's own cooldown at the level times it, so a percent set again never compounds. Set by a stats package, which puts it again when the unit's abilities or one's level change; it reaches the game at the level the ability has now, when the unit has it. The package does not set it for an ability a carried item gives: the item's own instance is scaled through the item, as the unit's calls reach only that one (seen 12-05).</summary>
         internal float CooldownScale
         {
             get => cooldownNumber.Scale;
@@ -234,7 +234,7 @@ namespace Moonwell
         [LocalSafe]
         public float CooldownLeft => Has() ? Runtime.World.AbilityCooldownLeft(Unit.Handle, Id) : 0.0f;
 
-        /// <summary>The mana a cast of the ability costs at its level now, on this unit; 0 when the unit lacks it or is gone. Setting it changes this unit's cost at this level only, from its next cast on, and does nothing on a unit without the ability; a development build reports that.</summary>
+        /// <summary>The mana a cast of the ability costs at its level now, on this unit; 0 when the unit lacks it or is gone. Setting it changes this unit's cost at this level only, from its next cast on, and does nothing on a unit without the ability; a development build reports that. While the unit carries an item that gives the ability, it reads and sets the instance of the item carried last, not the unit's own (seen 12-05).</summary>
         [LocalSafe]
         public int LiveManaCost
         {
@@ -273,7 +273,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How far the unit can cast the ability from, at its level now, on this unit; 0 when the unit lacks it or is gone. Setting it changes this unit's range at this level only, from its next cast on, and does nothing on a unit without the ability; a development build reports that. A set becomes the ability's own range, which a package's scale (CastRange) works on.</summary>
+        /// <summary>How far the unit can cast the ability from, at its level now, on this unit; 0 when the unit lacks it or is gone. Setting it changes this unit's range at this level only, from its next cast on, and does nothing on a unit without the ability; a development build reports that. A set becomes the ability's own range, which a package's scale (CastRange) works on. While the unit carries an item that gives the ability, it reads and sets the instance of the item carried last, not the unit's own (seen 12-05).</summary>
         [LocalSafe]
         public float LiveRange
         {
