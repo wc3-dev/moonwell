@@ -15,6 +15,7 @@ public class ConstructorTests
             "MW0012: Facing",
             "MW0012: Level",
             "MW0012: Revive",
+            "MW0012: MoveSpeed",
             "MW0012: Remove",
         }, MapCode.CheckFile("""
             using Moonwell;
@@ -47,6 +48,7 @@ public class ConstructorTests
                         Intelligence += stats;
                         Level = 2;
                         Revive(0.0f, 0.0f);
+                        MoveSpeed = 300.0f;
                     }
                 }
 

@@ -396,6 +396,37 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The unit's move speed in the game now (GetUnitMoveSpeed), with the part Moonwell's Stats put on it. 0 once the unit is gone. Setting it (SetUnitMoveSpeed, held to the map's least and most speed) does nothing once the unit is gone. With no modifier on Stat.MoveSpeed it is the game's speed as given. With modifiers on it, the value is the new base and the modifiers stay on top: the game's speed and Get(Stat.MoveSpeed) read the value plus what they add, and GetBase reads the value. When Moonwell owns the stat (SetBase was called for it), setting this sets that base, as SetBase would, and Stats stays in charge. In a declared class's constructor it is not available: set Speed.</summary>
+        public float MoveSpeed
+        {
+            get
+            {
+                if (Handle == null || IsGone)
+                {
+                    return 0.0f;
+                }
+
+                return Runtime.World.MoveSpeedOf(Handle);
+            }
+
+            set
+            {
+                if (!InGame())
+                {
+                    return;
+                }
+
+                if (stats != null)
+                {
+                    stats.GameBaseSet(Stat.MoveSpeed, value);
+                }
+                else
+                {
+                    Runtime.World.SetMoveSpeed(Handle, value);
+                }
+            }
+        }
+
         /// <summary>The most life the unit can have, a whole number (BlzSetUnitMaxHP; SetUnitState does not change it). The life stays unless the new most is below it, and then falls to it. Once the game has removed the unit, the last value read or set, and setting does nothing. In a declared class's constructor, the most life every unit of the class starts with (uhpm); on a default object, its type's.</summary>
         [LocalSafe]
         public float MaxLife

@@ -869,6 +869,27 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The map set the game's move speed (Unit.MoveSpeed) of the unit this sheet is on. A stat Moonwell owns takes it as its base, as SetBase would, and Moonwell stays in charge of the game's number. Otherwise the value is the game's new base: Moonwell's part is taken off first, the value is written, and the stat is put again on top of it, so the game's speed and Get read the value plus what the modifiers add (the game holds the written speed to the map's least and most, and the base reads what it kept). A unit that is gone is not touched.</summary>
+        internal void GameBaseSet(Stat stat, float value)
+        {
+            var unit = actor as Unit;
+            if (stat.Kind != StatKind.MoveSpeed || unit == null || unit.Handle == null || unit.IsGone)
+            {
+                return;
+            }
+
+            if (Owned(stat, out var ignored))
+            {
+                SetBase(stat, value, "Unit.MoveSpeed");
+                return;
+            }
+
+            var before = Before(stat);
+            applied[stat] = 0.0f;
+            Runtime.World.SetMoveSpeed(unit.Handle, value);
+            Changed(stat, before);
+        }
+
         /// <summary>The map moved the game's own number of a stat under this sheet (a weapon's base damage or dice changed the middle of the white damage by delta; before is the stat's total before the write). A stat Moonwell owns moves its base by the same amount, so the base stays the truth and is not put back over the change; any other follows from the game's number, so its percents are worked out on the new base. Nothing is put for a stat the sheet has no hold on.</summary>
         internal void GameMoved(Stat stat, float delta, float before)
         {

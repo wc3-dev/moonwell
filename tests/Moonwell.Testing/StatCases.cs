@@ -821,6 +821,55 @@ namespace Moonwell.Testing
             Expect.Near(44.0f, log[At(power)].Before, "with its total before");
         }
 
+        /// <summary>Unit.MoveSpeed reads and sets the game's speed; a modifier on Stat.MoveSpeed stays on top of a set one; a stat Moonwell owns takes the set as its base; a unit that is gone reads 0 and takes nothing.</summary>
+        public static void MoveSpeedMember(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            var plain = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMoveSpeed(plain.Handle, 270.0f);
+            Expect.Near(270.0f, plain.MoveSpeed, "read is the game's speed");
+            plain.MoveSpeed = 300.0f;
+            Expect.Near(300.0f, world.MoveSpeedOf(plain.Handle), "set with no stats writes the game");
+            Expect.Near(300.0f, plain.Get(Stat.MoveSpeed), "and Get reads it");
+
+            var flat = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMoveSpeed(flat.Handle, 200.0f);
+            flat.Modify(Stat.MoveSpeed, 50.0f, heldBy: holder);
+            Expect.Near(250.0f, flat.MoveSpeed, "the modifier is in the game's speed");
+            flat.MoveSpeed = 220.0f;
+            Expect.Near(270.0f, world.MoveSpeedOf(flat.Handle), "the set is the new base, the modifier on top");
+            Expect.Near(270.0f, flat.Get(Stat.MoveSpeed), "Get is the base and the modifier");
+            Expect.Near(220.0f, flat.GetBase(Stat.MoveSpeed), "GetBase reads the set");
+            Expect.Near(270.0f, flat.MoveSpeed, "and so does the member");
+
+            var percent = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMoveSpeed(percent.Handle, 200.0f);
+            var half = percent.Modify(Stat.MoveSpeed, percent: 50.0f, heldBy: holder);
+            percent.MoveSpeed = 300.0f;
+            Expect.Near(400.0f, world.MoveSpeedOf(percent.Handle), "a percent works on the set, held to the most");
+            percent.MoveSpeed = 240.0f;
+            Expect.Near(360.0f, percent.MoveSpeed, "240 x 1.5");
+            Expect.Near(240.0f, percent.GetBase(Stat.MoveSpeed), "base 240");
+            half.End();
+            Expect.Near(240.0f, percent.MoveSpeed, "taken off, the set stays");
+
+            var owned = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            owned.SetBase(Stat.MoveSpeed, 250.0f);
+            owned.Modify(Stat.MoveSpeed, 20.0f, heldBy: holder);
+            owned.MoveSpeed = 280.0f;
+            Expect.Near(280.0f, owned.GetBase(Stat.MoveSpeed), "an owned stat takes the set as its base");
+            Expect.Near(300.0f, owned.MoveSpeed, "with the modifier on top");
+            Expect.Near(300.0f, owned.Get(Stat.MoveSpeed), "Get is Moonwell's total");
+
+            var gone = Unit.Of(world.NewUnit(Id("hfoo")))!;
+            world.SetMoveSpeed(gone.Handle, 300.0f);
+            gone.Remove();
+            Expect.Near(0.0f, gone.MoveSpeed, "a unit that is gone reads 0");
+            gone.MoveSpeed = 350.0f;
+            Expect.Near(0.0f, gone.MoveSpeed, "and takes nothing");
+            holder.End();
+        }
+
         /// <summary>A base set for a game stat on a unit or its type means Moonwell owns it: the base is Moonwell's number, the total goes to the game, and Get is Moonwell's total; a stat nobody set a base for works as before.</summary>
         public static void Ownership(FakeWorld world)
         {

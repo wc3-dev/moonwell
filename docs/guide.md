@@ -432,7 +432,7 @@ public sealed class Champion : Human.Units.Paladin
   `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
-  or destructable starts with full life, so set `MaxLife`.
+  or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
   carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`, or `[ObjectId(Carrier = "A002")]` with `[Replaces]`. An id is four ASCII
@@ -798,6 +798,7 @@ members here read only fields every unit, hero and building has.
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
+| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed; 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Speed` |
 | `Owner` | read and set; the player the unit belongs to; setting gives the unit the new owner's colour |
 | `X`, `Y` | read; `MoveTo(x, y)` through the game's pathing, `PlaceAt(x, y)` with none, not even the map's edge |
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
@@ -1200,6 +1201,12 @@ hero.SetBase(Stat.MaxLife, 800);                    // this hero's most life is 
 Stat.MaxMana.SetBase<Paladin>(400);                 // every Paladin; each takes it in the game as it comes in
 hero.AddBase(Stat.Armor, 2);                        // on a stat not yet owned, starts from the game's present base
 ```
+
+`unit.MoveSpeed` (read and set) mixes with this: it reads the game's speed, modifiers included. Setting it while modifiers
+sit on `Stat.MoveSpeed` and Moonwell does not own the stat makes the value the new game base, with the modifiers back on
+top (`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
+setting `MoveSpeed` sets that base, as `SetBase` does, and Moonwell stays in charge. A map that sets no modifier gets the
+game's speed as given.
 
 Most life and mana, move speed, both regenerations and the attributes go to the game as the unit's own number. Armor
 goes as the unit's own base armor and damage as its own base damage (the dice kept, so the middle of the white damage is
