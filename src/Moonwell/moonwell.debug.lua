@@ -177,14 +177,15 @@ local guardMade = {
 }
 local guardChanged = {
   "AddHeroXP", "AddItemToStock", "AddUnitAnimationProperties", "AttachSoundToUnit", "BlzCameraSetupSetCameraType",
-  "BlzEndUnitAbilityCooldown", "BlzLoadTOCFile", "BlzPlaySpecialEffect", "BlzQueueSpecialEffectAnimation",
+  "BlzEndUnitAbilityCooldown", "BlzLoadTOCFile", "BlzPlaySpecialEffect", "BlzQueueImmediateOrderById",
+  "BlzQueuePointOrderById", "BlzQueueSpecialEffectAnimation", "BlzQueueTargetOrderById",
   "BlzRemoveEffect", "BlzSetAbilityIntegerLevelField", "BlzSetAbilityRealLevelField", "BlzSetEventAttackType",
   "BlzSetEventDamage", "BlzSetEventDamageType", "BlzSetEventWeaponType", "BlzSetHeroProperName",
   "BlzSetUnitAbilityCooldown", "BlzSetUnitAbilityManaCost", "BlzSetUnitArmor", "BlzSetUnitAttackCooldown",
   "BlzSetUnitBaseDamage", "BlzSetUnitDiceNumber", "BlzSetUnitDiceSides", "BlzSetUnitFacingEx",
   "BlzSetUnitIntegerField", "BlzSetUnitMaxHP", "BlzSetUnitMaxMana", "BlzSetUnitName", "BlzSetUnitRealField",
   "BlzSetUnitWeaponRealField", "BlzSpecialEffectAddSubAnimation", "BlzSpecialEffectClearSubAnimations",
-  "BlzSpecialEffectRemoveSubAnimation", "BlzStartUnitAbilityCooldown", "BlzUnitHideAbility", "DestroyEffect",
+  "BlzSpecialEffectRemoveSubAnimation", "BlzStartUnitAbilityCooldown", "BlzUnitClearOrders", "BlzUnitHideAbility", "DestroyEffect",
   "DestroyFogModifier", "DestroyGroup", "DestroyImage", "DestroyLeaderboard", "DestroyLightning",
   "DestroyMinimapIcon", "DestroyMultiboard", "DestroyQuest", "DestroyTimer", "DestroyTimerDialog", "DestroyTrigger",
   "DestructableRestoreLife", "DialogDestroy", "DialogDisplay", "DialogSetMessage", "EnumDestructablesInRect",

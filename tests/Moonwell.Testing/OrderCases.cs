@@ -520,6 +520,168 @@ namespace Moonwell.Testing
             Expect.Equal("", Orders.NameOf(852667), "an id with no string");
         }
 
+        /// <summary>
+        /// A queued order on an idle unit starts at once, with its event; on a busy unit it waits, with no event, and the fake keeps
+        /// it in the unit's queue in order, with its kind, id, name, place and target, whether by string or by id. Each call is
+        /// recorded as "queue point", "queue target" or "queue immediate" and the order's name (or its number, for one the fake
+        /// has no name for), with the place in OrderPoints and the target in OrderTargets. A string the game has no id for gives
+        /// false and no call; a refused order is not queued and fires nothing.
+        /// </summary>
+        public static void Queued(FakeWorld world)
+        {
+            var unit = Arena(world, out var game);
+            var other = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            world.PlaceUnit(other, 300f, 400f);
+
+            Expect.True(unit.QueueAt(Orders.Move, 10f, 20f), "taken on an idle unit");
+            var first = game.Heard!;
+            Expect.Equal(851986, first.Id, "it starts at once: its id");
+            Expect.True(first.Kind == OrderKind.Place, "as a place order");
+            Expect.Near(10f, first.X, "its X");
+            Expect.True(!first.IsQueued, "with nothing queued after it");
+            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "it is the unit's order");
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "and nothing waits");
+
+            TestLog.Lines.Clear();
+            Expect.True(unit.QueueAt(Orders.Attack, 30f, 40f), "queued at a place");
+            Expect.True(unit.QueueOn(Orders.Attack, Unit.Of(other)!), "queued on a unit");
+            Expect.True(unit.Queue(Orders.HoldPosition), "queued with no place and no target");
+            Expect.True(unit.QueueAt(852092, 50f, 60f), "queued at a place by id");
+            Expect.True(unit.QueueOn(851971, Unit.Of(other)!), "queued on a unit by id");
+            Expect.True(unit.Queue(852667), "queued by an id with no string");
+            ExpectLog(new string[0], "a waiting order fires no event");
+            Expect.Same(first, game.Heard, "none was heard");
+            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "the unit keeps its order");
+
+            var queue = world.QueueOf(unit.Handle);
+            Expect.Equal(6, queue.Length, "six wait");
+            Expect.Equal(851983, queue[0].Id, "the first: id");
+            Expect.Equal("attack", queue[0].Name, "name");
+            Expect.True(queue[0].Kind == OrderKind.Place, "kind");
+            Expect.Near(30f, queue[0].X, "X");
+            Expect.Near(40f, queue[0].Y, "Y");
+            Expect.True(queue[0].IsQueued, "more wait after it");
+            Expect.True(queue[1].Kind == OrderKind.Target, "the second is a target order");
+            Expect.Same(Unit.Of(other), queue[1].Target, "its target");
+            Expect.Near(300f, queue[1].X, "its target's X");
+            Expect.Near(400f, queue[1].Y, "its target's Y");
+            Expect.True(queue[2].Kind == OrderKind.None, "the third has no place and no target");
+            Expect.Equal("holdposition", queue[2].Name, "its name");
+            Expect.Near(unit.X, queue[2].X, "the unit's X");
+            Expect.Equal(852092, queue[3].Id, "the fourth, by id");
+            Expect.Equal("holybolt", queue[3].Name, "named");
+            Expect.Near(60f, queue[3].Y, "its Y");
+            Expect.Equal(851971, queue[4].Id, "the fifth, on a unit by id");
+            Expect.Same(Unit.Of(other), queue[4].Target, "its target");
+            Expect.Equal(852667, queue[5].Id, "the last");
+            Expect.Equal("", queue[5].Name, "has no name");
+            Expect.True(!queue[5].IsQueued, "and nothing after it");
+
+            Expect.Equal(
+                "queue point move, queue point attack, queue target attack, queue immediate holdposition, queue point holybolt, queue target smart, queue immediate 852667",
+                string.Join(", ", world.Orders.ToArray()),
+                "the calls recorded");
+            Expect.Equal(6, world.OrderPoints.Count, "three places");
+            Expect.Equal(2, world.OrderTargets.Count, "two targets");
+            Expect.Near(60f, world.OrderPoints[5], "the last place's y");
+
+            world.Orders.Clear();
+            Expect.True(!unit.Queue("nosuchorder"), "a string the game has no id for");
+            Expect.True(!unit.QueueAt("nosuchorder", 1f, 2f), "at a place");
+            Expect.True(!unit.QueueOn("nosuchorder", Unit.Of(other)!), "on a unit");
+            Expect.Equal(0, world.Orders.Count, "gives no call to the game");
+
+            world.OrderAnswer = false;
+            Expect.True(!unit.Queue(Orders.HoldPosition), "refused");
+            Expect.True(!unit.QueueAt(Orders.Move, 1f, 2f), "refused at a place");
+            Expect.True(!unit.QueueOn(Orders.Attack, Unit.Of(other)!), "refused on a unit");
+            Expect.Equal(6, world.QueueOf(unit.Handle).Length, "a refused order is not queued");
+            Expect.Equal(3, world.Orders.Count, "but the call is recorded");
+            world.OrderAnswer = true;
+
+            var idle = (OrderedUnit)Unit.Of(world.NewUnit(OrderedType, slot: 0))!;
+            TestLog.Lines.Clear();
+            world.OrderAnswer = false;
+            Expect.True(!idle.QueueAt(Orders.Move, 1f, 2f), "refused on an idle unit");
+            world.OrderAnswer = true;
+            Expect.Equal(0, world.CurrentOrderOf(idle.Handle), "it does not start");
+            ExpectLog(new string[0], "and fires nothing");
+        }
+
+        /// <summary>Queued orders do nothing, and give false, once the unit is gone, or the target of a target order is; ClearOrders does nothing for a gone unit.</summary>
+        public static void QueuedGone(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            var gone = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            var goneUnit = Unit.Of(gone)!;
+            world.VanishUnit(gone);
+            world.Advance(0.3f);
+            Expect.True(goneUnit.IsGone, "the target is gone");
+            world.Orders.Clear();
+
+            Expect.True(!unit.QueueOn(Orders.Attack, goneUnit), "no order on a gone target");
+            Expect.True(!unit.QueueOn(851983, goneUnit), "nor by id");
+            Expect.Equal(0, world.Orders.Count, "nothing given for a gone target");
+
+            var other = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            var self = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            world.VanishUnit(self.Handle);
+            world.Advance(0.3f);
+            Expect.True(self.IsGone, "the unit is gone");
+            Expect.True(!self.Queue(Orders.Stop), "no queued order from a gone unit");
+            Expect.True(!self.QueueAt(Orders.Move, 1f, 2f), "no queued order at a place from a gone unit");
+            Expect.True(!self.QueueOn(Orders.Attack, Unit.Of(other)!), "no queued order on a target from a gone unit");
+            Expect.True(!self.Queue(852667), "nor by id");
+            Expect.True(!self.QueueAt(851986, 1f, 2f), "nor by id at a place");
+            Expect.True(!self.QueueOn(851983, Unit.Of(other)!), "nor by id on a target");
+            self.ClearOrders();
+            self.ClearOrders(true);
+            Expect.Equal(0, world.Orders.Count, "nothing given");
+        }
+
+        /// <summary>ClearOrders(true) empties a unit's queue and leaves its current order; ClearOrders() also ends the current order (it reads 0), with no order event. Each call is recorded as "clear queued" or "clear". An order not queued replaces the current order and drops the queue.</summary>
+        public static void ClearQueue(FakeWorld world)
+        {
+            var unit = Arena(world, out var game);
+            unit.OrderAt(Orders.Move, 1f, 2f);
+            unit.QueueAt(Orders.Move, 3f, 4f);
+            unit.Queue(Orders.HoldPosition);
+            Expect.Equal(2, world.QueueOf(unit.Handle).Length, "two wait");
+            world.Orders.Clear();
+            TestLog.Lines.Clear();
+
+            unit.ClearOrders(true);
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "the queue is empty");
+            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "the current order stays");
+            Expect.Equal("move", unit.CurrentOrder, "as the unit reads it");
+
+            unit.QueueAt(Orders.Move, 5f, 6f);
+            Expect.Equal(1, world.QueueOf(unit.Handle).Length, "one waits again");
+            unit.ClearOrders();
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "cleared: no queue");
+            Expect.Equal(0, world.CurrentOrderOf(unit.Handle), "and no current order");
+            Expect.Equal("", unit.CurrentOrder, "idle");
+            ExpectLog(new string[0], "no order event");
+            Expect.Equal("clear queued, queue point move, clear", string.Join(", ", world.Orders.ToArray()), "the calls recorded");
+
+            unit.QueueAt(Orders.Move, 7f, 8f);
+            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "an idle unit starts the next at once");
+            unit.QueueAt(Orders.Move, 9f, 10f);
+            unit.QueueAt(Orders.Move, 11f, 12f);
+            Expect.Equal(2, world.QueueOf(unit.Handle).Length, "two wait");
+            Expect.True(unit.OrderAt(Orders.Attack, 13f, 14f), "an order not queued");
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "drops the queue");
+            Expect.Equal(851983, world.CurrentOrderOf(unit.Handle), "and is the current order");
+            Expect.True(!game.Heard!.IsQueued, "told as one with nothing queued after it");
+
+            unit.QueueAt(Orders.Move, 15f, 16f);
+            unit.Order(Orders.HoldPosition);
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "an order with no place drops it too");
+            unit.QueueAt(Orders.Move, 17f, 18f);
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "queued on a unit holding its position, which reads 0, it starts at once");
+            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "and is its order");
+        }
+
         /// <summary>An order given inside an order reaction runs its reactions nested; past 16 deep it is reported and runs nothing.</summary>
         public static void Nested(FakeWorld world)
         {
