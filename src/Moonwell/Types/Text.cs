@@ -275,36 +275,14 @@ namespace Moonwell
             var result = CutTowardZero(whole);
             if (dropped > 0)
             {
-                // shortcut: the factor ten to the power of the dropped digits is exact in a double up to 22 of them; past that
-                // the game's own factor is unseen. Revisit if a probe reads a whole number of 32 digits or more.
-                var factor = 1.0;
-                for (var d = 0; d < dropped; d++)
-                {
-                    factor *= 10.0;
-                }
-
-                result = CutTowardZero((double)result * factor);
+                result = CutTowardZero((double)result * PowerOfTen(dropped));
             }
 
             if (after >= 1)
             {
-                if (after <= 9)
-                {
-                    result = CutTowardZero((double)result * DecimalScale(after));
-                }
-                else
-                {
-                    // shortcut: with more than nine decimals the scale is applied in chunks, the odd count first and then nines,
-                    // each product rounded to the nearest float, not cut. That fits the strings measured with 10, 11, 17, 18
-                    // and 24 decimals (game facts, 12-05); 12 to 16, 19 to 23 and 25 or more are unseen. Revisit if a probe
-                    // reads those in other bits.
-                    var chunk = ((after - 1) % 9) + 1;
-                    result = (float)((double)result * DecimalScale(chunk));
-                    for (var left = after - chunk; left > 0; left -= 9)
-                    {
-                        result = (float)((double)result * DecimalScale(9));
-                    }
-                }
+                // shortcut: from 38 decimals on the result is 0. The game read 0 for each number measured there but a lone
+                // "1" at 39 decimals or more, which read bits of no meaning (game facts, 12-05). Revisit if a map meets one.
+                result = after <= DecimalScaleBits.Length ? CutTowardZero((double)result * DecimalScale(after)) : 0.0f;
             }
 
             return negative ? -result : result;
@@ -312,10 +290,15 @@ namespace Moonwell
         }
 
 #if !MOONWELL_LUA
-        // The game's scale for one to nine decimals, as float bits (game facts): 0.1 is 0x3dccccce, not the nearest float.
+        // The game's scale for 1 to 37 decimals, as float bits, measured (game facts, 12-05): each is a few floats above
+        // the power of ten, so 0.1 is 0x3dccccce, not the nearest float.
         private static readonly int[] DecimalScaleBits =
         {
             0x3dccccce, 0x3c23d70b, 0x3a83126f, 0x38d1b718, 0x3727c5ae, 0x358637be, 0x33d6bf97, 0x322bcc78, 0x30897060,
+            0x2edbe701, 0x2d2fec01, 0x2b8cbccd, 0x29e12e16, 0x283424df, 0x26901d7d, 0x24e69598, 0x233877ad, 0x219392f0,
+            0x1fec1e50, 0x1e3ce50c, 0x1c971da2, 0x1af1c906, 0x19416d9e, 0x179abe17, 0x15f7968d, 0x1446120b, 0x129e74d5,
+            0x10fd87b9, 0x0f4ad2fd, 0x0da24263, 0x0c01ceb5, 0x0a4fb123, 0x08a6274e, 0x0704ec3f, 0x0554ad34, 0x03aa2428,
+            0x02081cec,
         };
 
         private static float DecimalScale(int decimals)
@@ -323,8 +306,32 @@ namespace Moonwell
             return BitConverter.Int32BitsToSingle(DecimalScaleBits[decimals - 1]);
         }
 
+        // Ten to a power as the game multiplies it up: by squares of ten, from the power's lowest bit, each product cut
+        // toward zero. It fits every whole number measured with up to 30 digits past the ninth (game facts, 12-05).
+        private static float PowerOfTen(int power)
+        {
+            var result = 1.0f;
+            var square = 10.0f;
+            while (power > 0)
+            {
+                if ((power & 1) != 0)
+                {
+                    result = CutTowardZero((double)result * square);
+                }
+
+                power >>= 1;
+                if (power > 0)
+                {
+                    square = CutTowardZero((double)square * square);
+                }
+            }
+
+            return result;
+        }
+
         // A magnitude cut toward zero to a float: the nearest float, one step smaller when the nearest is past the value.
-        // shortcut: past the float range the result is the largest float, unseen in the game. Revisit if a probe reads one.
+        // shortcut: past the float range the result is the largest float; the game read bits of no meaning there (0, or a
+        // negative number; game facts, 12-05). Revisit if a map relies on one.
         private static float CutTowardZero(double magnitude)
         {
             if (magnitude >= float.MaxValue)

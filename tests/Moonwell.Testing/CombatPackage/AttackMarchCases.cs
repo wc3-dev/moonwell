@@ -87,8 +87,8 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// A walker marching by attack-move over a route of four points gives its unit one attack-move to the second point and
-        /// queues attack-moves to the third and the fourth, at its first think; it has no full control; it gives no more orders as
+        /// A walker marching by attack-move over a route of four points orders its unit to attack-move to the fourth point and
+        /// queues attack-moves to the third and then the second, which it starts on, at its first think; it has no full control; it gives no more orders as
         /// the game walks the unit, which ends at the last point, where the brain gives none either.
         /// </summary>
         public static void AttackMarchWalks(FakeWorld world)
@@ -104,10 +104,10 @@ namespace Moonwell.Testing
             Expect.Equal(2, queued.Length, "the later points wait");
             Expect.Equal("attack", queued[0].Name, "as attack-moves");
             Expect.Equal("attack", queued[1].Name, "both");
-            Expect.Near(2000.0f, queued[0].X, "the third point first");
+            Expect.Near(2000.0f, queued[0].X, "the third point comes back first");
             Expect.Near(3000.0f, queued[1].X, "then the fourth");
             Expect.True(queued[0].IsQueued && !queued[1].IsQueued, "told in order");
-            Expect.Equal(1, Given(sim.World, "point attack"), "one order to the second point");
+            Expect.Equal(1, Given(sim.World, "point attack"), "one order not queued");
             Expect.Equal(2, Given(sim.World, "queue point attack"), "two queued");
 
             Expect.True(sim.RunUntil(() => unit.X == 3000.0f, 30.0f), "the unit reaches the last point, at " + unit.X);
@@ -124,7 +124,7 @@ namespace Moonwell.Testing
             var unit = Make(1010.0f, 0.0f);
             unit.Add(new LaneWalker(Through(0.0f, 0.0f, 1000.0f, 0.0f, 2000.0f, 0.0f, 3000.0f, 0.0f)) { ByAttackMove = true });
             Steps(sim, 14);
-            Expect.Near(2000.0f, sim.World.OrderPoints[0], "the first order is to the point after the one it stands at");
+            Expect.Near(2000.0f, sim.World.OrderPoints[sim.World.OrderPoints.Count - 2], "the order it starts on, queued last, is to the point after the one it stands at");
             Expect.Equal(1, sim.World.QueueOf(unit.Handle).Length, "one waits");
         }
 
@@ -169,7 +169,7 @@ namespace Moonwell.Testing
             Expect.Equal("", with.Unit.CurrentOrder, "idle");
             Expect.True(sim.RunUntil(() => with.Unit.CurrentOrder != "", 0.26f), "within a period the unit is sent on");
             Expect.Equal("attack", with.Unit.CurrentOrder, "with an attack-move");
-            Expect.Near(6000.0f, sim.World.OrderPoints[sim.World.OrderPoints.Count - 4], "to the next point ahead");
+            Expect.Near(6000.0f, sim.World.OrderPoints[sim.World.OrderPoints.Count - 2], "to the next point ahead");
             Expect.Equal(1, sim.World.QueueOf(with.Unit.Handle).Length, "the rest of the route queued again");
             sim.Run(3.0f);
             Expect.Equal("", without.Unit.CurrentOrder, "a unit with no re-send stands");

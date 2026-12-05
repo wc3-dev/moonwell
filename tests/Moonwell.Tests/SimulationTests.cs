@@ -322,9 +322,13 @@ namespace Moonwell.Tests
             Expect.True(tower.IsRanged && tower.FoodUsed == 0, "a Guard Tower's missile is ranged, and it uses no food");
             Expect.True(footman.IsMelee && footman.AttacksGround && !footman.AttacksAir, "a Footman is melee and attacks ground only");
             Expect.True(!rifleman.IsMelee && rifleman.AttacksGround && rifleman.AttacksAir, "a Rifleman's instant attack reaches air and ground");
-            Expect.True(!gryphon.IsMelee && gryphon.AttacksAir && !gryphon.AttacksGround, "a Gryphon Rider attacks air only");
+            Expect.True(!gryphon.IsMelee && gryphon.AttacksAir && !gryphon.AttacksGround, "a Flying Machine's enabled attack reaches air only");
             Expect.True(mortar.IsRanged && !mortar.IsMelee && mortar.AttacksGround && !mortar.AttacksAir, "a Mortar Team's artillery is ranged, and it attacks ground");
             Expect.True(!farm.IsMelee && !farm.IsRanged && !farm.AttacksGround && !farm.AttacksAir, "a Farm has no enabled attack, so it is neither melee nor ranged");
+            var gargoyle = Unit.Create(ObjectTypes.FourCC("ugar"), Player.One, 500.0f, 500.0f, Game.Instance);
+            Expect.True(gargoyle.IsMelee && gargoyle.IsRanged && gargoyle.AttacksGround && gargoyle.AttacksAir, "a Gargoyle's two attacks read together");
+            var siege = Unit.Create(ObjectTypes.FourCC("hmtt"), Player.One, 700.0f, 700.0f, Game.Instance);
+            Expect.True(siege.IsRanged && !siege.IsMelee && !siege.AttacksGround && !siege.AttacksAir, "a Siege Engine attacks structures, not ground");
             Expect.Equal(12500, mine.Resources, "the Gold Mine starts with its ability's Max Gold");
             mine.Resources = 300;
             Expect.Equal(300, mine.Resources, "and is set");

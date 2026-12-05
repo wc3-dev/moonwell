@@ -212,7 +212,7 @@ namespace Moonwell
             Runtime.World.Ping(x, y, seconds, red, color.G, color.B, style == PingStyle.Flashy);
         }
 
-        /// <summary>Covers every player's screen with a colour, black unless given, over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
+        /// <summary>Covers every player's screen with a colour, black unless given, over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait, and the HUD stays over it. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
         public static Wait FadeOut(float seconds, Color? color = null)
         {
             Dev.Check(seconds >= 0.0f, "Game.FadeOut: seconds must be 0 or more");
