@@ -21,12 +21,12 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Name,Model,Scale\n", @"assets\P.models.csv:1: no column Scale; a models table has Name, Model, Facing, Color")]
+        [InlineData("Name,Model,Scale\n", @"assets\P.models.csv:1:12: no column Scale; a models table has Name, Model, Facing, Color")]
         [InlineData("Name,Facing\n", @"assets\P.models.csv:1: no column Model")]
-        [InlineData("Name,Model\nA,a.mdx\na,b.mdx\n", @"assets\P.models.csv:3: two rows make the name A")]
-        [InlineData("Name,Model\nA,Footman\n", @"assets\P.models.csv:2: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman")]
-        [InlineData("Name,Model,Facing\nA,a.mdx,left\n", @"assets\P.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left")]
-        [InlineData("Name,Model,Color\nA,a.mdx,mauve\n", @"assets\P.models.csv:2: Color is a player colour, not mauve: Red, Blue,")]
+        [InlineData("Name,Model\nA,a.mdx\na,b.mdx\n", @"assets\P.models.csv:3:1: two rows make the name A")]
+        [InlineData("Name,Model\nA,Footman\n", @"assets\P.models.csv:2:3: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman")]
+        [InlineData("Name,Model,Facing\nA,a.mdx,left\n", @"assets\P.models.csv:2:9: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left")]
+        [InlineData("Name,Model,Color\nA,a.mdx,mauve\n", @"assets\P.models.csv:2:9: Color is a player colour, not mauve: Red, Blue,")]
         public void a_wrong_line_is_named(string text, string message)
         {
             var failure = Assert.Throws<BuildException>(() => Parse("P.models.csv", text));
@@ -42,12 +42,12 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"assets\P.models.csv:1: no column Scale; a models table has Name, Model, Facing, Color",
-                    @"assets\P.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
-                    @"assets\P.models.csv:2: Color is a player colour, not mauve: Red, Blue, Cyan, Purple, Yellow, Orange, Green, Pink, LightGray, LightBlue, Aqua, Brown, Maroon, Navy, Turquoise, Violet, Wheat, Peach, Mint, Lavender, Coal, Snow, Emerald, Peanut",
-                    @"assets\P.models.csv:3: two rows make the name A",
-                    @"assets\P.models.csv:4: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
-                    @"assets\P.models.csv:4: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not 400",
+                    @"assets\P.models.csv:1:25: no column Scale; a models table has Name, Model, Facing, Color",
+                    @"assets\P.models.csv:2:9: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                    @"assets\P.models.csv:2:14: Color is a player colour, not mauve: Red, Blue, Cyan, Purple, Yellow, Orange, Green, Pink, LightGray, LightBlue, Aqua, Brown, Maroon, Navy, Turquoise, Violet, Wheat, Peach, Mint, Lavender, Coal, Snow, Emerald, Peanut",
+                    @"assets\P.models.csv:3:1: two rows make the name A",
+                    @"assets\P.models.csv:4:3: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not Footman",
+                    @"assets\P.models.csv:4:11: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not 400",
                 },
                 failure.Message.Split(Environment.NewLine));
         }
@@ -61,7 +61,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     @"assets\P.models.csv:1: no column Model",
-                    @"assets\P.models.csv:2: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
+                    @"assets\P.models.csv:2:3: Facing is how far the model turns from facing the player, in degrees from -360 to 360, not left",
                 },
                 failure.Message.Split(Environment.NewLine));
         }

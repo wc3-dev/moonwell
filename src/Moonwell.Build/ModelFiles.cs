@@ -180,7 +180,7 @@ namespace Moonwell.Build
             var stem = file[..^Extension.Length];
             var before = mistakes.Count;
             var className = mistakes.Check(0, () => DataWriter.Name(Path.GetFileName(stem), shown, "its file name"), string.Empty);
-            var lines = mistakes.Check<List<(int Line, List<string> Cells)>?>(0, () => DataWriter.CsvTable.Parse(text, shown), null);
+            var lines = mistakes.Check<List<(int Line, List<string> Cells, List<int> Columns)>?>(0, () => DataWriter.CsvTable.ParseAt(text, shown), null);
             if (lines == null)
             {
                 return null;
@@ -199,11 +199,11 @@ namespace Moonwell.Build
                 var column = header.Cells[i].Trim();
                 if (!Columns.Contains(column, StringComparer.OrdinalIgnoreCase))
                 {
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: no column {column}; a models table has {string.Join(", ", Columns)}");
+                    mistakes.Add(header.Line, $"{DataMistakes.At(shown, header.Line, header.Columns[i])}: no column {column}; a models table has {string.Join(", ", Columns)}");
                 }
                 else if (!at.TryAdd(column, i))
                 {
-                    mistakes.Add(header.Line, $"{shown}:{header.Line}: two columns {column}");
+                    mistakes.Add(header.Line, $"{DataMistakes.At(shown, header.Line, header.Columns[i])}: two columns {column}");
                 }
             }
 
@@ -217,32 +217,42 @@ namespace Moonwell.Build
 
             var table = new Table(file, stem, className);
             var members = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var (line, cells) in lines.Skip(1))
+            foreach (var (line, cells, columns) in lines.Skip(1))
             {
                 var where = $"{shown}:{line}";
                 if (cells.Count > header.Cells.Count)
                 {
-                    mistakes.Add(line, $"{where}: {cells.Count} values, and the header names {header.Cells.Count} columns");
+                    mistakes.Add(line, $"{DataMistakes.At(shown, line, columns[header.Cells.Count])}: {cells.Count} values, and the header names {header.Cells.Count} columns");
                 }
 
                 string Cell(string column) => at.TryGetValue(column, out var index) && index < cells.Count ? cells[index].Trim() : string.Empty;
 
+                // Where a mistake of a column's cell is: its column in the line, else only the line (the row has no such cell).
+                string WhereOf(string column) => at.TryGetValue(column, out var index) && index < cells.Count ? DataMistakes.At(shown, line, columns[index]) : where;
+
                 var name = Cell("Name");
-                var member = at.ContainsKey("Name") ? mistakes.Check<string?>(line, () => DataWriter.Name(name, where, "the name"), null) : null;
+                var member = at.ContainsKey("Name") ? mistakes.Check<string?>(line, () => DataWriter.Name(name, WhereOf("Name"), "the name"), null) : null;
                 if (member != null && !members.Add(member))
                 {
-                    mistakes.Add(line, $"{where}: two rows make the name {member}");
+                    mistakes.Add(line, $"{WhereOf("Name")}: two rows make the name {member}");
                 }
 
                 var model = Cell("Model").Replace('/', '\\');
                 if (at.ContainsKey("Model") && !model.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase))
                 {
-                    mistakes.Add(line, $@"{where}: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not {(model.Length == 0 ? "empty" : model)}");
+                    mistakes.Add(line, $@"{WhereOf("Model")}: Model is the path of one of the game's models, as Units\Human\Footman\Footman.mdx, not {(model.Length == 0 ? "empty" : model)}");
                 }
 
-                var facing = mistakes.Check(line, () => Facing(Cell("Facing"), where), 0.0f);
-                var colour = mistakes.Check(line, () => Colour(Cell("Color"), where), 0);
+                var facing = mistakes.Check(line, () => Facing(Cell("Facing"), WhereOf("Facing")), 0.0f);
+                var colour = mistakes.Check(line, () => Colour(Cell("Color"), WhereOf("Color")), 0);
                 table.Rows.Add(new Row(name, member ?? string.Empty, line, model, facing, colour));
+                foreach (var column in new[] { "Name", "Model" })
+                {
+                    if (at.TryGetValue(column, out var index) && index < columns.Count)
+                    {
+                        table.Columns[(line, column)] = columns[index];
+                    }
+                }
             }
 
             return mistakes.Count > before ? null : table;
@@ -272,26 +282,37 @@ namespace Moonwell.Build
                 throw new BuildException($@"assets\{tables[0].File}: its models are read from the game's files, which cannot be read ({failure.Message})");
             }
 
+            var mistakes = new DataMistakes();
             using (game)
             {
                 foreach (var table in tables)
                 {
+                    var inFile = mistakes.Of(@"assets\" + table.File);
                     foreach (var row in table.Rows)
                     {
-                        var path = CopyPath(table, row);
-                        var target = Path.Combine(project.StagedFolder, path);
-                        if (File.Exists(target))
+                        try
                         {
-                            throw new BuildException($"the model copy {path} would replace a file of the map's; rename the row or the file");
-                        }
+                            var path = CopyPath(table, row);
+                            var target = Path.Combine(project.StagedFolder, path);
+                            if (File.Exists(target))
+                            {
+                                throw new BuildException($"{table.Where(row, "Name")}: the model copy {path} would replace a file of the map's; rename the row or the file");
+                            }
 
-                        var copy = Copy(project, game, row, $@"assets\{table.File}:{row.Line}");
-                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                        File.WriteAllBytes(target, copy);
-                        made.Add(path);
+                            var copy = Copy(project, game, row, table.Where(row, "Model"));
+                            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                            File.WriteAllBytes(target, copy);
+                            made.Add(path);
+                        }
+                        catch (BuildException failure)
+                        {
+                            inFile.Add(row.Line, failure.Message);
+                        }
                     }
                 }
             }
+
+            mistakes.ThrowIfAny();
 
             log.WriteLine($"moonwell: made {made.Count} model cop{(made.Count == 1 ? "y" : "ies")} from {tables.Count} models table{(tables.Count == 1 ? string.Empty : "s")}");
             return made;
@@ -343,6 +364,15 @@ namespace Moonwell.Build
         {
             /// <summary>The rows, in the file's order.</summary>
             public List<Row> Rows { get; } = new List<Row>();
+
+            /// <summary>The column in its line (from 1) of a row's cell, by the row's line and the column's name, for the messages of the copy step.</summary>
+            public Dictionary<(int Line, string Column), int> Columns { get; } = new Dictionary<(int Line, string Column), int>();
+
+            /// <summary>Where a row's cell is, for a message: <c>assets\file:line:column</c>, or <c>assets\file:line</c> with no column known.</summary>
+            public string Where(Row row, string column)
+            {
+                return DataMistakes.At(@"assets\" + File, row.Line, Columns.GetValueOrDefault((row.Line, column)));
+            }
         }
 
         /// <summary>A row of a models table, one copy: its model's path, how many degrees it turns and its player colour's number.</summary>

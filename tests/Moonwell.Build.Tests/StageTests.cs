@@ -321,6 +321,45 @@ namespace Moonwell.Build.Tests
             Assert.Contains("moonwell: made 65 copies from 1 looks table", log.ToString());
         }
 
+        [Fact]
+        public void a_looks_table_names_every_copy_that_would_replace_a_file_of_the_map_with_the_names_column()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            CopyImage("red-64x32.png", project, @"war3mapImported\Bar.png");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, @"war3mapImported\Bar.A.blp"), "own");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, @"war3mapImported\Bar.C.blp"), "own");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, @"war3mapImported\Bar.looks.csv"), "Left,Top,Right,Bottom,Name\n0,0,1,1,A\n0,0,1,1,B\n0,0,1,1, C\n");
+
+            var error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\war3mapImported\Bar.looks.csv:2:9: the looks copy war3mapImported\Bar.A.blp would replace a file of the map's; rename the row or the file",
+                    @"assets\war3mapImported\Bar.looks.csv:4:10: the looks copy war3mapImported\Bar.C.blp would replace a file of the map's; rename the row or the file",
+                },
+                error.Message.Split(Environment.NewLine));
+        }
+
+        [InstallFact]
+        public void a_models_table_names_every_model_it_cannot_copy_with_the_models_column()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Units"));
+            File.WriteAllText(Path.Combine(project.AssetsFolder, @"Units\Mine.mdx"), "a model of the map's");
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "Portraits.models.csv"), "Name,Model\nNone,Units\\Human\\Nobody\\Nobody.mdx\nMine,Units\\Mine.mdx\nNobody,Units\\Human\\Nobody\\Other.mdx\n");
+
+            var error = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null));
+
+            var lines = error.Message.Split(Environment.NewLine);
+            Assert.Equal(3, lines.Length);
+            Assert.StartsWith(@"assets\Portraits.models.csv:2:6: the game has no Classic model Units\Human\Nobody\Nobody.mdx", lines[0]);
+            Assert.StartsWith(@"assets\Portraits.models.csv:3:6: the build copies the game's own models only", lines[1]);
+            Assert.StartsWith(@"assets\Portraits.models.csv:4:8: the game has no Classic model", lines[2]);
+        }
+
         [InstallFact]
         public void a_looks_table_with_no_texture_is_flat_colours_and_one_at_a_game_icon_copies_it()
         {
@@ -363,7 +402,7 @@ namespace Moonwell.Build.Tests
 
             File.WriteAllText(table, "Name,Model\nNone,Units\\Human\\Nobody\\Nobody.mdx\n");
             var missing = Assert.Throws<BuildException>(() => Stage.WriteWithoutObjects(project, map, TextWriter.Null));
-            Assert.StartsWith(@"assets\Portraits.models.csv:2: the game has no Classic model Units\Human\Nobody\Nobody.mdx", missing.Message);
+            Assert.StartsWith(@"assets\Portraits.models.csv:2:6: the game has no Classic model Units\Human\Nobody\Nobody.mdx", missing.Message);
 
             Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Units"));
             File.WriteAllText(Path.Combine(project.AssetsFolder, @"Units\Mine.mdx"), "a model of the map's");

@@ -5435,8 +5435,13 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   with `Moonwell`), whether a global, a function, a local or a parameter. Strings and comments are left alone, but
   `ExecuteFunc("name")` follows the rename. Any other string that is a renamed name (a name given to a call as text) is
   left as it is and `import` warns of it: change it by hand. In C# the property is `Lua.OldMap.old_os`.
-- A JASS map's variables are typed properties (`Lua.OldMap.udg_Gold`), and its own functions outside triggers typed
-  methods; a trigger's functions, and every function of a Lua map but the three above, are `---@private`.
+- `old_map.lua` starts with `---@bindings explicit`, so the build writes C# bindings only for what has `---@binding` in
+  its comments: the three start functions and the `gg_dest_` destructable globals `OldScript.cs` names. A big JASS map
+  would otherwise get bindings for every function and variable, megabytes of C#. The functions and variables of a JASS
+  map keep their LuaLS type comments (`---@param`, `---@return`, `---@type`) for the editor, and a trigger's functions,
+  and every function of a Lua map but the three above, are `---@private`. To call another function of the old script, or
+  read one of its variables, from C# (`Lua.OldMap.udg_Gold`), put `---@binding` in the comments right above it in
+  `old_map.lua`; the variable needs a `---@type` comment as well.
 
 To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` functions and its line in
 `InitCustomTriggers` from `old_map.lua`. A protected map, whose script is obfuscated or hidden, cannot be taken apart;

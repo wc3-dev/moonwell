@@ -36,6 +36,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Moonwell.Objects.Tests" />
+    <!-- ObjectImportRulesTests holds the rules of moonwell import to those of RuleChecks. -->
+    <InternalsVisibleTo Include="Moonwell.Build.Tests" />
   </ItemGroup>
 
 </Project>
