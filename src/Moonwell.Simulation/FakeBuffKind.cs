@@ -1,0 +1,21 @@
+namespace Moonwell
+{
+    /// <summary>The kind a test gave a game buff in a fake world, which RemoveMatching and CountMatching of <see cref="FakeGameBuffs"/> filter by.</summary>
+    public sealed class FakeBuffKind
+    {
+        /// <summary>Whether the buff is positive; otherwise it is negative.</summary>
+        public bool Positive;
+
+        /// <summary>Whether the buff is magic; otherwise it is physical.</summary>
+        public bool Magic;
+
+        /// <summary>Whether the buff is an aura's.</summary>
+        public bool Aura;
+
+        /// <summary>Whether the buff is a timed life's.</summary>
+        public bool TimedLife;
+
+        /// <summary>Whether the buff is one the game dispels by itself.</summary>
+        public bool AutoDispel;
+    }
+}
