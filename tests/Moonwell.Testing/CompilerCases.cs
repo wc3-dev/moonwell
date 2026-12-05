@@ -636,6 +636,40 @@ namespace Moonwell.Testing
             Expect.Equal("High a", $"{(object)level} {(object)letter}", "in interpolation holes");
         }
 
+        /// <summary>
+        /// A static method read as a delegate runs its class's static setup in Lua, where .NET does not (J372, CSharp.lua
+        /// 2.0.4-moonwell.35): the compiled class holds its `static` function until its table is first indexed, and reading the
+        /// method is such an index. Analyzer MW0067 follows a static method given as a delegate into its class for this. A
+        /// compiler that stops running the setup at the read fails here, and MW0067 then needs to change back.
+        /// </summary>
+        public static void StaticMethodReadAsDelegate(FakeWorld world)
+        {
+            StaticSetupLog.Text = "";
+            Action byField = StaticSetupByField.Run;
+            StaticSetupLog.Text += "read;";
+            Action byConstructor = StaticSetupByConstructor.Run;
+            StaticSetupLog.Text += "read;";
+            Action inStaticClass = StaticSetupInStaticClass.Run;
+            StaticSetupLog.Text += "read;";
+            Register(StaticSetupByArgument.Run);
+            StaticSetupLog.Text += "registered;";
+            var afterReads = StaticSetupLog.Text;
+            byField();
+            byConstructor();
+            inStaticClass();
+            StaticSetupByField.Run();
+#if MOONWELL_LUA
+            // The setup runs at the read, before the call, and once.
+            Expect.Equal("field;read;ctor;read;static;read;argument;registered;", afterReads, "the setup at each read");
+            Expect.Equal("field;read;ctor;read;static;read;argument;registered;run;run;run;run;", StaticSetupLog.Text, "none again at the calls");
+#endif
+            // .NET checks nothing: when it runs a static setup is the runtime's to choose (it may run before this method does).
+        }
+
+        private static void Register(Action action)
+        {
+        }
+
         // Whether a float grows past an int's range, where an integer wraps (C84).
         private static bool Grows(float value) => value * value * value * value * value > 0f;
 
@@ -1642,6 +1676,61 @@ namespace Moonwell.Testing
     internal static class TaggedPlain
     {
         public static bool Made() => new MoonwellCompilerBases.Plain() != null;
+    }
+
+    /// <summary>What the static setups of the StaticSetup classes did, in order (J372).</summary>
+    internal static class StaticSetupLog
+    {
+        public static string Text = "";
+    }
+
+    internal sealed class StaticSetupByField
+    {
+        public static readonly int Value = Log();
+
+        public static void Run() => StaticSetupLog.Text += "run;";
+
+        private static int Log()
+        {
+            StaticSetupLog.Text += "field;";
+            return 1;
+        }
+    }
+
+    internal sealed class StaticSetupByConstructor
+    {
+        static StaticSetupByConstructor()
+        {
+            StaticSetupLog.Text += "ctor;";
+        }
+
+        public static void Run() => StaticSetupLog.Text += "run;";
+    }
+
+    internal static class StaticSetupInStaticClass
+    {
+        public static readonly int Value = Log();
+
+        public static void Run() => StaticSetupLog.Text += "run;";
+
+        private static int Log()
+        {
+            StaticSetupLog.Text += "static;";
+            return 1;
+        }
+    }
+
+    internal sealed class StaticSetupByArgument
+    {
+        public static readonly int Value = Log();
+
+        public static void Run() => StaticSetupLog.Text += "run;";
+
+        private static int Log()
+        {
+            StaticSetupLog.Text += "argument;";
+            return 1;
+        }
     }
 }
 

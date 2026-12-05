@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Moonwell.Tests;
 
-/// <summary>The float bits Text.ToReal gives where game facts record what the game's S2R gave; the Lua host has no single floats, so the cases leave these to the .NET side.</summary>
+/// <summary>The float bits Text.ToReal gives where game facts record what the game's S2R gave (93 strings); the Lua host has no single floats, so the cases leave these to the .NET side.</summary>
 public class TextNumberTests
 {
     // Every string the game's S2R was measured on (game facts), with the float bits it gave.
@@ -86,6 +86,21 @@ public class TextNumberTests
     [InlineData("0.00000000001", 0x2d2fec01)]
     [InlineData("1.5000000000", 0x3fc00001)]
     [InlineData("0000000001.5", 0x3fc00001)]
+    [InlineData("1999999999.1999999999", 0x4eee6b26)]
+    [InlineData("19999999990", 0x509502f8)]
+    [InlineData("0.1234567891", 0x3dfcd6ea)]
+    [InlineData("0.12345678912345", 0x3dfcd6ea)]
+    [InlineData("3.14159265358979", 0x40490fdb)]
+    [InlineData("0.00000000123456789", 0x30a9ad81)]
+    [InlineData("0.000000000123456789", 0x2f07be00)]
+    [InlineData("0.000000000000000000012345", 0x1e6930c5)]
+    [InlineData("123.4567890123", 0x42f6e9e1)]
+    [InlineData("0.9999999999", 0x3f800000)]
+    [InlineData("0.99999999999999", 0x3f800000)]
+    [InlineData("0.10000000000", 0x3dcccccd)]
+    [InlineData("100000.0000000001", 0x47c35000)]
+    [InlineData("0.000000001999999999", 0x31097060)]
+    [InlineData("0.0000000019999999999", 0x31097060)]
     public void ToReal_gives_the_games_float_bits(string text, uint bits)
     {
         Assert.Equal(bits, (uint)BitConverter.SingleToInt32Bits(Text.ToReal(text)));

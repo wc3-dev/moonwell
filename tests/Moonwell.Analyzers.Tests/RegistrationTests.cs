@@ -405,12 +405,11 @@ public class RegistrationTests
     }
 
     [Fact]
-    public void a_static_method_given_as_a_delegate_does_not_touch_its_class()
+    public void a_static_method_given_as_a_delegate_touches_its_class_and_reports_its_static_field()
     {
-        // shortcut: a static method handed over as a delegate does not run its class's static setup in the walk, so a
-        // static field that calls IdOf is not reported here. Whether CSharp.lua runs that setup when the method is read
-        // (not called) is not checked; revisit it with a game check before changing this.
-        Assert.Empty(Found("""
+        // CSharp.lua runs a class's static setup when its table is first indexed, and reading a static method to make a delegate
+        // indexes it (J372; pinned by the case compiler.static-method-read-as-delegate). The method's own code still runs later.
+        Assert.Equal(new[] { "MW0067: ObjectTypes.IdOf<Blink>()" }, Found("""
             public sealed class Helper
             {
                 public static readonly int Id = ObjectTypes.IdOf<Blink>();
@@ -423,6 +422,81 @@ public class RegistrationTests
                 private Action? begin;
 
                 public Settings() { begin = Helper.Begin; }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_static_method_passed_as_an_argument_touches_its_class_and_reports_its_static_constructor()
+    {
+        Assert.Equal(new[] { "MW0067: ObjectTypes.IdOf<Blink>()" }, Found("""
+            public sealed class Helper
+            {
+                static Helper() { ObjectTypes.IdOf<Blink>(); }
+
+                public static void Begin() { }
+            }
+
+            public sealed class Settings : Map
+            {
+                public Settings() { Register(Helper.Begin); }
+
+                private static void Register(Action action) { }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_static_method_given_as_a_delegate_does_not_run_its_own_code()
+    {
+        // Only the class's static setup runs at the read; the method's code runs when the delegate is called.
+        Assert.Empty(Found("""
+            public sealed class Helper
+            {
+                public static void Begin() { ObjectTypes.IdOf<Blink>(); }
+            }
+
+            public sealed class Settings : Map
+            {
+                private Action? begin;
+
+                public Settings() { begin = Helper.Begin; }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_static_method_named_in_nameof_does_not_touch_its_class()
+    {
+        Assert.Empty(Found("""
+            public sealed class Helper
+            {
+                public static readonly int Id = ObjectTypes.IdOf<Blink>();
+
+                public static void Begin() { }
+            }
+
+            public sealed class Settings : Map
+            {
+                private string name = nameof(Helper.Begin);
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_static_method_read_in_a_lambda_does_not_touch_its_class()
+    {
+        Assert.Empty(Found("""
+            public sealed class Helper
+            {
+                public static readonly int Id = ObjectTypes.IdOf<Blink>();
+
+                public static void Begin() { }
+            }
+
+            public sealed class Settings : Map
+            {
+                private Func<Action> later = () => Helper.Begin;
             }
             """));
     }

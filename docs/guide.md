@@ -4690,7 +4690,9 @@ back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Te
 give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
 skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
 throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
-reads the digits in the game's floats, cut toward zero, so compare it with a margin, not with `==`.
+reads the digits in the game's floats, cut toward zero, so compare it with a margin, not with `==`. Only the first nine
+digits count (from the first one that is not 0): later digits before the point add a factor of ten each, and later
+digits after it are not read.
 
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
@@ -4749,7 +4751,7 @@ too.
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
 weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
 names one of them: then the build has the game tell every change of each player's gold and lumber from the start, and
-every point order, unit death, construction start and cancel, and a map that names neither has none of that. How they
+every unit order, unit death, construction start and cancel, and a map that names neither has none of that. How they
 count:
 
 - The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
@@ -4766,9 +4768,13 @@ count:
   build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
   starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
   0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
-  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so of two
-  builds with the same cost the oldest is taken for refunded; if that was the other builder's and the builder left in
-  the list then goes, the other's refund is missed. A player that cannot pay for
+  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so it takes
+  the oldest build of its cost; but the game gives the builder's own event right after the refund, in the same instant
+  (its stop, move or pause order, the stop it gets when given to another player, or its death), and when that event
+  names the builder of another waiting build of the same cost, that build is the one refunded and the oldest waits
+  again. A builder that is removed gives no event: then the oldest stays taken, and if that was another builder's, its
+  own refund is missed. Of two refunds of one cost that come before their builders' events, only the second is
+  matched to its builder. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
 - A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
   event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started
@@ -6016,7 +6022,9 @@ class, of a base class, of a component the constructor adds to `Components`, of 
 and in a method it calls. A class first touched later, in `OnGameStart` or a reaction, sets its statics after the
 registration and is left alone, and so is a call in a lambda, a method given as a delegate (`Changed = Refresh`, which
 runs when the delegate is called), an override, or a call through an interface or a delegate, which the rule does not
-follow. A property's getter counts where the property is read, and its setter where it is written. The message names
+follow. Reading a static method as a delegate (`Register(Spawner.Begin)`) still runs its class's static setup in the
+game's Lua, so a static field or constructor of that class is checked, though the method's own code is not. A property's
+getter counts where the property is read, and its setter where it is written. The message names
 the way the constructor reached the call (`new Settings → new Spawner → Ids's static setup`). Ask for the id in
 `OnGameStart` or later, or read it lazily: a property that asks for it on first use, or a `Func<int>` such as
 `() => ObjectTypes.IdOf<T>()` kept now and called then. `Simulation.Start<Settings>()` throws for the same code, as it makes the map as the game does;
