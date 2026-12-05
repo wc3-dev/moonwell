@@ -342,6 +342,38 @@ public static class Fields
         return found;
     }
 
+    /// <summary>
+    /// For each ability id or code that a data field names in <c>useSpecific</c>, the data fields (<see cref="Field.DataPointer"/> above 0)
+    /// that name it, in the order of <paramref name="fields"/>. The game reads a custom ability's data slots by the fields that name its
+    /// own id, where any does, not by its base's: a custom ability under <c>Aap5</c> reads slot A as <c>Apl1</c>, not as the <c>Slo1</c> of
+    /// its base <c>Aslo</c> (seen 12-05). An id no data field names is not here.
+    /// </summary>
+    /// <param name="fields">The ability fields.</param>
+    /// <returns>The fields by the id or code they name.</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyList<Field>> NamingData(IReadOnlyList<Field> fields)
+    {
+        var named = new SortedDictionary<string, List<Field>>(StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            if (field.DataPointer <= 0)
+            {
+                continue;
+            }
+
+            foreach (var id in field.Specific)
+            {
+                if (!named.TryGetValue(id, out var list))
+                {
+                    named[id] = list = new List<Field>();
+                }
+
+                list.Add(field);
+            }
+        }
+
+        return named.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<Field>)entry.Value, StringComparer.Ordinal);
+    }
+
     private static bool ListsAnotherOfCode(Field field, string id, string code, IReadOnlyDictionary<string, string> codes)
     {
         foreach (var listed in field.Specific)

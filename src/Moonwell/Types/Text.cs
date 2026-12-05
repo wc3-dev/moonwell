@@ -255,9 +255,8 @@ namespace Moonwell
             }
 
             // The first nine digits are read as one integer, then each further digit is added in turn, each step cut toward
-            // zero to a float. The nine-digit start is a fit to the measured strings, not seen in the game's code:
-            // accumulating in an int while it fits in 32 bits fits them too, and they differ on "1999999999" (4eee6b26 here,
-            // 4eee6b27 that way), a string to probe. Also not measured: whether leading zeros count toward the nine.
+            // zero to a float. A fit to the measured strings: "1999999999" reads 4eee6b26 as this does (seen 12-05), where
+            // accumulating in an int while it fits in 32 bits would give 4eee6b27. Leading zeros count toward the nine here.
             var first = Math.Min(9, digits.Length);
             var head = 0L;
             for (var d = 0; d < first; d++)
@@ -275,9 +274,9 @@ namespace Moonwell
             {
                 result = CutTowardZero((double)result * DecimalScale(Math.Min(after, 9)));
 
-                // shortcut: more than nine decimals are unmeasured. This takes the nine-decimal scale, then the one-decimal
-                // scale once per further decimal, each cut toward zero. Revisit when a probe measures a string with more
-                // than nine decimals.
+                // shortcut: past nine decimals this takes the nine-decimal scale, then the one-decimal scale once per further
+                // decimal, each cut toward zero. The game (measured 12-05, game facts) is up to nine float steps off this for
+                // such strings, by a rule no model here fits. Revisit if a map's test depends on those bits.
                 for (var d = 10; d <= after; d++)
                 {
                     result = CutTowardZero((double)result * DecimalScale(1));

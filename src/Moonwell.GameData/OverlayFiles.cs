@@ -7,10 +7,10 @@ namespace Moonwell.GameData;
 /// locale's copy (<c>_locales/enus.w3mod/units/unitstrings.txt</c>).
 /// </summary>
 /// <remarks>
-/// shortcut: that a map's file also replaces a balance set's copy and the locale's is how World Editor imports behave
-/// as far as known; it was not seen in the game for the sets. Revisit with a probe map that imports a unit table and
-/// reads a unit under <c>custom_v1</c>. A file the map has under a name the game has no file of is found by its path but
-/// not listed for a <c>*</c> pattern (<c>units/*unitfunc.txt</c>), as the game reads only the files it names.
+/// The game does the same for a balance set's copy (<c>UnitBalance.slk</c> and <c>HumanUnitFunc.txt</c> under
+/// <c>custom_v1</c>) and for a locale's strings file (seen 12-05). A map's own <c>_locales</c> file, which the game reads
+/// over its root one, is not told apart here. A file the map has under a name the game has no file of is found by its path
+/// but not listed for a <c>*</c> pattern (<c>units/*unitfunc.txt</c>), as the game reads only the files it names.
 /// </remarks>
 internal sealed class OverlayFiles : ITableFiles
 {

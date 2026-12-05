@@ -68,11 +68,11 @@ namespace Moonwell
         public const string Board = "board";
 
         /// <summary>
-        /// The name of an order by its id: the game's string, so a map can go from an id (852667, as <c>CurrentOrder</c> and
+        /// The name of an order by its id: the game's string, so a map can go from an id (852667, "lavamonster", as <c>CurrentOrder</c> and
         /// an order reaction's <c>Id</c> give it) to a string for <c>Order</c>, and for an order to build a type, which the
         /// game names with nothing (OrderId2String gives "", seen 11-28), the type's four-character id: a worker walking to
-        /// lay a Farm down reads <c>"hhou"</c>. "" for an order the game gives no string, as an old ability's, which only the
-        /// id reaches: <c>unit.Order(852667)</c>.
+        /// lay a Farm down reads <c>"hhou"</c>. "" for an order the game gives no string, as the move of a carried item to a
+        /// slot (852002 to 852007), which only the id reaches: <c>unit.OrderOn(852004, item)</c> (seen 12-05).
         /// </summary>
         public static string NameOf(int id)
         {
