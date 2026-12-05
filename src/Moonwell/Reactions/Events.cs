@@ -42,6 +42,9 @@ namespace Moonwell
         /// <summary>Set by the stats package: hears that a unit's set of abilities or the level of one of them changed (an ability's object first made, AddAbility, RemoveAbility, a hero learning or raising a skill, a Level set), so it can scale a new ability or level; null without one.</summary>
         internal static Action<Unit>? AbilitiesListener;
 
+        /// <summary>Set by the stats package: hears that a unit picked up an item (true) or dropped one (false), first of all, before any early return and any reaction of Moonwell's, whether or not either unit or item is known, by their handles, so it can scale the item's own ability while the unit carries it and give back its numbers at the drop; a powerup the game uses up is not heard. The package asks for the pick-up and drop events itself (Listen). Null without one.</summary>
+        internal static Action<unit, item, bool>? ItemListener;
+
         /// <summary>Set by the stats package: hears each unit's death first, before any reaction of Moonwell's runs for it and whether or not anything else listens, by the dying unit's handle, so it can add to what the game gave for the kill; null without one. The package asks for the death event itself (Listen) once it has something to add.</summary>
         internal static Action<unit>? DeathListener;
 
@@ -231,6 +234,7 @@ namespace Moonwell
             OrderListener = null;
             ConstructionListener = null;
             AbilitiesListener = null;
+            ItemListener = null;
             DeathListener = null;
             DamageDealer = null;
         }

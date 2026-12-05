@@ -251,6 +251,21 @@ namespace Moonwell.Testing
             Expect.Equal("id hpea", Given(world), "a training is left");
         }
 
+        /// <summary>A Build from code with a queued order from code in front keeps its tracking: the build that comes back, and the repair the game gives after it, are not held under full control.</summary>
+        public static void QueuedInFront(FakeWorld world)
+        {
+            var brain = Worker(world, 0f, 0f);
+            var unit = brain.Unit;
+            brain.FullControl = true;
+            world.Orders.Clear();
+            unit.Build(Farm, 500f, 500f);
+            Expect.True(unit.QueueAt(Orders.Move, 100f, 0f), "a move queued in front of it");
+            world.PlayerOrdersId(unit.Handle, Farm, OrderKind.Place);
+            LayAndRaise(world, unit, 448f, 448f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal("build hhou, queue point move", Given(world), "the build comes back, and the repair after it, with no hold");
+        }
+
         /// <summary>A refused Build leaves the unit on the one it had, whose repair still counts as code's.</summary>
         public static void RefusedKeepsMark(FakeWorld world)
         {

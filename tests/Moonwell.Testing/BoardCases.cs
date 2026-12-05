@@ -320,8 +320,9 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.TimerWindows[1].Displayed, "not another player's");
             Expect.Equal(true, mine.IsShownTo(Player.One) && !mine.IsShownTo(Player.Two), "who sees the first");
             Expect.Equal(true, theirs.IsShownTo(Player.Two) && !theirs.IsShownTo(Player.One), "who sees the second");
+            theirs.Visible = false;
             theirs.Visible = true;
-            Expect.Equal(false, world.TimerWindows[1].Displayed, "shown again, still not here");
+            Expect.Equal(false, world.TimerWindows[world.TimerWindows.Count - 1].Displayed, "shown again, still not here");
         }
 
         /// <summary>A timer window's title, colours and visibility read back and reach the game.</summary>
@@ -343,8 +344,97 @@ namespace Moonwell.Testing
             Expect.Equal(false, window.Visible, "hidden, read");
             Expect.Equal(false, made.Displayed, "hidden in the game");
             window.Visible = true;
-            Expect.Equal(true, made.Displayed, "shown again");
+            Expect.Equal(true, world.TimerWindows[world.TimerWindows.Count - 1].Displayed, "shown again, in a new game window");
             Expect.True(window.Handle != null, "a handle");
+        }
+
+        /// <summary>Hiding a timer window ends the game's window; showing it again makes a new one with the same settings and the timer's time left.</summary>
+        public static void TimerWindowHides(FakeWorld world)
+        {
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
+            window.TitleColor = Color.Red;
+            window.TimeColor = Color.Blue;
+            world.Advance(4.0f);
+            var first = world.TimerWindows[0];
+            window.Visible = false;
+            Expect.Equal(true, first.Ended, "the game's window ended by hiding");
+            Expect.Same(null, window.Handle, "no handle while hidden");
+            Expect.Equal(false, window.HasEnded, "kept while hidden");
+            Expect.Equal(false, window.Visible, "hidden, read");
+            Expect.Equal(false, timer.HasEnded, "its timer runs on");
+            window.Visible = true;
+            Expect.Equal(2, world.TimerWindows.Count, "a new game window made");
+            var made = world.TimerWindows[1];
+            Expect.Equal(false, made.Ended, "not ended");
+            Expect.Equal(true, made.Displayed, "shown");
+            Expect.Equal("Mode selection", made.Title, "the title in the new window");
+            Expect.True(made.TitleColor == Color.Red && made.TimeColor == Color.Blue, "the colours in the new window");
+            Expect.Near(6.0f, made.Left, "the timer's time left");
+            Expect.Near(timer.Remaining, made.Left, "as the timer's");
+            Expect.True(window.Handle != null, "a handle again");
+        }
+
+        /// <summary>A title and colours set while a timer window is hidden are kept, and applied when it is shown.</summary>
+        public static void TimerWindowTitleWhileHidden(FakeWorld world)
+        {
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
+            window.Visible = false;
+            window.Title = "Vote";
+            window.TitleColor = Color.TooltipGold;
+            Expect.Equal("Vote", window.Title, "the title read while hidden");
+            window.Visible = true;
+            var made = world.TimerWindows[world.TimerWindows.Count - 1];
+            Expect.Equal("Vote", made.Title, "the title in the new window");
+            Expect.True(made.TitleColor == Color.TooltipGold, "the title's colour in the new window");
+        }
+
+        /// <summary>A hidden timer window ends nothing more in the game when it ends, or its scope does, and does not throw.</summary>
+        public static void TimerWindowEndsHidden(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Held", timer, holder);
+            window.Visible = false;
+            var count = world.TimerWindows.Count;
+            window.End();
+            Expect.Equal(true, window.HasEnded, "ended");
+            Expect.Equal(count, world.TimerWindows.Count, "nothing made");
+            var other = TimerWindow.Show("Other", timer, holder);
+            other.Visible = false;
+            holder.End();
+            Expect.Equal(true, other.HasEnded, "ended with its scope");
+            Expect.Equal(count + 1, world.TimerWindows.Count, "nothing made by the scope");
+            world.Advance(1.0f);
+        }
+
+        /// <summary>Setting Visible to the value it already has does nothing: no game window is made or ended.</summary>
+        public static void TimerWindowSameVisible(FakeWorld world)
+        {
+            var timer = Game.Instance.After(10.0f, () => { });
+            var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
+            window.Visible = true;
+            Expect.Equal(1, world.TimerWindows.Count, "nothing made");
+            Expect.Equal(false, world.TimerWindows[0].Ended, "not ended");
+            window.Visible = false;
+            var count = world.TimerWindows.Count;
+            window.Visible = false;
+            Expect.Equal(count, world.TimerWindows.Count, "nothing made again");
+            Expect.Equal(false, window.Visible, "still hidden");
+        }
+
+        /// <summary>A hidden timer window is still checked: it ends with its timer, and shown after that, no window is made.</summary>
+        public static void TimerWindowHiddenPastItsEnd(FakeWorld world)
+        {
+            var once = Game.Instance.After(1.0f, () => { });
+            var window = TimerWindow.Show("Ran", once, Game.Instance);
+            window.Visible = false;
+            var count = world.TimerWindows.Count;
+            world.Advance(1.5f);
+            Expect.Equal(true, window.HasEnded, "a hidden window ends with its timer, as a shown one does");
+            window.Visible = true;
+            Expect.Equal(count, world.TimerWindows.Count, "shown after it ended, no window is made for it");
         }
     }
 }
