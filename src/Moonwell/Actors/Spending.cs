@@ -15,7 +15,10 @@ namespace Moonwell
     /// are taken off and take no waiting build off, whatever they amount to; for a building under construction or an
     /// upgrade it comes before, and the build that rise took off the list, if any, is put back when the event comes. A hero trained with a token gives the token back, not gold, so the rise of the player's hero tokens is a hero's cancel's own refund. The refunds of a dying building's queue come before its death and no cancel event follows: the builds they took off the list are put back when the death comes. Any
     /// other rise after a cancel event is taken off, and if it is exactly what a build order cost, that build no longer
-    /// waits (see unstarted).
+    /// waits (see unstarted). A refund names no builder, so it first takes the oldest build of its cost; the builder's own
+    /// order event (a stop, move or pause, or the stop it gets when given to another player) or death event comes right
+    /// after its refund in the same instant, and then the build of that builder is the one taken (see UnitHeard). A
+    /// builder that is removed gives the refund and no event, and then the oldest stays taken.
     /// </summary>
     internal static class Spending
     {
@@ -33,7 +36,7 @@ namespace Moonwell
         /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
         private static bool[] refunding = new bool[Player.MaxSlots];
 
-        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the oldest, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. The builder's own order or death event follows its refund in the same instant, unless it is removed (seen 12-05): revisit by taking the build of the builder that event names.</summary>
+        /// <summary>The builds each player has paid for and not started, by slot. A refund names no builder, so it takes the oldest build of its cost off at once, and the builder's own order or death event, which follows in the same instant (seen 12-05), changes that to the build of the builder it names (UnitHeard). A removed builder gives no event, so then the oldest stays taken, and if that was another builder's, the removed one's build is dropped by ForgetGone and the other's own refund is missed. shortcut: only the build the last refund took is checked against an event. Two refunds of one cost in one instant that both come before their builders' events (a call order not seen) leave the first refund's build as the oldest took it, and the first event is matched to the second refund. Revisit if a game run shows that order.</summary>
         private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
 
         /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
@@ -59,6 +62,9 @@ namespace Moonwell
 
         /// <summary>Where that build was on the list.</summary>
         private static int[] tookAt = new int[Player.MaxSlots];
+
+        /// <summary>Whether an order or death event has already been matched to the build the last refund took, by slot: only the first counts.</summary>
+        private static bool[] heard = new bool[Player.MaxSlots];
 
         /// <summary>Whether a player's last change was a rise of its gold, so that a lumber rise next is the same refund's.</summary>
         private static bool[] goldRose = new bool[Player.MaxSlots];
@@ -112,6 +118,7 @@ namespace Moonwell
             owed = new int[Player.MaxSlots];
             took = new Cost?[Player.MaxSlots];
             tookAt = new int[Player.MaxSlots];
+            heard = new bool[Player.MaxSlots];
             goldRose = new bool[Player.MaxSlots];
             takenBuilds = new List<Cost>?[Player.MaxSlots];
             takenAts = new List<int>?[Player.MaxSlots];
@@ -232,6 +239,7 @@ namespace Moonwell
         {
             took[slot] = forgotten;
             tookAt[slot] = forgottenAt;
+            heard[slot] = false;
             if (forgotten != null)
             {
                 var builds = takenBuilds[slot];
@@ -360,6 +368,57 @@ namespace Moonwell
             for (var i = builds.Count - 1; i >= 0; i--)
             {
                 waiting.Insert(Math.Min(ats[i], waiting.Count), builds[i]);
+            }
+        }
+
+        /// <summary>One of a unit's order events or its death event came (the unit is the trigger unit, whoever owns it now: a unit given to another player gets its stop after its old owner's refund). The game gives the refund of an unstarted build, then the event of its builder in the same instant (seen 12-05). If the last refund of a player took a build whose builder is not this unit, and this unit is the builder of a waiting build of the same cost, that build is the one refunded: the taken one is put back where it was and this one is taken instead. Only the first event that names a builder of the taken build or of a waiting one of its cost counts for a refund; an event of any other unit changes nothing.</summary>
+        internal static void UnitHeard(unit? who)
+        {
+            if (who == null)
+            {
+                return;
+            }
+
+            for (var slot = 0; slot < Player.MaxSlots; slot++)
+            {
+                var build = took[slot];
+                var waiting = unstarted[slot];
+                if (build == null || heard[slot] || waiting == null)
+                {
+                    continue;
+                }
+
+                if (build.Builder == who)
+                {
+                    // Its own event: the refund was its.
+                    heard[slot] = true;
+                    continue;
+                }
+
+                var other = waiting.Find(w => w.Builder == who && w.Gold == build.Gold && w.Lumber == build.Lumber);
+                if (other == null)
+                {
+                    continue;
+                }
+
+                // The taken one goes back where it was, and this builder's takes its place off the list.
+                waiting.Insert(Math.Min(tookAt[slot], waiting.Count), build);
+                var at = waiting.IndexOf(other);
+                waiting.RemoveAt(at);
+                heard[slot] = true;
+                took[slot] = other;
+                tookAt[slot] = at;
+                var builds = takenBuilds[slot];
+                var ats = takenAts[slot];
+                if (builds != null && ats != null)
+                {
+                    var last = builds.LastIndexOf(build);
+                    if (last >= 0)
+                    {
+                        builds[last] = other;
+                        ats[last] = at;
+                    }
+                }
             }
         }
 
@@ -580,6 +639,7 @@ namespace Moonwell
                 goldBack[slot] = 0;
                 owed[slot] = 0;
                 took[slot] = null;
+                heard[slot] = false;
                 takenBuilds[slot] = null;
                 takenAts[slot] = null;
                 heroCancel[slot] = false;

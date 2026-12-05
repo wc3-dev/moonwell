@@ -4738,7 +4738,7 @@ too.
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
 weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
 names one of them: then the build has the game tell every change of each player's gold and lumber from the start, and
-every point order, unit death, construction start and cancel, and a map that names neither has none of that. How they
+every unit order, unit death, construction start and cancel, and a map that names neither has none of that. How they
 count:
 
 - The game tells each change of a player's gold and lumber but not why, so every fall counts: buildings (paid when the
@@ -4755,9 +4755,13 @@ count:
   build, killed or removed, or its site is taken. So Moonwell remembers what each build order cost until construction
   starts, and takes a rise of exactly that gold, then exactly that lumber, for its refund. It forgets the cost within
   0.25 seconds once the builder is dead, removed or another player's, or its player has left. Income of exactly the same
-  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so of two
-  builds with the same cost the oldest is taken for refunded; if that was the other builder's and the builder left in
-  the list then goes, the other's refund is missed. A player that cannot pay for
+  amounts in between is taken for the refund, and the real one is then missed. A refund names no builder, so it takes
+  the oldest build of its cost; but the game gives the builder's own event right after the refund, in the same instant
+  (its stop, move or pause order, the stop it gets when given to another player, or its death), and when that event
+  names the builder of another waiting build of the same cost, that build is the one refunded and the oldest waits
+  again. A builder that is removed gives no event: then the oldest stays taken, and if that was another builder's, its
+  own refund is missed. Of two refunds of one cost that come before their builders' events, only the second is
+  matched to its builder. A player that cannot pay for
   a build and spends in the same instant may have that spending taken for the build's cost.
 - A cancel event claims its own refund, so a cancelled unit's, research's or revive's refund (which comes after the
   event) or a building's or upgrade's (which comes before it) that is exactly the cost of a build that never started

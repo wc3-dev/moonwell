@@ -2979,6 +2979,7 @@ namespace Moonwell
 
             lives[unit] = 0.0f;
             UnitDied?.Invoke(unit);
+            Spending.UnitHeard(unit);
             // Its channel's end-cast comes inside the kill (seen 11-06); before the death event is this fake's guess.
             Dummies.Stopped(unit);
             DropAll(unit);
@@ -3850,6 +3851,7 @@ namespace Moonwell
         {
             currentOrders[unit] = id;
             PlayOrdered(unit, id, kind, x, y, targetUnit);
+            Spending.UnitHeard(unit);
             var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0) + (queues.TryGetValue(unit, out var waiting) ? waiting.Count : 0);
             queued.Remove(unit);
             if (Listening.Contains(GameEvent.Order))
