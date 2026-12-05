@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Moonwell
 {
@@ -12,7 +13,10 @@ namespace Moonwell
     /// as checked every 0.25 s. That follows a repeating timer into its next interval, Moonwell's time halting in debug mode and
     /// the timer's end. Windows stand in one row at the top right: the first made at the right end, each new one to the left of
     /// the last, not overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the
-    /// left end (seen 12-04). shortcut: what a window reads in the up to 0.25 s between a repeating timer's run and its
+    /// left end (seen 12-04). When the one at the right end ends or is hidden, the game leaves space there (seen 12-06), so the
+    /// others' game windows are ended and made anew in their order, which puts them at the right end again. shortcut: the row is
+    /// kept the same on every machine, so for windows shown to one player the right end is the oldest of all, displayed here or
+    /// not; what the game leaves for an undisplayed window is unseen. shortcut: what a window reads in the up to 0.25 s between a repeating timer's run and its
     /// follow-up is unseen in the game; check it before a map depends on it.
     /// </summary>
     public sealed class TimerWindow : Scoped
@@ -72,7 +76,7 @@ namespace Moonwell
         [LocalSafe]
         public Timer Timer { get; }
 
-        /// <summary>Whether the window shows. Set false, the game's window ends, so the windows made after it close the gap, and the Moonwell window waits with its title, colours and player, ending with its timer as a shown one does. Set true, a new game window is made at the left end of the row, as a new one is, counting the timer's time left. A window shown only to a player shows only to them either way. Seen 12-05, the game's own hide and show overlapped.</summary>
+        /// <summary>Whether the window shows. Set false, the game's window ends, so the windows made after it close the gap (for the one at the right end the others get new game windows, so their Handle changes), and the Moonwell window waits with its title, colours and player, ending with its timer as a shown one does. Set true, a new game window is made at the left end of the row, as a new one is, counting the timer's time left. A window shown only to a player shows only to them either way. Seen 12-05, the game's own hide and show overlapped.</summary>
         [LocalSafe]
         public bool Visible
         {
@@ -142,7 +146,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The game's timer window, for anything Moonwell does not do; null for one that ended before it was made, and while it is hidden (Visible false), as the game's window is ended then.</summary>
+        /// <summary>The game's timer window, for anything Moonwell does not do; null for one that ended before it was made, and while it is hidden (Visible false), as the game's window is ended then. It is another one after the window at the right end of the row ends or is hidden, so read it anew then.</summary>
         [LocalSafe]
         public timerdialog? Handle => handle;
 
@@ -192,6 +196,7 @@ namespace Moonwell
             Runtime.World.ColorTimerWindow(handle, false, timeColor);
             Runtime.World.CountTimerWindow(handle, Timer.Remaining);
             following ??= scope!.OwnEvery(Follow, Check);
+            TimerRow.Add(this);
             Display();
         }
 
@@ -236,9 +241,63 @@ namespace Moonwell
         {
             if (handle != null)
             {
+                Destroy();
+                TimerRow.Remove(this);
+            }
+        }
+
+        /// <summary>Takes the game's window off every screen and destroys it.</summary>
+        private void Destroy()
+        {
+            if (handle != null)
+            {
                 Runtime.World.DisplayTimerWindow(handle, false);
                 Runtime.World.EndTimerWindow(handle);
                 handle = null;
+            }
+        }
+
+        /// <summary>The windows that have a game window, in the order those were made, which is the row from its right end; the same on every machine.</summary>
+        internal static class TimerRow
+        {
+            private static readonly List<TimerWindow> row = new List<TimerWindow>();
+
+            internal static void Reset()
+            {
+                row.Clear();
+            }
+
+            internal static void Add(TimerWindow window)
+            {
+                row.Add(window);
+            }
+
+            /// <summary>Takes out a window whose game window ended. Ending the one at the right end leaves space there (seen 12-06), so the rest are ended and made anew, all in this instant, as new windows were seen to stand from the right end.</summary>
+            internal static void Remove(TimerWindow window)
+            {
+                var at = row.IndexOf(window);
+                if (at < 0)
+                {
+                    return;
+                }
+
+                row.RemoveAt(at);
+                if (at != 0 || row.Count == 0)
+                {
+                    return;
+                }
+
+                var rest = row.ToArray();
+                row.Clear();
+                for (var i = 0; i < rest.Length; i++)
+                {
+                    rest[i].Destroy();
+                }
+
+                for (var i = 0; i < rest.Length; i++)
+                {
+                    rest[i].Make();
+                }
             }
         }
 

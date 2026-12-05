@@ -86,6 +86,7 @@ namespace Moonwell
             Cinematic.Reset();
             ScreenFades.Reset();
             Boards.Reset();
+            TimerWindow.TimerRow.Reset();
             Leaderboards.Reset();
             Dialogs.Reset();
             Transmission.Reset();

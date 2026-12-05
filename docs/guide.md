@@ -4691,7 +4691,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
   in one row at the top right, the first made at the right end and each new one to the left of the last, without
   overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
-  (seen, three and four windows). Hiding a window ends the game's window, so those made after it close the gap; showing
+  (seen, three and four windows). When the one at the right end goes, the game would leave space there, so Moonwell ends
+  the others' game windows and makes them anew in their order (their `Handle` changes). Hiding a window ends the game's
+  window, so those made after it close the gap; showing
   it again makes a new game window at the left end of the row, with the same title, colours and time left, so the
   windows do not overlap (`Handle` is null while hidden).
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and
