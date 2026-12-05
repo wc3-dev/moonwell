@@ -1408,6 +1408,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.target-given-back", Run = OrderCases.TargetGivenBack });
             list.Add(new Case { Name = "orders.patrol-under-way", Run = OrderCases.PatrolUnderWay });
             list.Add(new Case { Name = "orders.building", Run = OrderCases.Building });
+            list.Add(new Case { Name = "orders.by-id", Run = OrderCases.ById });
+            list.Add(new Case { Name = "orders.by-id-gone", Run = OrderCases.ByIdGone });
+            list.Add(new Case { Name = "orders.name-of-id", Run = OrderCases.NameOfId });
         }
 
         /// <summary>Adds the input package's keyboard cases.</summary>
@@ -1915,6 +1918,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.level", Run = UnitCases.Level });
             list.Add(new Case { Name = "units.kill", Run = UnitCases.Kill });
             list.Add(new Case { Name = "units.kill-gone", Run = UnitCases.KillGone });
+            list.Add(new Case { Name = "units.explodes", Run = UnitCases.Explodes });
+            list.Add(new Case { Name = "units.explodes-gone", Run = UnitCases.ExplodesGone });
             list.Add(new Case { Name = "units.kill-twice", Run = UnitCases.KillTwice });
         }
 
@@ -2417,6 +2422,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cinematics.shown-to", Run = CinematicCases.ShownTo });
             list.Add(new Case { Name = "cinematics.one-at-a-time", Run = CinematicCases.OneAtATime });
             list.Add(new Case { Name = "cinematics.fades", Run = CinematicCases.Fades });
+            list.Add(new Case { Name = "cinematics.game-fades", Run = CinematicCases.GameFades });
+            list.Add(new Case { Name = "cinematics.player-fades", Run = CinematicCases.PlayerFades });
+            list.Add(new Case { Name = "cinematics.fades-share-one-filter", Run = CinematicCases.FadesShareOneFilter });
             list.Add(new Case { Name = "cinematics.scene-throws", Run = CinematicCases.SceneThrows });
             list.Add(new Case { Name = "cinematics.skip-ends-line", Run = CinematicCases.SkipEndsLine });
             list.Add(new Case { Name = "cinematics.press-that-starts-it", Run = CinematicCases.PressThatStartsIt });

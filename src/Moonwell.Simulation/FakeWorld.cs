@@ -2951,6 +2951,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             KillCalls++;
+            KillsExploding.Add(explodedUnits.Contains(unit));
             Die(unit, null);
         }
 
@@ -3616,11 +3617,36 @@ namespace Moonwell
             return OrderAnswer;
         }
 
-        /// <summary>Records an order by its id as "id hpea" (a type's id) and gives the answer set in OrderAnswer; one taken fires its event inside the call, where the unit reads it, and leaves the unit on the order it had, as a training building reads 0 (seen 11-29). Nothing is trained.</summary>
+        /// <summary>The first id of a type: the orders' own ids are below it (see Orders in the runtime).</summary>
+        private const int FirstTypeId = 0x01000000;
+
+        /// <summary>How a by-id order reads in Orders: "id hpea" for a type's id, and the order's name or number for an order's own id ("id holybolt", "id 852667").</summary>
+        private string IdOrderText(int id)
+        {
+            if (id >= FirstTypeId)
+            {
+                return "id " + Names.IdText(id);
+            }
+
+            var name = GameOrders.NameOf(id);
+            return "id " + (name.Length == 0 ? id.ToString() : name);
+        }
+
+        /// <summary>Records an order by its id as "id hpea" (a type's id) and gives the answer set in OrderAnswer; one taken fires its event inside the call, where the unit reads it, and leaves the unit on the order it had, as a training building reads 0 (seen 11-29). Nothing is trained. An order's own id (below a type's) is recorded as "id " and its name, or its number when the fake knows none, and one taken is the unit's order, as a string order's is.</summary>
         public bool OrderById(unit unit, int id)
         {
             NoteGone(unit);
-            Orders.Add("id " + Names.IdText(id));
+            Orders.Add(IdOrderText(id));
+            if (id < FirstTypeId)
+            {
+                if (OrderAnswer)
+                {
+                    DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
+                }
+
+                return OrderAnswer;
+            }
+
             if (OrderAnswer && Listening.Contains(GameEvent.Order))
             {
                 var before = CurrentOrderOf(unit);
@@ -3634,6 +3660,58 @@ namespace Moonwell
 
             return OrderAnswer;
         }
+
+        /// <summary>Records an order by its id to a place as "point id" and the order's name or number, its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
+        public bool OrderByIdAt(unit unit, int id, float x, float y)
+        {
+            NoteGone(unit);
+            Orders.Add("point " + IdOrderText(id));
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>Records an order by its id on a widget as "target id" and the order's name or number, the widget in OrderTargets, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
+        public bool OrderByIdOn(unit unit, int id, widget target)
+        {
+            NoteGone(unit);
+            Orders.Add("target " + IdOrderText(id));
+            OrderTargets.Add(target);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>Records whether a unit bursts apart at its death, as the game's SetUnitExploded is given it; ExplodedUnit reads it.</summary>
+        public void SetExploded(unit unit, bool exploded)
+        {
+            NoteGone(unit);
+            explodedUnits.Remove(unit);
+            if (exploded)
+            {
+                explodedUnits.Add(unit);
+            }
+        }
+
+        /// <summary>Whether a unit was last set to burst apart at its death; false until set.</summary>
+        public bool ExplodedUnit(unit unit)
+        {
+            return explodedUnits.Contains(unit);
+        }
+
+        /// <summary>The units set to burst apart at their death.</summary>
+        private readonly HashSet<unit> explodedUnits = new HashSet<unit>();
+
+        /// <summary>For each KillUnit the fake was given, whether the unit was set to burst apart at that moment, so a case can see that the flag came first.</summary>
+        public readonly List<bool> KillsExploding = new List<bool>();
 
         /// <summary>Records an item use as "useitem" and gives the answer set in OrderAnswer; see UsedItem.</summary>
         public bool UseItem(unit unit, item item)
