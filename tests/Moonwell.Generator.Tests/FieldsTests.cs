@@ -62,6 +62,35 @@ public class FieldsTests
         Assert.Empty(Fields.SpecificOf(fields, "Aabc", null, codes));
     }
 
+    [Fact]
+    public void the_data_fields_name_the_abilities_whose_slots_they_are()
+    {
+        static Field Data(string id, int slot, string column, params string[] specific)
+        {
+            return new Field(Kind.Ability, id, id, FieldType.Float, null, true, slot, false, specific, column);
+        }
+
+        var fields = new[]
+        {
+            Data("Apl1", 1, "DataA{level}", "Aap1", "Aap5"),
+            Data("Apl2", 2, "DataB{level}", "Aap5"),
+            Data("Slo1", 1, "DataA{level}", "Aslo"),
+            Data("Tau6", 6, "DataF{level}", "AHnt"),
+            Data("aga1", 2, "DataB{level}", "Aaca"),
+            new Field(Kind.Ability, "Aplu", "Aplu", FieldType.ObjectRef, "Ability", true, 0, false, new[] { "Aap5" }, "Aplu{level}"),
+            new Field(Kind.Ability, "aran", "Range", FieldType.Float, null, true, 0, false, Array.Empty<string>(), "Rng{level}"),
+        };
+
+        var named = Fields.NamingData(fields);
+
+        Assert.Equal(new[] { "Aap1", "Aap5", "AHnt", "Aaca", "Aslo" }.OrderBy(id => id, StringComparer.Ordinal), named.Keys);
+        Assert.Equal(new[] { "Apl1", "Apl2" }, named["Aap5"].Select(field => field.Id));
+        Assert.Equal(new[] { 1, 2 }, named["Aap5"].Select(field => field.DataPointer));
+        Assert.Equal(new[] { "Tau6" }, named["AHnt"].Select(field => field.Id));
+        Assert.Equal(new[] { 6 }, named["AHnt"].Select(field => field.DataPointer));
+        Assert.Equal(new[] { 2 }, named["Aaca"].Select(field => field.DataPointer));
+    }
+
     [Theory]
     [InlineData(Kind.Unit, "umvs", "Speed")]
     [InlineData(Kind.Unit, "udef", "Armor")]

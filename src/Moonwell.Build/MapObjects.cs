@@ -23,7 +23,7 @@ namespace Moonwell.Build
             var data = GameData.Of(settings.DataSet, settings.DataVersion);
             var standard = StandardData.Read(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetPath))!, Declarations.ObjectsAssemblyName + ".dll"));
             var declarations = Declarations.Read(targetPath, project, standard, data.ValueSet);
-            var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), MapObjectIds.Defined(project), (kind, id) => standard.IsMissingOfKind(kind, id, data.ExistenceSet));
+            var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), MapObjectIds.Defined(project), (kind, id) => standard.IsMissingOfKind(kind, id, data.ExistenceSet), standard.SlotClashOf);
             return declarations.Objects
                 .Select(declared => (declared.ClassName, declared.Kind, ids[declared.ClassName], declared.StandardRoot))
                 .OrderBy(entry => entry.ClassName, StringComparer.Ordinal)

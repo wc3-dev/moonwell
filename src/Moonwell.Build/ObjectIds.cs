@@ -16,6 +16,10 @@ namespace Moonwell.Build
         /// Tells for an object kind and a standard id whether the map's data set leaves that standard object out (<see cref="StandardData.IsMissingOfKind"/>);
         /// a class may take such an id, as a custom object of its own. Null for none.
         /// </param>
+        /// <param name="slotClash">
+        /// Tells for a standard ability id and the standard ability a class is based on whether the game reads one of the class's data
+        /// slots by other fields than its base's (<see cref="StandardData.SlotClashOf"/>); a class may not take such an id. Null for none.
+        /// </param>
         /// <returns>The id by class name, and by <c>&lt;class&gt;#carrier</c> for the carrier ability of a buff.</returns>
         /// <exception cref="BuildException">
         /// A class has no id (the message names a free id for each such class), an id is not valid, or two classes have one id.
@@ -24,7 +28,8 @@ namespace Moonwell.Build
             IReadOnlyList<DeclaredObject> objects,
             IReadOnlySet<string> standardIds,
             IReadOnlySet<string> sourceMapIds,
-            Func<string, string, bool>? isMissingStandard = null)
+            Func<string, string, bool>? isMissingStandard = null,
+            Func<string, string, StandardData.SlotClash?>? slotClash = null)
         {
             var sorted = objects.OrderBy(declared => declared.ClassName, StringComparer.Ordinal).ToList();
             var claims = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
@@ -59,7 +64,14 @@ namespace Moonwell.Build
                 }
                 else
                 {
-                    Check(declared.ClassName, declared.Kind, declared.PinnedId, standardIds, isMissingStandard);
+                    Check(
+                        declared.ClassName,
+                        declared.Kind,
+                        declared.PinnedId,
+                        standardIds,
+                        isMissingStandard,
+                        slotClash == null ? null : slotClash(declared.PinnedId, declared.StandardRoot),
+                        () => Free('A', claims["ability"], standardIds, sourceMapIds, declared.ClassName));
                     Claim(claims[SpaceOf(declared.Kind)], declared.PinnedId, declared.ClassName);
                     ids[declared.ClassName] = declared.PinnedId;
                 }
@@ -74,7 +86,7 @@ namespace Moonwell.Build
                     }
 
                     var key = declared.ClassName + CarrierSuffix;
-                    Check(key, "ability", declared.CarrierId, standardIds, null);
+                    Check(key, "ability", declared.CarrierId, standardIds, null, null, null);
                     Claim(claims["ability"], declared.CarrierId, key);
                     ids[key] = declared.CarrierId;
                 }
@@ -124,10 +136,19 @@ namespace Moonwell.Build
 
         // A standard id the map's data set leaves out is free to take: the game has no such object there, and a custom object with that
         // id is made from its base alone (seen 12-04: no field comes from the base tables' own row of that id).
-        // shortcut: a custom ability under a standard id read the written Slo1 of one id (Aap5) as the set's Aslo value, though its
-        // mana and duration applied and the same entry under AHnt, Amgi and AIa2 applied it; unexplained, so check an ability's data
-        // fields in the game before relying on them under a standard id.
-        private static void Check(string owner, string kind, string id, IReadOnlySet<string> standardIds, Func<string, string, bool>? isMissingStandard)
+        // The game reads a custom ability's data slots by the fields whose useSpecific names its own id, where any does, not by its base's
+        // (seen 12-05, under custom_v1): Aap5 on Aslo read Slo1 as Apl1, so the written 0.33 was lost, and AIa5 read 0 for Iagi. A slot the
+        // id's fields leave to the base's (AHnt names slots F to J, Aslo has A and B) is read as written. So an id that a data field
+        // names for a slot the base also has is refused; its mana and duration, which are no data slots, apply under any id.
+        // clash: that slot, when the id is one (SlotClashOf); suggest: a free ability id for the message.
+        private static void Check(
+            string owner,
+            string kind,
+            string id,
+            IReadOnlySet<string> standardIds,
+            Func<string, string, bool>? isMissingStandard,
+            StandardData.SlotClash? clash,
+            Func<string>? suggest)
         {
             if (id.Length != 4)
             {
@@ -149,6 +170,14 @@ namespace Moonwell.Build
             if (standardIds.Contains(id) && isMissingStandard?.Invoke(kind, id) != true)
             {
                 throw new BuildException($"{owner} has the id {id}, which a standard object has");
+            }
+
+            if (kind == "ability" && clash != null && standardIds.Contains(id))
+            {
+                var slot = (char)('A' + clash.Slot - 1);
+                var free = suggest == null ? "" : $", such as {suggest()}";
+                throw new BuildException(
+                    $"{owner} has the id {id}, whose data slot {slot} the game reads by {clash.ReadBy} rather than its base's {clash.BaseField}; give it an id of its own{free}");
             }
 
             // The game makes a unit whose id starts with an upper-case letter a hero, and only such a unit.

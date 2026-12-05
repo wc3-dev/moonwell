@@ -454,11 +454,11 @@ namespace Moonwell.Testing
             var other = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
             world.PlaceUnit(other, 300f, 400f);
 
-            Expect.True(unit.Order(852667), "taken, with no place and no target");
+            Expect.True(unit.Order(851974), "taken, with no place and no target");
             var none = game.Heard!;
             Expect.True(none.Kind == OrderKind.None, "no place and no target");
-            Expect.Equal(852667, none.Id, "the id");
-            Expect.Equal(852667, world.CurrentOrderOf(unit.Handle), "the unit's order");
+            Expect.Equal(851974, none.Id, "the id");
+            Expect.Equal(851974, world.CurrentOrderOf(unit.Handle), "the unit's order");
 
             Expect.True(unit.OrderAt(852092, 10f, 20f), "taken, at a place");
             var place = game.Heard!;
@@ -473,14 +473,14 @@ namespace Moonwell.Testing
             Expect.Equal(851983, target.Id, "the target order's id");
             Expect.Same(Unit.Of(other), target.Target, "the target");
 
-            Expect.Equal("id 852667, point id holybolt, target id attack", string.Join(", ", world.Orders.ToArray()), "the calls recorded");
+            Expect.Equal("id 851974, point id holybolt, target id attack", string.Join(", ", world.Orders.ToArray()), "the calls recorded");
             Expect.Equal(2, world.OrderPoints.Count, "the place");
             Expect.Equal(1, world.OrderTargets.Count, "the target");
             Expect.Near(20f, world.OrderPoints[1], "the place's y");
 
             world.OrderAnswer = false;
             TestLog.Lines.Clear();
-            Expect.True(!unit.Order(852667), "refused");
+            Expect.True(!unit.Order(851974), "refused");
             Expect.True(!unit.OrderAt(852092, 1f, 2f), "refused at a place");
             Expect.True(!unit.OrderOn(851983, Unit.Of(other)!), "refused on a unit");
             ExpectLog(new string[0], "no order event for a refused order");
@@ -505,9 +505,9 @@ namespace Moonwell.Testing
             world.VanishUnit(self.Handle);
             world.Advance(0.3f);
             Expect.True(self.IsGone, "the unit is gone");
-            Expect.True(!self.Order(852667), "no order from a gone unit");
-            Expect.True(!self.OrderAt(852667, 1f, 2f), "no order at a place from a gone unit");
-            Expect.True(!self.OrderOn(852667, Unit.Of(other)!), "no order on a target from a gone unit");
+            Expect.True(!self.Order(851974), "no order from a gone unit");
+            Expect.True(!self.OrderAt(851974, 1f, 2f), "no order at a place from a gone unit");
+            Expect.True(!self.OrderOn(851974, Unit.Of(other)!), "no order on a target from a gone unit");
             Expect.Equal(0, world.Orders.Count, "nothing given");
         }
 
@@ -517,7 +517,7 @@ namespace Moonwell.Testing
             Expect.Equal("holybolt", Orders.NameOf(852092), "a spell's order");
             Expect.Equal("move", Orders.NameOf(851986), "a base order");
             Expect.Equal("hhou", Orders.NameOf(ObjectTypes.FourCC("hhou")), "a building's");
-            Expect.Equal("", Orders.NameOf(852667), "an id with no string");
+            Expect.Equal("", Orders.NameOf(851974), "an id with no string");
         }
 
         /// <summary>
@@ -548,7 +548,7 @@ namespace Moonwell.Testing
             Expect.True(unit.Queue(Orders.HoldPosition), "queued with no place and no target");
             Expect.True(unit.QueueAt(852092, 50f, 60f), "queued at a place by id");
             Expect.True(unit.QueueOn(851971, Unit.Of(other)!), "queued on a unit by id");
-            Expect.True(unit.Queue(852667), "queued by an id with no string");
+            Expect.True(unit.Queue(851974), "queued by an id with no string");
             ExpectLog(new string[0], "a waiting order fires no event");
             Expect.Same(first, game.Heard, "none was heard");
             Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "the unit keeps its order");
@@ -573,12 +573,12 @@ namespace Moonwell.Testing
             Expect.Near(60f, queue[3].Y, "its Y");
             Expect.Equal(851971, queue[4].Id, "the fifth, on a unit by id");
             Expect.Same(Unit.Of(other), queue[4].Target, "its target");
-            Expect.Equal(852667, queue[5].Id, "the last");
+            Expect.Equal(851974, queue[5].Id, "the last");
             Expect.Equal("", queue[5].Name, "has no name");
             Expect.True(!queue[5].IsQueued, "and nothing after it");
 
             Expect.Equal(
-                "queue point move, queue point attack, queue target attack, queue immediate holdposition, queue point holybolt, queue target smart, queue immediate 852667",
+                "queue point move, queue point attack, queue target attack, queue immediate holdposition, queue point holybolt, queue target smart, queue immediate 851974",
                 string.Join(", ", world.Orders.ToArray()),
                 "the calls recorded");
             Expect.Equal(6, world.OrderPoints.Count, "three places");
@@ -631,7 +631,7 @@ namespace Moonwell.Testing
             Expect.True(!self.Queue(Orders.Stop), "no queued order from a gone unit");
             Expect.True(!self.QueueAt(Orders.Move, 1f, 2f), "no queued order at a place from a gone unit");
             Expect.True(!self.QueueOn(Orders.Attack, Unit.Of(other)!), "no queued order on a target from a gone unit");
-            Expect.True(!self.Queue(852667), "nor by id");
+            Expect.True(!self.Queue(851974), "nor by id");
             Expect.True(!self.QueueAt(851986, 1f, 2f), "nor by id at a place");
             Expect.True(!self.QueueOn(851983, Unit.Of(other)!), "nor by id on a target");
             self.ClearOrders();
