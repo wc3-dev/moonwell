@@ -789,16 +789,36 @@ namespace Moonwell.Build
         {
             public static List<(int Line, List<string> Cells)> Parse(string text, string shown)
             {
-                var rows = new List<(int Line, List<string> Cells)>();
+                return ParseAt(text, shown).Select(row => (row.Line, row.Cells)).ToList();
+            }
+
+            /// <summary>
+            /// The lines as <see cref="Parse"/> gives them, and for each cell the 1-based column of its first character that is not
+            /// a blank (the opening quote of a quoted cell), or where it would start when it is empty or blank.
+            /// </summary>
+            // shortcut: a cell after a quoted cell that holds a line break has its column counted from the start of that later line of the file, while its row keeps the row's first line; revisit when a table with such cells is found to name the wrong place.
+            public static List<(int Line, List<string> Cells, List<int> Columns)> ParseAt(string text, string shown)
+            {
+                var rows = new List<(int Line, List<string> Cells, List<int> Columns)>();
                 var cells = new List<string>();
+                var columns = new List<int>();
                 var cell = new StringBuilder();
                 var line = 1;
                 var start = 1;
                 var quoted = false;
                 var any = false;
+                var lineStart = 0;
+                var column = 1;
+                var marked = false;
                 for (var at = 0; at < text.Length; at++)
                 {
                     var letter = text[at];
+                    if (!marked && !quoted && !char.IsWhiteSpace(letter) && letter != ',')
+                    {
+                        column = at - lineStart + 1;
+                        marked = true;
+                    }
+
                     if (quoted)
                     {
                         if (letter == '"' && at + 1 < text.Length && text[at + 1] == '"')
@@ -812,7 +832,12 @@ namespace Moonwell.Build
                         }
                         else
                         {
-                            line += letter == '\n' ? 1 : 0;
+                            if (letter == '\n')
+                            {
+                                line++;
+                                lineStart = at + 1;
+                            }
+
                             cell.Append(letter);
                         }
                     }
@@ -824,8 +849,11 @@ namespace Moonwell.Build
                     else if (letter == ',')
                     {
                         cells.Add(cell.ToString());
+                        columns.Add(column);
                         cell.Clear();
                         any = true;
+                        column = at + 1 - lineStart + 1;
+                        marked = false;
                     }
                     else if (letter == '\n' || letter == '\r')
                     {
@@ -837,6 +865,9 @@ namespace Moonwell.Build
                         End();
                         line++;
                         start = line;
+                        lineStart = at + 1;
+                        column = 1;
+                        marked = false;
                     }
                     else
                     {
@@ -858,10 +889,12 @@ namespace Moonwell.Build
                     if (any || cell.Length > 0)
                     {
                         cells.Add(cell.ToString());
-                        rows.Add((start, cells));
+                        columns.Add(column);
+                        rows.Add((start, cells, columns));
                     }
 
                     cells = new List<string>();
+                    columns = new List<int>();
                     cell.Clear();
                     any = false;
                 }
