@@ -4679,7 +4679,9 @@ back to white, not to an outer colour. `Text.Clock(125f)` writes "2:05", and `Te
 give the same in a test: digits up to the first other character, 0 when there are none (also for `null`). `ToInt`
 skips spaces, takes one sign, and holds at the integers' ends (`"99999999999"` is 2147483647), where `int.Parse`
 throws; `"0x10"` is 0 and `"1.9"` is 1. `ToReal` skips no space (`" 1.5"` is 0), reads no exponent (`"1e3"` is 1) and
-reads the digits in the game's floats, cut toward zero, so compare it with a margin, not with `==`.
+reads the digits in the game's floats, cut toward zero, so compare it with a margin, not with `==`. Only the first nine
+digits count (from the first one that is not 0): later digits before the point add a factor of ten each, and later
+digits after it are not read.
 
 A label or floating text moves its colours by itself with an `Effect`: `TextEffect.Rainbow()` turns the rainbow, its
 colours flowing along the text, once round in 2 s unless `seconds:` is set, and `TextEffect.Sweep(main, sweep, shape)`
