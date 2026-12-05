@@ -55,6 +55,22 @@ public sealed record GameRunOptions
     /// </summary>
     public bool Hidden { get; init; }
 
+    /// <summary>
+    /// The graphics mode to start the game in (<c>-hd</c>): 0 for classic or 2 for Reforged; null leaves it to the game's own
+    /// setting. The game saves it to <c>War3Preferences.txt</c>, which is the person's own: a run with this, or with
+    /// <see cref="Hidden"/>, keeps that file and puts it back (<see cref="Preferences"/>).
+    /// </summary>
+    public int? Hd { get; init; }
+
+    /// <summary>Whether the run keeps <c>War3Preferences.txt</c> and puts it back: when it changes it, with <see cref="Hd"/> or <see cref="Hidden"/>.</summary>
+    public bool KeepsPreferences => Hd != null || Hidden;
+
+    /// <summary>How long to wait for the game and its crash dialog to be gone before <c>War3Preferences.txt</c> is put back (60 s by default).</summary>
+    public TimeSpan PutBackWithin { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>The folder the copy of <c>War3Preferences.txt</c> is kept in: the runner's own, beside its short copies of maps, not Documents.</summary>
+    public string PreferencesKeptIn { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "runs");
+
     /// <summary>Whether the launch tests play on a hidden desktop: only with MOONWELL_LAUNCH_HIDDEN=1.</summary>
     public static bool LaunchHidden => HiddenFrom(Environment.GetEnvironmentVariable("MOONWELL_LAUNCH_HIDDEN"));
 
@@ -119,11 +135,18 @@ public sealed record GameRunResult(
     /// <summary>The starts in <see cref="GameRunOptions.Expect"/> that no line starts with.</summary>
     public IReadOnlyList<string> Missing { get; init; } = Missing ?? Array.Empty<string>();
 
+    /// <summary>What became of <c>War3Preferences.txt</c> when the run kept it; null when it did not.</summary>
+    public PreferencesReport? Preferences { get; init; }
+
+    /// <summary>What the run did to the settings file, as lines to print: a copy of an earlier run put back, and what the game changed in it; empty when nothing.</summary>
+    public IReadOnlyList<string> PreferencesNotes { get; init; } = Array.Empty<string>();
+
     /// <summary>
-    /// Whether the run passed: it is over, no line fails, every expected start has a line, and the game was not resumed. What a map measures after a
-    /// resume may be off, and the runner cannot tell whether it is, so such a run never passes.
+    /// Whether the run passed: it is over, no line fails, every expected start has a line, the game was not resumed, and the settings file
+    /// the run kept is put back. What a map measures after a resume may be off, and the runner cannot tell whether it is, so such a run
+    /// never passes.
     /// </summary>
-    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null;
+    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null && Preferences is not { Ok: false };
 
     /// <summary>The one line a person reads: PASS or FAIL, why, and the game's version.</summary>
     public string Verdict
@@ -151,7 +174,8 @@ public sealed record GameRunResult(
             var resumed = ResumedAt is { } at
                 ? string.Create(CultureInfo.InvariantCulture, $"; RESUMED: the file had stopped changing, so F10 and Escape were pressed {at.TotalSeconds:0.0} s in, after line {LinesAtResume}, and readings after that may be off: run it again (with a longer {quiet} if the map is quiet that long){LostFocus}")
                 : "";
-            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}; game {GameVersion ?? "?"}";
+            var settings = Preferences is { Ok: false } kept ? "; " + kept.Message : "";
+            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}{settings}; game {GameVersion ?? "?"}";
         }
     }
 
@@ -196,6 +220,11 @@ public static class GameRunner
     /// <exception cref="InvalidOperationException">The game or the map is not there, another game did not end in time, or Windows refused to start the game.</exception>
     public static GameRunResult Run(GameRunOptions options)
     {
+        if (options.Hd is { } hd && hd is not (0 or 2))
+        {
+            throw new InvalidOperationException($"-hd {hd} is not a graphics mode: 0 is classic and 2 is Reforged");
+        }
+
         if (!System.IO.File.Exists(options.Program))
         {
             throw new InvalidOperationException($"the game is not at {options.Program}");
@@ -224,18 +253,42 @@ public static class GameRunner
         try
         {
             WaitUntilFree(options.WaitForFree, say);
-            var copy = map.Length > LongestMapPath ? ShortCopy(map) : null;
-            try
+            var preferences = new Preferences(options.Documents, options.PreferencesKeptIn, Preferences.OpenNow, say, options.PutBackWithin);
+            var notes = new List<string>();
+            if (preferences.RecoverLeftover() is { } recovered)
             {
-                return Play(options, copy ?? map, say);
+                notes.AddRange(recovered.Lines);
             }
-            finally
+
+            GameRunResult? played = null;
+            void PlayIt()
             {
-                if (copy != null)
+                var copy = map.Length > LongestMapPath ? ShortCopy(map) : null;
+                try
                 {
-                    System.IO.File.Delete(copy);
+                    played = Play(options, copy ?? map, say, options.KeepsPreferences ? preferences : null);
+                }
+                finally
+                {
+                    if (copy != null)
+                    {
+                        System.IO.File.Delete(copy);
+                    }
                 }
             }
+
+            PreferencesReport? report = null;
+            if (options.KeepsPreferences)
+            {
+                report = preferences.Around(PlayIt);
+                notes.AddRange(report.Lines);
+            }
+            else
+            {
+                PlayIt();
+            }
+
+            return played! with { Preferences = report, PreferencesNotes = notes };
         }
         finally
         {
@@ -282,18 +335,25 @@ public static class GameRunner
         return "focus before the start was seen: " + text + more;
     }
 
-    private static GameRunResult Play(GameRunOptions options, string map, Action<string> say)
+    /// <summary>What the game is started with: the map to load, no pause, a window, and <c>-hd</c> when a graphics mode is asked for.</summary>
+    public static string LaunchArguments(string map, int? hd)
     {
+        return $"-launch -nowfpause -windowmode windowedfullscreen{(hd is { } mode ? $" -hd {mode.ToString(CultureInfo.InvariantCulture)}" : "")} -loadfile \"{map}\"";
+    }
+
+    private static GameRunResult Play(GameRunOptions options, string map, Action<string> say, Preferences? preferences)
+    {
+
         var watch = new RunWatch(options.Rules);
         var path = options.FilePath;
         var version = FileVersionInfo.GetVersionInfo(options.Program).FileVersion;
         var started = DateTime.UtcNow;
         var clock = Stopwatch.StartNew();
         var desktop = options.Hidden ? HiddenDesktop.Create() : null;
-        say($"starting the game on {map}{(desktop != null ? ", on a hidden desktop" : "")}; the run's file is {path}");
+        say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}; the run's file is {path}");
         try
         {
-            Watch(options, map, say, watch, path, started, clock, desktop);
+            Watch(options, map, say, watch, path, started, clock, desktop, preferences);
         }
         finally
         {
@@ -320,13 +380,24 @@ public static class GameRunner
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
-    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop)
+    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop, Preferences? preferences)
     {
-        using (var game = GameJob.Start(options.Program, $"-launch -nowfpause -windowmode windowedfullscreen -loadfile \"{map}\"", desktop))
+        using (var game = GameJob.Start(options.Program, LaunchArguments(map, options.Hd), desktop))
         {
+            if (preferences != null)
+            {
+                preferences.EndGame = game.Stop;
+            }
+
             var lastOtherLook = TimeSpan.Zero;
             while (true)
             {
+                if (preferences?.Interrupted == true)
+                {
+                    say("cut off by Ctrl+C: ending the game and putting the settings file back");
+                    throw new OperationCanceledException("the run was cut off by Ctrl+C");
+                }
+
                 var elapsed = clock.Elapsed;
 
                 // Read before the file: a focus read after it may be from after the start the file does not show yet.

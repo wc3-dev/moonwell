@@ -75,7 +75,7 @@ namespace Moonwell.Build
             return set;
         }
 
-        // With custom forces and no fixed player settings, a -loadfile game seats none of the map's computers (Sven's runs, 11-20).
+        // With custom forces and no fixed player settings, a -loadfile game seats none of the map's computers (seen in the game, 11-20).
         private static void NoteEmptyComputers(MapInfo info, TextWriter log)
         {
             if (!info.MapFlags.HasFlag(MapFlags.UseCustomForces) || info.MapFlags.HasFlag(MapFlags.FixedPlayerSettingsForCustomForces))

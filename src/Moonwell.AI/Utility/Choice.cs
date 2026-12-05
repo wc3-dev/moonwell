@@ -36,6 +36,9 @@ namespace Moonwell.AI
 
         /// <summary>The game each option was added in, in the order of the options; on .NET only.</summary>
         private readonly List<Game?> addedIn = new List<Game?>();
+
+        /// <summary>Whether each option was added while a static constructor ran, which no later add replaces; on .NET only.</summary>
+        private readonly List<bool> keptSetup = new List<bool>();
 #endif
 
         /// <summary>
@@ -50,18 +53,21 @@ namespace Moonwell.AI
             options.Add(option);
 #else
             var now = Option.GameNow();
+            var kept = Option.InStaticSetup();
             for (var i = 0; i < options.Count; i++)
             {
-                if (addedIn[i] != now && (options[i] == option || options[i].Name == option.Name))
+                if (!keptSetup[i] && addedIn[i] != now && (options[i] == option || options[i].Name == option.Name))
                 {
                     options[i] = option;
                     addedIn[i] = now;
+                    keptSetup[i] = kept;
                     return;
                 }
             }
 
             options.Add(option);
             addedIn.Add(now);
+            keptSetup.Add(kept);
 #endif
         }
 

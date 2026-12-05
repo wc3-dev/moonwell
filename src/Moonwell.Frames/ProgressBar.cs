@@ -26,7 +26,7 @@ namespace Moonwell
         /// <summary>Whether the fill was last given shown (1) or hidden (0); -1 when the game's frame is new to the bar, so the next fill gives it.</summary>
         internal int fillShown = -1;
 
-        /// <summary>The fill's width while the bar is empty: an emptied bar drew its old fill until its next value (Sven's gate run, 11-25), as the game seems not to take a width of 0; Moonwell shrinks a game frame to 0.0001 wherever it hides one by size.</summary>
+        /// <summary>The fill's width while the bar is empty: an emptied bar drew its old fill until its next value (seen in the game, 11-25), as the game seems not to take a width of 0; Moonwell shrinks a game frame to 0.0001 wherever it hides one by size.</summary>
         internal const float EmptyWidth = 0.0001f;
 
         /// <summary>Makes an empty bar from 0 to 1, to be added to the screen or to another frame, then sized.</summary>

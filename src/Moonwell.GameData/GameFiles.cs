@@ -5,9 +5,9 @@ namespace Moonwell.GameData;
 /// <summary>
 /// The game's files by the paths object data writes (<c>ReplaceableTextures\CommandButtons\BTNPeasant.blp</c>,
 /// <c>units\human\Peasant\Peasant</c>), found in the install's storage as the game finds them: the Classic (SD) files,
-/// the installed locale's first (Sven, 2026-10-27; moved here from Moonwell Editor, 2026-10-28); any case, either slash; a model with no extension or <c>.mdl</c> as its
+/// the installed locale's first (mdlsvensson, 2026-10-27; moved here from Moonwell Editor, 2026-10-28); any case, either slash; a model with no extension or <c>.mdl</c> as its
 /// <c>.mdx</c>, a <c>.blp</c> or <c>.tif</c> texture as its <c>.dds</c> (most are stored as DDS); and the game's
-/// <c>FileAliases.json</c>, which moves some textures (Sven, 2026-10-27). A file only the Reforged tiers hold (the
+/// <c>FileAliases.json</c>, which moves some textures (mdlsvensson, 2026-10-27). A file only the Reforged tiers hold (the
 /// <c>_HD</c>, then the <c>_DE</c> files: <c>BTNPriestV1</c>, the icon the data gives the Priest) is read from there.
 /// Last, a name with a tileset's letter in front (<c>N_HumanTownHallUberSplat.blp</c>) is read from that tileset's
 /// module without the letter (<c>_tilesets/n.w3mod:</c>, J191).
@@ -23,7 +23,7 @@ public sealed class GameFiles : IDisposable
     private readonly CascStorage _storage;
     private readonly Dictionary<string, string> _aliases = new(StringComparer.OrdinalIgnoreCase);
 
-    // Where a file is looked for in each graphics mode (Sven, 2026-10-27): the mode's own tier first (Classic is the
+    // Where a file is looked for in each graphics mode (mdlsvensson, 2026-10-27): the mode's own tier first (Classic is the
     // base files and the installed locale's), then the rest, so a file only another tier holds is still found. Each
     // Reforged tier has a locale folder of its own inside it, where the unit voice lines' .flac files are (J6).
     private readonly Dictionary<string, string[]> _prefixes;

@@ -739,7 +739,8 @@ namespace Moonwell
         /// pauses a single-player game, and its Continue ends their game, with the score screen unless scores is false; without
         /// the dialog it ends at once. The others play on. A player who has won or lost already, or is not in the game, is
         /// refused (decision 197). A slot the map seats a computer in takes a result as a player does; an empty one is refused.
-        /// Game.PauseOnResult false keeps the game running behind the box.
+        /// Game.PauseOnResult false shows the "was victorious" line as in a game of several people, but the person's own box
+        /// still stops a single-player game (seen 12-04).
         /// </summary>
         public void Win(bool dialog = true, bool scores = true)
         {
@@ -765,7 +766,7 @@ namespace Moonwell
 
         /// <summary>
         /// Takes the player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with a neutral result
-        /// does: its slot turns Left, its units stay, and no box is shown. It is the call for a draw, and for one player's
+        /// does: its slot turns Left and its units stay. The person sees a "Game over." box with OK, and the game runs on (seen 12-04). It is the call for a draw, and for one player's
         /// game ending with their units kept; OnLeave does not run. The same refusals as Win and Lose apply.
         /// </summary>
         public void Draw()

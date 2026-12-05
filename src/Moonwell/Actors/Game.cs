@@ -135,7 +135,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the victory and defeat boxes pause a game with one person, as the game's own do; true unless set. False keeps the game running behind the box for Win, Lose and Over.</summary>
+        /// <summary>Whether the victory and defeat boxes pause a game with one person, as the game's own do; true unless set. False has the game's functions act as in a game of several people (the "was victorious" line shows), but the person's own victory box still stops a single-player game (seen 12-04).</summary>
         public static bool PauseOnResult
         {
             get { return !Player.KeepRunning; }

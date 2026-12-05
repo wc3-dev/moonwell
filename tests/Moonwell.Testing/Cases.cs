@@ -2598,7 +2598,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "unit-states.flying-and-ground", Run = UnitStateCases.FlyingAndGround });
             list.Add(new Case { Name = "unit-states.defense-type", Run = UnitStateCases.Defense });
             list.Add(new Case { Name = "unit-states.expire", Run = UnitStateCases.Expire });
-            list.Add(new Case { Name = "unit-states.expire-restarts", Run = UnitStateCases.ExpireRestarts });
+            list.Add(new Case { Name = "unit-states.expire-earlier-end", Run = UnitStateCases.ExpireEarlierEnd });
             list.Add(new Case { Name = "unit-states.add-ability-permanent", Run = UnitStateCases.AddAbilityPermanent });
             list.Add(new Case { Name = "unit-states.gone-unit", Run = UnitStateCases.GoneUnit });
         }

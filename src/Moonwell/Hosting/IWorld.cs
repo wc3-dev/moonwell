@@ -332,7 +332,7 @@ namespace Moonwell.Hosting
         /// <summary>Takes a player out of the game as a loser, with the game's defeat box for a person; an empty message is the game's own words.</summary>
         void Lose(player player, string message, bool pause);
 
-        /// <summary>Takes a player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL does: no box, and the player's units stay.</summary>
+        /// <summary>Takes a player out of the game as neither winner nor loser, as RemovePlayerPreserveUnitsBJ with PLAYER_GAME_RESULT_NEUTRAL does: the player's units stay, and the person sees a "Game over." box while the game runs on (seen 12-04).</summary>
         void Draw(player player);
 
         /// <summary>The level of an ability on a unit; 0 when the unit has none.</summary>
