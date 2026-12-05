@@ -3850,6 +3850,7 @@ namespace Moonwell
         private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
         {
             currentOrders[unit] = id;
+            carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? targetItem);
             PlayOrdered(unit, id, kind, x, y, targetUnit);
             Spending.UnitHeard(unit);
             var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0) + (queues.TryGetValue(unit, out var waiting) ? waiting.Count : 0);

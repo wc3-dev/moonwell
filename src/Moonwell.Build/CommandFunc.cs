@@ -10,7 +10,7 @@ namespace Moonwell.Build
     /// the map class places are replaced; every other line stays as it was, byte for byte.
     /// </summary>
     /// <remarks>
-    /// shortcut: a place is written but not yet seen to move a button in the game; check it before a map relies on it. The file's
+    /// A place written here was seen to move the button in the game (12-05: Stop and Hold Position). The file's
     /// <c>Art=</c> lines hold names of the game's skin file (<c>CommandMove</c>), not paths, so the art is not set here: see
     /// <see cref="CommandSkin"/>. The game's file is no locale's, so it is read as it is.
     /// </remarks>

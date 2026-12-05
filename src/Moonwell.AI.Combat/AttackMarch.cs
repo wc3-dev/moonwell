@@ -6,10 +6,10 @@ namespace Moonwell.AI.Combat
         /// <summary>The unit stands at the last point already; no order was given.</summary>
         Arrived,
 
-        /// <summary>The unit was ordered to the next point ahead, the later points queued after it.</summary>
+        /// <summary>The unit was ordered along its route, to the next point ahead first.</summary>
         Sent,
 
-        /// <summary>The game refused the order to the next point.</summary>
+        /// <summary>The game refused the first order given.</summary>
         Refused,
     }
 
@@ -17,10 +17,11 @@ namespace Moonwell.AI.Combat
     internal static class AttackMarch
     {
         /// <summary>
-        /// Orders the unit with an attack-move to the next point ahead of it, taken as <c>FollowRoute</c> takes up a route, and
-        /// queues an attack-move to each later point after it, so the game carries the unit along the route and picks its
-        /// targets on the way. The unit's own order and queue before are replaced, as an order not queued replaces them. Nothing
-        /// is given to a unit that stands at the last point.
+        /// Has the unit attack-move to the next point ahead of it, taken as <c>FollowRoute</c> takes up a route, and then to
+        /// each later point in turn, so the game carries the unit along the route and picks its targets on the way. The game
+        /// puts a queued order from code in front of the others (seen 12-05), so the orders are given from the far end: the
+        /// last point as a plain order, which replaces the unit's own order and queue, then each earlier point queued, the
+        /// next one last, which is the one the unit starts on. Nothing is given to a unit that stands at the last point.
         /// </summary>
         internal static Marched Send(Unit unit, Route route)
         {
@@ -31,12 +32,13 @@ namespace Moonwell.AI.Combat
                 return Marched.Arrived;
             }
 
-            if (!unit.OrderAt(Orders.Attack, points[next].X, points[next].Y))
+            var last = points.Count - 1;
+            if (!unit.OrderAt(Orders.Attack, points[last].X, points[last].Y))
             {
                 return Marched.Refused;
             }
 
-            for (var i = next + 1; i < points.Count; i++)
+            for (var i = last - 1; i >= next; i--)
             {
                 unit.QueueAt(Orders.Attack, points[i].X, points[i].Y);
             }
