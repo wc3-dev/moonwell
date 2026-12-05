@@ -69,6 +69,43 @@ namespace Moonwell.Testing
             Expect.Equal("dropped bag by 0, hand clicked", string.Join(", ", slots.Heard), "a click with nothing held is a click");
         }
 
+        /// <summary>Draggable set inside Local.For before the frame is added listens for no release or Esc there; the frame made listens, once, and a drag then works. Set outside Local.For, and a Dropped handler added inside or outside it, listen as they should.</summary>
+        public static void ListenWhereMade(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var bag = new IconButton { Icon = "sword.blp", Width = 0.05f, Height = 0.05f };
+            Local.For(Player.Get(0), () => bag.Draggable = true);
+            Expect.Equal(0, frames.MouseUpListens, "no release listened for inside Local.For");
+            Expect.Equal(0, frames.EscapeListens, "no Esc listened for inside Local.For");
+            Screen.Add(bag, Game.Instance);
+            Expect.Equal(1, frames.MouseUpListens, "releases listened for once the frame is made");
+            Expect.Equal(1, frames.EscapeListens, "Esc listened for once the frame is made");
+            var hand = Screen.Add(new IconButton { Icon = "", Width = 0.05f, Height = 0.05f }, Game.Instance);
+            var heard = new List<string>();
+            hand.Dropped += (who, dragged) => heard.Add("dropped by " + who.Slot);
+            Expect.Equal(1, frames.MouseUpListens, "listened for once only");
+            ClickOn(frames, bag, 0);
+            Expect.Same(bag, FramesSystem.Drags.HeldBy(Player.Get(0)), "picked up");
+            ClickOn(frames, hand, 0);
+            Expect.Equal("dropped by 0", string.Join(", ", heard), "dropped");
+
+            var again = FrameCases.Installed();
+            var plain = Screen.Add(new IconButton { Icon = "axe.blp", Width = 0.05f, Height = 0.05f }, Game.Instance);
+            Expect.Equal(0, again.MouseUpListens, "a frame neither draggable nor a target listens for nothing");
+            plain.Draggable = true;
+            Expect.Equal(1, again.MouseUpListens, "set outside Local.For, it listens at once");
+
+            var third = FrameCases.Installed();
+            var target = Screen.Add(new IconButton { Icon = "", Width = 0.05f, Height = 0.05f }, Game.Instance);
+            Local.For(Player.Get(0), () => target.Dropped += (who, dragged) => { });
+            Expect.Equal(0, third.MouseUpListens, "Dropped added inside Local.For listens for nothing there");
+            var fourth = FrameCases.Installed();
+            var other = Screen.Add(new IconButton { Icon = "", Width = 0.05f, Height = 0.05f }, Game.Instance);
+            other.Dropped += (who, dragged) => { };
+            Expect.Equal(1, fourth.MouseUpListens, "Dropped added outside it listens at once");
+        }
+
         /// <summary>The icon sits under this machine's cursor, the frame's size, and follows it.</summary>
         public static void FollowsCursor(FakeWorld world)
         {

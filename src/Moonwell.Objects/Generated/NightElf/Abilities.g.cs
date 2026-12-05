@@ -1985,6 +1985,32 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Gives the Huntress the ability to strike additional units with her bouncing glaive attacks, and changes their armor type to Heavy.");
                     UseNewDefaultLevelCap = false;
                 }
+
+                /// <summary>Bonus Damage (Flat) (Hsb1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Hsb1", Label = "Bonus Damage (Flat)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> BonusDamageFlat
+                {
+                    get { return Fields.GetLevels<float>(this, "Hsb1"); }
+                    set { Fields.Put("Hsb1", value); }
+                }
+
+                /// <summary>Bonus Damage (Percent) (Hsb2), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Hsb2", Label = "Bonus Damage (Percent)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> BonusDamagePercent
+                {
+                    get { return Fields.GetLevels<float>(this, "Hsb2"); }
+                    set { Fields.Put("Hsb2", value); }
+                }
+
+                /// <summary>Defense Type Affected (Hsb3).</summary>
+                [global::Moonwell.Objects.Field("Hsb3", Label = "Defense Type Affected")]
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DefenseTypeInt> DefenseTypeAffected
+                {
+                    get { return Fields.GetLevels<global::Moonwell.Objects.DefenseTypeInt>(this, "Hsb3"); }
+                    set { Fields.Put("Hsb3", value); }
+                }
             }
 
             /// <summary>Moon Glaive (Naisha), Amgr.</summary>
@@ -2018,6 +2044,32 @@ namespace Moonwell.Objects
                     Tooltip = Levels("Moon Glaive");
                     TooltipExtended = Levels("Gives the Huntress the ability to strike additional units with her bouncing glaive attacks.");
                     UseNewDefaultLevelCap = false;
+                }
+
+                /// <summary>Bonus Damage (Flat) (Hsb1), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Hsb1", Label = "Bonus Damage (Flat)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> BonusDamageFlat
+                {
+                    get { return Fields.GetLevels<float>(this, "Hsb1"); }
+                    set { Fields.Put("Hsb1", value); }
+                }
+
+                /// <summary>Bonus Damage (Percent) (Hsb2), 0 to 99999.</summary>
+                [global::Moonwell.Objects.Field("Hsb2", Label = "Bonus Damage (Percent)")]
+                [global::Moonwell.Objects.Limits(0, 99999)]
+                public global::Moonwell.Objects.Levels<float> BonusDamagePercent
+                {
+                    get { return Fields.GetLevels<float>(this, "Hsb2"); }
+                    set { Fields.Put("Hsb2", value); }
+                }
+
+                /// <summary>Defense Type Affected (Hsb3).</summary>
+                [global::Moonwell.Objects.Field("Hsb3", Label = "Defense Type Affected")]
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DefenseTypeInt> DefenseTypeAffected
+                {
+                    get { return Fields.GetLevels<global::Moonwell.Objects.DefenseTypeInt>(this, "Hsb3"); }
+                    set { Fields.Put("Hsb3", value); }
                 }
             }
 
@@ -4229,6 +4281,49 @@ namespace Moonwell.Objects
                 {
                     get { return Fields.GetLevels<float>(this, "Tau5"); }
                     set { Fields.Put("Tau5", value); }
+                }
+
+                /// <summary>Bonus defense (Tau6), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("Tau6", Label = "Bonus defense")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusDefense
+                {
+                    get { return Fields.GetLevels<float>(this, "Tau6"); }
+                    set { Fields.Put("Tau6", value); }
+                }
+
+                /// <summary>Use defense value as percentage (Tau7).</summary>
+                [global::Moonwell.Objects.Field("Tau7", Label = "Use defense value as percentage")]
+                public global::Moonwell.Objects.Levels<bool> UseDefenseValueAsPercentage
+                {
+                    get { return Fields.GetLevels<bool>(this, "Tau7"); }
+                    set { Fields.Put("Tau7", value); }
+                }
+
+                /// <summary>Bonus Attack (Tau8), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("Tau8", Label = "Bonus Attack")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusAttack
+                {
+                    get { return Fields.GetLevels<float>(this, "Tau8"); }
+                    set { Fields.Put("Tau8", value); }
+                }
+
+                /// <summary>Use attack value as percentage (Tau9).</summary>
+                [global::Moonwell.Objects.Field("Tau9", Label = "Use attack value as percentage")]
+                public global::Moonwell.Objects.Levels<bool> UseAttackValueAsPercentage
+                {
+                    get { return Fields.GetLevels<bool>(this, "Tau9"); }
+                    set { Fields.Put("Tau9", value); }
+                }
+
+                /// <summary>Bonuses duration (TauA), 0 to 300.</summary>
+                [global::Moonwell.Objects.Field("TauA", Label = "Bonuses duration")]
+                [global::Moonwell.Objects.Limits(0, 300)]
+                public global::Moonwell.Objects.Levels<float> BonusesDuration
+                {
+                    get { return Fields.GetLevels<float>(this, "TauA"); }
+                    set { Fields.Put("TauA", value); }
                 }
             }
 

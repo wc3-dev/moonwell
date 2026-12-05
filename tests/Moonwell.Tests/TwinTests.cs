@@ -24,6 +24,9 @@ public class TwinTests
         ["effects.shown-to"] = "MakeEffect gets the model at the player's machine and an empty one at the others",
         ["effects.shown-to-other"] = "MakeEffect and MakeEffectOn get the model at the player's machine and an empty one at the others",
 
+        // On purpose: the case sets Draggable inside Local.For to check where the triggers land, so only that machine has a draggable frame to listen for.
+        ["frames.drag-listen-where-made"] = "Draggable is set inside Local.For, so the frame is draggable at the player's machine only and the listens come at different calls",
+
         // Not a network: what the first person's machine reads and shares never reaches the second machine here.
         ["sounds.music-play-once"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine's playlist clock never starts",
         ["sounds.music-playlist-loops"] = "a music file's length is read at the first person's machine and shared; with no message from it, the second machine never starts the timer of the playlist's next file",

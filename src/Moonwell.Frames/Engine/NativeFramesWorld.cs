@@ -183,6 +183,12 @@ namespace Moonwell.Engine
             Natives.BlzFrameSetText(frame, text);
         }
 
+        /// <summary>A frame's text: BlzFrameGetText.</summary>
+        public string FrameText(framehandle frame)
+        {
+            return Natives.BlzFrameGetText(frame) ?? "";
+        }
+
         /// <summary>Aligns a frame's text: BlzFrameSetTextAlignment.</summary>
         public void AlignFrameText(framehandle frame, int vertical, int horizontal)
         {

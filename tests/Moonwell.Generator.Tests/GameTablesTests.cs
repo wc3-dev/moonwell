@@ -304,20 +304,54 @@ public class GameTablesTests
     }
 
     [Fact]
-    public void a_mode_suffix_spelled_two_ways_is_one_key_and_the_key_read_last_wins()
+    public void a_mode_suffix_spelled_two_ways_is_one_key_the_first_in_a_section_and_the_later_file_wins()
     {
         // As the nglm unit has portrait:SD and portrait:sd. unitskin.txt is read before unitweaponsskin.txt.
         using var copy = new TempExport(MiniExport());
-        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nportrait:SD=first\r\nportrait:sd=second\r\nmodelScale:HD=1.5\r\nname:Sd=kept\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nportrait:SD=first\r\nportrait:sd=second\r\nscaleTest:HD=1.5\r\nnameTest:Sd=kept\r\niconTest:HD=a\r\niconTest:hd=b\r\n");
         File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nportrait:SD=third\r\n");
 
         var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
 
         Assert.Equal("third", footman["portrait:sd"]);
         Assert.DoesNotContain("portrait:SD", footman.Keys);
-        Assert.Equal("1.5", footman["modelScale:hd"]);
-        Assert.DoesNotContain("modelScale:HD", footman.Keys);
-        Assert.Equal("kept", footman["name:sd"]);
+        Assert.Equal("1.5", footman["scaleTest:hd"]);
+        Assert.DoesNotContain("scaleTest:HD", footman.Keys);
+        Assert.Equal("kept", footman["nametest:sd"]);
+        Assert.Equal("a", footman["iconTest:hd"]);
+        Assert.DoesNotContain("iconTest:HD", footman.Keys);
+    }
+
+    [Fact]
+    public void keys_that_differ_only_in_case_are_one_key_the_first_in_a_section_and_the_later_file_wins()
+    {
+        // As Srmg has modelScale=1 and later ModelScale=1.2 and the game reads 1.0. unitskin.txt is read before
+        // unitweaponsskin.txt; the key keeps the spelling it was first read with.
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nCaseTest=first\r\ncasetest=second\r\nCaseTwo=a\r\nname:SD=a\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nCASETWO=third\r\nNAME:sd=b\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("first", footman["CaseTest"]);
+        Assert.Equal("first", footman["casetest"]);
+        Assert.Single(footman.Keys, key => string.Equals(key, "casetest", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("third", footman["CaseTwo"]);
+        Assert.Equal("b", footman["name:sd"]);
+        Assert.Single(footman.Keys, key => string.Equals(key, "name:sd", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void a_line_with_text_after_the_bracket_is_not_a_header_and_its_keys_repeat_the_sections()
+    {
+        // As unitskin.txt has "[Hleo] leonid" after [fapo]: the game reads fapo as the Apothecary, the first values.
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nRepeatTest=first\r\n\r\n[Hxxx] note\r\nRepeatTest=second\r\nOnlyLater=kept\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("first", footman["RepeatTest"]);
+        Assert.Equal("kept", footman["OnlyLater"]);
     }
 
     [Fact]
@@ -428,6 +462,91 @@ public class GameTablesTests
         var error = Assert.Throws<FormatException>(() => GameTables.OpenExport(copy.Folder).Objects(Kind.Item, null));
 
         Assert.Contains("itemdata.slk", error.Message);
+    }
+
+    private static Dictionary<string, byte[]> MapFiles(params (string Path, string Text)[] files)
+    {
+        return files.ToDictionary(file => file.Path, file => System.Text.Encoding.UTF8.GetBytes(file.Text));
+    }
+
+    [Fact]
+    public void a_maps_table_replaces_the_games_whatever_the_path_spelling()
+    {
+        // The map's unitdata.slk has two rows: hfoo, whose sort it changes, and a new hmap. Hpal is not in it.
+        var map = MapFiles((
+            @"UNITS\UnitData.SLK",
+            "ID;PWXL;N;E\r\nB;X3;Y3;D0\r\nC;X1;Y1;K\"unitID\"\r\nC;X2;K\"sort\"\r\nC;X3;K\"prio\"\r\n"
+            + "C;X1;Y2;K\"hfoo\"\r\nC;X2;K\"zz\"\r\nC;X3;K7\r\nC;X1;Y3;K\"hmap\"\r\nC;X2;K\"zy\"\r\nC;X3;K\"new\"\r\nE\r\n"));
+
+        var units = GameTables.OpenExport(MiniExport(), map).Objects(Kind.Unit, null);
+
+        Assert.Equal(new[] { "hfoo", "hmap" }, units.Select(u => u.Id));
+        Assert.Equal("zz", Find(units, "hfoo").Values["sort"]);
+        Assert.Equal("7", Find(units, "hfoo").Values["prio"]);
+        Assert.Equal("420", Find(units, "hfoo").Values["HP"]);
+        Assert.Equal("zy", Find(units, "hmap").Values["sort"]);
+    }
+
+    [Fact]
+    public void a_maps_table_replaces_a_balance_sets_copy_too()
+    {
+        // The game's melee_v0 gives the footman 450 hit points.
+        var map = MapFiles((
+            "units/unitbalance.slk",
+            "ID;PWXL;N;E\r\nB;X2;Y3;D0\r\nC;X1;Y1;K\"unitBalanceID\"\r\nC;X2;K\"HP\"\r\n"
+            + "C;X1;Y2;K\"hfoo\"\r\nC;X2;K777\r\nC;X1;Y3;K\"Hpal\"\r\nC;X2;K888\r\nE\r\n"));
+        var tables = GameTables.OpenExport(MiniExport(), map);
+
+        Assert.Equal("777", Find(tables.Objects(Kind.Unit, null), "hfoo").Values["HP"]);
+        Assert.Equal("777", Find(tables.Objects(Kind.Unit, "melee_v0"), "hfoo").Values["HP"]);
+        Assert.Equal("888", Find(tables.Objects(Kind.Unit, "custom_v0"), "Hpal").Values["HP"]);
+    }
+
+    [Fact]
+    public void a_maps_strings_file_replaces_the_locales()
+    {
+        var map = MapFiles((@"Units\HumanUnitStrings.txt", "[hfoo]\r\nName=Mapfoot\r\nTip=Train it\r\n"));
+
+        var units = GameTables.OpenExport(MiniExport(), map).Objects(Kind.Unit, null);
+
+        Assert.Equal("Mapfoot", Find(units, "hfoo").Values["Name"]);
+        Assert.Equal("Train it", Find(units, "hfoo").Values["Tip"]);
+        Assert.DoesNotContain("Name", Find(units, "Hpal").Values.Keys);
+    }
+
+    [Fact]
+    public void a_file_the_map_lacks_is_read_from_the_game()
+    {
+        var map = MapFiles((@"Units\HumanUnitStrings.txt", "[hfoo]\r\nName=Mapfoot\r\n"), (@"Sound\Other.txt", "x"));
+
+        var tables = GameTables.OpenExport(MiniExport(), map);
+
+        Assert.Equal("100", Find(tables.Objects(Kind.Unit, null), "Hpal").Values["HP"]);
+        Assert.Equal("Hit Points Maximum (Base)", tables.Label("WESTRING_UEVAL_UHPM"));
+    }
+
+    [Fact]
+    public void a_maps_file_nothing_reads_leaves_the_tables_as_the_games()
+    {
+        var plain = GameTables.OpenExport(MiniExport()).Objects(Kind.Unit, null);
+
+        var withMap = GameTables.OpenExport(MiniExport(), MapFiles(("war3map.w3u", "x"))).Objects(Kind.Unit, null);
+
+        Assert.Equal(plain.Select(u => u.Id), withMap.Select(u => u.Id));
+        Assert.Equal(Find(plain, "hfoo").Values, Find(withMap, "hfoo").Values);
+    }
+
+    [Fact]
+    public void a_missing_file_names_the_game_and_the_map()
+    {
+        using var copy = new TempExport(MiniExport());
+        var tables = GameTables.OpenExport(copy.Folder, MapFiles((@"Units\UnitData.slk", "")));
+        File.Delete(Path.Combine(copy.Folder, "units", "abilitydata.slk"));
+
+        var error = Assert.Throws<FileNotFoundException>(() => tables.Objects(Kind.Ability, null));
+
+        Assert.Contains(copy.Folder, error.Message);
+        Assert.Contains("1 file of the map", error.Message);
     }
 
     private sealed class TempExport : IDisposable

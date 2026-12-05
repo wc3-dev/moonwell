@@ -550,6 +550,12 @@ namespace Moonwell
             Asked(frame).Text = text;
         }
 
+        /// <summary>A frame's text as this machine has it: what was last written, or for one of the F10 menu's buttons the game's own label (see MenuLabels).</summary>
+        public string FrameText(framehandle frame)
+        {
+            return Live(frame).Text;
+        }
+
         /// <summary>Aligns a frame's text.</summary>
         public void AlignFrameText(framehandle frame, int vertical, int horizontal)
         {
@@ -613,8 +619,24 @@ namespace Moonwell
         /// <summary>The name the chat box has here, as the game's frames are kept: the game UI's child 12's child 1.</summary>
         public const string ChatBoxName = "origin 0 0 child 12 child 1";
 
+        /// <summary>The label the game gives each F10 menu button, on the frame that draws it, as read at the game's start (English, 3.0.1.24371, seen 12-04, the hotkey's letter marked in colour); a frame has it from its first lookup.</summary>
+        public Dictionary<string, string> MenuLabels = new Dictionary<string, string>
+        {
+            ["PauseButtonText"] = "Pause Ga|Cffffffffm|Re",
+            ["SaveGameButtonText"] = "|CffffffffS|Rave Game",
+            ["LoadGameButtonText"] = "|CffffffffL|Road Game",
+            ["OptionsButtonText"] = "|CffffffffO|Rptions",
+            ["HelpButtonText"] = "|CffffffffH|Relp",
+            ["TipsButtonText"] = "|CffffffffT|Rips",
+            ["EndGameButtonText"] = "|CffffffffE|Rnd Game",
+            ["ReturnButtonText"] = "|CffffffffR|Return to Game",
+        };
+
         /// <summary>The game's HUD frames looked up, by name or as "origin kind index", made at the first lookup.</summary>
         public Dictionary<string, FakeFrame> GameFrames = new Dictionary<string, FakeFrame>();
+
+        /// <summary>The game's frames the game does not have in this mode, by name: looking one up gives null. Set before the package installs.</summary>
+        public HashSet<string> MissingGameFrames = new HashSet<string>();
 
         /// <summary>How many lookups of the game's HUD were made.</summary>
         public int Lookups;
@@ -635,6 +657,11 @@ namespace Moonwell
         public framehandle? GameFrame(string name, int context = 0)
         {
             Lookups++;
+            if (MissingGameFrames.Contains(name))
+            {
+                return null;
+            }
+
             var key = context == 0 ? name : name + " " + context;
             Game(key);
             return named[key];
@@ -648,6 +675,11 @@ namespace Moonwell
                 found = new framehandle();
                 named[name] = found;
                 frames[found] = new FakeFrame { Under = name };
+                if (MenuLabels.TryGetValue(name, out var label))
+                {
+                    frames[found].Text = label;
+                }
+
                 handles[frames[found]] = found;
                 GameFrames[name] = frames[found];
             }
@@ -708,18 +740,23 @@ namespace Moonwell
 
         private bool eventLeft;
 
+        /// <summary>How many times this machine was told to listen for mouse releases, and for Esc.</summary>
+        public int MouseUpListens, EscapeListens;
+
         /// <summary>This machine's cursor, in pixels from the window's top left.</summary>
         public int MouseX, MouseY;
 
         /// <summary>Listens for every player's mouse releases.</summary>
         public void ListenMouseUp(System.Action action)
         {
+            MouseUpListens++;
             mouseUp = action;
         }
 
         /// <summary>Listens for every player's Esc.</summary>
         public void ListenEscape(System.Action action)
         {
+            EscapeListens++;
             escape = action;
         }
 

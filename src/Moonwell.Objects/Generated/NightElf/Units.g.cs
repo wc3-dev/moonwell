@@ -2507,7 +2507,7 @@ namespace Moonwell.Objects
                     RequiredAnimationNames = "alternateex";
                     RequiredAttachmentLinkNames = "alternate";
                     RequiredBoneNames = "alternate";
-                    Scale = 0.85f;
+                    Scale = 0.95f;
                     ScaleProjectiles = true;
                     SelectionCircleHeight = 230f;
                     SelectionCircleOnWater = false;

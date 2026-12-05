@@ -21,7 +21,8 @@ namespace Moonwell.Build.Tests
             "moonwell objects       [folder] [--to-map]\n" +
             "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +
             "moonwell game find     <path> [--mode sd|hd|de] [--game <folder>]\n" +
-            "moonwell game extract  <path> [--out <path>] [--mode sd|hd|de] [--game <folder>]";
+            "moonwell game extract  <path> [--out <path>] [--mode sd|hd|de] [--game <folder>]\n" +
+            "moonwell game scripts  [--out <folder>] [--game <folder>]";
 
         private readonly SampleBuilds builds;
         private readonly TestFolders folders;
@@ -181,7 +182,11 @@ namespace Moonwell.Build.Tests
         [InlineData("unknown option '--run' for objects", "objects", "--run")]
         [InlineData("unknown option '--to-map' for build", "build", "--to-map")]
         [InlineData("--game needs --run", "watch", "--game", "game.exe")]
-        [InlineData("game needs find or extract", "game")]
+        [InlineData("game needs find, extract or scripts", "game")]
+        [InlineData("unexpected argument 'x'", "game", "scripts", "x")]
+        [InlineData("unknown option '--mode' for game scripts", "game", "scripts", "--mode", "hd")]
+        [InlineData("--out needs a path", "game", "scripts", "--out")]
+        [InlineData("--game needs the game's folder", "game", "scripts", "--game")]
         [InlineData("unknown command 'game list'", "game", "list", "x")]
         [InlineData("game find needs a path", "game", "find")]
         [InlineData("unexpected argument 'two'", "game", "find", "one", "two")]
@@ -625,6 +630,36 @@ namespace Moonwell.Build.Tests
             Assert.Matches(@"^✓ Wrote \d+ files into ", output.Trim());
             Assert.True(new FileInfo(Path.Combine(target, "Units", "Human", "HeroPaladin", "HeroPaladinWhat1.ogg")).Length > 0);
             Assert.False(File.Exists(Path.Combine(target, "Units", "Human", "HeroPaladin", "HeroPaladinDeath.ogg")));
+        }
+
+        [InstallFact]
+        public void game_scripts_writes_both_files_under_out_in_the_folder_of_the_build()
+        {
+            var target = folders.TemporaryFolderOutsideRepository();
+            var key = GameInstall.Build(GameInstall.Find()!).Key;
+
+            for (var round = 0; round < 2; round++)
+            {
+                var (exitCode, output, _, _) = Run("game", "scripts", "--out", target);
+
+                Assert.Equal(0, exitCode);
+                Assert.Equal($"✓ Wrote common.j and Blizzard.j into {Path.Combine(target, key)}", output.Trim());
+                Assert.StartsWith("//", File.ReadAllText(Path.Combine(target, key, "common.j")).TrimStart());
+                Assert.True(new FileInfo(Path.Combine(target, key, "Blizzard.j")).Length > 0);
+                Assert.Equal(2, Directory.GetFiles(Path.Combine(target, key)).Length);
+            }
+        }
+
+        [Fact]
+        public void game_scripts_without_an_install_exits_1()
+        {
+            var empty = folders.TemporaryFolderOutsideRepository();
+            Directory.CreateDirectory(empty);
+
+            var (exitCode, _, error, _) = Run("game", "scripts", "--game", empty);
+
+            Assert.Equal(1, exitCode);
+            Assert.StartsWith("error    No Warcraft III install", error);
         }
 
         public void Dispose()

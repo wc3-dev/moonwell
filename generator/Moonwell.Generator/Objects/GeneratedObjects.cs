@@ -93,9 +93,10 @@ public static class GeneratedObjects
         }
 
         var constructors = new StandardConstructors(fieldsOf, everything.Select(obj => (obj, names[(obj.Kind, obj.Id)])));
+        var codes = everything.Where(obj => obj.Kind == Kind.Ability && obj.Code != null).ToDictionary(obj => obj.Id, obj => obj.Code!, StringComparer.Ordinal);
         foreach (var (ns, classes) in byNamespace)
         {
-            files[PathOf(ns)] = header + "\n" + ObjectsWriter.Group(ns, classes, fieldsOf[Kind.Ability], constructors) + footer;
+            files[PathOf(ns)] = header + "\n" + ObjectsWriter.Group(ns, classes, fieldsOf[Kind.Ability], constructors, codes) + footer;
         }
 
         return files;

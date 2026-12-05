@@ -307,6 +307,28 @@ namespace Moonwell.Build.Tests
                 error.Message.Split(Environment.NewLine));
         }
 
+        [Fact]
+        public void every_folder_gone_since_the_tables_were_read_is_a_mistake_of_the_round_copies_at_its_of_cell()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Wolves"));
+            Directory.CreateDirectory(Path.Combine(project.AssetsFolder, "Bears"));
+            File.WriteAllText(Path.Combine(project.AssetsFolder, "Icons.looks.csv"), "Name,Of,Round\nWolves,Wolves,yes\nBears,Bears,yes\n");
+            var tables = LookFiles.Read(project);
+            Directory.Delete(Path.Combine(project.AssetsFolder, "Wolves"));
+            Directory.Delete(Path.Combine(project.AssetsFolder, "Bears"));
+
+            var error = Assert.Throws<BuildException>(() => LookFiles.Rounds(project, tables, _ => Array.Empty<string>(), TextWriter.Null));
+
+            Assert.Equal(
+                new[]
+                {
+                    @"assets\Icons.looks.csv:2:8: Of is objects or a folder in assets, and there is no assets\Wolves",
+                    @"assets\Icons.looks.csv:3:7: Of is objects or a folder in assets, and there is no assets\Bears",
+                },
+                error.Message.Split(Environment.NewLine));
+        }
+
         [InstallFact]
         public void every_icon_the_object_data_names_gets_a_round_copy_in_every_graphics_mode()
         {

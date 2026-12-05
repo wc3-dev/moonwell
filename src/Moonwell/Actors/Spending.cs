@@ -10,8 +10,12 @@ namespace Moonwell
     /// before the death of one of its buildings, in its instant: what comes after the death is income (Unsummon's last
     /// payment). And one of exactly what a build order cost, before its construction starts: the game takes the cost at
     /// the order, and gives it back with no event when the builder never builds (probe check-spending, 11-29). A rise is
-    /// held for the instant until one of these tells it. After a cancel event it is taken off at once, and if it is
-    /// exactly what a build order cost, that build no longer waits, as before the event (see unstarted).
+    /// held for the instant until one of these tells it. A cancel event knows which side its own refund is on: for a
+    /// training, research or revive it comes after the event, and the event claims the next gold and lumber rise, which
+    /// are taken off and take no waiting build off, whatever they amount to; for a building under construction or an
+    /// upgrade it comes before, and the build that rise took off the list, if any, is put back when the event comes. Any
+    /// other rise after a cancel event is taken off, and if it is exactly what a build order cost, that build no longer
+    /// waits (see unstarted).
     /// </summary>
     internal static class Spending
     {
@@ -29,7 +33,7 @@ namespace Moonwell
         /// <summary>Whether a player's rises in this instant are refunds, by slot.</summary>
         private static bool[] refunding = new bool[Player.MaxSlots];
 
-        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. And a cancelled unit's refund of exactly the cost of an unstarted build takes that build off this list, before or after the cancel event, and the build's own refund is then missed. Revisit if the game ever tells whose refund it is, or if either is seen to matter.</summary>
+        /// <summary>The builds each player has paid for and not started, by slot. shortcut: a refund names no builder, so of two builds of the same cost it takes the first, and if that was the other builder's and the builder left in the list then goes, the other's refund is missed. And a token-trained hero's cancel gives nothing back, so a build's refund right after it is taken for the cancel's and the build keeps waiting, and the refunds of a building's queued units before its death (no cancel event follows a killed building) may take a waiting build of the same cost off. Revisit if the game ever tells whose refund it is, or if either is seen to matter.</summary>
         private static List<Cost>?[] unstarted = new List<Cost>?[Player.MaxSlots];
 
         /// <summary>What each building type last cost a player, by slot and type id: its construction's start takes one of that cost off unstarted.</summary>
@@ -46,6 +50,23 @@ namespace Moonwell
 
         /// <summary>Each player's last change, when it was a held rise of its gold: the gold of a refund whose lumber may come next. 0 for none.</summary>
         private static int[] goldBack = new int[Player.MaxSlots];
+
+        /// <summary>What a player's last cancel event of a refund-after kind still expects, by slot: 0 nothing, 1 its gold and lumber, 2 its lumber only.</summary>
+        private static int[] owed = new int[Player.MaxSlots];
+
+        /// <summary>The build the last refund took off a player's unstarted list, by slot, for a cancel event whose refund came first to put it back; null for none.</summary>
+        private static Cost?[] took = new Cost?[Player.MaxSlots];
+
+        /// <summary>Where that build was on the list.</summary>
+        private static int[] tookAt = new int[Player.MaxSlots];
+
+        /// <summary>Whether a player's last change was a rise of its gold, so that a lumber rise next is the same refund's.</summary>
+        private static bool[] goldRose = new bool[Player.MaxSlots];
+
+        /// <summary>The build and place the last Forget took off.</summary>
+        private static Cost? forgotten;
+
+        private static int forgottenAt;
 
         /// <summary>The place whose next change is one Moonwell is making; -1 for none.</summary>
         private static int setting = -1;
@@ -74,6 +95,11 @@ namespace Moonwell
             payingBuilder = new unit?[Player.MaxSlots];
             payingGold = new int[Player.MaxSlots];
             goldBack = new int[Player.MaxSlots];
+            owed = new int[Player.MaxSlots];
+            took = new Cost?[Player.MaxSlots];
+            tookAt = new int[Player.MaxSlots];
+            goldRose = new bool[Player.MaxSlots];
+            forgotten = null;
             setting = -1;
             clear = null;
         }
@@ -114,6 +140,12 @@ namespace Moonwell
 
             var back = goldBack[slot];
             goldBack[slot] = 0;
+            if (isGold || !goldRose[slot])
+            {
+                took[slot] = null;
+            }
+
+            goldRose[slot] = false;
             if (by < 0)
             {
                 spent[place] -= by;
@@ -128,20 +160,35 @@ namespace Moonwell
                 return;
             }
 
+            goldRose[slot] = isGold;
             if (refunding[slot])
             {
-                // Taken off whatever it is; one build of exactly its cost no longer waits, as with a held rise.
+                // Taken off whatever it is.
                 TakeOff(place, rise);
+                if (owed[slot] != 0 && (owed[slot] == 1 || !isGold))
+                {
+                    // A cancel event's own refund: it takes no build off the list.
+                    owed[slot] = isGold ? 2 : 0;
+                    return;
+                }
+
+                owed[slot] = 0;
+
+                // One build of exactly its cost no longer waits, as with a held rise.
                 if (isGold)
                 {
-                    if (!Forget(slot, rise, 0))
+                    if (Forget(slot, rise, 0))
+                    {
+                        Remember(slot);
+                    }
+                    else
                     {
                         goldBack[slot] = rise;
                     }
                 }
-                else
+                else if (Forget(slot, back, rise))
                 {
-                    Forget(slot, back, rise);
+                    Remember(slot);
                 }
 
                 return;
@@ -162,8 +209,14 @@ namespace Moonwell
             }
         }
 
-        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds.</summary>
-        internal static void Refunded(int slot)
+        private static void Remember(int slot)
+        {
+            took[slot] = forgotten;
+            tookAt[slot] = forgottenAt;
+        }
+
+        /// <summary>One of a player's cancel events: its rises in this instant, before and after, are refunds. refundBefore is whether its own refund came before the event (a hall's upgrade, a building under construction) and not after it (training, research, an altar's revive).</summary>
+        internal static void Refunded(int slot, bool refundBefore)
         {
             if (slot < 0 || slot >= Player.MaxSlots)
             {
@@ -172,6 +225,28 @@ namespace Moonwell
 
             refunding[slot] = true;
             TakeOffHeld(slot);
+            if (refundBefore)
+            {
+                // The rise that took a waiting build off was this cancel's refund, not the build's.
+                var build = took[slot];
+                took[slot] = null;
+                if (build != null)
+                {
+                    var waiting = unstarted[slot];
+                    if (waiting == null)
+                    {
+                        waiting = new List<Cost>();
+                        unstarted[slot] = waiting;
+                    }
+
+                    waiting.Insert(Math.Min(tookAt[slot], waiting.Count), build);
+                }
+            }
+            else
+            {
+                owed[slot] = 1;
+            }
+
             clear ??= Game.Instance.OwnAfter(0.0f, Clear);
         }
 
@@ -339,6 +414,7 @@ namespace Moonwell
 
             Give(slot * 2, gold);
             Give(slot * 2 + 1, lumber);
+            Remember(slot);
             return true;
         }
 
@@ -362,6 +438,8 @@ namespace Moonwell
             {
                 if (waiting[i].Gold == gold && waiting[i].Lumber == lumber)
                 {
+                    forgotten = waiting[i];
+                    forgottenAt = i;
                     waiting.RemoveAt(i);
                     return true;
                 }
@@ -396,6 +474,9 @@ namespace Moonwell
                 EndPaying(slot);
                 refunding[slot] = false;
                 goldBack[slot] = 0;
+                owed[slot] = 0;
+                took[slot] = null;
+                goldRose[slot] = false;
                 held[slot * 2] = 0;
                 held[slot * 2 + 1] = 0;
             }

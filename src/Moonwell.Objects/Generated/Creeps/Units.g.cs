@@ -30079,7 +30079,7 @@ namespace Moonwell.Objects
                     RepairLumberCost = 100;
                     RepairTime = 70;
                     RequiredAnimationNamesAttachments = "medium";
-                    Scale = 0.95f;
+                    Scale = 1.3f;
                     ScaleProjectiles = true;
                     SelectionCircleHeight = 0f;
                     SelectionCircleOnWater = false;

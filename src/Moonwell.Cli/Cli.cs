@@ -22,6 +22,7 @@ namespace Moonwell.Tool
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
             ("game find", "<path> [--mode sd|hd|de] [--game <folder>]"),
             ("game extract", "<path> [--out <path>] [--mode sd|hd|de] [--game <folder>]"),
+            ("game scripts", "[--out <folder>] [--game <folder>]"),
         };
 
         // Folders of the project a change in which is no reason to build again: what the builds write, and the tools'.
@@ -66,7 +67,17 @@ namespace Moonwell.Tool
                     return Usage(error, problem);
                 }
 
-                return Report(error, () => Game(game, output));
+                return Report(error, () =>
+                {
+                    if (game.Scripts)
+                    {
+                        Scripts(game, output);
+                    }
+                    else
+                    {
+                        Game(game, output);
+                    }
+                });
             }
 
             if (!TryParse(args, out var options, out var wrong))
@@ -442,6 +453,13 @@ namespace Moonwell.Tool
             }
         }
 
+        // game scripts: the install's common.j and Blizzard.j into the folder the build reads them from, or under --out.
+        private static void Scripts(GameOptions options, TextWriter output)
+        {
+            var folder = GameScripts.Seed(InstallOf(options.Install), options.Out ?? GameScripts.CacheRoot);
+            new Say(output).Result($"Wrote common.j and Blizzard.j into {folder}");
+        }
+
         private static void Write(string target, byte[]? bytes)
         {
             if (Path.GetDirectoryName(Path.GetFullPath(target)) is { } folder)
@@ -471,19 +489,20 @@ namespace Moonwell.Tool
             // mdx takes its model and the same options as game find, its paths looked for in HD art unless told.
             var model = args.Length > 0 && args[0] == "mdx";
             options = new GameOptions { Mode = model ? "hd" : "sd" };
-            if (!model && (args.Length < 2 || args[1] is not ("find" or "extract")))
+            if (!model && (args.Length < 2 || args[1] is not ("find" or "extract" or "scripts")))
             {
-                problem = args.Length < 2 ? "game needs find or extract" : $"unknown command 'game {args[1]}'";
+                problem = args.Length < 2 ? "game needs find, extract or scripts" : $"unknown command 'game {args[1]}'";
                 return false;
             }
 
             var command = model ? "mdx" : $"game {args[1]}";
             options.Extract = !model && args[1] == "extract";
+            options.Scripts = !model && args[1] == "scripts";
             for (var i = model ? 1 : 2; i < args.Length; i++)
             {
                 var argument = args[i];
                 var next = i + 1 < args.Length ? args[i + 1] : null;
-                if (argument == "--mode" && next is "sd" or "hd" or "de")
+                if (argument == "--mode" && !options.Scripts && next is "sd" or "hd" or "de")
                 {
                     options.Mode = args[++i];
                 }
@@ -491,17 +510,17 @@ namespace Moonwell.Tool
                 {
                     options.Install = args[++i];
                 }
-                else if (argument == "--out" && options.Extract && next != null)
+                else if (argument == "--out" && (options.Extract || options.Scripts) && next != null)
                 {
                     options.Out = args[++i];
                 }
-                else if (argument.StartsWith("--", StringComparison.Ordinal) || options.Path.Length > 0)
+                else if (argument.StartsWith("--", StringComparison.Ordinal) || options.Path.Length > 0 || options.Scripts)
                 {
                     problem = argument switch
                     {
-                        "--mode" => "--mode takes sd, hd or de",
+                        "--mode" when !options.Scripts =>"--mode takes sd, hd or de",
                         "--game" => "--game needs the game's folder",
-                        "--out" when options.Extract => "--out needs a path",
+                        "--out" when options.Extract || options.Scripts => "--out needs a path",
                         _ => Unexpected(argument, command),
                     };
                     return false;
@@ -512,7 +531,7 @@ namespace Moonwell.Tool
                 }
             }
 
-            problem = options.Path.Length > 0 ? string.Empty : $"{command} needs a {(model ? "model" : "path")}";
+            problem = options.Scripts || options.Path.Length > 0 ? string.Empty : $"{command} needs a {(model ? "model" : "path")}";
             return problem.Length == 0;
         }
 
@@ -628,6 +647,9 @@ namespace Moonwell.Tool
         private sealed class GameOptions
         {
             public bool Extract { get; set; }
+
+            // game scripts: no path; --out names a cache root.
+            public bool Scripts { get; set; }
 
             public string Path { get; set; } = string.Empty;
 
