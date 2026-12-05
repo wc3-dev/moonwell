@@ -71,6 +71,11 @@ namespace Moonwell.Build
             }
 
             CheckShared(arts);
+            foreach (var build in arts.Where(command => command.Name is "Build" or "BuildHuman"))
+            {
+                log.WriteLine($"warning: Commands.{build.Name}.Art does nothing in the game (seen under the Orc HUD, 12-05): the game keeps its own build pictures; the key is written anyway");
+            }
+
             var own = IniFile.OwnCopy(project, MapPath);
             var content = Replace(own != null ? File.ReadAllBytes(own) : Array.Empty<byte>(), arts, own != null ? log : null);
             var target = Path.Combine(project.StagedFolder, MapPath);

@@ -208,7 +208,25 @@ AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" }
   labels.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
-- The minimap's picture, `war3mapMap.blp`, has no setting yet; the build packs the one World Editor saved.
+
+### The minimap's picture
+
+`MinimapPicture` puts a picture of the map's own on the minimap, with no World Editor step:
+
+```csharp
+MinimapPicture = @"minimap\Siege.png";
+```
+
+- The picture is a PNG or a JPG in `assets\` of the playable area, of any size. The build does not pack it as a texture:
+  it writes it over the map's `war3mapMap.blp`, 256 by 256 pixels. Without `MinimapPicture`, the one World Editor saved
+  is kept.
+- On a map that is not square the game shows the playable area in the middle of the square minimap, the longer side
+  across all of it (seen), so the build scales the picture into that part and leaves the rest black. Give the picture the
+  area's shape (520 by 200 for an area of 52 by 20 tiles); another shape is stretched to it, which the build notes.
+- The picture is the minimap's ground only: the game draws units, icons, fog and the camera's frame over it. A
+  see-through part shows black (seen).
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG or JPG or can't be read, and
+  for a file in `assets\` that would be `war3mapMap.blp` too.
 
 ### The loading screen
 
@@ -301,7 +319,8 @@ Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandB
   build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
   `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
   `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
-  button's `Art`; another race's HUD is not seen. The path is not checked, and a wrong one shows a green square.
+  button's `Art`; another race's HUD is not seen. The build still writes those keys, and warns when `Build.Art` or
+  `BuildHuman.Art` is set. The path is not checked, and a wrong one shows a green square.
 - The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
