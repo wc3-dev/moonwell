@@ -13,8 +13,8 @@ namespace Moonwell.AI.Combat
     /// its route. A map inherits it and overrides <c>Root</c> for a tree of its own from the same nodes.
     /// </para>
     /// <para>
-    /// With <c>ByAttackMove</c> it marches instead and leaves the fighting to the game: it gives the unit an attack-move to
-    /// the next point ahead on its route with the later points queued after it, and the game walks the unit on and picks its
+    /// With <c>ByAttackMove</c> it marches instead and leaves the fighting to the game: it has the unit attack-move to
+    /// the next point ahead on its route and then to each later point in turn, and the game walks the unit on and picks its
     /// targets. It has no full control, and <c>Targets</c>, <c>Spells</c>, <c>PullBack</c>, <c>MeetRange</c> and
     /// <c>Leash</c> do not apply. <c>Resend</c> sends units that stand idle on their way on again.
     /// </para>
@@ -90,8 +90,8 @@ namespace Moonwell.AI.Combat
         }
 
         /// <summary>
-        /// Whether it marches by attack-move: at its first think it gives the unit an attack-move to the next point ahead on its
-        /// route and queues the later points, as <c>CombatNodes.AttackMoveRoute</c> does, and the game walks the unit and picks
+        /// Whether it marches by attack-move: at its first think it has the unit attack-move to the next point ahead on its
+        /// route and then to each later point, as <c>CombatNodes.AttackMoveRoute</c> does, and the game walks the unit and picks
         /// its targets. False, the default, walks the route with move orders and picks targets itself. When true, <c>Targets</c>,
         /// <c>Spells</c>, <c>PullBack</c>, <c>MeetRange</c> and <c>Leash</c> do not apply, and the brain has no full control,
         /// which would answer the game's own picks with hold position. Set it before the brain is added to its unit.

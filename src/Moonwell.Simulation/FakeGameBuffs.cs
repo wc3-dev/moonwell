@@ -25,9 +25,10 @@ namespace Moonwell
 
         /// <summary>
         /// Puts a game buff on a unit: its level reads 1 from now; with seconds above 0 it runs out after them. The flags say the
-        /// buff's kind for RemoveMatching and CountMatching: negative, magic and none of aura, timed life and auto-dispel unless given.
+        /// buff's kind for RemoveMatching and CountMatching: negative, magic and none of physical, aura, timed life and auto-dispel
+        /// unless given. A buff given with <c>magic: false</c> is physical only with <c>physical: true</c>.
         /// </summary>
-        public void Give(unit u, int buffId, float seconds = 0.0f, bool positive = false, bool magic = true, bool aura = false, bool timedLife = false, bool autoDispel = false)
+        public void Give(unit u, int buffId, float seconds = 0.0f, bool positive = false, bool magic = true, bool aura = false, bool timedLife = false, bool autoDispel = false, bool physical = false)
         {
             world.SetAbilityLevel(u, buffId, 1);
             if (!kinds.TryGetValue(u, out var ofUnit))
@@ -36,7 +37,7 @@ namespace Moonwell
                 kinds[u] = ofUnit;
             }
 
-            ofUnit[buffId] = new FakeBuffKind { Positive = positive, Magic = magic, Aura = aura, TimedLife = timedLife, AutoDispel = autoDispel };
+            ofUnit[buffId] = new FakeBuffKind { Positive = positive, Magic = magic, Physical = physical, Aura = aura, TimedLife = timedLife, AutoDispel = autoDispel };
             if (!given.TryGetValue(u, out var buffs))
             {
                 buffs = new List<int>();
@@ -63,18 +64,27 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Takes off the game buffs the filters match, as UnitRemoveBuffsEx does. A buff is matched when it is of a polarity asked
-        /// for and of a kind asked for (magic or physical), and an aura, timed life or auto-dispel buff only when its flag is asked for.
+        /// Takes off the game buffs the filters match, as UnitRemoveBuffsEx does (seen 12-05): those CountMatching counts, but
+        /// none with positive and negative both false.
         /// </summary>
         public void RemoveMatching(unit u, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
         {
+            if (!positive && !negative)
+            {
+                return;
+            }
+
             foreach (var buffId in MatchingBuffs(u, positive, negative, magic, physical, timedLife, aura, autoDispel))
             {
                 Take(u, buffId);
             }
         }
 
-        /// <summary>How many game buffs the filters match, as UnitCountBuffsEx counts them; the same reading as RemoveMatching.</summary>
+        /// <summary>
+        /// How many game buffs the filters match, as UnitCountBuffsEx counts them (seen 12-05): of a polarity asked for, either
+        /// one when none is; magic when magic is true, physical when physical is, auto-dispel when autoDispel is; an aura's and a
+        /// timed life's only with their flags.
+        /// </summary>
         public int CountMatching(unit u, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
         {
             return MatchingBuffs(u, positive, negative, magic, physical, timedLife, aura, autoDispel).Count;
@@ -97,10 +107,9 @@ namespace Moonwell
                 }
 
                 var kind = ofUnit[buffId];
-                // shortcut: this literal reading of the filters (polarity and magic/physical each an or, the three flags only widen) is not seen in the game; revisit when a probe of UnitRemoveBuffsEx shows what each filter matches.
-                var polarity = (positive && kind.Positive) || (negative && !kind.Positive);
-                var nature = (magic && kind.Magic) || (physical && !kind.Magic);
-                if (polarity && nature && (!kind.Aura || aura) && (!kind.TimedLife || timedLife) && (!kind.AutoDispel || autoDispel))
+                var polarity = (!positive && !negative) || (kind.Positive ? positive : negative);
+                var narrowed = (!magic || kind.Magic) && (!physical || kind.Physical) && (!autoDispel || kind.AutoDispel);
+                if (polarity && narrowed && (!kind.Aura || aura) && (!kind.TimedLife || timedLife))
                 {
                     found.Add(buffId);
                 }

@@ -237,6 +237,42 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "the cinematic's end leaves the newer game fade: " + string.Join("|", world.ScreenCalls));
         }
 
+        // Fades out, waits long.
+        private static IEnumerable<Wait> DarkThenStay(Cinematic cine)
+        {
+            yield return cine.FadeOut(1f);
+            yield return Wait.Seconds(20f);
+        }
+
+        /// <summary>A cinematic that ends after a newer game fade leaves that fade as it is, faded out or not; another player's fade, which draws nothing here, does not keep it from fading back.</summary>
+        public static void EndLeavesNewerFade(FakeWorld world)
+        {
+            var dark = Cinematic.Play(DarkThenStay, Game.Instance);
+            world.Advance(1.1f);
+            Game.FadeOut(1f, Color.Red);
+            world.ScreenCalls.Clear();
+            dark.End();
+            world.Advance(2f);
+            Expect.Equal(false, world.ScreenCalls.Exists(call => call.StartsWith("filter")), "a faded out cinematic's end: " + string.Join("|", world.ScreenCalls));
+
+            var clear = Cinematic.Play(FadeThenStay, Game.Instance);
+            world.Advance(0.1f);
+            Game.FadeOut(1f, Color.Red);
+            world.ScreenCalls.Clear();
+            clear.End();
+            world.Advance(2f);
+            Expect.Equal(false, world.ScreenCalls.Exists(call => call.StartsWith("filter")), "a faded in cinematic's end: " + string.Join("|", world.ScreenCalls));
+
+            TwoPeople(world);
+            var mine = Cinematic.Play(DarkThenStay, Game.Instance, Player.One);
+            world.Advance(1.1f);
+            Player.Two.FadeOut(1f);
+            world.ScreenCalls.Clear();
+            mine.End();
+            world.Advance(2f);
+            Expect.True(world.ScreenCalls.Contains("filter 255 to 0") && world.ScreenCalls.Contains("filter off"), "fades back after another player's fade: " + string.Join("|", world.ScreenCalls));
+        }
+
         private static IEnumerable<Wait> Broken(Cinematic cine)
         {
             yield return Wait.Seconds(1f);

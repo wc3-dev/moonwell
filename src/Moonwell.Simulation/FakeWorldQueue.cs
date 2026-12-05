@@ -3,12 +3,17 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// The fake world's order queues: the orders added after a unit's current one (BlzQueue...OrderById), the clearing of a
-    /// unit's orders (BlzUnitClearOrders), and the play's start of the next queued order when a unit goes idle.
+    /// The fake world's order queues: queued orders (BlzQueue...OrderById), which the game puts in front of a unit's current
+    /// one, the clearing of a unit's orders (BlzUnitClearOrders), and the return of the order behind when a unit goes idle.
     /// </summary>
     public sealed partial class FakeWorld
     {
-        /// <summary>An order waiting in a unit's queue: its id, kind, place and target as it was given.</summary>
+        private const int AttackId = 851983;
+        private const int SmartId = 851971;
+        private const int StopId = 851972;
+        private const int HoldId = 851993;
+
+        /// <summary>An order a unit carries out or has waiting: its id, kind, place and target as it was given.</summary>
         private sealed class QueuedOrder
         {
             internal int Id;
@@ -18,8 +23,22 @@ namespace Moonwell
             internal widget? Target;
         }
 
-        /// <summary>The orders each unit has queued after the one it carries out, in the order they start; none until one is queued.</summary>
+        /// <summary>The orders each unit has waiting behind the one it carries out, in the order they come back; none until one is queued.</summary>
         private readonly Dictionary<unit, List<QueuedOrder>> queues = new Dictionary<unit, List<QueuedOrder>>();
+
+        /// <summary>The order each unit was last started on, which a queued order puts behind itself.</summary>
+        private readonly Dictionary<unit, QueuedOrder> carried = new Dictionary<unit, QueuedOrder>();
+
+        private static QueuedOrder OrderOf(int id, OrderKind kind, float x, float y, widget? target)
+        {
+            var order = new QueuedOrder();
+            order.Id = id;
+            order.Kind = kind;
+            order.X = x;
+            order.Y = y;
+            order.Target = target;
+            return order;
+        }
 
         /// <summary>How a queued order reads in Orders: the order's name, its number when the fake knows no name, or a type's four characters.</summary>
         private string QueueName(int id)
@@ -63,13 +82,29 @@ namespace Moonwell
             NoteGone(unit);
             Orders.Add("queue target " + QueueName(id));
             OrderTargets.Add(target);
+            var aimed = target as unit;
+            if (aimed != null && (aimed == unit || dead.Contains(aimed)))
+            {
+                // The game makes an attack on a dead unit or on the unit itself an attack-move to that place, and refuses smart on a dead one.
+                if (id == AttackId)
+                {
+                    return Enqueue(unit, id, OrderKind.Place, XOf(aimed), YOf(aimed), null);
+                }
+
+                if (id == SmartId && aimed != unit)
+                {
+                    return false;
+                }
+            }
+
             return Enqueue(unit, id, OrderKind.Target, 0f, 0f, target);
         }
 
         /// <summary>
-        /// Adds an order to the unit's queue, when OrderAnswer is true. A unit with no current order (0, which an idle unit and one
-        /// holding its position read) and no queue starts it at once, as an order not queued would, event included; any other waits
-        /// until the play finishes the unit's orders before it, or is dropped by an order given without queuing and by ClearOrders.
+        /// Takes a queued order, when OrderAnswer is true, as the game does from code (seen 12-05): it starts at once, with its
+        /// event, and the order the unit was on goes behind it, in front of those already waiting. A unit with no current order
+        /// (0, which an idle unit and one holding its position read) just starts it. A queued attack on a unit drops the orders
+        /// it would put behind; a queued stop or hold ends in the same instant, so the order behind comes back at once.
         /// </summary>
         private bool Enqueue(unit unit, int id, OrderKind kind, float x, float y, widget? target)
         {
@@ -78,32 +113,36 @@ namespace Moonwell
                 return false;
             }
 
-            if (CurrentOrderOf(unit) == 0 && !(queues.TryGetValue(unit, out var waiting) && waiting.Count > 0))
+            var current = CurrentOrderOf(unit);
+            if (id == AttackId && kind == OrderKind.Target && target is unit)
             {
-                StartOrder(unit, id, kind, x, y, target as unit, target as item);
-                return true;
+                queues.Remove(unit);
+            }
+            else if (current != 0)
+            {
+                if (!queues.TryGetValue(unit, out var list))
+                {
+                    list = new List<QueuedOrder>();
+                    queues[unit] = list;
+                }
+
+                list.Insert(0, carried.TryGetValue(unit, out var known) && known.Id == current ? known : OrderOf(current, OrderKind.None, 0f, 0f, null));
             }
 
-            if (!queues.TryGetValue(unit, out var list))
+            StartOrder(unit, id, kind, x, y, target as unit, target as item);
+            if (id == StopId || id == HoldId)
             {
-                list = new List<QueuedOrder>();
-                queues[unit] = list;
+                StartNextQueued(unit);
             }
 
-            var entry = new QueuedOrder();
-            entry.Id = id;
-            entry.Kind = kind;
-            entry.X = x;
-            entry.Y = y;
-            entry.Target = target;
-            list.Add(entry);
             return true;
         }
 
         /// <summary>
-        /// Starts the next order of a played unit's queue once the unit has none (the play just finished it): the order starts as a
-        /// fresh one, its event telling the orders still queued after it. A queued order on a unit that has died or gone by then is
-        /// skipped. A unit with no order has no queue unless the play just ended its order, as an order not queued drops the queue.
+        /// Starts the order behind once a played unit has none (the play just finished its order): it starts as a fresh one, its
+        /// event telling the orders still waiting. An attack on a unit that has died or gone by then becomes an attack-move to its
+        /// place; any other order on one is skipped. A unit with no order has nothing waiting unless the play just ended its
+        /// order, as an order not queued drops the queue.
         /// </summary>
         private void StartNextQueued(unit made)
         {
@@ -117,9 +156,15 @@ namespace Moonwell
                 var next = list[0];
                 list.RemoveAt(0);
                 var aimed = next.Target as unit;
-                if (aimed != null && Gone(aimed))
+                if (aimed != null && (Gone(aimed) || dead.Contains(aimed)))
                 {
-                    continue;
+                    if (next.Id != AttackId)
+                    {
+                        continue;
+                    }
+
+                    next = OrderOf(next.Id, OrderKind.Place, XOf(aimed), YOf(aimed), null);
+                    aimed = null;
                 }
 
                 if (list.Count == 0)
@@ -157,7 +202,7 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// The orders a unit has queued after the one it carries out, in the order they start, as Moonwell's Order objects: kind,
+        /// The orders a unit has waiting behind the one it carries out, in the order they come back, as Moonwell's Order objects: kind,
         /// id, name, the place of a place order, the target of a target order. A target order's place is its target's now, and
         /// that of one with neither the unit's now; IsQueued is whether more orders wait after it. Empty for a unit with none, and
         /// for one Moonwell does not know.

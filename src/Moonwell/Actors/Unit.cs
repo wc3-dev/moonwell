@@ -152,11 +152,11 @@ namespace Moonwell
         [LocalSafe]
         public bool IsSuicidal => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Suicidal);
 
-        /// <summary>Whether the unit attacks from range (UNIT_TYPE_RANGED_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, its type's first attack has a weapon type other than Normal.</summary>
+        /// <summary>Whether the unit attacks from range (UNIT_TYPE_RANGED_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, one of its type's enabled attacks has a weapon type other than Normal. A unit with a melee and a ranged attack, as a Gargoyle, reads both (seen 12-05).</summary>
         [LocalSafe]
         public bool IsRanged => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Ranged);
 
-        /// <summary>Whether the unit attacks in melee (UNIT_TYPE_MELEE_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, its type's first enabled attack has a Normal weapon type, and a unit with no enabled attack is neither melee nor ranged.</summary>
+        /// <summary>Whether the unit attacks in melee (UNIT_TYPE_MELEE_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, one of its type's enabled attacks has a Normal weapon type, and a unit with no enabled attack is neither melee nor ranged.</summary>
         [LocalSafe]
         public bool IsMelee => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Melee);
 
@@ -850,8 +850,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). Not seen in the game: what each filter matches, and how magic and physical, timedLife, aura and autoDispel combine with positive and negative, are the game's own. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, physical: false)</c>. Does nothing once the unit is gone.</summary>
-        public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). <c>positive</c> and <c>negative</c> say the polarities taken; with both false nothing is. <c>magic</c> narrows to magic buffs and <c>physical</c> to physical ones, so both true match nothing, and neither takes any buff, those that are neither (a stun, Frost Armor's slow) included. <c>autoDispel</c> narrows to the buffs the game can dispel by itself. <c>aura</c> and <c>timedLife</c> add the auras' buffs and a summon's timed life, which are left alone otherwise; taking a Water Elemental's timed life kills it, and the one UnitApplyTimedLife gives with 'BTLF' is not reached. All seen 12-05. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, magic: true)</c>. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. Does nothing once the unit is gone.</summary>
+        public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
         {
             if (InGame())
             {
@@ -859,8 +859,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx, with the same seven filters as <c>RemoveGameBuffs</c>). Not seen in the game: what each filter matches and how they combine are the game's own. It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
-        public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx), read as <c>RemoveGameBuffs</c> reads them but for one thing: with <c>positive</c> and <c>negative</c> both false the game counts both polarities, where it removes none (seen 12-05). It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
+        public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
         {
             return InGame() ? Runtime.World.CountGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel) : 0;
         }
@@ -1445,7 +1445,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Adds an order with no place and no target after the unit's current order and its queue, as a Shift-click does, by the game's order string ("stop", "holdposition"), and returns the game's answer. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
+        /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again; of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
         public bool Queue(string order)
         {
             if (IsGone)
@@ -1457,7 +1457,7 @@ namespace Moonwell
             return orderId != 0 && Queue(orderId);
         }
 
-        /// <summary>Adds an order to a place after the unit's current order and its queue, by the game's order string ("move", "attack", "smart"); as <c>Queue(string)</c>.</summary>
+        /// <summary>Queues an order to a place, in front of the unit's order, by the game's order string ("move", "attack", "smart"); as <c>Queue(string)</c>.</summary>
         public bool QueueAt(string order, float x, float y)
         {
             if (IsGone)
@@ -1469,7 +1469,7 @@ namespace Moonwell
             return orderId != 0 && QueueAt(orderId, x, y);
         }
 
-        /// <summary>Adds an order on a unit, an item or a destructable after the unit's current order and its queue, by the game's order string ("attack", "smart"); as <c>Queue(string)</c>, and false too, with no call to the game, once the target is gone.</summary>
+        /// <summary>Queues an order on a unit, an item or a destructable, in front of the unit's order, by the game's order string ("attack", "smart"); as <c>Queue(string)</c>, and false too, with no call to the game, once the target is gone. A queued attack on a living unit drops the orders it went in front of: the unit stands after its target (seen 12-05); smart keeps them. An attack queued on a dead unit goes to its place instead, and smart on one is refused.</summary>
         public bool QueueOn(string order, Widget target)
         {
             if (IsGone || target.IsGone)
@@ -1481,7 +1481,7 @@ namespace Moonwell
             return orderId != 0 && QueueOn(orderId, target);
         }
 
-        /// <summary>Adds an order with no place and no target after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Queues an order with no place and no target, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
         public bool Queue(int orderId)
         {
             if (IsGone)
@@ -1495,7 +1495,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Adds an order to a place after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Queues an order to a place, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
         public bool QueueAt(int orderId, float x, float y)
         {
             if (IsGone)
@@ -1509,7 +1509,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Adds an order on a unit, an item or a destructable after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit or the target is gone.</summary>
+        /// <summary>Queues an order on a unit, an item or a destructable, by the game's order id; as <c>QueueOn(string, Widget)</c>. False, and no call to the game, once the unit or the target is gone.</summary>
         public bool QueueOn(int orderId, Widget target)
         {
             if (IsGone || target.IsGone)
@@ -1529,7 +1529,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Clears the unit's orders (BlzUnitClearOrders): with <c>queuedOnly</c>, those queued after the one it carries out, which carries on; without, the one it carries out too. Nothing, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Clears the unit's orders (BlzUnitClearOrders), with no order event: with <c>queuedOnly</c>, those waiting behind the one it carries out, which carries on; without, the one it carries out too. Nothing, and no call to the game, once the unit is gone.</summary>
         public void ClearOrders(bool queuedOnly = false)
         {
             if (IsGone)

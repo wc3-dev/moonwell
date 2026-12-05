@@ -542,40 +542,38 @@ namespace Moonwell.Testing
             Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "it is the unit's order");
             Expect.Equal(0, world.QueueOf(unit.Handle).Length, "and nothing waits");
 
-            TestLog.Lines.Clear();
+            world.Advance(0.0f);
             Expect.True(unit.QueueAt(Orders.Attack, 30f, 40f), "queued at a place");
+            Expect.Equal(851983, world.CurrentOrderOf(unit.Handle), "a queued order starts at once");
+            Expect.Near(30f, game.Heard!.X, "with its event");
+            Expect.True(game.Heard!.IsQueued, "told as one with an order behind it");
+            Expect.Equal(851986, world.QueueOf(unit.Handle)[0].Id, "the order it was on waits behind");
+
             Expect.True(unit.QueueOn(Orders.Attack, Unit.Of(other)!), "queued on a unit");
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "an attack on a unit drops what it would put behind");
             Expect.True(unit.Queue(Orders.HoldPosition), "queued with no place and no target");
+            Expect.Equal(851983, world.CurrentOrderOf(unit.Handle), "a queued hold ends at once, and the order comes back");
+            Expect.Same(Unit.Of(other), game.Heard!.Target, "with its event");
+            Expect.Equal(0, world.QueueOf(unit.Handle).Length, "nothing waits");
             Expect.True(unit.QueueAt(852092, 50f, 60f), "queued at a place by id");
             Expect.True(unit.QueueOn(851971, Unit.Of(other)!), "queued on a unit by id");
             Expect.True(unit.Queue(851974), "queued by an id with no string");
-            ExpectLog(new string[0], "a waiting order fires no event");
-            Expect.Same(first, game.Heard, "none was heard");
-            Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "the unit keeps its order");
 
             var queue = world.QueueOf(unit.Handle);
-            Expect.Equal(6, queue.Length, "six wait");
-            Expect.Equal(851983, queue[0].Id, "the first: id");
-            Expect.Equal("attack", queue[0].Name, "name");
-            Expect.True(queue[0].Kind == OrderKind.Place, "kind");
-            Expect.Near(30f, queue[0].X, "X");
-            Expect.Near(40f, queue[0].Y, "Y");
+            Expect.Equal(3, queue.Length, "three wait");
+            Expect.Equal(851971, queue[0].Id, "the one put behind last comes back first");
+            Expect.True(queue[0].Kind == OrderKind.Target, "kind");
+            Expect.Same(Unit.Of(other), queue[0].Target, "its target");
+            Expect.Near(300f, queue[0].X, "its target's X");
+            Expect.Near(400f, queue[0].Y, "its target's Y");
             Expect.True(queue[0].IsQueued, "more wait after it");
-            Expect.True(queue[1].Kind == OrderKind.Target, "the second is a target order");
-            Expect.Same(Unit.Of(other), queue[1].Target, "its target");
-            Expect.Near(300f, queue[1].X, "its target's X");
-            Expect.Near(400f, queue[1].Y, "its target's Y");
-            Expect.True(queue[2].Kind == OrderKind.None, "the third has no place and no target");
-            Expect.Equal("holdposition", queue[2].Name, "its name");
-            Expect.Near(unit.X, queue[2].X, "the unit's X");
-            Expect.Equal(852092, queue[3].Id, "the fourth, by id");
-            Expect.Equal("holybolt", queue[3].Name, "named");
-            Expect.Near(60f, queue[3].Y, "its Y");
-            Expect.Equal(851971, queue[4].Id, "the fifth, on a unit by id");
-            Expect.Same(Unit.Of(other), queue[4].Target, "its target");
-            Expect.Equal(851974, queue[5].Id, "the last");
-            Expect.Equal("", queue[5].Name, "has no name");
-            Expect.True(!queue[5].IsQueued, "and nothing after it");
+            Expect.Equal(852092, queue[1].Id, "then the one by id");
+            Expect.Equal("holybolt", queue[1].Name, "named");
+            Expect.True(queue[1].Kind == OrderKind.Place, "a place order");
+            Expect.Near(60f, queue[1].Y, "its Y");
+            Expect.Equal(851983, queue[2].Id, "the attack last");
+            Expect.True(!queue[2].IsQueued, "and nothing after it");
+            Expect.Equal(851974, world.CurrentOrderOf(unit.Handle), "the last queued is the unit's order");
 
             Expect.Equal(
                 "queue point move, queue point attack, queue target attack, queue immediate holdposition, queue point holybolt, queue target smart, queue immediate 851974",
@@ -595,7 +593,7 @@ namespace Moonwell.Testing
             Expect.True(!unit.Queue(Orders.HoldPosition), "refused");
             Expect.True(!unit.QueueAt(Orders.Move, 1f, 2f), "refused at a place");
             Expect.True(!unit.QueueOn(Orders.Attack, Unit.Of(other)!), "refused on a unit");
-            Expect.Equal(6, world.QueueOf(unit.Handle).Length, "a refused order is not queued");
+            Expect.Equal(3, world.QueueOf(unit.Handle).Length, "a refused order is not queued");
             Expect.Equal(3, world.Orders.Count, "but the call is recorded");
             world.OrderAnswer = true;
 
@@ -645,8 +643,12 @@ namespace Moonwell.Testing
             var unit = Arena(world, out var game);
             unit.OrderAt(Orders.Move, 1f, 2f);
             unit.QueueAt(Orders.Move, 3f, 4f);
-            unit.Queue(Orders.HoldPosition);
+            unit.QueueAt(Orders.Attack, 4f, 5f);
             Expect.Equal(2, world.QueueOf(unit.Handle).Length, "two wait");
+            unit.ClearOrders();
+            unit.OrderAt(Orders.Move, 1f, 2f);
+            unit.QueueAt(Orders.Move, 3f, 4f);
+            unit.QueueAt(Orders.Move, 4f, 5f);
             world.Orders.Clear();
             TestLog.Lines.Clear();
 
@@ -657,6 +659,7 @@ namespace Moonwell.Testing
 
             unit.QueueAt(Orders.Move, 5f, 6f);
             Expect.Equal(1, world.QueueOf(unit.Handle).Length, "one waits again");
+            TestLog.Lines.Clear();
             unit.ClearOrders();
             Expect.Equal(0, world.QueueOf(unit.Handle).Length, "cleared: no queue");
             Expect.Equal(0, world.CurrentOrderOf(unit.Handle), "and no current order");
@@ -680,6 +683,16 @@ namespace Moonwell.Testing
             unit.QueueAt(Orders.Move, 17f, 18f);
             Expect.Equal(0, world.QueueOf(unit.Handle).Length, "queued on a unit holding its position, which reads 0, it starts at once");
             Expect.Equal(851986, world.CurrentOrderOf(unit.Handle), "and is its order");
+
+            var enemy = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            world.PlaceUnit(enemy, 500f, 600f);
+            unit.OrderAt(Orders.Move, 19f, 20f);
+            world.SlayUnit(enemy);
+            Expect.True(!unit.QueueOn(Orders.Smart, Unit.Of(enemy)!), "smart on a dead unit is refused");
+            Expect.True(unit.QueueOn(Orders.Attack, Unit.Of(enemy)!), "an attack on a dead unit is taken");
+            Expect.True(game.Heard!.Kind == OrderKind.Place, "as an attack-move");
+            Expect.Near(500f, game.Heard!.X, "to its place");
+            Expect.Equal(1, world.QueueOf(unit.Handle).Length, "with the order behind kept");
         }
 
         /// <summary>An order given inside an order reaction runs its reactions nested; past 16 deep it is reported and runs nothing.</summary>

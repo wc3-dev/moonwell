@@ -6,8 +6,8 @@ namespace Moonwell.AI.Combat
     /// Sends idle lane walkers on again, for lane walkers that march by attack-move: <c>new LaneWalker(route) { ByAttackMove =
     /// true, Resend = resend }</c>. Walkers that share one instance share its timer and its batch. At each period it goes
     /// round the walkers, taking up where the last period left off so that every idle one has its turn, and sends each that
-    /// is idle (its unit's <c>CurrentOrder</c> is "") the attack-move to the next point ahead again, the later points queued,
-    /// as the walker's first order did, until the batch is full. A walker it sent on is left alone for at least the throttle.
+    /// is idle (its unit's <c>CurrentOrder</c> is "") along its route again from the next point ahead,
+    /// as the walker's first orders did, until the batch is full. A walker it sent on is left alone for at least the throttle.
     /// The timer runs while some walker uses the instance; a walker whose unit is gone or whose brain ended is forgotten.
     /// </summary>
     public sealed class IdleResend

@@ -27,7 +27,7 @@ namespace Moonwell
         /// <summary>
         /// The button's picture, the path of a texture (<c>"ReplaceableTextures\CommandButtons\BTNHoldPosition.blp"</c>). The game draws
         /// each command button from a picture it names once, so a button that shares its picture with others changes them too: the four
-        /// cancel buttons share one. Not seen in the game yet; a wrong path shows a green square.
+        /// cancel buttons share one. Seen on Move and Cancel; the build buttons (Build, BuildHuman) kept the game's pictures. A wrong path shows a green square.
         /// </summary>
         public string? Art { get; set; }
     }

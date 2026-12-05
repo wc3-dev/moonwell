@@ -2441,6 +2441,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cinematics.game-fades", Run = CinematicCases.GameFades });
             list.Add(new Case { Name = "cinematics.player-fades", Run = CinematicCases.PlayerFades });
             list.Add(new Case { Name = "cinematics.fades-share-one-filter", Run = CinematicCases.FadesShareOneFilter });
+            list.Add(new Case { Name = "cinematics.end-leaves-newer-fade", Run = CinematicCases.EndLeavesNewerFade });
             list.Add(new Case { Name = "cinematics.scene-throws", Run = CinematicCases.SceneThrows });
             list.Add(new Case { Name = "cinematics.skip-ends-line", Run = CinematicCases.SkipEndsLine });
             list.Add(new Case { Name = "cinematics.press-that-starts-it", Run = CinematicCases.PressThatStartsIt });

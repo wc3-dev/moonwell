@@ -10,11 +10,10 @@ namespace Moonwell.Build
     /// replaced; every other line stays as it was, byte for byte.
     /// </summary>
     /// <remarks>
-    /// shortcut: the art is unseen in the game. That a map's <c>[CustomSkin]</c> key replaces the game's command button picture is
-    /// read from the files, not seen: the skin table lists the keys there, and a map's <c>[CustomSkin]</c> is seen to restyle the
-    /// tooltip; whether the Human, Orc, Night Elf and Undead sections of <c>war3skins.txt</c>, which set <c>CommandBasicStruct</c>
-    /// themselves, win over it is not known. The path is not checked against the game's or the map's files. Revisit after a game
-    /// check shows a picture changed.
+    /// shortcut: seen 12-05 (classic, Orc HUD) for <c>CommandMove</c> and <c>CommandCancel</c>, which drew the map's pictures;
+    /// <c>CommandBasicStruct</c> and <c>CommandBasicStructHuman</c> did not, the workers' build buttons keeping the game's. The
+    /// build still writes those keys. Revisit when a way to draw a build button is found. The path is not checked against the
+    /// game's or the map's files.
     /// </remarks>
     public static class CommandSkin
     {
