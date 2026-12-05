@@ -65,6 +65,9 @@ namespace Moonwell
 
         internal bool enabled = true;
 
+        /// <summary>The slots SetEnabledFor turned the frame off for, a bit each by slot; the same on every machine. 0 when none.</summary>
+        internal int offFor;
+
         internal bool keepsKeyboard;
 
         internal int alpha = 255;
@@ -235,7 +238,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the frame takes the mouse, so a click on it stops there; true unless set, and false for a label.</summary>
+        /// <summary>Whether the frame takes the mouse for everyone, so a click on it stops there; true unless set, and false for a label. A read is the same on every machine. Set to false it turns the frame off for every player; set to true it turns it on for all but a player SetEnabledFor turned it off for. To turn it off for one player use SetEnabledFor, as setting this inside Local.For is refused. Not inside Local.For.</summary>
         [LocalSafe]
         public bool Enabled
         {
@@ -250,9 +253,69 @@ namespace Moonwell
                 enabled = value;
                 if (handle != null)
                 {
-                    TakeMouse(value);
+                    TakeMouse(EnabledHere());
                 }
             }
+        }
+
+        /// <summary>Whether the frame takes the mouse for a player: Enabled, and not turned off for that player by SetEnabledFor. The same on every machine.</summary>
+        [LocalSafe]
+        public bool IsEnabledFor(Player player)
+        {
+            return enabled && (offFor & (1 << player.Slot)) == 0;
+        }
+
+        /// <summary>
+        /// Turns the frame off for one player, or on again, the same on every machine: the way to turn a shared frame off for one
+        /// player, as Enabled set inside Local.For is refused (it would leave the other machines' guard thinking the frame is on). On
+        /// that player's machine the frame stops taking the mouse (an icon button draws its grey look); on the others nothing changes
+        /// on screen. It is independent of Enabled: Enabled false turns the frame off for all, and Enabled true does not turn it on
+        /// for a player turned off here. Only the frame itself is turned off, not its children. A click, wheel turn or edit the player
+        /// sent before the turn-off reached every machine is dropped on every machine, so it does not run the choice (a race screen
+        /// that turns a player's choices off once they pick). Does nothing once the frame has ended. Not inside Local.For.
+        /// </summary>
+        public void SetEnabledFor(Player player, bool enabled)
+        {
+            if (HasEnded)
+            {
+                return;
+            }
+
+            var bit = 1 << player.Slot;
+            offFor = enabled ? offFor & ~bit : offFor | bit;
+            if (handle != null && Runtime.World.IsLocal(player.Handle))
+            {
+                TakeMouse(EnabledHere());
+            }
+        }
+
+        /// <summary>Whether the game's frame takes the mouse on this machine: Enabled, and not turned off for this machine's player. Worked out at each use, as it differs between machines.</summary>
+        internal bool EnabledHere()
+        {
+            if (!enabled)
+            {
+                return false;
+            }
+
+            if (offFor == 0)
+            {
+                return true;
+            }
+
+            for (var slot = 0; slot < Player.MaxSlots; slot++)
+            {
+                if ((offFor & (1 << slot)) != 0 && Runtime.World.IsLocal(Player.Get(slot).Handle))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>A chance for a kind to keep its books when the guard drops an event: a value the map set, whose event came back after the frame was turned off, is no longer waited for.</summary>
+        internal virtual void EventDropped(int kind, float value, string text)
+        {
         }
 
         /// <summary>Whether a button, an icon button or a check box keeps the keyboard after a click. Unless set, it gives the keyboard back to the game on the clicking player's machine, so the hotkeys go on, and its tooltip and the cursor blink once (seen); set, nothing blinks, and the game's hotkeys stop until the player clicks the world (Sven, 11-03). False unless set.</summary>
@@ -563,7 +626,7 @@ namespace Moonwell
         {
             if (handle != null && !WantsMouse())
             {
-                TakeMouse(enabled);
+                TakeMouse(EnabledHere());
             }
         }
 
@@ -900,7 +963,7 @@ namespace Moonwell
                 FramesSystem.Events.Own(child);
             }
 
-            if (!child.enabled)
+            if (!child.EnabledHere())
             {
                 child.TakeMouse(false);
             }
@@ -999,7 +1062,7 @@ namespace Moonwell
         internal void GiveKeyboardBack(Player who)
         {
             var mouse = MouseHandle;
-            if (enabled && !keepsKeyboard && mouse != null && Runtime.World.IsLocal(who.Handle))
+            if (!keepsKeyboard && mouse != null && Runtime.World.IsLocal(who.Handle) && IsEnabledFor(who))
             {
                 FramesSystem.World.ReleaseKeyboard(mouse);
             }
@@ -1287,7 +1350,7 @@ namespace Moonwell
                 world.LevelFrame(handle!, 0);
             }
 
-            if (!old.enabled && enabled)
+            if (!old.EnabledHere() && EnabledHere())
             {
                 TakeMouse(true);
             }
@@ -1336,7 +1399,7 @@ namespace Moonwell
                 world.ShowFrame(handle!, false);
             }
 
-            if (!enabled)
+            if (!EnabledHere())
             {
                 TakeMouse(false);
             }

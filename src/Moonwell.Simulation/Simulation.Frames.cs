@@ -93,7 +93,7 @@ namespace Moonwell
             Frames.Fire(box, kind, player.Slot, 0.0f, text);
         }
 
-        /// <summary>A player clicks a frame, as in the game: the frame's click reaction runs with that player, as a button's Clicked does. Throws when the player could not click it: it is not shown to them, does not take the mouse, or has no reaction to a click.</summary>
+        /// <summary>A player clicks a frame, as in the game: the frame's click reaction runs with that player, as a button's Clicked does. Throws when the player could not click it: it is not shown to them, does not take the mouse (for everyone, or for them by SetEnabledFor), or has no reaction to a click.</summary>
         public void Click(Frame frame, Player player)
         {
             var fake = Of(frame);
@@ -105,6 +105,11 @@ namespace Moonwell
             if (!frame.Enabled)
             {
                 throw new ExpectationFailed("the player cannot click a frame that does not take the mouse (Enabled is false)");
+            }
+
+            if (!frame.IsEnabledFor(player))
+            {
+                throw new ExpectationFailed("the player cannot click a frame that is turned off for them (SetEnabledFor)");
             }
 
             if (!fake.Listened.Contains(FrameEvents.Click))

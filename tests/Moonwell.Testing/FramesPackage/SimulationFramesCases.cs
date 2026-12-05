@@ -93,6 +93,25 @@ namespace Moonwell.Testing
             Expect.Throws<ExpectationFailed>(() => sim.Of(new Button()), "a frame not added");
         }
 
+        /// <summary>A frame turned off for one player refuses that player's click, takes the others', and drops a raw click in flight from the player, as the guard does on every machine.</summary>
+        public static void ClickOffForOnePlayer(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var button = Screen.Add(new Button { Text = "Orc" }, Game.Instance);
+            var clicked = 0;
+            button.Clicked += player => clicked++;
+            button.SetEnabledFor(Player.Two, false);
+            Expect.Throws<ExpectationFailed>(() => sim.Click(button, Player.Two), "the player it is off for");
+            Expect.Equal(0, clicked, "nothing ran");
+            sim.Frames.Fire(sim.Of(button), 1, Player.Two.Slot);
+            Expect.Equal(0, clicked, "a click in flight from player two is dropped");
+            sim.Click(button, Player.One);
+            Expect.Equal(1, clicked, "player one's click runs");
+            button.SetEnabledFor(Player.Two, true);
+            sim.Click(button, Player.Two);
+            Expect.Equal(2, clicked, "set back on, player two's runs");
+        }
+
         /// <summary>An empty simulation has the frames world too: a frame made in the case, before any start, is readable and clickable.</summary>
         public static void BeforeStart(FakeWorld world)
         {

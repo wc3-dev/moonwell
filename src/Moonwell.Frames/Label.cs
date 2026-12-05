@@ -290,7 +290,7 @@ namespace Moonwell
                 enabled = true;
                 if (handle != null)
                 {
-                    TakeMouse(true);
+                    TakeMouse(EnabledHere());
                 }
             }
         }
