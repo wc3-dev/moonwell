@@ -284,6 +284,74 @@ public class LeftoverTests
         return board;
     }
 
+    /// <summary>What a map keeps in a static class whose setup gives an option inputs, and whose start code gives the same facts again. Its static setup runs where a test first touches it, so each test has its own class.</summary>
+    private static class SetupOptions
+    {
+        internal static readonly Fact<float> Life = new Fact<float>("Leftover setup life");
+
+        internal static readonly Option Mixed = new Option("Leftover setup mixed", () => { }) { { Life, Curve.Rising } };
+
+        internal static readonly Option<string> Things = new Option<string>("Leftover setup things", item => { })
+        {
+            { "length", item => item.Length, 0f, 10f, Curve.Rising },
+        };
+
+        internal static void Start()
+        {
+            Mixed.Add(Life, Curve.Rising);
+            Things.Add("length", item => item.Length, 0f, 10f, Curve.Rising);
+        }
+    }
+
+    /// <summary>The same for choices: an option from the initializer, and the same option added in the start code.</summary>
+    private static class SetupChoices
+    {
+        internal static readonly Option Shared = new Option("Leftover setup shared", () => { });
+
+        internal static readonly Choice Mix = new Choice { Shared };
+
+        internal static readonly Option<string> ThingShared = new Option<string>("Leftover setup things shared", item => { });
+
+        internal static readonly Choice<string> ThingMix = new Choice<string> { ThingShared };
+
+        internal static void Start()
+        {
+            Mix.Add(Shared);
+            ThingMix.Add(ThingShared);
+        }
+    }
+
+    [Fact]
+    public void A_kept_option_with_an_initializer_input_keeps_it_when_its_setup_ran_in_an_earlier_game()
+    {
+        Simulation.Start();
+        Assert.Single(SetupOptions.Mixed.inputs);
+
+        for (var starts = 0; starts < 3; starts++)
+        {
+            Simulation.Start();
+            SetupOptions.Start();
+            Assert.Equal(2, SetupOptions.Mixed.inputs.Count);
+            Assert.Equal(2, SetupOptions.Things.inputs.Count);
+        }
+    }
+
+    [Fact]
+    public void A_kept_choice_with_an_initializer_option_keeps_it_when_its_setup_ran_in_an_earlier_game()
+    {
+        Simulation.Start();
+        Assert.Single(SetupChoices.Mix.options);
+        Assert.Single(SetupChoices.ThingMix.options);
+
+        for (var starts = 0; starts < 3; starts++)
+        {
+            Simulation.Start();
+            SetupChoices.Start();
+            Assert.Equal(2, SetupChoices.Mix.options.Count);
+            Assert.Equal(2, SetupChoices.ThingMix.options.Count);
+        }
+    }
+
     [Fact]
     public void An_option_the_map_keeps_has_each_input_once_after_a_second_start_and_scores_as_after_one()
     {

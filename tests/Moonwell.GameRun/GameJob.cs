@@ -37,6 +37,7 @@ public sealed class GameJob : IDisposable
     private readonly SafeFileHandle job;
     private readonly SafeProcessHandle process;
     private readonly HiddenDesktop? desktop;
+    private readonly object gate = new();
 
     private GameJob(SafeFileHandle job, SafeProcessHandle process, int processId, HiddenDesktop? desktop)
     {
@@ -203,25 +204,42 @@ public sealed class GameJob : IDisposable
 
     /// <summary>
     /// Ends the game and everything it started, and waits up to 30 s for them all to be gone: a desktop they used stays until
-    /// the last has, and a browser process of the game's was seen to take 15 s to end.
+    /// the last has, and a browser process of the game's was seen to take 15 s to end. It may be called from another thread, as
+    /// a process that is going down does, and does nothing once the job is disposed.
     /// </summary>
+    public void Stop()
+    {
+        lock (gate)
+        {
+            if (job.IsClosed)
+            {
+                return;
+            }
+
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            TerminateJobObject(job, 1);
+            WaitForSingleObject(process, 10000);
+            while (ProcessIds.Count > 0 && waited.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
+
+    /// <summary>Ends the game and everything it started (<see cref="Stop"/>) and lets go of the job.</summary>
     public void Dispose()
     {
-        if (job.IsClosed)
+        lock (gate)
         {
-            return;
-        }
+            if (job.IsClosed)
+            {
+                return;
+            }
 
-        var waited = System.Diagnostics.Stopwatch.StartNew();
-        TerminateJobObject(job, 1);
-        WaitForSingleObject(process, 10000);
-        while (ProcessIds.Count > 0 && waited.Elapsed < TimeSpan.FromSeconds(30))
-        {
-            Thread.Sleep(100);
+            Stop();
+            job.Dispose();
+            process.Dispose();
         }
-
-        job.Dispose();
-        process.Dispose();
     }
 
     private static InvalidOperationException Refused(string program, SafeFileHandle job)

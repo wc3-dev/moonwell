@@ -4,12 +4,12 @@ using Moonwell.GameRun;
 
 // moonwell-gamerun <map.w3x> --file <run file> [options]: plays the map in the game with nobody at the keyboard, prints the
 // run's lines and then one verdict line, and exits 0 when it passed, 1 when it failed, 2 for arguments it does not
-// understand and 3 when it could not play (no game, no map, another game that runs).
+// understand, 3 when it could not play (no game, no map, another game that runs) and 130 when Ctrl+C cut it off.
 Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
-                            [--wait-free <s>] [--hidden] [--game <exe>] [--docs <folder>]
+                            [--wait-free <s>] [--hidden] [--hd <0|2>] [--game <exe>] [--docs <folder>]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
@@ -27,7 +27,15 @@ const string Usage = """
                     give up at once, as a run that waits takes over the screen the moment a person quits their game)
       --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
-                    The game then writes windowmode=0 to War3Preferences.txt: keep a copy and put it back
+      --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged (the game's -hd)
+
+    The game saves --hd, and --hidden's windowmode=0, to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
+    A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
+    game has closed, however the run ends: it fails, times out, crashes, is cut off by Ctrl+C or the console's closing. If the
+    runner itself is killed, the next run puts the copy back first and says so. The file is never written while a Warcraft III
+    or its crash dialog is open: the runner waits up to 60 s for them to go, and if they do not, it leaves the copy where it is,
+    fails, and says where the copy is and the command that puts it back. What the game changed in the file (hd=0 -> hd=2) is
+    printed before the verdict, as "preferences:" lines. A file that did not exist is left as the game made it, and that is said.
     """;
 
 string? map = null;
@@ -39,6 +47,7 @@ var program = GameRunOptions.DefaultProgram;
 string? docs = null;
 var waitFree = TimeSpan.Zero;
 var hidden = false;
+int? hd = null;
 for (var i = 0; i < args.Length; i++)
 {
     var argument = args[i];
@@ -61,6 +70,7 @@ for (var i = 0; i < args.Length; i++)
             case "--focus-stall": rules = rules with { FocusStall = SecondsValue(orNone: true) }; break;
             case "--wait-free": waitFree = SecondsValue(orNone: true); break;
             case "--hidden": hidden = true; break;
+            case "--hd": hd = Value() switch { "0" => 0, "2" => 2, _ => throw new ArgumentException("--hd needs 0 (classic) or 2 (Reforged)") }; break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
             default:
@@ -99,6 +109,7 @@ var options = new GameRunOptions
     WaitForFree = waitFree,
     WaitForTurn = waitFree,
     Hidden = hidden,
+    Hd = hd,
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
 if (docs != null)
@@ -116,10 +127,20 @@ catch (InvalidOperationException problem)
     Console.Error.WriteLine("gamerun: " + problem.Message);
     return 3;
 }
+catch (OperationCanceledException problem)
+{
+    Console.Error.WriteLine("gamerun: " + problem.Message);
+    return 130;
+}
 
 foreach (var line in result.Lines)
 {
     Console.WriteLine(line);
+}
+
+foreach (var note in result.PreferencesNotes)
+{
+    Console.WriteLine("preferences: " + note);
 }
 
 Console.WriteLine(result.Verdict);
