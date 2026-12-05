@@ -34,6 +34,23 @@ namespace Moonwell.Testing
             Expect.Equal(12000, world.ResourcesOf(mine.Handle), "the world was not called");
         }
 
+        /// <summary>A unit's IsMelee, AttacksGround and AttacksAir read the kinds the world gives it with MakeKind: a melee ground attacker, an air attacker; all read false once the unit is removed.</summary>
+        public static void AttackKinds(FakeWorld world)
+        {
+            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), 0))!;
+            var gryphon = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hgyr"), 0))!;
+            Expect.True(!footman.IsMelee && !footman.AttacksGround && !gryphon.AttacksAir, "nothing until the world gives it");
+            world.MakeKind(footman.Handle, UnitKind.Melee);
+            world.MakeKind(footman.Handle, UnitKind.AttacksGround);
+            world.MakeKind(gryphon.Handle, UnitKind.AttacksAir);
+            Expect.True(footman.IsMelee && footman.AttacksGround && !footman.AttacksAir, "a melee ground attacker");
+            Expect.True(gryphon.AttacksAir && !gryphon.AttacksGround && !gryphon.IsMelee, "an air attacker, not melee");
+
+            footman.Remove();
+            gryphon.Remove();
+            Expect.True(!footman.IsMelee && !footman.AttacksGround && !gryphon.AttacksAir, "none once removed");
+        }
+
         /// <summary>CanCast holds when the unit has the ability, its cooldown is over and the unit's mana is at least its cost; CanCast&lt;T&gt; asks the same of a registered class.</summary>
         public static void CanCast(FakeWorld world)
         {
