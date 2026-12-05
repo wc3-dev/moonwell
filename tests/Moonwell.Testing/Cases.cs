@@ -1940,6 +1940,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.team-color", Run = UnitCases.TeamColor });
             list.Add(new Case { Name = "units.fly-height", Run = UnitCases.FlyHeight });
             list.Add(new Case { Name = "units.gone-reads-last", Run = UnitCases.GoneReadsLast });
+            list.Add(new Case { Name = "units.game-buff-filters", Run = UnitCases.GameBuffFilters });
             list.Add(new Case { Name = "units.fly-height-ground", Run = UnitCases.FlyHeightGroundUnit });
             list.Add(new Case { Name = "units.max-clamps", Run = UnitCases.MaxClampsLifeAndMana });
             list.Add(new Case { Name = "units.max-last-values", Run = UnitCases.MaxLastValues });

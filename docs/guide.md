@@ -677,6 +677,14 @@ public sealed class KillCounter : UnitComponent
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
   goes on and its icon stays, on a spell-immune unit too. A dispel of the map's own removes it, with `unit.Remove<Burn>()`, which takes
   the first of a class, whoever added it.
+- `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
+  `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
+  `UnitCountBuffsEx`, in that order). A dispel of a positive magic buff only reads
+  `unit.RemoveGameBuffs(negative: false, physical: false)`. They reach the game's buffs only, not one put on by `Apply`.
+  What each filter matches, and how magic and physical, `timedLife`, `aura` and `autoDispel` combine with the polarity,
+  is the game's and not yet seen; the simulation reads them literally (a buff of a polarity and a kind asked for, an
+  aura's, timed life's or auto-dispel buff only with its flag), and a test says a buff's kind with the flags of
+  `GameBuffs.Give`. A gone unit counts 0 and takes no removal.
 - A buff class a spell lists (`Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the

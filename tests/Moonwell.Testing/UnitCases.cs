@@ -711,6 +711,55 @@ namespace Moonwell.Testing
             Expect.Equal("|", seen[6], "an unknown id has no name and no icon");
         }
 
+        /// <summary>Puts one buff of each kind on a unit: a positive magic one, a negative magic one, a physical one, and an aura's, a timed life's and an auto-dispel one, each negative magic besides its flag.</summary>
+        private static void GiveKinds(FakeWorld world, Unit unit)
+        {
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Bpos"), 0.0f, true);
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Bneg"));
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Bphy"), 0.0f, false, false);
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Baur"), 0.0f, false, true, true);
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Btlf"), 0.0f, false, true, false, true);
+            world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Badp"), 0.0f, false, true, false, false, true);
+        }
+
+        /// <summary>RemoveGameBuffs and CountGameBuffs pass the seven filters of UnitRemoveBuffsEx and UnitCountBuffsEx in order; in the simulation (its reading of the filters is not seen in the game) a positive magic dispel leaves a negative and a physical buff, each filter changes the count, and a gone unit counts 0 and ignores the removal.</summary>
+        public static void GameBuffFilters(FakeWorld world)
+        {
+            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            GiveKinds(world, unit);
+
+            Expect.Equal(3, unit.CountGameBuffs(), "defaults: both polarities, magic and physical, none of the three flags");
+            Expect.Equal(1, unit.CountGameBuffs(negative: false, physical: false), "positive magic only");
+            Expect.Equal(2, unit.CountGameBuffs(positive: false), "negative only");
+            Expect.Equal(1, unit.CountGameBuffs(positive: false, magic: false), "negative physical only");
+            Expect.Equal(0, unit.CountGameBuffs(positive: false, negative: false), "no polarity matches nothing");
+            Expect.Equal(0, unit.CountGameBuffs(magic: false, physical: false), "no kind matches nothing");
+            Expect.Equal(4, unit.CountGameBuffs(aura: true), "the aura flag adds the aura's buff");
+            Expect.Equal(4, unit.CountGameBuffs(timedLife: true), "the timed life flag adds the timed life's buff");
+            Expect.Equal(4, unit.CountGameBuffs(autoDispel: true), "the auto-dispel flag adds the auto-dispel buff");
+            Expect.Equal(6, unit.CountGameBuffs(timedLife: true, aura: true, autoDispel: true), "all three flags");
+
+            unit.RemoveGameBuffs(negative: false, physical: false);
+            Expect.Equal(0, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bpos")), "the positive magic buff is off");
+            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bneg")), "the negative magic buff stays");
+            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bphy")), "the physical buff stays");
+            Expect.Equal(2, unit.CountGameBuffs(), "two of the three stay");
+
+            unit.RemoveGameBuffs(magic: false);
+            Expect.Equal(0, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bphy")), "a physical-only removal takes the physical buff");
+            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bneg")), "and leaves the magic one");
+            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Baur")), "an aura's buff stays when aura is false");
+
+            unit.RemoveGameBuffs(timedLife: true, aura: true, autoDispel: true);
+            Expect.Equal(0, unit.CountGameBuffs(timedLife: true, aura: true, autoDispel: true), "all gone with the flags");
+
+            var gone = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            GiveKinds(world, gone);
+            gone.Remove();
+            gone.RemoveGameBuffs();
+            Expect.Equal(0, gone.CountGameBuffs(), "a gone unit counts 0");
+        }
+
         /// <summary>A unit the game has removed, found by the sweep or removed by Remove, gives the values it last read, ignores setters and actions, and the game is not asked.</summary>
         public static void GoneReadsLast(FakeWorld world)
         {

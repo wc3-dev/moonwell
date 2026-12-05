@@ -659,6 +659,12 @@ namespace Moonwell.Hosting
         /// <summary>Puts a unit of a pooled class away: its order stopped, its buffs taken off, given to the keeper without changing its colour, and hidden.</summary>
         void PutAway(unit unit, player keeper);
 
+        /// <summary>Takes off the game buffs of a unit that the filters match: UnitRemoveBuffsEx.</summary>
+        void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel);
+
+        /// <summary>How many game buffs of a unit the filters match: UnitCountBuffsEx.</summary>
+        int CountGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel);
+
         /// <summary>Selects a unit for a player, or deselects it: only the player's own machine changes its selection, and the game's events tell every machine.</summary>
         void SelectFor(player player, unit unit, bool selected);
 
