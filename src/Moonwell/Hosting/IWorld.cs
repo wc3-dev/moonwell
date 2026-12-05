@@ -689,6 +689,15 @@ namespace Moonwell.Hosting
         /// <summary>Gives a unit an order by its id, with no place and no target: a type's id trains it at a building; the game's answer.</summary>
         bool OrderById(unit unit, int id);
 
+        /// <summary>Gives a unit an order by its id, to a place; the game's answer.</summary>
+        bool OrderByIdAt(unit unit, int id, float x, float y);
+
+        /// <summary>Gives a unit an order by its id, on a widget (a unit, an item or a destructable); the game's answer.</summary>
+        bool OrderByIdOn(unit unit, int id, widget target);
+
+        /// <summary>Sets whether a unit bursts apart at its death (SetUnitExploded); the game has no call to read it.</summary>
+        void SetExploded(unit unit, bool exploded);
+
         /// <summary>Has a unit use an item it carries, with no place and no target; the game's answer.</summary>
         bool UseItem(unit unit, item item);
 

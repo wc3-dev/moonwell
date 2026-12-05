@@ -164,6 +164,79 @@ namespace Moonwell.Testing
             Expect.True(world.ScreenCalls.Contains("filter off"), "taken away after the fade back");
         }
 
+        /// <summary>A game fade in draws the filter from 255 to 0 over the seconds and takes it away after; a fade out covers the screen and stays.</summary>
+        public static void GameFades(FakeWorld world)
+        {
+            Game.FadeIn(1f);
+            Expect.True(world.ScreenCalls.Contains("filter 255 to 0"), "faded in: " + string.Join("|", world.ScreenCalls));
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "not taken away yet");
+            world.Advance(1.01f);
+            Expect.True(world.ScreenCalls.Contains("filter off"), "taken away after the fade in");
+            world.ScreenCalls.Clear();
+            Game.FadeOut(1f, Color.Red);
+            world.Advance(5f);
+            Expect.Equal("filter 0 to 255", string.Join("|", world.ScreenCalls), "covered, and left covered");
+            world.ScreenCalls.Clear();
+            Game.FadeIn(0f);
+            world.Advance(0.01f);
+            Expect.Equal("filter 255 to 0|filter off", string.Join("|", world.ScreenCalls), "0 seconds is at once");
+#if DEBUG
+            Expect.Throws<MoonwellException>(() => Game.FadeOut(-1f), "seconds below 0 out");
+            Expect.Throws<MoonwellException>(() => Game.FadeIn(-1f), "seconds below 0 in");
+            Expect.Throws<MoonwellException>(() => Player.One.FadeOut(-1f), "seconds below 0, a player out");
+            Expect.Throws<MoonwellException>(() => Player.One.FadeIn(-1f), "seconds below 0, a player in");
+#endif
+        }
+
+        /// <summary>A player's fade draws only on that player's machine.</summary>
+        public static void PlayerFades(FakeWorld world)
+        {
+            TwoPeople(world);
+            Player.Two.FadeOut(1f);
+            Player.Two.FadeIn(1f);
+            world.Advance(2f);
+            Expect.Equal(0, world.ScreenCalls.Count, "nothing on this screen for another player's fade");
+            Player.One.FadeOut(1f);
+            Expect.Equal("filter 0 to 255", string.Join("|", world.ScreenCalls), "this machine's player's fade out");
+            Player.One.FadeIn(1f);
+            Expect.True(world.ScreenCalls.Contains("filter 255 to 0"), "faded in");
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "not taken away yet");
+            world.Advance(1.01f);
+            Expect.True(world.ScreenCalls.Contains("filter off"), "taken away after");
+        }
+
+        // Fades in over 1 s, then waits long.
+        private static IEnumerable<Wait> FadeThenStay(Cinematic cine)
+        {
+            yield return cine.FadeIn(1f);
+            yield return Wait.Seconds(20f);
+        }
+
+        // Waits 0.1 s, fades out for good.
+        private static IEnumerable<Wait> LaterFadeOut(Cinematic cine)
+        {
+            yield return Wait.Seconds(0.1f);
+            yield return cine.FadeOut(5f);
+            yield return Wait.Seconds(20f);
+        }
+
+        /// <summary>A game fade's end does not take away a cinematic's newer fade, and a cinematic fade's end does not take away a game's newer fade.</summary>
+        public static void FadesShareOneFilter(FakeWorld world)
+        {
+            Game.FadeIn(1f);
+            world.Advance(0.5f);
+            Cinematic.Play(LaterFadeOut, Game.Instance);
+            world.Advance(0.6f);
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "the game's end leaves the newer cinematic fade: " + string.Join("|", world.ScreenCalls));
+            world.ScreenCalls.Clear();
+
+            Cinematic.Play(FadeThenStay, Game.Instance);
+            world.Advance(0.5f);
+            Game.FadeOut(5f);
+            world.Advance(0.6f);
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "the cinematic's end leaves the newer game fade: " + string.Join("|", world.ScreenCalls));
+        }
+
         private static IEnumerable<Wait> Broken(Cinematic cine)
         {
             yield return Wait.Seconds(1f);

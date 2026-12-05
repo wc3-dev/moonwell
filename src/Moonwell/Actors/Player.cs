@@ -529,6 +529,25 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Covers the player's screen alone with a colour, black unless given, over the seconds (0 is at once), as Game.FadeOut does for everyone; it changes nothing in the game. <c>yield return</c> waits for it. Seconds must be 0 or more.</summary>
+        [LocalSafe]
+        public Wait FadeOut(float seconds, Color? color = null)
+        {
+            Dev.Check(seconds >= 0.0f, "Player.FadeOut: seconds must be 0 or more");
+            ScreenFades.Begin(color ?? Moonwell.Color.Black, 0, 255, seconds, Runtime.World.IsLocal(Handle));
+            return Wait.Seconds(seconds);
+        }
+
+        /// <summary>Uncovers the player's screen alone over the seconds (0 is at once), from a colour, black unless given, and then takes the cover away, as Game.FadeIn does for everyone. It makes a timer for the end on every machine, so call it where every machine runs, not inside Local.For. <c>yield return</c> waits for it. Seconds must be 0 or more.</summary>
+        public Wait FadeIn(float seconds, Color? color = null)
+        {
+            Dev.Check(seconds >= 0.0f, "Player.FadeIn: seconds must be 0 or more");
+            var local = Runtime.World.IsLocal(Handle);
+            var fade = ScreenFades.Begin(color ?? Moonwell.Color.Black, 255, 0, seconds, local);
+            Game.Instance.OwnAfter(seconds, () => ScreenFades.End(fade, local));
+            return Wait.Seconds(seconds);
+        }
+
         /// <summary>Pans the player's camera to a place at the game's own glide; it moves only that player's camera and changes nothing in the game. A read of the camera's target right after still gives the old place.</summary>
         [LocalSafe]
         public void PanCamera(float x, float y)

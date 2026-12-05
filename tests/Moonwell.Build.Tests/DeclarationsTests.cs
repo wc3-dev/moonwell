@@ -760,9 +760,12 @@ namespace Moonwell.Build.Tests
         {
             // The Footman's run speed is another number in Classic, so the same number put on it is a change there; its life and
             // weapon type are the same in every mode and, being the standard ones, are not written.
-            Assert.True(built.Standard.DiffersByMode("hfoo", "urun", 0));
-            Assert.False(built.Standard.DiffersByMode("hfoo", "uhpm", 0));
-            Assert.False(built.Standard.DiffersByMode("hfoo", "ua1w", 0));
+            foreach (var set in new string?[] { null, "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.True(built.Standard.DiffersByMode("hfoo", "urun", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "uhpm", 0, set));
+                Assert.False(built.Standard.DiffersByMode("hfoo", "ua1w", 0, set));
+            }
 
             foreach (var set in new string?[] { null, "custom_v1" })
             {
@@ -770,6 +773,42 @@ namespace Moonwell.Build.Tests
 
                 Assert.Equal(new[] { "urun" }, footman.Changed.Keys);
             }
+        }
+
+        [Fact]
+        public void a_value_the_base_reads_by_mode_is_written_under_a_set_though_the_files_say_the_set_reads_it_alike()
+        {
+            // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in Reforged under the base tables; the
+            // sets' files have no value by mode for it. That is not seen in the game, so the value is still written under a set.
+            const string plainAxe = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
+            foreach (var set in new string?[] { null, "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.True(built.Standard.DiffersByMode("nitr", "ua1m", 0, set));
+                Assert.Contains("ua1m", ReadUnreadBaseValues(set, "UnreadBaseValues.Thrower").Changed.Keys);
+            }
+
+            foreach (var set in new[] { "melee_v0", "custom_v0", "custom_v1" })
+            {
+                Assert.Equal(plainAxe, built.Standard.Value("nitr", "ua1m", 0, set));
+            }
+        }
+
+        [Fact]
+        public void a_value_differs_by_mode_in_a_set_when_the_base_or_the_set_reads_it_by_mode()
+        {
+            var standard = StandardData.FromObjectsJson(
+                "{\"objects\":{\"h000\":{\"values\":{},\"sets\":{},\"modes\":[\"urun\"],\"setModes\":{\"custom_v0\":[\"usca\"],\"melee_v0\":[]}}}}");
+
+            // The base's list holds for every set, the set's own list is added to it: never fewer than the base's.
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, null));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "custom_v0"));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "melee_v0"));
+            Assert.True(standard.DiffersByMode("h000", "urun", 0, "custom_v1"));
+            Assert.True(standard.DiffersByMode("h000", "usca", 0, "custom_v0"));
+            Assert.False(standard.DiffersByMode("h000", "usca", 0, null));
+            Assert.False(standard.DiffersByMode("h000", "usca", 0, "melee_v0"));
+            Assert.False(standard.DiffersByMode("h000", "uhpm", 0, "custom_v0"));
+            Assert.False(standard.DiffersByMode("h999", "urun", 0, null));
         }
 
         [Fact]

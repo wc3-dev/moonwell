@@ -500,7 +500,8 @@ public static class ObjectsWriter
     /// the enum's name in <c>choice</c>), one per line, then
     /// <c>objects</c> by id, one per line, each with its <c>values</c>, the <c>sets</c> that differ and, only when
     /// there are any, the <c>modes</c> (the keys whose value differs between the graphics modes, the <c>values</c> being
-    /// the Definitive Edition's) and the <c>missingFrom</c> sets. Keys are in ordinal order. A key whose value is the empty
+    /// the Definitive Edition's), the <c>setModes</c> (for each set that differs between the modes in other keys than
+    /// <c>modes</c> holds, the set's own list of them) and the <c>missingFrom</c> sets. Keys are in ordinal order. A key whose value is the empty
     /// string in a set is a key the set has no value for.
     /// </summary>
     public static string Values(IReadOnlyList<StandardObject> objects, IReadOnlyList<Field> fields)
@@ -546,6 +547,14 @@ public static class ObjectsWriter
                 text.Append(",\"modes\":[");
                 text.Append(string.Join(",", obj.Modes.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(Json)));
                 text.Append(']');
+            }
+
+            if (obj.SetModes.Count > 0)
+            {
+                text.Append(",\"setModes\":{");
+                text.Append(string.Join(",", obj.SetModes.Keys.OrderBy(k => k, StringComparer.Ordinal)
+                    .Select(set => Json(set) + ":[" + string.Join(",", obj.SetModes[set].OrderBy(k => k, StringComparer.Ordinal).Select(Json)) + "]")));
+                text.Append('}');
             }
 
             if (obj.MissingFrom.Count > 0)

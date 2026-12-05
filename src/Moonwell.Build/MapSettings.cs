@@ -20,14 +20,24 @@ namespace Moonwell.Build
     /// <param name="AmbientDaySound">The ambient sound of the day; empty keeps the tileset's.</param>
     /// <param name="AmbientNightSound">The ambient sound of the night; empty keeps the tileset's.</param>
     /// <param name="Commands">The command card texts the map class sets, in the order of their names; none keeps the game's.</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandTextSetting>? Commands = null);
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null);
 
-    /// <summary>The texts the map class sets for one button of the command card, read on .NET.</summary>
+    /// <summary>What the map class sets for one button of the command card, read on .NET.</summary>
     /// <param name="Name">The button's name in the map class's <c>Commands</c> (<c>Rally</c>).</param>
     /// <param name="Tip">The button's name in its tooltip; null keeps the game's.</param>
     /// <param name="Ubertip">The description in its tooltip; null keeps the game's.</param>
     /// <param name="Hotkey">The hotkey; null keeps the game's.</param>
-    public sealed record CommandTextSetting(string Name, string? Tip = null, string? Ubertip = null, string? Hotkey = null);
+    /// <param name="Column">The place's column, 0 to 3 from the left; null keeps the game's place.</param>
+    /// <param name="Row">The place's row, 0 to 2 from the top; null keeps the game's place.</param>
+    /// <param name="Art">The picture's path; null keeps the game's.</param>
+    public sealed record CommandButtonSetting(string Name, string? Tip = null, string? Ubertip = null, string? Hotkey = null, int? Column = null, int? Row = null, string? Art = null)
+    {
+        /// <summary>Whether the button sets a text.</summary>
+        public bool HasText => Tip != null || Ubertip != null || Hotkey != null;
+
+        /// <summary>Whether the button sets a place, or half of one.</summary>
+        public bool HasPlace => Column != null || Row != null;
+    }
 
     /// <summary>The playable area the map class sets, read on .NET.</summary>
     /// <param name="Left">The left edge, in world coordinates.</param>

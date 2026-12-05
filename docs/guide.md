@@ -257,14 +257,16 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
   shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
 
-### The command card's texts
+### The command card's buttons
 
-`Commands` sets the texts of the command card's own buttons (Move, Attack, Rally and the rest), which are no object data:
-the name in the tooltip (`Tip`), its description (`Ubertip`) and the hotkey (`Hotkey`). A text left out keeps the game's.
+`Commands` sets the command card's own buttons (Move, Attack, Rally and the rest), which are no object data: the texts
+(`Tip`, the name in the tooltip; `Ubertip`, its description; `Hotkey`), the place on the card (`Column` and `Row`) and the
+picture (`Art`). A setting left out keeps the game's.
 
 ```csharp
-Commands.Rally = new CommandText { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
-Commands.Stop = new CommandText { Tip = "Halt" };
+Commands.Rally = new CommandButton { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandButton { Tip = "Halt", Column = 2, Row = 1 };
+Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandButtons\BTNStop.blp" };
 ```
 
 - The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
@@ -278,12 +280,25 @@ Commands.Stop = new CommandText { Tip = "Halt" };
   different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
 - **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
   language shows English command texts, the ones it sets and the game's.
-- Only the texts are set. The buttons' art and places are in `Units\CommandFunc.txt`, which has no setting; a file of the
-  map's own at that path replaces the game's whole file as well.
 - A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
   the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
   only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
-- The build reads the game's file from the install, so it stops, naming `Commands`, when the game cannot be read and the
+- **Places.** `Column` is 0 to 3 from the left and `Row` 0 to 2 from the top, as the game's `Buttonpos=x,y` reads. Set both
+  or neither: the build stops, naming the button, for one alone or a number outside the card. The places are in
+  `Units\CommandFunc.txt`, which the game also replaces as a whole (a button it leaves out loses its art and place), so the
+  build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
+  `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
+  free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
+  placing it stops the build. Not seen yet: a place moving a button in the game.
+- **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
+  there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
+  the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
+  from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
+  names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
+  build stops when they are given different ones), and `BuildNaga` has no key. **Not seen in the game yet**: whether the
+  map's key wins over the game's, and over the Human, Orc, Night Elf and Undead builders' own `CommandBasicStruct` lines;
+  the path is not checked, and a wrong one shows a green square.
+- The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 
 ## Objects
@@ -774,6 +789,7 @@ members here read only fields every unit, hero and building has.
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
 | `Level` | read; a hero's hero level; a unit's level is set only in its declared class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
+| `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then: a unit type whose data makes it explode reads false too, and setting false isn't seen to stop it. Once the unit is gone it reads the last value and setting does nothing |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
 | `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
@@ -794,6 +810,7 @@ members here read only fields every unit, hero and building has.
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
+| `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.Order(852667)`), for an old ability that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
@@ -4123,6 +4140,12 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
 - `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
   them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s.
+- `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
+  round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
+  it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
+  seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
+  screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
+  screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
 - `cine.Camera()`, with `Moonwell.Input`, changes the camera of every person watching, as a player's `Camera()` does.
   The camera stays where the scene left it: put it back in `Ended`.
 
