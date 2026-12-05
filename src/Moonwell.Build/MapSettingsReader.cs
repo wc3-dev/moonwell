@@ -103,7 +103,8 @@ namespace Moonwell.Build
                 ReadSoundEnvironment(map, name),
                 ReadAmbient(map, "Day"),
                 ReadAmbient(map, "Night"),
-                ReadCommands(map));
+                ReadCommands(map),
+                ReadSetting(map, "MinimapPicture"));
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;
