@@ -77,7 +77,7 @@ namespace Moonwell
                 MakeCatcher();
             }
 
-            TakeMouse(enabled);
+            TakeMouse(EnabledHere());
         }
 
         /// <summary>Turns the catcher on or off, once there is one; an image not listened to never takes the mouse.</summary>
@@ -108,7 +108,7 @@ namespace Moonwell
             base.TakeOver(old);
             if (catcher != null)
             {
-                FramesSystem.World.EnableFrame(catcher, enabled && WantsMouse());
+                FramesSystem.World.EnableFrame(catcher, EnabledHere() && WantsMouse());
             }
             else if (WantsMouse())
             {

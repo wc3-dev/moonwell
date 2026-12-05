@@ -108,7 +108,13 @@ namespace Moonwell.Engine
             return action;
         }
 
-        /// <summary>Sends the event being delivered to the frame that owns its game frame, unless the frame is for another player.</summary>
+        /// <summary>
+        /// Sends the event being delivered to the frame that owns its game frame, unless the frame is for another player or is not
+        /// enabled for the player the event is from (Enabled false, or SetEnabledFor turned it off for them). The latter is the guard
+        /// that makes a turn-off hold on every machine: a click sent before the synced turn-off reached them still arrives, and must
+        /// not run the choice. The frame's own books are told of a dropped event (a value the map set that came back). The game has no
+        /// events for the mouse leaving a frame here (the package never listens for them), so there is none to let through.
+        /// </summary>
         private void Fire(int kind)
         {
             var world = FramesSystem.World;
@@ -131,6 +137,12 @@ namespace Moonwell.Engine
             var who = Player.Of(world.EventPlayer());
             if (who == null || (frame.player != null && frame.player != who))
             {
+                return;
+            }
+
+            if (!frame.IsEnabledFor(who))
+            {
+                frame.EventDropped(kind, world.EventValue(), world.EventText());
                 return;
             }
 
