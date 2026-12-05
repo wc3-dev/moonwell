@@ -56,7 +56,20 @@ public class StandardObjectsTests
         /// <summary>Replaces the footman's <c>modelScale</c> lines (the file has :de, :hd and :sd ones) with these lines.</summary>
         public void SetFootmanScales(params string[] lines)
         {
-            var path = Path.Combine(_folder, "units/unitskin.txt");
+            SetFootmanScalesIn("units/unitskin.txt", lines);
+        }
+
+        /// <summary>A balance set's own copy of the skin file, replacing the base's, with the footman's <c>modelScale</c> lines replaced by these lines.</summary>
+        public void ReplaceSkinInSet(string set, params string[] footmanScales)
+        {
+            var relative = $"_balance/{set}.w3mod/units/unitskin.txt";
+            Write(relative, Read("units/unitskin.txt"));
+            SetFootmanScalesIn(relative, footmanScales);
+        }
+
+        private void SetFootmanScalesIn(string relative, string[] lines)
+        {
+            var path = Path.Combine(_folder, relative);
             var text = File.ReadAllText(path);
             var start = text.IndexOf("modelScale", text.IndexOf("[hfoo]", StringComparison.Ordinal), StringComparison.Ordinal);
             var end = text.IndexOf("legacyModelScale", start, StringComparison.Ordinal);
@@ -220,6 +233,44 @@ public class StandardObjectsTests
 
         Assert.Equal(new Dictionary<string, string> { ["sd"] = "1", ["hd"] = "0.9", ["de"] = "" }, footman.Modes["usca"]);
         Assert.False(footman.Values.ContainsKey("usca"));
+    }
+
+    [Fact]
+    public void A_set_that_replaces_the_skin_file_without_the_mode_keys_reads_the_value_alike_in_every_mode()
+    {
+        // The set's own copy of the file has one scale for the footman where the base's has one for each mode.
+        using var copy = new Copy();
+        copy.ReplaceSkinInSet("custom_v0", "modelScale=1");
+
+        var footman = Find(Of(copy.Tables(), Kind.Unit), "hfoo");
+
+        Assert.Contains("usca", footman.Modes.Keys);
+        Assert.Equal(new[] { "custom_v0" }, footman.SetModes.Keys);
+        Assert.DoesNotContain("usca", footman.SetModes["custom_v0"]);
+        Assert.Equal(footman.Modes.Keys.Where(key => key != "usca").OrderBy(key => key, StringComparer.Ordinal), footman.SetModes["custom_v0"]);
+    }
+
+    [Fact]
+    public void A_set_that_keeps_the_base_mode_keys_reads_the_same_keys_by_mode()
+    {
+        var footman = Find(Of(Kind.Unit), "hfoo");
+
+        Assert.Contains("usca", footman.Modes.Keys);
+        Assert.Empty(footman.SetModes);
+    }
+
+    [Fact]
+    public void A_set_that_has_mode_keys_the_base_does_not_reads_them_by_mode()
+    {
+        using var copy = new Copy();
+        copy.SetFootmanScales("modelScale=1");
+        copy.ReplaceSkinInSet("melee_v0", "modelScale=1", "modelScale:sd=1.3");
+
+        var footman = Find(Of(copy.Tables(), Kind.Unit), "hfoo");
+
+        Assert.DoesNotContain("usca", footman.Modes.Keys);
+        Assert.Equal(new[] { "melee_v0" }, footman.SetModes.Keys);
+        Assert.Equal(new[] { "usca" }, footman.SetModes["melee_v0"]);
     }
 
     [Fact]

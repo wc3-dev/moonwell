@@ -212,6 +212,23 @@ namespace Moonwell
             Runtime.World.Ping(x, y, seconds, red, color.G, color.B, style == PingStyle.Flashy);
         }
 
+        /// <summary>Covers every player's screen with a colour, black unless given, over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
+        public static Wait FadeOut(float seconds, Color? color = null)
+        {
+            Dev.Check(seconds >= 0.0f, "Game.FadeOut: seconds must be 0 or more");
+            ScreenFades.Begin(color ?? Color.Black, 0, 255, seconds, true);
+            return Wait.Seconds(seconds);
+        }
+
+        /// <summary>Uncovers every player's screen over the seconds (0 is at once), from a colour, black unless given, and then takes the cover away; a fade started since is left as it is. A round start can fade in from black. <c>yield return</c> waits for it. Seconds must be 0 or more.</summary>
+        public static Wait FadeIn(float seconds, Color? color = null)
+        {
+            Dev.Check(seconds >= 0.0f, "Game.FadeIn: seconds must be 0 or more");
+            var fade = ScreenFades.Begin(color ?? Color.Black, 255, 0, seconds, true);
+            Instance.OwnAfter(seconds, () => ScreenFades.End(fade, true));
+            return Wait.Seconds(seconds);
+        }
+
         /// <summary>Adds a component to the game, and returns it; held by a scope, it also ends when that scope ends (decision 164).</summary>
         public T Add<T>(T component, Scope? heldBy = null) where T : GameComponent => AddComponent(component, heldBy);
     }

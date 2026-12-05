@@ -1,4 +1,3 @@
-using System.Text;
 using Moonwell.GameData;
 
 namespace Moonwell.Build
@@ -10,10 +9,11 @@ namespace Moonwell.Build
     /// keys the map class sets are replaced; every other line stays as it was, byte for byte.
     /// </summary>
     /// <remarks>
-    /// shortcut: only the buttons' texts are set. Their art and places are in <c>Units\CommandFunc.txt</c>, which the game also
-    /// replaces as a whole, and a map class has no setting for them; revisit when a map needs a button moved or redrawn.
-    /// Also, the text is the English file's, so a map played in another language shows English command texts; the game's other
-    /// locales' files are not stored on a computer that has one installed, so revisit when a locale's own text is wanted.
+    /// shortcut: the text is the English file's, so a map played in another language shows English command texts. The game keeps
+    /// this file in each locale's folder (<c>_Locales\enUS.w3mod\Units\CommandStrings.txt</c>) and stores only the installed
+    /// locale's on a computer, so the build cannot start from another language's file, and on a computer with another locale
+    /// installed it has no English file either and needs the map's own copy; revisit when a locale's own text is wanted.
+    /// The places and art are not here: see <see cref="CommandFunc"/> and <see cref="CommandSkin"/>.
     /// </remarks>
     public static class CommandStrings
     {
@@ -52,22 +52,29 @@ namespace Moonwell.Build
 
         /// <summary>Writes the file into the staged map, with the texts the map class set.</summary>
         /// <param name="project">The map project, whose staged folder gets the file.</param>
-        /// <param name="commands">The texts the map class set; at least one.</param>
+        /// <param name="commands">The buttons the map class set; those with a text are written.</param>
         /// <param name="log">The build log; a value that replaces a different one in the map's own copy is noted in it.</param>
         /// <param name="game">Gives the game's English file, which is read only when the map has no copy of its own; null reads it from the install.</param>
-        /// <returns>The file's path in the map, for the import list.</returns>
+        /// <returns>The file's path in the map, for the import list; null when no button sets a text.</returns>
         /// <exception cref="BuildException">A text cannot be written, or the map has no copy and the game's cannot be read.</exception>
-        public static string Write(MapProject project, IReadOnlyList<CommandTextSetting> commands, TextWriter log, Func<byte[]?>? game = null)
+        public static string? Write(MapProject project, IReadOnlyList<CommandButtonSetting> commands, TextWriter log, Func<byte[]?>? game = null)
         {
             foreach (var command in commands)
             {
+                CheckName(command);
                 Check(command);
             }
 
-            var own = OwnCopy(project);
+            var texts = commands.Where(command => command.HasText).ToList();
+            if (texts.Count == 0)
+            {
+                return null;
+            }
+
+            var own = IniFile.OwnCopy(project, MapPath);
             var read = game ?? FromInstall;
             var bytes = own != null ? File.ReadAllBytes(own) : read() ?? throw Unreadable("the game has no English Units\\CommandStrings.txt stored on this computer");
-            var content = Replace(bytes, commands, own != null ? log : null);
+            var content = Replace(bytes, texts, own != null ? log : null);
             var target = Path.Combine(project.StagedFolder, MapPath);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.WriteAllBytes(target, content);
@@ -79,121 +86,46 @@ namespace Moonwell.Build
         /// <param name="commands">The texts to set.</param>
         /// <param name="log">Where a value that replaces a different one is noted; null notes none.</param>
         /// <returns>The new file's bytes.</returns>
-        public static byte[] Replace(byte[] file, IReadOnlyList<CommandTextSetting> commands, TextWriter? log)
+        public static byte[] Replace(byte[] file, IReadOnlyList<CommandButtonSetting> commands, TextWriter? log)
         {
-            // Latin-1 gives each byte one char, so the lines come back as they went in whatever their encoding; a text is put in
-            // the same way, as its UTF-8 bytes.
-            var bom = file.Length >= 3 && file[0] == 0xEF && file[1] == 0xBB && file[2] == 0xBF;
-            var text = Encoding.Latin1.GetString(file, bom ? 3 : 0, file.Length - (bom ? 3 : 0));
-            var lines = text.Split('\n').ToList();
-            var carriage = text.Contains("\r\n", StringComparison.Ordinal) ? "\r" : string.Empty;
+            var ini = new IniFile(file);
             foreach (var command in commands)
             {
                 var section = SectionOf[command.Name];
                 // The game's file writes a description between quotes, and a name as it is; a comma in a name needs quotes too.
-                Set(lines, carriage, section, "Tip", command.Tip, command.Tip?.Contains(',') == true, command.Name, log);
-                Set(lines, carriage, section, "Ubertip", command.Ubertip, true, command.Name, log);
-                Set(lines, carriage, section, "Hotkey", command.Hotkey, false, command.Name, log);
+                Set(ini, section, "Tip", command.Tip, command.Tip?.Contains(',') == true, command.Name, log);
+                Set(ini, section, "Ubertip", command.Ubertip, true, command.Name, log);
+                Set(ini, section, "Hotkey", command.Hotkey, false, command.Name, log);
             }
 
-            var written = Encoding.Latin1.GetBytes(string.Join("\n", lines));
-            return bom ? new byte[] { 0xEF, 0xBB, 0xBF }.Concat(written).ToArray() : written;
+            return ini.ToBytes();
         }
 
-        // Puts "key=value" in the section: over each line of that key it has, else after the section's last key, else a new section at the end.
-        private static void Set(List<string> lines, string carriage, string section, string key, string? text, bool quoted, string button, TextWriter? log)
+        // Puts "key=value" in the section, and notes a different value it replaces.
+        private static void Set(IniFile ini, string section, string key, string? text, bool quoted, string button, TextWriter? log)
         {
             if (text == null)
             {
                 return;
             }
 
-            var shown = Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(quoted ? "\"" + text + "\"" : text));
-            var header = lines.FindIndex(line => string.Equals(line.Trim(), "[" + section + "]", StringComparison.OrdinalIgnoreCase));
-            if (header < 0)
-            {
-                // A blank line parts the new section from the last; the file ends with a line break, as it did or now.
-                var added = new[] { carriage, "[" + section + "]" + carriage, key + "=" + shown + carriage };
-                if (lines[^1].Length == 0)
-                {
-                    lines.InsertRange(lines.Count - 1, added);
-                }
-                else
-                {
-                    lines[^1] += carriage;
-                    lines.AddRange(added);
-                    lines.Add(string.Empty);
-                }
-
-                return;
-            }
-
-            var end = header + 1;
-            var lastKey = header;
-            var found = false;
-            for (; end < lines.Count && !IsHeader(lines[end]); end++)
-            {
-                var line = lines[end].Trim();
-                var equals = line.IndexOf('=');
-                if (line.StartsWith("//", StringComparison.Ordinal) || equals <= 0)
-                {
-                    continue;
-                }
-
-                lastKey = end;
-                if (string.Equals(line.Substring(0, equals).Trim(), key, StringComparison.OrdinalIgnoreCase))
-                {
-                    var held = Unquoted(line.Substring(equals + 1));
-                    if (held != Unquoted(shown) && log != null)
-                    {
-                        log.WriteLine($"note: the map's {MapPath} sets [{section}] {key} to \"{Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(held))}\", which the map class's Commands.{button}.{key} replaces with \"{text}\"");
-                    }
-
-                    lines[end] = lines[end].Substring(0, lines[end].IndexOf('=') + 1) + shown + (lines[end].EndsWith('\r') ? "\r" : string.Empty);
-                    found = true;
-                }
-            }
-
-            if (!found)
-            {
-                lines.Insert(lastKey + 1, key + "=" + shown + carriage);
-            }
+            ini.Set(section, key, IniFile.Shown(quoted ? "\"" + text + "\"" : text), held =>
+                log?.WriteLine($"note: the map's {MapPath} sets [{section}] {key} to \"{IniFile.Plain(held)}\", which the map class's Commands.{button}.{key} replaces with \"{text}\""));
         }
 
-        private static bool IsHeader(string line)
-        {
-            var trimmed = line.Trim();
-            return trimmed.Length > 1 && trimmed[0] == '[' && trimmed[^1] == ']';
-        }
-
-        private static string Unquoted(string value)
-        {
-            var trimmed = value.Trim();
-            return trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"' ? trimmed.Substring(1, trimmed.Length - 2) : trimmed;
-        }
-
-        // The file the map holds already: the assets' when they have one, as it replaces the map's.
-        private static string? OwnCopy(MapProject project)
-        {
-            foreach (var folder in new[] { project.AssetsFolder, project.MapFolder })
-            {
-                var path = Path.Combine(folder, MapPath);
-                if (File.Exists(path))
-                {
-                    return path;
-                }
-            }
-
-            return null;
-        }
-
-        private static void Check(CommandTextSetting command)
+        /// <summary>Stops the build for a button name this version of Moonwell does not know.</summary>
+        /// <param name="command">The button the map class set.</param>
+        /// <exception cref="BuildException">The name is not one of <see cref="Sections"/>.</exception>
+        internal static void CheckName(CommandButtonSetting command)
         {
             if (!SectionOf.ContainsKey(command.Name))
             {
                 throw new BuildException($"Commands.{command.Name} is no button this version of Moonwell knows; use one of {string.Join(", ", SectionOf.Keys)}");
             }
+        }
 
+        private static void Check(CommandButtonSetting command)
+        {
             foreach (var (key, value) in new[] { ("Tip", command.Tip), ("Ubertip", command.Ubertip), ("Hotkey", command.Hotkey) })
             {
                 if (value == null)

@@ -42,6 +42,26 @@ namespace Moonwell.Build
             new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
             new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
 
+        /// <summary>Standard data with only the objects of a Values JSON's <c>objects</c> property (as <c>unit.json</c> writes them), for a test of what the data says of an object.</summary>
+        /// <param name="json">A JSON object with an <c>objects</c> property.</param>
+        /// <returns>The standard data, with no fields, no gameplay constants and the objects under the kind <c>unit</c>.</returns>
+        internal static StandardData FromObjectsJson(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            var objects = new Dictionary<string, StandardObject>(StringComparer.Ordinal);
+            foreach (var entry in document.RootElement.GetProperty("objects").EnumerateObject())
+            {
+                objects[entry.Name] = ReadObject(entry.Value);
+            }
+
+            return new StandardData(
+                KindFiles.ToDictionary(kind => kind, kind => (IReadOnlyList<ObjectField>)new List<ObjectField>(), StringComparer.Ordinal),
+                KindFiles.ToDictionary(kind => kind, kind => (IReadOnlySet<string>)new HashSet<string>(objects.Keys), StringComparer.Ordinal),
+                objects,
+                new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
+                new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
+        }
+
         /// <summary>A field of an object kind, as the metadata describes it.</summary>
         /// <param name="Id">The field's four-character id.</param>
         /// <param name="Type">The field's type: <c>int</c>, <c>float</c>, <c>bool</c>, <c>string</c>, <c>objectList</c>, <c>objectRef</c> or <c>choice</c>.</param>
@@ -138,23 +158,31 @@ namespace Moonwell.Build
                 level);
         }
 
-        /// <summary>Whether a field's value in the base tables differs between the graphics modes (an icon that is another file in Classic).</summary>
+        /// <summary>Whether a field's value in the base tables or in a set's differs between the graphics modes (an icon that is another file in Classic).</summary>
         /// <remarks>
-        /// shortcut: the modes are read from the base tables' rows only, so a balance set's own value is not compared by mode; the
-        /// build then writes a map's value of such a field whatever the set. Revisit when a set's value is found to differ by mode.
+        /// A set's tables replace whole files of the base's, and the data lists the keys by mode of each set that does not read
+        /// the base's. A field differs by mode in a set when either the base tables' list or the set's own says so, never
+        /// fewer than the base's: the files say a set reads the Ice Troll's missile art alike in every mode, but that is not
+        /// seen in the game (the game may layer the base's Reforged line over the set's file), so a map's value of it is
+        /// still written until a game check shows it.
         /// </remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The field's id.</param>
         /// <param name="level">The level of a per-level field, counted from 1; 0 for the others.</param>
-        /// <returns>True when the field's value, at the level (as <see cref="Value"/> reads a level past the last), is not the same in every mode; false for none, and for an object that does not exist.</returns>
-        public bool DiffersByMode(string standardId, string field, int level)
+        /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <returns>True when the field's value, at the level (as <see cref="Value"/> reads a level past the last), is not the same in every mode of the set; false for none, and for an object that does not exist.</returns>
+        public bool DiffersByMode(string standardId, string field, int level, string? set)
         {
-            if (!objects.TryGetValue(standardId, out var standard) || standard.Modes.Count == 0)
+            if (!objects.TryGetValue(standardId, out var standard))
             {
                 return false;
             }
 
-            return Moonwell.GameData.StandardObjects.ValueAt(key => standard.Modes.Contains(key) ? key : null, field, level) != null;
+            var own = set != null && standard.SetModes.TryGetValue(set, out var listed) ? listed : null;
+            return Moonwell.GameData.StandardObjects.ValueAt(
+                key => standard.Modes.Contains(key) || (own != null && own.Contains(key)) ? key : null,
+                field,
+                level) != null;
         }
 
         /// <summary>The hero bonuses of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>
@@ -314,7 +342,16 @@ namespace Moonwell.Build
                 }
             }
 
-            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing, modes);
+            var setModes = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+            if (element.TryGetProperty("setModes", out var perSet))
+            {
+                foreach (var set in perSet.EnumerateObject())
+                {
+                    setModes[set.Name] = new HashSet<string>(set.Value.EnumerateArray().Select(key => key.GetString()!), StringComparer.Ordinal);
+                }
+            }
+
+            return new StandardObject(ReadMap(element.GetProperty("values")), sets, missing, modes, setModes);
         }
 
         private static Dictionary<string, string> ReadMap(JsonElement element)
@@ -337,6 +374,7 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> Values,
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sets,
             IReadOnlySet<string> MissingFrom,
-            IReadOnlySet<string> Modes);
+            IReadOnlySet<string> Modes,
+            IReadOnlyDictionary<string, IReadOnlySet<string>> SetModes);
     }
 }

@@ -31,4 +31,15 @@ namespace UnreadBaseValues
             Attack1WeaponType = Attack1WeaponType;
         }
     }
+
+    // The Ice Troll's attack 1 missile art is the plain axe in Classic and its own in the other modes under the base tables; the
+    // balance sets' files give the plain axe alone, which is unseen in the game, so the build still writes it under a set.
+    [ObjectId("h003")]
+    public class Thrower : Moonwell.Objects.Creeps.Units.IceTroll
+    {
+        public Thrower()
+        {
+            Attack1ProjectileArt = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
+        }
+    }
 }

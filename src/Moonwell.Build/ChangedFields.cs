@@ -576,11 +576,11 @@ namespace Moonwell.Build
         // column for it) reads as the type's empty: 0, false, no text, no list. A choice is none of those, so it is never the
         // same as an empty value: the game reads an empty weapon type as none, not as the first one (Normal). A value the
         // standard object reads differently in another graphics mode (an icon that is another file in Classic) is not the
-        // same either: the text here is the Definitive Edition's.
+        // same either, in the set's tables: the text here is the Definitive Edition's.
         private bool Same(StandardData.ObjectField field, object? value, string root, int level)
         {
             var text = standard.Value(root, field.Id, level, set);
-            if (standard.DiffersByMode(root, field.Id, level))
+            if (standard.DiffersByMode(root, field.Id, level, set))
             {
                 return false;
             }

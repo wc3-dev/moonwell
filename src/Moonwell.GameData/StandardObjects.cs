@@ -50,6 +50,12 @@ namespace Moonwell.GameData;
 /// string stands for a mode the key has no value in (<c>usca</c> of a unit with only <c>modelScale:hd</c> is empty in
 /// <c>sd</c>). Never null once made.
 /// </param>
+/// <param name="SetModes">
+/// For each balance set whose own rows differ between the graphics modes in other keys than <paramref name="Modes"/> holds (a
+/// set's tables replace a file of the base's, and the keys it keeps by mode can be fewer: the Ice Troll's missile art is one
+/// file in every mode under a set, and two in the base tables), the keys of the set's values that differ between the modes,
+/// in ordinal order. A set that is not here reads the keys of <paramref name="Modes"/>. Never null once made.
+/// </param>
 public sealed record StandardObject(
     Kind Kind,
     string Id,
@@ -64,10 +70,17 @@ public sealed record StandardObject(
     string EditorSuffix = "",
     bool Building = false,
     IReadOnlyList<string>? Own = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Modes = null)
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Modes = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? SetModes = null)
 {
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> EmptyModes =
         new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EmptySetModes =
+        new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>The keys whose value differs between the graphics modes in a balance set, for each set that reads other keys than <see cref="Modes"/> holds; empty for none. Never null.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> SetModes { get; init; } = SetModes ?? EmptySetModes;
 
     /// <summary>The ids of the fields specific to an ability, as the <c>Own</c> parameter above says (<c>Hhb1</c> for <c>AHhb</c>); empty for every other kind. Never null.</summary>
     public IReadOnlyList<string> Own { get; init; } = Own ?? Array.Empty<string>();
@@ -280,29 +293,20 @@ public static class StandardObjects
 
         var row = new Row(primary, DefinitiveMode);
         var values = evaluator.Values(id, row);
+        var modes = ModesOf(evaluator, id, row, values);
         var sets = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+        var setModes = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var set in existing)
         {
-            sets[set] = Diff(values, evaluator.Values(id, new Row(setRows[set][id], DefinitiveMode)));
-        }
+            var setRow = new Row(setRows[set][id], DefinitiveMode);
+            var setValues = evaluator.Values(id, setRow);
+            sets[set] = Diff(values, setValues);
 
-        // Only the skin files key values by mode, so most objects need no second reading.
-        var modes = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
-        if (row.HasModes)
-        {
-            var byMode = Modes.Select(mode => mode == DefinitiveMode ? values : evaluator.Values(id, row.In(mode))).ToArray();
-            foreach (var key in byMode.SelectMany(read => read.Keys).Distinct(StringComparer.Ordinal))
+            // A set's tables may leave out the mode keys of a file they replace: the keys it reads by mode are then not the base's.
+            var own = ModesOf(evaluator, id, setRow, setValues).Keys.OrderBy(key => key, StringComparer.Ordinal).ToList();
+            if (!own.SequenceEqual(modes.Keys.OrderBy(key => key, StringComparer.Ordinal)))
             {
-                var perMode = new Dictionary<string, string>(StringComparer.Ordinal);
-                for (var i = 0; i < Modes.Count; i++)
-                {
-                    perMode[Modes[i]] = byMode[i].GetValueOrDefault(key, "");
-                }
-
-                if (perMode.Values.Distinct(StringComparer.Ordinal).Count() > 1)
-                {
-                    modes[key] = perMode;
-                }
+                setModes[set] = own;
             }
         }
 
@@ -320,7 +324,40 @@ public static class StandardObjects
             Resolved(tables, evaluator.SuffixOf(values)).Trim(),
             evaluator.BuildingOf(row),
             evaluator.OwnOf(id, kind == Kind.Ability ? Clean(row.Get("code")) : null),
-            modes);
+            modes,
+            setModes);
+    }
+
+    /// <summary>The keys of a row's values (<paramref name="values"/>, its Definitive Edition reading) that differ between the graphics modes, with the value in each mode.</summary>
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> ModesOf(
+        Evaluator evaluator,
+        string id,
+        Row row,
+        IReadOnlyDictionary<string, string> values)
+    {
+        // Only the skin files key values by mode, so most objects need no second reading.
+        var modes = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+        if (!row.HasModes)
+        {
+            return modes;
+        }
+
+        var byMode = Modes.Select(mode => mode == DefinitiveMode ? values : evaluator.Values(id, row.In(mode))).ToArray();
+        foreach (var key in byMode.SelectMany(read => read.Keys).Distinct(StringComparer.Ordinal))
+        {
+            var perMode = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (var i = 0; i < Modes.Count; i++)
+            {
+                perMode[Modes[i]] = byMode[i].GetValueOrDefault(key, "");
+            }
+
+            if (perMode.Values.Distinct(StringComparer.Ordinal).Count() > 1)
+            {
+                modes[key] = perMode;
+            }
+        }
+
+        return modes;
     }
 
     /// <summary>Whether a field applies to an object: by use flags for a unit, by its specific and <c>notSpecific</c> codes for an ability, always for any other kind.</summary>

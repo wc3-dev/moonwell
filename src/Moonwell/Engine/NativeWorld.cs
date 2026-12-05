@@ -2051,6 +2051,24 @@ namespace Moonwell.Engine
             return Natives.IssueImmediateOrderById(unit, id);
         }
 
+        /// <summary>Gives a unit an order by its id, to a place: IssuePointOrderById.</summary>
+        public bool OrderByIdAt(unit unit, int id, float x, float y)
+        {
+            return Natives.IssuePointOrderById(unit, id, x, y);
+        }
+
+        /// <summary>Gives a unit an order by its id, on a widget: IssueTargetOrderById.</summary>
+        public bool OrderByIdOn(unit unit, int id, widget target)
+        {
+            return Natives.IssueTargetOrderById(unit, id, target);
+        }
+
+        /// <summary>Sets whether a unit bursts apart at its death: SetUnitExploded.</summary>
+        public void SetExploded(unit unit, bool exploded)
+        {
+            Natives.SetUnitExploded(unit, exploded);
+        }
+
         /// <summary>Has a unit use an item with no place and no target: UnitUseItem.</summary>
         public bool UseItem(unit unit, item item)
         {

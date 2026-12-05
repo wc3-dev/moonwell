@@ -106,11 +106,11 @@ namespace Moonwell.Build
                 ReadCommands(map));
         }
 
-        // The map's Commands, an object with one CommandText property for each button, read across the load context by its properties;
+        // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;
         // only the buttons that set a text, in the order of their names.
-        private static List<CommandTextSetting> ReadCommands(object map)
+        private static List<CommandButtonSetting> ReadCommands(object map)
         {
-            var commands = new List<CommandTextSetting>();
+            var commands = new List<CommandButtonSetting>();
             var texts = SettingOf(map, "Commands").GetValue(map);
             if (texts == null)
             {
@@ -124,8 +124,10 @@ namespace Moonwell.Build
                     continue;
                 }
 
-                var setting = new CommandTextSetting(button.Name, (string?)Value(text, "Tip"), (string?)Value(text, "Ubertip"), (string?)Value(text, "Hotkey"));
-                if (setting.Tip != null || setting.Ubertip != null || setting.Hotkey != null)
+                var setting = new CommandButtonSetting(
+                    button.Name, (string?)Value(text, "Tip"), (string?)Value(text, "Ubertip"), (string?)Value(text, "Hotkey"),
+                    (int?)Value(text, "Column"), (int?)Value(text, "Row"), (string?)Value(text, "Art"));
+                if (setting.HasText || setting.HasPlace || setting.Art != null)
                 {
                     commands.Add(setting);
                 }

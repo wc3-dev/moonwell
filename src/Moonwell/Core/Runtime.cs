@@ -83,6 +83,7 @@ namespace Moonwell
             LastingLightning.Reset();
             Music.Reset();
             Cinematic.Reset();
+            ScreenFades.Reset();
             Boards.Reset();
             Leaderboards.Reset();
             Dialogs.Reset();
