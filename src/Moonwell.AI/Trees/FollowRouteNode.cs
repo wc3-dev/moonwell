@@ -51,7 +51,7 @@ namespace Moonwell.AI
             if (now != walked)
             {
                 walked = now;
-                next = Math.Min(Stretches.Nearest(points, at.X, at.Y, true) + 1, points.Count - 1);
+                next = Stretches.Ahead(points, at.X, at.Y);
             }
 
             while (next < points.Count && at.DistanceSquaredTo(points[next]) <= UnitBrain.Reached)
