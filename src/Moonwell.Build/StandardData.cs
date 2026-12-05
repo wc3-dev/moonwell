@@ -116,14 +116,26 @@ namespace Moonwell.Build
                 return null;
             }
 
-            var key = level > 0 ? field + ":" + level.ToString(CultureInfo.InvariantCulture) : field;
-            if (set != null && standard.Sets.TryGetValue(set, out var changed) && changed.TryGetValue(key, out var inSet))
+            IReadOnlyDictionary<string, string>? changed = null;
+            if (set != null)
             {
-                // A set that has no value for a key says so with the empty text; it does not fall back to the base.
-                return inSet.Length == 0 ? null : inSet;
+                standard.Sets.TryGetValue(set, out changed);
             }
 
-            return standard.Values.TryGetValue(key, out var value) ? value : null;
+            // A level past the last one the tables hold reads as the last level's value (Moonwell.GameData.StandardObjects.ValueAt).
+            return Moonwell.GameData.StandardObjects.ValueAt(
+                key =>
+                {
+                    if (changed != null && changed.TryGetValue(key, out var inSet))
+                    {
+                        // A set that has no value for a key says so with the empty text; it does not fall back to the base.
+                        return inSet.Length == 0 ? null : inSet;
+                    }
+
+                    return standard.Values.TryGetValue(key, out var value) ? value : null;
+                },
+                field,
+                level);
         }
 
         /// <summary>The hero bonuses of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>

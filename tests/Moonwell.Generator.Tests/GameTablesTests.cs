@@ -304,6 +304,35 @@ public class GameTablesTests
     }
 
     [Fact]
+    public void a_mode_suffix_spelled_two_ways_is_one_key_and_the_key_read_last_wins()
+    {
+        // As the nglm unit has portrait:SD and portrait:sd. unitskin.txt is read before unitweaponsskin.txt.
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nportrait:SD=first\r\nportrait:sd=second\r\nmodelScale:HD=1.5\r\nname:Sd=kept\r\n");
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitweaponsskin.txt"), "\r\n[hfoo]\r\nportrait:SD=third\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("third", footman["portrait:sd"]);
+        Assert.DoesNotContain("portrait:SD", footman.Keys);
+        Assert.Equal("1.5", footman["modelScale:hd"]);
+        Assert.DoesNotContain("modelScale:HD", footman.Keys);
+        Assert.Equal("kept", footman["name:sd"]);
+    }
+
+    [Fact]
+    public void a_key_that_is_not_a_mode_suffixed_one_keeps_its_spelling()
+    {
+        using var copy = new TempExport(MiniExport());
+        File.AppendAllText(Path.Combine(copy.Folder, "units", "unitskin.txt"), "\r\n[hfoo]\r\nabilSkinList:Melee,V0=Adef\r\nTip:X=y\r\n");
+
+        var footman = Find(GameTables.OpenExport(copy.Folder).Objects(Kind.Unit, null), "hfoo").Values;
+
+        Assert.Equal("Adef", footman["abilSkinList:Melee,V0"]);
+        Assert.Equal("y", footman["Tip:X"]);
+    }
+
+    [Fact]
     public void missing_game_labels_file_names_it()
     {
         using var copy = new TempExport(MiniExport());

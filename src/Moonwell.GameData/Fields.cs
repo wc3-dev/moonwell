@@ -281,35 +281,78 @@ public static class Fields
 
     /// <summary>
     /// The fields specific to one ability, in the order of <paramref name="fields"/>: those whose <see cref="Field.Specific"/>
-    /// lists the ability's id or its code. The metadata lists some fields by the ability's own id, not its code: Cargo
+    /// lists the ability's id or its code, and with <paramref name="codes"/> those that list the id of another ability that
+    /// has the same code. The metadata lists some fields by the ability's own id, not its code: Cargo
     /// Capacity (<c>Car1</c>) lists Sch2 to Sch5, whose code is Amtc or Acar. A field listed by the code gives way to one
     /// listed by the id that has its column: AIls (code Alsh) has Idps, listed by its id, on DataA, not Lsh1.
+    /// The game reads a field by the ability's code, and 374 fields list an ability's id where its code differs from it:
+    /// Cac1 lists ACac, whose code is AOac, so every other ability of code AOac (ADCa, AIcq) has Cac1 too. Such a field
+    /// gives way to one listed by the ability's own id or by its code that has its column, as a field listed by the code
+    /// does to one listed by the id.
     /// </summary>
     /// <param name="fields">The ability fields.</param>
     /// <param name="id">The ability's id.</param>
     /// <param name="code">The ability's code, the ability it behaves as; null for none.</param>
-    public static IReadOnlyList<Field> SpecificOf(IReadOnlyList<Field> fields, string id, string? code)
+    /// <param name="codes">
+    /// The code of each standard ability by its id, to find the fields that list another ability of this ability's code;
+    /// null to leave those out (the generated classes' properties are chosen so).
+    /// </param>
+    public static IReadOnlyList<Field> SpecificOf(
+        IReadOnlyList<Field> fields,
+        string id,
+        string? code,
+        IReadOnlyDictionary<string, string>? codes = null)
     {
-        var taken = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var field in fields)
+        var byId = new HashSet<string>(StringComparer.Ordinal);
+        var byCode = new HashSet<string>(StringComparer.Ordinal);
+        var own = new bool[fields.Count];
+        for (var i = 0; i < fields.Count; i++)
         {
-            if (field.Specific.Contains(id, StringComparer.Ordinal))
+            if (fields[i].Specific.Contains(id, StringComparer.Ordinal))
             {
-                taken.Add(field.Column);
+                own[i] = true;
+                byId.Add(fields[i].Column);
             }
         }
 
-        var own = new List<Field>();
-        foreach (var field in fields)
+        for (var i = 0; i < fields.Count; i++)
         {
-            if (field.Specific.Contains(id, StringComparer.Ordinal)
-                || (code != null && field.Specific.Contains(code, StringComparer.Ordinal) && !taken.Contains(field.Column)))
+            if (!own[i] && code != null && fields[i].Specific.Contains(code, StringComparer.Ordinal) && !byId.Contains(fields[i].Column))
             {
-                own.Add(field);
+                own[i] = true;
+                byCode.Add(fields[i].Column);
             }
         }
 
-        return own;
+        var found = new List<Field>();
+        for (var i = 0; i < fields.Count; i++)
+        {
+            if (!own[i] && code != null && codes != null && !byId.Contains(fields[i].Column) && !byCode.Contains(fields[i].Column)
+                && ListsAnotherOfCode(fields[i], id, code, codes))
+            {
+                own[i] = true;
+            }
+
+            if (own[i])
+            {
+                found.Add(fields[i]);
+            }
+        }
+
+        return found;
+    }
+
+    private static bool ListsAnotherOfCode(Field field, string id, string code, IReadOnlyDictionary<string, string> codes)
+    {
+        foreach (var listed in field.Specific)
+        {
+            if (listed != id && codes.TryGetValue(listed, out var listedCode) && listedCode == code)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

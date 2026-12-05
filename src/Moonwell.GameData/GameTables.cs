@@ -50,7 +50,9 @@ public sealed record ObjectRows(string Id, IReadOnlyDictionary<string, string> V
 /// objects are the ids of the kind's first table (<c>unitdata.slk</c> for units); a row or text section of any other
 /// id is dropped, such as the stray <c>nrmf</c> row of <c>unitweapons.slk</c>. A text section is the object's
 /// whatever its case, as the game and World Editor read it: the Command Aura buff <c>BOac</c> has its strings under
-/// <c>[Boac]</c>. A section that spells an id exactly goes to that id first.
+/// <c>[Boac]</c>. A section that spells an id exactly goes to that id first. A key's graphics mode suffix (<c>:sd</c>,
+/// <c>:hd</c>, <c>:de</c>) is merged without regard to case and kept in lower case, so <c>portrait:SD</c> and
+/// <c>portrait:sd</c> are one key, the one read last.
 /// </para>
 /// <para>
 /// A balance set (<c>melee_v0</c>, <c>custom_v0</c>, <c>custom_v1</c>) holds whole replacement files: a file the
@@ -430,7 +432,7 @@ public sealed class GameTables : IDisposable
 
                 foreach (var cell in row.Cells)
                 {
-                    merged[cell.Key] = cell.Value;
+                    merged[Spelled(cell.Key)] = cell.Value;
                 }
             }
         }
@@ -453,6 +455,29 @@ public sealed class GameTables : IDisposable
         }
 
         return objects;
+    }
+
+    /// <summary>
+    /// A key with its graphics mode suffix (<c>:sd</c>, <c>:hd</c>, <c>:de</c>) in lower case; any other key as it is. The
+    /// files spell the suffix of some key two ways (<c>portrait:SD</c> in one place, <c>portrait:sd</c> in another, as the
+    /// nglm unit's does), which would leave both keys in <see cref="ObjectRows.Values"/>. Merged under one spelling, the key
+    /// read last replaces the earlier one. That is a call: nothing recorded says which spelling the game reads, so the later
+    /// file's value wins, as it does for any key a later file repeats. (The nglm unit's two values are the same.)
+    /// </summary>
+    private static string Spelled(string key)
+    {
+        var colon = key.Length - 3;
+        if (colon <= 0 || key[colon] != ':')
+        {
+            return key;
+        }
+
+        var mode = key.Substring(colon + 1);
+        return string.Equals(mode, "sd", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "hd", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "de", StringComparison.OrdinalIgnoreCase)
+            ? key.Substring(0, colon + 1) + mode.ToLowerInvariant()
+            : key;
     }
 
     private void MergeText(
@@ -484,14 +509,15 @@ public sealed class GameTables : IDisposable
 
                 foreach (var entry in section.Value)
                 {
-                    merged[entry.Key] = entry.Value;
+                    var key = Spelled(entry.Key);
+                    merged[key] = entry.Value;
                     if (wrappedKeys[section.Key].Contains(entry.Key))
                     {
-                        keys.Add(entry.Key);
+                        keys.Add(key);
                     }
                     else
                     {
-                        keys.Remove(entry.Key);
+                        keys.Remove(key);
                     }
                 }
             }

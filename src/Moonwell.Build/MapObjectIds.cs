@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Moonwell.MapFiles;
 
 namespace Moonwell.Build
@@ -57,6 +58,28 @@ namespace Moonwell.Build
             }
 
             return named;
+        }
+
+        /// <summary>
+        /// The declared ids an imported map's old script names as <c>FourCC("h001")</c> (how the JASS-to-Lua step writes a rawcode;
+        /// a Lua map's own <c>FourCC('h001')</c> reads the same), so a class with one of them is used.
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="declaredIds">The ids the declared classes have; only these are looked for.</param>
+        /// <returns>The declared ids the library names; empty when the project is not an imported map.</returns>
+        public static IReadOnlySet<string> NamedByOldScript(MapProject project, IReadOnlySet<string> declaredIds)
+        {
+            var path = Path.Combine(project.Folder, "lua", OldMapImport.LibraryName);
+            if (!File.Exists(path))
+            {
+                return new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            // shortcut: a rawcode in a comment or a string counts as named, and an id built at run time is missed; revisit if either misleads.
+            return Regex.Matches(File.ReadAllText(path), @"FourCC\(\s*[""']([^""']{4})[""']\s*\)")
+                .Select(match => match.Groups[1].Value)
+                .Where(declaredIds.Contains)
+                .ToHashSet(StringComparer.Ordinal);
         }
     }
 }
