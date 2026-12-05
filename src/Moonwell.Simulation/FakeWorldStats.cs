@@ -170,12 +170,25 @@ namespace Moonwell
         /// <summary>The cast range set for a unit's ability at a level; until set, its object data's as SetAbilityData gave it, else 0.</summary>
         public float AbilityRange(unit unit, int abilityId, int levelIndex)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                return levelIndex >= 0 && levelIndex < instance.Ranges.Count ? instance.Ranges[levelIndex] : 0.0f;
+            }
+
             return abilityRanges.TryGetValue(unit, out var set) && set.TryGetValue(LevelKey(abilityId, levelIndex), out var range) ? range : (dataRanges.TryGetValue(LevelKey(abilityId, levelIndex), out var given) ? given : 0.0f);
         }
 
         /// <summary>Sets the cast range of a unit's ability at a level.</summary>
         public void SetAbilityRange(unit unit, int abilityId, int levelIndex, float range)
         {
+            var instance = NewestItemInstance(unit, abilityId);
+            if (instance != null)
+            {
+                PutNumber(instance.Ranges, levelIndex, range);
+                return;
+            }
+
             if (!abilityRanges.TryGetValue(unit, out var set))
             {
                 set = new Dictionary<long, float>();
@@ -189,11 +202,23 @@ namespace Moonwell
         public List<int> AbilityIdsOf(unit unit)
         {
             var ids = new List<int>();
+
+            // A carried item's abilities come first, the item held last first, an id twice for two of one item (seen 12-05).
+            var held = HeldItemsNewestFirst(unit);
+            for (var i = 0; i < held.Count; i++)
+            {
+                var instances = InstancesOf(held[i]);
+                for (var j = 0; j < instances.Count; j++)
+                {
+                    ids.Add(instances[j].Id);
+                }
+            }
+
             if (givenOrders.TryGetValue(unit, out var order))
             {
                 for (var i = 0; i < order.Count; i++)
                 {
-                    if (AbilityLevel(unit, order[i]) > 0)
+                    if (OwnAbilityLevel(unit, order[i]) > 0)
                     {
                         ids.Add(order[i]);
                     }

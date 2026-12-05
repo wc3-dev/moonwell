@@ -43,9 +43,15 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit picks up an item: the item becomes the unit's player's, as the game leaves its owner alone (seen 11-02), every item, so one taken in later reads right; a new carry starts, unless the item went into the 3.0 bag (decision 166) or is a powerup the game is using up, which starts no carry and is never asked whether it is bagged or equipped, as the game crashes on that (seen 12-03); then the item's OnPickedUp and components, then the unit's OnItemPickedUp and components, then the game's components' OnItemPickedUp and the unit's player's. For a map component's reaction the unit and the item are taken in whether or not either has a class (the cost is one object for each). A reaction that drops or removes the item ends the pick-up: the reactions after it run nothing. An item or unit that is ending reacts to none.</summary>
+        /// <summary>A unit picks up an item: first of all, before anything else, the stats package's listener hears it (not a powerup); the item becomes the unit's player's, as the game leaves its owner alone (seen 11-02), every item, so one taken in later reads right; a new carry starts, unless the item went into the 3.0 bag (decision 166) or is a powerup the game is using up, which starts no carry and is never asked whether it is bagged or equipped, as the game crashes on that (seen 12-03); then the item's OnPickedUp and components, then the unit's OnItemPickedUp and components, then the game's components' OnItemPickedUp and the unit's player's. For a map component's reaction the unit and the item are taken in whether or not either has a class (the cost is one object for each). A reaction that drops or removes the item ends the pick-up: the reactions after it run nothing. An item or unit that is ending reacts to none.</summary>
         private static void HandlePickedUp(unit u, item i)
         {
+            // First of all: a reaction may give the item on, and its next carrier must read the numbers as this pick-up leaves them.
+            if (Events.ItemListener != null && !Runtime.World.IsPowerup(i))
+            {
+                Events.ItemListener(u, i, true);
+            }
+
             var carrierPlayer = Runtime.World.OwnerOf(u);
             if (carrierPlayer != null)
             {
@@ -95,9 +101,15 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit drops an item: the item's OnDropped and components, then the unit's OnItemDropped and components, then the game's components' OnItemDropped and the unit's player's, then the carry the drop is about ends. The game fires a drop for a move between slots too, and takes a dropped item out of its slot only after the event, so a carry whose unit still has the item in a slot is looked at again a moment later, and ends only if the unit has let go of it by then; Unit.Drop ends it inside its call.</summary>
+        /// <summary>A unit drops an item: first of all, the stats package's listener hears it (not a powerup); then the item's OnDropped and components, then the unit's OnItemDropped and components, then the game's components' OnItemDropped and the unit's player's, then the carry the drop is about ends. The game fires a drop for a move between slots too, and takes a dropped item out of its slot only after the event, so a carry whose unit still has the item in a slot is looked at again a moment later, and ends only if the unit has let go of it by then; Unit.Drop ends it inside its call.</summary>
         private static void HandleDropped(unit u, item i)
         {
+            // First of all: a reaction may give the item to another unit, whose pick-up must read the item's own numbers.
+            if (Events.ItemListener != null && !Runtime.World.IsPowerup(i))
+            {
+                Events.ItemListener(u, i, false);
+            }
+
             if (KnownUnits.Find(u) == null && KnownItems.Find(i) == null && ObjectTypes.ItemMaker(Runtime.World.ItemTypeId(i)) == null && !Events.Wants2(Hook2.OnMapItem))
             {
                 return;

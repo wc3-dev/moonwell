@@ -56,6 +56,7 @@ namespace Moonwell
             Inbound.ResetNesting();
             StatSheet.ResetNesting();
             Inbound.CodeOrders = 0;
+            Inbound.QueueLevel = 0;
             Sharing.Reset();
             ChatCommand.Reset();
             ChatListener.Reset();

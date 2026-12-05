@@ -420,6 +420,98 @@ namespace Moonwell.Testing
             Expect.Equal(0, sim.World.Orders.Count, "with no order from Moonwell");
         }
 
+        /// <summary>In the simulation's play, a unit under full control given a move by code, then a queued order from code in front, is not held when the move comes back after it, and keeps moving; one on a player's move is held as before.</summary>
+        public static void QueuedComesBack(FakeWorld world)
+        {
+            var sim = Play();
+            var guard = Unit.Create(Guard, Player.One, 0.0f, 0.0f, Game.Instance);
+            var brain = guard.Add(new StepBrain { FullControl = true });
+            var ear = guard.Add(new OrderEar());
+            brain.OrderAt(Orders.Move, 1000.0f, 0.0f);
+            Expect.True(guard.QueueAt(Orders.Move, 30.0f, 0.0f), "queued in front of the move");
+            Steps(sim, 60);
+            Expect.Equal("move", guard.CurrentOrder, "the move came back after the queued one");
+            Expect.Equal("move, move, move", string.Join(", ", ear.Heard.ToArray()), "with its event, heard again by the reactions");
+            Expect.True(guard.X > 30.0f, "and the unit walks on, at " + guard.X);
+            Expect.Equal(0, Given(sim.World, "immediate holdposition"), "it is not held");
+            Expect.Equal(0, brain.Thought.Count, "and the brain is not woken");
+
+            var other = Unit.Create(Guard, Player.One, 0.0f, 500.0f, Game.Instance);
+            other.Add(new StepBrain { FullControl = true });
+            sim.World.PlayerOrders(other.Handle, Orders.Move, 1000.0f, 500.0f);
+            Expect.True(other.QueueAt(Orders.Move, 30.0f, 500.0f), "queued in front of a player's move");
+            Steps(sim, 60);
+            Expect.Equal(1, Given(sim.World, "immediate holdposition"), "the move of a player's that comes back is held, as before");
+        }
+
+        /// <summary>How many of the orders given through the world so far are this one.</summary>
+        private static int Given(FakeWorld world, string order)
+        {
+            var count = 0;
+            for (var i = 0; i < world.Orders.Count; i++)
+            {
+                if (world.Orders[i] == order)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>The orders the unit is expected to be given back: the event that matches the top is from code; a plain order from code, another place or a clearing of orders drops them; the one queued attack on a live unit puts none.</summary>
+        public static void QueuedStack(FakeWorld world)
+        {
+            var unit = Unit.Of(world.NewUnit(Footman, slot: 0))!;
+            var brain = unit.Add(new StepBrain { FullControl = true });
+            var foe = Unit.Of(world.NewUnit(Footman, slot: 1))!;
+            brain.OrderAt(Orders.Move, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            world.Orders.Clear();
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.5f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal(0, world.Orders.Count, "the move back, within a unit of its place, counts as from code");
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.0f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal("immediate holdposition", Given(world), "the stack gave it up, so the same one again is a player's");
+
+            world.Orders.Clear();
+            brain.OrderAt(Orders.Move, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            unit.OrderAt(Orders.Move, 200.0f, 0.0f);
+            world.Orders.Clear();
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.0f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal("immediate holdposition", Given(world), "a plain order from code dropped the stack");
+
+            world.Orders.Clear();
+            brain.OrderAt(Orders.Move, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            world.PlayerOrders(unit.Handle, Orders.Move, 700.0f, 0.0f);
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.0f, 0.0f);
+            world.Orders.Clear();
+            BrainCases.Steps(world, 2);
+            Expect.Equal("immediate holdposition", Given(world), "one for another place drops it, a player's");
+
+            world.Orders.Clear();
+            brain.OrderAt(Orders.Move, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            unit.ClearOrders();
+            world.Orders.Clear();
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.0f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal("immediate holdposition", Given(world), "clearing the unit's orders dropped it");
+
+            world.Orders.Clear();
+            brain.OrderAt(Orders.Move, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            unit.QueueOn(Orders.Attack, foe);
+            world.Orders.Clear();
+            world.PlayerOrders(unit.Handle, Orders.Move, 500.0f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal("immediate holdposition", Given(world), "a queued attack on a live unit drops what waits, and the move is not expected back");
+        }
+
         /// <summary>FullControl set in OnAdded, and set before the brain is added, takes effect once the brain is added; set off and on again, the unit's picks are still watched once.</summary>
         public static void SetEarly(FakeWorld world)
         {
