@@ -1138,6 +1138,18 @@ namespace Moonwell.Engine
             Natives.ShowUnit(unit, false);
         }
 
+        /// <summary>UnitRemoveBuffsEx.</summary>
+        public void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            Natives.UnitRemoveBuffsEx(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
+        /// <summary>UnitCountBuffsEx.</summary>
+        public int CountGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            return Natives.UnitCountBuffsEx(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
         /// <summary>The level a player has of an upgrade; 0 when the player has none.</summary>
         public int UpgradeLevel(player p, int upgradeId)
         {
@@ -2061,6 +2073,36 @@ namespace Moonwell.Engine
         public bool OrderByIdOn(unit unit, int id, widget target)
         {
             return Natives.IssueTargetOrderById(unit, id, target);
+        }
+
+        /// <summary>Adds an order by its id after a unit's current order and queue: BlzQueueImmediateOrderById.</summary>
+        public bool QueueById(unit unit, int id)
+        {
+            return Natives.BlzQueueImmediateOrderById(unit, id);
+        }
+
+        /// <summary>Adds an order by its id, to a place, after a unit's current order and queue: BlzQueuePointOrderById.</summary>
+        public bool QueueByIdAt(unit unit, int id, float x, float y)
+        {
+            return Natives.BlzQueuePointOrderById(unit, id, x, y);
+        }
+
+        /// <summary>Adds an order by its id, on a widget, after a unit's current order and queue: BlzQueueTargetOrderById.</summary>
+        public bool QueueByIdOn(unit unit, int id, widget target)
+        {
+            return Natives.BlzQueueTargetOrderById(unit, id, target);
+        }
+
+        /// <summary>Clears a unit's orders: BlzUnitClearOrders.</summary>
+        public void ClearOrders(unit unit, bool queuedOnly)
+        {
+            Natives.BlzUnitClearOrders(unit, queuedOnly);
+        }
+
+        /// <summary>The game's id of an order string: OrderId.</summary>
+        public int OrderIdOf(string order)
+        {
+            return Natives.OrderId(order);
         }
 
         /// <summary>Sets whether a unit bursts apart at its death: SetUnitExploded.</summary>
