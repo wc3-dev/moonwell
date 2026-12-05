@@ -420,6 +420,15 @@ namespace Moonwell
             remove { Unsubscribe(dropped, value); }
         }
 
+        /// <summary>Makes the drags listen when the frame is draggable or has Dropped handlers, as its game frame is made or found: that happens on every machine, so the triggers land on every machine even when Draggable was set inside Local.For.</summary>
+        private void ListenForDrags()
+        {
+            if (draggable || (dropped != null && dropped.Count > 0))
+            {
+                FramesSystem.Drags.Listen();
+            }
+        }
+
         /// <summary>The texture that follows the cursor while the frame is held.</summary>
         internal virtual string DragTexture()
         {
@@ -961,6 +970,7 @@ namespace Moonwell
             if (child.listened != 0)
             {
                 FramesSystem.Events.Own(child);
+                child.ListenForDrags();
             }
 
             if (!child.EnabledHere())
@@ -1182,6 +1192,7 @@ namespace Moonwell
             if (listened != 0)
             {
                 FramesSystem.Events.Own(this);
+                ListenForDrags();
             }
 
             if (tooltip != null && !tooltip.HasEnded)
@@ -1260,6 +1271,7 @@ namespace Moonwell
                 if (frame.listened != 0)
                 {
                     FramesSystem.Events.Own(frame);
+                    frame.ListenForDrags();
                 }
 
                 if (frame.WantsMouse())

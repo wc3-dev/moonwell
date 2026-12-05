@@ -102,7 +102,36 @@ namespace Moonwell.Build
                 SettingOf(map, "LightEnvironment").GetValue(map) is { } light ? Convert.ToInt32(light, CultureInfo.InvariantCulture) : null,
                 ReadSoundEnvironment(map, name),
                 ReadAmbient(map, "Day"),
-                ReadAmbient(map, "Night"));
+                ReadAmbient(map, "Night"),
+                ReadCommands(map));
+        }
+
+        // The map's Commands, an object with one CommandText property for each button, read across the load context by its properties;
+        // only the buttons that set a text, in the order of their names.
+        private static List<CommandTextSetting> ReadCommands(object map)
+        {
+            var commands = new List<CommandTextSetting>();
+            var texts = SettingOf(map, "Commands").GetValue(map);
+            if (texts == null)
+            {
+                return commands;
+            }
+
+            foreach (var button in texts.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public).OrderBy(button => button.Name, StringComparer.Ordinal))
+            {
+                if (button.GetValue(texts) is not { } text)
+                {
+                    continue;
+                }
+
+                var setting = new CommandTextSetting(button.Name, (string?)Value(text, "Tip"), (string?)Value(text, "Ubertip"), (string?)Value(text, "Hotkey"));
+                if (setting.Tip != null || setting.Ubertip != null || setting.Hotkey != null)
+                {
+                    commands.Add(setting);
+                }
+            }
+
+            return commands;
         }
 
         // The map's CameraBounds, read across the load context by its properties; null when the map sets none.

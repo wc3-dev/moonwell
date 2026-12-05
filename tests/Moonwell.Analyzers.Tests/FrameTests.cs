@@ -72,6 +72,19 @@ public class FrameTests
     }
 
     [Fact]
+    public void setting_a_menu_button_inside_local_for_is_mw0001_and_reading_one_is_allowed()
+    {
+        var found = MapCode.Check("""
+            Local.For(p, () => p.GameUi().Menu.SaveGame.Enabled = false);
+            Local.For(p, () => p.GameUi().Menu.Options.Text = "Settings");
+            Local.For(p, () => p.GameUi().Menu.Tips.Visible = false);
+            Local.For(p, () => { var a = p.GameUi().Menu.SaveGame.Enabled; var b = p.GameUi().Menu.Options.Text; var c = p.GameUi().Menu.Tips.Visible; });
+            """);
+
+        Assert.Equal(new[] { "MW0001: p.GameUi().Menu.SaveGame.Enabled", "MW0001: p.GameUi().Menu.Options.Text", "MW0001: p.GameUi().Menu.Tips.Visible" }, found);
+    }
+
+    [Fact]
     public void tweens_inside_local_for_are_refused()
     {
         var found = MapCode.Check("""
