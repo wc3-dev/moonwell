@@ -983,6 +983,10 @@ namespace Moonwell
                 states.TryGetValue(slot * 16 + (int)(isGold ? PlayerState.GoldGathered : PlayerState.LumberGathered), out var gathered);
                 Spending.Changed(slot, isGold, value, gathered);
             }
+            else if (value != before && state == PlayerState.HeroTokens)
+            {
+                Spending.TokensChanged(slot, value);
+            }
         }
 
         /// <summary>Records a line printed to one player.</summary>
