@@ -319,7 +319,8 @@ Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandB
   build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
   `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
   `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
-  button's `Art`; another race's HUD is not seen. The path is not checked, and a wrong one shows a green square.
+  button's `Art`; another race's HUD is not seen. The build still writes those keys, and warns when `Build.Art` or
+  `BuildHuman.Art` is set. The path is not checked, and a wrong one shows a green square.
 - The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
   map has no copy of its own.
 

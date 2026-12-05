@@ -240,6 +240,22 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_build_button_art_is_written_and_warned_about_and_a_move_art_is_not_warned_about()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var log = new StringWriter();
+
+            var path = CommandSkin.Write(project, new[] { new CommandButtonSetting("Build", Art: "B.blp") }, log);
+
+            Assert.Equal("[CustomSkin]\r\nCommandBasicStruct=B.blp\r\n", File.ReadAllText(Path.Combine(project.StagedFolder, path!)));
+            Assert.Equal("warning: Commands.Build.Art does nothing in the game (seen under the Orc HUD, 12-05): the game keeps its own build pictures; the key is written anyway", log.ToString().TrimEnd());
+
+            var moveLog = new StringWriter();
+            CommandSkin.Write(project, new[] { new CommandButtonSetting("Move", Art: "M.blp") }, moveLog);
+            Assert.Equal(string.Empty, moveLog.ToString());
+        }
+
+        [Fact]
         public void no_skin_file_is_written_when_no_button_sets_art()
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
