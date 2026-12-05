@@ -38,6 +38,8 @@
     <ProjectReference Include="..\..\src\Moonwell.Frames\Moonwell.Frames.csproj" />
     <!-- The runner that plays a built map in the game with nobody at the keyboard (GameRunTests). -->
     <ProjectReference Include="..\Moonwell.GameRun\Moonwell.GameRun.csproj" />
+    <!-- A stand-in for the game and a sender of Ctrl+C and console closes, for the runner's end (GameRunConsoleTests). -->
+    <ProjectReference Include="..\Moonwell.GameRun.Fakes\Moonwell.GameRun.Fakes.csproj" />
   </ItemGroup>
 
 </Project>

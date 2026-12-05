@@ -92,7 +92,7 @@ namespace Moonwell.Build
             {
                 if (!entry.Key.Contains(':') && entry.Value != null)
                 {
-                    Whole(className, fields[entry.Key], entry.Value, root, levels, standardLevels, changed, references);
+                    Whole(className, Known(className, kind, fields, entry.Key), entry.Value, root, levels, standardLevels, changed, references);
                 }
             }
 
@@ -103,9 +103,9 @@ namespace Moonwell.Build
                 var colon = entry.Key.LastIndexOf(':');
                 if (colon >= 0)
                 {
-                    var field = fields[entry.Key.Substring(0, colon)];
+                    var field = Known(className, kind, fields, entry.Key.Substring(0, colon));
                     var level = int.Parse(entry.Key.Substring(colon + 1), CultureInfo.InvariantCulture);
-                    if (level <= standardLevels && Same(field, entry.Value, standard.Value(root, field.Id, level, set)))
+                    if (level <= standardLevels && Same(field, entry.Value, root, level))
                     {
                         changed.Remove(entry.Key);
                     }
@@ -116,7 +116,44 @@ namespace Moonwell.Build
                 }
             }
 
+            CheckReadByGame(className, kind, root, changed);
             return changed;
+        }
+
+        // A field the class put must be one of its kind's: a raw put of an id the metadata does not have is an error naming it.
+        private static StandardData.ObjectField Known(string className, string kind, IReadOnlyDictionary<string, StandardData.ObjectField> fields, string id)
+        {
+            return fields.TryGetValue(id, out var field)
+                ? field
+                : throw new BuildException($"{className}: {id} is not a field of any {kind} (the game's metadata has no such field); check the field's id");
+        }
+
+        // shortcut: only Cac1 on ADCa is seen (3.0.1.24371, 12-04): the game takes a field from the map's ability data only on an
+        // ability whose base id the metadata lists, and Cac1 lists ACac (and AIcd), not ADCa, which has the code of ACac. The other
+        // fields listed by the id of another ability of the base's code (Ear2 to Ear4 on ADCa, 374 in all) are unseen, so they stay
+        // writable; revisit when the game shows one of them ignored too, or taken.
+        private static readonly IReadOnlyDictionary<(string Base, string Field), string> IgnoredByGame = new Dictionary<(string, string), string>
+        {
+            [("ADCa", "Cac1")] = "ACac",
+        };
+
+        // A value put on a field the game ignores on this base is an error: the build would write it and the game would not read it.
+        private static void CheckReadByGame(string className, string kind, string root, SortedDictionary<string, object?> changed)
+        {
+            if (kind != "ability")
+            {
+                return;
+            }
+
+            foreach (var key in changed.Keys)
+            {
+                var colon = key.IndexOf(':');
+                var id = colon < 0 ? key : key.Substring(0, colon);
+                if (IgnoredByGame.TryGetValue((root, id), out var listed))
+                {
+                    throw new BuildException($"{className}: {id} is read only on {listed}; an ability based on {root} ignores it (seen in the game, 3.0.1.24371): base the ability on {listed} to set it");
+                }
+            }
         }
 
         // The field that holds the number of levels of an object of a kind; empty for a kind without levels.
@@ -283,7 +320,7 @@ namespace Moonwell.Build
                     break;
                 default:
                     var typed = InFieldsType(field, value);
-                    if (!Same(field, typed, standard.Value(root, field.Id, 0, set)))
+                    if (!Same(field, typed, root, 0))
                     {
                         changed[field.Id] = Plain(typed);
                     }
@@ -318,7 +355,7 @@ namespace Moonwell.Build
             var differs = false;
             for (var i = 0; i < values.Length; i++)
             {
-                differs |= i + 1 > standardLevels || !Same(field, values.GetValue(i), standard.Value(root, field.Id, i + 1, set));
+                differs |= i + 1 > standardLevels || !Same(field, values.GetValue(i), root, i + 1);
             }
 
             if (differs)
@@ -534,12 +571,33 @@ namespace Moonwell.Build
             }
         }
 
-        // Whether a value is the one the standard text says; a standard object with no value reads as the type's default.
-        private static bool Same(StandardData.ObjectField field, object? value, string? text)
+        // Whether a value is what the game reads for the standard object, so that writing it changes nothing: the standard
+        // text's value, with these exceptions. A standard value that is empty (the data leaves it out, or the map's set has no
+        // column for it) reads as the type's empty: 0, false, no text, no list. A choice is none of those, so it is never the
+        // same as an empty value: the game reads an empty weapon type as none, not as the first one (Normal). A value the
+        // standard object reads differently in another graphics mode (an icon that is another file in Classic) is not the
+        // same either: the text here is the Definitive Edition's.
+        private bool Same(StandardData.ObjectField field, object? value, string root, int level)
         {
+            var text = standard.Value(root, field.Id, level, set);
+            if (standard.DiffersByMode(root, field.Id, level))
+            {
+                return false;
+            }
+
             if (field.Choice != null)
             {
+                if (string.IsNullOrEmpty(text) && !field.Choice.Flags)
+                {
+                    return false;
+                }
+
                 return Convert.ToInt32(value, CultureInfo.InvariantCulture) == field.Choice.Number(text);
+            }
+
+            if (text != null && text.Length == 0)
+            {
+                text = null;
             }
 
             switch (field.Type)

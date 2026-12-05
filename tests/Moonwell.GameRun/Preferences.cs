@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Moonwell.GameRun;
@@ -19,6 +20,12 @@ public enum PreferencesOutcome
 
     /// <summary>There was no file before the run and the game made one; it is left in place.</summary>
     GameMadeFile,
+
+    /// <summary>
+    /// A copy an earlier, killed run left was not put back, as the file differs from it in more than the lines a run's game changes:
+    /// the person edited it since. The file is left as it is and the copy is moved aside, not deleted; the run may start.
+    /// </summary>
+    LeftAsEdited,
 
     /// <summary>The file was not put back: a game or its crash dialog stayed open, or the file could not be written. The copy is kept.</summary>
     NotPutBack,
@@ -49,6 +56,13 @@ public sealed class Preferences
 {
     /// <summary>The name of the settings file, in the game's documents folder.</summary>
     public const string FileName = "War3Preferences.txt";
+
+    /// <summary>
+    /// The settings a run's game is known to change in the file: the names of the lines <c>hd=</c> (it saves <c>-hd</c>) and
+    /// <c>windowmode=</c> (a hidden game writes <c>windowmode=0</c>). They are the ones seen (game facts); nothing else was seen changed by
+    /// a run. A leftover copy is put back over a file that differs from it in these lines alone; add a name here if a run is seen to change another.
+    /// </summary>
+    public static readonly IReadOnlyList<string> GameChangedSettings = new[] { "hd", "windowmode" };
 
     private const string KeptName = "War3Preferences.kept";
     private const string InfoName = "War3Preferences.kept.info";
@@ -107,10 +121,11 @@ public sealed class Preferences
     public bool Interrupted => Volatile.Read(ref interrupted) != 0;
 
     /// <summary>What of the game is open now: its process and its crash dialog, each as a line; empty when none is.</summary>
-    public static IReadOnlyList<string> OpenNow()
+    /// <param name="game">The name of the game's process; the game's own by default.</param>
+    public static IReadOnlyList<string> OpenNow(string game = GameRunner.ProcessName)
     {
         var open = new List<string>();
-        foreach (var name in new[] { GameRunner.ProcessName, GameJob.CrashDialog })
+        foreach (var name in new[] { game, GameJob.CrashDialog })
         {
             foreach (var process in Process.GetProcessesByName(name))
             {
@@ -164,7 +179,7 @@ public sealed class Preferences
             }
 
             var intro = $"an earlier run of this runner did not put {target} back (it was cut off, or the runner was ended)";
-            say(intro + ": putting it back first");
+            say(intro + ": looking at whether it can be put back first");
             if (present && !File.Exists(keptPath))
             {
                 File.Delete(infoPath);
@@ -174,7 +189,7 @@ public sealed class Preferences
             }
 
             var bytes = present ? File.ReadAllBytes(keptPath) : null;
-            var settled = Settle(target, bytes);
+            var settled = Settle(target, bytes, guardEdits: true);
             if (!settled.Ok)
             {
                 throw new InvalidOperationException($"{intro}, and it still cannot be put back; the run was not started. {settled.Message}");
@@ -274,10 +289,18 @@ public sealed class Preferences
             }
         };
         EventHandler exit = (_, _) => Exiting();
+        var closing = new List<PosixSignalRegistration>();
         if (hook)
         {
             Console.CancelKeyPress += cancel;
             AppDomain.CurrentDomain.ProcessExit += exit;
+
+            // The console's closing (its window, or its tab) is no Ctrl+C: CancelKeyPress does not see it, and Windows ends the process
+            // within about 5 s of it without the exit handler running. .NET gives it as SIGHUP, and a logoff or shutdown as SIGTERM.
+            foreach (var signal in new[] { PosixSignal.SIGHUP, PosixSignal.SIGTERM })
+            {
+                closing.Add(PosixSignalRegistration.Create(signal, _ => Exiting()));
+            }
         }
 
         PreferencesReport settled;
@@ -305,6 +328,8 @@ public sealed class Preferences
             {
                 Console.CancelKeyPress -= cancel;
                 AppDomain.CurrentDomain.ProcessExit -= exit;
+                closing.ForEach(registration => registration.Dispose());
+                closing.Clear();
             }
 
             return Restore();
@@ -435,8 +460,9 @@ public sealed class Preferences
         }
     }
 
-    // Brings the file to the bytes it had (null: it had none), once nothing of the game is open, and reports it.
-    private PreferencesReport Settle(string target, byte[]? bytes)
+    // Brings the file to the bytes it had (null: it had none), once nothing of the game is open, and reports it. With guardEdits (a copy
+    // an earlier run left) a file that differs in more than the lines the game changes is the person's edit: it stays, and the copy goes aside.
+    private PreferencesReport Settle(string target, byte[]? bytes, bool guardEdits = false)
     {
         var kept = bytes != null ? keptPath : null;
         var open = WaitUntilClosed();
@@ -469,6 +495,17 @@ public sealed class Preferences
                 return new PreferencesReport(PreferencesOutcome.Unchanged, changes, $"{target} is byte for byte as before the run: the game changed nothing");
             }
 
+            if (guardEdits && now != null && OtherDifferences(bytes, now) is { Count: > 0 } edited)
+            {
+                var aside = MoveAside();
+                var names = string.Join(", ", GameChangedSettings.Select(name => name + "="));
+                return new PreferencesReport(
+                    PreferencesOutcome.LeftAsEdited,
+                    edited,
+                    $"{target} differs from the copy in more than the lines a run's game changes ({names}), so it was edited since: it is left as it is, and nothing was put back. "
+                    + $"The old copy is at {aside}; to go back to it: Copy-Item -LiteralPath '{aside}' -Destination '{target}' -Force");
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.WriteAllBytes(target, bytes);
             if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
@@ -491,6 +528,39 @@ public sealed class Preferences
                     ? $"SETTINGS NOT PUT BACK: {problem.Message} The copy is {kept}. Put it back with: {Command(kept, target)}"
                     : $"SETTINGS NOT CHECKED: {problem.Message}");
         }
+    }
+
+    // The lines that differ between the copy and the file, other than the lines the game is known to change; empty when there are none.
+    private static IReadOnlyList<string> OtherDifferences(byte[] kept, byte[] now)
+    {
+        var then = LinesOf(kept).Where(line => !IsGameLine(line)).ToList();
+        var after = LinesOf(now).Where(line => !IsGameLine(line)).ToList();
+        if (then.OrderBy(line => line, StringComparer.Ordinal).SequenceEqual(after.OrderBy(line => line, StringComparer.Ordinal)))
+        {
+            return Array.Empty<string>();
+        }
+
+        return Differences(Encoding.UTF8.GetBytes(string.Join("\n", then)), Encoding.UTF8.GetBytes(string.Join("\n", after)));
+    }
+
+    private static bool IsGameLine(string line)
+    {
+        return KeyOf(line) is { } key && GameChangedSettings.Contains(key.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Moves the copy to a dated name beside it and drops the note, so a later run finds nothing to put back; the copy is kept.
+    private string MoveAside()
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var aside = keptPath + "." + stamp;
+        for (var n = 2; File.Exists(aside); n++)
+        {
+            aside = keptPath + "." + stamp + "-" + n.ToString(CultureInfo.InvariantCulture);
+        }
+
+        File.Move(keptPath, aside);
+        File.Delete(infoPath);
+        return aside;
     }
 
     // The kept files go once the file is as it was.

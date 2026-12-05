@@ -499,8 +499,9 @@ public static class ObjectsWriter
     /// The JSON of a kind's standard values: <c>fields</c> (id, type, perLevel, pointer, skin, store, and for a choice
     /// the enum's name in <c>choice</c>), one per line, then
     /// <c>objects</c> by id, one per line, each with its <c>values</c>, the <c>sets</c> that differ and, only when
-    /// there are any, the <c>missingFrom</c> sets. Keys are in ordinal order. A key whose value is the empty string in
-    /// a set is a key the set has no value for.
+    /// there are any, the <c>modes</c> (the keys whose value differs between the graphics modes, the <c>values</c> being
+    /// the Definitive Edition's) and the <c>missingFrom</c> sets. Keys are in ordinal order. A key whose value is the empty
+    /// string in a set is a key the set has no value for.
     /// </summary>
     public static string Values(IReadOnlyList<StandardObject> objects, IReadOnlyList<Field> fields)
     {
@@ -540,6 +541,13 @@ public static class ObjectsWriter
             }
 
             text.Append('}');
+            if (obj.Modes.Count > 0)
+            {
+                text.Append(",\"modes\":[");
+                text.Append(string.Join(",", obj.Modes.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(Json)));
+                text.Append(']');
+            }
+
             if (obj.MissingFrom.Count > 0)
             {
                 text.Append(",\"missingFrom\":[");

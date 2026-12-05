@@ -232,6 +232,96 @@ namespace Moonwell.Build.Tests
             Assert.Equal(expected, error.Message);
         }
 
+        [Theory]
+        [InlineData("AttackDamageIncrease = 0.37f;")]
+        [InlineData("AttackDamageIncrease = Levels(0.37f);")]
+        [InlineData("Fields.PutLevel(\"Cac1\", 1, 0.37f);")]
+        public void cac1_on_an_ability_based_on_adca_fails_the_build_as_the_game_ignores_it(string put)
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), $$"""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    public sealed class Aura : Moonwell.Objects.Other.Abilities.ItemDarkCommandersAura
+                    {
+                        public Aura()
+                        {
+                            {{put}}
+                        }
+                    }
+                }
+                """);
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal("Sample.Aura: Cac1 is read only on ACac; an ability based on ADCa ignores it (seen in the game, 3.0.1.24371): base the ability on ACac to set it", error.Message);
+        }
+
+        [Fact]
+        public void cac1_on_an_ability_based_on_acac_builds_and_so_does_adca_left_as_it_is()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), """
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    [AllowUnused]
+                    public sealed class Aura : Moonwell.Objects.Creeps.Abilities.CommandAura
+                    {
+                        public Aura()
+                        {
+                            AttackDamageIncrease = 0.37f;
+                        }
+                    }
+
+                    [ObjectId("A002")]
+                    [AllowUnused]
+                    public sealed class Dark : Moonwell.Objects.Other.Abilities.ItemDarkCommandersAura
+                    {
+                        public Dark()
+                        {
+                            AttackDamageIncrease = 5f;
+                            MeleeBonus = false;
+                        }
+                    }
+                }
+                """);
+
+            MapBuild.Run(copy, new BuildOptions(), TextWriter.Null);
+        }
+
+        [Theory]
+        [InlineData("Fields.Put(\"Oac1\", 1f);", "Sample.Aura: Oac1 is not a field of any ability (the game's metadata has no such field); check the field's id")]
+        [InlineData("Fields.PutLevel(\"Oac1\", 1, 1f);", "Sample.Aura: Oac1 is not a field of any ability (the game's metadata has no such field); check the field's id")]
+        public void a_field_the_metadata_does_not_have_fails_the_build_naming_it_and_the_class(string put, string expected)
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), $$"""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    public sealed class Aura : Moonwell.Objects.Other.Abilities.ItemDarkCommandersAura
+                    {
+                        public Aura()
+                        {
+                            {{put}}
+                        }
+                    }
+                }
+                """);
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal(expected, error.Message);
+        }
+
         private const string SpareObjects = """
             using Moonwell.Objects;
 
