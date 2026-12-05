@@ -485,7 +485,9 @@ tables' own `fapo`. Any other standard id stays refused. Seen in the game (3.0.1
 that unit. An ability's data fields are the exception: where the game's metadata names the ability's own id for a data
 field, the game reads that slot by that field, whatever the base is. A copy of `Aslo` under `Aap5` read the set's value
 for the `Slo1` the class wrote, and under `AIa5` it read 0; under `AHnt`, `Amgi`, `AIa2` and an id of your own it read
-what was written (seen). Give an ability an id of your own unless a map needs the standard one.
+what was written (seen). So the build refuses an ability under such an id when the metadata names that id for a data slot
+its base also has (`Aap5` on `Aslo`, both slot A) and says which slot and which fields; an id whose slots the base lacks
+(`AHnt`, slots F to J, on `Aslo`) is taken. Give an ability an id of your own unless a map needs the standard one.
 
 A unit's attack works only when `AttacksEnabled` has its bit and the unit has damage dice (`DamageDice`, or the second
 attack's, above 0): enabling an unarmed unit's attack alone gives it none (seen).
