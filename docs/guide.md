@@ -321,6 +321,15 @@ another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
+A class sets a field for every graphics mode, so one value it writes holds in Reforged and in Classic. The game keeps
+some unit values one for each mode in its `Units\UnitSkin.txt` (`run:sd`, `run:hd`, `modelScale:hd`, `Art:hd`):
+Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A value a class writes replaces all of
+them. One value per mode can only come from the map's own copy of `Units\UnitSkin.txt`, and that copy replaces the
+game's whole file, so it holds every line, with the changed lines changed.
+`moonwell game extract Units\UnitSkin.txt --out assets\Units\UnitSkin.txt` writes the game's file to start from, and
+[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. Not
+checked: whether the game reads a per-mode line for a new object's own id.
+
 ```csharp
 [ObjectId("H001")]
 public sealed class Champion : Human.Units.Paladin
