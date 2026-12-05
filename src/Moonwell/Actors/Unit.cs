@@ -1445,7 +1445,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again; of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
+        /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again, which runs <c>OnOrdered</c> again and counts as given by code when it was, so full control does not take it for a player's (an order the game reads under another id than the one given, as a smart it carries out as a move, is not known, and counts as a player's); of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
         public bool Queue(string order)
         {
             if (IsGone)
@@ -1489,9 +1489,10 @@ namespace Moonwell
                 return false;
             }
 
-            Inbound.CodeOrders++;
+            var level = Inbound.QueueLevel;
+            var coming = BeginQueue(orderId, false);
             var taken = Runtime.World.QueueById(Handle, orderId);
-            Inbound.CodeOrders--;
+            EndQueue(level, coming, taken);
             return taken;
         }
 
@@ -1503,9 +1504,10 @@ namespace Moonwell
                 return false;
             }
 
-            Inbound.CodeOrders++;
+            var level = Inbound.QueueLevel;
+            var coming = BeginQueue(orderId, false);
             var taken = Runtime.World.QueueByIdAt(Handle, orderId, x, y);
-            Inbound.CodeOrders--;
+            EndQueue(level, coming, taken);
             return taken;
         }
 
@@ -1523,10 +1525,128 @@ namespace Moonwell
                 return false;
             }
 
-            Inbound.CodeOrders++;
+            var aimed = target as Unit;
+            var level = Inbound.QueueLevel;
+            var coming = BeginQueue(orderId, orderId == AttackOrderId && aimed != null && aimed != this && aimed.IsAlive);
             var taken = Runtime.World.QueueByIdOn(Handle, orderId, handle);
-            Inbound.CodeOrders--;
+            EndQueue(level, coming, taken);
             return taken;
+        }
+
+        /// <summary>Attack, the game's order id.</summary>
+        private const int AttackOrderId = 851983;
+
+        /// <summary>Stop, the game's order id.</summary>
+        private const int StopOrderId = 851972;
+
+        /// <summary>Hold position, the game's order id.</summary>
+        private const int HoldOrderId = 851993;
+
+        /// <summary>How many orders the unit keeps to know them coming back; the oldest go when more are queued.</summary>
+        private const int MaxReturning = 16;
+
+        /// <summary>The orders code queued others in front of, newest last: the one on top is the first the game gives back. Null for none.</summary>
+        internal List<ReturningOrder>? returning;
+
+        /// <summary>Whether the last order heard, one that is not instant, was given by code: what the order the unit is on counts as should a queued one go in front of it.</summary>
+        internal bool LastHeardFromCode;
+
+        /// <summary>Opens a queue call: the order its event comes inside is from code, and not a plain one, which drops the game's queue. Returns the order the unit is on, to push once the game took the queued one; null for none, for an unknown one, for a queued stop or hold, which end in the same instant, and for an attack on a live unit, which drops the queue and clears the stack.</summary>
+        private ReturningOrder? BeginQueue(int orderId, bool dropsQueue)
+        {
+            var now = Runtime.World.CurrentOrderOf(Handle);
+            ReturningOrder? coming = null;
+            if (dropsQueue)
+            {
+                returning = null;
+            }
+            else if (now != 0 && orderId != StopOrderId && orderId != HoldOrderId)
+            {
+                coming = Remember(now);
+            }
+
+            Inbound.CodeOrders++;
+            Inbound.QueueLevel = Inbound.CodeOrders;
+            return coming;
+        }
+
+        /// <summary>Closes a queue call: when the game took the order, the one the unit was on is the first to come back. The stack holds sixteen at most; a unit with more drops its oldest, whose return then counts as it did before.</summary>
+        private void EndQueue(int level, ReturningOrder? coming, bool taken)
+        {
+            Inbound.CodeOrders--;
+            Inbound.QueueLevel = level;
+            if (!taken || coming == null)
+            {
+                return;
+            }
+
+            var list = returning;
+            if (list == null)
+            {
+                list = new List<ReturningOrder>();
+                returning = list;
+            }
+
+            if (list.Count >= MaxReturning)
+            {
+                list.RemoveAt(0);
+            }
+
+            list.Add(coming);
+        }
+
+        /// <summary>What the unit is on, from the last order heard, for the order id the game reads; null when that is not known (the last order kept is not that one: a stop, a toggle, a smart the game reads as a move).</summary>
+        private ReturningOrder? Remember(int currentId)
+        {
+            if (buildType != 0 && currentId == buildType)
+            {
+                return new ReturningOrder(currentId, OrderKind.Place, buildX, buildY, null, true, true);
+            }
+
+            var last = LastOrder;
+            if (last == null || last.Id != currentId)
+            {
+                return null;
+            }
+
+            return new ReturningOrder(last.Id, last.Kind, last.X, last.Y, last.Target == null ? null : WidgetHandle(last.Target), LastHeardFromCode, false);
+        }
+
+        /// <summary>Drops the orders the unit is expected to be given back: a plain order, a clearing of orders or an order not foreseen ends the game's queue.</summary>
+        internal void ClearReturning()
+        {
+            returning = null;
+        }
+
+        /// <summary>
+        /// An order event not inside a call of Moonwell's: when it is the order on top of the stack coming back, the stack gives it up and
+        /// the answer is whether that order was from code, and a Build is tracked again; any other event, a player's new order or one not
+        /// foreseen, clears the stack and is not from code.
+        /// </summary>
+        internal bool TakeReturning(int id, OrderKind kind, float x, float y, widget? target)
+        {
+            var list = returning;
+            if (list == null || list.Count == 0)
+            {
+                return false;
+            }
+
+            var top = list[list.Count - 1];
+            if (!top.Matches(id, kind, x, y, target))
+            {
+                returning = null;
+                return false;
+            }
+
+            list.RemoveAt(list.Count - 1);
+            if (top.Build)
+            {
+                buildType = top.Id;
+                buildX = top.X;
+                buildY = top.Y;
+            }
+
+            return top.FromCode;
         }
 
         /// <summary>Clears the unit's orders (BlzUnitClearOrders), with no order event: with <c>queuedOnly</c>, those waiting behind the one it carries out, which carries on; without, the one it carries out too. Nothing, and no call to the game, once the unit is gone.</summary>
@@ -1537,6 +1657,7 @@ namespace Moonwell
                 return;
             }
 
+            returning = null;
             Inbound.CodeOrders++;
             Runtime.World.ClearOrders(Handle, queuedOnly);
             Inbound.CodeOrders--;

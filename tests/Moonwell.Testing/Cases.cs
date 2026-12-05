@@ -264,6 +264,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.build.brain-train", Run = BuilderCases.BrainTrain });
             list.Add(new Case { Name = "ai.build.full-control", Run = BuilderCases.FullControl });
             list.Add(new Case { Name = "ai.build.refused-keeps-mark", Run = BuilderCases.RefusedKeepsMark });
+            list.Add(new Case { Name = "ai.build.queued-in-front", Run = BuilderCases.QueuedInFront });
             list.Add(new Case { Name = "ai.build.node", Run = BuilderCases.Node });
             list.Add(new Case { Name = "ai.build.node-fails", Run = BuilderCases.NodeFails });
             list.Add(new Case { Name = "ai.full-control.acquire", Run = FullControlCases.Acquire });
@@ -281,6 +282,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.full-control.set-early", Run = FullControlCases.SetEarly });
             list.Add(new Case { Name = "ai.full-control.in-play", Run = FullControlCases.InPlay });
             list.Add(new Case { Name = "ai.full-control.lean-on-in-play", Run = FullControlCases.LeanOnInPlay });
+            list.Add(new Case { Name = "ai.full-control.queued-comes-back", Run = FullControlCases.QueuedComesBack });
+            list.Add(new Case { Name = "ai.full-control.queued-stack", Run = FullControlCases.QueuedStack });
             list.Add(new Case { Name = "ai.utility.curves", Run = UtilityCases.Curves });
             list.Add(new Case { Name = "ai.utility.points", Run = UtilityCases.Points });
             list.Add(new Case { Name = "ai.utility.scores", Run = UtilityCases.Scores });
