@@ -3447,6 +3447,18 @@ namespace Moonwell
             SetUnitShown(unit, false);
         }
 
+        /// <summary>Takes off the game buffs of a unit that the filters match (<see cref="FakeGameBuffs.RemoveMatching"/>).</summary>
+        public void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            GameBuffs.RemoveMatching(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
+        /// <summary>How many game buffs of a unit the filters match (<see cref="FakeGameBuffs.CountMatching"/>).</summary>
+        public int CountGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            return GameBuffs.CountMatching(unit, positive, negative, magic, physical, timedLife, aura, autoDispel);
+        }
+
         /// <summary>Whether a unit is in HiddenUnits.</summary>
         public bool IsHidden(unit unit)
         {
@@ -3650,7 +3662,13 @@ namespace Moonwell
                 return OrderAnswer;
             }
 
-            if (OrderAnswer && Listening.Contains(GameEvent.Order))
+            return OrderAnswer && TrainOrdered(unit, id);
+        }
+
+        /// <summary>The event of an order by a type's id, which trains the type at a building: fired inside the call when listened for, the building left on the order it had. Gives true.</summary>
+        private bool TrainOrdered(unit unit, int id)
+        {
+            if (Listening.Contains(GameEvent.Order))
             {
                 var before = CurrentOrderOf(unit);
                 currentOrders[unit] = id;
@@ -3661,7 +3679,7 @@ namespace Moonwell
                 }
             }
 
-            return OrderAnswer;
+            return true;
         }
 
         /// <summary>Records an order by its id to a place as "point id" and the order's name or number, its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
@@ -3766,7 +3784,7 @@ namespace Moonwell
         private readonly Dictionary<unit, int> queued = new Dictionary<unit, int>();
 
         /// <summary>The game's id of an order string, in any case; 0 for one the game has no id for (see GameOrders).</summary>
-        private int OrderIdOf(string order)
+        public int OrderIdOf(string order)
         {
             return GameOrders.IdOf(order);
         }
@@ -3819,12 +3837,19 @@ namespace Moonwell
             DeliverOrder(unit, id, kind, 0f, 0f, null, null);
         }
 
-        /// <summary>Makes an order the unit's current one and, when the runtime listens for orders, hands its event to Inbound with the queue the case set; a stop leaves the unit idle after its event.</summary>
+        /// <summary>Gives a unit an order that is not a queued one: it drops the orders the unit had queued, and then starts as StartOrder does.</summary>
         private void DeliverOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
+        {
+            queues.Remove(unit);
+            StartOrder(unit, id, kind, x, y, targetUnit, targetItem);
+        }
+
+        /// <summary>Makes an order the unit's current one and, when the runtime listens for orders, hands its event to Inbound with the queue the case set and the orders queued after it (see QueueOf); a stop leaves the unit idle after its event.</summary>
+        private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
         {
             currentOrders[unit] = id;
             PlayOrdered(unit, id, kind, x, y, targetUnit);
-            var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0);
+            var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0) + (queues.TryGetValue(unit, out var waiting) ? waiting.Count : 0);
             queued.Remove(unit);
             if (Listening.Contains(GameEvent.Order))
             {

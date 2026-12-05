@@ -819,6 +819,21 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). Not seen in the game: what each filter matches, and how magic and physical, timedLife, aura and autoDispel combine with positive and negative, are the game's own. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, physical: false)</c>. Does nothing once the unit is gone.</summary>
+        public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        {
+            if (InGame())
+            {
+                Runtime.World.RemoveGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel);
+            }
+        }
+
+        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx, with the same seven filters as <c>RemoveGameBuffs</c>). Not seen in the game: what each filter matches and how they combine are the game's own. It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
+        public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = true, bool physical = true, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        {
+            return InGame() ? Runtime.World.CountGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel) : 0;
+        }
+
         /// <summary>Kills the unit as <c>Kill()</c> does, after setting <see cref="Explodes"/> to <paramref name="explode"/>, as Blizzard.j's ExplodeUnitBJ does (SetUnitExploded, then KillUnit): true has the unit burst apart as it dies, false has it fall as usual. Does nothing once the unit is gone.</summary>
         public void Kill(bool explode)
         {
@@ -1399,6 +1414,103 @@ namespace Moonwell
             return taken;
         }
 
+        /// <summary>Adds an order with no place and no target after the unit's current order and its queue, as a Shift-click does, by the game's order string ("stop", "holdposition"), and returns the game's answer. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
+        public bool Queue(string order)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            var orderId = Runtime.World.OrderIdOf(order);
+            return orderId != 0 && Queue(orderId);
+        }
+
+        /// <summary>Adds an order to a place after the unit's current order and its queue, by the game's order string ("move", "attack", "smart"); as <c>Queue(string)</c>.</summary>
+        public bool QueueAt(string order, float x, float y)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            var orderId = Runtime.World.OrderIdOf(order);
+            return orderId != 0 && QueueAt(orderId, x, y);
+        }
+
+        /// <summary>Adds an order on a unit, an item or a destructable after the unit's current order and its queue, by the game's order string ("attack", "smart"); as <c>Queue(string)</c>, and false too, with no call to the game, once the target is gone.</summary>
+        public bool QueueOn(string order, Widget target)
+        {
+            if (IsGone || target.IsGone)
+            {
+                return false;
+            }
+
+            var orderId = Runtime.World.OrderIdOf(order);
+            return orderId != 0 && QueueOn(orderId, target);
+        }
+
+        /// <summary>Adds an order with no place and no target after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
+        public bool Queue(int orderId)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.QueueById(Handle, orderId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Adds an order to a place after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit is gone.</summary>
+        public bool QueueAt(int orderId, float x, float y)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.QueueByIdAt(Handle, orderId, x, y);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Adds an order on a unit, an item or a destructable after the unit's current order and its queue, by the game's order id; as <c>Queue(string)</c>. False, and no call to the game, once the unit or the target is gone.</summary>
+        public bool QueueOn(int orderId, Widget target)
+        {
+            if (IsGone || target.IsGone)
+            {
+                return false;
+            }
+
+            var handle = WidgetHandle(target);
+            if (handle == null)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.QueueByIdOn(Handle, orderId, handle);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Clears the unit's orders (BlzUnitClearOrders): with <c>queuedOnly</c>, those queued after the one it carries out, which carries on; without, the one it carries out too. Nothing, and no call to the game, once the unit is gone.</summary>
+        public void ClearOrders(bool queuedOnly = false)
+        {
+            if (IsGone)
+            {
+                return;
+            }
+
+            Inbound.CodeOrders++;
+            Runtime.World.ClearOrders(Handle, queuedOnly);
+            Inbound.CodeOrders--;
+        }
+
         /// <summary>Orders the unit, a worker, to build a building of a class at a place, and returns the game's answer, which it gives at once: false where the building can't stand (<c>Paths.CanBuild</c> asks without ordering), for a type the unit can't build and for a paused unit, the unit staying on the order it had, and, with no call to the game, once the unit is gone. With too little gold the game answers true, but the worker doesn't go: its <c>CurrentOrder</c> reads "" just after (seen 11-29). The building stands on its grid, as <c>Paths.BuildPlace</c> gives. The order the game gives a human's worker to raise the building it laid down counts as from code too.</summary>
         public bool Build<T>(float x, float y)
             where T : Unit
@@ -1558,7 +1670,7 @@ namespace Moonwell
         /// patrol, holding position, attacking the ground or a spell, not a stop, a toggle, an item's slot or the
         /// game's own orders. The two before it are its <c>Previous</c>; an order that repeats the last one (a Reissue,
         /// the same click again) takes its place. Null until the unit has had one while Moonwell listens for orders,
-        /// which it does in a map whose code reads LastOrder or Reissue, or writes an order reaction.
+        /// which it does in a map whose code reads LastOrder or Reissue, or writes an order reaction, and always in a simulation.
         /// </summary>
         [LocalSafe]
         public Order? LastOrder { get; internal set; }

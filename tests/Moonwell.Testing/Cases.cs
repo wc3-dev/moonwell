@@ -182,6 +182,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.hold", Run = SimulationCases.Hold });
             list.Add(new Case { Name = "simulation.seeded", Run = SimulationCases.Seeded });
             list.Add(new Case { Name = "simulation.walk", Run = SimulationCases.Walk });
+            list.Add(new Case { Name = "simulation.queue-runs", Run = SimulationCases.QueueRuns });
+            list.Add(new Case { Name = "simulation.queue-clears", Run = SimulationCases.QueueClears });
+            list.Add(new Case { Name = "simulation.last-order-kept", Run = SimulationCases.LastOrderKept });
             list.Add(new Case { Name = "simulation.duel", Run = SimulationCases.Duel });
             list.Add(new Case { Name = "simulation.armor", Run = SimulationCases.Armor });
             list.Add(new Case { Name = "simulation.seed", Run = SimulationCases.Seed });
@@ -1412,6 +1415,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.by-id", Run = OrderCases.ById });
             list.Add(new Case { Name = "orders.by-id-gone", Run = OrderCases.ByIdGone });
             list.Add(new Case { Name = "orders.name-of-id", Run = OrderCases.NameOfId });
+            list.Add(new Case { Name = "orders.queued", Run = OrderCases.Queued });
+            list.Add(new Case { Name = "orders.queued-gone", Run = OrderCases.QueuedGone });
+            list.Add(new Case { Name = "orders.clear-queue", Run = OrderCases.ClearQueue });
         }
 
         /// <summary>Adds the input package's keyboard cases.</summary>
@@ -1935,6 +1941,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.team-color", Run = UnitCases.TeamColor });
             list.Add(new Case { Name = "units.fly-height", Run = UnitCases.FlyHeight });
             list.Add(new Case { Name = "units.gone-reads-last", Run = UnitCases.GoneReadsLast });
+            list.Add(new Case { Name = "units.game-buff-filters", Run = UnitCases.GameBuffFilters });
             list.Add(new Case { Name = "units.fly-height-ground", Run = UnitCases.FlyHeightGroundUnit });
             list.Add(new Case { Name = "units.max-clamps", Run = UnitCases.MaxClampsLifeAndMana });
             list.Add(new Case { Name = "units.max-last-values", Run = UnitCases.MaxLastValues });
