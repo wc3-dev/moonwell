@@ -875,7 +875,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the unit bursts apart as it dies (SetUnitExploded): what the map last set, false until it sets one. The game has no call to read the flag, so this is the map's own record: a unit whose type's data makes it explode still reads false until the map sets it, and setting false is not seen to stop one that explodes by its data (unseen). Once the game has removed the unit, the last value set, and setting does nothing.</summary>
+        /// <summary>Whether the unit bursts apart as it dies (SetUnitExploded): what the map last set, false until it sets one. The game has no call to read the flag, so this is the map's own record. The flag changes only the death of a unit that leaves a corpse: a unit that leaves none (a Water Elemental, a Flying Machine, a Wisp, a Goblin Sapper) goes when its death time ends, whatever the flag says (seen 12-05). Once the game has removed the unit, the last value set, and setting does nothing.</summary>
         [LocalSafe]
         public bool Explodes
         {
@@ -1397,7 +1397,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Gives the unit an order with no place and no target, by the game's order id, for an order that has no string (an old ability's, 852667), and returns the game's answer. <c>Orders.NameOf</c> gives the string of an id that has one. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Gives the unit an order with no place and no target, by the game's order id, for an order that has no string, and returns the game's answer. <c>Orders.NameOf</c> gives the string of an id that has one. False, and no call to the game, once the unit is gone.</summary>
         public bool Order(int orderId)
         {
             if (IsGone)
@@ -2682,7 +2682,7 @@ namespace Moonwell
         /// Has this shop sell an item class to a player, as a click on the shop's button does (IssueNeutralImmediateOrderById), and
         /// returns the game's answer: true when the game took the order, false when it did not (nothing is paid then, and no sale
         /// event runs). The game needs a unit of the player's, with room for the item, beside the shop (taken at 300, refused at 350;
-        /// with several near, the one made first among those with an inventory, near or far, and none other when its slots are full: the sale is refused, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
+        /// with several near, where they stand decides which one, not their distance or the order they were made, seen 12-05; none other when its slots are full: the sale is refused, seen 12-04), the gold and lumber it costs, the good on sale (one of the shop's data or put on sale by AddStock) with some in
         /// stock, past its stock start delay (counted from the start of the game), and the shop not in its first 2 s. The sale
         /// runs inside the call: the gold and lumber are taken, <see cref="OnItemSold"/> runs, then the buyer picks the item up (seen
         /// 11-08, 11-30). False once the shop is gone.

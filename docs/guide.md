@@ -279,7 +279,9 @@ Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandB
   file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
   different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
 - **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
-  language shows English command texts, the ones it sets and the game's.
+  language shows English command texts, the ones it sets and the game's. The game reads a map's strings file for the
+  player's language (`assets\_Locales\deDE.w3mod\Units\...`) over the map's `Units\` one (seen with unit names), so a
+  `CommandStrings.txt` the map has there stands for that language, in place of what `Commands` writes.
 - A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
   the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
   only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
@@ -318,6 +320,15 @@ reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map
 another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
+
+A class sets a field for every graphics mode, so one value it writes holds in Reforged and in Classic. The game keeps
+some unit values one for each mode in its `Units\UnitSkin.txt` (`run:sd`, `run:hd`, `modelScale:hd`, `Art:hd`):
+Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A value a class writes replaces all of
+them. One value per mode can only come from the map's own copy of `Units\UnitSkin.txt`, and that copy replaces the
+game's whole file, so it holds every line, with the changed lines changed.
+`moonwell game extract Units\UnitSkin.txt --out assets\Units\UnitSkin.txt` writes the game's file to start from, and
+[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. Not
+checked: whether the game reads a per-mode line for a new object's own id.
 
 ```csharp
 [ObjectId("H001")]
@@ -480,9 +491,15 @@ A class based on one of them fails the build, and so does `[Replaces]` of one: t
 `[ObjectId]` may name such an id, as `[ObjectId("fapo")]` on a class of another standard object (`Footman`): the build
 writes a custom object with that id, which has its base's fields and the class's changes, and nothing from the base
 tables' own `fapo`. Any other standard id stays refused. Seen in the game (3.0.1.24371): `CreateUnit` of `fapo` makes
-that unit. One quirk is unexplained: under the id `Aap5` an ability read the set's `Aslo` value for a data field the class
-wrote (`Slo1`) while its mana and duration applied, and under `AHnt`, `Amgi` and `AIa2` it did not, so check a data field
-of an ability made under a standard id in the game.
+that unit. An ability's data fields are the exception: where the game's metadata names the ability's own id for a data
+field, the game reads that slot by that field, whatever the base is. A copy of `Aslo` under `Aap5` read the set's value
+for the `Slo1` the class wrote, and under `AIa5` it read 0; under `AHnt`, `Amgi`, `AIa2` and an id of your own it read
+what was written (seen). So the build refuses an ability under such an id when the metadata names that id for a data slot
+its base also has (`Aap5` on `Aslo`, both slot A) and says which slot and which fields; an id whose slots the base lacks
+(`AHnt`, slots F to J, on `Aslo`) is taken. Give an ability an id of your own unless a map needs the standard one.
+
+A unit's attack works only when `AttacksEnabled` has its bit and the unit has damage dice (`DamageDice`, or the second
+attack's, above 0): enabling an unarmed unit's attack alone gives it none (seen).
 
 ### Turning
 
@@ -798,10 +815,10 @@ members here read only fields every unit, hero and building has.
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
 | `Level` | read; a hero's hero level; a unit's level is set only in its declared class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
-| `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then: a unit type whose data makes it explode reads false too, and setting false isn't seen to stop it. Once the unit is gone it reads the last value and setting does nothing |
+| `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then. It changes only the death of a unit that leaves a corpse: one that leaves none (a Water Elemental, a Flying Machine, a Wisp) goes when its death time ends either way. Once the unit is gone it reads the last value and setting does nothing |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
-| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` | the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
+| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
 | `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
@@ -819,7 +836,7 @@ members here read only fields every unit, hero and building has.
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
-| `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.Order(852667)`), for an old ability that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
+| `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | add an order after the unit's current order and its queue, as a Shift-click does (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). Not seen in the game yet: what the calls answer, and whether a queued order on an idle unit starts at once |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`): `ClearOrders(true)` the queued ones only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone. Not seen in the game yet: whether the call fires an order event, and what a queued order does when its target is gone by its turn |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
@@ -5574,7 +5591,8 @@ Console.WriteLine(footman.Values["HP"]);                        // the map's val
   or `melee_v0`, `custom_v0` or `custom_v1`). A change to a standard unit is in its row; a custom unit is a row of its own, a
   copy of its base unit's with its changes. `Fields` says which key a field is.
 - `map.Tables` is the `GameTables` over the game and the map's own files, for the metadata and the labels. A map's file
-  replaces the game's wherever the tables look for it, a balance set's and the locale's included.
+  replaces the game's wherever the tables look for it, a balance set's and the locale's included, as the game does. A
+  custom unit's row copies the base's row with the map's own files over it, without the object files' change to the base.
 - A change to a field the tables do not know is kept under its field id and listed by `map.Unknown(kind)`.
 - `MapTables.Open(map, gameFolder)` takes the game's folder; `MapTables.OpenExport(map, exportFolder)` takes an export of
   it (a `war3.w3mod` folder). `GameTables.OpenInstall(gameFolder, mapFiles)` is the same with the map's files given as a

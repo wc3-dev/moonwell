@@ -191,6 +191,23 @@ public sealed class InstallTests : IClassFixture<InstallTests.Install>
         Assert.Contains("Units/Human/HeroPaladin/HeroPaladinWhat1.flac", files.List("Units/Human/HeroPaladin/", "de", ".flac"));
     }
 
+    [InstallFact]
+    public void the_install_names_the_standard_abilities_a_data_field_reads_by_id()
+    {
+        using var tables = GameTables.OpenInstall(_install.Files!);
+
+        var named = Fields.NamingData(Fields.Of(tables, Kind.Ability));
+
+        // Aap5 is read by Apl1 to Apl3 (slots A to C), AHnt only by Tau6 to TauA (F to J), Aaca by aga1 (B, an ability list).
+        Assert.Equal(new[] { "Apl1", "Apl2", "Apl3" }, named["Aap5"].Select(field => field.Id));
+        Assert.Equal(new[] { 1, 2, 3 }, named["Aap5"].Select(field => field.DataPointer));
+        Assert.Equal(new[] { "Tau6", "Tau7", "Tau8", "Tau9", "TauA" }, named["AHnt"].Select(field => field.Id));
+        Assert.Equal(new[] { 6, 7, 8, 9, 10 }, named["AHnt"].Select(field => field.DataPointer));
+        Assert.Equal(new[] { "aga1" }, named["Aaca"].Select(field => field.Id));
+        Assert.Equal(new[] { 2 }, named["Aaca"].Select(field => field.DataPointer));
+        Assert.DoesNotContain("A001", named.Keys);
+    }
+
     /// <summary>The install, opened once for the class.</summary>
     public sealed class Install : IDisposable
     {
