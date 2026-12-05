@@ -173,6 +173,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.meet-range", Run = CombatCases.MeetRange });
             list.Add(new Case { Name = "ai.combat.lane-walker", Run = CombatCases.LaneWalkerSettings });
             list.Add(new Case { Name = "ai.combat.squad", Run = CombatCases.Squads });
+            list.Add(new Case { Name = "ai.combat.attack-march-walks", Run = AttackMarchCases.AttackMarchWalks });
+            list.Add(new Case { Name = "ai.combat.attack-march-takes-up-ahead", Run = AttackMarchCases.AttackMarchTakesUpAhead });
+            list.Add(new Case { Name = "ai.combat.attack-march-leaves-fighting-to-the-game", Run = AttackMarchCases.AttackMarchLeavesFightingToTheGame });
+            list.Add(new Case { Name = "ai.combat.idle-resend-sends-on", Run = AttackMarchCases.IdleResendSendsOn });
+            list.Add(new Case { Name = "ai.combat.idle-resend-batches", Run = AttackMarchCases.IdleResendBatches });
+            list.Add(new Case { Name = "ai.combat.idle-resend-no-limit", Run = AttackMarchCases.IdleResendNoLimit });
+            list.Add(new Case { Name = "ai.combat.idle-resend-throttles", Run = AttackMarchCases.IdleResendThrottles });
+            list.Add(new Case { Name = "ai.combat.idle-resend-forgets", Run = AttackMarchCases.IdleResendForgets });
         }
 
         /// <summary>Adds the cases for the fast simulation: its steps, the hold, walking, fighting, acquiring, seeds, the read-outs, the order names and casts.</summary>

@@ -2969,6 +2969,25 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
 - It walks its route with `move`, which never fights on the way, taking it up at the end of the stretch between two
   points nearest it, as `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and
   fights where it is, and walks back to where its fight started.
+- `ByAttackMove = true` makes it march instead and leave the fighting to the game, as a Castle Fight map's units do:
+  at its first think it gives the unit an `attack` (an attack-move) to the next point ahead on its route, taken up as
+  above, and queues an attack-move to each later point after it (`unit.QueueAt`), so the game carries the unit along the
+  route and picks its targets on the way. The brain gives no order after that: a think only watches the unit, which is
+  done once it stands within 64 of the last point. It has no full control, which would answer the game's own picks with
+  hold position, and `Targets`, `Spells`, `PullBack`, `MeetRange` and `Leash` do not apply. Set it before the brain is
+  added. A unit that goes idle on the way, as when something cleared its orders, stands until it is ordered again,
+  unless `Resend` is set.
+- `Resend = new IdleResend { Period = 0.25f, BatchSize = 10, Throttle = 1f }` (those are the defaults) sends units
+  that stand idle (`CurrentOrder == ""`) on again, as the first order did: the attack-move to the next point ahead, the
+  later points queued. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
+  goes round them, taking up where the last period left off so that every idle unit has its turn, and sends on at most
+  `BatchSize` of them (0 sets no limit), none that was sent on in the last `Throttle` seconds. The timer runs while a
+  walker uses it; a walker whose unit has died or whose brain ended is forgotten. A unit at the last point is not sent.
+
+```csharp
+var resend = new IdleResend();                            // one for all the walkers of a lane
+unit.Add(new LaneWalker(lane) { ByAttackMove = true, Resend = resend });
+```
 
 The target is picked by rules, each scoring every enemy met from 0 to 1 against the others met at the same think, so
 the best of them scores 1 and none scores 0:
@@ -3055,8 +3074,10 @@ public sealed class CampGuard : UnitBrain
 - `fighter.Hurt(damage)` in `OnDamaged` notes the attacker and wakes the brain when it is new; a lane walker does it.
 - `Fight(fighter)` casts or attacks the target and fails with none; `PullBack(fighter)` walks back and stands;
   `WalkLane(fighter)` walks the fighter's `Route`, and its fighter keeps the spot where a fight started until it is
-  back on its route, or at the spot with no route, as a lane walker does. A class that inherits `LaneWalker`
-  overrides `Root()` for its own tree.
+  back on its route, or at the spot with no route, as a lane walker does. `AttackMoveRoute(fighter)`, or over a
+  `Func<Route?>`, is the march of `ByAttackMove`: it gives its orders once, at its start, and is Running while the unit
+  lives, Succeeded at the last point, Failed with no route, for a dead unit and for a refused first order. A class that
+  inherits `LaneWalker` overrides `Root()` for its own tree.
 - In a fast simulation a walker meets, walks, fights, casts and pulls back. A cast is held as any order, then its
   cooldown starts and its mana is spent, and the walker attacks again; what the spell does stays the game's (see
   [Fast simulation](#fast-simulation)).
