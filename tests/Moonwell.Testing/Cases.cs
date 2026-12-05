@@ -2837,7 +2837,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.item-ability-follows-stat-changes", Run = StatAbilityCases.ItemAbilityFollowsStatChanges });
             list.Add(new Case { Name = "stats-package.item-ability-held-before-the-stats", Run = StatAbilityCases.ItemHeldBeforeTheStats });
             list.Add(new Case { Name = "stats-package.item-ability-covers-the-units-own", Run = StatAbilityCases.ItemAbilityCoveringTheUnitsOwn });
-            list.Add(new Case { Name = "stats-package.item-ability-scaled-again-after-a-slot-move", Run = StatAbilityCases.ItemAbilityScaledAgainAfterASlotMove });
+            list.Add(new Case { Name = "stats-package.item-ability-worn-scaled-once", Run = StatAbilityCases.ItemAbilityWornScaledOnce });
+            list.Add(new Case { Name = "stats-package.item-ability-asked-again-after-a-move", Run = StatAbilityCases.ItemAbilityAskedAgainAfterAMove });
+            list.Add(new Case { Name = "stats-package.item-ability-taken-off-by-hand", Run = StatAbilityCases.ItemAbilityTakenOffByHand });
             list.Add(new Case { Name = "stats-package.item-ability-removed-while-carried", Run = StatAbilityCases.ItemAbilityRemovedWhileCarried });
         }
 

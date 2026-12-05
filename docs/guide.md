@@ -1516,8 +1516,8 @@ keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
 ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
 a separate instance that the game keeps on the item (seen 12-05): the package scales it with the carrier's stats while
-the unit carries the item, at the pick-up, at each change of the stats, and for an item carried before the stats were
-set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
+the unit carries the item, in its six slots, its 3.0 equipment slots or its bag, at the pick-up, at each change of the
+stats, and for an item carried before the stats were set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
 never on the first carrier's scale. Two of one item are two instances, and each is scaled and given back on its own.
 A map that sets an item ability's numbers through the unit (`ability.LiveCooldown`, `LiveManaCost`, `LiveRange`)
 should know that the unit-level calls reach only the instance added last: while the unit carries an item that gives
