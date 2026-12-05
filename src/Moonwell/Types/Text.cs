@@ -228,21 +228,39 @@ namespace Moonwell
                 i++;
             }
 
-            // The digits before and after the point as one string, and how many come after the point ("0.10" has two).
-            var digits = new StringBuilder();
+            // The number is read as the game reads it (game facts, 12-05): the first nine digits from the first one that is not
+            // 0, before and after the point alike, make one whole number, cut toward zero to a float. Later digits before the
+            // point only add a factor of ten each, and later digits after the point are not read at all. The zeros right
+            // after the point count as decimals, so "0.0000000001" is 1 with ten decimals.
+            var whole = 0L;
+            var read = 0;
             var after = 0;
+            var dropped = 0;
             var point = false;
             while (i < text.Length)
             {
-                if (text[i] >= '0' && text[i] <= '9')
+                var c = text[i];
+                if (c >= '0' && c <= '9')
                 {
-                    digits.Append(text[i]);
-                    if (point)
+                    if (read < 9)
                     {
-                        after++;
+                        whole = whole * 10 + (c - '0');
+                        if (whole != 0)
+                        {
+                            read++;
+                        }
+
+                        if (point)
+                        {
+                            after++;
+                        }
+                    }
+                    else if (!point)
+                    {
+                        dropped++;
                     }
                 }
-                else if (text[i] == '.' && !point)
+                else if (c == '.' && !point)
                 {
                     point = true;
                 }
@@ -254,32 +272,38 @@ namespace Moonwell
                 i++;
             }
 
-            // The first nine digits are read as one integer, then each further digit is added in turn, each step cut toward
-            // zero to a float. A fit to the measured strings: "1999999999" reads 4eee6b26 as this does (seen 12-05), where
-            // accumulating in an int while it fits in 32 bits would give 4eee6b27. Leading zeros count toward the nine here.
-            var first = Math.Min(9, digits.Length);
-            var head = 0L;
-            for (var d = 0; d < first; d++)
+            var result = CutTowardZero(whole);
+            if (dropped > 0)
             {
-                head = head * 10 + (digits[d] - '0');
-            }
+                // shortcut: the factor ten to the power of the dropped digits is exact in a double up to 22 of them; past that
+                // the game's own factor is unseen. Revisit if a probe reads a whole number of 32 digits or more.
+                var factor = 1.0;
+                for (var d = 0; d < dropped; d++)
+                {
+                    factor *= 10.0;
+                }
 
-            var result = CutTowardZero(head);
-            for (var d = first; d < digits.Length; d++)
-            {
-                result = CutTowardZero(result * 10.0 + (digits[d] - '0'));
+                result = CutTowardZero((double)result * factor);
             }
 
             if (after >= 1)
             {
-                result = CutTowardZero((double)result * DecimalScale(Math.Min(after, 9)));
-
-                // shortcut: past nine decimals this takes the nine-decimal scale, then the one-decimal scale once per further
-                // decimal, each cut toward zero. The game (measured 12-05, game facts) is up to nine float steps off this for
-                // such strings, by a rule no model here fits. Revisit if a map's test depends on those bits.
-                for (var d = 10; d <= after; d++)
+                if (after <= 9)
                 {
-                    result = CutTowardZero((double)result * DecimalScale(1));
+                    result = CutTowardZero((double)result * DecimalScale(after));
+                }
+                else
+                {
+                    // shortcut: with more than nine decimals the scale is applied in chunks, the odd count first and then nines,
+                    // each product rounded to the nearest float, not cut. That fits the strings measured with 10, 11, 17, 18
+                    // and 24 decimals (game facts, 12-05); 12 to 16, 19 to 23 and 25 or more are unseen. Revisit if a probe
+                    // reads those in other bits.
+                    var chunk = ((after - 1) % 9) + 1;
+                    result = (float)((double)result * DecimalScale(chunk));
+                    for (var left = after - chunk; left > 0; left -= 9)
+                    {
+                        result = (float)((double)result * DecimalScale(9));
+                    }
                 }
             }
 
