@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -60,17 +61,25 @@ public sealed partial class SyncAnalyzer
     /// <summary>A member an operation calls or touches: whether it is written, the type of what it is called on, and whether the call is virtual.</summary>
     private readonly struct Reach
     {
-        public Reach(ISymbol member, bool write = false, ITypeSymbol? receiver = null, bool isVirtual = false, bool onThis = false)
+        public Reach(ISymbol member, bool write = false, ITypeSymbol? receiver = null, bool isVirtual = false, bool onThis = false, IOperation? instance = null, IInvocationOperation? call = null)
         {
             Member = member;
             Write = write;
             Receiver = receiver;
             IsVirtual = isVirtual;
             OnThis = onThis;
+            Instance = instance;
+            Call = call;
         }
 
         /// <summary>Whether the member is called on the object whose code calls it (this, said or not).</summary>
         public bool OnThis { get; }
+
+        /// <summary>What the member is called on; null for a static one or one not called on anything.</summary>
+        public IOperation? Instance { get; }
+
+        /// <summary>The call, for what its arguments are.</summary>
+        public IInvocationOperation? Call { get; }
 
         public ISymbol? Member { get; }
 
@@ -107,6 +116,9 @@ public sealed partial class SyncAnalyzer
         /// where it is called (OwnObject). Writing that object's own fields there changes nothing another machine holds.
         /// </summary>
         public bool Fresh { get; set; }
+
+        /// <summary>In Moonwell's own code, the parameters of the code being read that were given an object made in the code that called it (Made.Parameters).</summary>
+        public int FreshParameters { get; set; }
 
         /// <summary>
         /// In Moonwell's own code, the answers of the nodes followed in this walk that could not be kept for every walk, each
@@ -148,19 +160,31 @@ public sealed partial class SyncAnalyzer
         public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Type) + 2;
     }
 
-    /// <summary>A method of Moonwell's own code called on an object made in the code that calls it, followed apart from the same method called on any other.</summary>
+    /// <summary>
+    /// A method of Moonwell's own code called on an object made in the code that calls it, or given one as an argument,
+    /// followed apart from the same method called on any other.
+    /// </summary>
     private sealed class Made
     {
-        public Made(IMethodSymbol method)
+        public Made(IMethodSymbol method, bool onMade, int parameters)
         {
             Method = method;
+            OnMade = onMade;
+            Parameters = parameters;
         }
 
         public IMethodSymbol Method { get; }
 
-        public override bool Equals(object? other) => other is Made made && SymbolEqualityComparer.Default.Equals(made.Method, Method);
+        /// <summary>Whether it is called on an object made in the code that calls it.</summary>
+        public bool OnMade { get; }
 
-        public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Method) + 3;
+        /// <summary>The parameters given an object made in the code that calls it, a bit for each by its place (the first 31).</summary>
+        public int Parameters { get; }
+
+        public override bool Equals(object? other) =>
+            other is Made made && made.OnMade == OnMade && made.Parameters == Parameters && SymbolEqualityComparer.Default.Equals(made.Method, Method);
+
+        public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Method) + 3 + Parameters * 31 + (OnMade ? 1 : 0);
     }
 
     /// <summary>The values given to a delegate variable, field, property or event, followed as one.</summary>
@@ -201,15 +225,15 @@ public sealed partial class SyncAnalyzer
             switch (operation)
             {
                 case IInvocationOperation invocation:
-                    yield return new Reach(invocation.TargetMethod, false, invocation.Instance?.Type, invocation.IsVirtual, IsThis(invocation.Instance));
+                    yield return new Reach(invocation.TargetMethod, false, invocation.Instance?.Type, invocation.IsVirtual, IsThis(invocation.Instance), invocation.Instance, invocation);
                     break;
                 case IPropertyReferenceOperation property:
                     var virtualProperty = property.Instance is not null and not IInstanceReferenceOperation { Syntax: BaseExpressionSyntax };
                     var onThis = IsThis(property.Instance);
-                    yield return new Reach(property.Property, IsWritten(property), property.Instance?.Type, virtualProperty, onThis);
+                    yield return new Reach(property.Property, IsWritten(property), property.Instance?.Type, virtualProperty, onThis, property.Instance);
                     if (property.Parent is ICompoundAssignmentOperation or IIncrementOrDecrementOperation or ICoalesceAssignmentOperation)
                     {
-                        yield return new Reach(property.Property, false, property.Instance?.Type, virtualProperty, onThis);
+                        yield return new Reach(property.Property, false, property.Instance?.Type, virtualProperty, onThis, property.Instance);
                     }
 
                     break;
@@ -599,8 +623,9 @@ public sealed partial class SyncAnalyzer
                 return FollowConstructor(constructor, walk)?.Through(name);
             }
 
-            // A method called on an object made in the code being read runs on that object too.
-            var made = walk.Fresh && reach.OnThis && !member.IsStatic;
+            // A method called on an object made in the code being read runs on that object too, and one given such an object has it.
+            var made = ownCode && !member.IsStatic && IsMade(reach.Instance, walk);
+            var given = ownCode ? MadeArguments(reach.Call, walk) : 0;
             foreach (var method in methods)
             {
                 if (method == null)
@@ -608,14 +633,14 @@ public sealed partial class SyncAnalyzer
                     continue;
                 }
 
-                if (Follow(method, walk, made) is { } inner)
+                if (Follow(method, walk, made, given) is { } inner)
                 {
                     return inner.Through(name);
                 }
 
                 foreach (var runs in Overriders(method, reach))
                 {
-                    if (Follow(runs, walk, made) is { } overridden)
+                    if (Follow(runs, walk, made, given) is { } overridden)
                     {
                         return overridden.Through(Name(runs)).Through(name);
                     }
@@ -857,12 +882,240 @@ public sealed partial class SyncAnalyzer
             }
         }
 
+        /// <summary>
+        /// Whether an operation is an object made in the code being read, which nothing else holds yet: the object whose code
+        /// runs when that is one made here (a constructor's, and a method called on it), a new, or a parameter given one
+        /// that its method does not reassign, a field of such an object that only ever holds one made there (MadeField),
+        /// or a local given only such a value. shortcut: what is done with a local's object between its making
+        /// and its use is not followed; a frame handed to another frame first has a frame in the game only through a call
+        /// that this check reports itself (Frame.Add on a frame that is not made here), so revisit if one is accepted with
+        /// [InStep].
+        /// </summary>
+        private bool IsMade(IOperation? operation, Walk walk)
+        {
+            switch (operation == null ? null : Unwrap(operation))
+            {
+                case IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance }:
+                    return walk.Fresh;
+                case IObjectCreationOperation or IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ImplicitReceiver }:
+                    // A new, and the object an initializer sets the members of (new Grid { Columns = 4 }).
+                    return true;
+                case IParameterReferenceOperation { Parameter: { Ordinal: < 31 } parameter }:
+                    return (walk.FreshParameters >> parameter.Ordinal & 1) != 0 && !Reassigned(parameter);
+                case IFieldReferenceOperation { Field: { IsStatic: false } field, Instance: { } holder }:
+                    return IsMade(holder, walk) && MadeField(field);
+                case ILocalReferenceOperation { Local: { RefKind: RefKind.None } local }:
+                    // A local given one value, by a new or by a call that gives back one handed to the object being made.
+                    return IsInside(local, walk) && OnlyValue(local) is { } held && (Unwrap(held) is IObjectCreationOperation || walk.Fresh && NewHere(held, 0));
+                default:
+                    return false;
+            }
+        }
+
+        private readonly ConcurrentDictionary<IFieldSymbol, bool> madeFields = new(SymbolEqualityComparer.Default);
+
+        /// <summary>
+        /// Whether a field of the map holds only an object made where the object that holds it is made: its initializer and
+        /// each value given it anywhere in the code are a new, or a call that gives back such a new and that is made on
+        /// the object being made or is given it (<c>lineLayer = Add(new Panel())</c>), so on an object made here nothing
+        /// else holds what the field holds. A field of a made object is then one made there too.
+        /// </summary>
+        private bool MadeField(IFieldSymbol field) =>
+            madeFields.GetOrAdd(field.OriginalDefinition, one => IsMap(one) && OnlyMadeHere(one));
+
+        private bool OnlyMadeHere(IFieldSymbol field)
+        {
+            var values = new List<IOperation>();
+            foreach (var reference in field.DeclaringSyntaxReferences)
+            {
+                if (reference.GetSyntax() is VariableDeclaratorSyntax { Initializer.Value: { } initial })
+                {
+                    if (compilation.GetSemanticModel(initial.SyntaxTree).GetOperation(initial) is not { } initialValue)
+                    {
+                        return false;
+                    }
+
+                    values.Add(initialValue);
+                }
+            }
+
+            // What may write a private field is its own class's code; any other field's, every file's.
+            var code = field.DeclaredAccessibility == Accessibility.Private
+                ? field.ContainingType.DeclaringSyntaxReferences.Select(declaration => declaration.GetSyntax())
+                : CodeTrees.Select(tree => tree.GetRoot());
+            foreach (var root in code)
+            {
+                var model = compilation.GetSemanticModel(root.SyntaxTree);
+                foreach (var node in root.DescendantNodes())
+                {
+                    var written = node switch
+                    {
+                        AssignmentExpressionSyntax assignment => assignment.Left,
+                        ArgumentSyntax { RefKindKeyword.RawKind: not 0 } argument => argument.Expression,
+                        _ => null,
+                    };
+                    if (written == null || !Names(written, field.Name) || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(written).Symbol?.OriginalDefinition, field))
+                    {
+                        continue;
+                    }
+
+                    if (node is not AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } given || model.GetOperation(given.Right) is not { } value)
+                    {
+                        return false;
+                    }
+
+                    values.Add(value);
+                }
+            }
+
+            return values.Count > 0 && values.All(value => NewHere(value, 0));
+        }
+
+        // Whether a written expression may be the member of a name: a plain name or a member access of it, or anything else, which is bound to tell.
+        private static bool Names(ExpressionSyntax written, string name) => written switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.Text == name,
+            MemberAccessExpressionSyntax access => access.Name.Identifier.Text == name,
+            _ => true,
+        };
+
+        /// <summary>Whether a value is a new, or the result of a call that gives back one handed only to the object being made (MadeField).</summary>
+        private bool NewHere(IOperation value, int depth)
+        {
+            switch (Unwrap(value))
+            {
+                case IObjectCreationOperation:
+                    return true;
+                case IInvocationOperation call when depth < 3 && (IsSelf(call.Instance) || call.Arguments.Any(argument => IsSelf(argument.Value))):
+                    return ReturnedArgument(call, 0) is { } returned && NewHere(returned, depth + 1);
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsSelf(IOperation? operation) =>
+            operation != null && Unwrap(operation) is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
+
+        /// <summary>The argument a call of a method of the map gives back as its result, when each return of the method gives one of its parameters back and the same one.</summary>
+        private IOperation? ReturnedArgument(IInvocationOperation call, int depth)
+        {
+            var method = call.TargetMethod.OriginalDefinition;
+            if (!IsMap(method) || ReturnedParameter(method, depth) is not { } ordinal)
+            {
+                return null;
+            }
+
+            return call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == ordinal)?.Value;
+        }
+
+        /// <summary>The place of the parameter each return of a method of the map gives back, when it is the same one; null for any other method.</summary>
+        private int? ReturnedParameter(IMethodSymbol method, int depth)
+        {
+            if (depth > 3 || method.IsAbstract || method.IsVirtual || method.IsOverride || method.ReturnsVoid)
+            {
+                return null;
+            }
+
+            int? found = null;
+            foreach (var syntax in Syntax(method))
+            {
+                if (compilation.GetSemanticModel(syntax.SyntaxTree).GetOperation(syntax) is not { } body)
+                {
+                    return null;
+                }
+
+                foreach (var inner in body.DescendantsAndSelf())
+                {
+                    if (inner is IAnonymousFunctionOperation or ILocalFunctionOperation)
+                    {
+                        return null;
+                    }
+
+                    if (inner is not IReturnOperation { ReturnedValue: { } value })
+                    {
+                        continue;
+                    }
+
+                    if (GivenBack(value, depth) is not { } place || (found != null && found != place))
+                    {
+                        return null;
+                    }
+
+                    found = place;
+                }
+            }
+
+            return found;
+        }
+
+        // The place of the parameter of the method being read that a returned value is: the parameter, either side of a ?:, or what a call of another such method gives back of it.
+        private int? GivenBack(IOperation value, int depth)
+        {
+            switch (Unwrap(value))
+            {
+                case IParameterReferenceOperation { Parameter: { } parameter } when !Reassigned(parameter):
+                    return parameter.Ordinal;
+                case IConditionalOperation { WhenFalse: { } whenFalse } choice:
+                    return GivenBack(choice.WhenTrue, depth) is { } left && GivenBack(whenFalse, depth) == left ? left : null;
+                case IInvocationOperation inner when ReturnedArgument(inner, depth + 1) is { } argument:
+                    return GivenBack(argument, depth);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The parameters of a call that are given an object made in the code being read (Made.Parameters).</summary>
+        private int MadeArguments(IInvocationOperation? call, Walk walk)
+        {
+            var made = 0;
+            if (call == null)
+            {
+                return made;
+            }
+
+            foreach (var argument in call.Arguments)
+            {
+                if (argument.Parameter is { Ordinal: < 31, RefKind: RefKind.None } parameter && IsMade(argument.Value, walk))
+                {
+                    made |= 1 << parameter.Ordinal;
+                }
+            }
+
+            return made;
+        }
+
+        /// <summary>Whether a parameter is given another value in its method, or passed by ref or out.</summary>
+        private bool Reassigned(IParameterSymbol parameter)
+        {
+            if (parameter.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not { } declared || BodyOf(declared) is not { } body)
+            {
+                return true;
+            }
+
+            var model = compilation.GetSemanticModel(declared.SyntaxTree);
+            foreach (var node in body.DescendantNodes())
+            {
+                var written = node switch
+                {
+                    AssignmentExpressionSyntax assignment => assignment.Left,
+                    ArgumentSyntax { RefKindKeyword.RawKind: not 0 } argument => argument.Expression,
+                    _ => null,
+                };
+                if (written != null && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(written).Symbol, parameter))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // The declarations of a method; a primary constructor's is its class's, whose parameters run nothing.
         private static IEnumerable<SyntaxNode> Syntax(IMethodSymbol method) =>
             (method.PartialImplementationPart ?? method).DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).Where(syntax => syntax is not TypeDeclarationSyntax);
 
         /// <summary>What a method of the map reaches that may not run on one machine.</summary>
-        private Finding? Follow(IMethodSymbol method, Walk walk, bool made = false)
+        private Finding? Follow(IMethodSymbol method, Walk walk, bool made = false, int given = 0)
         {
             method = method.OriginalDefinition;
             if (ownCode && InStep(method, false))
@@ -872,7 +1125,7 @@ public sealed partial class SyncAnalyzer
             }
 
             return method.MethodKind == MethodKind.Constructor ? FollowConstructor(method, walk)
-                : Follow(made && ownCode ? new Made(method) : method, Syntax(method), walk);
+                : Follow((made || given != 0) && ownCode ? new Made(method, made, given) : method, Syntax(method), walk);
         }
 
         /// <summary>
@@ -906,10 +1159,14 @@ public sealed partial class SyncAnalyzer
             var outerLow = walk.Low;
             var outerRead = walk.Read;
             var outerFresh = walk.Fresh;
+            var outerFreshParameters = walk.FreshParameters;
             walk.Low = int.MaxValue;
             walk.Read = int.MaxValue;
             // Whether the code runs on an object made in it follows from the node alone, so a result kept for it holds wherever it is met.
-            walk.Fresh = ownCode && (node is Made or Fields or IMethodSymbol { MethodKind: MethodKind.Constructor } || node is IMethodSymbol { IsStatic: false } method && OwnObject(method.ContainingType));
+            walk.Fresh = ownCode && (node is Made { OnMade: true } or Fields or IMethodSymbol { MethodKind: MethodKind.Constructor }
+                || node is IMethodSymbol { IsStatic: false } method && OwnObject(method.ContainingType)
+                || node is Made { Method: { IsStatic: false } made } && OwnObject(made.ContainingType));
+            walk.FreshParameters = node is Made given ? given.Parameters : 0;
             Finding? found = null;
             foreach (var syntax in code)
             {
@@ -926,7 +1183,7 @@ public sealed partial class SyncAnalyzer
                 }
 
                 walk.Code.Add((syntax, depth));
-                var outside = ownCode ? Unreached(body, inBlock: !this.outside, walk.Fresh) : null;
+                var outside = ownCode ? Unreached(body, inBlock: !this.outside, walk) : null;
                 foreach (var inner in body.DescendantsAndSelf())
                 {
                     if (InNameOf(inner) || (outside != null && outside.Any(span => span.Contains(inner.Syntax.Span))))
@@ -949,6 +1206,7 @@ public sealed partial class SyncAnalyzer
 
             walk.Depths.Remove(node);
             walk.Fresh = outerFresh;
+            walk.FreshParameters = outerFreshParameters;
             var low = walk.Low;
             var read = walk.Read;
             walk.Low = System.Math.Min(outerLow, low);
@@ -1654,6 +1912,12 @@ public sealed partial class SyncAnalyzer
                     case IMemberReferenceOperation reference:
                         var member = reference.Member;
                         if (IsMachineLocal(member, false) || (member.IsStatic && InOwnStaticConstructor(reference)) || Has(member, inStep))
+                        {
+                            return null;
+                        }
+
+                        // A member of an object made in the code being read, held by a readonly field or a local: nothing else holds it yet.
+                        if (ownCode && !member.IsStatic && reference.Instance is not (null or IInstanceReferenceOperation) && IsMade(reference.Instance, walk))
                         {
                             return null;
                         }

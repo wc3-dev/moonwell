@@ -74,7 +74,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Gives the pieces the theme, and lays the bar from the icon's right edge, as the icon covers the border's left end and a gap there shows (Sven's gate runs, 11-25): inside the border's other edges, 0.0065 deep in the game's control border, or, with no border (Hud ""), across the rest.</summary>
+        /// <summary>Gives the pieces the theme, and lays the bar from the icon's right edge, as the icon covers the border's left end and a gap there shows (seen in the game, 11-25): inside the border's other edges, 0.0065 deep in the game's control border, or, with no border (Hud ""), across the rest.</summary>
         private void Dress()
         {
             Template = theme.Hud;
