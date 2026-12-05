@@ -47,6 +47,8 @@ namespace Moonwell
 
         private bool filtered;
 
+        private int lastFade;
+
         private bool fadedOut;
 
         private Color fadeColor = Color.Black;
@@ -138,7 +140,7 @@ namespace Moonwell
             return Transmission.Say(this, speaker, text, voice, shownTo, name, seconds);
         }
 
-        /// <summary>Covers the watchers' screens with a colour, black unless given, over the seconds; it stays until FadeIn, or until the cinematic ends, which fades it back in over 1 s. <c>yield return</c> waits for it. Outside a cinematic, Game.FadeOut does this.</summary>
+        /// <summary>Covers the watchers' screens with a colour, black unless given, over the seconds; it stays until FadeIn, or until the cinematic ends, which fades it back in over 1 s unless a newer fade has taken the screen. <c>yield return</c> waits for it. Outside a cinematic, Game.FadeOut does this.</summary>
         public Wait FadeOut(float seconds, Color? color = null)
         {
             fadeColor = color ?? Color.Black;
@@ -226,12 +228,14 @@ namespace Moonwell
 
             if (filtered && fadedOut)
             {
-                var fade = Filter(255, 0, FadeBack);
-                Game.Instance.OwnAfter(FadeBack, () => ClearFilter(fade));
+                // A newer fade on this screen stands: the fade back is counted and timed on every machine all the same, and not drawn.
+                var draw = ShownHere() && ScreenFades.IsOnScreen(lastFade);
+                var fade = ScreenFades.Begin(fadeColor, 255, 0, FadeBack, draw);
+                Game.Instance.OwnAfter(FadeBack, () => ScreenFades.End(fade, draw));
             }
             else if (filtered)
             {
-                ClearFilter(ScreenFades.Newest);
+                ClearFilter(lastFade);
             }
 
             if (ShownHere())
@@ -360,7 +364,8 @@ namespace Moonwell
         private int Filter(int fromAlpha, int toAlpha, float seconds)
         {
             filtered = true;
-            return ScreenFades.Begin(fadeColor, fromAlpha, toAlpha, seconds, ShownHere());
+            lastFade = ScreenFades.Begin(fadeColor, fromAlpha, toAlpha, seconds, ShownHere());
+            return lastFade;
         }
 
         private void ClearFilter(int fade)

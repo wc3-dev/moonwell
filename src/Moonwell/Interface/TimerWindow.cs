@@ -70,7 +70,7 @@ namespace Moonwell
         [LocalSafe]
         public Timer Timer { get; }
 
-        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way. A window hidden and shown again at once kept its place while the windows made after it moved part of the way right, over it (seen 12-04), so hiding and showing can leave windows overlapping.</summary>
+        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way. While a window is hidden, the windows made after it move only part of the way right; shown again, at once or seconds later, it is back at its old place with the next one over it (seen 12-05), so hiding and showing can leave windows overlapping.</summary>
         [LocalSafe]
         public bool Visible
         {
