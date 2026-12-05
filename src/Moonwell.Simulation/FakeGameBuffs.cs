@@ -15,6 +15,7 @@ namespace Moonwell
         private readonly List<(unit Unit, int Buff, float End)> ends = new List<(unit Unit, int Buff, float End)>();
         private readonly Dictionary<unit, List<int>> given = new Dictionary<unit, List<int>>();
         private readonly List<FakeAura> auras = new List<FakeAura>();
+        private readonly Dictionary<unit, Dictionary<int, FakeBuffKind>> kinds = new Dictionary<unit, Dictionary<int, FakeBuffKind>>();
 
         /// <summary>The game buffs of a world.</summary>
         public FakeGameBuffs(FakeWorld world)
@@ -22,10 +23,20 @@ namespace Moonwell
             this.world = world;
         }
 
-        /// <summary>Puts a game buff on a unit: its level reads 1 from now; with seconds above 0 it runs out after them.</summary>
-        public void Give(unit u, int buffId, float seconds = 0.0f)
+        /// <summary>
+        /// Puts a game buff on a unit: its level reads 1 from now; with seconds above 0 it runs out after them. The flags say the
+        /// buff's kind for RemoveMatching and CountMatching: negative, magic and none of aura, timed life and auto-dispel unless given.
+        /// </summary>
+        public void Give(unit u, int buffId, float seconds = 0.0f, bool positive = false, bool magic = true, bool aura = false, bool timedLife = false, bool autoDispel = false)
         {
             world.SetAbilityLevel(u, buffId, 1);
+            if (!kinds.TryGetValue(u, out var ofUnit))
+            {
+                ofUnit = new Dictionary<int, FakeBuffKind>();
+                kinds[u] = ofUnit;
+            }
+
+            ofUnit[buffId] = new FakeBuffKind { Positive = positive, Magic = magic, Aura = aura, TimedLife = timedLife, AutoDispel = autoDispel };
             if (!given.TryGetValue(u, out var buffs))
             {
                 buffs = new List<int>();
@@ -49,6 +60,53 @@ namespace Moonwell
         {
             world.SetAbilityLevel(u, buffId, 0);
             ends.RemoveAll(entry => entry.Unit == u && entry.Buff == buffId);
+        }
+
+        /// <summary>
+        /// Takes off the game buffs the filters match, as UnitRemoveBuffsEx does. A buff is matched when it is of a polarity asked
+        /// for and of a kind asked for (magic or physical), and an aura, timed life or auto-dispel buff only when its flag is asked for.
+        /// </summary>
+        public void RemoveMatching(unit u, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            foreach (var buffId in MatchingBuffs(u, positive, negative, magic, physical, timedLife, aura, autoDispel))
+            {
+                Take(u, buffId);
+            }
+        }
+
+        /// <summary>How many game buffs the filters match, as UnitCountBuffsEx counts them; the same reading as RemoveMatching.</summary>
+        public int CountMatching(unit u, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            return MatchingBuffs(u, positive, negative, magic, physical, timedLife, aura, autoDispel).Count;
+        }
+
+        /// <summary>The ids of the buffs on a unit that the filters match.</summary>
+        private List<int> MatchingBuffs(unit u, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
+        {
+            var found = new List<int>();
+            if (!given.TryGetValue(u, out var buffs) || !kinds.TryGetValue(u, out var ofUnit))
+            {
+                return found;
+            }
+
+            foreach (var buffId in buffs)
+            {
+                if (world.AbilityLevel(u, buffId) <= 0)
+                {
+                    continue;
+                }
+
+                var kind = ofUnit[buffId];
+                // shortcut: this literal reading of the filters (polarity and magic/physical each an or, the three flags only widen) is not seen in the game; revisit when a probe of UnitRemoveBuffsEx shows what each filter matches.
+                var polarity = (positive && kind.Positive) || (negative && !kind.Positive);
+                var nature = (magic && kind.Magic) || (physical && !kind.Magic);
+                if (polarity && nature && (!kind.Aura || aura) && (!kind.TimedLife || timedLife) && (!kind.AutoDispel || autoDispel))
+                {
+                    found.Add(buffId);
+                }
+            }
+
+            return found;
         }
 
         /// <summary>A spell's or an attack's hit that puts a game buff on: a hit of 0 from the source, whose damage event fires first, then the buff, in the same frame.</summary>
@@ -102,7 +160,7 @@ namespace Moonwell
 
                     if (world.AbilityLevel(u, aura.Buff) == 0)
                     {
-                        Give(u, aura.Buff);
+                        Give(u, aura.Buff, 0.0f, false, true, true);
                     }
                 }
 

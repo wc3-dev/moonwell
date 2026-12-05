@@ -123,6 +123,8 @@ namespace Moonwell
             SimulatedAreaWorld.Install(world);
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();
+            // A test reads LastOrder of a map whose own code never does, which the build's and the registry's listens would miss.
+            Runtime.ListenForOrders();
             var simulation = new Simulation(world);
 #if !MOONWELL_LUA
             Errors.Reported = simulation.Noted;
