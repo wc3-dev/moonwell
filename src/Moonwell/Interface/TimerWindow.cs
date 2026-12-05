@@ -37,6 +37,8 @@ namespace Moonwell
 
         private Timer? following;
 
+        private Scope? scope;
+
         private TimerWindow(string title, Timer timer, Player? shownTo)
         {
             this.title = title ?? "";
@@ -70,7 +72,7 @@ namespace Moonwell
         [LocalSafe]
         public Timer Timer { get; }
 
-        /// <summary>Whether the window shows; one set false is kept and set again, and a window shown only to a player shows only to them either way. While a window is hidden, the windows made after it move only part of the way right; shown again, at once or seconds later, it is back at its old place with the next one over it (seen 12-05), so hiding and showing can leave windows overlapping.</summary>
+        /// <summary>Whether the window shows. Set false, the game's window ends, so the windows made after it close the gap, and the Moonwell window waits with its title, colours and player, unchecked. Set true, a new game window is made at the left end of the row, as a new one is, counting the timer's time left; a window whose timer ended while hidden ends then. A window shown only to a player shows only to them either way. Seen 12-05, the game's own hide and show overlapped.</summary>
         [LocalSafe]
         public bool Visible
         {
@@ -81,13 +83,24 @@ namespace Moonwell
 
             set
             {
-                if (HasEnded || handle == null)
+                if (HasEnded || value == visible)
                 {
                     return;
                 }
 
                 visible = value;
-                Display();
+                if (!value)
+                {
+                    Unmake();
+                }
+                else if (Timer.HasEnded)
+                {
+                    End();
+                }
+                else
+                {
+                    Make();
+                }
             }
         }
 
@@ -129,7 +142,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The game's timer window, for anything Moonwell does not do; null for one that ended before it was made.</summary>
+        /// <summary>The game's timer window, for anything Moonwell does not do; null for one that ended before it was made, and while it is hidden (Visible false), as the game's window is ended then.</summary>
         [LocalSafe]
         public timerdialog? Handle => handle;
 
@@ -166,12 +179,20 @@ namespace Moonwell
                 return;
             }
 
+            this.scope = scope;
+            Make();
+        }
+
+        // Makes the game's window with the title, colours and the timer's time left, starts its check, and displays it. Run
+        // when the window is made and each time it is shown again.
+        private void Make()
+        {
             handle = Runtime.World.MakeTimerWindow();
             Runtime.World.TitleTimerWindow(handle, title);
             Runtime.World.ColorTimerWindow(handle, true, titleColor);
             Runtime.World.ColorTimerWindow(handle, false, timeColor);
             Runtime.World.CountTimerWindow(handle, Timer.Remaining);
-            following = scope.OwnEvery(Follow, Check);
+            following = scope!.OwnEvery(Follow, Check);
             Display();
         }
 
@@ -207,8 +228,9 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Takes the window off every screen and destroys it and its native timer.</summary>
-        internal override void Finish()
+        // Takes the game's window off every screen and destroys it and its native timer, and stops its check. Nothing to do
+        // while hidden, where there is no game window.
+        private void Unmake()
         {
             following?.End();
             following = null;
@@ -218,6 +240,12 @@ namespace Moonwell
                 Runtime.World.EndTimerWindow(handle);
                 handle = null;
             }
+        }
+
+        /// <summary>Takes the window off every screen and destroys it and its native timer.</summary>
+        internal override void Finish()
+        {
+            Unmake();
         }
     }
 }

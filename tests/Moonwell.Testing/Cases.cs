@@ -2470,6 +2470,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
             list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
             list.Add(new Case { Name = "timer-windows.settings", Run = BoardCases.TimerWindowSettings });
+            list.Add(new Case { Name = "timer-windows.hides", Run = BoardCases.TimerWindowHides });
+            list.Add(new Case { Name = "timer-windows.title-while-hidden", Run = BoardCases.TimerWindowTitleWhileHidden });
+            list.Add(new Case { Name = "timer-windows.ends-hidden", Run = BoardCases.TimerWindowEndsHidden });
+            list.Add(new Case { Name = "timer-windows.same-visible", Run = BoardCases.TimerWindowSameVisible });
+            list.Add(new Case { Name = "timer-windows.hidden-past-end", Run = BoardCases.TimerWindowHiddenPastItsEnd });
         }
 
         /// <summary>The spell framework's cases (decision 225).</summary>
