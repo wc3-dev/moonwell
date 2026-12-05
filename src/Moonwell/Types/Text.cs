@@ -20,11 +20,6 @@ namespace Moonwell
         // The characters a screen line shows (game facts): a smooth effect shares codes to keep within them.
         private const int ScreenLine = 1023;
 
-#if !MOONWELL_LUA
-        // The game's 0.1 as S2R and a JASS literal read it: a float step above the nearest, 0x3dccccce.
-        private const float GameTenth = 0.100000008940697f;
-#endif
-
         // Letters a second a sweep moves, and so how far apart Repeating's bands are.
         internal const float SweepSpeed = 20.0f;
 
@@ -209,9 +204,9 @@ namespace Moonwell
 
         /// <summary>
         /// The number typed text starts with, as the game's S2R reads it: one sign ('-' or '+'), digits, then a decimal
-        /// point and more digits, up to the first other character, 0 when there are none (".5" is 0.5, "1." is 1). No space is skipped (" 1.5" is 0) and there is no
-        /// exponent ("1e3" is 1). It sums the digits in the game's floats, so "1.5" can be a step off 1.5 and 0.1 reads
-        /// as 0.100000001: compare with a margin, not with ==.
+        /// point and more digits, up to the first other character, 0 when there are none (".5" is 0.5, "1." is 1). No space
+        /// is skipped (" 1.5" is 0) and there is no exponent ("1e3" is 1). The digits are read in the game's floats, which
+        /// cut toward zero rather than round, so "0.1" reads 0.100000009, not 0.1f: compare with a margin, not with ==.
         /// </summary>
         public static float ToReal(string text)
         {
@@ -224,10 +219,7 @@ namespace Moonwell
             return Natives.S2R(text);
 #else
             // The sign, a leading '.' and "1." read as the game reads them (game facts, 12-04).
-            // shortcut: a null is unseen in the game and reads as 0. The sum of the digits is nearest-rounded float
-            // arithmetic with the game's 0.1 (0x3dccccce): it gives the recorded 0.1, 0.7 and 1.001, but is a step off
-            // the recorded "1.5" (3fc00001), "1.9" (3ff33334) and "3.14159" (40490fd1). Revisit when the game's
-            // rounding can be pinned down.
+            // shortcut: a null is unseen in the game and reads as 0. Revisit if a probe reads it otherwise.
             var i = 0;
             var negative = false;
             if (i < text.Length && (text[i] == '-' || text[i] == '+'))
@@ -236,30 +228,96 @@ namespace Moonwell
                 i++;
             }
 
-            var whole = 0.0f;
-            while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+            // The digits before and after the point as one string, and how many come after the point ("0.10" has two).
+            var digits = new StringBuilder();
+            var after = 0;
+            var point = false;
+            while (i < text.Length)
             {
-                whole = whole * 10.0f + (text[i] - '0');
+                if (text[i] >= '0' && text[i] <= '9')
+                {
+                    digits.Append(text[i]);
+                    if (point)
+                    {
+                        after++;
+                    }
+                }
+                else if (text[i] == '.' && !point)
+                {
+                    point = true;
+                }
+                else
+                {
+                    break;
+                }
+
                 i++;
             }
 
-            var fraction = 0.0f;
-            if (i < text.Length && text[i] == '.')
+            // The first nine digits are read as one integer, then each further digit is added in turn, each step cut toward
+            // zero to a float. The nine-digit start is a fit to the measured strings, not seen in the game's code:
+            // accumulating in an int while it fits in 32 bits fits them too, and they differ on "1999999999" (4eee6b26 here,
+            // 4eee6b27 that way), a string to probe. Also not measured: whether leading zeros count toward the nine.
+            var first = Math.Min(9, digits.Length);
+            var head = 0L;
+            for (var d = 0; d < first; d++)
             {
-                i++;
-                var scale = 1.0f;
-                while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+                head = head * 10 + (digits[d] - '0');
+            }
+
+            var result = CutTowardZero(head);
+            for (var d = first; d < digits.Length; d++)
+            {
+                result = CutTowardZero(result * 10.0 + (digits[d] - '0'));
+            }
+
+            if (after >= 1)
+            {
+                result = CutTowardZero((double)result * DecimalScale(Math.Min(after, 9)));
+
+                // shortcut: more than nine decimals are unmeasured. This takes the nine-decimal scale, then the one-decimal
+                // scale once per further decimal, each cut toward zero. Revisit when a probe measures a string with more
+                // than nine decimals.
+                for (var d = 10; d <= after; d++)
                 {
-                    scale *= GameTenth;
-                    fraction += (text[i] - '0') * scale;
-                    i++;
+                    result = CutTowardZero((double)result * DecimalScale(1));
                 }
             }
 
-            var result = whole + fraction;
             return negative ? -result : result;
 #endif
         }
+
+#if !MOONWELL_LUA
+        // The game's scale for one to nine decimals, as float bits (game facts): 0.1 is 0x3dccccce, not the nearest float.
+        private static readonly int[] DecimalScaleBits =
+        {
+            0x3dccccce, 0x3c23d70b, 0x3a83126f, 0x38d1b718, 0x3727c5ae, 0x358637be, 0x33d6bf97, 0x322bcc78, 0x30897060,
+        };
+
+        private static float DecimalScale(int decimals)
+        {
+            return BitConverter.Int32BitsToSingle(DecimalScaleBits[decimals - 1]);
+        }
+
+        // A magnitude cut toward zero to a float: the nearest float, one step smaller when the nearest is past the value.
+        // shortcut: past the float range the result is the largest float, unseen in the game. Revisit if a probe reads one.
+        private static float CutTowardZero(double magnitude)
+        {
+            if (magnitude >= float.MaxValue)
+            {
+                return float.MaxValue;
+            }
+
+            var nearest = (float)magnitude;
+            if (Math.Abs(nearest) > magnitude)
+            {
+                nearest = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(nearest) - 1);
+            }
+
+            return nearest;
+        }
+#endif
 
         // Gives each letter the colour colorOf names for it from its index and the count of letters, sharing a code between
         // letters of one colour. A space gets no code, a line break keeps its place and the next letter its code, and colour

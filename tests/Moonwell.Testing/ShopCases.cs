@@ -235,6 +235,29 @@ namespace Moonwell.Testing
             Expect.True(!shop.Sell(Potion, Player.One), "a gone shop");
         }
 
+        /// <summary>With several units beside the shop, the one made first among those with an inventory buys, near or far; when its slots are full the sale is refused, though another has room (seen 12-04).</summary>
+        public static void BuyFirstMade(FakeWorld world)
+        {
+            var shop = MakeMarket(world, out var hero);
+            var none = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
+            world.SetInventorySize(none.Handle, 0);
+            world.PlaceUnit(none.Handle, 20f, 0f);
+            var later = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
+            world.PlaceUnit(later.Handle, 30f, 0f);
+            world.PlaceUnit(hero.Handle, 290f, 0f);
+            Expect.True(shop.Sell(Potion, Player.One), "taken");
+            Expect.Equal(1, Held(hero), "the first made buys, though farther");
+            Expect.Equal(0, Held(later), "not the nearer one made later");
+            for (var i = 0; i < 5; i++)
+            {
+                world.GiveItem(hero.Handle, world.NewItem(Potion));
+            }
+
+            Expect.True(!shop.Sell(Potion, Player.One), "the first made is full");
+            Expect.Equal(0, Held(later), "nor does another with room take it");
+            Expect.Equal(400, Player.One.Gold, "the refusal takes nothing");
+        }
+
         /// <summary>An item put on sale by AddStock is bought and runs out; a unit class is hired: the cost is taken, the unit is made for the buyer's player, and the shop's reaction runs.</summary>
         public static void BuyAddedAndHire(FakeWorld world)
         {

@@ -48,7 +48,7 @@ namespace Moonwell
         [LocalSafe]
         public MenuButton EndGame { get; }
 
-        /// <summary>Return to Game.</summary>
+        /// <summary>Return to Game, which also holds Esc: disabled, neither R nor Esc closes the menu (seen 12-04, see MenuButton.Enabled); MW0068 warns of it.</summary>
         [LocalSafe]
         public MenuButton Return { get; }
     }

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Moonwell.GameRun;
+using Moonwell.Testing;
 using Xunit.Abstractions;
 
 namespace Moonwell.Lua.Tests;
@@ -50,6 +52,9 @@ public class LuaInTheGameTests
         ["release"] = new Lazy<GameRunResult>(() => Play(release: true)),
     };
 
+    // PathMazes' routes found in the game's Lua, against .NET's (J352); played once, the first time the test asks.
+    private static readonly Lazy<GameRunResult> MazeRun = new(() => Play(release: false, MazeEntry()));
+
     private readonly ITestOutputHelper output;
 
     public LuaInTheGameTests(ITestOutputHelper output)
@@ -92,7 +97,68 @@ public class LuaInTheGameTests
         Assert.True(failing.Count == 0, failing.Count + " case(s) fail in the game's Lua:\n" + string.Join("\n", failing));
     }
 
-    private static GameRunResult Play(bool release)
+    /// <summary>
+    /// The game's Lua finds the same routes as .NET (J352): PathHostTests' seeded mazes, every route's points exactly, as #492
+    /// made them in the tests' desktop Lua. The game's Lua has 32-bit integers and single floats, so a cost added in another
+    /// order or rounded otherwise would turn a route at another cell there.
+    /// </summary>
+    [LaunchTheory]
+    [InlineData("development")]
+    public void Routes_on_random_mazes_are_the_same_in_the_games_Lua(string build)
+    {
+        Assert.Equal("development", build);
+        var result = MazeRun.Value;
+        foreach (var line in result.Lines)
+        {
+            output.WriteLine(line);
+        }
+
+        output.WriteLine(result.Verdict);
+        Assert.True(result.Outcome == RunOutcome.Over && result.ResumedAt == null, result.Verdict);
+        Assert.DoesNotContain(result.Lines, line => line.StartsWith("ERROR", StringComparison.Ordinal) || line.StartsWith("FAIL ", StringComparison.Ordinal));
+        Assert.Contains("passed " + PathMazes.Count, result.Lines);
+        Assert.Contains("DONE " + PathMazes.Count, result.Lines);
+    }
+
+    // The cases' entry, replaced: each maze's routes found in the game's Lua and held to .NET's, one PASS or FAIL line a maze.
+    internal static string MazeEntry()
+    {
+        var text = new StringBuilder("do\n  local expected = {\n");
+        for (var i = 0; i < PathMazes.Count; i++)
+        {
+            text.Append("    [==[").Append(PathMazes.Routes(i)).Append("]==],\n");
+        }
+
+        text.Append($$"""
+              }
+              local function split(routes)
+                local list = {}
+                for route in string.gmatch(routes .. "; ", "(.-); ") do
+                  list[#list + 1] = route
+                end
+                return list
+              end
+              for i = 0, {{PathMazes.Count - 1}} do
+                local game = Moonwell.Testing.PathMazes.Routes(i)
+                local net = expected[i + 1]
+                if game == net then
+                  print("PASS maze " .. i)
+                else
+                  local a, b = split(net), split(game)
+                  local k = 1
+                  while k <= #a and a[k] == b[k] do
+                    k = k + 1
+                  end
+                  print("FAIL maze " .. i .. " route " .. (k - 1) .. ": .NET " .. string.sub(tostring(a[k]), 1, 100) .. " | game " .. string.sub(tostring(b[k]), 1, 100))
+                end
+              end
+              print("DONE {{PathMazes.Count}}")
+            end
+            """);
+        return text.ToString();
+    }
+
+    private static GameRunResult Play(bool release, string? entry = null)
     {
         var project = Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Moonwell.Testing.csproj");
         var temp = TempFolders.Create("moonwell-cases-game-");
@@ -101,7 +167,19 @@ public class LuaInTheGameTests
         var archive = Path.Combine(maps, "cases-" + (release ? "release" : "development") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".w3x");
         try
         {
-            var script = LuaScript.Compile(project, release, temp.FullName) + RunInTheGame;
+            var script = LuaScript.Compile(project, release, temp.FullName);
+            if (entry != null)
+            {
+                const string cases = "Moonwell.Testing.Cases.Main()";
+                if (!script.Contains(cases, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("The cases' script has no " + cases + " to replace.");
+                }
+
+                script = script.Replace(cases, entry, StringComparison.Ordinal);
+            }
+
+            script += RunInTheGame;
             var staged = Path.Combine(temp.FullName, "staged");
             Directory.CreateDirectory(staged);
             foreach (var file in Directory.EnumerateFiles(Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Lua.Tests", "map")))
