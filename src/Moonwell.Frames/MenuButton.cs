@@ -32,7 +32,7 @@ namespace Moonwell
             this.label = label;
         }
 
-        /// <summary>Whether the player can click the button; true unless set. Disabled, the game's button reads disabled and is kept so, and its hotkey does nothing, and it draws greyed with its letter still marked (seen 12-04). Return disabled takes Esc with it: in single player neither R nor Esc then closed the menu, and the game stayed paused (seen 12-04), so give the player a way back before disabling Return: a click event on another of the menu's buttons that enables Return again and clicks it closed the menu (seen 12-04; click events run while the menu pauses the game, key events do not).</summary>
+        /// <summary>Whether the player can click the button; true unless set. Disabled, the game's button reads disabled and is kept so, and its hotkey does nothing, and it draws greyed with its letter still marked (seen 12-04). Return disabled takes Esc with it: in single player neither R nor Esc then closed the menu, and the game stayed paused (seen 12-04), so give the player a way back before disabling Return: a click event on another of the menu's buttons that enables Return again and clicks it closed the menu (seen 12-04; click events run while the menu pauses the game, key events do not). Setting Enabled on Return to anything but true is warning MW0068.</summary>
         [LocalSafe]
         public bool Enabled
         {

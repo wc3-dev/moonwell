@@ -3960,7 +3960,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
   A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
   not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
-  the game stayed paused (seen). A way back that works: a click event on another of the menu's buttons (Help, say)
+  the game stayed paused (seen); hiding it with `Visible = false` left Esc working, and the analyzer warns of a
+  disabled one (MW0068). A way back that works: a click event on another of the menu's buttons (Help, say)
   that enables `Return` again and clicks it (`BlzFrameClick` on its `Handle`) closed the menu, as click events run
   while the menu pauses the game and key events do not (seen). On the screen (seen in classic graphics): a hidden
   button leaves its gap, as the others keep their places; a disabled one is greyed, its hotkey letter still marked; a
@@ -6147,3 +6148,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0064 | [An enum or char made into text through a generic type parameter](#c-the-games-lua-cannot-run) | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday); }` | `public static class Shown { public static string Show<T>(T v) => "v=" + v; public static string Day() => Show(DayOfWeek.Monday.ToString()); }` |
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
+| MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
