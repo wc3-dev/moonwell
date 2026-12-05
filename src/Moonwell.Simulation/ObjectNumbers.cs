@@ -200,10 +200,26 @@ namespace Moonwell
 
             var attacks = Value(declared, "AttacksEnabled");
             var enabled = attacks == null ? 0 : Convert.ToInt32(attacks);
-            var weapon = (enabled & 1) != 0 ? Value(declared, "Attack1WeaponType") : (enabled & 2) != 0 ? Value(declared, "Attack2WeaponType") : null;
-            if (weapon != null)
+            // The game reads the union of the enabled attacks: a Gargoyle is melee and ranged (seen 12-05).
+            var weapons = new List<object?>();
+            if ((enabled & 1) != 0)
             {
-                found.Add(Convert.ToInt32(weapon) != 0 ? UnitKind.Ranged : UnitKind.Melee);
+                weapons.Add(Value(declared, "Attack1WeaponType"));
+            }
+
+            if ((enabled & 2) != 0)
+            {
+                weapons.Add(Value(declared, "Attack2WeaponType"));
+            }
+
+            if (weapons.Exists(weapon => weapon != null && Convert.ToInt32(weapon) != 0))
+            {
+                found.Add(UnitKind.Ranged);
+            }
+
+            if (weapons.Exists(weapon => weapon != null && Convert.ToInt32(weapon) == 0))
+            {
+                found.Add(UnitKind.Melee);
             }
 
             var reaches = new List<object?>();
@@ -218,7 +234,7 @@ namespace Moonwell
             }
 
             var attacksAir = reaches.Exists(reach => ReachesTarget(reach, "Air"));
-            // shortcut: reads only the Ground flag of an enabled attack's targets, not Structure or Tree; not seen in the game, revisit when a siege or tree attacker is checked in game.
+            // The Ground flag alone, as the game: a Siege Engine, whose attack takes structures, attacks no ground (seen 12-05).
             var attacksGround = reaches.Exists(reach => ReachesTarget(reach, "Ground"));
 
             if (attacksAir)
