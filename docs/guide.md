@@ -430,7 +430,7 @@ public sealed class Champion : Human.Units.Paladin
   `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
-  or destructable starts with full life, so set `MaxLife`.
+  or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
   carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`, or `[ObjectId(Carrier = "A002")]` with `[Replaces]`. An id is four ASCII
@@ -792,6 +792,7 @@ members here read only fields every unit, hero and building has.
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
+| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed; 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Speed` |
 | `Owner` | read and set; the player the unit belongs to; setting gives the unit the new owner's colour |
 | `X`, `Y` | read; `MoveTo(x, y)` through the game's pathing, `PlaceAt(x, y)` with none, not even the map's edge |
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
@@ -800,7 +801,7 @@ members here read only fields every unit, hero and building has.
 | `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then: a unit type whose data makes it explode reads false too, and setting false isn't seen to stop it. Once the unit is gone it reads the last value and setting does nothing |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
-| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged` | read from the game now: the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
+| `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` | the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
 | `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
@@ -1194,6 +1195,12 @@ hero.SetBase(Stat.MaxLife, 800);                    // this hero's most life is 
 Stat.MaxMana.SetBase<Paladin>(400);                 // every Paladin; each takes it in the game as it comes in
 hero.AddBase(Stat.Armor, 2);                        // on a stat not yet owned, starts from the game's present base
 ```
+
+`unit.MoveSpeed` (read and set) mixes with this: it reads the game's speed, modifiers included. Setting it while modifiers
+sit on `Stat.MoveSpeed` and Moonwell does not own the stat makes the value the new game base, with the modifiers back on
+top (`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
+setting `MoveSpeed` sets that base, as `SetBase` does, and Moonwell stays in charge. A map that sets no modifier gets the
+game's speed as given.
 
 Most life and mana, move speed, both regenerations and the attributes go to the game as the unit's own number. Armor
 goes as the unit's own base armor and damage as its own base damage (the dice kept, so the middle of the white damage is
@@ -2969,6 +2976,25 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
 - It walks its route with `move`, which never fights on the way, taking it up at the end of the stretch between two
   points nearest it, as `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and
   fights where it is, and walks back to where its fight started.
+- `ByAttackMove = true` makes it march instead and leave the fighting to the game, as a Castle Fight map's units do:
+  at its first think it gives the unit an `attack` (an attack-move) to the next point ahead on its route, taken up as
+  above, and queues an attack-move to each later point after it (`unit.QueueAt`), so the game carries the unit along the
+  route and picks its targets on the way. The brain gives no order after that: a think only watches the unit, which is
+  done once it stands within 64 of the last point. It has no full control, which would answer the game's own picks with
+  hold position, and `Targets`, `Spells`, `PullBack`, `MeetRange` and `Leash` do not apply. Set it before the brain is
+  added. A unit that goes idle on the way, as when something cleared its orders, stands until it is ordered again,
+  unless `Resend` is set.
+- `Resend = new IdleResend { Period = 0.25f, BatchSize = 10, Throttle = 1f }` (those are the defaults) sends units
+  that stand idle (`CurrentOrder == ""`) on again, as the first order did: the attack-move to the next point ahead, the
+  later points queued. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
+  goes round them, taking up where the last period left off so that every idle unit has its turn, and sends on at most
+  `BatchSize` of them (0 sets no limit), none that was sent on in the last `Throttle` seconds. The timer runs while a
+  walker uses it; a walker whose unit has died or whose brain ended is forgotten. A unit at the last point is not sent.
+
+```csharp
+var resend = new IdleResend();                            // one for all the walkers of a lane
+unit.Add(new LaneWalker(lane) { ByAttackMove = true, Resend = resend });
+```
 
 The target is picked by rules, each scoring every enemy met from 0 to 1 against the others met at the same think, so
 the best of them scores 1 and none scores 0:
@@ -3055,8 +3081,10 @@ public sealed class CampGuard : UnitBrain
 - `fighter.Hurt(damage)` in `OnDamaged` notes the attacker and wakes the brain when it is new; a lane walker does it.
 - `Fight(fighter)` casts or attacks the target and fails with none; `PullBack(fighter)` walks back and stands;
   `WalkLane(fighter)` walks the fighter's `Route`, and its fighter keeps the spot where a fight started until it is
-  back on its route, or at the spot with no route, as a lane walker does. A class that inherits `LaneWalker`
-  overrides `Root()` for its own tree.
+  back on its route, or at the spot with no route, as a lane walker does. `AttackMoveRoute(fighter)`, or over a
+  `Func<Route?>`, is the march of `ByAttackMove`: it gives its orders once, at its start, and is Running while the unit
+  lives, Succeeded at the last point, Failed with no route, for a dead unit and for a refused first order. A class that
+  inherits `LaneWalker` overrides `Root()` for its own tree.
 - In a fast simulation a walker meets, walks, fights, casts and pulls back. A cast is held as any order, then its
   cooldown starts and its mana is spent, and the walker attacks again; what the spell does stays the game's (see
   [Fast simulation](#fast-simulation)).
@@ -3346,7 +3374,10 @@ public class GuardTests
   from `SetNumbers` give none: a test gives a unit a kind with `sim.World.MakeKind(unit.Handle, UnitKind.Worker)`.
 - From its object data a unit also has its type's food (`FoodUsed`, or `Food` in `SetNumbers`), and a Gold Mine its
   ability's Max Gold (`Resources`, 12500). `IsRanged` holds when the type's first attack has a weapon type other than
-  Normal, so a Rifleman's instant one is ranged; a test gives it with `UnitKind.Ranged`. `player.Sees(unit)` is true
+  Normal, so a Rifleman's instant one is ranged; a test gives it with `UnitKind.Ranged`. `IsMelee` holds when that first
+  enabled attack has a Normal weapon type (a Footman), so a unit with no enabled attack is neither; `AttacksAir` and
+  `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
+  them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
   unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `MaxLife`

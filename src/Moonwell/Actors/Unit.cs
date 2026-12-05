@@ -156,6 +156,18 @@ namespace Moonwell
         [LocalSafe]
         public bool IsRanged => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Ranged);
 
+        /// <summary>Whether the unit attacks in melee (UNIT_TYPE_MELEE_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, its type's first enabled attack has a Normal weapon type, and a unit with no enabled attack is neither melee nor ranged.</summary>
+        [LocalSafe]
+        public bool IsMelee => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Melee);
+
+        /// <summary>Whether the unit attacks ground (UNIT_TYPE_ATTACKS_GROUND), as the game reads it from the unit's attacks now; false once the game has removed it. In a simulation, an enabled attack's targets allow Ground.</summary>
+        [LocalSafe]
+        public bool AttacksGround => !IsGone && Runtime.World.IsKind(Handle, UnitKind.AttacksGround);
+
+        /// <summary>Whether the unit attacks air (UNIT_TYPE_ATTACKS_FLYING), as the game reads it from the unit's attacks now; false once the game has removed it. In a simulation, an enabled attack's targets allow Air.</summary>
+        [LocalSafe]
+        public bool AttacksAir => !IsGone && Runtime.World.IsKind(Handle, UnitKind.AttacksAir);
+
         /// <summary>The food the unit uses, read from the game now (GetUnitFoodUsed): its type's food cost; 0 once the game has removed it.</summary>
         [LocalSafe]
         public int FoodUsed => IsGone ? 0 : Runtime.World.FoodUsedOf(Handle);
@@ -380,6 +392,37 @@ namespace Moonwell
                     lastLife = value <= 0.405f ? 0.0f : (value < most ? value : most);
                     Keep(Kept.Life);
                     Runtime.World.SetLife(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>The unit's move speed in the game now (GetUnitMoveSpeed), with the part Moonwell's Stats put on it. 0 once the unit is gone. Setting it (SetUnitMoveSpeed, held to the map's least and most speed) does nothing once the unit is gone. With no modifier on Stat.MoveSpeed it is the game's speed as given. With modifiers on it, the value is the new base and the modifiers stay on top: the game's speed and Get(Stat.MoveSpeed) read the value plus what they add, and GetBase reads the value. When Moonwell owns the stat (SetBase was called for it), setting this sets that base, as SetBase would, and Stats stays in charge. In a declared class's constructor it is not available: set Speed.</summary>
+        public float MoveSpeed
+        {
+            get
+            {
+                if (Handle == null || IsGone)
+                {
+                    return 0.0f;
+                }
+
+                return Runtime.World.MoveSpeedOf(Handle);
+            }
+
+            set
+            {
+                if (!InGame())
+                {
+                    return;
+                }
+
+                if (stats != null)
+                {
+                    stats.GameBaseSet(Stat.MoveSpeed, value);
+                }
+                else
+                {
+                    Runtime.World.SetMoveSpeed(Handle, value);
                 }
             }
         }
