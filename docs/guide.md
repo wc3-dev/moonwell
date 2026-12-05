@@ -327,8 +327,10 @@ Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A 
 them. One value per mode can only come from the map's own copy of `Units\UnitSkin.txt`, and that copy replaces the
 game's whole file, so it holds every line, with the changed lines changed.
 `moonwell game extract Units\UnitSkin.txt --out assets\Units\UnitSkin.txt` writes the game's file to start from, and
-[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. Not
-checked: whether the game reads a per-mode line for a new object's own id.
+[Assets](#assets) says how a file in `assets/` goes into the map. Moonwell doesn't write or check such a file. The
+game reads no section of that file for a new object's own id: a new object takes its base's lines, changed ones too,
+for each field its class doesn't set. So a value per mode can be given to a standard object only, and it reaches the
+map's objects based on it.
 
 ```csharp
 [ObjectId("H001")]
