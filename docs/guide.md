@@ -700,12 +700,14 @@ public sealed class KillCounter : UnitComponent
   the first of a class, whoever added it.
 - `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
   `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
-  `UnitCountBuffsEx`, in that order). A dispel of a positive magic buff only reads
-  `unit.RemoveGameBuffs(negative: false, physical: false)`. They reach the game's buffs only, not one put on by `Apply`.
-  What each filter matches, and how magic and physical, `timedLife`, `aura` and `autoDispel` combine with the polarity,
-  is the game's and not yet seen; the simulation reads them literally (a buff of a polarity and a kind asked for, an
-  aura's, timed life's or auto-dispel buff only with its flag), and a test says a buff's kind with the flags of
-  `GameBuffs.Give`. A gone unit counts 0 and takes no removal.
+  `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
+  false nothing is removed, while a count takes both. `magic`, `physical` and `autoDispel` narrow to buffs of that kind,
+  so `magic` and `physical` together match nothing, and with neither every buff is taken, a stun or Frost Armor's slow,
+  which are neither, included. `aura` and `timedLife` add the auras' buffs and a summon's timed life (removing it kills
+  the summon); the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. A dispel of a positive magic buff
+  only reads `unit.RemoveGameBuffs(negative: false, magic: true)`. They reach the game's buffs only, not one put on by
+  `Apply`. A test says a buff's kind with the flags of `GameBuffs.Give` (negative and magic unless given). A gone unit
+  counts 0 and takes no removal.
 - A buff class a spell lists (`Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
@@ -841,8 +843,8 @@ members here read only fields every unit, hero and building has.
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
-| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | add an order after the unit's current order and its queue, as a Shift-click does (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). Not seen in the game yet: what the calls answer, and whether a queued order on an idle unit starts at once |
-| `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`): `ClearOrders(true)` the queued ones only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone. Not seen in the game yet: whether the call fires an order event, and what a queued order does when its target is gone by its turn |
+| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place |
+| `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
@@ -2998,16 +3000,16 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   points nearest it, as `FollowRoute` does, so after a fight it goes on from where it is. With no route it stands and
   fights where it is, and walks back to where its fight started.
 - `ByAttackMove = true` makes it march instead and leave the fighting to the game, as a Castle Fight map's units do:
-  at its first think it gives the unit an `attack` (an attack-move) to the next point ahead on its route, taken up as
-  above, and queues an attack-move to each later point after it (`unit.QueueAt`), so the game carries the unit along the
-  route and picks its targets on the way. The brain gives no order after that: a think only watches the unit, which is
+  at its first think it has the unit attack-move (`attack`) to the next point ahead on its route, taken up as above, and
+  then to each later point (it orders the last point and queues the earlier ones, as the game runs queued orders newest
+  first), so the game carries the unit along the route and picks its targets on the way: a unit with an attack before a
+  building, and one that runs is followed however far off the route. The brain gives no order after that: a think only watches the unit, which is
   done once it stands within 64 of the last point. It has no full control, which would answer the game's own picks with
   hold position, and `Targets`, `Spells`, `PullBack`, `MeetRange` and `Leash` do not apply. Set it before the brain is
   added. A unit that goes idle on the way, as when something cleared its orders, stands until it is ordered again,
   unless `Resend` is set.
 - `Resend = new IdleResend { Period = 0.25f, BatchSize = 10, Throttle = 1f }` (those are the defaults) sends units
-  that stand idle (`CurrentOrder == ""`) on again, as the first order did: the attack-move to the next point ahead, the
-  later points queued. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
+  that stand idle (`CurrentOrder == ""`) on again, as the first orders did, from the next point ahead. Walkers given the same `IdleResend` share its one timer and its one batch: at each `Period` it
   goes round them, taking up where the last period left off so that every idle unit has its turn, and sends on at most
   `BatchSize` of them (0 sets no limit), none that was sent on in the last `Throttle` seconds. The timer runs while a
   walker uses it; a walker whose unit has died or whose brain ended is forgotten. A unit at the last point is not sent.
@@ -3414,15 +3416,17 @@ public class GuardTests
   string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
   order the test or the map gives, whether or not the map's code reads it.
-- `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) keep a queue the test reads with `sim.World.QueueOf(unit.Handle)`:
-  the waiting orders in turn, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's
-  unit place are read at that moment, and `IsQueued` says whether more wait after it). On a unit with no current order
-  (idle, or holding position, which reads 0) the order starts at once with its event; otherwise it waits, with no event,
-  until the play ends the unit's order (a walk arriving, an attack ending), when the next starts in that step as a fresh
-  order held 8 steps and heard with its queue. `ClearOrders(true)` empties the queue and `ClearOrders()` also sets the
-  current order to 0 with no event. An order given without queuing drops the queue. A queued order on a unit that has
-  died by its turn is skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so its queue
-  only waits. These rules are the fake's, not seen in the game.
+- `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
+  event and the order the unit was on waits behind it. `sim.World.QueueOf(unit.Handle)` reads the waiting orders, in the
+  order they come back, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's unit
+  place are read at that moment, and `IsQueued` says whether more wait after it). When the play ends the unit's order (a
+  walk arriving, an attack ending), the next comes back in that step as a fresh order held 8 steps, with its event. A
+  queued attack on a unit drops the orders behind, a queued stop or hold ends at once, `ClearOrders(true)` empties the
+  queue, `ClearOrders()` also sets the current order to 0 with no event, and an order given without queuing drops the
+  queue. A waiting attack on a unit that has died or gone becomes an attack-move to its place, and other waiting orders
+  on it are skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so what waits stays.
+  Which orders the game refuses to queue (a spell the unit lacks, a paused or dead unit) is not modelled: set
+  `OrderAnswer` to false.
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of

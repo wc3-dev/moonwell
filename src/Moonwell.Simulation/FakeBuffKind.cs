@@ -6,8 +6,11 @@ namespace Moonwell
         /// <summary>Whether the buff is positive; otherwise it is negative.</summary>
         public bool Positive;
 
-        /// <summary>Whether the buff is magic; otherwise it is physical.</summary>
+        /// <summary>Whether the buff is magic.</summary>
         public bool Magic;
+
+        /// <summary>Whether the buff is physical; a buff may be neither magic nor physical, as a stun is.</summary>
+        public bool Physical;
 
         /// <summary>Whether the buff is an aura's.</summary>
         public bool Aura;
