@@ -347,6 +347,63 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_standard_id_the_set_lacks_is_taken_as_a_custom_object_of_that_id()
+        {
+            // Under custom_v1 the game has no fapo (the Forsaken Apothecary); a custom entry with that id makes a unit from its base alone.
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(copy, "Apothecary.cs"),
+                "namespace Sample\n{\n    [Moonwell.Objects.ObjectId(\"fapo\")]\n    public sealed class Apothecary : Moonwell.Objects.Human.Units.Footman\n    {\n        public Apothecary() { MaxLife = 905; }\n    }\n}\n");
+            SetData(copy, "Melee", "FrozenThrone");
+
+            Assert.True(File.Exists(MapBuild.Run(copy, new BuildOptions(), TextWriter.Null)));
+
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(copy, "build", "Sample", "war3map.w3u")), Encoding.UTF8);
+            var units = reader.ReadUnitObjectData();
+            var made = Assert.Single(units.NewUnits, one => one.NewId == IdOf("fapo"));
+            Assert.Equal(IdOf("hfoo"), made.OldId);
+            Assert.DoesNotContain(units.BaseUnits, one => one.OldId == IdOf("fapo"));
+        }
+
+        [Fact]
+        public void a_standard_id_the_set_has_is_still_refused()
+        {
+            // The base tables have fapo, and so does a Frozen Throne map for hfoo.
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(copy, "Apothecary.cs"),
+                "namespace Sample\n{\n    [Moonwell.Objects.ObjectId(\"fapo\")]\n    public sealed class Apothecary : Moonwell.Objects.Human.Units.Footman\n    {\n    }\n}\n");
+            SetData(copy, "Melee", "ForsakenKingdom");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal("Sample.Apothecary has the id fapo, which a standard object has", error.Message);
+
+            ReplaceInFile(Path.Combine(copy, "Map.cs"), "DataVersion = DataVersion.ForsakenKingdom;", "DataVersion = DataVersion.FrozenThrone;");
+            ReplaceInFile(Path.Combine(copy, "Apothecary.cs"), "\"fapo\"", "\"hfoo\"");
+
+            error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal("Sample.Apothecary has the id hfoo, which a standard object has", error.Message);
+        }
+
+        [Fact]
+        public void replaces_of_an_object_the_set_lacks_names_object_id_as_the_way()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(copy, "Apothecary.cs"),
+                "namespace Sample\n{\n    [Moonwell.Objects.Replaces]\n    public sealed class Apothecary : Moonwell.Objects.Campaign.Units.Apothecary\n    {\n    }\n}\n");
+            SetData(copy, "Melee", "FrozenThrone");
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), TextWriter.Null));
+
+            Assert.Equal(
+                "Sample.Apothecary: fapo does not exist under Melee / Frozen Throne; [Replaces] cannot make it, but [ObjectId(\"fapo\")] on a class based on another standard object does",
+                error.Message);
+        }
+
+        [Fact]
         public void object_in_every_set_of_tables_builds_under_melee()
         {
             foreach (var version in new[] { "ReignOfChaos", "FrozenThrone", "ForsakenKingdom" })

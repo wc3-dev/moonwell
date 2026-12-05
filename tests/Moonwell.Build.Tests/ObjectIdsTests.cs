@@ -139,6 +139,43 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_pin_of_a_standard_id_the_set_lacks_is_taken()
+        {
+            var ids = ObjectIds.Assign(
+                new[] { Obj("Objects.Apothecary", "unit", pin: "fapo") },
+                new HashSet<string> { "fapo", "hfoo" },
+                None,
+                (kind, id) => kind == "unit" && id == "fapo");
+
+            Assert.Equal("fapo", ids["Objects.Apothecary"]);
+        }
+
+        [Fact]
+        public void a_pin_of_a_standard_id_the_set_has_or_of_another_kind_fails()
+        {
+            var standard = new HashSet<string> { "fapo", "hfoo" };
+            Func<string, string, bool> lacks = (kind, id) => kind == "unit" && id == "fapo";
+
+            var present = Assert.Throws<BuildException>(() => ObjectIds.Assign(new[] { Obj("Objects.Footman", "unit", pin: "hfoo") }, standard, None, lacks));
+            var other = Assert.Throws<BuildException>(() => ObjectIds.Assign(new[] { Obj("Objects.Bolt", "ability", pin: "fapo") }, standard, None, lacks));
+
+            Assert.Equal("Objects.Footman has the id hfoo, which a standard object has", present.Message);
+            Assert.Equal("Objects.Bolt has the id fapo, which a standard object has", other.Message);
+        }
+
+        [Fact]
+        public void a_carrier_of_a_standard_id_the_set_lacks_fails()
+        {
+            var error = Assert.Throws<BuildException>(() => ObjectIds.Assign(
+                new[] { Obj("Objects.Burn", "buff", pin: "B001", carrier: "AA12") },
+                new HashSet<string> { "AA12" },
+                None,
+                (kind, id) => true));
+
+            Assert.Equal("Objects.Burn#carrier has the id AA12, which a standard object has", error.Message);
+        }
+
+        [Fact]
         public void two_classes_with_one_id_fail_naming_both()
         {
             var error = Assert.Throws<BuildException>(() => Assign(Obj("Objects.B", "hero", pin: "H001"), Obj("Objects.A", "hero", pin: "H001")));

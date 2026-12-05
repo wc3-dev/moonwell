@@ -3358,7 +3358,17 @@ namespace Moonwell.Engine
                 WatchResource(slot, false);
             }
 
-            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, RefundAfterAction);
+            for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)
+            {
+                WatchTokens(slot);
+            }
+
+            Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, () =>
+            {
+                // shortcut: a hero's cancel is told as one whose refund may be a hero token. Whether the token's state event fires and when it comes against the cancel event is not recorded as seen; revisit when a game probe shows it.
+                var hero = Natives.IsHeroUnitId(Natives.GetTrainedUnitType());
+                SpendingAction(slot => Spending.Refunded(slot, false, hero));
+            });
             Register(Natives.EVENT_PLAYER_UNIT_RESEARCH_CANCEL, RefundAfterAction);
             Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_CANCEL, RefundBeforeAction);
             Register(Natives.EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL, RefundBeforeAction);
@@ -3401,6 +3411,26 @@ namespace Moonwell.Engine
                 try
                 {
                     Spending.Changed(slot, isGold, Natives.GetPlayerState(player, state), Natives.GetPlayerState(player, income));
+                }
+                catch (Exception error)
+                {
+                    Errors.Report("Moonwell.Spending", error);
+                }
+            });
+        }
+
+        /// <summary>Hands each change of a player's hero tokens to Spending: a token hero's cancel gives the token back.</summary>
+        private static void WatchTokens(int slot)
+        {
+            var player = Natives.Player(slot);
+            Spending.BeginTokens(slot, Natives.GetPlayerState(player, Natives.PLAYER_STATE_RESOURCE_HERO_TOKENS));
+            var watch = Natives.CreateTrigger();
+            Natives.TriggerRegisterPlayerStateEvent(watch, player, Natives.PLAYER_STATE_RESOURCE_HERO_TOKENS, Natives.GREATER_THAN_OR_EQUAL, 0.0f);
+            Natives.TriggerAddAction(watch, () =>
+            {
+                try
+                {
+                    Spending.TokensChanged(slot, Natives.GetPlayerState(player, Natives.PLAYER_STATE_RESOURCE_HERO_TOKENS));
                 }
                 catch (Exception error)
                 {

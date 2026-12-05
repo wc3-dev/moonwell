@@ -78,8 +78,9 @@ namespace Moonwell.Build.Tests
 
             var (states, events) = Start(File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua")));
 
-            // The gold and the lumber of each of the game's bj_MAX_PLAYERS players, and each event for each of its bj_MAX_PLAYER_SLOTS slots.
-            Assert.Equal(2 * Player.PlayableSlots, states);
+            // The gold, the lumber and the hero tokens of each of the game's bj_MAX_PLAYERS players (a token hero's cancel gives its token
+            // back), and each event for each of its bj_MAX_PLAYER_SLOTS slots.
+            Assert.Equal(3 * Player.PlayableSlots, states);
             Assert.All(Events, name => Assert.Equal(Player.MaxSlots, events[name]));
         }
 

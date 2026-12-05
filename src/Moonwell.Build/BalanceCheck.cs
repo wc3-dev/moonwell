@@ -12,7 +12,7 @@ namespace Moonwell.Build
         {
             foreach (var declared in declarations.Objects)
             {
-                Check(standard, data, declared.ClassName, declared.StandardRoot);
+                Check(standard, data, declared.ClassName, declared.StandardRoot, declared.Replaces);
             }
 
             foreach (var used in declarations.Used)
@@ -24,11 +24,13 @@ namespace Moonwell.Build
             }
         }
 
-        private static void Check(StandardData standard, GameData data, string className, string standardId)
+        private static void Check(StandardData standard, GameData data, string className, string standardId, bool replaces = false)
         {
             if (standard.IsMissing(standardId, data.ExistenceSet))
             {
-                throw new BuildException($"{className}: {standardId} does not exist under {data}");
+                // [Replaces] changes the game's object, and the game has none; a new object with the id, based on another one, is made.
+                var way = replaces ? $"; [Replaces] cannot make it, but [ObjectId(\"{standardId}\")] on a class based on another standard object does" : string.Empty;
+                throw new BuildException($"{className}: {standardId} does not exist under {data}{way}");
             }
         }
     }
