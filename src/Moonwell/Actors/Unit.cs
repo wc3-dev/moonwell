@@ -156,6 +156,18 @@ namespace Moonwell
         [LocalSafe]
         public bool IsRanged => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Ranged);
 
+        /// <summary>Whether the unit attacks in melee (UNIT_TYPE_MELEE_ATTACKER), as the game reads it from the unit's attack now; false once the game has removed it. In a simulation, its type's first enabled attack has a Normal weapon type, and a unit with no enabled attack is neither melee nor ranged.</summary>
+        [LocalSafe]
+        public bool IsMelee => !IsGone && Runtime.World.IsKind(Handle, UnitKind.Melee);
+
+        /// <summary>Whether the unit attacks ground (UNIT_TYPE_ATTACKS_GROUND), as the game reads it from the unit's attacks now; false once the game has removed it. In a simulation, an enabled attack's targets allow Ground.</summary>
+        [LocalSafe]
+        public bool AttacksGround => !IsGone && Runtime.World.IsKind(Handle, UnitKind.AttacksGround);
+
+        /// <summary>Whether the unit attacks air (UNIT_TYPE_ATTACKS_FLYING), as the game reads it from the unit's attacks now; false once the game has removed it. In a simulation, an enabled attack's targets allow Air.</summary>
+        [LocalSafe]
+        public bool AttacksAir => !IsGone && Runtime.World.IsKind(Handle, UnitKind.AttacksAir);
+
         /// <summary>The food the unit uses, read from the game now (GetUnitFoodUsed): its type's food cost; 0 once the game has removed it.</summary>
         [LocalSafe]
         public int FoodUsed => IsGone ? 0 : Runtime.World.FoodUsedOf(Handle);

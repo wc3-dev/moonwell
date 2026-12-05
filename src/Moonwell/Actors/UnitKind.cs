@@ -35,5 +35,14 @@ namespace Moonwell
 
         /// <summary>A ranged attacker (UNIT_TYPE_RANGED_ATTACKER), as the game reads its attack; a simulation reads its type's first attack's weapon type, any but Normal.</summary>
         Ranged,
+
+        /// <summary>A melee attacker (UNIT_TYPE_MELEE_ATTACKER), as the game reads its attack; a simulation reads its type's first enabled attack's weapon type, Normal, so a unit with no enabled attack is neither melee nor ranged.</summary>
+        Melee,
+
+        /// <summary>A unit that attacks ground (UNIT_TYPE_ATTACKS_GROUND), as the game reads its attacks; a simulation reads whether an enabled attack's targets allow Ground.</summary>
+        AttacksGround,
+
+        /// <summary>A unit that attacks air (UNIT_TYPE_ATTACKS_FLYING), as the game reads its attacks; a simulation reads whether an enabled attack's targets allow Air.</summary>
+        AttacksAir,
     }
 }
