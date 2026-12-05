@@ -370,7 +370,7 @@ namespace Moonwell.Build
         }
 
         // Each pixel of the smaller picture is the mean of the pixels it covers in the larger one.
-        private static byte[] Scale(byte[] pixels, int width, int height, int toWidth, int toHeight)
+        internal static byte[] Scale(byte[] pixels, int width, int height, int toWidth, int toHeight)
         {
             var scaled = new byte[toWidth * toHeight * 4];
             for (var y = 0; y < toHeight; y++)
@@ -402,7 +402,7 @@ namespace Moonwell.Build
         }
 
         // A piece of the picture as blue, green, red and alpha, the order BLPs are written from.
-        private static byte[] Cut(byte[] pixels, int width, int x, int y, int pieceWidth, int pieceHeight)
+        internal static byte[] Cut(byte[] pixels, int width, int x, int y, int pieceWidth, int pieceHeight)
         {
             var piece = new byte[pieceWidth * pieceHeight * 4];
             for (var row = 0; row < pieceHeight; row++)
