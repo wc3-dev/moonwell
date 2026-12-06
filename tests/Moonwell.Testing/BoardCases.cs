@@ -348,6 +348,31 @@ namespace Moonwell.Testing
             Expect.True(window.Handle != null, "a handle");
         }
 
+        /// <summary>Hiding or ending the window at the right end of the row makes the others' game windows anew in their order, as the game leaves space there; another window's end leaves the rest as they are.</summary>
+        public static void TimerWindowRightEnd(FakeWorld world)
+        {
+            var timer = Game.Instance.After(60.0f, () => { });
+            var first = TimerWindow.Show("First", timer, Game.Instance);
+            var second = TimerWindow.Show("Second", timer, Game.Instance);
+            var third = TimerWindow.Show("Third", timer, Game.Instance);
+            second.Visible = false;
+            Expect.Equal(3, world.TimerWindows.Count, "hiding the middle one makes nothing anew");
+            second.Visible = true;
+            Expect.Equal(4, world.TimerWindows.Count, "shown again, one new window");
+            first.Visible = false;
+            Expect.Equal(6, world.TimerWindows.Count, "hiding the one at the right end makes the two others anew");
+            Expect.True(world.TimerWindows[2].Ended && world.TimerWindows[3].Ended, "their old windows ended");
+            Expect.Equal("Third", world.TimerWindows[4].Title, "the older of the two is made first, for the right end");
+            Expect.Equal("Second", world.TimerWindows[5].Title, "then the newer");
+            Expect.True(world.TimerWindows[4].Displayed && world.TimerWindows[5].Displayed, "both on the screen");
+            third.End();
+            Expect.Equal(7, world.TimerWindows.Count, "ending the one now at the right end remakes the last");
+            Expect.Equal("Second", world.TimerWindows[6].Title, "the one left");
+            second.End();
+            Expect.Equal(7, world.TimerWindows.Count, "the only window ends alone");
+            Expect.True(first.Handle == null && !first.HasEnded, "the hidden one still waits");
+        }
+
         /// <summary>Hiding a timer window ends the game's window; showing it again makes a new one with the same settings and the timer's time left.</summary>
         public static void TimerWindowHides(FakeWorld world)
         {

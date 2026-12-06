@@ -439,6 +439,18 @@ namespace Moonwell.Testing
             Expect.True(!unit.QueueOn(0, unit), "on a unit");
             Expect.True(!unit.QueueOn(852092, unit), "a spell the unit has no ability for");
 
+            sim.World.SetAbilityOrder(Bolt, "thunderbolt");
+            unit.MaxMana = 100.0f;
+            unit.Mana = 100.0f;
+            unit.AddAbility(Bolt);
+            var bolt = unit.AbilityOf(Bolt);
+            bolt.LiveManaCost = 50;
+            bolt.StartCooldown(5.0f);
+            Expect.True(!unit.QueueOn("thunderbolt", unit), "a spell on cooldown");
+            bolt.ResetCooldown();
+            unit.Mana = 40.0f;
+            Expect.True(!unit.QueueOn("thunderbolt", unit), "a spell the unit is short of mana for");
+
             sim.World.SetPaused(unit.Handle, true);
             Expect.True(!unit.QueueAt(Orders.Move, 1.0f, 2.0f), "on a paused unit");
             sim.World.SetPaused(unit.Handle, false);

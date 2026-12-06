@@ -7,10 +7,9 @@ namespace Moonwell
     internal sealed class ReturningOrder
     {
         /// <summary>Notes an order the unit was on. <paramref name="build"/> is for a Build, whose place the game snaps to its grid, so only its id is compared.</summary>
-        internal ReturningOrder(int id, OrderKind kind, float x, float y, widget? target, bool fromCode, bool build, int readId = 0)
+        internal ReturningOrder(int id, OrderKind kind, float x, float y, widget? target, bool fromCode, bool build)
         {
             Id = id;
-            ReadId = readId == 0 ? id : readId;
             Kind = kind;
             X = x;
             Y = y;
@@ -21,9 +20,6 @@ namespace Moonwell
 
         /// <summary>The game's number of the order; for a Build, the building type's id.</summary>
         internal int Id { get; }
-
-        /// <summary>The number the game read as the unit's order, when not the one given: move for a smart it carries out as one; else Id.</summary>
-        internal int ReadId { get; }
 
         /// <summary>Whether it was given to nothing, a place or a target.</summary>
         internal OrderKind Kind { get; }
@@ -46,10 +42,10 @@ namespace Moonwell
         /// <summary>The most a place may differ, on each axis, between the order and its event.</summary>
         private const float PlaceTolerance = 1.0f;
 
-        /// <summary>Whether an order event is this order coming back: the id given or the one the game read, and for a target order the same target, for a place order the same place within a unit, for one with neither nothing more.</summary>
+        /// <summary>Whether an order event is this order coming back: the same id, and for a target order the same target, for a place order the same place within a unit, for one with neither nothing more.</summary>
         internal bool Matches(int id, OrderKind kind, float x, float y, widget? target)
         {
-            if (id != Id && id != ReadId)
+            if (id != Id)
             {
                 return false;
             }

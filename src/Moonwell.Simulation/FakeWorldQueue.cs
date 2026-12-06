@@ -101,15 +101,15 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Whether the game refuses a queued order (seen 12-05): the order id 0, any order to a paused or dead unit, and a spell's
-        /// order to a unit without the ability, which the fake knows for a unit it plays only.
-        /// shortcut: a spell on cooldown or short of mana is taken, as the game's answer to a queued one is unseen (to a plain one
-        /// it is false); so is a move queued on a building, which the game refuses; revisit with a probe.
+        /// Whether the game refuses a queued order (seen 12-05 and 12-06): the order id 0, any order to a paused or dead unit, and a
+        /// spell's order to a unit without the ability, with its cooldown running or short of its mana, which the fake knows for a
+        /// unit it plays only.
+        /// shortcut: a move queued on a building is taken, though the game refuses it; revisit when the fake knows immobile units.
         /// </summary>
         private bool Refuses(unit unit, int id)
         {
             return id == 0 || PausedUnits.Contains(unit) || dead.Contains(unit)
-                || (IsSpell(id) && played.ContainsKey(unit) && AbilityFor(unit, id) == 0);
+                || (IsSpell(id) && played.ContainsKey(unit) && PlayId(unit, id) <= 0);
         }
 
         /// <summary>
