@@ -2582,6 +2582,7 @@ namespace Moonwell
         {
             bagged.Add(item);
             ListOf(bags, unit).Add(item);
+            StampHeld(item);
             if (Listening.Contains(GameEvent.PickUp))
             {
                 Inbound.PickedUp(unit, item);
@@ -2600,10 +2601,12 @@ namespace Moonwell
             return itemTypes.TryGetValue(item, out var typeId) && PowerupTypes.Contains(typeId);
         }
 
-        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots. Throws for a powerup, as the game crashes on it (seen 12-03).</summary>
+        /// <summary>Whether an item is in a unit's 3.0 bag, not its equipment slots. Throws for a powerup (seen 12-03) and for an item a dying unit is dropping (seen 12-06), as the game crashes on them.</summary>
         public bool IsInBag(item item)
         {
             RefusePowerup(item, "IsItemInBag");
+            RefuseDeathDrop(item, "IsItemInBag");
+
             return bagged.Contains(item) && !equipped.Contains(item);
         }
 
@@ -2663,10 +2666,11 @@ namespace Moonwell
             return list;
         }
 
-        /// <summary>Whether an item is in a unit's equipment slots.</summary>
+        /// <summary>Whether an item is in a unit's equipment slots. Throws for a powerup and for an item a dying unit is dropping, as <see cref="IsInBag"/> does.</summary>
         public bool IsEquipped(item item)
         {
             RefusePowerup(item, "IsItemEquipped");
+            RefuseDeathDrop(item, "IsItemEquipped");
             return equipped.Contains(item);
         }
 
@@ -4055,6 +4059,15 @@ namespace Moonwell
             if (IsPowerup(item))
             {
                 throw new InvalidOperationException(native + " on a powerup: the game crashes (reads address 0)");
+            }
+        }
+
+        /// <summary>Stands in for the game's crash when a native is asked about an item a dying unit is dropping (ACCESS_VIOLATION, seen 12-06).</summary>
+        private void RefuseDeathDrop(item item, string native)
+        {
+            if (dropping.Contains(item) && !bagged.Contains(item) && !InSlots(item))
+            {
+                throw new InvalidOperationException(native + " on an item a dying unit is dropping: the game crashes (reads address 0)");
             }
         }
 

@@ -284,7 +284,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.full-control.in-play", Run = FullControlCases.InPlay });
             list.Add(new Case { Name = "ai.full-control.lean-on-in-play", Run = FullControlCases.LeanOnInPlay });
             list.Add(new Case { Name = "ai.full-control.queued-comes-back", Run = FullControlCases.QueuedComesBack });
-            list.Add(new Case { Name = "ai.full-control.queued-smart-as-move", Run = FullControlCases.QueuedSmartReadAsMove });
+            list.Add(new Case { Name = "ai.full-control.refused-queued-attack", Run = FullControlCases.RefusedQueuedAttack });
+            list.Add(new Case { Name = "ai.full-control.queued-smart", Run = FullControlCases.QueuedSmart });
             list.Add(new Case { Name = "ai.full-control.queued-stack", Run = FullControlCases.QueuedStack });
             list.Add(new Case { Name = "ai.utility.curves", Run = UtilityCases.Curves });
             list.Add(new Case { Name = "ai.utility.points", Run = UtilityCases.Points });
@@ -2476,6 +2477,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
             list.Add(new Case { Name = "timer-windows.settings", Run = BoardCases.TimerWindowSettings });
             list.Add(new Case { Name = "timer-windows.hides", Run = BoardCases.TimerWindowHides });
+            list.Add(new Case { Name = "timer-windows.right-end", Run = BoardCases.TimerWindowRightEnd });
             list.Add(new Case { Name = "timer-windows.title-while-hidden", Run = BoardCases.TimerWindowTitleWhileHidden });
             list.Add(new Case { Name = "timer-windows.ends-hidden", Run = BoardCases.TimerWindowEndsHidden });
             list.Add(new Case { Name = "timer-windows.same-visible", Run = BoardCases.TimerWindowSameVisible });
@@ -2560,6 +2562,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "inventory.equip-from-slots", Run = InventoryCases.EquipFromSlots });
             list.Add(new Case { Name = "inventory.by-hand", Run = InventoryCases.ByHand });
             list.Add(new Case { Name = "inventory.no-slots", Run = InventoryCases.NoSlots });
+            list.Add(new Case { Name = "inventory.death-drop", Run = InventoryCases.DeathDrop });
         }
 
         /// <summary>Adds the cases for shops (decision 214).</summary>
@@ -2842,6 +2845,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.item-ability-worn-scaled-once", Run = StatAbilityCases.ItemAbilityWornScaledOnce });
             list.Add(new Case { Name = "stats-package.item-ability-asked-again-after-a-move", Run = StatAbilityCases.ItemAbilityAskedAgainAfterAMove });
             list.Add(new Case { Name = "stats-package.item-ability-taken-off-by-hand", Run = StatAbilityCases.ItemAbilityTakenOffByHand });
+            list.Add(new Case { Name = "stats-package.item-ability-consumable-in-bag", Run = StatAbilityCases.ItemAbilityConsumableInBag });
             list.Add(new Case { Name = "stats-package.item-ability-removed-while-carried", Run = StatAbilityCases.ItemAbilityRemovedWhileCarried });
         }
 
