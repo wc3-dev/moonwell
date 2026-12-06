@@ -427,6 +427,31 @@ namespace Moonwell.Testing
             Expect.Near(2270.0f, follower.LastOrder!.Y, "and the one behind it came back");
         }
 
+        /// <summary>The queued orders the game refuses are false, with no event and nothing queued: the order id 0, any order to a paused or a dead unit, and a spell the played unit has no ability for.</summary>
+        public static void QueueRefused(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            unit.OrderAt(Orders.Move, 270.0f, 0.0f);
+            Expect.True(!unit.Queue(0), "order id 0");
+            Expect.True(!unit.QueueAt(0, 1.0f, 2.0f), "at a place");
+            Expect.True(!unit.QueueOn(0, unit), "on a unit");
+            Expect.True(!unit.QueueOn(852092, unit), "a spell the unit has no ability for");
+
+            sim.World.SetPaused(unit.Handle, true);
+            Expect.True(!unit.QueueAt(Orders.Move, 1.0f, 2.0f), "on a paused unit");
+            sim.World.SetPaused(unit.Handle, false);
+            Expect.Equal(0, sim.World.QueueOf(unit.Handle).Length, "nothing queued");
+            Expect.Equal("move", unit.CurrentOrder, "the order goes on");
+            Expect.Equal(1, sim.OrdersOf(unit), "with no event but the first");
+
+            var corpse = Make(Walker, Player.One, 0.0f, 500.0f);
+            corpse.Kill();
+            Expect.True(!corpse.QueueAt(Orders.Move, 1.0f, 2.0f), "on a dead unit");
+            Expect.Equal(0, sim.World.QueueOf(corpse.Handle).Length, "nothing queued on it");
+        }
+
         /// <summary>The simulation keeps a unit's LastOrder for every kind of order though the map never reads it: a place, a target, none, and each by id.</summary>
         public static void LastOrderKept(FakeWorld world)
         {

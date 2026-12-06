@@ -101,14 +101,26 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Takes a queued order, when OrderAnswer is true, as the game does from code (seen 12-05): it starts at once, with its
+        /// Whether the game refuses a queued order (seen 12-05): the order id 0, any order to a paused or dead unit, and a spell's
+        /// order to a unit without the ability, which the fake knows for a unit it plays only.
+        /// shortcut: a spell on cooldown or short of mana is taken, as the game's answer to a queued one is unseen (to a plain one
+        /// it is false); so is a move queued on a building, which the game refuses; revisit with a probe.
+        /// </summary>
+        private bool Refuses(unit unit, int id)
+        {
+            return id == 0 || PausedUnits.Contains(unit) || dead.Contains(unit)
+                || (IsSpell(id) && played.ContainsKey(unit) && AbilityFor(unit, id) == 0);
+        }
+
+        /// <summary>
+        /// Takes a queued order, when OrderAnswer is true and the game would not refuse it (Refuses), as the game does from code (seen 12-05): it starts at once, with its
         /// event, and the order the unit was on goes behind it, in front of those already waiting. A unit with no current order
         /// (0, which an idle unit and one holding its position read) just starts it. A queued attack on a unit drops the orders
         /// it would put behind; a queued stop or hold ends in the same instant, so the order behind comes back at once.
         /// </summary>
         private bool Enqueue(unit unit, int id, OrderKind kind, float x, float y, widget? target)
         {
-            if (!OrderAnswer)
+            if (!OrderAnswer || Refuses(unit, id))
             {
                 return false;
             }
