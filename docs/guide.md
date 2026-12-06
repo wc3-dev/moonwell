@@ -862,7 +862,7 @@ members here read only fields every unit, hero and building has.
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
-| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was (a `smart` the game reads as a move too), so full control does not take it for a player's |
+| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
@@ -928,7 +928,7 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
 
-| `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
+| `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots); in the drop of a dying unit, where Moonwell saw the item go, as the game crashes if asked there: don't call `IsItemEquipped` or `IsItemInBag` yourself in a death's drop |
 
 A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
 
@@ -3455,7 +3455,7 @@ public class GuardTests
   queue. A waiting attack on a unit that has died or gone becomes an attack-move to its place, and other waiting orders
   on it are skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so what waits stays.
   A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
-  spell a played unit has no ability for. Other refusals, a spell on cooldown or short of mana and a move on a building
+  spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
   among them, are not modelled: set `OrderAnswer` to false.
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
@@ -4691,7 +4691,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   set) and `Visible` are read and set; `shownTo: player` shows it on that player's machine only. Several windows stand
   in one row at the top right, the first made at the right end and each new one to the left of the last, without
   overlapping; when one ends, those made after it move right to close the gap, and a new one goes at the left end
-  (seen, three and four windows). Hiding a window ends the game's window, so those made after it close the gap; showing
+  (seen, three and four windows). When the one at the right end goes, the game would leave space there, so Moonwell ends
+  the others' game windows and makes them anew in their order (their `Handle` changes). Hiding a window ends the game's
+  window, so those made after it close the gap; showing
   it again makes a new game window at the left end of the row, with the same title, colours and time left, so the
   windows do not overlap (`Handle` is null while hidden).
 - Reads give what the map set, the same on every machine, so they are fine inside `Local.For`; setting, making and

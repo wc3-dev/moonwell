@@ -98,7 +98,36 @@ namespace Moonwell
         /// <summary>The unit Moonwell last saw equip the item, until it saw the item leave the equipment slots; null otherwise.</summary>
         internal Unit? equippedOn;
 
-        /// <summary>Where the item is: on the ground (or gone, or a powerup, which is never held), in a unit's six slots, its 3.0 bag or its equipment slots (decision 215).</summary>
+        /// <summary>Whether the pick-up Moonwell last saw put the item into the 3.0 bag.</summary>
+        internal bool intoBag;
+
+        /// <summary>Where the item was, while a dead unit's drop of it runs its reactions; null outside one. The game crashes when asked whether such an item is equipped or in a bag (IsItemEquipped and IsItemInBag, in a Backpack footman's death drop, seen 12-06), so what Moonwell saw answers there.</summary>
+        internal ItemPlace? deathDrop;
+
+        /// <summary>Where the item was as a unit drops it: equipped when Moonwell saw the unit equip it, the bag when its last pick-up went there, else the six slots.</summary>
+        internal ItemPlace PlaceSeenOn(Unit by)
+        {
+            if (equippedOn == by)
+            {
+                return ItemPlace.Equipped;
+            }
+
+            return intoBag && carry == null ? ItemPlace.Bag : ItemPlace.Inventory;
+        }
+
+        /// <summary>Whether the item is in a unit's 3.0 equipment slots: the game's answer, but in a dead unit's drop of it.</summary>
+        internal bool InEquipmentSlots()
+        {
+            return deathDrop != null ? deathDrop == ItemPlace.Equipped : Runtime.World.IsEquipped(Handle);
+        }
+
+        /// <summary>Whether the item is in a unit's 3.0 bag: the game's answer, but in a dead unit's drop of it.</summary>
+        internal bool InBag()
+        {
+            return deathDrop != null ? deathDrop == ItemPlace.Bag : Runtime.World.IsInBag(Handle);
+        }
+
+        /// <summary>Where the item is: on the ground (or gone, or a powerup, which is never held), in a unit's six slots, its 3.0 bag or its equipment slots (decision 215). Inside the drop a dead unit's death makes (OnDropped and the reactions after it), where Moonwell saw it go, since the game crashes when asked there.</summary>
         [LocalSafe]
         public ItemPlace Place
         {
@@ -109,12 +138,18 @@ namespace Moonwell
                     return ItemPlace.Ground;
                 }
 
-                if (Runtime.World.IsEquipped(Handle))
+                // The six slots need no question about the bag or the equipment slots.
+                if (CarrierUnit != null && !CarrierUnit.IsGone && Runtime.World.CarriesItem(CarrierUnit.Handle, Handle))
+                {
+                    return ItemPlace.Inventory;
+                }
+
+                if (InEquipmentSlots())
                 {
                     return ItemPlace.Equipped;
                 }
 
-                return Runtime.World.IsInBag(Handle) ? ItemPlace.Bag : ItemPlace.Inventory;
+                return InBag() ? ItemPlace.Bag : ItemPlace.Inventory;
             }
         }
 
@@ -140,7 +175,7 @@ namespace Moonwell
                     return carry;
                 }
 
-                if (Handle == null || (!Runtime.World.IsPowerup(Handle) && !Runtime.World.IsInBag(Handle)))
+                if (Handle == null || (!Runtime.World.IsPowerup(Handle) && !InBag()))
                 {
                     Dev.Report(Names.NameOf(this) + ".Carry", "read while the item is not carried; read it from OnPickedUp to OnDropped");
                 }

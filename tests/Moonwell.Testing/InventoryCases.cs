@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Moonwell.Testing
 {
     /// <summary>Cases that check the 3.0 bag and equipment slots (decision 215): Equip and Unequip, their reactions, Equipped, Bag and an item's Place.</summary>
@@ -103,6 +105,33 @@ namespace Moonwell.Testing
             TestLog.Lines.Clear();
             Expect.True(hero.Equip(ring), "equipped by code from the bag");
             Expect.Equal("dropped,picked 3,equipped,unit equipped", string.Join(",", TestLog.Lines), "by code, the game's equip event runs nothing more");
+        }
+
+        /// <summary>A footman's death drops its items with the unit dead: Place and Carry answer there without asking whether the item is in a bag, which crashes the game, also for one Moonwell never saw picked up.</summary>
+        public static void DeathDrop(FakeWorld world)
+        {
+            var (_, ring) = Setup(world);
+            var unseen = Item.Of(world.NewItem(RingId))!;
+            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            footman.Give(ring);
+            world.PutInSlot(footman.Handle, 1, unseen.Handle);
+            var reads = new ReadsPlace();
+            Game.Instance.Add(reads);
+            footman.Kill();
+            Expect.Equal("1,1", string.Join(",", reads.Places), "both read the six slots in their drops");
+            Expect.Equal((int)ItemPlace.Ground, (int)ring.Place, "on the ground after");
+        }
+
+        /// <summary>A game component that reads a dropped item's Place and Carry.</summary>
+        private sealed class ReadsPlace : GameComponent
+        {
+            public readonly List<int> Places = new List<int>();
+
+            public override void OnItemDropped(Unit carrierUnit, Item droppedItem)
+            {
+                Places.Add((int)droppedItem.Place);
+                var carry = droppedItem.Carry;
+            }
         }
 
         /// <summary>A unit without the 3.0 slots equips nothing and has an empty bag.</summary>
