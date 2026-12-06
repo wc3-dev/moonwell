@@ -32,6 +32,8 @@ namespace Moonwell
             // An item's ability is the item's own instance: the package scales it while the unit carries the item and gives its numbers back at the drop.
             Events.Listen(GameEvent.PickUp);
             Events.Listen(GameEvent.Drop);
+            // An equip by hand in the 3.0 panel fires neither of the two (I54).
+            Events.Listen(GameEvent.Equip);
             Events.ItemListener = effects.Abilities.ItemMoved;
 
             // A hero learning a skill, by the game's own button too, has its scales put at once: no class of the map need react to it.
