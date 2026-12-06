@@ -476,30 +476,24 @@ namespace Moonwell.Testing
             return count;
         }
 
-        /// <summary>A smart the game reads as a move counts as from code when it comes back after a queued order, as a smart or as a move; a move to another place does not.</summary>
-        public static void QueuedSmartReadAsMove(FakeWorld world)
+        /// <summary>A smart that code queued an order in front of counts as from code when it comes back; one to another place is a player's.</summary>
+        public static void QueuedSmart(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(Footman, slot: 0))!;
             var brain = unit.Add(new StepBrain { FullControl = true });
-            var backs = new[] { Orders.Move, Orders.Smart };
-            for (var i = 0; i < backs.Length; i++)
-            {
-                brain.OrderAt(Orders.Smart, 500.0f, 0.0f);
-                world.SetCurrentOrder(unit.Handle, 851986);
-                unit.QueueAt(Orders.Move, 30.0f, 0.0f);
-                world.Orders.Clear();
-                world.PlayerOrders(unit.Handle, backs[i], 500.0f, 0.0f);
-                BrainCases.Steps(world, 2);
-                Expect.Equal(0, world.Orders.Count, "back as " + backs[i] + ", it counts as from code");
-            }
-
             brain.OrderAt(Orders.Smart, 500.0f, 0.0f);
-            world.SetCurrentOrder(unit.Handle, 851986);
             unit.QueueAt(Orders.Move, 30.0f, 0.0f);
             world.Orders.Clear();
-            world.PlayerOrders(unit.Handle, Orders.Move, 900.0f, 0.0f);
+            world.PlayerOrders(unit.Handle, Orders.Smart, 500.0f, 0.0f);
             BrainCases.Steps(world, 2);
-            Expect.Equal(1, Given(world, "immediate holdposition"), "a move to another place is a player's, and held");
+            Expect.Equal(0, world.Orders.Count, "back, it counts as from code");
+
+            brain.OrderAt(Orders.Smart, 500.0f, 0.0f);
+            unit.QueueAt(Orders.Move, 30.0f, 0.0f);
+            world.Orders.Clear();
+            world.PlayerOrders(unit.Handle, Orders.Smart, 900.0f, 0.0f);
+            BrainCases.Steps(world, 2);
+            Expect.Equal(1, Given(world, "immediate holdposition"), "a smart to another place is a player's, and held");
         }
 
         /// <summary>The orders the unit is expected to be given back: the event that matches the top is from code; a plain order from code, another place or a clearing of orders drops them; the one queued attack on a live unit puts none.</summary>

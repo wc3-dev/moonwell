@@ -285,7 +285,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.full-control.lean-on-in-play", Run = FullControlCases.LeanOnInPlay });
             list.Add(new Case { Name = "ai.full-control.queued-comes-back", Run = FullControlCases.QueuedComesBack });
             list.Add(new Case { Name = "ai.full-control.refused-queued-attack", Run = FullControlCases.RefusedQueuedAttack });
-            list.Add(new Case { Name = "ai.full-control.queued-smart-as-move", Run = FullControlCases.QueuedSmartReadAsMove });
+            list.Add(new Case { Name = "ai.full-control.queued-smart", Run = FullControlCases.QueuedSmart });
             list.Add(new Case { Name = "ai.full-control.queued-stack", Run = FullControlCases.QueuedStack });
             list.Add(new Case { Name = "ai.utility.curves", Run = UtilityCases.Curves });
             list.Add(new Case { Name = "ai.utility.points", Run = UtilityCases.Points });
