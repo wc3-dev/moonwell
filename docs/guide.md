@@ -862,7 +862,7 @@ members here read only fields every unit, hero and building has.
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
-| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
+| `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was (a `smart` the game reads as a move too), so full control does not take it for a player's |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
 | `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit |
 | `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
@@ -1516,8 +1516,8 @@ keeps, as `AddAbility` makes it permanent, keeps it. Moonwell puts them when one
 or an ability's level change through Moonwell (`AddAbility`, `RemoveAbility`, `Level`, a hero learning a skill). An
 ability the game gives or takes by itself, in a morph, is scaled at the unit's next such change. An item's ability is
 a separate instance that the game keeps on the item (seen 12-05): the package scales it with the carrier's stats while
-the unit carries the item, at the pick-up, at each change of the stats, and for an item carried before the stats were
-set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
+the unit carries the item, in its six slots, its 3.0 equipment slots or its bag, at the pick-up, at each change of the
+stats, and for an item carried before the stats were set, and the drop puts the item's own numbers back. So the next carrier's stats work on the item's own numbers and
 never on the first carrier's scale. Two of one item are two instances, and each is scaled and given back on its own.
 A map that sets an item ability's numbers through the unit (`ability.LiveCooldown`, `LiveManaCost`, `LiveRange`)
 should know that the unit-level calls reach only the instance added last: while the unit carries an item that gives
@@ -3454,8 +3454,9 @@ public class GuardTests
   queue, `ClearOrders()` also sets the current order to 0 with no event, and an order given without queuing drops the
   queue. A waiting attack on a unit that has died or gone becomes an attack-move to its place, and other waiting orders
   on it are skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so what waits stays.
-  Which orders the game refuses to queue (a spell the unit lacks, a paused or dead unit) is not modelled: set
-  `OrderAnswer` to false.
+  A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
+  spell a played unit has no ability for. Other refusals, a spell on cooldown or short of mana and a move on a building
+  among them, are not modelled: set `OrderAnswer` to false.
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of

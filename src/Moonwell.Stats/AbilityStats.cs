@@ -8,6 +8,7 @@ namespace Moonwell
     /// cast speed divides the unit's cast point and backswing. All take effect from the next cast; a cooldown already running is not touched.
     /// A carried item's ability is the item's own instance, which the game keeps on the item: it is scaled while the unit carries the item, with
     /// the item's own numbers kept here, and given back at the drop, so that the next carrier's stats work on the item's own numbers (seen 12-05).
+    /// A carried item is one in the six slots, in the 3.0 equipment slots or in the bag.
     /// </summary>
     internal sealed class AbilityStats
     {
@@ -34,10 +35,13 @@ namespace Moonwell
         /// <summary>The units whose abilities were scaled, so that they are put back to 1 when the stats return to no change; a unit that carries an item taken in stays here too, as its own instance of an ability the item gives is left alone while it is carried.</summary>
         private readonly HashSet<Unit> scaled = new HashSet<Unit>();
 
-        /// <summary>The items taken in, by the game's handle, each with the own numbers of its abilities: an item that gives no ability is never kept, and one is forgotten at its drop.</summary>
+        /// <summary>The game's equipment slots (head, chest, gloves, boots, two rings, primary, offhand and trinket).</summary>
+        private const int EquipmentSlots = 9;
+
+        /// <summary>The items taken in, by the game's handle, each with the own numbers of its abilities: an item that gives no ability is never kept, and one is forgotten at the drop that gives its numbers back.</summary>
         private readonly Dictionary<item, CarriedItem> items = new Dictionary<item, CarriedItem>();
 
-        /// <summary>The items found to give no ability, so that a unit that carries them is not asked again at each change; swept as the items are.</summary>
+        /// <summary>The items found to give their carrier no ability, so that it is not asked again at each change; forgotten at the drop, as the next carrier, or another place on the same one, may get the ability, and swept as the items are.</summary>
         private readonly HashSet<item> plain = new HashSet<item>();
 
         /// <summary>A unit's own cast point and backswing, kept from before the first change of its cast speed.</summary>
@@ -112,7 +116,8 @@ namespace Moonwell
 
         /// <summary>
         /// Hears that a unit picked up an item or dropped one, before any reaction of Moonwell's. A pick-up by a unit whose three stats are at no change, and that was never scaled, does nothing; otherwise the item is taken in and its abilities scaled.
-        /// A drop gives the item's own numbers back and forgets it; the unit's abilities are put again a moment later (0 seconds), once the item is out of its list, and the item again if the unit still has it then, as the game fires a drop for a move between slots too.
+        /// A drop gives the item's own numbers back and forgets it; the unit's abilities are put again a moment later (0 seconds), once the item is out of its list.
+        /// An item whose instance can't be reached at its drop (an equipment item that went into the bag by hand) keeps its own numbers here until a later pick-up reaches it.
         /// </summary>
         internal void ItemMoved(unit carrier, item item, bool pickedUp)
         {
@@ -138,13 +143,14 @@ namespace Moonwell
             var cooldown = Reading.Of(unit, Stat.CooldownReduction);
             var mana = Reading.Of(unit, Stat.ManaCostReduction);
             var range = Reading.Of(unit, Stat.CastRange);
-            if (cooldown == 0.0f && mana == 0.0f && range == 0.0f && !scaled.Contains(unit))
+            if (cooldown == 0.0f && mana == 0.0f && range == 0.0f && !scaled.Contains(unit) && !items.ContainsKey(item))
             {
                 return;
             }
 
             if (Take(carrier, item) && items.TryGetValue(item, out var carried))
             {
+                carried.Carrier = carrier;
                 Put(item, carried, 1.0f - cooldown / 100.0f, 1.0f - mana / 100.0f, 1.0f + range / 100.0f);
                 scaled.Add(unit);
             }
@@ -153,17 +159,20 @@ namespace Moonwell
         /// <summary>A unit dropped an item: the item's own numbers go back on its abilities and it is forgotten, then the unit's abilities are put again a moment later.</summary>
         private void Dropped(unit carrier, item item)
         {
+            plain.Remove(item);
             if (!items.TryGetValue(item, out var carried))
             {
                 return;
             }
 
-            items.Remove(item);
-            Put(item, carried, 1.0f, 1.0f, 1.0f);
+            if (Put(item, carried, 1.0f, 1.0f, 1.0f))
+            {
+                items.Remove(item);
+            }
+
             var unit = Unit.Of(carrier);
             if (unit != null && !unit.IsGone)
             {
-                // shortcut: the game fires only a drop for a move between slots, so an item the unit still has is scaled again by the walk 0 seconds later, and reads its own numbers in between. Revisit if a map casts from the item inside that gap.
                 unit.OwnAfter(0.0f, () => PutScales(unit));
             }
         }
@@ -225,15 +234,17 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Puts an item's own numbers times the scales on every level of each ability it has an instance of; with the scales at 1 that gives the own numbers back. The mana cost is rounded half up, as an ability's is.</summary>
-        private static void Put(item item, CarriedItem carried, float cooldownScale, float manaScale, float rangeScale)
+        /// <summary>Puts an item's own numbers times the scales on every level of each ability it has an instance of; with the scales at 1 that gives the own numbers back. The mana cost is rounded half up, as an ability's is. Answers whether every ability was reached.</summary>
+        private static bool Put(item item, CarriedItem carried, float cooldownScale, float manaScale, float rangeScale)
         {
             var world = Runtime.World;
+            var all = true;
             for (var i = 0; i < carried.Abilities.Count; i++)
             {
                 var own = carried.Abilities[i];
                 if (!world.ItemHasAbility(item, own.Id))
                 {
+                    all = false;
                     continue;
                 }
 
@@ -244,10 +255,12 @@ namespace Moonwell
                     world.SetItemAbilityRange(item, own.Id, level, own.Ranges[level] * rangeScale);
                 }
             }
+
+            return all;
         }
 
         /// <summary>
-        /// Takes in each item in the unit's slots that is not taken in, and puts the scales on the abilities of every one taken in; answers the ids of those abilities, whose unit-level objects are left alone.
+        /// Takes in each item in the unit's slots, equipment slots and bag that is not taken in, and puts the scales on the abilities of every one taken in; answers the ids of those abilities the items give now, whose unit-level objects are left alone.
         /// An item known to give no ability costs nothing more than reading its slot.
         /// </summary>
         private List<int> PutCarried(Unit unit, float cooldownScale, float manaScale, float rangeScale)
@@ -257,21 +270,44 @@ namespace Moonwell
             var size = world.InventorySizeOf(unit.Handle);
             for (var slot = 0; slot < size; slot++)
             {
-                var held = world.ItemInSlot(unit.Handle, slot);
-                if (held == null || !Take(unit.Handle, held) || !items.TryGetValue(held, out var carried))
+                PutOne(unit.Handle, world.ItemInSlot(unit.Handle, slot), cooldownScale, manaScale, rangeScale, given);
+            }
+
+            // A unit with the 3.0 bag: what it wears and what the bag holds are not in the six slots.
+            var bag = size > 0 ? world.BagSizeOf(unit.Handle) : 0;
+            if (bag > 0)
+            {
+                for (var slot = 0; slot < EquipmentSlots; slot++)
                 {
-                    continue;
+                    PutOne(unit.Handle, world.ItemInEquipmentSlot(unit.Handle, slot), cooldownScale, manaScale, rangeScale, given);
                 }
 
-                carried.Carrier = unit.Handle;
-                Put(held, carried, cooldownScale, manaScale, rangeScale);
-                for (var i = 0; i < carried.Abilities.Count; i++)
+                for (var slot = 0; slot < bag; slot++)
                 {
-                    given.Add(carried.Abilities[i].Id);
+                    PutOne(unit.Handle, world.ItemInBagSlot(unit.Handle, slot), cooldownScale, manaScale, rangeScale, given);
                 }
             }
 
             return given;
+        }
+
+        /// <summary>Takes in one carried item and puts the scales on its abilities, adding to given the ids of those it gives now.</summary>
+        private void PutOne(unit carrier, item? held, float cooldownScale, float manaScale, float rangeScale, List<int> given)
+        {
+            if (held == null || !Take(carrier, held) || !items.TryGetValue(held, out var carried))
+            {
+                return;
+            }
+
+            carried.Carrier = carrier;
+            Put(held, carried, cooldownScale, manaScale, rangeScale);
+            for (var i = 0; i < carried.Abilities.Count; i++)
+            {
+                if (Runtime.World.ItemHasAbility(held, carried.Abilities[i].Id))
+                {
+                    given.Add(carried.Abilities[i].Id);
+                }
+            }
         }
 
         /// <summary>Forgets the items a unit that is gone carried: the game fires their drops after the unit leaves, and the item's instance is not seen then.</summary>

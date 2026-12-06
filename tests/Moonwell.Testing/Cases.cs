@@ -192,6 +192,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.walk", Run = SimulationCases.Walk });
             list.Add(new Case { Name = "simulation.queue-runs", Run = SimulationCases.QueueRuns });
             list.Add(new Case { Name = "simulation.queue-clears", Run = SimulationCases.QueueClears });
+            list.Add(new Case { Name = "simulation.queue-refused", Run = SimulationCases.QueueRefused });
             list.Add(new Case { Name = "simulation.last-order-kept", Run = SimulationCases.LastOrderKept });
             list.Add(new Case { Name = "simulation.duel", Run = SimulationCases.Duel });
             list.Add(new Case { Name = "simulation.armor", Run = SimulationCases.Armor });
@@ -283,6 +284,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.full-control.in-play", Run = FullControlCases.InPlay });
             list.Add(new Case { Name = "ai.full-control.lean-on-in-play", Run = FullControlCases.LeanOnInPlay });
             list.Add(new Case { Name = "ai.full-control.queued-comes-back", Run = FullControlCases.QueuedComesBack });
+            list.Add(new Case { Name = "ai.full-control.queued-smart-as-move", Run = FullControlCases.QueuedSmartReadAsMove });
             list.Add(new Case { Name = "ai.full-control.queued-stack", Run = FullControlCases.QueuedStack });
             list.Add(new Case { Name = "ai.utility.curves", Run = UtilityCases.Curves });
             list.Add(new Case { Name = "ai.utility.points", Run = UtilityCases.Points });
@@ -2837,7 +2839,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.item-ability-follows-stat-changes", Run = StatAbilityCases.ItemAbilityFollowsStatChanges });
             list.Add(new Case { Name = "stats-package.item-ability-held-before-the-stats", Run = StatAbilityCases.ItemHeldBeforeTheStats });
             list.Add(new Case { Name = "stats-package.item-ability-covers-the-units-own", Run = StatAbilityCases.ItemAbilityCoveringTheUnitsOwn });
-            list.Add(new Case { Name = "stats-package.item-ability-scaled-again-after-a-slot-move", Run = StatAbilityCases.ItemAbilityScaledAgainAfterASlotMove });
+            list.Add(new Case { Name = "stats-package.item-ability-worn-scaled-once", Run = StatAbilityCases.ItemAbilityWornScaledOnce });
+            list.Add(new Case { Name = "stats-package.item-ability-asked-again-after-a-move", Run = StatAbilityCases.ItemAbilityAskedAgainAfterAMove });
+            list.Add(new Case { Name = "stats-package.item-ability-taken-off-by-hand", Run = StatAbilityCases.ItemAbilityTakenOffByHand });
             list.Add(new Case { Name = "stats-package.item-ability-removed-while-carried", Run = StatAbilityCases.ItemAbilityRemovedWhileCarried });
         }
 

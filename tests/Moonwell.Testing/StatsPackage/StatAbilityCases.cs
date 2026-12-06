@@ -456,17 +456,64 @@ namespace Moonwell.Testing
             Expect.Near(6.0f, own.LiveCooldown, "a moment after the drop it is put again: 25 percent off its own 8");
         }
 
-        /// <summary>The game fires a drop for a move between slots, and the item stays in its slot: its own numbers are given back, and the walk a moment later scales it again.</summary>
-        public static void ItemAbilityScaledAgainAfterASlotMove(FakeWorld world)
+        /// <summary>An item worn in the 3.0 equipment slots is scaled from its own numbers once: a change of the stats does not scale the scaled number again, for one worn before the stats were set too.</summary>
+        public static void ItemAbilityWornScaledOnce(FakeWorld world)
         {
             var unit = NewBearer(world);
+            var late = NewBearer(world);
+            world.BagSizes[unit.Handle] = 30;
+            world.BagSizes[late.Handle] = 30;
             unit.SetBase(Stat.CooldownReduction, 25.0f);
             var charm = NewCharm(world);
-            world.GiveItem(unit.Handle, charm);
-            Inbound.Dropped(unit.Handle, charm);
-            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the drop gave the own number back");
-            world.Advance(0.1f);
-            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the unit still has the item a moment later, and it is scaled again");
+            world.EquipItem(unit.Handle, charm);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "scaled as it is put on");
+            unit.SetBase(Stat.CooldownReduction, 40.0f);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "40 percent off the item's own 10, not off the 7.5");
+            Expect.Near(6.0f, unit.AbilityOf(ItemSpell).LiveCooldown, "and the unit's own call reads the same");
+            var other = NewCharm(world);
+            world.EquipItem(late.Handle, other);
+            late.SetBase(Stat.CooldownReduction, 25.0f);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(other, ItemSpell, 0), "one worn before the stats");
+            late.SetBase(Stat.CooldownReduction, 40.0f);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(other, ItemSpell, 0), "and again from its own number");
+        }
+
+        /// <summary>An item that gave its carrier no ability in one place (the bag here, as an equipment item there) is asked again once it has moved: put on, it is scaled, and so is the next carrier's.</summary>
+        public static void ItemAbilityAskedAgainAfterAMove(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var next = NewBearer(world);
+            world.BagSizes[unit.Handle] = 30;
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            next.SetBase(Stat.CooldownReduction, 50.0f);
+            var charm = NewCharm(world);
+            world.EquipItem(unit.Handle, charm);
+            world.UnequipItem(unit.Handle, charm);
+            unit.SetBase(Stat.CooldownReduction, 40.0f);
+            world.EquipItem(unit.Handle, charm);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "put on again, it is scaled");
+            world.UnequipItem(unit.Handle, charm);
+            world.DropItem(unit.Handle, charm);
+            world.GiveItem(next.Handle, charm);
+            Expect.Near(5.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the next carrier works on the item's own 10");
+        }
+
+        /// <summary>An item taken off by hand fires no drop, so its instance is out of reach with the scale still on it: its own numbers are kept, and the next carrier, with stats or none, works on them.</summary>
+        public static void ItemAbilityTakenOffByHand(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var plain = NewBearer(world);
+            world.BagSizes[unit.Handle] = 30;
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            var charm = NewCharm(world);
+            world.EquipItem(unit.Handle, charm);
+            world.UnequipByHand(unit.Handle, charm);
+            world.EquipByHand(unit.Handle, charm);
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "put on by hand again, scaled once");
+            world.UnequipByHand(unit.Handle, charm);
+            world.DropItem(unit.Handle, charm);
+            world.GiveItem(plain.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a carrier with no stats gets the item's own number back");
         }
 
         /// <summary>An item removed while carried leaves nothing behind: its drop gives nothing back to a gone instance, and the unit's next change walks on.</summary>
