@@ -28,6 +28,15 @@ namespace Moonwell
 
         private int heldCount;
 
+        /// <summary>The item type ids that are consumables: one in a unit's 3.0 bag keeps its abilities' instances, and the unit has them (a wand, seen 12-05). An item of any other type has none there, as seen for an equipment item.</summary>
+        public HashSet<int> ConsumableTypes { get; } = new HashSet<int>();
+
+        /// <summary>Whether an item is of a consumable type and in a unit's bag.</summary>
+        private bool BaggedConsumable(item item)
+        {
+            return bagged.Contains(item) && !equipped.Contains(item) && itemTypes.TryGetValue(item, out var typeId) && ConsumableTypes.Contains(typeId);
+        }
+
         /// <summary>Gives an item type an ability, with its object data's cooldown, mana cost and cast range at a level index; the ability has as many levels as the highest index given plus one. Items of the type made afterwards, or not yet held, have an instance of it while a unit holds them; an item already held keeps the numbers it has.</summary>
         public void SetItemAbilityData(int itemTypeId, int abilityId, int levelIndex, float cooldown, int manaCost, float range)
         {
@@ -121,7 +130,7 @@ namespace Moonwell
             heldStamps[item] = heldCount;
         }
 
-        /// <summary>The items in a unit's slots and equipment slots, the one that went in last first.</summary>
+        /// <summary>The items in a unit's slots and equipment slots, and the consumables in its bag, the one that went in last first.</summary>
         private List<item> HeldItemsNewestFirst(unit unit)
         {
             var held = new List<item>();
@@ -132,6 +141,7 @@ namespace Moonwell
             }
 
             all.AddRange(ListOf(gear, unit));
+            all.AddRange(ListOf(bags, unit).FindAll(BaggedConsumable));
             for (var i = 0; i < all.Count; i++)
             {
                 var carried = all[i];
@@ -195,10 +205,10 @@ namespace Moonwell
             return null;
         }
 
-        /// <summary>An item's instance of an ability while a unit holds the item in its slots or wears it; null on the ground, as the game answers nothing there (seen 12-05), and in the bag, as for an equipment item there (another item in the bag keeps its instance in the game, which the fake world doesn't tell apart).</summary>
+        /// <summary>An item's instance of an ability while a unit holds the item in its slots, wears it or has it in its bag as a consumable (<see cref="ConsumableTypes"/>); null on the ground, as the game answers nothing there (seen 12-05), and for any other item in the bag.</summary>
         private ItemAbilityNumbers? ItemInstance(item item, int abilityId)
         {
-            return InSlots(item) || equipped.Contains(item) ? HeldInstance(item, abilityId) : null;
+            return InSlots(item) || equipped.Contains(item) || BaggedConsumable(item) ? HeldInstance(item, abilityId) : null;
         }
 
         /// <summary>Whether an item has an instance of an ability: a unit holds it and its type gives the ability.</summary>

@@ -1490,9 +1490,9 @@ namespace Moonwell
             }
 
             var level = Inbound.QueueLevel;
-            var coming = BeginQueue(orderId, false);
+            var coming = BeginQueue(orderId, false, out var dropped);
             var taken = Runtime.World.QueueById(Handle, orderId);
-            EndQueue(level, coming, taken);
+            EndQueue(level, coming, dropped, taken);
             return taken;
         }
 
@@ -1505,9 +1505,9 @@ namespace Moonwell
             }
 
             var level = Inbound.QueueLevel;
-            var coming = BeginQueue(orderId, false);
+            var coming = BeginQueue(orderId, false, out var dropped);
             var taken = Runtime.World.QueueByIdAt(Handle, orderId, x, y);
-            EndQueue(level, coming, taken);
+            EndQueue(level, coming, dropped, taken);
             return taken;
         }
 
@@ -1527,9 +1527,9 @@ namespace Moonwell
 
             var aimed = target as Unit;
             var level = Inbound.QueueLevel;
-            var coming = BeginQueue(orderId, orderId == AttackOrderId && aimed != null && aimed != this && aimed.IsAlive);
+            var coming = BeginQueue(orderId, orderId == AttackOrderId && aimed != null && aimed != this && aimed.IsAlive, out var dropped);
             var taken = Runtime.World.QueueByIdOn(Handle, orderId, handle);
-            EndQueue(level, coming, taken);
+            EndQueue(level, coming, dropped, taken);
             return taken;
         }
 
@@ -1557,13 +1557,15 @@ namespace Moonwell
         /// <summary>Whether the last order heard, one that is not instant, was given by code: what the order the unit is on counts as should a queued one go in front of it.</summary>
         internal bool LastHeardFromCode;
 
-        /// <summary>Opens a queue call: the order its event comes inside is from code, and not a plain one, which drops the game's queue. Returns the order the unit is on, to push once the game took the queued one; null for none, for an unknown one, for a queued stop or hold, which end in the same instant, and for an attack on a live unit, which drops the queue and clears the stack.</summary>
-        private ReturningOrder? BeginQueue(int orderId, bool dropsQueue)
+        /// <summary>Opens a queue call: the order its event comes inside is from code, and not a plain one, which drops the game's queue. Returns the order the unit is on, to push once the game took the queued one; null for none, for an unknown one, for a queued stop or hold, which end in the same instant, and for an attack on a live unit, which drops the queue: the stack is set aside in <c>dropped</c> for EndQueue, so that a refused one keeps it.</summary>
+        private ReturningOrder? BeginQueue(int orderId, bool dropsQueue, out List<ReturningOrder>? dropped)
         {
+            dropped = null;
             var now = Runtime.World.CurrentOrderOf(Handle);
             ReturningOrder? coming = null;
             if (dropsQueue)
             {
+                dropped = returning;
                 returning = null;
             }
             else if (now != 0 && orderId != StopOrderId && orderId != HoldOrderId)
@@ -1577,10 +1579,15 @@ namespace Moonwell
         }
 
         /// <summary>Closes a queue call: when the game took the order, the one the unit was on is the first to come back. The stack holds sixteen at most; a unit with more drops its oldest, whose return then counts as it did before.</summary>
-        private void EndQueue(int level, ReturningOrder? coming, bool taken)
+        private void EndQueue(int level, ReturningOrder? coming, List<ReturningOrder>? dropped, bool taken)
         {
             Inbound.CodeOrders--;
             Inbound.QueueLevel = level;
+            if (!taken && dropped != null)
+            {
+                returning = dropped;
+            }
+
             if (!taken || coming == null)
             {
                 return;
@@ -2714,13 +2721,13 @@ namespace Moonwell
             }
 
             Runtime.World.EquipItem(Handle, item.Handle);
-            return !item.IsGone && Runtime.World.IsEquipped(item.Handle);
+            return !item.IsGone && item.InEquipmentSlots();
         }
 
         /// <summary>Takes an item out of the unit's equipment slots into its bag (UnitUnequipItem): a drop, then a pick-up into the bag, so OnDropped, OnUnequipped and OnPickedUp run inside this call (seen 11-08). Does nothing for an item not equipped, and once the unit or the item is gone.</summary>
         public void Unequip(Item item)
         {
-            if (!IsGone && !item.IsGone && Runtime.World.IsEquipped(item.Handle))
+            if (!IsGone && !item.IsGone && item.InEquipmentSlots())
             {
                 Runtime.World.UnequipItem(Handle, item.Handle);
             }

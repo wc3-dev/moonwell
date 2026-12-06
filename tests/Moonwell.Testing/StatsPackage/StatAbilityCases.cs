@@ -516,6 +516,26 @@ namespace Moonwell.Testing
             Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "a carrier with no stats gets the item's own number back");
         }
 
+        /// <summary>A consumable in the bag keeps its instance, which the unit's own call reaches: it is scaled once there, follows a stat change, and the next carrier works on its own number.</summary>
+        public static void ItemAbilityConsumableInBag(FakeWorld world)
+        {
+            var unit = NewBearer(world);
+            var next = NewBearer(world);
+            world.BagSizes[unit.Handle] = 30;
+            unit.SetBase(Stat.CooldownReduction, 25.0f);
+            world.ConsumableTypes.Add(Charm);
+            var charm = NewCharm(world);
+            world.PutInBag(unit.Handle, charm);
+            Expect.True(world.ItemHasAbility(charm, ItemSpell), "an instance in the bag");
+            Expect.Near(7.5f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "scaled as it goes in");
+            Expect.Near(7.5f, unit.AbilityOf(ItemSpell).LiveCooldown, "and the unit's own call reads the same");
+            unit.SetBase(Stat.CooldownReduction, 40.0f);
+            Expect.Near(6.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "from its own number at a stat change");
+            world.DropItem(unit.Handle, charm);
+            world.GiveItem(next.Handle, charm);
+            Expect.Near(10.0f, world.ItemAbilityCooldown(charm, ItemSpell, 0), "the next carrier reads its own number");
+        }
+
         /// <summary>An item removed while carried leaves nothing behind: its drop gives nothing back to a gone instance, and the unit's next change walks on.</summary>
         public static void ItemAbilityRemovedWhileCarried(FakeWorld world)
         {
