@@ -76,6 +76,7 @@ namespace Moonwell
             }
 
             picked.CarrierUnit = by;
+            picked.deathDrop = null;
             if (picked.carry != null)
             {
                 picked.carry.End();
@@ -83,7 +84,8 @@ namespace Moonwell
             }
 
             var powerup = Runtime.World.IsPowerup(i);
-            if (!powerup && !Runtime.World.IsInBag(i))
+            picked.intoBag = !powerup && Runtime.World.IsInBag(i);
+            if (!powerup && !picked.intoBag)
             {
                 var carry = new Carrying();
                 by.Adopt(carry);
@@ -126,6 +128,12 @@ namespace Moonwell
             // Read before the reactions: one may give the item to another unit, whose carry starts inside them.
             var carry = dropped.carry;
             dropped.moves++;
+            var before = dropped.deathDrop;
+            if (!Runtime.World.IsAlive(u))
+            {
+                dropped.deathDrop = dropped.PlaceSeenOn(by);
+            }
+
             ItemDropped(dropped, by);
             if (!by.ending)
             {
@@ -142,6 +150,7 @@ namespace Moonwell
                 }
             }
 
+            dropped.deathDrop = before;
             if (carry == null || carry.HasEnded)
             {
                 return;
