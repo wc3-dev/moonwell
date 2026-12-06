@@ -4157,6 +4157,20 @@ namespace Moonwell
                     return;
                 }
             }
+
+            // A bagged item drops too, with its event (seen 10-28).
+            if (ListOf(bags, unit).Contains(item))
+            {
+                InventoryCalls.Add("drop");
+                if (Listening.Contains(GameEvent.Drop))
+                {
+                    Inbound.Dropped(unit, item);
+                }
+
+                ListOf(bags, unit).Remove(item);
+                bagged.Remove(item);
+                LandAt(unit, item);
+            }
         }
 
         /// <summary>The effects the runtime made, in the order made.</summary>

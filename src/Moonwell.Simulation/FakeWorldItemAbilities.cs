@@ -121,18 +121,20 @@ namespace Moonwell
             heldStamps[item] = heldCount;
         }
 
-        /// <summary>The items in a unit's slots, the one that went in last first.</summary>
+        /// <summary>The items in a unit's slots and equipment slots, the one that went in last first.</summary>
         private List<item> HeldItemsNewestFirst(unit unit)
         {
             var held = new List<item>();
-            if (!inventories.TryGetValue(unit, out var slots))
+            var all = new List<item>();
+            if (inventories.TryGetValue(unit, out var slots))
             {
-                return held;
+                all.AddRange(slots);
             }
 
-            for (var i = 0; i < slots.Length; i++)
+            all.AddRange(ListOf(gear, unit));
+            for (var i = 0; i < all.Count; i++)
             {
-                var carried = slots[i];
+                var carried = all[i];
                 if (carried == null)
                 {
                     continue;
@@ -193,10 +195,10 @@ namespace Moonwell
             return null;
         }
 
-        /// <summary>An item's instance of an ability while a unit holds the item; null on the ground, as the game answers nothing there (seen 12-05).</summary>
+        /// <summary>An item's instance of an ability while a unit holds the item in its slots or wears it; null on the ground, as the game answers nothing there (seen 12-05), and in the bag, as for an equipment item there (another item in the bag keeps its instance in the game, which the fake world doesn't tell apart).</summary>
         private ItemAbilityNumbers? ItemInstance(item item, int abilityId)
         {
-            return InSlots(item) ? HeldInstance(item, abilityId) : null;
+            return InSlots(item) || equipped.Contains(item) ? HeldInstance(item, abilityId) : null;
         }
 
         /// <summary>Whether an item has an instance of an ability: a unit holds it and its type gives the ability.</summary>
