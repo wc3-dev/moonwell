@@ -928,7 +928,7 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
 
-| `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots) |
+| `Place` | read: `ItemPlace.Ground` (or gone), `Inventory` (the six slots), `Bag` or `Equipped` (the 3.0 slots); in the drop of a dying unit, where Moonwell saw the item go, as the game crashes if asked there: don't call `IsItemEquipped` or `IsItemInBag` yourself in a death's drop |
 
 A powerup (a tome, a rune: an item the game uses up as it is picked up) runs `OnPickedUp` and the unit's `OnItemPickedUp`, starts no carry (its `Carry` has ended), runs no `OnEquipped`, and reads `ItemPlace.Ground`, as no slot holds it.
 

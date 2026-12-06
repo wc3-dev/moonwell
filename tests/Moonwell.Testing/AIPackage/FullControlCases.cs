@@ -444,6 +444,23 @@ namespace Moonwell.Testing
             Expect.Equal(1, Given(sim.World, "immediate holdposition"), "the move of a player's that comes back is held, as before");
         }
 
+        /// <summary>A queued attack on a living unit that the game refuses keeps the orders expected back: the order behind still counts as from code when it returns.</summary>
+        public static void RefusedQueuedAttack(FakeWorld world)
+        {
+            var sim = Play();
+            var guard = Unit.Create(Guard, Player.One, 0.0f, 0.0f, Game.Instance);
+            var brain = guard.Add(new StepBrain { FullControl = true });
+            var other = Unit.Create(Guard, Player.One, 0.0f, 500.0f, Game.Instance);
+            brain.OrderAt(Orders.Move, 1000.0f, 0.0f);
+            Expect.True(guard.QueueAt(Orders.Move, 30.0f, 0.0f), "queued in front of the move");
+            sim.World.OrderAnswer = false;
+            Expect.True(!guard.QueueOn(Orders.Attack, other), "the attack refused");
+            sim.World.OrderAnswer = true;
+            Steps(sim, 60);
+            Expect.Equal("move", guard.CurrentOrder, "the move came back");
+            Expect.Equal(0, Given(sim.World, "immediate holdposition"), "as from code: it is not held");
+        }
+
         /// <summary>How many of the orders given through the world so far are this one.</summary>
         private static int Given(FakeWorld world, string order)
         {
