@@ -274,20 +274,36 @@ namespace Moonwell
                 return Player.Of(owner)!;
             }
 
-            set
-            {
-                if (InGame())
-                {
-                    owner = value.Handle;
+            set => SetOwner(value, true);
+        }
 
-                    // The game stops a living unit it gives away, inside the call (game facts 11-08).
-                    Inbound.CodeOrders++;
-                    Runtime.World.SetOwner(Handle, value.Handle);
-                    Inbound.CodeOrders--;
-                    Dummies.OwnerChanged(this);
-                }
+        /// <summary>Gives the unit to <paramref name="newOwner"/>, optionally changing its player colour when <paramref name="changeColor"/> is true; a dummy whose spell still acts for the unit goes with it. Does nothing once the unit is gone.</summary>
+        public void SetOwner(Player newOwner, bool changeColor = true)
+        {
+            if (InGame())
+            {
+                owner = newOwner.Handle;
+
+                // The game stops a living unit it gives away, inside the call (game facts 11-08).
+                Inbound.CodeOrders++;
+                Runtime.World.SetOwner(Handle, newOwner.Handle, changeColor);
+                Inbound.CodeOrders--;
+                Dummies.OwnerChanged(this);
             }
         }
+
+        /// <summary>Adds a unit classification (UnitAddType), such as <see cref="UnitKind.Summoned"/> or <see cref="UnitKind.Worker"/>. Does nothing once the unit is gone.</summary>
+        public void AddKind(UnitKind kind)
+        {
+            if (InGame())
+            {
+                Runtime.World.AddKind(Handle, kind);
+            }
+        }
+
+        /// <summary>Whether the unit still exists in the game (not ended and GetUnitTypeId != 0).</summary>
+        [LocalSafe]
+        public bool Exists => Handle != null && InGame();
 
         /// <summary>The life last read, kept for when the game no longer gives it.</summary>
         internal float lastLife = 0.0f;
@@ -850,6 +866,15 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Takes off positive and/or negative game buffs of the unit (UnitRemoveBuffs). Does not reach Moonwell's own <see cref="Buff"/> components unless their game buff is removed. Does nothing once the unit is gone.</summary>
+        public void RemoveBuffs(bool positive, bool negative)
+        {
+            if (InGame())
+            {
+                Runtime.World.RemoveBuffs(Handle, positive, negative);
+            }
+        }
+
         /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). <c>positive</c> and <c>negative</c> say the polarities taken; with both false nothing is. <c>magic</c> narrows to magic buffs and <c>physical</c> to physical ones, so both true match nothing, and neither takes any buff, those that are neither (a stun, Frost Armor's slow) included. <c>autoDispel</c> narrows to the buffs the game can dispel by itself. <c>aura</c> and <c>timedLife</c> add the auras' buffs and a summon's timed life, which are left alone otherwise; taking a Water Elemental's timed life kills it, and the one UnitApplyTimedLife gives with 'BTLF' is not reached. All seen 12-05. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, magic: true)</c>. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. Does nothing once the unit is gone.</summary>
         public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
         {
@@ -1190,27 +1215,45 @@ namespace Moonwell
                     return;
                 }
 
-                if (InGame())
+                SetFlyHeight(value, 0.0f);
+            }
+        }
+
+        /// <summary>Sets how high the unit flies above the ground at <paramref name="rate"/> units a second (0 is at once); adds and removes Amrf on a ground unit the first time so the height shows. Does nothing once the unit is gone.</summary>
+        public void SetFlyHeight(float height, float rate = 0.0f)
+        {
+            if (InGame())
+            {
+                lastFlyHeight = height;
+                Keep(Kept.FlyHeight);
+                if (!flyReady)
                 {
-                    lastFlyHeight = value;
-                    Keep(Kept.FlyHeight);
-                    if (!flyReady)
+                    flyReady = true;
+                    // A unit that flies shows the height as it is; one that has Amrf must not lose it to the remove.
+                    if (!Runtime.World.CanFly(Handle))
                     {
-                        flyReady = true;
-                        // A unit that flies shows the height as it is; one that has Amrf must not lose it to the remove.
-                        if (!Runtime.World.CanFly(Handle))
+                        var crowForm = ObjectTypes.FourCC("Amrf");
+                        if (Runtime.World.AbilityLevel(Handle, crowForm) <= 0)
                         {
-                            var crowForm = ObjectTypes.FourCC("Amrf");
-                            if (Runtime.World.AbilityLevel(Handle, crowForm) <= 0)
-                            {
-                                Runtime.World.AddAbility(Handle, crowForm);
-                                Runtime.World.RemoveAbility(Handle, crowForm);
-                            }
+                            Runtime.World.AddAbility(Handle, crowForm);
+                            Runtime.World.RemoveAbility(Handle, crowForm);
                         }
                     }
-
-                    Runtime.World.SetFlyHeight(Handle, value);
                 }
+
+                Runtime.World.SetFlyHeight(Handle, height, rate);
+            }
+        }
+
+        /// <summary>Resets the unit's fly height to its type's default (<c>GetUnitDefaultFlyHeight</c>) at <paramref name="rate"/> units a second (0 is at once), without toggling Amrf. Does nothing once the unit is gone.</summary>
+        public void ResetFlyHeight(float rate = 0.0f)
+        {
+            if (InGame())
+            {
+                var height = Runtime.World.DefaultFlyHeightOf(Handle);
+                lastFlyHeight = height;
+                Keep(Kept.FlyHeight);
+                Runtime.World.SetFlyHeight(Handle, height, rate);
             }
         }
 
@@ -1284,9 +1327,15 @@ namespace Moonwell
         /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08). A second call does not restart the time: the unit dies at the earlier of the two ends (seen 12-04). Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
         public void Expire(float seconds)
         {
+            Expire(seconds, ObjectTypes.FourCC("BTLF"));
+        }
+
+        /// <summary>Gives the unit the game's timed life for so many seconds under <paramref name="buffId"/> (UnitApplyTimedLife). Seconds of 0 or less, and a unit that is gone, do nothing.</summary>
+        public void Expire(float seconds, int buffId)
+        {
             if (seconds > 0.0f && InGame())
             {
-                Runtime.World.ApplyTimedLife(Handle, seconds);
+                Runtime.World.ApplyTimedLife(Handle, seconds, buffId);
             }
         }
 
@@ -1857,6 +1906,10 @@ namespace Moonwell
                 return id == 0 ? "" : Orders.NameOf(id);
             }
         }
+
+        /// <summary>The raw order id the unit carries out now (GetUnitCurrentOrder); 0 when idle or gone.</summary>
+        [LocalSafe]
+        public int CurrentOrderId => IsGone ? 0 : Runtime.World.CurrentOrderOf(Handle);
 
         /// <summary>Gives the last order again, as after a knockback or a stop of the map's own, and returns the game's answer. False, and no order, for a unit with none, a dead or removed unit, a target that is dead or gone, and a spell already cast.</summary>
         public bool Reissue()
@@ -2901,6 +2954,11 @@ namespace Moonwell
             catch (Exception error)
             {
                 Errors.Report(this, ".OnLeave", error);
+            }
+
+            if (Events.Wants2(Hook2.OnUnitRemoved))
+            {
+                KnownUnits.RunRemoved(this);
             }
         }
 

@@ -26,7 +26,7 @@ namespace Moonwell
             Runtime.World.MakeSummoned(handle);
             if (seconds > 0.0f)
             {
-                Runtime.World.ApplyTimedLife(handle, seconds);
+                Runtime.World.ApplyTimedLife(handle, seconds, ObjectTypes.FourCC("BTLF"));
             }
 
             Unit made;

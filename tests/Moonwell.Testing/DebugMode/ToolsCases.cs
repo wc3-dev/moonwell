@@ -308,6 +308,26 @@ namespace Moonwell.Testing
             Expect.True(Shows(debug, "The map's: -gold"), "-help lists the map's own commands");
         }
 
+        /// <summary>J501: Map's -debug and -stats commands step DebugSession aside without running both.</summary>
+        public static void BuiltInDebugCommandsStepAside(FakeWorld world)
+        {
+            var debug = FakeDebugWorld.Install(world);
+            var debugCount = 0;
+            var statsCount = 0;
+            Game.Instance.Command("debug", (who, rest) => debugCount++);
+            Game.Instance.Command("stats", (who, rest) => statsCount++);
+
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.Chat(Player.Get(0), "-debug");
+            debug.Chat(0, "-debug");
+            Expect.Equal(1, debugCount, "map -debug ran");
+            Expect.Equal(false, DebugSession.IsOn, "DebugSession stayed off");
+
+            world.Chat(Player.Get(0), "-stats");
+            debug.Chat(0, "-stats");
+            Expect.Equal(1, statsCount, "map -stats ran");
+        }
+
         /// <summary>The cheats on the selection and the typer: -kill, -heal, -god, -spawn, -lumber, -find (decision 265).</summary>
         public static void Cheats(FakeWorld world)
         {

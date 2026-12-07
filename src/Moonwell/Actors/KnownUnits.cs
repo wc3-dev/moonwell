@@ -267,5 +267,45 @@ namespace Moonwell
 
             actor.EndDispatch();
         }
+
+        /// <summary>Runs the map's OnUnitRemoved for a unit leaving the game, on the game's components and then on its owner's player's.</summary>
+        internal static void RunRemoved(Unit removedUnit)
+        {
+            RemoveComponents(Game.Instance, removedUnit);
+            var owner = Player.Of(removedUnit.owner);
+            if (owner != null)
+            {
+                var player = Player.Existing(owner.Slot);
+                if (player != null)
+                {
+                    RemoveComponents(player, removedUnit);
+                }
+            }
+        }
+
+        /// <summary>Runs OnUnitRemoved on the map components of an actor, in add order.</summary>
+        private static void RemoveComponents(Actor actor, Unit unit)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnUnitRemoved) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnUnitRemoved(unit);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnUnitRemoved", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
     }
 }

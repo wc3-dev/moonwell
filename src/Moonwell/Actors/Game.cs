@@ -212,19 +212,21 @@ namespace Moonwell
             Runtime.World.Ping(x, y, seconds, red, color.G, color.B, style == PingStyle.Flashy);
         }
 
-        /// <summary>Covers every player's screen with a colour, black unless given, over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait, and the HUD stays over it. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
+        /// <summary>Covers every player's screen with a colour, black unless given (its alpha <c>Color.A</c> sets the end opacity from 0 clear to 255 solid), over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait, and the HUD stays over it. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
         public static Wait FadeOut(float seconds, Color? color = null)
         {
             Dev.Check(seconds >= 0.0f, "Game.FadeOut: seconds must be 0 or more");
-            ScreenFades.Begin(color ?? Color.Black, 0, 255, seconds, true);
+            var target = color ?? Color.Black;
+            ScreenFades.Begin(target, 0, target.A, seconds, true);
             return Wait.Seconds(seconds);
         }
 
-        /// <summary>Uncovers every player's screen over the seconds (0 is at once), from a colour, black unless given, and then takes the cover away; a fade started since is left as it is. A round start can fade in from black. <c>yield return</c> waits for it. Seconds must be 0 or more.</summary>
+        /// <summary>Uncovers every player's screen over the seconds (0 is at once), from a colour, black unless given (its alpha <c>Color.A</c> sets the starting opacity), and then takes the cover away; a fade started since is left as it is. A round start can fade in from black. <c>yield return</c> waits for it. Seconds must be 0 or more.</summary>
         public static Wait FadeIn(float seconds, Color? color = null)
         {
             Dev.Check(seconds >= 0.0f, "Game.FadeIn: seconds must be 0 or more");
-            var fade = ScreenFades.Begin(color ?? Color.Black, 255, 0, seconds, true);
+            var source = color ?? Color.Black;
+            var fade = ScreenFades.Begin(source, source.A, 0, seconds, true);
             Instance.OwnAfter(seconds, () => ScreenFades.End(fade, true));
             return Wait.Seconds(seconds);
         }

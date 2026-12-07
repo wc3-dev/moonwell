@@ -29,5 +29,12 @@ namespace Moonwell
             get { return words.Text; }
             set { words.Text = value; }
         }
+
+        /// <summary>Sets the tooltip's text for this machine's player alone, inside <c>Local.For</c>; see <see cref="Label.ShowLocal"/>.</summary>
+        [MachineLocal]
+        public void ShowLocal(string localText)
+        {
+            words.ShowLocal(localText);
+        }
     }
 }

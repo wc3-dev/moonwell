@@ -270,10 +270,12 @@ namespace Moonwell
             if (title)
             {
                 fake.TitleColor = color;
+                fake.TitleColorSet = true;
             }
             else
             {
                 fake.TimeColor = color;
+                fake.TimeColorSet = true;
             }
         }
 
@@ -419,6 +421,9 @@ namespace Moonwell
 
         /// <summary>The colours of its title and its time.</summary>
         public Color TitleColor, TimeColor;
+
+        /// <summary>Whether the title or time colour was explicitly set on the window.</summary>
+        public bool TitleColorSet, TimeColorSet;
 
         /// <summary>Whether this machine displays it, and whether it ended.</summary>
         public bool Displayed, Ended;

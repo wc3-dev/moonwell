@@ -17,6 +17,9 @@ namespace Moonwell.AI
         /// <summary>ThinkEvery as set.</summary>
         internal float ThinkEvery;
 
+        /// <summary>Optional delay in seconds for the first tick after Start.</summary>
+        internal float? FirstThink;
+
         /// <summary>The loop the brain was started on; null until it starts.</summary>
         private Minds? loop;
 
@@ -63,7 +66,7 @@ namespace Moonwell.AI
 
             loop = Minds.Current();
             loop.Started();
-            Tick(Minds.StepsOf(ThinkEvery));
+            Tick(Minds.StepsOf(ThinkEvery), initial: true);
             if (wakeAsked)
             {
                 Wake();
@@ -86,8 +89,15 @@ namespace Moonwell.AI
             }
         }
 
+        /// <summary>Sets FirstThink; must be non-negative when set.</summary>
+        internal void SetFirstThink(float? seconds)
+        {
+            Dev.Check(!seconds.HasValue || seconds.Value >= 0.0f, "FirstThink: must be 0 or more");
+            FirstThink = seconds;
+        }
+
         /// <summary>Takes the tick's steps and places its first one, taking out the entry of the tick it replaces unless a wake is due at that step too.</summary>
-        private void Tick(int steps)
+        private void Tick(int steps, bool initial = false)
         {
             if (every > 0 && wokenAt != TickAt)
             {
@@ -97,7 +107,9 @@ namespace Moonwell.AI
             every = steps;
             if (every > 0)
             {
-                TickAt = loop!.FirstTick(every);
+                TickAt = initial && FirstThink.HasValue
+                    ? loop!.Step + Math.Max(1, Minds.StepsOf(FirstThink.Value))
+                    : loop!.FirstTick(every);
                 loop.Due(this, TickAt);
             }
         }
