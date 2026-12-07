@@ -118,6 +118,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release030.brain-first-think", Run = Release030Cases.BrainFirstThinkDelay });
             list.Add(new Case { Name = "release030.hit-max-chain", Run = Release030Cases.HitMaxChainConfigurable });
             list.Add(new Case { Name = "release030.fade-alpha", Run = Release030Cases.FadeAlphaFromColor });
+            list.Add(new Case { Name = "release030.shown-to-local-and-ended", Run = Release030Cases.ShownToLocalAndEnded });
+            list.Add(new Case { Name = "release030.game-orders-and-units", Run = Release030Cases.GameOrdersAndUnits });
+            list.Add(new Case { Name = "release030.make-illusion-and-construction", Run = Release030Cases.MakeIllusionAndConstruction });
+            list.Add(new Case { Name = "release030.fake-world-move-speed-bounds", Run = Release030Cases.FakeWorldMoveSpeedBounds });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
