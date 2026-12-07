@@ -97,6 +97,23 @@ namespace Moonwell.Build.Tests
             Assert.Empty(Directory.GetFiles(folder, "common.j.*"));
         }
 
+        [InstallFact]
+        public void an_unwritable_cache_falls_back_when_a_fallback_folder_is_given()
+        {
+            var install = GameInstall.Find()!;
+            var primary = Path.Combine(root, "cache");
+            var fallback = Path.Combine(root, "fallback");
+            Directory.CreateDirectory(Path.Combine(primary, GameInstall.Build(install).Key, "common.j"));
+            var log = new StringWriter();
+
+            var scripts = GameScripts.Find(null, primary, fallback, log);
+
+            Assert.StartsWith(fallback, scripts.Common);
+            Assert.True(File.Exists(scripts.Common));
+            Assert.True(File.Exists(scripts.Blizzard));
+            Assert.Contains("note: script cache ", log.ToString());
+        }
+
         [Fact]
         public void the_cache_root_is_the_folder_MOONWELL_SCRIPTS_names_and_an_empty_value_is_unset()
         {

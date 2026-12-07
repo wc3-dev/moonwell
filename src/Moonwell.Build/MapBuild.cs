@@ -119,18 +119,20 @@ namespace Moonwell.Build
 
             AssetChecks.Run(project, targetPath, objects, log, standardForChecks, setForChecks);
 
+            var archivePath = string.IsNullOrWhiteSpace(options.Output) ? project.ArchivePath : Path.GetFullPath(options.Output);
             try
             {
-                Archive.Pack(project.StagedFolder, project.ArchivePath);
+                Archive.Pack(project.StagedFolder, archivePath);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                throw CannotWrite(project, project.ArchivePath, error);
+                throw CannotWrite(project, archivePath, error);
             }
 
             Silenced.Report(project, targetPath, log);
-            log.WriteLine($@"moonwell: built build\{project.Name}.w3x");
-            return project.ArchivePath;
+            var shown = string.IsNullOrWhiteSpace(options.Output) ? $@"build\{project.Name}.w3x" : options.Output;
+            log.WriteLine($"moonwell: built {shown}");
+            return archivePath;
         }
 
         // The map uses Moonwell.Objects: its declarations, ids, Lua, registry and object files are part of the build; gives the declared objects.
@@ -164,7 +166,7 @@ namespace Moonwell.Build
                 ObjectChecks.Read(targetPath),
                 log,
                 namedIds,
-                OldMapImport.OldScriptIsHidden(project));
+                !options.CheckUnused && OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, log);

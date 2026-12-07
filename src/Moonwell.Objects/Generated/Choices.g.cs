@@ -1518,7 +1518,7 @@ namespace Moonwell.Objects
             WoodMediumBash = 15,
 
             /// <summary>None.</summary>
-            [global::Moonwell.Objects.GameValue("")]
+            [global::Moonwell.Objects.GameValue("Nothing")]
             None = 0,
         }
     }

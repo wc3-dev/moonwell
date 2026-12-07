@@ -23,10 +23,37 @@ namespace Moonwell.Build
         /// <summary>The two files of the install, read into <paramref name="cacheRoot"/> when they are not there yet.</summary>
         /// <param name="gameFolder">The install's folder; null for MOONWELL_WAR3, else the usual folder.</param>
         /// <param name="cacheRoot">The folder that holds a folder for each build of the game.</param>
+        /// <param name="fallbackCacheRoot">Optional fallback cache folder if <paramref name="cacheRoot"/> cannot be written.</param>
+        /// <param name="log">Optional log receiving a note when falling back to <paramref name="fallbackCacheRoot"/>.</param>
         /// <exception cref="BuildException">There is no install, its storage cannot be read or lacks a file, or the cache cannot be written.</exception>
-        public static (string Common, string Blizzard) Find(string? gameFolder, string cacheRoot)
+        public static (string Common, string Blizzard) Find(string? gameFolder, string cacheRoot, string? fallbackCacheRoot = null, TextWriter? log = null)
         {
             var (install, build) = Locate(gameFolder);
+            try
+            {
+                return FindInRoot(install, build, cacheRoot);
+            }
+            catch (CacheWriteException error)
+            {
+                if (fallbackCacheRoot != null && !string.Equals(Path.GetFullPath(cacheRoot), Path.GetFullPath(fallbackCacheRoot), StringComparison.OrdinalIgnoreCase))
+                {
+                    log?.WriteLine($"note: script cache {cacheRoot} cannot be written; using {fallbackCacheRoot}");
+                    try
+                    {
+                        return FindInRoot(install, build, fallbackCacheRoot);
+                    }
+                    catch (CacheWriteException fallbackError)
+                    {
+                        throw new BuildException(fallbackError.Message);
+                    }
+                }
+
+                throw new BuildException(error.Message);
+            }
+        }
+
+        private static (string Common, string Blizzard) FindInRoot(string install, GameBuild build, string cacheRoot)
+        {
             var folder = Path.Combine(cacheRoot, build.Key);
             var common = Path.Combine(folder, Common);
             var blizzard = Path.Combine(folder, Blizzard);
@@ -150,10 +177,18 @@ namespace Moonwell.Build
 
         // The message names the cache file and the CLI's way to write both files there. The second way is for a cache
         // elsewhere: --out takes a cache root, which MOONWELL_SCRIPTS then names.
-        private static BuildException CannotWrite(string path)
+        private static CacheWriteException CannotWrite(string path)
         {
             var root = Path.GetDirectoryName(Path.GetDirectoryName(path))!;
-            return new BuildException($"The cache file {path} cannot be written. Write both files there with moonwell game scripts, or into a folder of your own with moonwell game scripts --out \"{root}\" and set {Variable} to that folder.");
+            return new CacheWriteException($"The cache file {path} cannot be written. Write both files there with moonwell game scripts, or into a folder of your own with moonwell game scripts --out \"{root}\" and set {Variable} to that folder.");
+        }
+
+        private sealed class CacheWriteException : Exception
+        {
+            public CacheWriteException(string message)
+                : base(message)
+            {
+            }
         }
 
         // Removes what a failed write left behind; a file that cannot be removed is left as it is.
