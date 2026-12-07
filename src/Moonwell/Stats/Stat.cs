@@ -439,7 +439,7 @@ namespace Moonwell
         [LocalSafe]
         public static Stat AttackSpeed => attackSpeed ??= new Stat("Attack speed", StatKind.AttackSpeed);
 
-        /// <summary>Move speed, which the game holds to the map's least and most speed (150 to 400 unless the map's gameplay constants say otherwise).</summary>
+        /// <summary>Move speed, which the game holds to the map's least and most speed (150 to 400 unless the map's gameplay constants say otherwise; configurable in tests via <c>FakeWorld.MinMoveSpeed</c> and <c>FakeWorld.MaxMoveSpeed</c>).</summary>
         [LocalSafe]
         public static Stat MoveSpeed => moveSpeed ??= new Stat("Move speed", StatKind.MoveSpeed);
 
