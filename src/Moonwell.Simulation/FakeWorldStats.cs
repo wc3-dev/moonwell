@@ -339,11 +339,17 @@ namespace Moonwell
             return Kept(moveSpeeds, unit);
         }
 
-        /// <summary>Sets the move speed of a unit, held to 150 to 400 as the standard gameplay constants hold it (seen 10-21).</summary>
+        /// <summary>The lower move speed bound clamped to by SetMoveSpeed (150 by default, matching standard gameplay constants).</summary>
+        public float MinMoveSpeed = 150.0f;
+
+        /// <summary>The upper move speed bound clamped to by SetMoveSpeed (400 by default, matching standard gameplay constants).</summary>
+        public float MaxMoveSpeed = 400.0f;
+
+        /// <summary>Sets the move speed of a unit, held to MinMoveSpeed to MaxMoveSpeed (150 to 400 by default as the standard gameplay constants hold it, seen 10-21).</summary>
         public void SetMoveSpeed(unit unit, float speed)
         {
             NoteGone(unit);
-            moveSpeeds[unit] = Math.Max(150.0f, Math.Min(400.0f, speed));
+            moveSpeeds[unit] = Math.Max(MinMoveSpeed, Math.Min(MaxMoveSpeed, speed));
         }
 
         /// <summary>A unit's own regeneration a second; 0 until set.</summary>

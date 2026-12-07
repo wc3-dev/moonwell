@@ -243,6 +243,9 @@ namespace Moonwell
         /// <summary>The orders given to units, as "immediate", "point" or "target", a space, and the order string; and the item uses, as "useitem", "useitem point" or "useitem target".</summary>
         public List<string> Orders = new List<string>();
 
+        /// <summary>The unit that received each order in <see cref="Orders"/>, at the matching index.</summary>
+        public List<unit> OrderUnits = new List<unit>();
+
         /// <summary>The x and y of each point order, in turn.</summary>
         public List<float> OrderPoints = new List<float>();
 
@@ -446,6 +449,33 @@ namespace Moonwell
         public void MorphUnit(unit u, int typeId)
         {
             unitTypes[u] = typeId;
+        }
+
+        /// <summary>A building starts construction, as the game's construct start event: the construction reactions run when something listens for them.</summary>
+        public void StartConstruction(unit building)
+        {
+            if (Listening.Contains(GameEvent.Construction))
+            {
+                Constructing.FromGame(building, Constructing.Started);
+            }
+        }
+
+        /// <summary>A building's construction is cancelled, as the game's construct cancel event: the construction reactions run when something listens for them.</summary>
+        public void CancelConstruction(unit building)
+        {
+            if (Listening.Contains(GameEvent.Construction))
+            {
+                Constructing.FromGame(building, Constructing.Cancelled);
+            }
+        }
+
+        /// <summary>A building's construction finishes, as the game's construct finish event: the construction reactions run when something listens for them.</summary>
+        public void FinishConstruction(unit building)
+        {
+            if (Listening.Contains(GameEvent.Construction))
+            {
+                Constructing.FromGame(building, Constructing.Finished);
+            }
         }
 
         /// <summary>A building starts an upgrade of its own (a Town Hall to a Keep), as the game's upgrade start event: its type id is unchanged, and the upgrade reactions run when something listens for them.</summary>
@@ -1635,10 +1665,15 @@ namespace Moonwell
             return illusions.Contains(unit);
         }
 
-        /// <summary>Makes a unit an illusion, as Mirror Image makes one of its hero, with the hero's type id (seen 10-26).</summary>
+        /// <summary>Makes a unit an illusion, as Mirror Image makes one of its hero, with the hero's type id (seen 10-26); updates any already-taken-in Unit.</summary>
         public void MakeIllusion(unit u)
         {
             illusions.Add(u);
+            var existing = KnownUnits.Find(u);
+            if (existing != null)
+            {
+                existing.IsIllusion = true;
+            }
         }
 
         /// <summary>The player owning a unit; null for a vanished unit, slot 0 for a unit the world did not make.</summary>
@@ -1732,6 +1767,7 @@ namespace Moonwell
         {
             NoteGone(shop);
             Orders.Add("buy " + Names.IdText(typeId));
+            OrderUnits.Add(shop);
             if (!OrderAnswer || vanishedUnits.Contains(shop))
             {
                 return false;
@@ -3621,6 +3657,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("immediate " + order);
+            OrderUnits.Add(unit);
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var answer = spell ?? (OrderAnswer && id >= 0);
@@ -3656,6 +3693,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("point " + order);
+            OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
@@ -3680,6 +3718,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("target " + order);
+            OrderUnits.Add(unit);
             OrderTargets.Add(target);
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
@@ -3708,6 +3747,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("build " + Names.IdText(typeId));
+            OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
             if (OrderAnswer)
@@ -3738,6 +3778,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add(IdOrderText(id));
+            OrderUnits.Add(unit);
             if (id < FirstTypeId)
             {
                 if (OrderAnswer)
@@ -3773,6 +3814,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("point " + IdOrderText(id));
+            OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
             if (OrderAnswer)
@@ -3788,6 +3830,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add("target " + IdOrderText(id));
+            OrderUnits.Add(unit);
             OrderTargets.Add(target);
             if (OrderAnswer)
             {
@@ -3846,6 +3889,7 @@ namespace Moonwell
         {
             NoteGone(unit);
             Orders.Add(call);
+            OrderUnits.Add(unit);
             var slots = SlotsOf(unit);
             for (var i = 0; i < slots.Length; i++)
             {
