@@ -11,17 +11,17 @@ namespace Moonwell.Tool
     {
         private static readonly (string Command, string Takes)[] Commands =
         {
-            ("build", "[folder] [--release] [--verbose]"),
-            ("run", "[folder] [--release] [--verbose] [--game <exe>]"),
-            ("watch", "[folder] [--release] [--verbose] [--run] [--game <exe>]"),
+            ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
+            ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>]"),
+            ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>]"),
             ("new", "<name>"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
-            ("game find", "<path> [--mode sd|hd|de] [--game <folder>]"),
-            ("game extract", "<path> [--out <path>] [--mode sd|hd|de] [--game <folder>]"),
+            ("game find", "<path> [--mode sd|hd|de] [--strict] [--game <folder>]"),
+            ("game extract", "<path> [--out <path>] [--mode sd|hd|de] [--strict] [--game <folder>]"),
             ("game scripts", "[--out <folder>] [--game <folder>]"),
         };
 
@@ -208,9 +208,10 @@ namespace Moonwell.Tool
                 throw new BuildException($"the game is not at {options.Game}");
             }
 
-            if (project.ArchivePath.Length > LongestMapPath)
+            var archivePath = string.IsNullOrWhiteSpace(options.Out) ? project.ArchivePath : Path.GetFullPath(options.Out);
+            if (archivePath.Length > LongestMapPath)
             {
-                throw new BuildException($"the built map's path is {project.ArchivePath.Length} characters ({project.ArchivePath}), and the game never loads one over {LongestMapPath}: build from a shorter folder");
+                throw new BuildException($"the built map's path is {archivePath.Length} characters ({archivePath}), and the game never loads one over {LongestMapPath}: build from a shorter folder");
             }
         }
 
@@ -221,7 +222,7 @@ namespace Moonwell.Tool
                 CheckLaunch(options, MapProject.Find(options.Folder));
             }
 
-            var archive = BuildView.Show(output, error, options.Verbose, (log, step) => MapBuild.Run(options.Folder, new BuildOptions { Release = options.Release, Step = step }, log))
+            var archive = BuildView.Show(output, error, options.Verbose, (log, step) => MapBuild.Run(options.Folder, new BuildOptions { Release = options.Release, Step = step, Output = options.Out, CheckUnused = options.CheckUnused }, log))
                 ?? throw new ReportedException();
             if (options.Launch)
             {
@@ -406,7 +407,7 @@ namespace Moonwell.Tool
             {
                 var path = GameFiles.Normalized(options.Path);
                 var star = path.IndexOf('*', StringComparison.Ordinal);
-                if (star < 0 && !path.EndsWith('/') && files.Find(path, options.Mode) is { } found)
+                if (star < 0 && !path.EndsWith('/') && files.Find(path, options.Mode, options.Strict) is { } found)
                 {
                     if (!options.Extract)
                     {
@@ -419,7 +420,7 @@ namespace Moonwell.Tool
                     var target = options.Out == null ? name
                         : Directory.Exists(options.Out) || options.Out.EndsWith('/') || options.Out.EndsWith('\\') ? Path.Combine(options.Out, name)
                         : options.Out;
-                    Write(target, files.Read(path, options.Mode));
+                    Write(target, files.Read(path, options.Mode, options.Strict));
                     say.Result($"Wrote {target}");
                     return;
                 }
@@ -438,7 +439,7 @@ namespace Moonwell.Tool
                 {
                     if (options.Extract)
                     {
-                        Write(Path.Combine(options.Out ?? ".", file), files.Read(file, options.Mode));
+                        Write(Path.Combine(options.Out ?? ".", file), files.Read(file, options.Mode, options.Strict));
                     }
                     else
                     {
@@ -505,6 +506,10 @@ namespace Moonwell.Tool
                 if (argument == "--mode" && !options.Scripts && next is "sd" or "hd" or "de")
                 {
                     options.Mode = args[++i];
+                }
+                else if (argument == "--strict" && !model && !options.Scripts)
+                {
+                    options.Strict = true;
                 }
                 else if (argument == "--game" && next != null)
                 {
@@ -575,6 +580,14 @@ namespace Moonwell.Tool
                 {
                     options.Verbose = true;
                 }
+                else if (argument == "--out" && builds && i + 1 < args.Length)
+                {
+                    options.Out = args[++i];
+                }
+                else if (argument == "--check-unused" && options.Command == "build")
+                {
+                    options.CheckUnused = true;
+                }
                 else if (argument == "--run" && options.Command == "watch")
                 {
                     options.Launch = true;
@@ -602,7 +615,9 @@ namespace Moonwell.Tool
                 }
                 else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : 1))
                 {
-                    problem = argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe" : Unexpected(argument, options.Command);
+                    problem = argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
+                        : argument == "--out" && builds ? "--out needs a path"
+                        : Unexpected(argument, options.Command);
                     return false;
                 }
                 else
@@ -660,6 +675,8 @@ namespace Moonwell.Tool
 
             // extract --out: the file to write, or the folder to write into; the current folder when not given.
             public string? Out { get; set; }
+
+            public bool Strict { get; set; }
         }
 
         private sealed class Options
@@ -686,6 +703,10 @@ namespace Moonwell.Tool
 
             // build, run and watch --verbose: every line of the build's log, dotnet's whole output among them, beside the checklist.
             public bool Verbose { get; set; }
+
+            public string? Out { get; set; }
+
+            public bool CheckUnused { get; set; }
 
             // run, and watch --run: start the game with the map.
             public bool Launch { get; set; }

@@ -455,8 +455,14 @@ namespace Moonwell.Build
             foreach (var file in AssetFiles.Find(project.AssetsFolder))
             {
                 var packed = Images.PackedName(file);
+                var basePath = StripTierPrefix(packed);
+                var isTierOverride = !string.Equals(basePath, packed, StringComparison.OrdinalIgnoreCase);
                 // A texture with a looks table beside it is the source of its copies (decision 321).
-                if (!IsPath(packed) || InGame(game, packed) || IsGreyCopy(packed) || File.Exists(Path.Combine(project.AssetsFolder, Path.ChangeExtension(file, null) + LookFiles.Extension)))
+                if (!IsPath(packed)
+                    || InGame(game, packed)
+                    || IsGreyCopy(packed)
+                    || (isTierOverride && (InGame(game, basePath) || IsGreyCopy(basePath)))
+                    || File.Exists(Path.Combine(project.AssetsFolder, Path.ChangeExtension(file, null) + LookFiles.Extension)))
                 {
                     continue;
                 }
@@ -465,6 +471,16 @@ namespace Moonwell.Build
                 if (stems[0].EndsWith("_portrait", StringComparison.Ordinal))
                 {
                     stems.Add(stems[0][..^"_portrait".Length]);
+                }
+
+                if (isTierOverride)
+                {
+                    var baseStem = Stem(basePath);
+                    stems.Add(baseStem);
+                    if (baseStem.EndsWith("_portrait", StringComparison.Ordinal))
+                    {
+                        stems.Add(baseStem[..^"_portrait".Length]);
+                    }
                 }
 
                 var named = mentions.Any(entry => !string.Equals(entry.Key, packed, StringComparison.OrdinalIgnoreCase)
@@ -476,6 +492,17 @@ namespace Moonwell.Build
             }
 
             return unused;
+        }
+
+        private static string StripTierPrefix(string packed)
+        {
+            if (packed.StartsWith(@"_DE.w3mod\", StringComparison.OrdinalIgnoreCase)
+                || packed.StartsWith(@"_HD.w3mod\", StringComparison.OrdinalIgnoreCase))
+            {
+                return packed[@"_DE.w3mod\".Length..];
+            }
+
+            return packed;
         }
 
         private static bool IsGreyCopy(string packed)

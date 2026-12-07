@@ -11,7 +11,8 @@ const string Usage = """
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--hd <0|2>] [--game <exe>] [--docs <folder>]
                             [--kept-in <folder>]
-      --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData
+      --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData; GameRun reads only
+                    lines framed via Preload("\")\n" + line + "\n//") and ignores plain Preload(line) calls
       --over        the line that ends the run (default "-- run over")
       --loading     a line the map may write while it loads (default "-- loading"); space is posted while it is the last
       --fail        a start of a line that fails the run; repeatable (default ERROR and FAIL)

@@ -190,7 +190,7 @@ namespace Moonwell.Build.Tests
             CopyImage("red-64x32.png", project, @"war3mapImported\BTNNamed.png");
             CopyImage("red-64x32.png", project, @"war3mapImported\Lost.png");
             CopyImage("red-64x32.png", project, @"ReplaceableTextures\CommandButtons\BTNFootman.png");
-            foreach (var model in new[] { "Hero.mdx", "Hero_portrait.mdx", @"Sounds\Lost.wav" })
+            foreach (var model in new[] { "Hero.mdx", "Hero_portrait.mdx", @"_DE.w3mod\Hero.mdx", @"_DE.w3mod\Units\Human\Footman\Footman.mdx", @"Sounds\Lost.wav" })
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(project, "assets", model))!);
                 File.WriteAllText(Path.Combine(project, "assets", model), "x");
@@ -198,7 +198,7 @@ namespace Moonwell.Build.Tests
 
             var output = Build(project);
 
-            // Named by the code, a game file it replaces, a portrait of a named model, its own grey copy and a text file are not listed.
+            // Named by the code, a game file it replaces, a portrait of a named model, a graphics-tier override of a used or game path, its own grey copy and a text file are not listed.
             Assert.Equal(
                 new[] { @"warning  nothing in the map names these assets, so they may be unused (a path the code puts together while the game runs is not seen): assets\Sounds\Lost.wav, assets\war3mapImported\Lost.png" },
                 Lines(output, "warning  "));

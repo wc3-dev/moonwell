@@ -345,6 +345,18 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void check_unused_reports_unused_classes_even_with_an_unreadable_old_script()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            WriteLibrary(copy, "local a = 1\nfunction f() end\n");
+            File.WriteAllText(Path.Combine(copy, "Objects.cs"), SpareObjects);
+            var log = new StringWriter();
+            MapBuild.Run(copy, new BuildOptions { CheckUnused = true }, log);
+
+            Assert.Contains(Unused, log.ToString());
+        }
+
+        [Fact]
         public void an_imported_map_whose_old_script_can_be_read_still_gets_it()
         {
             var log = Build(SpareObjects, copy => WriteLibrary(copy, "function InitGlobals()\nend\n"));

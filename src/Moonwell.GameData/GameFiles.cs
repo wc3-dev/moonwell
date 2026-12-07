@@ -27,6 +27,7 @@ public sealed class GameFiles : IDisposable
     // base files and the installed locale's), then the rest, so a file only another tier holds is still found. Each
     // Reforged tier has a locale folder of its own inside it, where the unit voice lines' .flac files are (J6).
     private readonly Dictionary<string, string[]> _prefixes;
+    private readonly Dictionary<string, string[]> _strictPrefixes;
     private readonly string _locale;
 
     private GameFiles(CascStorage storage)
@@ -39,6 +40,12 @@ public sealed class GameFiles : IDisposable
             ["sd"] = [locale, Root, hdLocale, Hd, deLocale, De],
             ["hd"] = [hdLocale, Hd, locale, Root, deLocale, De],
             ["de"] = [deLocale, De, locale, Root, hdLocale, Hd],
+        };
+        _strictPrefixes = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["sd"] = [locale, Root],
+            ["hd"] = [hdLocale, Hd, locale, Root],
+            ["de"] = [deLocale, De, locale, Root],
         };
         if (storage.Read(Root + Aliases) is { } json)
         {
@@ -73,7 +80,7 @@ public sealed class GameFiles : IDisposable
     /// The file at a path as object data writes it, in a graphics mode (<c>sd</c> Classic, <c>hd</c> Reforged, <c>de</c>
     /// Definitive Edition; Classic when not given); null when the game has no such file.
     /// </summary>
-    public byte[]? Read(string path, string mode = "sd") => Find(path, mode) is { } found ? _storage.Read(found) : null;
+    public byte[]? Read(string path, string mode = "sd", bool strict = false) => Find(path, mode, strict) is { } found ? _storage.Read(found) : null;
 
     /// <summary>
     /// The file at a path in one locale's folder (<c>_Locales/enUS.w3mod</c>), whatever locale is installed: null when that
@@ -86,9 +93,10 @@ public sealed class GameFiles : IDisposable
     }
 
     /// <summary>The storage path the game reads for <paramref name="path"/> in a graphics mode; null when it has none.</summary>
-    public string? Find(string path, string mode = "sd")
+    public string? Find(string path, string mode = "sd", bool strict = false)
     {
-        var prefixes = _prefixes.GetValueOrDefault(mode, _prefixes["sd"]);
+        var table = strict ? _strictPrefixes : _prefixes;
+        var prefixes = table.GetValueOrDefault(mode, table["sd"]);
         var normalized = Normalized(path);
         if (normalized.Length == 0)
         {

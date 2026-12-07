@@ -185,5 +185,8 @@ public class SyncFormsTests
         Assert.Equal(
             "An IReadOnlyDictionary loops in no fixed order, which can differ between machines; use OrderedMap or OrderedSet",
             MapCode.Message("IReadOnlyDictionary<int, int> view = new Dictionary<int, int>(); foreach (var pair in view) { }"));
+        Assert.Equal(
+            "A Dictionary.Values loops in no fixed order, which can differ between machines; use OrderedMap or OrderedSet",
+            MapCode.Message("var map = new Dictionary<int, int>(); foreach (var value in map.Values) { }"));
     }
 }
