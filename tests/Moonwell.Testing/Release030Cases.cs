@@ -45,6 +45,26 @@ namespace Moonwell.Testing
             }
         }
 
+        private sealed class ConstructionWatcher : GameComponent
+        {
+            public readonly List<string> Events = new List<string>();
+
+            public override void OnConstructionStarted(Unit building)
+            {
+                Events.Add("started");
+            }
+
+            public override void OnConstructionCancelled(Unit building)
+            {
+                Events.Add("cancelled");
+            }
+
+            public override void OnConstructionFinished(Unit building)
+            {
+                Events.Add("finished");
+            }
+        }
+
         /// <summary>J441: Unit.Expire(seconds, buffId) applies timed life with the chosen buff id.</summary>
         public static void UnitExpireWithBuffId(FakeWorld world)
         {
@@ -285,6 +305,90 @@ namespace Moonwell.Testing
             world.ScreenCalls.Clear();
             Player.One.FadeOut(1f, new Color(10, 20, 30, 128));
             Expect.Equal("filter 0 to 128", string.Join("|", world.ScreenCalls), "Player.FadeOut uses Color.A");
+        }
+
+        /// <summary>J459 + J461: Simulation.ShownTo honours Local.For visibility on the local slot and returns false once ended.</summary>
+        public static void ShownToLocalAndEnded(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var window = Screen.Add(new Panel { Visible = false }, Game.Instance);
+            var button = window.Add(new Button { Text = "Go" });
+            var clicks = 0;
+            button.Clicked += player => clicks++;
+
+            Expect.Equal(false, sim.ShownTo(button, Player.One), "hidden initially");
+            Local.For(Player.One, () => window.Visible = true);
+
+            Expect.Equal(true, sim.ShownTo(button, Player.One), "shown locally to player one");
+            Expect.Equal(false, sim.ShownTo(button, Player.Two), "not shown to player two");
+
+            sim.Click(button, Player.One);
+            Expect.Equal(1, clicks, "local click runs handler");
+
+            button.End();
+            Expect.Equal(false, sim.ShownTo(button, Player.One), "ended child returns false");
+
+            var button2 = window.Add(new Button { Text = "Two" });
+            window.End();
+            Expect.Equal(false, sim.ShownTo(button2, Player.One), "ended window makes child return false");
+        }
+
+        /// <summary>J468 + J469: GameOrders names cancel and setrally, and FakeWorld.OrderUnits tracks each order's unit.</summary>
+        public static void GameOrdersAndUnits(FakeWorld world)
+        {
+            Expect.Equal("cancel", Orders.NameOf(851976), "851976 is cancel");
+            Expect.Equal("setrally", Orders.NameOf(851980), "851980 is setrally");
+
+            var first = Unit.Of(world.NewUnit(Footman))!;
+            var second = Unit.Of(world.NewUnit(Footman))!;
+
+            first.Order(851976);
+            second.OrderAt(Orders.Move, 100f, 200f);
+            first.OrderOn(Orders.Attack, second);
+
+            Expect.Equal(world.Orders.Count, world.OrderUnits.Count, "OrderUnits matches Orders length");
+            Expect.Equal("id cancel", world.Orders[0], "first order uses cancel name");
+            Expect.Same(first.Handle, world.OrderUnits[0], "first order recorded first unit");
+            Expect.Same(second.Handle, world.OrderUnits[1], "second order recorded second unit");
+            Expect.Same(first.Handle, world.OrderUnits[2], "third order recorded first unit");
+        }
+
+        /// <summary>J508: MakeIllusion updates already-taken-in Unit.IsIllusion and construction hooks fire on GameComponent.</summary>
+        public static void MakeIllusionAndConstruction(FakeWorld world)
+        {
+            var watcher = new ConstructionWatcher();
+            Game.Instance.Add(watcher);
+
+            var footmanHandle = world.NewUnit(Footman);
+            var footman = Unit.Of(footmanHandle)!;
+            Expect.Equal(false, footman.IsIllusion, "not an illusion before MakeIllusion");
+            world.MakeIllusion(footmanHandle);
+            Expect.Equal(true, footman.IsIllusion, "already-known Unit reflects MakeIllusion");
+
+            var building = world.NewUnit(ObjectTypes.FourCC("hbar"));
+            world.StartConstruction(building);
+            world.CancelConstruction(building);
+            world.FinishConstruction(building);
+            Expect.Equal("started|cancelled|finished", string.Join("|", watcher.Events), "construction events delivered");
+        }
+
+        /// <summary>J503: FakeWorld.MinMoveSpeed and MaxMoveSpeed configure the simulated clamp.</summary>
+        public static void FakeWorldMoveSpeedBounds(FakeWorld world)
+        {
+            var handle = world.NewUnit(Footman);
+            var unit = Unit.Of(handle)!;
+
+            unit.MoveSpeed = 50f;
+            Expect.Near(150f, unit.MoveSpeed, "default clamp floor is 150");
+            unit.MoveSpeed = 520f;
+            Expect.Near(400f, unit.MoveSpeed, "default clamp ceiling is 400");
+
+            world.MinMoveSpeed = 1f;
+            world.MaxMoveSpeed = 522f;
+            unit.MoveSpeed = 50f;
+            Expect.Near(50f, unit.MoveSpeed, "custom MinMoveSpeed honoured");
+            unit.MoveSpeed = 520f;
+            Expect.Near(520f, unit.MoveSpeed, "custom MaxMoveSpeed honoured");
         }
     }
 }

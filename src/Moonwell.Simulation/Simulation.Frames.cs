@@ -26,19 +26,28 @@ namespace Moonwell
             return Frames.FrameOf(frame.Handle);
         }
 
-        /// <summary>Whether a player sees the frame: it and every frame it is in are shown (Visible), and none is another player's. Read from what the map set for everyone, as the game shows it on that player's machine; what a frame was set inside Local.For is one machine's alone, and Of(frame).Shown reads this game's local machine's.</summary>
+        /// <summary>Whether a player sees the frame: it and every frame it is in have not ended, are shown (honouring what Local.For set for the local player), and none is another player's.</summary>
         public bool ShownTo(Frame frame, Player player)
         {
-            if (frame.Handle == null)
+            if (frame.Handle == null || frame.HasEnded)
             {
                 return false;
             }
 
             for (Scope? at = frame; at != null; at = at.Parent)
             {
-                if (at is Frame each && (!each.visible || (each.Player != null && each.Player != player)))
+                if (at is Frame each)
                 {
-                    return false;
+                    if (each.HasEnded || (each.Player != null && each.Player != player))
+                    {
+                        return false;
+                    }
+
+                    var isShown = player.Slot == World.LocalSlot && each.setLocally ? each.shownLocally : each.visible;
+                    if (!isShown)
+                    {
+                        return false;
+                    }
                 }
             }
 
