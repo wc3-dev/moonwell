@@ -210,7 +210,7 @@ namespace Moonwell.Build.Tests
                 }
                 """);
 
-            Assert.Equal(new[] { "0=" }, LevelsOf(ReadUnits(staged), "h001", "ucs1"));
+            Assert.Equal(new[] { "0=Nothing" }, LevelsOf(ReadUnits(staged), "h001", "ucs1"));
         }
 
         [Fact]

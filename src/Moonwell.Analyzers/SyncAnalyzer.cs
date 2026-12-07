@@ -831,6 +831,16 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 return null;
             }
 
+            if (type.ContainingType is { } owner && IsHash(owner))
+            {
+                return type.Name switch
+                {
+                    "KeyCollection" => owner.Name + ".Keys",
+                    "ValueCollection" => owner.Name + ".Values",
+                    _ => type.Name,
+                };
+            }
+
             if (IsHash(type) || hashInterfaces.Any(h => h != null && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, h)))
             {
                 return type.Name;

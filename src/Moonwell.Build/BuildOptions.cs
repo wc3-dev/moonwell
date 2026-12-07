@@ -9,6 +9,12 @@ namespace Moonwell.Build
         /// <summary>Called with each step's name as it starts (<c>Compile C#</c>, <c>Read objects</c>, <c>Compile to Lua</c>, <c>Pack the map</c>), for the tool's progress.</summary>
         public Action<string>? Step { get; init; }
 
+        /// <summary>Optional path for the built map archive; null writes to the project's default <c>build\&lt;Name&gt;.w3x</c>.</summary>
+        public string? Output { get; init; }
+
+        /// <summary>True to run the unused-object check even when an imported map has an unreadable old script.</summary>
+        public bool CheckUnused { get; init; }
+
         /// <summary>
         /// The version the map's Moonwell packages must have: null for this build's own, <see cref="PackageSources.ToolVersion"/>.
         /// The tests set it for the packages they pack with a version of their own.

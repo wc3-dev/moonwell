@@ -118,6 +118,7 @@ public sealed class InstallTests : IClassFixture<InstallTests.Install>
             "_HD.w3mod:",
             files.Find(@"ReplaceableTextures\CommandButtons\BTNPriestV1.blp"),
             StringComparison.OrdinalIgnoreCase);
+        Assert.Null(files.Find(@"ReplaceableTextures\CommandButtons\BTNPriestV1.blp", "sd", strict: true));
 
         var model = files.Read(@"units\human\Peasant\Peasant")!;
         Assert.Equal("MDLX"u8.ToArray(), model[..4]);
