@@ -1412,7 +1412,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Gives the unit an order to a place, by the game's order string ("move", "attack", "smart"), and returns the game's answer. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Gives the unit an order to a place, by the game's order string ("move", "attack", "smart"), and returns the game's answer. Note that in the game, "smart" to a point can return false even when the unit takes the order (a simulation returns true). False, and no call to the game, once the unit is gone.</summary>
         public bool OrderAt(string order, float x, float y)
         {
             if (IsGone)
@@ -1460,7 +1460,7 @@ namespace Moonwell
             return taken;
         }
 
-        /// <summary>Gives the unit an order to a place, by the game's order id; as <c>Order(int)</c>. False, and no call to the game, once the unit is gone.</summary>
+        /// <summary>Gives the unit an order to a place, by the game's order id; as <c>Order(int)</c>. In the game, <c>Orders.Smart</c> to a point can return false even when the unit takes the order (a simulation returns true). False, and no call to the game, once the unit is gone.</summary>
         public bool OrderAt(int orderId, float x, float y)
         {
             if (IsGone)
@@ -2469,8 +2469,8 @@ namespace Moonwell
 
             if (heldBy != null && (heldBy.HasEnded || heldBy.childrenEnded))
             {
-                // Add reports it and ends the given buff, adding nothing.
-                return Add(buff, heldBy);
+                // AddComponent reports it and ends the given buff, adding nothing.
+                return AddComponent(buff, heldBy);
             }
 
             // An ended buff is reported and left as it is, also where it would refresh one on the unit.
@@ -2520,7 +2520,7 @@ namespace Moonwell
             if (buff.Stacking == Stacking.Strongest)
             {
                 // A strongest buff keeps each apply's holder with its strength, which Begin takes.
-                Add(buff);
+                AddComponent(buff);
                 if (!buff.HasEnded)
                 {
                     buff.Begin(heldBy);
@@ -2530,7 +2530,7 @@ namespace Moonwell
             }
 
             buff.unheld = heldBy == null;
-            Add(buff, heldBy);
+            AddComponent(buff, heldBy);
             if (!buff.HasEnded)
             {
                 buff.Begin();

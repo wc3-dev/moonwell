@@ -834,7 +834,7 @@ members here read only fields every unit, hero and building has.
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
-| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed; 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Speed` |
+| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed (150 to 400 under standard gameplay constants, configurable in map constants and in tests via `sim.World.MinMoveSpeed` and `sim.World.MaxMoveSpeed`); 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Speed` |
 | `Owner` | read and set; the player the unit belongs to; setting gives the unit the new owner's colour |
 | `X`, `Y` | read; `MoveTo(x, y)` through the game's pathing, `PlaceAt(x, y)` with none, not even the map's edge |
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
@@ -860,7 +860,7 @@ members here read only fields every unit, hero and building has.
 | `PlayAnimation(index)` | by the animation's index in the model, from 0: the one way to pick a variant; indices differ between models |
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
-| `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`) |
+| `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`). In the game, `OrderAt("smart", ...)` / `OrderAt(Orders.Smart, ...)` can return false even though the unit takes the order, while a simulation returns true |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
@@ -1207,7 +1207,7 @@ The game's stats are units' only, and change the unit in the game:
 | `Damage`, `Armor` | the card's green bonus, red when negative; whole numbers; a percent of damage is of the middle of the white damage; for a stat Moonwell owns, `Get` is the number the game has: the white number and a whole green bonus on it |
 | `AttackSpeed` | percent points, as an item's "+15% attack speed": no base |
 | `MaxLife`, `MaxMana` | the unit's own most, shown white; whole numbers, and `Get` gives the whole number the game has; the most life never goes below 1 |
-| `MoveSpeed` | the unit's own, held to the map's least and most speed (150 to 400 unless its gameplay constants say otherwise) |
+| `MoveSpeed` | the unit's own, held to the map's least and most speed (150 to 400 unless its gameplay constants say otherwise, and configurable in tests via `sim.World.MinMoveSpeed` and `sim.World.MaxMoveSpeed`) |
 | `LifeRegen`, `ManaRegen` | the unit's own a second, to which a hero's strength and intelligence add |
 | `Strength`, `Agility`, `Intelligence` | a hero's base, shown white; whole numbers, in `Get` too: a base of 10.5 reads 11, as the hero has |
 | `AttackRange` | the first weapon's range, in game units; the game takes a change only as an add, so Moonwell puts the difference between the range wanted and the range read. `unit.Weapon(0).Range` sets the base it works on ([Weapons](#weapons)) |
@@ -2002,8 +2002,8 @@ after armor, the target's armor has cut it and only the amount can change. The l
 - `source.Damage(...)` goes through the stages too, and what it returns is the `Hit`: `(Hit?)source.Damage(target, 10f)`.
   It is null when the hit dealt nothing, as when spell immunity stops it; such a hit runs before armor only.
 - Every hit made while a reaction runs belongs to the hit it reacted to, whether it comes from `source.Damage`, a native
-  or an area. A chain ends at 8 hits, so two units that hit each other back never loop: a ninth `source.Damage`
-  throws, which ends that reaction with its error, and a ninth hit from the game is set to 0 and reported.
+  or an area. A chain ends at 8 hits by default (configurable per map via `Hit.MaxChain`), so two units that hit each other back never loop: a hit beyond the cap
+  throws from `source.Damage` (which ends that reaction with its error), and one from the game is set to 0 and reported.
 - A hit of 0 that the game starts and that is no attack, such as Storm Bolt's first, or Firebolt's before and after its
   real one, runs no reaction of the package; `OnDamaged` still sees it. An attack of 0, and a hit of 0 from
   `source.Damage`, are not silenced.
@@ -2046,7 +2046,7 @@ on a hit.
   the target and its components, the game's, the target's player's, then the source's player's. A hit's reactions never
   see a heal, nor a heal's a hit.
 - A heal made from a reaction, or a hit made from a heal's reaction, belongs to the chain that reaction is in, and the
-  chain of 8 counts both: the ninth `Heal` or `Damage` throws.
+  `Hit.MaxChain` cap (8 by default) counts both: the next `Heal` or `Damage` beyond it throws.
 - `unit.Life += 10f` stays raw, with no reaction, and the game's own heals send no event, so they stay outside.
 
 ## Maths
@@ -3379,11 +3379,12 @@ public class GuardTests
 - With the [Frames](#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
-  `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in are `Visible`, and none is
+  `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
+  (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
   another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
   when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
   A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
-  (`sim.World.LocalSlot`). `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
+  (`sim.World.LocalSlot`), and `sim.ShownTo` and `sim.Click` follow it for that slot. `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
   `sim.TypeInChat(player, "-hi")` types in a person's chat box (its text becomes that, which runs `TextChanged` with it),
   `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
   `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
@@ -3398,6 +3399,9 @@ public class GuardTests
   gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
   lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
   over this. A game started with no map seats nothing.
+- A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
+  (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
+  should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
@@ -4252,12 +4256,13 @@ Transmission.Play(uther, "Hold the bridge!", voice);              // a line in p
 - `Transmission.Play(unit, text, voice)` says a line with no cinematic: the portrait shows in the HUD's portrait place
   (seen). `Transmission.Play<Paladin>("Uther", text)` uses a unit class's portrait, for a speaker not on the map. Both
   take `shownTo:`, and a scene can `yield return` one; `IsOver` reads whether it is over.
-- `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color`, and `cine.FadeIn(seconds)` uncovers
+- `cine.FadeOut(seconds)` covers the watchers' screens with black, or a `Color` (honouring `Color.A`, 0 to 255, for partial-opacity fades), and `cine.FadeIn(seconds)` uncovers
   them from it; a scene that starts with `FadeIn` starts black. A cinematic that ends covered fades back in over 1 s,
   and a newer fade of the game or of that player is left as it is.
 - `Game.FadeOut(seconds)` and `Game.FadeIn(seconds)` do the same for every player's screen with no cinematic, as a
-  round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`, and
-  it stays covered; `FadeIn` uncovers it from black, or a `Color`, and takes the cover away after. Both return a `Wait`;
+  round start does: `yield return Game.FadeIn(1f)` from black. `FadeOut` covers the screen with black, or a `Color`
+  (honouring `Color.A` for end opacity), and
+  it stays covered; `FadeIn` uncovers it from black, or a `Color` (honouring `Color.A` for start opacity), and takes the cover away after. Both return a `Wait`;
   seconds must be 0 or more (0 is at once). `player.FadeOut(seconds)` and `player.FadeIn(seconds)` fade one player's
   screen only; `FadeOut` is safe inside `Local.For`, `FadeIn` is not, as it makes a timer for its end. The game has one
   screen filter, so the newest fade of the game, a player or a cinematic wins, and an older fade's end leaves it be.
@@ -4760,7 +4765,7 @@ text of 13 letters takes about 3 ms of every game second, and one of 53 about 11
 
 `Game.Random` draws from the game's own random generator, the one every machine shares: `Game.Random.Int(1, 6)` (both
 ends included), `Real(0f, 1f)`, `Chance(0.25f)` (true one time in four), `Angle()` in degrees, `Pick(list)` and
-`Shuffle(list)`. `new Dice(seed)` is a generator of its own with the same methods: the same seed gives the same numbers
+`Shuffle(list)`. `Pick(list)` draws once (`Int(0, list.Count - 1)`), unlike Blizzard's `ForcePickRandomPlayer`, which draws once per force member and consumes more RNG calls on the same seed. `new Dice(seed)` is a generator of its own with the same methods: the same seed gives the same numbers
 in every game and in .NET tests, for a level built from a seed. Neither may be used inside `Local.For`, where only one
 machine would draw (MW0001), and `new Random()` without a seed is refused everywhere (MW0038).
 

@@ -122,7 +122,7 @@ namespace Moonwell
             return Real(0.0f, 360.0f);
         }
 
-        /// <summary>One of the list's items, each as likely.</summary>
+        /// <summary>One of the list's items, each as likely, using a single <c>Int(0, list.Count - 1)</c> draw (unlike <c>ForcePickRandomPlayer</c>, which draws once per force member and advances the shared seed differently).</summary>
         public T Pick<T>(IReadOnlyList<T> list)
         {
             if (list.Count == 0)
