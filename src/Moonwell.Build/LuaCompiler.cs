@@ -120,7 +120,10 @@ namespace Moonwell.Build
             TextWriter? log,
             out IReadOnlyList<string> files)
         {
-            var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot);
+            var fallback = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(GameScripts.Variable))
+                ? Path.Combine(project.BuildFolder, "scripts")
+                : null;
+            var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot, fallback, log);
 
             var luaFolder = Path.Combine(project.GeneratedFolder, "lua");
             var libraries = ScriptLibraries.Extract(targetPath, luaFolder, !release);

@@ -86,6 +86,8 @@ namespace Moonwell.Objects.Tests
         [Theory]
         [InlineData("MetalHeavySlice", Moonwell.WeaponSound.MetalHeavySlice)]
         [InlineData("AxeMediumChop", Moonwell.WeaponSound.AxeMediumChop)]
+        [InlineData("Nothing", Moonwell.WeaponSound.None)]
+        [InlineData("", Moonwell.WeaponSound.None)]
         [InlineData(null, Moonwell.WeaponSound.None)]
         public void a_weapon_sound_reads_its_text(string? text, Moonwell.WeaponSound expected)
         {

@@ -11,17 +11,17 @@ namespace Moonwell.Build.Tests
     public sealed class CliTests : IDisposable
     {
         private const string Usage =
-            "moonwell build         [folder] [--release] [--verbose]\n" +
-            "moonwell run           [folder] [--release] [--verbose] [--game <exe>]\n" +
-            "moonwell watch         [folder] [--release] [--verbose] [--run] [--game <exe>]\n" +
+            "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
+            "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>]\n" +
+            "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>]\n" +
             "moonwell new           <name>\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
             "moonwell clean         [folder]\n" +
             "moonwell objects       [folder] [--to-map]\n" +
             "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +
-            "moonwell game find     <path> [--mode sd|hd|de] [--game <folder>]\n" +
-            "moonwell game extract  <path> [--out <path>] [--mode sd|hd|de] [--game <folder>]\n" +
+            "moonwell game find     <path> [--mode sd|hd|de] [--strict] [--game <folder>]\n" +
+            "moonwell game extract  <path> [--out <path>] [--mode sd|hd|de] [--strict] [--game <folder>]\n" +
             "moonwell game scripts  [--out <folder>] [--game <folder>]";
 
         private readonly SampleBuilds builds;
@@ -70,6 +70,20 @@ namespace Moonwell.Build.Tests
                 var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(moonwell).ProductVersion ?? string.Empty;
                 Assert.Equal(PackageSources.ToolVersion, version.Split('+')[0]);
             }
+        }
+
+        [Fact]
+        public void build_writes_to_custom_out_path()
+        {
+            var folder = folders.TemporaryCopyOfSample();
+            var customOut = Path.Combine(folder, "out", "CustomPreview.w3x");
+
+            var (exitCode, output, error, _) = Run("build", folder, "--out", customOut);
+
+            Assert.True(exitCode == 0, error + output);
+            Assert.True(File.Exists(customOut));
+            Assert.False(File.Exists(Path.Combine(folder, "build", "Sample.w3x")));
+            Assert.Contains($"✓ Built {customOut}", output);
         }
 
         [Fact]
@@ -162,6 +176,9 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
+        [InlineData("--out needs a path", "build", "--out")]
+        [InlineData("unknown option '--check-unused' for run", "run", "--check-unused")]
+        [InlineData("unknown option '--strict' for game scripts", "game", "scripts", "--strict")]
         [InlineData("unknown command 'deploy'", "deploy")]
         [InlineData("unknown option '--fast' for build", "build", "--fast")]
         [InlineData("unexpected argument 'two'", "build", "one", "two")]
