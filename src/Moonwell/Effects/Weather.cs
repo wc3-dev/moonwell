@@ -21,7 +21,9 @@ namespace Moonwell
 
         private weathereffect? handle;
 
-        private Weather(string kind, float left, float bottom, float right, float top, Player? shownTo)
+        private bool shown;
+
+        private Weather(string kind, float left, float bottom, float right, float top, Player? shownTo, bool shown)
         {
             this.kind = kind;
             this.left = left;
@@ -29,6 +31,7 @@ namespace Moonwell
             this.right = right;
             this.top = top;
             this.shownTo = shownTo;
+            this.shown = shown;
         }
 
         /// <summary>The weather's four-letter id, as WeatherKind names it.</summary>
@@ -55,25 +58,42 @@ namespace Moonwell
         [LocalSafe]
         public weathereffect? Handle => handle;
 
-        /// <summary>Makes weather over the whole map in a scope, which ends it when it ends, and returns it. Given shownTo, only that player sees it.</summary>
-        public static Weather Create(string kind, Scope scope, Player? shownTo = null)
+        /// <summary>Makes weather over the whole map in a scope, which ends it when it ends, and returns it. Given shownTo, only that player sees it; pass <paramref name="shown"/> false to create it off.</summary>
+        public static Weather Create(string kind, Scope scope, Player? shownTo = null, bool shown = true)
         {
             var world = Runtime.World.WorldBounds();
-            return Create(kind, world[0], world[1], world[2], world[3], scope, shownTo);
+            return Create(kind, world[0], world[1], world[2], world[3], scope, shownTo, shown);
         }
 
         /// <summary>Makes weather over a rect, by its left, bottom, right and top edges, in a scope, which ends it when it ends, and returns it. Given shownTo, only that player sees it. In a scope that has ended it ends at once, and the game is not asked to make it.</summary>
-        public static Weather Create(string kind, float left, float bottom, float right, float top, Scope scope, Player? shownTo = null)
+        public static Weather Create(string kind, float left, float bottom, float right, float top, Scope scope, Player? shownTo = null, bool shown = true)
         {
-            var weather = new Weather(kind, left, bottom, right, top, shownTo);
+            var weather = new Weather(kind, left, bottom, right, top, shownTo, shown);
             scope.Adopt(weather);
             if (!weather.HasEnded)
             {
                 weather.handle = Runtime.World.MakeWeather(kind, left, bottom, right, top);
-                Runtime.World.ShowWeather(weather.handle, shownTo == null || Runtime.World.IsLocal(shownTo.Handle));
+                if (shown)
+                {
+                    Runtime.World.ShowWeather(weather.handle, shownTo == null || Runtime.World.IsLocal(shownTo.Handle));
+                }
             }
 
             return weather;
+        }
+
+        /// <summary>Whether the weather is turned on; setting it turns the game's weather effect on or off for its viewers.</summary>
+        public bool Shown
+        {
+            get => shown;
+            set
+            {
+                shown = value;
+                if (handle != null && !HasEnded)
+                {
+                    Runtime.World.ShowWeather(handle, shown && (shownTo == null || Runtime.World.IsLocal(shownTo.Handle)));
+                }
+            }
         }
 
         /// <summary>Whether a player sees the weather: the one it was shown to, or everyone. The same on every machine.</summary>

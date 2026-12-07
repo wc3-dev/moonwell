@@ -262,6 +262,18 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Adds a unit classification to a unit.</summary>
+        public void AddKind(unit unit, UnitKind kind)
+        {
+            if (kind == UnitKind.Structure)
+            {
+                structures.Add(unit);
+                return;
+            }
+
+            MakeKind(unit, kind);
+        }
+
         /// <summary>Whether a unit is of a kind given with MakeKind or MakeStructure; a summon also when given the summoned type or a timed life, as in the game (seen 11-08).</summary>
         public bool IsKind(unit unit, UnitKind kind)
         {

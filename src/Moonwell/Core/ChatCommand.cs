@@ -48,12 +48,8 @@ namespace Moonwell
 
             var exact = options != null && options.Exact;
             var command = new ChatCommand(name.ToLower(), heard, options != null && options.Prefix, exact);
-            if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats")
-            {
-                Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command, so in a development build both run");
-            }
 #if DEBUG
-            else if (DebugTools.IsBuiltIn(command.Name))
+            if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats" || DebugTools.IsBuiltIn(command.Name))
             {
                 Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command: in a development build this one runs and the debug one steps aside");
             }

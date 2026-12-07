@@ -104,6 +104,8 @@ namespace Moonwell
         /// <summary>The level last read or set, kept for when the unit is gone.</summary>
         internal int lastLevel;
 
+        internal bool permanent;
+
         /// <summary>The ability's own cooldown for each level, and the factor a package scales it by.</summary>
         internal readonly LiveNumber cooldownNumber = new LiveNumber();
 
@@ -322,6 +324,20 @@ namespace Moonwell
             if (Usable("ResetCooldown"))
             {
                 Runtime.World.EndAbilityCooldown(Unit.Handle, Id);
+            }
+        }
+
+        /// <summary>Whether the ability stays on the unit through a morph (UnitMakeAbilityPermanent); false by default. The game provides no getter, so reading returns what Moonwell last set.</summary>
+        public bool Permanent
+        {
+            get => permanent;
+            set
+            {
+                if (Usable("Permanent"))
+                {
+                    permanent = value;
+                    Runtime.World.MakeAbilityPermanent(Unit.Handle, Id, value);
+                }
             }
         }
 

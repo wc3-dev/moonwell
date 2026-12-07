@@ -1004,38 +1004,54 @@ namespace Moonwell.Engine
         /// <summary>Whether a unit is of a kind: IsUnitType with the kind's UNIT_TYPE.</summary>
         public bool IsKind(unit unit, UnitKind kind)
         {
+            var type = UnitTypeOf(kind);
+            return type != null && Natives.IsUnitType(unit, type);
+        }
+
+        /// <summary>Adds a unit classification: UnitAddType with the kind's UNIT_TYPE.</summary>
+        public void AddKind(unit unit, UnitKind kind)
+        {
+            var type = UnitTypeOf(kind);
+            if (type != null)
+            {
+                Natives.UnitAddType(unit, type);
+            }
+        }
+
+        private static unittype? UnitTypeOf(UnitKind kind)
+        {
             switch (kind)
             {
                 case UnitKind.Structure:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_STRUCTURE);
+                    return Natives.UNIT_TYPE_STRUCTURE;
                 case UnitKind.Worker:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_PEON);
+                    return Natives.UNIT_TYPE_PEON;
                 case UnitKind.TownHall:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_TOWNHALL);
+                    return Natives.UNIT_TYPE_TOWNHALL;
                 case UnitKind.Summoned:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_SUMMONED);
+                    return Natives.UNIT_TYPE_SUMMONED;
                 case UnitKind.Mechanical:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_MECHANICAL);
+                    return Natives.UNIT_TYPE_MECHANICAL;
                 case UnitKind.Undead:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_UNDEAD);
+                    return Natives.UNIT_TYPE_UNDEAD;
                 case UnitKind.Ancient:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_ANCIENT);
+                    return Natives.UNIT_TYPE_ANCIENT;
                 case UnitKind.Giant:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_GIANT);
+                    return Natives.UNIT_TYPE_GIANT;
                 case UnitKind.Tauren:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_TAUREN);
+                    return Natives.UNIT_TYPE_TAUREN;
                 case UnitKind.Suicidal:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_SAPPER);
+                    return Natives.UNIT_TYPE_SAPPER;
                 case UnitKind.Ranged:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_RANGED_ATTACKER);
+                    return Natives.UNIT_TYPE_RANGED_ATTACKER;
                 case UnitKind.Melee:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_MELEE_ATTACKER);
+                    return Natives.UNIT_TYPE_MELEE_ATTACKER;
                 case UnitKind.AttacksGround:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_ATTACKS_GROUND);
+                    return Natives.UNIT_TYPE_ATTACKS_GROUND;
                 case UnitKind.AttacksAir:
-                    return Natives.IsUnitType(unit, Natives.UNIT_TYPE_ATTACKS_FLYING);
+                    return Natives.UNIT_TYPE_ATTACKS_FLYING;
                 default:
-                    return false;
+                    return null;
             }
         }
 
@@ -1123,10 +1139,10 @@ namespace Moonwell.Engine
             return Natives.GetOwningPlayer(unit);
         }
 
-        /// <summary>Sets the owner of a unit and its colour: SetUnitOwner.</summary>
-        public void SetOwner(unit unit, player player)
+        /// <summary>Sets the owner of a unit and optionally its colour: SetUnitOwner.</summary>
+        public void SetOwner(unit unit, player player, bool changeColor = true)
         {
-            Natives.SetUnitOwner(unit, player, true);
+            Natives.SetUnitOwner(unit, player, changeColor);
         }
 
         /// <summary>ShowUnit.</summary>
@@ -1142,6 +1158,12 @@ namespace Moonwell.Engine
             Natives.UnitRemoveBuffs(unit, true, true);
             Natives.SetUnitOwner(unit, keeper, false);
             Natives.ShowUnit(unit, false);
+        }
+
+        /// <summary>UnitRemoveBuffs.</summary>
+        public void RemoveBuffs(unit unit, bool positive, bool negative)
+        {
+            Natives.UnitRemoveBuffs(unit, positive, negative);
         }
 
         /// <summary>UnitRemoveBuffsEx.</summary>
@@ -1504,10 +1526,10 @@ namespace Moonwell.Engine
             Natives.UnitAddType(unit, Natives.UNIT_TYPE_SUMMONED);
         }
 
-        /// <summary>Gives a unit the game's timed life, with its bar, which kills it with no killer when it runs out (seen 11-08).</summary>
-        public void ApplyTimedLife(unit unit, float seconds)
+        /// <summary>Gives a unit the game's timed life with a buff id (UnitApplyTimedLife), which kills it with no killer when it runs out (seen 11-08).</summary>
+        public void ApplyTimedLife(unit unit, float seconds, int buffId)
         {
-            Natives.UnitApplyTimedLife(unit, ObjectTypes.FourCC("BTLF"), seconds);
+            Natives.UnitApplyTimedLife(unit, buffId, seconds);
         }
 
         /// <summary>Whether an ability the unit has is a hero skill, by its hero ability field.</summary>
@@ -1523,10 +1545,10 @@ namespace Moonwell.Engine
             Natives.BlzUnitHideAbility(unit, abilityId, true);
         }
 
-        /// <summary>Makes an ability stay through a morph: UnitMakeAbilityPermanent.</summary>
-        public void MakeAbilityPermanent(unit unit, int abilityId)
+        /// <summary>Makes an ability stay through a morph (or not): UnitMakeAbilityPermanent.</summary>
+        public void MakeAbilityPermanent(unit unit, int abilityId, bool permanent = true)
         {
-            Natives.UnitMakeAbilityPermanent(unit, true, abilityId);
+            Natives.UnitMakeAbilityPermanent(unit, permanent, abilityId);
         }
 
         /// <summary>Takes an ability from a unit: UnitRemoveAbility.</summary>
@@ -2076,16 +2098,22 @@ namespace Moonwell.Engine
             return Natives.GetUnitFlyHeight(unit);
         }
 
+        /// <summary>The default fly height of a unit's type: GetUnitDefaultFlyHeight.</summary>
+        public float DefaultFlyHeightOf(unit unit)
+        {
+            return Natives.GetUnitDefaultFlyHeight(unit);
+        }
+
         /// <summary>Whether the unit's type flies: IsUnitType with UNIT_TYPE_FLYING.</summary>
         public bool CanFly(unit unit)
         {
             return Natives.IsUnitType(unit, Natives.UNIT_TYPE_FLYING);
         }
 
-        /// <summary>Sets the fly height of a unit with a rate of 0: SetUnitFlyHeight.</summary>
-        public void SetFlyHeight(unit unit, float height)
+        /// <summary>Sets the fly height of a unit at the given rate (0 is at once): SetUnitFlyHeight.</summary>
+        public void SetFlyHeight(unit unit, float height, float rate = 0.0f)
         {
-            Natives.SetUnitFlyHeight(unit, height, 0.0f);
+            Natives.SetUnitFlyHeight(unit, height, rate);
         }
 
         /// <summary>Gives a unit an order with no place and no target: IssueImmediateOrder.</summary>

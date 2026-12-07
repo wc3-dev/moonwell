@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved });
                 }
 
                 return mapHooks;
@@ -79,6 +79,12 @@ namespace Moonwell
         /// <summary>Runs once for each unit Moonwell takes in as it comes into the game: made by code, trained, summoned, or placed in World Editor. A unit that came in while nothing wanted OnUnitCreated, and that Moonwell takes in later (when it is first hit, cast at or found), runs none. A unit that another reaction to its own entry (an area's enter) takes in first still runs it once, when its entry arrives, after that reaction. For the game's components, then the owner's player components.</summary>
         /// <param name="createdUnit">The unit that came into the game.</param>
         public virtual void OnUnitCreated(Unit createdUnit)
+        {
+        }
+
+        /// <summary>Runs when a unit leaves the game (when removed by code or swept after dying), after its own OnLeave: for the game's components, then its owner's player components.</summary>
+        /// <param name="removedUnit">The unit leaving the game.</param>
+        public virtual void OnUnitRemoved(Unit removedUnit)
         {
         }
 

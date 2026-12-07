@@ -93,5 +93,19 @@ namespace Moonwell
                 Errors.Report(this, ".Ended", error);
             }
         }
+
+        /// <summary>Clears references from the caster back to this ended cast.</summary>
+        internal override void Finish()
+        {
+            if (Caster.ActiveCast == this)
+            {
+                Caster.ActiveCast = null;
+            }
+
+            if (Caster.Starting == this)
+            {
+                Caster.Starting = null;
+            }
+        }
     }
 }

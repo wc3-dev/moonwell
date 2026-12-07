@@ -234,6 +234,12 @@ namespace Moonwell
         /// <summary>The fly height of each unit, 0 until set.</summary>
         private readonly Dictionary<unit, float> flyHeights = new Dictionary<unit, float>();
 
+        /// <summary>The default fly height of each unit, 0 until set by MakeFlying.</summary>
+        private readonly Dictionary<unit, float> defaultFlyHeights = new Dictionary<unit, float>();
+
+        /// <summary>The last rate passed to SetFlyHeight.</summary>
+        public float LastFlyRate;
+
         /// <summary>The orders given to units, as "immediate", "point" or "target", a space, and the order string; and the item uses, as "useitem", "useitem point" or "useitem target".</summary>
         public List<string> Orders = new List<string>();
 
@@ -484,10 +490,15 @@ namespace Moonwell
         }
 
         /// <summary>Makes a unit one whose type flies: CanFly answers true and it shows a fly height at once.</summary>
-        public void MakeFlying(unit u)
+        public void MakeFlying(unit u, float defaultHeight = 0.0f)
         {
             flyers.Add(u);
             floaters.Add(u);
+            if (defaultHeight != 0.0f)
+            {
+                defaultFlyHeights[u] = defaultHeight;
+                flyHeights[u] = defaultHeight;
+            }
         }
 
         /// <summary>Whether the unit would be seen above the ground: its type flies, or Amrf was added and removed (seen 10-21: a ground unit's fly height reads back but shows only then), and a height is set.</summary>
@@ -2290,8 +2301,11 @@ namespace Moonwell
         /// <summary>When each unit's timed life ends, in the world's time; Advance kills the unit then.</summary>
         private readonly Dictionary<unit, float> timedEnds = new Dictionary<unit, float>();
 
+        /// <summary>The buff id last given to each unit by ApplyTimedLife.</summary>
+        public readonly Dictionary<unit, int> TimedLifeBuffs = new Dictionary<unit, int>();
+
         /// <summary>Records a unit's timed life, which ends that many seconds from now (Advance kills the unit then); with one already running, the earlier of the two ends holds, as in the game (12-04). ExpireTimedLife ends it at once.</summary>
-        public void ApplyTimedLife(unit unit, float seconds)
+        public void ApplyTimedLife(unit unit, float seconds, int buffId = 0)
         {
             if (timedEnds.TryGetValue(unit, out var end) && end <= Time + seconds)
             {
@@ -2299,6 +2313,7 @@ namespace Moonwell
             }
 
             TimedLives[unit] = seconds;
+            TimedLifeBuffs[unit] = buffId;
             timedEnds[unit] = Time + seconds;
         }
 
@@ -2341,17 +2356,29 @@ namespace Moonwell
             AbilityCalls.Add("hide " + abilityId);
         }
 
-        /// <summary>Records a make-permanent call, and keeps the ability through a morph.</summary>
-        public void MakeAbilityPermanent(unit unit, int abilityId)
+        /// <summary>Records a make-permanent call, and keeps (or stops keeping) the ability through a morph.</summary>
+        public void MakeAbilityPermanent(unit unit, int abilityId, bool permanent = true)
         {
-            AbilityCalls.Add("permanent " + abilityId);
-            if (!permanentAbilities.TryGetValue(unit, out var permanent))
+            AbilityCalls.Add((permanent ? "permanent " : "unpermanent ") + abilityId);
+            if (!permanentAbilities.TryGetValue(unit, out var set))
             {
-                permanent = new HashSet<int>();
-                permanentAbilities[unit] = permanent;
+                if (!permanent)
+                {
+                    return;
+                }
+
+                set = new HashSet<int>();
+                permanentAbilities[unit] = set;
             }
 
-            permanent.Add(abilityId);
+            if (permanent)
+            {
+                set.Add(abilityId);
+            }
+            else
+            {
+                set.Remove(abilityId);
+            }
         }
 
         /// <summary>Records a remove-ability call, takes the ability from those code gave the unit, and answers whether it had it. The game fires the end-cast of a spell being cast inside the call (seen 11-02); this world fires it for every ability the unit had, which Moonwell passes over unless a cast of that ability is running.</summary>
@@ -2902,8 +2929,8 @@ namespace Moonwell
             return Kept(unitYs, unit);
         }
 
-        /// <summary>Sets the player of a unit and records "owner" with the slot and True, since the unit's colour changes too; delivers the change-owner event inside the call when listened for, as Charm's would come. First it ends the unit's channel, as the game stops a unit it gives away, before the change (seen 11-03).</summary>
-        public void SetOwner(unit unit, player player)
+        /// <summary>Sets the player of a unit and records "owner" with the slot and colour change flag; delivers the change-owner event inside the call when listened for, as Charm's would come. First it ends the unit's channel, as the game stops a unit it gives away, before the change (seen 11-03).</summary>
+        public void SetOwner(unit unit, player player, bool changeColor = true)
         {
             NoteGone(unit);
             Dummies.Stopped(unit);
@@ -2915,7 +2942,7 @@ namespace Moonwell
             }
 
             unitSlots[unit] = SlotOf(player);
-            UnitCalls.Add("owner " + SlotOf(player) + " True");
+            UnitCalls.Add("owner " + SlotOf(player) + " " + changeColor);
             if (Listening.Contains(GameEvent.OwnerChange))
             {
                 Inbound.OwnerChanged(unit);
@@ -3493,6 +3520,12 @@ namespace Moonwell
             SetUnitShown(unit, false);
         }
 
+        /// <summary>Takes off positive and/or negative game buffs of a unit (<see cref="FakeGameBuffs.RemoveMatching"/>).</summary>
+        public void RemoveBuffs(unit unit, bool positive, bool negative)
+        {
+            GameBuffs.RemoveMatching(unit, positive, negative, false, false, false, false, false);
+        }
+
         /// <summary>Takes off the game buffs of a unit that the filters match (<see cref="FakeGameBuffs.RemoveMatching"/>).</summary>
         public void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel)
         {
@@ -3544,6 +3577,12 @@ namespace Moonwell
             return Kept(flyHeights, unit);
         }
 
+        /// <summary>The default fly height of a unit; 0 until set by MakeFlying.</summary>
+        public float DefaultFlyHeightOf(unit unit)
+        {
+            return Kept(defaultFlyHeights, unit);
+        }
+
         /// <summary>Whether the unit's type flies.</summary>
         public bool CanFly(unit unit)
         {
@@ -3552,10 +3591,11 @@ namespace Moonwell
         }
 
         /// <summary>Sets the fly height of a unit.</summary>
-        public void SetFlyHeight(unit unit, float height)
+        public void SetFlyHeight(unit unit, float height, float rate = 0.0f)
         {
             NoteGone(unit);
             flyHeights[unit] = height;
+            LastFlyRate = rate;
         }
 
         /// <summary>Sets the number of inventory slots a unit has.</summary>
