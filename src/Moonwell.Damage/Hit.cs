@@ -19,6 +19,21 @@ namespace Moonwell
             Original = amount;
         }
 
+        /// <summary>How deep a chain of hits dealt from reactions may nest before throwing; 8 by default. Must be 1 or more.</summary>
+        [LocalSafe]
+        public static int MaxChain
+        {
+            get => Pipeline.MaxChain;
+            set
+            {
+                Dev.Check(value >= 1, "Hit.MaxChain: must be 1 or more");
+                if (value >= 1)
+                {
+                    Pipeline.MaxChain = value;
+                }
+            }
+        }
+
         /// <summary>
         /// How far right of a unit's x the package's words (miss, parry, block) and a crit's number are put, and how high above the
         /// ground, so they start where the game starts its own miss and crit text. First look, from screenshots at 1920x1080 on the

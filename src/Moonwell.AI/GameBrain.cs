@@ -29,6 +29,14 @@ namespace Moonwell.AI
             set { mind.SetEvery(value); }
         }
 
+        /// <summary>Optional delay in seconds for the first tick when <see cref="ThinkEvery"/> starts, bypassing Moonwell's phase spread; set in the constructor or <c>OnAdded</c>.</summary>
+        [LocalSafe]
+        public float? FirstThink
+        {
+            get { return mind.FirstThink; }
+            set { mind.SetFirstThink(value); }
+        }
+
         /// <summary>The brain's own blackboard, the first of its chain: then the game's. It ends with the brain.</summary>
         [LocalSafe]
         public Blackboard Blackboard => mind.Board;

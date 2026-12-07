@@ -29,5 +29,8 @@ namespace Moonwell
 
         /// <summary>A building's own upgrade (a Town Hall's tier) starts, is cancelled or finishes: one bit for the building's, its components' and the map components' three reactions.</summary>
         internal const int OnUpgrade = 256;
+
+        /// <summary>A unit leaves the game: the map components' OnUnitRemoved.</summary>
+        internal const int OnUnitRemoved = 512;
     }
 }

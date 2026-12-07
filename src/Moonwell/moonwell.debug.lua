@@ -125,7 +125,11 @@ function MoonwellHeldHolders()
     end
     counts[name] = (counts[name] or 0) + 1
   end
-  return kinds(counts)
+  local result = kinds(counts)
+  if left > 0 then
+    result = (result ~= "" and result .. " (" .. left .. " untraced)") or (left .. " untraced")
+  end
+  return result
 end
 
 -- The game's handles, counted as made and destroyed: each native that makes a handle of a kind that leaks is wrapped
