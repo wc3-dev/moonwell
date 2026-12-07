@@ -3,17 +3,17 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// The game's order ids, as its OrderId gave them for every order string of the ability data and the seven base orders
-    /// (3.0.1.24371, seen 11-14): 272 ids, in any case of the string, "challengingcall" giving taunt's. The 28 strings the game
-    /// read 0 for are left out, so they read 0 as any string it does not know. "board" is added: the probe of 11-24 read 852043
-    /// for it, the order a unit takes to go into a transport.
+    /// The game's order ids, as its OrderId gave them for every order string of the ability data and the base orders
+    /// (3.0.1.24371, seen 11-14): 274 ids, in any case of the string, "challengingcall" giving taunt's. The 28 strings the game
+    /// read 0 for are left out, so they read 0 as any string it does not know. "board" (852043, probe 11-24), "cancel" (851976),
+    /// and "setrally" (851980) are included.
     /// </summary>
     internal static class GameOrders
     {
         // One string read once, not a table literal, which CSharp.lua would make one call with hundreds of arguments.
         // By id; of two strings with one id, the game's name for it comes first.
         private const string Table =
-            "smart 851971 stop 851972 attack 851983 attackground 851984 move 851986 patrol 851990 holdposition "
+            "smart 851971 stop 851972 cancel 851976 setrally 851980 attack 851983 attackground 851984 move 851986 patrol 851990 holdposition "
             + "851993 build 851994 humanbuild 851995 orcbuild 851996 nightelfbuild 851997 undeadbuild 851998 harvest "
             + "852018 repair 852024 repairon 852025 repairoff 852026 revive 852039 selfdestruct 852040 board 852043 load 852046 "
             + "unload 852047 loadcorpse 852050 defend 852055 undefend 852056 dispel 852057 flare 852060 heal 852063 "
