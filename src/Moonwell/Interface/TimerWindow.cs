@@ -37,6 +37,10 @@ namespace Moonwell
 
         private Color timeColor = Color.White;
 
+        private bool titleColorSet;
+
+        private bool timeColorSet;
+
         private timerdialog? handle;
 
         private Timer? following;
@@ -120,6 +124,7 @@ namespace Moonwell
             set
             {
                 titleColor = value;
+                titleColorSet = true;
                 if (handle != null && !HasEnded)
                 {
                     Runtime.World.ColorTimerWindow(handle, true, value);
@@ -139,6 +144,7 @@ namespace Moonwell
             set
             {
                 timeColor = value;
+                timeColorSet = true;
                 if (handle != null && !HasEnded)
                 {
                     Runtime.World.ColorTimerWindow(handle, false, value);
@@ -192,8 +198,16 @@ namespace Moonwell
         {
             handle = Runtime.World.MakeTimerWindow();
             Runtime.World.TitleTimerWindow(handle, title);
-            Runtime.World.ColorTimerWindow(handle, true, titleColor);
-            Runtime.World.ColorTimerWindow(handle, false, timeColor);
+            if (titleColorSet)
+            {
+                Runtime.World.ColorTimerWindow(handle, true, titleColor);
+            }
+
+            if (timeColorSet)
+            {
+                Runtime.World.ColorTimerWindow(handle, false, timeColor);
+            }
+
             Runtime.World.CountTimerWindow(handle, Timer.Remaining);
             following ??= scope!.OwnEvery(Follow, Check);
             TimerRow.Add(this);

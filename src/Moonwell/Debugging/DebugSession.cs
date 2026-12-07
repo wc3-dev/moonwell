@@ -427,7 +427,11 @@ namespace Moonwell
             var line = text.Trim().ToLower();
             if (line == "-debug")
             {
-                Toggle();
+                if (!ChatCommand.Has("debug"))
+                {
+                    Toggle();
+                }
+
                 return;
             }
 
@@ -436,23 +440,23 @@ namespace Moonwell
                 return;
             }
 
-            if (line == "-stats")
+            if (line == "-stats" && !ChatCommand.Has("stats"))
             {
                 DebugPanel.ToggleStats();
             }
-            else if (line == "-step")
+            else if (line == "-step" && !ChatCommand.Has("step"))
             {
                 StepCommand("1");
             }
-            else if (line.StartsWith("-step "))
+            else if (line.StartsWith("-step ") && !ChatCommand.Has("step"))
             {
                 StepCommand(line.Substring(6));
             }
-            else if (line == "-speed")
+            else if (line == "-speed" && !ChatCommand.Has("speed"))
             {
                 Game.Print("Speeds: 1/4, 1/2, 1, 2, 4, 8.");
             }
-            else if (line.StartsWith("-speed "))
+            else if (line.StartsWith("-speed ") && !ChatCommand.Has("speed"))
             {
                 if (Number(line.Substring(7), out var speed))
                 {

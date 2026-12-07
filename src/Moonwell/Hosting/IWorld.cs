@@ -221,6 +221,9 @@ namespace Moonwell.Hosting
         /// <summary>Whether a unit is of a kind, as IsUnitType reads it now.</summary>
         bool IsKind(unit unit, UnitKind kind);
 
+        /// <summary>Adds a unit classification to a unit: UnitAddType.</summary>
+        void AddKind(unit unit, UnitKind kind);
+
         /// <summary>Whether a unit is invulnerable now (BlzIsUnitInvulnerable).</summary>
         bool IsInvulnerable(unit unit);
 
@@ -263,8 +266,8 @@ namespace Moonwell.Hosting
         /// <summary>The player that owns a unit; null a while after the game has removed it.</summary>
         player OwnerOf(unit unit);
 
-        /// <summary>Sets the player that owns a unit, changing the unit's colour to the new player's.</summary>
-        void SetOwner(unit unit, player player);
+        /// <summary>Sets the player that owns a unit, changing the unit's colour when <paramref name="changeColor"/> is true.</summary>
+        void SetOwner(unit unit, player player, bool changeColor = true);
 
         /// <summary>The slot state of a player, as SlotState counts it (0 empty, 1 playing, 2 left).</summary>
         int SlotStateOf(player player);
@@ -416,8 +419,8 @@ namespace Moonwell.Hosting
         /// <summary>Gives a unit the summoned type.</summary>
         void MakeSummoned(unit unit);
 
-        /// <summary>Gives a unit timed life for so many seconds, more than 0, with the game's bar.</summary>
-        void ApplyTimedLife(unit unit, float seconds);
+        /// <summary>Gives a unit timed life for so many seconds, more than 0, with the given buff id (such as 'BTLF').</summary>
+        void ApplyTimedLife(unit unit, float seconds, int buffId);
 
         /// <summary>Whether an ability the unit has is a hero skill; false when the unit lacks it.</summary>
         bool IsHeroAbility(unit unit, int abilityId);
@@ -425,8 +428,8 @@ namespace Moonwell.Hosting
         /// <summary>Hides an ability on a unit.</summary>
         void HideAbility(unit unit, int abilityId);
 
-        /// <summary>Makes an ability code gave a unit stay through a morph, which otherwise takes it away.</summary>
-        void MakeAbilityPermanent(unit unit, int abilityId);
+        /// <summary>Makes an ability code gave a unit stay through a morph (or not), which otherwise takes it away.</summary>
+        void MakeAbilityPermanent(unit unit, int abilityId, bool permanent = true);
 
         /// <summary>Takes an ability from a unit; false when the unit lacks it.</summary>
         bool RemoveAbility(unit unit, int abilityId);
@@ -683,6 +686,9 @@ namespace Moonwell.Hosting
         /// <summary>Puts a unit of a pooled class away: its order stopped, its buffs taken off, given to the keeper without changing its colour, and hidden.</summary>
         void PutAway(unit unit, player keeper);
 
+        /// <summary>Takes off positive and/or negative game buffs of a unit: UnitRemoveBuffs.</summary>
+        void RemoveBuffs(unit unit, bool positive, bool negative);
+
         /// <summary>Takes off the game buffs of a unit that the filters match: UnitRemoveBuffsEx.</summary>
         void RemoveGameBuffs(unit unit, bool positive, bool negative, bool magic, bool physical, bool timedLife, bool aura, bool autoDispel);
 
@@ -698,11 +704,14 @@ namespace Moonwell.Hosting
         /// <summary>The height a unit flies at above the ground.</summary>
         float FlyHeightOf(unit unit);
 
+        /// <summary>The default fly height of a unit's type: GetUnitDefaultFlyHeight.</summary>
+        float DefaultFlyHeightOf(unit unit);
+
         /// <summary>Whether the unit's type flies.</summary>
         bool CanFly(unit unit);
 
-        /// <summary>Sets the height a unit flies at, at once.</summary>
-        void SetFlyHeight(unit unit, float height);
+        /// <summary>Sets the height a unit flies at, at the given rate (0 is at once).</summary>
+        void SetFlyHeight(unit unit, float height, float rate = 0.0f);
 
         /// <summary>Gives a unit an order that needs no place and no target; the game's answer.</summary>
         bool OrderUnit(unit unit, string order);

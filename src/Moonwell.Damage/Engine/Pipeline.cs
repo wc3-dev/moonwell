@@ -18,8 +18,8 @@ namespace Moonwell
     /// </remarks>
     internal static class Pipeline
     {
-        /// <summary>How long a chain of hits dealt from reactions may be.</summary>
-        internal const int MaxChain = 8;
+        /// <summary>How long a chain of hits dealt from reactions may be; 8 by default.</summary>
+        internal static int MaxChain = 8;
 
         /// <summary>A unit dies when a hit leaves it at this life or below (the damage probe of 2026-10-20 on 3.0.1).</summary>
         internal const float DeathLife = 0.405f;
@@ -52,6 +52,7 @@ namespace Moonwell
             world = Worlds.Wrap(world);
 #endif
             World = world;
+            MaxChain = 8;
             listening = false;
             Watched = false;
             open.Clear();

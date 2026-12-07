@@ -332,14 +332,14 @@ namespace Moonwell.Testing
             var window = TimerWindow.Show("Mode selection", timer, Game.Instance);
             var made = world.TimerWindows[0];
             Expect.True(window.TitleColor == Color.White && window.TimeColor == Color.White, "white unless set");
-            Expect.True(made.TitleColor == Color.White && made.TimeColor == Color.White, "white in the game");
+            Expect.True(!made.TitleColorSet && !made.TimeColorSet, "game default kept until set");
             window.Title = "Vote";
             window.TitleColor = Color.TooltipGold;
             window.TimeColor = Color.Red;
             Expect.Equal("Vote", window.Title, "the title read");
             Expect.Equal("Vote", made.Title, "the title in the game");
-            Expect.True(window.TitleColor == Color.TooltipGold && made.TitleColor == Color.TooltipGold, "the title's colour");
-            Expect.True(window.TimeColor == Color.Red && made.TimeColor == Color.Red, "the time's colour");
+            Expect.True(made.TitleColorSet && window.TitleColor == Color.TooltipGold && made.TitleColor == Color.TooltipGold, "the title's colour");
+            Expect.True(made.TimeColorSet && window.TimeColor == Color.Red && made.TimeColor == Color.Red, "the time's colour");
             window.Visible = false;
             Expect.Equal(false, window.Visible, "hidden, read");
             Expect.Equal(false, made.Displayed, "hidden in the game");

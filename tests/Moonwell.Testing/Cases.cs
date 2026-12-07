@@ -97,7 +97,27 @@ namespace Moonwell.Testing
             AddUnitPlayerReads(list);
             AddCatchAndOpen(list);
             AddCameraPans(list);
+            AddRelease030(list);
             return list;
+        }
+
+        /// <summary>Adds the cases for release/0.30.0.</summary>
+        private static void AddRelease030(List<Case> list)
+        {
+            list.Add(new Case { Name = "release030.unit-expire-buff", Run = Release030Cases.UnitExpireWithBuffId });
+            list.Add(new Case { Name = "release030.ability-permanent", Run = Release030Cases.AbilityPermanentProperty });
+            list.Add(new Case { Name = "release030.unit-owner-and-kind", Run = Release030Cases.UnitSetOwnerNoRecolorAndAddKind });
+            list.Add(new Case { Name = "release030.map-unit-removed", Run = Release030Cases.MapOnUnitRemoved });
+            list.Add(new Case { Name = "release030.unit-exists", Run = Release030Cases.UnitExistsProperty });
+            list.Add(new Case { Name = "release030.unit-fly-height-reset", Run = Release030Cases.UnitFlyHeightRateAndReset });
+            list.Add(new Case { Name = "release030.unit-current-order-id", Run = Release030Cases.UnitCurrentOrderId });
+            list.Add(new Case { Name = "release030.unit-remove-buffs", Run = Release030Cases.UnitRemoveBuffsByPolarity });
+            list.Add(new Case { Name = "release030.cast-clears-active-cast", Run = Release030Cases.CastClearsCasterActiveCastOnEnd });
+            list.Add(new Case { Name = "release030.tooltip-show-local", Run = Release030Cases.TooltipShowLocal });
+            list.Add(new Case { Name = "release030.weather-shown-toggle", Run = Release030Cases.WeatherShownToggle });
+            list.Add(new Case { Name = "release030.brain-first-think", Run = Release030Cases.BrainFirstThinkDelay });
+            list.Add(new Case { Name = "release030.hit-max-chain", Run = Release030Cases.HitMaxChainConfigurable });
+            list.Add(new Case { Name = "release030.fade-alpha", Run = Release030Cases.FadeAlphaFromColor });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
@@ -926,6 +946,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
             list.Add(new Case { Name = "debug.profile.reactions", Run = ToolsCases.ProfileReactions });
             list.Add(new Case { Name = "debug.tools.map-command-wins", Run = ToolsCases.MapCommandWins });
+            list.Add(new Case { Name = "debug.tools.built-in-step-aside", Run = ToolsCases.BuiltInDebugCommandsStepAside });
             list.Add(new Case { Name = "debug.tools.cheats", Run = ToolsCases.Cheats });
             list.Add(new Case { Name = "debug.tools.cheats-on-the-selection", Run = ToolsCases.CheatsOnTheSelection });
             list.Add(new Case { Name = "debug.tools.sections", Run = ToolsCases.Sections });
