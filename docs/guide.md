@@ -661,7 +661,10 @@ public sealed class KillCounter : UnitComponent
   unit's owner, then the source's, and for `OnUnitDied` the dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
-  and `OnUnitPetChanged` ([Pets](#pets)).
+  and `OnUnitPetChanged` ([Pets](#pets)). `OnUnitAttacked(attacker, target)`, `OnItemUsed(unit, item)`,
+  `OnUnitCasting(cast)`, `OnUnitOwnerChanged(unit, previous)` and `OnHeroRevived(hero)` go there too, with the unit's
+  own versions below, and so do a building's `OnTrainStarted`, `OnTrainCancelled` and `OnTrained`
+  ([Construction, training and deliveries](#construction-training-and-deliveries)).
   `OnItemPickedUp(Unit, Item)`, `OnItemDropped(Unit, Item)` and `OnItemSold(Item, Unit shop, Unit buyer)` run for any
   unit and item, with or without a class of your own (a map whose items are imported objects needs no component on every
   unit): the game's components first, then the picking or dropping unit's player's; for a sale the buyer's player's, then
@@ -680,6 +683,19 @@ public sealed class KillCounter : UnitComponent
   point is not spent yet: `SkillPoints` reads one more than after. A hero skill given in code, by `AddAbility` or a
   higher `Level`, runs them too, once for each level gained, and `RemoveAbility` runs the ability's `OnLost`, where a
   passive undoes what `OnLearned` set up. Code spends no skill point, and taking a skill gives none back.
+- A unit's own reactions to what happens to it, each on the unit's class, then its components, then the game's
+  components, then the players' (the unit's player; for an attack the attacker's, then the attacked unit's):
+  `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
+  it, both from the game's attacked event, which comes at the start of the attack, before the damage; the map's
+  `OnUnitAttacked(attacker, target)` runs after both. `OnItemUsed(Item item)` when it uses an item, and the map's
+  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. `OnCasting(Cast cast)` when it starts
+  to cast, for every ability with or without a class, after the ability's own `OnCasting`; a cast that `OnCasting`
+  refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnOwnerChanged(Player previous)` when it
+  changes hands, by `Owner`, `SetOwner`, a native, a charm or a possession, inside the change with `Owner` already the
+  new player; the map's `OnUnitOwnerChanged(unit, previous)` runs for the new owner's components, then the previous
+  owner's. Giving a unit to the player that has it runs none. A hero's `OnRevived()` runs when its revive finishes,
+  at an altar or by `Revive`, with the hero alive; the map's is `OnHeroRevived(hero)`. A hero that reincarnates is not
+  heard. A map listens for each of these only when its code writes the reaction.
 - A reaction is a method the class overrides: one written without `override`, or with `new`, never runs, and is error
   MW0041, as is a method named like a reaction (`On...`) with other parameters. Moonwell calls a reaction: a call to one
   runs it with no event behind it and is error MW0047, except `base.OnDeath(killerUnit)` inside its own override. What a
@@ -897,8 +913,10 @@ public sealed class Border : GameComponent
   given in a reaction replaces the one heard; a stop given there holds too, as Moonwell repeats it a moment later. A
   refused Shift-queued order ends the queue, as the game can't skip one.
 - `order.Kind` is `None`, `Place` or `Target`; a target order's `X` and `Y` are its target's place, and one with
-  neither the unit's. The game's own orders run nothing: the stunned order, undefend, and the order a stun's end gives
-  back.
+  neither the unit's. The game's own orders run nothing: the stunned order, and the order a stun's end gives back.
+  Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive and not paused, as when a player ends
+  its Defend. The game gives it too just before a death, when a unit is removed and when a pause begins or ends; those
+  run nothing.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
   spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
   takes its place. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
@@ -1605,7 +1623,9 @@ hero.AbilityOf<Execute>().ResetCooldown();
   own channels, Blizzard and Starfall, have no such time (the game's field reads another spell's first number: Flame
   Strike's damage). Both are read from the game, so a field a map changes counts; `ability.LiveCastTime` reads the casting time at
   the ability's level now, beside the declared `CastTime`.
-- These run on the ability class only, not on the caster's components or the game's, and a dummy's cast runs none.
+- `OnCasting`, `OnCast` and `OnFinished` run on the ability class only. The caster's `OnCast` and the game's
+  `OnUnitCast` hear the effect; the caster's `OnCasting` and the game's `OnUnitCasting` hear the start, for abilities
+  with no class too (see the unit's reactions above). A dummy's cast runs none.
 - Cooldown and mana, per unit: `CooldownLeft` reads what is left; `StartCooldown(seconds)` starts it at any length,
   shown on the button, and 0 makes the spell ready, as `ResetCooldown()` does. `LiveCooldown` and `LiveManaCost` read
   and set the full cooldown and the cost at the ability's level now, for its next casts, where the declared fields
@@ -5031,8 +5051,11 @@ public sealed class Tally : GameComponent
 ```
 
 - Each runs on the building's class, then its components, then the game's components, then a player's: the building's
-  owner's for a construction, the worker's player's for a delivery. `OnTrained` runs on the building and its
-  components only; the map hears the trained unit with `OnUnitCreated`.
+  owner's for a construction, the worker's player's for a delivery. `OnTrained(trainedUnit)` runs on the building and
+  its components. The game's and the owner's components hear training with `OnTrainStarted(building, unitTypeId)`,
+  `OnTrainCancelled(building, unitTypeId)` and `OnTrained(building, trainedUnit)`, for any building, with or without a
+  class, after the building's own. The unit type of a start and a cancel is the type being trained; the unit comes
+  into the game at the finish.
 - A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
   building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.

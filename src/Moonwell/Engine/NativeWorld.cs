@@ -215,7 +215,18 @@ namespace Moonwell.Engine
                     Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_FINISH, () => UpgradeAction(Upgrading.Finished));
                     break;
                 case GameEvent.Train:
+                    Register(Natives.EVENT_PLAYER_UNIT_TRAIN_START, () => TrainTypeAction(Constructing.Started));
+                    Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, () => TrainTypeAction(Constructing.Cancelled));
                     Register(Natives.EVENT_PLAYER_UNIT_TRAIN_FINISH, TrainAction);
+                    break;
+                case GameEvent.Attack:
+                    Register(Natives.EVENT_PLAYER_UNIT_ATTACKED, AttackAction);
+                    break;
+                case GameEvent.ItemUse:
+                    Register(Natives.EVENT_PLAYER_UNIT_USE_ITEM, ItemUseAction);
+                    break;
+                case GameEvent.Revive:
+                    Register(Natives.EVENT_PLAYER_HERO_REVIVE_FINISH, ReviveAction);
                     break;
                 case GameEvent.Delivery:
                     for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)
@@ -267,7 +278,7 @@ namespace Moonwell.Engine
         {
             try
             {
-                Inbound.OwnerChanged(Natives.GetTriggerUnit());
+                Inbound.OwnerChanged(Natives.GetTriggerUnit(), Natives.GetChangingUnitPrevOwner());
             }
             catch (Exception error)
             {
@@ -3460,6 +3471,58 @@ namespace Moonwell.Engine
             catch (Exception error)
             {
                 Errors.Report("Moonwell.Train", error);
+            }
+        }
+
+        /// <summary>Hands a building's training start or cancel, with the unit type, to Constructing.</summary>
+        private static void TrainTypeAction(int kind)
+        {
+            try
+            {
+                Constructing.TrainType(Natives.GetTriggerUnit(), Natives.GetTrainedUnitType(), kind);
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Train", error);
+            }
+        }
+
+        /// <summary>Hands a unit's start of an attack to Inbound: the attacker, then the attacked unit.</summary>
+        private static void AttackAction()
+        {
+            try
+            {
+                Inbound.Attacked(Natives.GetAttacker(), Natives.GetTriggerUnit());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Attack", error);
+            }
+        }
+
+        /// <summary>Hands a unit's use of an item to Inbound.</summary>
+        private static void ItemUseAction()
+        {
+            try
+            {
+                Inbound.ItemUsed(Natives.GetTriggerUnit(), Natives.GetManipulatedItem());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.ItemUse", error);
+            }
+        }
+
+        /// <summary>Hands a hero's finished revive to Inbound.</summary>
+        private static void ReviveAction()
+        {
+            try
+            {
+                Inbound.Revived(Natives.GetRevivingUnit());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Revive", error);
             }
         }
 

@@ -8,7 +8,7 @@ namespace Moonwell
         /// <summary>The stunned order, the game's own, given while a unit is stunned or paused.</summary>
         private const int StunnedOrder = 851973;
 
-        /// <summary>Undefend, the game's own, given before a death and in a removal to a unit with Defend.</summary>
+        /// <summary>Undefend, which the game gives when a player ends a unit's Defend, and also before a death, in a removal and to a unit paused, given away or loaded to a transport (game facts): a unit that stays, alive and not paused, hears it as an order.</summary>
         private const int UndefendOrder = 852056;
 
         /// <summary>Board, a unit's order to go into a transport, which Load gives the cargo.</summary>
@@ -64,7 +64,7 @@ namespace Moonwell
                 Unit.Of(handle)?.ClearReturning();
             }
 
-            if (handle == ownOrder || id == UndefendOrder || (KnownUnits.Find(handle) == null && !Events.Wants(Hook.OnUnitOrdered)))
+            if (handle == ownOrder || (id == UndefendOrder && !Stays(handle)) || (KnownUnits.Find(handle) == null && !Events.Wants(Hook.OnUnitOrdered)))
             {
                 return;
             }
@@ -207,6 +207,12 @@ namespace Moonwell
 
         /// <summary>Stop.</summary>
         private const int StopOrder = 851972;
+
+        /// <summary>Whether a unit that was given undefend stays in the game: it is alive, not paused and not leaving. The game gives the order too just before a death (the unit already reads dead), in a removal and as a pause begins or ends, which is not a player's.</summary>
+        private static bool Stays(unit handle)
+        {
+            return Runtime.World.IsAlive(handle) && !Runtime.World.IsPausedUnit(handle);
+        }
 
         /// <summary>Whether an order is the transport's load on a unit Load sent to board it: the game gives it after the cargo's board, outside Moonwell's call for all but the first, so it counts as code's (J178).</summary>
         private static bool LoadsBoarding(Unit transport, int id, unit? targetUnit)

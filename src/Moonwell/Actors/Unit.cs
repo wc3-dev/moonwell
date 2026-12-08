@@ -17,7 +17,7 @@ namespace Moonwell
             {
                 if (unitHooks == null)
                 {
-                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade });
+                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnAttacking", "OnAttacked", "OnItemUsed", "OnCasting", "OnOwnerChanged" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnAttack, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange });
                 }
 
                 return unitHooks;
@@ -2633,7 +2633,7 @@ namespace Moonwell
         /// <summary>
         /// Runs when the unit is given an order, by a player or by code (inside the call), before the order is carried out and
         /// before the unit's components hear it. <c>order.Cancel()</c> refuses it; an order given here replaces it. The game's own
-        /// orders (the stunned order, undefend, the order a stun's end gives back) and Moonwell's own refusing orders run nothing.
+        /// orders (the stunned order, the order a stun's end gives back, undefend from a unit that dies, is removed or is paused) and Moonwell's own refusing orders run nothing.
         /// </summary>
         public virtual void OnOrdered(Order order)
         {
@@ -2648,6 +2648,36 @@ namespace Moonwell
         /// <summary>Runs when this unit's Pet changes, by code or as the pet died or left the game, before its components see it; Pet already reads the new one. Not for a master that has left the game itself.</summary>
         /// <param name="before">Its pet until the change, which may be dead or gone; null when it had none.</param>
         public virtual void OnPetChanged(Unit? before)
+        {
+        }
+
+        /// <summary>Runs when this unit starts an attack (the game's attacked event, before the damage), before its components and the map's components see it. Not for the unit attacked: that is OnAttacked.</summary>
+        /// <param name="target">The unit it attacks.</param>
+        public virtual void OnAttacking(Unit target)
+        {
+        }
+
+        /// <summary>Runs when another unit starts an attack on this one (the game's attacked event, before the damage), after the attacker's own reactions and before this unit's components and the map's components see it.</summary>
+        /// <param name="attacker">The unit that attacks it.</param>
+        public virtual void OnAttacked(Unit attacker)
+        {
+        }
+
+        /// <summary>Runs when this unit uses an item (the game's use-item event), before its components and the map's components see it. A powerup the game uses up on pick-up is a pick-up, not a use.</summary>
+        /// <param name="item">The item used.</param>
+        public virtual void OnItemUsed(Item item)
+        {
+        }
+
+        /// <summary>Runs when this unit starts to cast a spell (the game's channel event, before its mana, cooldown and effect), after the ability's own OnCasting and before its components and the map's components see it. It runs for every ability, with or without a class, but not for a cast the ability's OnCasting refuses, and not for a dummy's. The cast's Ended says how it ends; OnCast is when it takes effect.</summary>
+        /// <param name="cast">The cast that starts.</param>
+        public virtual void OnCasting(Cast cast)
+        {
+        }
+
+        /// <summary>Runs when this unit changes hands (given away with Owner or SetOwner, charmed, possessed), inside the change and before its components and the map's components see it; Owner already reads the new player. Not when it is given to the player that has it.</summary>
+        /// <param name="previous">The player that had it until the change.</param>
+        public virtual void OnOwnerChanged(Player previous)
         {
         }
 

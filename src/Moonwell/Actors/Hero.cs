@@ -13,7 +13,7 @@ namespace Moonwell
             {
                 if (heroHooks == null)
                 {
-                    heroHooks = new HookTable(typeof(Hero), new string[] { "OnLevelUp", "OnSkillLearned" }, new int[] { Hook.OnLevelUp, Hook.OnSkillLearned }, UnitHooks);
+                    heroHooks = new HookTable(typeof(Hero), new string[] { "OnLevelUp", "OnSkillLearned" }, new int[] { Hook.OnLevelUp, Hook.OnSkillLearned }, UnitHooks, new string[] { "OnRevived" }, new int[] { Hook2.OnRevive });
                 }
 
                 return heroHooks;
@@ -542,6 +542,11 @@ namespace Moonwell
             }
 
             return Runtime.World.ReviveAt(Handle, x, y, showEffect);
+        }
+
+        /// <summary>Runs when the hero's revive finishes (the game's hero revive finish event: an altar's revive, and Revive, inside the call), before the hero's components and the map's components see it. The hero is alive again, at its new place. Not for a hero that is brought back some other way, or that reincarnates.</summary>
+        public virtual void OnRevived()
+        {
         }
 
         /// <summary>Runs when the hero gains a level, once for each level gained, before the hero's components see it. Levels taken away run nothing.</summary>
