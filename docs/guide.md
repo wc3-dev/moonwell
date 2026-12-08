@@ -397,7 +397,7 @@ public sealed class Champion : Human.Units.Paladin
 - A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has one name for both. In the
   constructor it sets what every object of the class starts with; anywhere else it is this object (`MaxLife += 10` in
   `OnKill`). The names are `MaxLife`, `MaxMana`, `Mana` (what it starts with), `Scale`, `FlyHeight`, `Name` and `Icon` on a
-  unit and hero, `Level` on a unit that is not a hero, `Strength`, `Agility` and `Intelligence` on a hero, `Charges` on an
+  unit and hero, `Level` on a unit that is not a hero, `Strength`, `Agility` and `Intelligence` on a hero, `Name` and `Charges` on an
   item, and `MaxLife` on a destructable. They were `HitPoints`, `ManaPoints`, `ManaInitialAmount`, `ScalingValue`,
   `Height`, `UnitLevel`, `StartingStrength`, `StartingAgility`, `StartingIntelligence`, `NumberOfCharges` and a
   destructable's `HitPoints`, which are gone. Outside the constructor the old names read the declared value; write
@@ -943,6 +943,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | Item | |
 |---|---|
 | `Charges`, `Owner` | read and set; 0 charges leaves the item in place; `Owner` is the player the item belongs to: each pick-up makes it the carrier's player, and a drop leaves it |
+| `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; in a class's constructor it sets the name every item of the class starts with |
+| `Item.InRange(x, y, radius)`, `Item.InRect(left, bottom, right, top)` | the items lying on the ground there, as a new list, or into a list you keep as `Unit.InRange` does, with the same last argument, a filter; an item counts by its place; one a unit carries is not in it; not for `Local.For`. For where a unit can stand, `Terrain.CanStand` (Moonwell.Terrain) is the walkability check |
 | `X`, `Y` | read; `MoveTo(x, y)` goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
@@ -1954,10 +1956,13 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
   to cover what the player's units see there too: it beats a Reveal or Hide without it (seen). Of a player's visions on
   one place, the newest wins: the game itself keeps the oldest once it recomputes the fog, so each new vision makes the
-  player's older ones again after its own (seen).
+  player's older ones that share ground with it again after its own (seen). A vision that shares ground with none of
+  the player's others is added alone, with no fog modifier ended or made again.
 - `Game.Fog` and `Game.BlackMask` turn the fog of war and the black mask off and on for every player. With the fog off
   and the mask on, the ground a player has not explored is still black (seen). For one player, reveal the whole map:
   `player.Reveal(this)`.
+- `Game.WorldBounds` is the rect of the whole map, as the game gives it, a `PlacedRegion` with `Left`, `Bottom`, `Right`
+  and `Top` (it converts to `Bounds` where the maths package is used). It is the same on every machine.
 - `Game.Ping(x, y)` pings the minimap for everyone and `player.Ping(x, y)` for one player, in white for 3 s unless
   given a colour and seconds; they change nothing in the game, as `Print` does. `PingStyle.Flashy` adds rings, and
   `PingStyle.Attack` is the game's red warning ping. A pure red (255, 0, 0) is drawn 254, 0, 0, as `Blizzard.j` does,
@@ -2959,7 +2964,10 @@ public sealed class Guard : UnitBrain
     unit stands idle with it alive, as one that can't see or reach it.
   - `Cast(order)`, at a place or on a target, runs while the unit carries the order out and succeeds once it stops: a
     stun reads the same as a spell that went off. A second cast of the same spell is sent, and so is one on another
-    target; a cast the unit still carries out as its brain last gave it is only watched.
+    target; a cast the unit still carries out as its brain last gave it is only watched. `Cast<Human.Abilities.Thunderclap>()`,
+    with the same forms, takes the order from the ability's class: the one the build registered for it, or for Life Drain
+    (`ANdr`, `ACdr`) and Firebolt (`ANfb`, `ACfb`, `Awfb`), whose game data gives no order, the engine's `"drain"` and
+    `"firebolt"`. A class with no order known throws; give `Cast` the string then.
   - `FollowRoute(() => route)` walks a `Route`'s points from the end of the stretch between two points nearest the
     unit; `FollowRoute(() => route, Orders.Attack)` attack-moves. A route has no loop, so a patrol is a way out and a
     way back, repeated. A map gets a `Route` from `unit.FindPath(x, y)` (Moonwell.Pathing) or a procgen road's
@@ -4881,6 +4889,11 @@ first ask takes in every unit of the game. `player.Units` lists one player's uni
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
 invisibility hides it from the player.
 
+`viewer.ShowChat(from, line, channel)` shows the viewer a chat line as if the player `from` had sent it, with that
+player's name and colour and the channel's tag (`ChatChannel.All`, `Allies`, `Observers` or `Private`, `All` unless
+given), through the game's `BlzDisplayChatMessage`. The line is the text as given. It shows on the viewer's machine only,
+reaches no chat listener and changes nothing in the game, so it is safe anywhere, as `Print` is; `Print` shows no sender.
+
 `Player.Playing` is every player in the game, people and computers, and `Player.Users` the people:
 `foreach (var player in Player.Users)`. `player.SlotState` is `Empty`, `Playing` or `Left`, and `player.Controller`
 says who plays it. `OnLeave(Player leavingPlayer)` runs on the game's components, then the leaving player's.
@@ -4947,7 +4960,9 @@ In the simulation, `world.Chat(player, text)` sends a line of either kind. The f
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`
 lets `b` see what `a` sees, `a.HideVisionFrom(b)` stops it and `a.ShowsVisionTo(b)` reads it: these go one way and leave
-the alliance as it is. For anything finer, `a.SetAlliance(b, Alliance.Allied | Alliance.SharedControl)` sets what `a`
+the alliance as it is. `a.ShareControlWith(b)` lets `b` control `a`'s units and buildings (it gives shared control and
+advanced control), `a.StopSharingControlWith(b)` ends both and `a.SharesControlWith(b)` reads whether both are given;
+they go one way and leave the alliance as it is. For anything finer, `a.SetAlliance(b, Alliance.Allied | Alliance.SharedControl)` sets what `a`
 gives `b`, one way as the game keeps it, and `a.AllianceWith(b)`, `a.IsAlly(b)` and `a.IsEnemy(b)` read it.
 
 `OnAllianceChanged(Player givingPlayer, Player receivingPlayer, Alliance before)` runs on the game's components, then
@@ -5274,7 +5289,11 @@ block; the second runs on every machine. `Share(p, () => RealTime.LocalNow.Hour,
 player's hour.
 
 A replay runs the map again, but writes no files, so watching one leaves the players' files as they were. A file written
-in a game's first moments waits until Moonwell knows it is no replay.
+in a game's first moments waits until Moonwell knows it is no replay. `Game.IsReplay` reads that answer: true on the
+machine that watches a replay, which has one viewer, and false in a live game on every machine. The game gives no flag
+for it: Moonwell finds out when the value each person's machine shares comes back changed, so it reads false until that
+answer is in, a moment after the start, and it may differ between machines in that moment. It is read inside
+`Local.For`.
 
 The player can open and change a file, so check what you read, or write it encrypted: `PlayerFile.Write(player,
 "unlocks.txt", text, encrypted: true)`, read back with `ReadFile(player, "unlocks.txt", text => ..., encrypted: true)` or

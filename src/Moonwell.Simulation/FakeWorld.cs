@@ -1074,6 +1074,15 @@ namespace Moonwell
             PrintedSeconds.Add(seconds);
         }
 
+        /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>
+        public List<string> ShownChats = new List<string>();
+
+        /// <summary>Records a chat line shown to a viewer as another player's.</summary>
+        public void ShowChatTo(player viewer, player from, int channel, string line)
+        {
+            ShownChats.Add(SlotOf(viewer) + ", " + SlotOf(from) + ", " + channel + ": " + line);
+        }
+
         /// <summary>Records an error line shown to one player, as "error: " and its text.</summary>
         public void ErrorTo(player player, string text)
         {
@@ -1323,6 +1332,25 @@ namespace Moonwell
             return new List<item>(PlacedItems);
         }
 
+        /// <summary>Clears the list and fills it with the items the fake made or moved, in the order made, that have not vanished and whose place lies in the rect, its edges in.</summary>
+        public void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found)
+        {
+            found.Clear();
+            foreach (var entry in itemPlaces)
+            {
+                if (vanishedItems.Contains(entry.Key))
+                {
+                    continue;
+                }
+
+                var place = entry.Value;
+                if (place[0] >= minX && place[0] <= maxX && place[1] >= minY && place[1] <= maxY)
+                {
+                    found.Add(entry.Key);
+                }
+            }
+        }
+
         /// <summary>A copy of the destructables placed in the world.</summary>
         public List<destructable> DestructablesInWorld()
         {
@@ -1405,6 +1433,27 @@ namespace Moonwell
             }
 
             return 0;
+        }
+
+        private readonly Dictionary<item, string> itemNames = new Dictionary<item, string>();
+
+        /// <summary>The name of an item: the one set with RenameItem, else its type's name (<see cref="ObjectNameOf"/>); empty once it is removed or vanished.</summary>
+        public string ItemNameOf(item item)
+        {
+            if (vanishedItems.Contains(item))
+            {
+                return "";
+            }
+
+            return itemNames.TryGetValue(item, out var name) ? name : ObjectNameOf(ItemTypeId(item));
+        }
+
+        /// <summary>Sets the name of an item, and records an item call "rename".</summary>
+        public void RenameItem(item item, string name)
+        {
+            NoteGoneItem(item);
+            ItemCalls.Add("rename");
+            itemNames[item] = name;
         }
 
         /// <summary>The type id of an item; 0 once it is removed or vanished.</summary>

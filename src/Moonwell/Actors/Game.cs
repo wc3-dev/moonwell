@@ -37,7 +37,27 @@ namespace Moonwell
             Runtime.World.PrintToAll(text, seconds);
         }
 
-        /// <summary>Writes a line to the log, Documents\Warcraft III\CustomMapData\Moonwell\log.txt, with Moonwell's errors; it changes nothing in the game.</summary>
+        /// <summary>The rect of the whole map, as the game gives it (GetWorldBounds), read each time. A region named "World"; where the maths package is used it converts to <c>Bounds</c>. The same on every machine.</summary>
+        [LocalSafe]
+        public static PlacedRegion WorldBounds
+        {
+            get
+            {
+                var world = Runtime.World.WorldBounds();
+                return new PlacedRegion("World", world[0], world[1], world[2], world[3]);
+            }
+        }
+
+        /// <summary>
+        /// Whether this machine is watching a replay. A live game is not one on any machine; a replay has one viewer, whose
+        /// machine reads true. The game gives no flag for it: Moonwell finds out at the start of the game, when the value each
+        /// person's machine shares comes back changed, so it reads false until that answer is in, a moment after the start.
+        /// It differs between machines in that moment, so it is read inside Local.For.
+        /// </summary>
+        [MachineLocal]
+        public static bool IsReplay => ReplayGuard.IsReplay;
+
+        /// <summary>Writes a line to the log,Documents\Warcraft III\CustomMapData\Moonwell\log.txt, with Moonwell's errors; it changes nothing in the game.</summary>
         [LocalSafe]
         public static void Log(string text)
         {

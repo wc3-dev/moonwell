@@ -30,7 +30,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
     {
         ["Unit"] = new HashSet<string> { "MaxLife", "MaxMana", "Mana", "Level", "Scale", "FlyHeight", "Name", "Icon" },
         ["Hero"] = new HashSet<string> { "Strength", "Agility", "Intelligence" },
-        ["Item"] = new HashSet<string> { "Charges" },
+        ["Item"] = new HashSet<string> { "Charges", "Name" },
         ["Destructable"] = new HashSet<string> { "MaxLife", "Name" },
     };
 

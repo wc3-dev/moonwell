@@ -223,6 +223,29 @@ namespace Moonwell.Testing
             Expect.Equal(true, world.Visions[6].Ended, "End ends the reveal's new one");
         }
 
+        /// <summary>A vision that shares ground with none of the player's others is added alone, with no fog modifier ended or made again; one that shares ground still makes the older ones again.</summary>
+        public static void VisionApartAddsAlone(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            Player.One.Reveal(0f, 0f, 100f, holder);
+            Player.One.Reveal(1000f, 0f, 1100f, 100f, holder);
+            Player.One.Hide(-1000f, 1000f, 50f, holder);
+            Player.One.Reveal(0f, -2000f, 100f, -1900f, holder);
+            Expect.Equal(4, world.Visions.Count, "four places apart make four modifiers");
+            Expect.Equal(false, world.Visions[0].Ended || world.Visions[1].Ended || world.Visions[2].Ended, "none ended");
+
+            Player.One.Hide(1050f, 50f, 20f, holder);
+            Expect.Equal(6, world.Visions.Count, "a circle on the rect makes it and the rect again");
+            Expect.Equal(true, world.Visions[1].Ended, "the rect it covers was ended");
+            Expect.Equal(false, world.Visions[0].Ended || world.Visions[2].Ended || world.Visions[3].Ended, "the others stay");
+
+            Player.One.Hide(200f, 0f, 100f, holder);
+            Expect.Equal(8, world.Visions.Count, "a circle that only touches the first one's edge makes it and the first again");
+            Expect.Equal(true, world.Visions[0].Ended, "the first ended");
+            Player.Two.Reveal(0f, 0f, 100f, holder);
+            Expect.Equal(9, world.Visions.Count, "another player's vision is made alone");
+        }
+
         /// <summary>Game.Fog and Game.BlackMask read and set the game's.</summary>
         public static void FogToggles(FakeWorld world)
         {
