@@ -10,10 +10,10 @@ namespace Moonwell.Objects
         /// <summary>The id of the object; null for a class that replaces a standard object, which keeps its id.</summary>
         public string? Id { get; }
 
-        /// <summary>The id of a buff's carrier: the hidden ability that shows the buff's icon. Every declared buff needs one.</summary>
+        /// <summary>The id of a buff's carrier: the hidden ability that shows the buff's icon. Every new buff needs one; a buff that replaces a standard buff has one only when the map applies it itself.</summary>
         public string? Carrier { get; set; }
 
-        /// <summary>Gives no id: for a buff that replaces a standard buff, which still names its <see cref="Carrier"/>.</summary>
+        /// <summary>Gives no id: for a buff that replaces a standard buff, which may name its <see cref="Carrier"/>.</summary>
         public ObjectIdAttribute()
         {
         }

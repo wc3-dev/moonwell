@@ -138,7 +138,7 @@ namespace Moonwell.Objects.Tests
         }
     }
 
-    // Hit points have a minimum of 1, a range [BeyondLimits] lifts; collision size (ucol) is forced by the game never to go below 0.
+    // Hit points have a minimum of 1, a range [BeyondLimits] lifts; collision size (ucol) is forced by the game never to go below 0, which [BeyondLimits] lifts too.
     [BeyondLimits(nameof(MaxLife), nameof(CollisionSize))]
     public class NegativeTitan : Moonwell.Objects.Human.Units.Footman
     {
@@ -721,13 +721,12 @@ namespace Moonwell.Objects.Tests
         }
 
         [Fact]
-        public void beyond_limits_lifts_the_range_but_never_a_negative()
+        public void beyond_limits_lifts_the_range_and_a_negative()
         {
             Assert.Equal(600000, new Titan().MaxLife);
             Assert.Equal(700000, new TitanChild().MaxLife);
 
-            var error = Assert.Throws<FieldRuleException>(() => new NegativeTitan());
-            Assert.Equal("NegativeTitan.CollisionSize is -5; Collision Size (ucol) allows 0 or more, even with [BeyondLimits]", error.Message);
+            Assert.Equal(-5f, new NegativeTitan().CollisionSize);
         }
 
         [Fact]

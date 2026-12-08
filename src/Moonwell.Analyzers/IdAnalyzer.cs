@@ -67,14 +67,11 @@ public sealed class IdAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.NoId, named, type.Name, MissingId(kind)));
         }
-        else if (kind == "buff" && carrier == null)
+        else if (kind == "buff" && carrier == null && replaces == null)
         {
-            var at = objectId ?? replaces!;
-            var what = objectId != null && id != null
-                ? "add Carrier = \"...\" to its [ObjectId]"
-                : "add [ObjectId(Carrier = \"...\")] to it";
-            context.ReportDiagnostic(Diagnostic.Create(Rules.NoId, at.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? named, type.Name,
-                $"no carrier id; {what}, the id of the hidden ability that shows the buff's icon"));
+            // A [Replaces] buff is the game's own buff, which its standard abilities apply, so it needs no carrier unless the map applies it itself.
+            context.ReportDiagnostic(Diagnostic.Create(Rules.NoId, objectId!.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? named, type.Name,
+                "no carrier id; add Carrier = \"...\" to its [ObjectId], the id of the hidden ability that shows the buff's icon"));
         }
 
         if (id != null)
