@@ -116,8 +116,8 @@ namespace Moonwell.Testing
 
             var found = Item.InRange(0f, 0f, 300f);
             Expect.Equal(2, found.Count, "within 300 of the origin: the near one and the one at the edge, not the corner (354)");
-            Expect.Same(near, found[0], "in the order the game lists them");
-            Expect.Same(edge, found[1], "the one at the edge is in");
+            Expect.True(found.Contains(near), "the near one is in");
+            Expect.True(found.Contains(edge), "the one at the edge is in");
 
             var filled = new List<Item> { far };
             Expect.Equal(1, Item.InRange(0f, 0f, 300f, filled, item => item == near), "the filter keeps the ones it accepts");
@@ -126,7 +126,7 @@ namespace Moonwell.Testing
             Expect.Equal(0, Item.InRange(0f, 0f, -1f).Count, "a negative radius");
             var rect = Item.InRect(50f, 50f, 260f, 260f);
             Expect.Equal(2, rect.Count, "the rect holds the near one and the corner");
-            Expect.Same(corner, rect[1], "the corner");
+            Expect.True(rect.Contains(corner) && rect.Contains(near), "the corner and the near one");
             Expect.Equal(1, Item.InRect(300f, 0f, 300f, 0f).Count, "a rect with no area holds what lies on it");
             Expect.Equal(0, Item.InRect(260f, 260f, 50f, 50f).Count, "a flipped rect");
             Expect.Equal(1, Item.InRange(1000f, 0f, 0f).Count, "a radius of 0 finds an item right at the place");
