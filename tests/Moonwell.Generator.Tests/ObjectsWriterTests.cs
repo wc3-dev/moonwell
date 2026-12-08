@@ -429,9 +429,9 @@ public class ObjectsWriterTests
         Assert.Contains("protected global::Moonwell.Objects.Declared Fields => declared ??= new global::Moonwell.Objects.Declared(this);", unit);
         Assert.Contains("protected static global::Moonwell.Objects.Levels<T> Levels<T>(params T[] values)", unit);
         Assert.Contains("protected static global::Moonwell.Objects.Levels<T> PerLevel<T>(global::System.Func<int, T> formula)", unit);
-        Assert.Contains("protected void Set(string field, object value)", unit);
+        Assert.Contains("public void Set(string field, object value)", unit);
         Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;", unit);
-        Assert.Contains("protected void Set(string field, int level, object value)", unit);
+        Assert.Contains("public void Set(string field, int level, object value)", unit);
         Assert.Contains("FieldChecks.Value(\"StandardUnit\", fieldTypes, this, field, value)", unit);
         Assert.Contains("Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue(\"StandardUnit\", fieldTypes, this, field, level, value));", unit);
         Assert.Contains("[\"uhpm\"] = typeof(int),", unit);

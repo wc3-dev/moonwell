@@ -130,11 +130,11 @@ public static class ObjectsWriter
         text.Append("        /// <summary>Makes the values of a field that has one for each level from a formula of the level.</summary>\n");
         text.Append($"        protected static {Root}.Levels<T> PerLevel<T>(global::System.Func<int, T> formula)\n        {{\n");
         text.Append($"            return new {Root}.Levels<T>(formula);\n        }}\n\n");
-        text.Append("        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field.</summary>\n");
-        text.Append("        protected void Set(string field, object value)\n        {\n");
+        text.Append("        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>\n");
+        text.Append("        public void Set(string field, object value)\n        {\n");
         text.Append($"            Fields.Put(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value));\n        }}\n\n");
-        text.Append("        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field.</summary>\n");
-        text.Append("        protected void Set(string field, int level, object value)\n        {\n");
+        text.Append("        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>\n");
+        text.Append("        public void Set(string field, int level, object value)\n        {\n");
         text.Append($"            Fields.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(name)}, fieldTypes, this, field, level, value));\n        }}\n");
         text.Append(Describe(kind));
         text.Append("    }\n}\n");
@@ -168,20 +168,32 @@ public static class ObjectsWriter
                     + $"            Tooltip = Levels({Root}.Tip.AbilityTitles(name, count, HeroAbility || count > 1));\n"
                     + $"            TooltipExtended = Levels({Root}.Tip.Texts(count, text, lines, linesOf));\n"
                     + $"            TooltipLearn = {Root}.Tip.LearnTitle(name);\n"
-                    + $"            TooltipLearnExtended = {Root}.Tip.Learn(count, text, lines, linesOf);\n        }}\n";
+                    + $"            TooltipLearnExtended = {Root}.Tip.Learn(count, text, lines, linesOf);\n        }}\n\n"
+                    + "        /// <summary>Writes the four tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title of every level in place of the one it makes.</summary>\n"
+                    + $"        protected void Describe(string name, {text}, string title)\n        {{\n"
+                    + "            Describe(name, text);\n"
+                    + "            Tooltip = PerLevel(level => title);\n        }\n";
             case ObjectKind.Item:
                 return "\n"
                     + "        /// <summary>Writes the tooltips from one text: <c>Purchase Potion of Healing</c> as the title, and the text, with <c>tip.Number(250)</c> a number in gold.</summary>\n"
                     + $"        protected void Describe(string name, {text})\n        {{\n"
                     + "            Tooltip = \"Purchase \" + name;\n"
-                    + $"            TooltipExtended = {Root}.Tip.Texts(1, text)[0];\n        }}\n";
+                    + $"            TooltipExtended = {Root}.Tip.Texts(1, text)[0];\n        }}\n\n"
+                    + "        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title in place of <c>Purchase</c> and the name.</summary>\n"
+                    + $"        protected void Describe(string name, {text}, string title)\n        {{\n"
+                    + "            Describe(name, text);\n"
+                    + "            Tooltip = title;\n        }\n";
             case ObjectKind.Upgrade:
                 return "\n"
                     + "        /// <summary>Writes the tooltips from one text: each level's title, <c>Upgrade to Steel Forged Swords</c> from that level's name, and each level's text.</summary>\n"
                     + $"        protected void Describe({Root}.Levels<string> name, {text})\n        {{\n"
                     + "            var count = global::System.Math.Max(1, LevelCount);\n"
                     + $"            Tooltip = Levels({Root}.Tip.UpgradeTitles(name, count));\n"
-                    + $"            TooltipExtended = Levels({Root}.Tip.Texts(count, text));\n        }}\n";
+                    + $"            TooltipExtended = Levels({Root}.Tip.Texts(count, text));\n        }}\n\n"
+                    + "        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title of every level in place of the ones it makes.</summary>\n"
+                    + $"        protected void Describe({Root}.Levels<string> name, {text}, string title)\n        {{\n"
+                    + "            Describe(name, text);\n"
+                    + "            Tooltip = PerLevel(level => title);\n        }\n";
             default:
                 return string.Empty;
         }
