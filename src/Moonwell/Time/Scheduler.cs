@@ -15,8 +15,8 @@ namespace Moonwell
         /// <summary>The order the timer was scheduled in; a repeating timer is scheduled again, with a new number, when it is moved on to its next run, which is just before the run.</summary>
         internal readonly int sequence;
 
-        /// <summary>The timer this entry is for.</summary>
-        internal readonly Timer timer;
+        /// <summary>The timer this entry is for; null once it ended while the entry waited in the heap, so the entry holds neither the timer nor its scope until its due time.</summary>
+        internal Timer? timer;
 
         /// <summary>Whether the timer closes something (Timer.closing): it comes after the others due in the same millisecond.</summary>
         internal readonly bool closing = false;
@@ -102,6 +102,7 @@ namespace Moonwell
             var entry = new TimerEntry(timer.due, nextSequence, timer);
             nextSequence++;
             Push(entry);
+            timer.entry = entry;
             timer.queued = true;
             if (heap[0] == entry)
             {
@@ -144,7 +145,7 @@ namespace Moonwell
 #endif
                 var entry = heap[0];
                 var timer = entry.timer;
-                if (timer.HasEnded)
+                if (timer == null || timer.HasEnded)
                 {
                     Pop();
                     dead--;
@@ -166,7 +167,9 @@ namespace Moonwell
                     // Before the run, as the game's periodic timer is, so Remaining inside it is the time to the next run, a timer
                     // the run starts for the same instant comes after this one's next run, and a timer the run ends is already queued.
                     MoveOn(timer);
-                    Push(new TimerEntry(timer.due, nextSequence, timer));
+                    var next = new TimerEntry(timer.due, nextSequence, timer);
+                    timer.entry = next;
+                    Push(next);
                     nextSequence++;
                     timer.queued = true;
                 }
@@ -215,7 +218,7 @@ namespace Moonwell
             for (var i = 0; i < heap.Count; i++)
             {
                 var entry = heap[i];
-                if (entry.timer.HasEnded)
+                if (entry.timer == null || entry.timer.HasEnded)
                 {
                     continue;
                 }
@@ -239,7 +242,7 @@ namespace Moonwell
             var timers = new List<Timer>();
             for (var i = 0; i < next.Count; i++)
             {
-                timers.Add(next[i].timer);
+                timers.Add(next[i].timer!);
             }
 
             return timers;
@@ -249,7 +252,7 @@ namespace Moonwell
         /// <summary>Drops the ended timers from the top, and asks the world to wake for the next one, if any is left.</summary>
         internal void Rearm()
         {
-            while (heap.Count > 0 && heap[0].timer.HasEnded)
+            while (heap.Count > 0 && (heap[0].timer == null || heap[0].timer!.HasEnded))
             {
                 Pop();
                 dead--;
@@ -325,7 +328,7 @@ namespace Moonwell
             var kept = new List<TimerEntry>();
             for (var i = 0; i < heap.Count; i++)
             {
-                if (!heap[i].timer.HasEnded)
+                if (heap[i].timer != null && !heap[i].timer!.HasEnded)
                 {
                     kept.Add(heap[i]);
                 }
@@ -361,7 +364,11 @@ namespace Moonwell
         private TimerEntry Pop()
         {
             var top = heap[0];
-            top.timer.queued = false;
+            if (top.timer != null)
+            {
+                top.timer.queued = false;
+            }
+
             var last = heap.Count - 1;
             heap[0] = heap[last];
             heap.RemoveAt(last);
