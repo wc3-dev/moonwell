@@ -235,7 +235,7 @@ public static class GameRunner
     {
         if (options.Hd is { } hd && hd is not (0 or 2))
         {
-            throw new InvalidOperationException($"-hd {hd} is not a graphics mode: 0 is classic and 2 is Reforged");
+            throw new InvalidOperationException($"-hd {hd} is not a graphics mode: 0 is classic and 2 is Reforged, which reads the Definitive Edition art");
         }
 
         if (!System.IO.File.Exists(options.Program))

@@ -12,8 +12,8 @@ namespace Moonwell.Build.Tests
     {
         private const string Usage =
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
-            "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>]\n" +
-            "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>]\n" +
+            "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
+            "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell new           <name>\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
@@ -265,6 +265,53 @@ namespace Moonwell.Build.Tests
             Assert.Equal(game, call.Exe);
             var archive = Path.Combine(sample, "build", "Sample.w3x");
             Assert.Equal($"-launch -nowfpause -windowmode windowedfullscreen -loadfile \"{archive}\"", call.Arguments);
+        }
+
+        [Theory]
+        [InlineData("classic", true, 0)]
+        [InlineData("Classic", true, 0)]
+        [InlineData("0", true, 0)]
+        [InlineData("reforged", true, 2)]
+        [InlineData("REFORGED", true, 2)]
+        [InlineData("2", true, 2)]
+        [InlineData("1", false, 0)]
+        [InlineData("hd", false, 0)]
+        [InlineData("", false, 0)]
+        public void a_graphics_mode_is_a_name_or_the_games_number(string text, bool valid, int expected)
+        {
+            Assert.Equal(valid, Cli.TryGraphicsMode(text, out var mode));
+            Assert.Equal(expected, mode);
+        }
+
+        [Fact]
+        public void the_game_is_started_with_hd_only_when_a_graphics_mode_is_asked_for()
+        {
+            Assert.Equal("-launch -nowfpause -windowmode windowedfullscreen -loadfile \"a.w3x\"", Cli.LaunchArguments("a.w3x", null));
+            Assert.Equal("-launch -nowfpause -windowmode windowedfullscreen -hd 0 -loadfile \"a.w3x\"", Cli.LaunchArguments("a.w3x", 0));
+            Assert.Equal("-launch -nowfpause -windowmode windowedfullscreen -hd 2 -loadfile \"a.w3x\"", Cli.LaunchArguments("a.w3x", 2));
+        }
+
+        [Theory]
+        [InlineData("run", "--graphics", "hd")]
+        [InlineData("run", "--graphics")]
+        [InlineData("watch", "--run", "--graphics", "3")]
+        public void a_graphics_mode_that_is_none_is_refused_before_the_build(params string[] command)
+        {
+            var (exitCode, _, error, started) = Run(command.Take(1).Append(TestFolders.Fixture("Sample")).Concat(command.Skip(1)).ToArray());
+
+            Assert.Equal(2, exitCode);
+            Assert.Contains("--graphics takes classic, reforged, 0 or 2", error);
+            Assert.Empty(started);
+        }
+
+        [Fact]
+        public void a_graphics_mode_needs_a_game_to_start()
+        {
+            var (exitCode, _, error, started) = Run("watch", TestFolders.Fixture("Sample"), "--graphics", "reforged");
+
+            Assert.Equal(2, exitCode);
+            Assert.Contains("--graphics needs --run", error);
+            Assert.Empty(started);
         }
 
         [Fact]

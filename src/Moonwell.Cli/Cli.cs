@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Enumeration;
 using System.Reflection;
 using Moonwell.Build;
@@ -12,8 +13,8 @@ namespace Moonwell.Tool
         private static readonly (string Command, string Takes)[] Commands =
         {
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
-            ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>]"),
-            ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>]"),
+            ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
+            ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("new", "<name>"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads] [--write]"),
@@ -200,6 +201,37 @@ namespace Moonwell.Tool
         /// </summary>
         public const int LongestMapPath = 173;
 
+        /// <summary>What the game is started with: the map to load, no pause, a window, and <c>-hd</c> when a graphics mode is asked for.</summary>
+        /// <param name="archive">The built map.</param>
+        /// <param name="graphics">The graphics mode (0 or 2), or null to leave it to the game's own setting.</param>
+        internal static string LaunchArguments(string archive, int? graphics)
+        {
+            var mode = graphics is { } number ? $" -hd {number.ToString(CultureInfo.InvariantCulture)}" : string.Empty;
+            return $"-launch -nowfpause -windowmode windowedfullscreen{mode} -loadfile \"{archive}\"";
+        }
+
+        /// <summary>Reads a graphics mode: <c>classic</c> or <c>0</c> is classic, <c>reforged</c> or <c>2</c> is Reforged, whose art is the Definitive Edition's (game facts: mode 2 reads the <c>_DE.w3mod</c> files).</summary>
+        /// <param name="text">The option's value, in any case.</param>
+        /// <param name="mode">The game's <c>-hd</c> number.</param>
+        /// <returns>False for any other text.</returns>
+        internal static bool TryGraphicsMode(string? text, out int mode)
+        {
+            switch (text?.Trim().ToLowerInvariant())
+            {
+                case "classic":
+                case "0":
+                    mode = 0;
+                    return true;
+                case "reforged":
+                case "2":
+                    mode = 2;
+                    return true;
+                default:
+                    mode = 0;
+                    return false;
+            }
+        }
+
         // What the game needs before a build that starts it: the game, and a map path it loads (J185).
         private static void CheckLaunch(Options options, MapProject project)
         {
@@ -226,7 +258,7 @@ namespace Moonwell.Tool
                 ?? throw new ReportedException();
             if (options.Launch)
             {
-                start(options.Game, $"-launch -nowfpause -windowmode windowedfullscreen -loadfile \"{archive}\"");
+                start(options.Game, LaunchArguments(archive, options.Graphics));
             }
         }
 
@@ -613,9 +645,15 @@ namespace Moonwell.Tool
                     options.Game = args[++i];
                     gameGiven = true;
                 }
+                else if (argument == "--graphics" && options.Command is "run" or "watch" && i + 1 < args.Length && TryGraphicsMode(args[i + 1], out var graphics))
+                {
+                    options.Graphics = graphics;
+                    i++;
+                }
                 else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : 1))
                 {
                     problem = argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
+                        : argument == "--graphics" && options.Command is "run" or "watch" ? "--graphics takes classic, reforged, 0 or 2"
                         : argument == "--out" && builds ? "--out needs a path"
                         : Unexpected(argument, options.Command);
                     return false;
@@ -645,6 +683,7 @@ namespace Moonwell.Tool
 
             // A game is named only for a command that starts one; new needs its name, import its map and name.
             problem = gameGiven && !options.Launch ? "--game needs --run"
+                : options.Graphics != null && !options.Launch ? "--graphics needs --run"
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
                 : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
                 : options.Write && !options.Terrain ? "--write needs --terrain"
@@ -713,6 +752,9 @@ namespace Moonwell.Tool
 
             // objects --to-map: write the built object files into the source map. No build sets it (decisions 4 and 275).
             public bool ToMap { get; set; }
+
+            // run and watch --run, --graphics: the game's -hd mode; the game's own setting when not given.
+            public int? Graphics { get; set; }
 
             public string Game { get; set; } = Path.Combine(GameInstall.Places()[0], "_retail_", "x86_64", "Warcraft III.exe");
         }

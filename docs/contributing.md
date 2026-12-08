@@ -66,7 +66,7 @@ Such a test shows the game on the screen and gives it the focus for the length o
 Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
 seen or answered, so the run fails with the crash, and the game's picture can't be taken there.
 
-`--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged. The game saves it, and
+`--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (`_DE.w3mod`) in game version 3.0.1.24371. The game saves it, and
 `--hidden`'s `windowmode=0`, to `Documents\Warcraft III\War3Preferences.txt`, which is the person's own setting. A run with
 either keeps an exact byte copy of that file first, in `%LOCALAPPDATA%\Moonwell\runs` (the runner's own folder, not Documents),
 and puts it back once the game has closed, however the run ends: it fails, times out, crashes, or is cut off by Ctrl+C or the
