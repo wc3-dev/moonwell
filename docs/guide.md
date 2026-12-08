@@ -1714,6 +1714,14 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   no class or object of the map may have. Map code never meets a dummy: no `OnUnitCreated`, no order reactions, no object
   from `Unit.Of`. A dummy keeps its player until its spell is over (its channel, its duration and its missile's
   flight), as a hit names its source when it lands, and goes with its unit when the unit changes hands.
+- A map that has a dummy unit type of its own names it in `Map.cs`, `CasterDummy = "h000";`, and the build then declares no
+  `hMWd`: the casts use that type. The id is four characters, and a unit type of the source map's files, a declared
+  class's or a game unit's (the build stops for any other). Moonwell changes nothing in the type, so it needs what `hMWd`
+  has: the Locust ability only (it can't be selected or targeted, and it is not counted as an attacker or a worker), no
+  model (`.mdl`) and no shadow, no attack, no collision, movement of 0 (flying, so it stays where it stands), no cast
+  animation time (cast point and backswing 0), no mana or food use, hidden on the minimap, and a sight radius of 0, so
+  that a dummy left standing reveals nothing. The build does not check the type for any of these. The map's code never
+  meets a unit of that type either, as with `hMWd`.
 - The calls change what every machine shares, so they are not for `Local.For`.
 
 ## Summons

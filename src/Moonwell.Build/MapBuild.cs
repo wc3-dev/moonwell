@@ -200,7 +200,13 @@ namespace Moonwell.Build
             var casts = DummyType.UsedBy(targetPath);
             var written = declarations.Objects;
             var writtenIds = ids;
-            if (casts)
+            var casterDummy = settings.CasterDummy.Length == 0 ? null : settings.CasterDummy;
+            if (casterDummy != null)
+            {
+                DummyType.CheckCaster(casterDummy, ids, sourceMapIds, standard.Ids("unit"));
+            }
+
+            if (casts && casterDummy == null)
             {
                 DummyType.Check(ids, sourceMapIds);
                 written = written.Append(DummyType.Object).ToList();
@@ -247,7 +253,7 @@ namespace Moonwell.Build
             var mapAbilities = DummyType.MapAbilities(project.MapFolder);
             var watch = BuffWatch.Lines(declarations.Objects, ids, declarations.StandardClassIds, BuffWatch.StandardLists(standard, data.ValueSet, declarations.Objects))
                 .Concat(BuffWatch.IconLines(declarations.Objects, standard, data.ValueSet))
-                .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities))
+                .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities, casterDummy))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
                 .ToList();
