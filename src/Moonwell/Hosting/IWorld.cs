@@ -26,6 +26,9 @@ namespace Moonwell.Hosting
         /// <summary>Shows a line to one player, for the seconds, or for the game's own time when the seconds are below 0.</summary>
         void PrintTo(player player, string text, float seconds);
 
+        /// <summary>Shows a chat line to a viewer as sent by another player, in a channel (BlzDisplayChatMessage), on the viewer's machine only.</summary>
+        void ShowChatTo(player viewer, player from, int channel, string line);
+
         /// <summary>Shows a line to every player, for the seconds, or for the game's own time when the seconds are below 0.</summary>
         void PrintToAll(string text, float seconds);
 
@@ -113,6 +116,9 @@ namespace Moonwell.Hosting
         /// <summary>Every item in the world.</summary>
         List<item> ItemsInWorld();
 
+        /// <summary>Clears the list and fills it with the items the game lists in a rect (EnumItemsInRect), in its order; a caller pads the rect by a cell and keeps the items whose place is inside.</summary>
+        void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found);
+
         /// <summary>Every destructable in the world.</summary>
         List<destructable> DestructablesInWorld();
 
@@ -133,6 +139,12 @@ namespace Moonwell.Hosting
 
         /// <summary>The type id of an item; 0 once the game has removed it.</summary>
         int ItemTypeId(item item);
+
+        /// <summary>The name of an item in the reading player's language (GetItemName); empty once the game has removed it.</summary>
+        string ItemNameOf(item item);
+
+        /// <summary>Sets the name of one item (BlzSetItemName).</summary>
+        void RenameItem(item item, string name);
 
         /// <summary>The type id of a destructable; 0 once the game has removed it.</summary>
         int DestructableTypeId(destructable destructable);

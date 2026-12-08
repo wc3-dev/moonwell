@@ -446,11 +446,33 @@ namespace Moonwell
         /// <summary>The dummy's unit type; 0 when the map's code casts with none.</summary>
         internal static int DummyTypeId { get; private set; }
 
-        /// <summary>The order string a dummy casts a spell with; null when none is registered.</summary>
+        /// <summary>
+        /// The order string a dummy casts a spell with: the one registered for it, else the engine's order of a standard spell
+        /// whose data has no <c>Order</c> (<c>EngineOrders</c>); null when none is known.
+        /// </summary>
         internal static string? OrderOf(int abilityId)
         {
-            return castOrders.TryGetValue(abilityId, out var order) ? order : null;
+            if (castOrders.TryGetValue(abilityId, out var order))
+            {
+                return order;
+            }
+
+            return EngineOrders.TryGetValue(abilityId, out var engine) ? engine : null;
         }
+
+        /// <summary>
+        /// The orders of the standard spells that the game's data gives no <c>Order</c> for: they take their order from the
+        /// ability they are made from, in the game's code. Life Drain (ANdr, ACdr) is "drain" and Firebolt (ANfb, ACfb, Awfb)
+        /// "firebolt" (not yet seen in the game; the guide lists them). A registered order wins over these.
+        /// </summary>
+        private static readonly Dictionary<int, string> EngineOrders = new Dictionary<int, string>
+        {
+            { 0x414E6472, "drain" },
+            { 0x41436472, "drain" },
+            { 0x414E6662, "firebolt" },
+            { 0x41436662, "firebolt" },
+            { 0x41776662, "firebolt" },
+        };
 
         /// <summary>Whether a spell's targets are only its caster, so that a dummy's cast lands on the dummy.</summary>
         internal static bool SelfOnly(int abilityId)

@@ -214,6 +214,40 @@ namespace Moonwell.AI
             return new CastNode(order, null, null, target);
         }
 
+        /// <summary>The order the ability's class casts with, from the order the build registered for it, or the engine's for the standard spells whose data has none; throws when none is known.</summary>
+        private static string OrderOfAbility<T>()
+            where T : Ability
+        {
+            var order = ObjectTypes.OrderOf(ObjectTypes.IdOf<T>());
+            if (string.IsNullOrEmpty(order))
+            {
+                throw new MoonwellException("Nodes.Cast<" + typeof(T).Name + ">: no order is known for the ability: the build registers the map's own abilities and the standard ones its code names, so name its class, or give the order string to Nodes.Cast");
+            }
+
+            return order!;
+        }
+
+        /// <summary>Casts a spell with no target, as <c>Cast(string)</c>, by the order of the ability's class: <c>Nodes.Cast&lt;Human.Abilities.Thunderclap&gt;()</c>. Throws when the class has no order known; give <c>Cast</c> the order string then.</summary>
+        public static Node Cast<T>()
+            where T : Ability
+        {
+            return new CastNode(OrderOfAbility<T>(), null, null, null);
+        }
+
+        /// <summary>Casts a spell at the place the functions give, as <c>Cast(string, Func, Func)</c>, by the order of the ability's class.</summary>
+        public static Node Cast<T>(Func<float> x, Func<float> y)
+            where T : Ability
+        {
+            return new CastNode(OrderOfAbility<T>(), x, y, null);
+        }
+
+        /// <summary>Casts a spell on the widget the function gives, as <c>Cast(string, Func)</c>, by the order of the ability's class.</summary>
+        public static Node Cast<T>(Func<Widget?> target)
+            where T : Ability
+        {
+            return new CastNode(OrderOfAbility<T>(), null, null, target);
+        }
+
         /// <summary>
         /// Has the unit, a worker, build a building of a class at the place the functions give, read at the node's start,
         /// through its brain's <c>Build</c>: Running while it goes there and while the building is raised, a human's worker

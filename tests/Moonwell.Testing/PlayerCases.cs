@@ -343,6 +343,50 @@ namespace Moonwell.Testing
             Expect.True(Player.One.AllianceWith(Player.Two) == Alliance.Allied, "the alliance still stays");
         }
 
+        /// <summary>ShareControlWith gives both kinds of control one way, StopSharingControlWith takes both, and each leaves the rest of the alliance and does nothing for the player itself.</summary>
+        public static void PlayersShareControl(FakeWorld world)
+        {
+            Player.One.MakeAllies(Player.Two, sharedVision: true);
+
+            Player.One.ShareControlWith(Player.Two);
+            Expect.True(Player.One.SharesControlWith(Player.Two), "one shares control with two");
+            Expect.True(!Player.Two.SharesControlWith(Player.One), "two does not");
+            Expect.True(Player.One.AllianceWith(Player.Two) == (Alliance.Allied | Alliance.SharedVision | Alliance.SharedControl | Alliance.SharedAdvancedControl), "both kinds, and the alliance stays");
+            Expect.True(Player.Two.AllianceWith(Player.One) == (Alliance.Allied | Alliance.SharedVision), "the other way is left alone");
+
+            Player.One.StopSharingControlWith(Player.Two);
+            Expect.True(!Player.One.SharesControlWith(Player.Two), "one no longer shares control");
+            Expect.True(Player.One.AllianceWith(Player.Two) == (Alliance.Allied | Alliance.SharedVision), "both kinds ended, the alliance stays");
+
+            Player.One.SetAlliance(Player.Two, Alliance.Allied | Alliance.SharedControl);
+            Expect.True(!Player.One.SharesControlWith(Player.Two), "shared control alone is not both");
+
+            Player.One.SetAlliance(Player.One, Alliance.Passive);
+            Player.One.ShareControlWith(Player.One);
+            Expect.True(Player.One.AllianceWith(Player.One) == Alliance.Passive, "the player itself is left");
+        }
+
+        /// <summary>ShowChat gives the viewer, the sender, the channel and the line to the game.</summary>
+        public static void PlayersShowChat(FakeWorld world)
+        {
+            Player.Two.ShowChat(Player.One, "hello");
+            Player.One.ShowChat(Player.Two, "psst", ChatChannel.Private);
+
+            Expect.Equal(2, world.ShownChats.Count, "lines shown");
+            Expect.Equal("1, 0, 0: hello", world.ShownChats[0], "to two, from one, to all");
+            Expect.Equal("0, 1, 3: psst", world.ShownChats[1], "to one, from two, private");
+        }
+
+        /// <summary>Game.WorldBounds is the game's world rect, as a region.</summary>
+        public static void GameWorldBounds(FakeWorld world)
+        {
+            var bounds = Game.WorldBounds;
+            Expect.Near(-4096f, bounds.Left, "left");
+            Expect.Near(-4096f, bounds.Bottom, "bottom");
+            Expect.Near(4096f, bounds.Right, "right");
+            Expect.Near(4096f, bounds.Top, "top");
+        }
+
         /// <summary>An upgrade's level, and how far a unit type or an upgrade is allowed, are the game's.</summary>
         public static void PlayersTech(FakeWorld world)
         {

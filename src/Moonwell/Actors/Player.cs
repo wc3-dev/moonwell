@@ -475,6 +475,13 @@ namespace Moonwell
             Runtime.World.PrintTo(Handle, text, seconds);
         }
 
+        /// <summary>Shows the player a line in the chat as if the other player had sent it, with the sender's name and colour and the channel's tag (BlzDisplayChatMessage); it shows on this player's machine only, goes to no one else and no chat listener, and changes nothing in the game. The line is the text as given, with no name added.</summary>
+        [LocalSafe]
+        public void ShowChat(Player from, string line, ChatChannel channel = ChatChannel.All)
+        {
+            Runtime.World.ShowChatTo(Handle, from.Handle, (int)channel, line);
+        }
+
         /// <summary>Shows the player a line like the game's errors ("Not enough gold."): the game's message text in the error's colour, one line above the game's own error line, with the error sound; it changes nothing in the game. It is also kept in the message log (F12). Not inside Local.For, as the sound is made on every machine.</summary>
         public void Error(string text)
         {
@@ -996,6 +1003,32 @@ namespace Moonwell
             if (other != this)
             {
                 SetAlliance(other, AllianceWith(other) & ~Alliance.SharedVision);
+            }
+        }
+
+        /// <summary>Whether the other player controls what this player owns: both the shared control of its units and the advanced control of its buildings are given (<c>Alliance.SharedControl</c> and <c>Alliance.SharedAdvancedControl</c>).</summary>
+        [LocalSafe]
+        public bool SharesControlWith(Player other)
+        {
+            var given = AllianceWith(other);
+            return given.HasFlag(Alliance.SharedControl) && given.HasFlag(Alliance.SharedAdvancedControl);
+        }
+
+        /// <summary>Lets the other player control this player's units and buildings: it gives shared control and advanced control, as World Editor's Shared Control and Shared Advanced Control do. It goes one way and leaves the alliance as it is, and does nothing for the player itself.</summary>
+        public void ShareControlWith(Player other)
+        {
+            if (other != this)
+            {
+                SetAlliance(other, AllianceWith(other) | Alliance.SharedControl | Alliance.SharedAdvancedControl);
+            }
+        }
+
+        /// <summary>Takes control of this player's units and buildings from the other player: it ends both kinds, one way, and leaves the alliance as it is. It does nothing for the player itself.</summary>
+        public void StopSharingControlWith(Player other)
+        {
+            if (other != this)
+            {
+                SetAlliance(other, AllianceWith(other) & ~(Alliance.SharedControl | Alliance.SharedAdvancedControl));
             }
         }
 
