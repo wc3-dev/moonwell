@@ -455,7 +455,8 @@ public sealed class Champion : Human.Units.Paladin
   `Learn Smite - [Level %d]`); `TipLines` adds mana, cooldown, range, area and duration lines from its fields, each
   left out where it is 0. An item gets `Purchase Tonic` and its extended tooltip. An upgrade gets `Upgrade to` each
   level's name, as in `Describe(Levels("Iron Swords", "Steel Swords", "Mithril Swords"), ...)`, and each level's
-  text. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
+  text. A title of your own goes last, `Describe("Cheese", tip => ..., "Buy Cheese")`, and replaces the made title (for
+  an ability or an upgrade, at every level); the learn title and the texts are still made. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
 - A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
@@ -588,9 +589,11 @@ public sealed class ClanRaider : Orc.Units.Raider
 - The helper takes the kind base its classes share: `StandardUnit`, `StandardHero`, `StandardItem`, `StandardAbility`,
   `StandardBuff`, `StandardUpgrade`, `StandardDestructable` or `StandardDoodad`. A hero is not a `StandardUnit`, so
   heroes take a helper of their own.
-- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are
-  protected, so they stay in the class: in its constructor, or in a method of it that only constructors call. A unit's
-  `Level` stays in the constructor.
+- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id is public, so a helper
+  calls it on the object it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the type and the
+  limits as for a class's own `Set`, against the class the helper is given. For a kind base (`StandardAbility`) a field
+  only some abilities have is left to the build. `Describe` is protected, so it stays in the class. A unit's `Level`
+  stays in the constructor.
 - Only constructors call a helper, straight or through another helper, as its sets do nothing in the game. A call from
   anywhere else fails the build, naming the caller:
   `MyMap.Clan.Look sets Model, and MyMap.ClanGrunt.OnDeath calls it; declared fields are set only in the constructor, or
