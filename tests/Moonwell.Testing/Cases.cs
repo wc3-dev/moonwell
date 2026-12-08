@@ -239,6 +239,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
+            list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
+            list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
+            list.Add(new Case { Name = "simulation.replaced-refuses", Run = SimulationExactCases.ReplacedSimulationRefuses });
             list.Add(new Case { Name = "simulation.unlisted-slots", Run = SimulationGapsCases.UnlistedSlots });
             list.Add(new Case { Name = "simulation.no-slots-listed", Run = SimulationGapsCases.NoSlotsListed });
             list.Add(new Case { Name = "simulation.chat-from-no-one", Run = SimulationGapsCases.ChatFromNoOne });
@@ -1818,6 +1822,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "timers.no-drift-woken-late", Run = TimerCases.NoDriftWokenLate });
             list.Add(new Case { Name = "timers.same-time-in-creation-order", Run = TimerCases.SameTimeInCreationOrder });
             list.Add(new Case { Name = "timers.many-in-due-order", Run = TimerCases.ManyInDueOrder });
+            list.Add(new Case { Name = "timers.periodic-rearms-before-its-run", Run = TimerCases.PeriodicRearmsBeforeItsRun });
+            list.Add(new Case { Name = "timers.same-instant-order", Run = TimerCases.SameInstantOrder });
+            list.Add(new Case { Name = "timers.time-in-run-not-before-due", Run = TimerCases.TimeInRunNotBeforeDue });
+            list.Add(new Case { Name = "timers.end-in-own-run", Run = TimerCases.EndInOwnRun });
             list.Add(new Case { Name = "timers.end-cancels", Run = TimerCases.EndCancels });
             list.Add(new Case { Name = "timers.owned", Run = TimerCases.OwnerAdopts });
             list.Add(new Case { Name = "timers.error-isolated", Run = TimerCases.ErrorIsolated });
