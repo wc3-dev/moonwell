@@ -1120,6 +1120,16 @@ Reading a stat (`Get`, `GetBase`, `GetBonus`, `Modifiers`) makes and stores noth
 unit or player that never had a stat set or a modifier added keeps none, and reads the same whether or not something read it
 first.
 
+A map that names `Stat.Damage`, `Stat.Armor` or `Stat.AttackSpeed` anywhere in its code gets three abilities in its
+object data: `AMWd` (Damage bonus), `AMWa` (Armor bonus) and `AMWs` (Attack speed bonus), copies of the item bonuses
+`AItg`, `AId1` and `AIsx`. Any use of the name counts, a read (`Get`, `GetBase`, `GetBonus`), a `Modify` or a `SetBase`,
+and naming one writes all three. They give nothing until a modifier moves the stat, and the green number is the field
+Moonwell sets on them. No other stat adds an object. The abilities need the `Moonwell.Objects` package (the build fails
+without it), and a class or a source map object with one of the three ids fails the build. To read the number without
+naming the stat, use the game's own: `Natives.BlzGetUnitArmor(unit.Handle)` for armor, green bonus included,
+`Natives.BlzGetUnitBaseDamage(unit.Handle, 0)` for the first weapon's base damage, and `unit.LiveAttackCooldown` for the
+seconds between its attacks. Attack speed has no read of its own.
+
 `Stat.Named("Rage")` finds the stat made with a name, the first when two share one (a second is reported in development
 builds). It finds a ready-made or game stat by its display name too ("Life", "Crit chance", "Fire resistance"), even
 when nothing has used it yet.
