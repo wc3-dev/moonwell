@@ -914,9 +914,10 @@ public sealed class Border : GameComponent
   refused Shift-queued order ends the queue, as the game can't skip one.
 - `order.Kind` is `None`, `Place` or `Target`; a target order's `X` and `Y` are its target's place, and one with
   neither the unit's. The game's own orders run nothing: the stunned order, and the order a stun's end gives back.
-  Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive and not paused, as when a player ends
-  its Defend. The game gives it too just before a death, when a unit is removed and when a pause begins or ends; those
-  run nothing.
+  Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive, not paused and not in a
+  transport, as when a player ends its Defend. The game gives it too just before a death, when a unit is removed, when a
+  pause begins or ends and when a unit is loaded; those run nothing. A unit given to another player also gets it, after
+  its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
   spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
   takes its place. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
