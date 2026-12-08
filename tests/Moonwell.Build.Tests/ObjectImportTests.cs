@@ -129,6 +129,49 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_reference_naming_no_object_warns_with_the_object_the_field_and_the_id_and_the_object_stays_in_the_files()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                file.AddCustom("AHbz", "A0IL").Set("abuf", 1, 0, new FieldValue.Text("B031"));
+                file.AddCustom("AHbz", "A000").Set("anam", 0, 0, new FieldValue.Text("Fine"));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: kept A0IL in the object files: its field abuf names B031, which no object has", told);
+            Assert.Contains("moonwell: warning: A0IL (", told);
+            Assert.Contains(") has abuf naming B031, which no object of the map or of the game has", told);
+            Assert.NotNull(Entry(map, Kind.Ability, "A0IL"));
+            Assert.Null(EntryOrNull(map, Kind.Ability, "A000"));
+        }
+
+        [Fact]
+        public void a_reference_of_each_level_is_imported_one_level_at_a_time()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                var elemental = file.AddCustom("AHwe", "A000");
+                elemental.Set("Hwe1", 2, 0, new FieldValue.Text("hfoo"));
+            });
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
+            Assert.Contains("            SummonedUnitType[2].Set<global::Moonwell.Objects.Human.Units.Footman>();", abilities);
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Text("hfoo"), Entry(Path.Combine(project, "build", "Sample"), Kind.Ability, "A000").Find("Hwe1", 2)!.Value);
+        }
+
+        [Fact]
         public void a_new_buff_with_a_comma_in_its_inherited_extended_tooltip_gets_the_text_the_game_shows()
         {
             var project = Project();

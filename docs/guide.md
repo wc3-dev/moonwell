@@ -5738,8 +5738,11 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
   the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
-  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
-  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
+  that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
+  object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
+  level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
+  back to the file's base fields. A name another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
   shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
