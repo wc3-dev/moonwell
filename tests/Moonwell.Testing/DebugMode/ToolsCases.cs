@@ -171,7 +171,8 @@ namespace Moonwell.Testing
             world.Advance(40.0f);
             Expect.Equal(100, Leaks.Held, "held a minute on");
             Expect.Equal("Unit 100", HeldObjects.Summary(), "by class");
-            Expect.Equal(1, Logged(world, "Moonwell: Moonwell.Leak failed: 100 objects that ended over a minute ago are still held by code (Unit 100)"), "the report: " + Last(world));
+            var holder = InLua() ? "; held by 100 untraced" : string.Empty;
+            Expect.Equal(1, Logged(world, "Moonwell: Moonwell.Leak failed: 100 objects that ended over a minute ago are still held by code (Unit 100" + holder + ")"), "the report: " + Last(world));
             Expect.Equal(100, kept.Count, "the list still holds them");
         }
 
