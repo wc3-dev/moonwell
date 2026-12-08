@@ -949,6 +949,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.leaks.held", Run = ToolsCases.HeldCounted });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go", Run = ToolsCases.EndedPagesLetGo });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go-while-type-reads", Run = ToolsCases.EndedPagesLetGoWhileTypeReads });
+            list.Add(new Case { Name = "debug.leaks.removed-owned-units-let-go", Run = ToolsCases.RemovedOwnedUnitsLetGo });
+            list.Add(new Case { Name = "debug.leaks.own-timers-not-counted", Run = ToolsCases.OwnTimersNotCounted });
             list.Add(new Case { Name = "debug.leaks.held-names-holder", Run = ToolsCases.HeldNamesHolder });
             list.Add(new Case { Name = "debug.leaks.procgen-ground", Run = GrowingWorldCases.NoLeakReported });
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
