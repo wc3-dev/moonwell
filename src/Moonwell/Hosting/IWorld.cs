@@ -236,6 +236,12 @@ namespace Moonwell.Hosting
         /// <summary>A unit's defense type as the game numbers it (UNIT_IF_DEFENSE_TYPE).</summary>
         int DefenseTypeOf(unit unit);
 
+        /// <summary>Sets a unit's defense type by the game's number (UNIT_IF_DEFENSE_TYPE).</summary>
+        void SetDefenseTypeOf(unit unit, int code);
+
+        /// <summary>One number of a unit's bounty: part 0 is the base, 1 the dice and 2 the sides of each die, of its gold, or of its lumber when asked (UNIT_IF_GOLD_BOUNTY_AWARDED_*, UNIT_IF_LUMBER_BOUNTY_AWARDED_*).</summary>
+        int BountyOf(unit unit, bool lumber, int part);
+
         /// <summary>Lets a unit walk through others and through the map's obstacles, or stops it: SetUnitPathing.</summary>
         void SetPathing(unit unit, bool on);
 
@@ -370,6 +376,18 @@ namespace Moonwell.Hosting
 
         /// <summary>Ends a unit's ability's cooldown, making it ready.</summary>
         void EndAbilityCooldown(unit unit, int abilityId);
+
+        /// <summary>Ends the cooldown of every ability of a unit, and of its items' (UnitResetCooldown).</summary>
+        void ResetCooldowns(unit unit);
+
+        /// <summary>The number of levels an ability the unit has; 0 when it lacks it (ABILITY_IF_LEVELS).</summary>
+        int AbilityLevelCount(unit unit, int abilityId);
+
+        /// <summary>Disables an ability of a unit, or enables it again (BlzUnitDisableAbility); the button is hidden too when asked.</summary>
+        void DisableAbility(unit unit, int abilityId, bool disable, bool hideButton);
+
+        /// <summary>Has a hero spend a skill point on a skill, as SelectHeroSkill does; whether the skill's level went up.</summary>
+        bool LearnSkill(unit hero, int abilityId);
 
         /// <summary>The mana cost of a unit's ability at a level counted from 0.</summary>
         int AbilityManaCost(unit unit, int abilityId, int levelIndex);

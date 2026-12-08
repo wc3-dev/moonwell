@@ -98,6 +98,7 @@ namespace Moonwell.Testing
             AddCatchAndOpen(list);
             AddCameraPans(list);
             AddRelease030(list);
+            AddRelease031Units(list);
             return list;
         }
 
@@ -122,6 +123,21 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release030.game-orders-and-units", Run = Release030Cases.GameOrdersAndUnits });
             list.Add(new Case { Name = "release030.make-illusion-and-construction", Run = Release030Cases.MakeIllusionAndConstruction });
             list.Add(new Case { Name = "release030.fake-world-move-speed-bounds", Run = Release030Cases.FakeWorldMoveSpeedBounds });
+        }
+
+        /// <summary>Adds the unit, hero and ability cases for release/0.31.0.</summary>
+        private static void AddRelease031Units(List<Case> list)
+        {
+            list.Add(new Case { Name = "release031.ability-level-count", Run = Release031UnitCases.LevelCount });
+            list.Add(new Case { Name = "release031.unit-bounty", Run = Release031UnitCases.Bounty });
+            list.Add(new Case { Name = "release031.unit-live-armor", Run = Release031UnitCases.Armor });
+            list.Add(new Case { Name = "release031.unit-defense-type-set", Run = Release031UnitCases.DefenseTypeSet });
+            list.Add(new Case { Name = "release031.unit-type-default", Run = Release031UnitCases.TypeDefaultFollowsMorph });
+            list.Add(new Case { Name = "release031.hero-learn", Run = Release031UnitCases.HeroLearn });
+            list.Add(new Case { Name = "release031.unit-reset-cooldowns", Run = Release031UnitCases.ResetCooldowns });
+            list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
+            list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
+            list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>

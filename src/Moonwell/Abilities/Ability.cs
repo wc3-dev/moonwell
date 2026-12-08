@@ -178,6 +178,10 @@ namespace Moonwell
             }
         }
 
+        /// <summary>How many levels the ability has on its unit, read from the game (ABILITY_IF_LEVELS): the most Level takes. 0 when the unit lacks the ability or is gone. A declared ability's LevelCount is its type's, as its Cooldown stands beside its LiveCooldown. Setting Level past it still gives the last level and a development build still reports it.</summary>
+        [LocalSafe]
+        public int LiveLevelCount => Has() ? Runtime.World.AbilityLevelCount(Unit.Handle, Id) : 0;
+
         /// <summary>Sets the level in the game and keeps the level it gave; whether that is the level asked for. When it is not, a development build reports the level the map asked for and the one the game gave.</summary>
         internal bool SetLevelInGame(int level, int asked)
         {
@@ -341,6 +345,31 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Whether the map disabled the ability on this unit with Disable and has not enabled it since. The game has no getter, so it reads what Moonwell last set; it reads false once the ability is taken off the unit with RemoveAbility.</summary>
+        public bool Disabled => disabled;
+
+        internal bool disabled;
+
+        /// <summary>Disables the ability on this unit (BlzUnitDisableAbility): its button is greyed and it cannot be cast or ordered until Enable; with hideButton the button is hidden too. Nothing is lost: its level, cooldown and numbers stay. Does nothing on a unit without the ability, which a development build reports.</summary>
+        public void Disable(bool hideButton = false)
+        {
+            if (Usable("Disable"))
+            {
+                disabled = true;
+                Runtime.World.DisableAbility(Unit.Handle, Id, true, hideButton);
+            }
+        }
+
+        /// <summary>Enables the ability again after Disable (BlzUnitDisableAbility with false). Does nothing on a unit without the ability, which a development build reports.</summary>
+        public void Enable()
+        {
+            if (Usable("Enable"))
+            {
+                disabled = false;
+                Runtime.World.DisableAbility(Unit.Handle, Id, false, false);
+            }
+        }
+
         /// <summary>Starts the ability's cooldown on this unit for so many seconds, shown on its button, in place of what is left; any length, the full cooldown is not changed. 0 or less makes it ready, as the game does nothing for 0 (seen 11-08).</summary>
         public void StartCooldown(float seconds)
         {
@@ -416,6 +445,7 @@ namespace Moonwell
             cooldownNumber.Forget();
             manaCostNumber.Forget();
             rangeNumber.Forget();
+            disabled = false;
         }
 
         /// <summary>Runs when the unit begins a cast of the ability, before anything is spent: before its mana, its cooldown and its effect, while the caster starts to cast (the game's channel event). cast.Refuse(text) stops the cast, shows the text to the caster's owner as the game shows its errors, and nothing is spent. The cast passed here is the one OnCast gets when the spell takes effect; a cast stopped before that ends without an OnCast.</summary>

@@ -869,24 +869,39 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The map set the game's move speed (Unit.MoveSpeed) of the unit this sheet is on. A stat Moonwell owns takes it as its base, as SetBase would, and Moonwell stays in charge of the game's number. Otherwise the value is the game's new base: Moonwell's part is taken off first, the value is written, and the stat is put again on top of it, so the game's speed and Get read the value plus what the modifiers add (the game holds the written speed to the map's least and most, and the base reads what it kept). A unit that is gone is not touched.</summary>
+        /// <summary>The map set the game's move speed (Unit.MoveSpeed) or armor (Unit.LiveArmor) of the unit this sheet is on. A stat Moonwell owns takes it as its base, as SetBase would, and Moonwell stays in charge of the game's number. Otherwise the value is the game's new base: Moonwell's part is taken off first, the value is written, and the stat is put again on top of it, so the game's speed and Get read the value plus what the modifiers add (the game holds the written speed to the map's least and most, and the base reads what it kept). A unit that is gone is not touched.</summary>
         internal void GameBaseSet(Stat stat, float value)
         {
             var unit = actor as Unit;
-            if (stat.Kind != StatKind.MoveSpeed || unit == null || unit.Handle == null || unit.IsGone)
+            if ((stat.Kind != StatKind.MoveSpeed && stat.Kind != StatKind.Armor) || unit == null || unit.Handle == null || unit.IsGone)
             {
                 return;
             }
 
+            var armor = stat.Kind == StatKind.Armor;
             if (Owned(stat, out var ignored))
             {
-                SetBase(stat, value, "Unit.MoveSpeed");
+                SetBase(stat, value, armor ? "Unit.LiveArmor" : "Unit.MoveSpeed");
                 return;
             }
 
             var before = Before(stat);
             applied[stat] = 0.0f;
-            Runtime.World.SetMoveSpeed(unit.Handle, value);
+            if (armor)
+            {
+                // Whether the game's setter takes the bonus ability's field with it is not known, so Moonwell's own is taken off first and put on again after.
+                if (Runtime.World.AbilityLevel(unit.Handle, ObjectTypes.FourCC(ArmorId)) != 0)
+                {
+                    Bonus(unit.Handle, ArmorId, "Idef", false, 0.0f);
+                }
+
+                Runtime.World.SetBaseArmor(unit.Handle, value);
+            }
+            else
+            {
+                Runtime.World.SetMoveSpeed(unit.Handle, value);
+            }
+
             Changed(stat, before);
         }
 
