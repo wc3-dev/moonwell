@@ -187,6 +187,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_with_its_own_caster_registers_that_type_in_place_of_the_dummy()
+        {
+            var lines = DummyType.Lines(true, Array.Empty<UsedClass>(), Array.Empty<DeclaredObject>(), new Dictionary<string, string>(), new Dictionary<string, string>(), built.Standard, null, null, "h0CA");
+
+            Assert.Equal("global::Moonwell.ObjectTypes.DummyType(global::Moonwell.ObjectTypes.FourCC(\"h0CA\"));", Assert.Single(lines));
+        }
+
+        [Fact]
+        public void a_caster_is_a_unit_type_of_the_map_a_declared_class_or_the_game()
+        {
+            var none = new Dictionary<string, string>();
+            var units = new HashSet<string> { "hfoo" };
+
+            DummyType.CheckCaster("h0CA", none, new HashSet<string> { "h0CA" }, units);
+            DummyType.CheckCaster("h0CB", new Dictionary<string, string> { ["Map.Caster"] = "h0CB" }, new HashSet<string>(), units);
+            DummyType.CheckCaster("hfoo", none, new HashSet<string>(), units);
+            Assert.Contains("no unit type of the map has", Assert.Throws<BuildException>(() => DummyType.CheckCaster("h0CC", none, new HashSet<string>(), units)).Message, StringComparison.Ordinal);
+            Assert.Contains("four-character id", Assert.Throws<BuildException>(() => DummyType.CheckCaster("h0", none, new HashSet<string>(), units)).Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void a_source_map_object_with_the_dummys_id_fails_the_build()
         {
             var error = Assert.Throws<BuildException>(() => DummyType.Check(new Dictionary<string, string>(), new HashSet<string> { DummyType.Id }));

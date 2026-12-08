@@ -73,6 +73,7 @@ namespace Moonwell.Build
         /// <param name="standard">The standard data.</param>
         /// <param name="set">The set of tables the map's values come from; null for the base tables.</param>
         /// <param name="mapAbilities">The abilities of the source map's object files (<see cref="MapAbilities"/>); none when null.</param>
+        /// <param name="casterDummy">The map's own unit type that casts instead of the dummy this build declares (the map class's <c>CasterDummy</c>); null for the declared dummy.</param>
         public static IReadOnlyList<string> Lines(
             bool casts,
             IReadOnlyList<UsedClass> used,
@@ -81,7 +82,8 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> standardClassIds,
             StandardData standard,
             string? set,
-            IReadOnlyList<DeclaredObject>? mapAbilities = null)
+            IReadOnlyList<DeclaredObject>? mapAbilities = null,
+            string? casterDummy = null)
         {
             if (!casts)
             {
@@ -89,7 +91,7 @@ namespace Moonwell.Build
             }
 
             var spells = new Spells(standard, set, ids, standardClassIds);
-            spells.Lines.Add($"{Types}.DummyType({FourCC(Id)});");
+            spells.Lines.Add($"{Types}.DummyType({FourCC(casterDummy ?? Id)});");
             var objects = declared.ToDictionary(one => one.ClassName, StringComparer.Ordinal);
             foreach (var one in used.Where(one => one.Kind == "ability").OrderBy(one => one.FullName, StringComparer.Ordinal))
             {
@@ -309,6 +311,25 @@ namespace Moonwell.Build
             if (sourceMapIds.Contains(Id))
             {
                 throw new BuildException($"the map's object files define {Id}, which Moonwell keeps for the dummy that casts spells for CastOn and CastAt; give that object another id in World Editor");
+            }
+        }
+
+        /// <summary>Fails the build when the unit type the map names to cast with (<c>CasterDummy</c>) is no unit type of the map, a declared class's or a standard one.</summary>
+        /// <param name="casterDummy">The unit type's id as the map class wrote it.</param>
+        /// <param name="ids">The object id of each declared class and carrier.</param>
+        /// <param name="sourceMapIds">The ids the source map's object files define.</param>
+        /// <param name="standardUnits">The ids of the game's own unit types.</param>
+        /// <exception cref="BuildException">The id is not four characters, or no unit type has it.</exception>
+        public static void CheckCaster(string casterDummy, IReadOnlyDictionary<string, string> ids, IReadOnlySet<string> sourceMapIds, IReadOnlySet<string> standardUnits)
+        {
+            if (casterDummy.Length != 4)
+            {
+                throw new BuildException($"the map class's CasterDummy is \"{casterDummy}\"; it names a unit type by its four-character id, such as \"h000\"");
+            }
+
+            if (!sourceMapIds.Contains(casterDummy) && !ids.Values.Contains(casterDummy) && !standardUnits.Contains(casterDummy))
+            {
+                throw new BuildException($"the map class's CasterDummy is {casterDummy}, which no unit type of the map has: declare a class with [ObjectId(\"{casterDummy}\")] or define it in World Editor");
             }
         }
 
