@@ -428,6 +428,10 @@ public sealed class Champion : Human.Units.Paladin
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
   Castle its later levels need. Read in C#, such a list is level 1's with the changes.
+- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`. A reference an ability has for each level, such as
+  `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
+  `SummonedUnitType[2].Set<Boss>()`, and levels you leave keep the game's own object. Levels count from 1. Read it with
+  `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability that has one.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
   map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the

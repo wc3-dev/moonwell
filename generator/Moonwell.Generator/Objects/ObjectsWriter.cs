@@ -646,7 +646,8 @@ public static class ObjectsWriter
         }
         else if (field.Type == FieldType.ObjectRef)
         {
-            text.Append($"{indent}    get {{ return Fields.GetRef<{element}>({id}); }}\n");
+            var getRef = field.PerLevel ? $"GetRefLevels<{element}>(this, {id})" : $"GetRef<{element}>({id})";
+            text.Append($"{indent}    get {{ return Fields.{getRef}; }}\n");
         }
         else
         {
@@ -814,7 +815,7 @@ public static class ObjectsWriter
             case FieldType.ObjectList:
                 return $"{Root}.ObjectList<{element}>";
             case FieldType.ObjectRef:
-                return $"{Root}.ObjectRef<{element}>";
+                return field.PerLevel ? $"{Root}.Levels<{Root}.ObjectRef<{element}>>" : $"{Root}.ObjectRef<{element}>";
             default:
                 return field.PerLevel ? $"{Root}.Levels<{element}>" : element;
         }

@@ -301,6 +301,10 @@ namespace Moonwell.Build
             var generic = type.IsGenericType ? type.GetGenericTypeDefinition().FullName : null;
             switch (generic)
             {
+                case "Moonwell.Objects.Levels`1" when type.GetGenericArguments()[0].IsGenericType
+                    && type.GetGenericArguments()[0].GetGenericTypeDefinition().FullName == "Moonwell.Objects.ObjectRef`1":
+                    WholeReferenceLevels(className, field, value, type, root, levels, changed, references);
+                    break;
                 case "Moonwell.Objects.Levels`1":
                     WholeLevels(className, field, value, type, root, levels, standardLevels, changed);
                     break;
@@ -476,6 +480,41 @@ namespace Moonwell.Build
                 {
                     references.Add(name);
                 }
+            }
+        }
+
+        // A reference of each level (SummonedUnitType[2].Set<Boss>()): a level whose class differs from the standard object's at
+        // that level is written by itself, and the others keep the standard object's.
+        private void WholeReferenceLevels(string className, StandardData.ObjectField field, object value, Type type, string root, int levels, SortedDictionary<string, object?> changed, ISet<string> references)
+        {
+            try
+            {
+                type.GetMethod("Resolve", Internal)!.Invoke(value, new object[] { levels });
+            }
+            catch (TargetInvocationException wrapped) when (wrapped.InnerException != null)
+            {
+                throw MapClasses.ConstructionError(wrapped.InnerException, className, project);
+            }
+
+            var refs = (Array)type.GetProperty("Values", Internal)!.GetValue(value)!;
+            for (var i = 0; i < refs.Length; i++)
+            {
+                var reference = refs.GetValue(i)!;
+                var target = (Type?)reference.GetType().GetProperty("Type", Internal)!.GetValue(reference);
+                if (target == null)
+                {
+                    continue;
+                }
+
+                var name = MapClasses.Describe(target);
+                var names = NamesOf(standard.Value(root, field.Id, i + 1, set));
+                if (names.Count == 1 && names[0] == name)
+                {
+                    continue;
+                }
+
+                changed[Key(field.Id, i + 1)] = name;
+                references.Add(name);
             }
         }
 

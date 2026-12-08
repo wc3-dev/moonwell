@@ -622,7 +622,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Burrow()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Undead.Units.BurrowedCarrionBeetle>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.BurrowedCarrionBeetle>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -645,7 +645,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Burrow";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs2>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs2>();
                     Order = "burrow";
                     OrderStringTurnOff = "unburrow";
                     PriorityForSpellSteal = 0;
@@ -661,9 +661,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -694,9 +694,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -708,7 +708,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurrowAbu3()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Undead.Units.BurrowedCarrionBeetleUcsC>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.BurrowedCarrionBeetleUcsC>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -731,7 +731,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Burrow";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs3>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs3>();
                     Order = "burrow";
                     OrderStringTurnOff = "unburrow";
                     PriorityForSpellSteal = 0;
@@ -747,9 +747,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -780,9 +780,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -794,7 +794,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurrowAbur()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Undead.Units.BurrowedCryptFiend>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.BurrowedCryptFiend>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -817,7 +817,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Burrow";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Undead.Units.CryptFiend>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.CryptFiend>();
                     Order = "burrow";
                     OrderStringTurnOff = "unburrow";
                     PriorityForSpellSteal = 0;
@@ -833,9 +833,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -866,9 +866,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -1074,7 +1074,9 @@ namespace Moonwell.Objects
                     TooltipLearnExtended = "The Crypt Lord progenerates <AUcb,DataA1> Carrion Beetle from a target corpse to attack the Crypt Lord's enemies. Beetles are permanent, but only <AUcb,DataE1> can be controlled at a time. |n|n|cffffcc00Level 1|r - <ucs1,realHP> hit points, <ucs1,mindmg1> - <ucs1,maxdmg1> damage. |n|cffffcc00Level 2|r - <ucs2,realHP> hit points, <ucs2,mindmg1> - <ucs2,maxdmg1> damage, Beetles can learn Burrow. |n|cffffcc00Level 3|r - <ucs3,realHP> hit points, <ucs3,mindmg1> - <ucs3,maxdmg1> damage, Beetles can learn Burrow.";
                     TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.");
                     TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.");
-                    UnitTypeOne.Set<global::Moonwell.Objects.Undead.Units.CarrionBeetle>();
+                    UnitTypeOne[1].Set<global::Moonwell.Objects.Undead.Units.CarrionBeetle>();
+                    UnitTypeOne[2].Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs2>();
+                    UnitTypeOne[3].Set<global::Moonwell.Objects.Undead.Units.CarrionBeetleUcs3>();
                     UnitsSummonedTypeOne = Levels(2, 2, 2);
                     UnitsSummonedTypeTwo = Levels(0, 0, 0);
                     UseNewDefaultLevelCap = false;
@@ -1100,16 +1102,16 @@ namespace Moonwell.Objects
 
                 /// <summary>Unit Type One (Rai3).</summary>
                 [global::Moonwell.Objects.Field("Rai3", Label = "Unit Type One")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeOne
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeOne
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai3"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai3"); }
                 }
 
                 /// <summary>Unit Type Two (Rai4).</summary>
                 [global::Moonwell.Objects.Field("Rai4", Label = "Unit Type Two")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeTwo
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeTwo
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai4"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai4"); }
                 }
 
                 /// <summary>Max Units Summoned (Ucb5), 0 to 24.</summary>
@@ -1228,7 +1230,7 @@ namespace Moonwell.Objects
                     CastTime = Levels(0f);
                     CheckDependencies = true;
                     Cooldown = Levels(15f);
-                    CorpseUnitType.Set<global::Moonwell.Objects.Undead.Units.Ghoul>();
+                    CorpseUnitType[1].Set<global::Moonwell.Objects.Undead.Units.Ghoul>();
                     Duration = Levels(0f);
                     HeroAbility = false;
                     HeroDuration = Levels(0f);
@@ -1276,9 +1278,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Corpse Unit Type (Gydu).</summary>
                 [global::Moonwell.Objects.Field("Gydu", Label = "Corpse Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> CorpseUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> CorpseUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Gydu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Gydu"); }
                 }
             }
 
@@ -1780,7 +1782,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DestroyerForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Undead.Units.Destroyer>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.Destroyer>();
                     AltitudeAdjustmentDuration = Levels(1f);
                     Area = Levels(-1f);
                     ButtonPositionNormalX = 3;
@@ -1803,7 +1805,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable | global::Moonwell.Objects.MorphFlags.ImmediateLanding | global::Moonwell.Objects.MorphFlags.ImmediateTakeOff | global::Moonwell.Objects.MorphFlags.Permanent | global::Moonwell.Objects.MorphFlags.RequiresPayment);
                     Name = "Destroyer Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Undead.Units.ObsidianStatue>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.ObsidianStatue>();
                     Order = "sphinxform";
                     OrderStringTurnOff = "unsphinxform";
                     PriorityForSpellSteal = 0;
@@ -1815,9 +1817,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -1848,9 +1850,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
 
                 /// <summary>Life Regeneration Rate (per second) (ave5), 0 to 99999.</summary>
@@ -1990,7 +1992,7 @@ namespace Moonwell.Objects
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
                     Name = "Disease Cloud";
-                    PlagueWardUnitType.Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
+                    PlagueWardUnitType[1].Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Undead;
                     RequiredLevel = 0;
@@ -2031,9 +2033,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Plague Ward Unit Type (Aplu).</summary>
                 [global::Moonwell.Objects.Field("Aplu", Label = "Plague Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PlagueWardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PlagueWardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Aplu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Aplu"); }
                 }
             }
 
@@ -2103,9 +2105,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Plague Ward Unit Type (Aplu).</summary>
                 [global::Moonwell.Objects.Field("Aplu", Label = "Plague Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PlagueWardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PlagueWardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Aplu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Aplu"); }
                 }
             }
 
@@ -2137,7 +2139,7 @@ namespace Moonwell.Objects
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
                     Name = "Disease Cloud";
-                    PlagueWardUnitType.Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
+                    PlagueWardUnitType[1].Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Undead;
                     RequiredLevel = 0;
@@ -2178,9 +2180,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Plague Ward Unit Type (Aplu).</summary>
                 [global::Moonwell.Objects.Field("Aplu", Label = "Plague Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PlagueWardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PlagueWardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Aplu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Aplu"); }
                 }
             }
 
@@ -2214,14 +2216,14 @@ namespace Moonwell.Objects
                     Tooltip = Levels("Disease Cloud");
                     TooltipExtended = Levels("Drops a Disease Cloud with each attack. Disease Cloud deals <Aap1,DataB1> damage per second. |nLasts <Aap1,DataA1> seconds.");
                     UseNewDefaultLevelCap = true;
-                    WardUnitType.Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
+                    WardUnitType[1].Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
                 }
 
                 /// <summary>Ward Unit Type (hwdu).</summary>
                 [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> WardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("hwdu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
                 }
             }
 
@@ -2256,14 +2258,14 @@ namespace Moonwell.Objects
                     Tooltip = Levels("Disease Cloud");
                     TooltipExtended = Levels("Drops a Disease Cloud with each attack. Disease Cloud deals <Aap1,DataB1> damage per second. |nLasts <Aap1,DataA1> seconds.");
                     UseNewDefaultLevelCap = false;
-                    WardUnitType.Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
+                    WardUnitType[1].Set<global::Moonwell.Objects.Undead.Units.DiseaseCloud>();
                 }
 
                 /// <summary>Ward Unit Type (hwdu).</summary>
                 [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> WardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("hwdu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
                 }
             }
 
@@ -2418,7 +2420,7 @@ namespace Moonwell.Objects
                     Requires.Set<global::Moonwell.Objects.Undead.Upgrades.ExhumeCorpses>();
                     Tooltip = Levels("Exhume Corpses");
                     TooltipExtended = Levels("Generates a corpse within the Meat Wagon every <Aexh,Dur1> seconds.");
-                    UnitType.Set<global::Moonwell.Objects.Undead.Units.CryptFiend>();
+                    UnitType[1].Set<global::Moonwell.Objects.Undead.Units.CryptFiend>();
                     UseNewDefaultLevelCap = false;
                 }
 
@@ -2433,9 +2435,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Unit Type (exhu).</summary>
                 [global::Moonwell.Objects.Field("exhu", Label = "Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("exhu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "exhu"); }
                 }
             }
 
@@ -3302,7 +3304,7 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Undead;
                     Range = Levels(900f);
                     RequiredLevel = 6;
-                    SummonedUnit.Set<global::Moonwell.Objects.Demon.Units.Infernal>();
+                    SummonedUnit[1].Set<global::Moonwell.Objects.Demon.Units.Infernal>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
                     Tooltip = Levels("Inferno");
                     TooltipExtended = Levels("Calls an Infernal down from the sky, dealing <AUin,DataA1> damage and stunning enemy land units for <AUin,Dur1> seconds in an area. The Infernal lasts <AUin,DataB1> seconds.");
@@ -3340,9 +3342,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit (Uin4).</summary>
                 [global::Moonwell.Objects.Field("Uin4", Label = "Summoned Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Uin4"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Uin4"); }
                 }
             }
 
@@ -3409,7 +3411,7 @@ namespace Moonwell.Objects
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Undead;
                     RequiredLevel = 6;
-                    SwarmUnitType.Set<global::Moonwell.Objects.Undead.Units.Locust>();
+                    SwarmUnitType[1].Set<global::Moonwell.Objects.Undead.Units.Locust>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground);
                     Tooltip = Levels("Locust Swarm");
                     TooltipExtended = Levels("Creates a swarm of angry locusts that bite and tear at nearby enemy units. As they chew the enemy flesh, they convert it into a substance that restores hit points to the Crypt Lord when they return. Pierces spell immunity. |nLasts <AUls,HeroDur1> seconds.");
@@ -3466,9 +3468,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Swarm Unit Type (Ulsu).</summary>
                 [global::Moonwell.Objects.Field("Ulsu", Label = "Swarm Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SwarmUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SwarmUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Ulsu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Ulsu"); }
                 }
             }
 
@@ -3807,8 +3809,11 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Raises <Arai,DataA1> skeletons from a corpse.");
                     TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.");
                     TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.");
-                    UnitTypeForLimitCheck.Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
-                    UnitTypeOne.Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
+                    UnitTypeForLimitCheck[1].Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
+                    UnitTypeForLimitCheck[2].Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
+                    UnitTypeOne[1].Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
+                    UnitTypeOne[2].Set<global::Moonwell.Objects.Undead.Units.SkeletonWarrior>();
+                    UnitTypeTwo[2].Set<global::Moonwell.Objects.Undead.Units.SkeletalMage>();
                     UnitsSummonedTypeOne = Levels(2, 1);
                     UnitsSummonedTypeTwo = Levels(0, 1);
                     UseNewDefaultLevelCap = false;
@@ -3834,23 +3839,23 @@ namespace Moonwell.Objects
 
                 /// <summary>Unit Type One (Rai3).</summary>
                 [global::Moonwell.Objects.Field("Rai3", Label = "Unit Type One")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeOne
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeOne
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai3"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai3"); }
                 }
 
                 /// <summary>Unit Type Two (Rai4).</summary>
                 [global::Moonwell.Objects.Field("Rai4", Label = "Unit Type Two")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeTwo
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeTwo
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai4"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai4"); }
                 }
 
                 /// <summary>Unit Type For Limit Check (Raiu).</summary>
                 [global::Moonwell.Objects.Field("Raiu", Label = "Unit Type For Limit Check")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeForLimitCheck
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeForLimitCheck
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Raiu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Raiu"); }
                 }
             }
 
@@ -4546,7 +4551,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StoneForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Undead.Units.StoneFormGargoyle>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.StoneFormGargoyle>();
                     AltitudeAdjustmentDuration = Levels(0.5f);
                     Area = Levels(-1f);
                     ButtonPositionNormalX = 0;
@@ -4571,7 +4576,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable | global::Moonwell.Objects.MorphFlags.ImmediateLanding | global::Moonwell.Objects.MorphFlags.ImmediateTakeOff);
                     Name = "Stone Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Undead.Units.Gargoyle>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Undead.Units.Gargoyle>();
                     Order = "stoneform";
                     OrderStringTurnOff = "unstoneform";
                     PriorityForSpellSteal = 0;
@@ -4587,9 +4592,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -4620,9 +4625,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
 
                 /// <summary>Life Regeneration Rate (per second) (ave5), 0 to 99999.</summary>

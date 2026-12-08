@@ -92,7 +92,8 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal("ability", elemental.Kind);
             Assert.Equal("AHwe", elemental.StandardRoot);
-            Assert.Equal(new[] { "Hwe1:1", "Hwe1:2", "Hwe1:3" }, elemental.Changed.Keys);
+            // Level 2 keeps the standard object's elemental.
+            Assert.Equal(new[] { "Hwe1:1", "Hwe1:3" }, elemental.Changed.Keys);
             Assert.All(elemental.Changed.Values, value => Assert.Equal("Objects.Arthas", value));
             Assert.Equal(new[] { "Objects.Arthas" }, elemental.References);
         }

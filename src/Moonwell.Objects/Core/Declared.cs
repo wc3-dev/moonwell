@@ -13,8 +13,8 @@ namespace Moonwell.Objects
     /// </para>
     /// <para>
     /// What the standard class's constructors put is told apart by count: the standard class is made once by itself, and
-    /// the puts it makes (<see cref="Put{T}"/>, <see cref="PutLevel"/>, <see cref="GetList{T}"/> and <see cref="GetRef{T}"/>
-    /// each count one) are the first puts of every object of a class that inherits it. Its constructors run first and do
+    /// the puts it makes (<see cref="Put{T}"/>, <see cref="PutLevel"/>, <see cref="GetList{T}"/>, <see cref="GetRef{T}"/> and
+    /// <see cref="GetRefLevels{T}"/> each count one) are the first puts of every object of a class that inherits it. Its constructors run first and do
     /// the same each time; a map's class sets its fields in its own constructor, after them.
     /// </para>
     /// </remarks>
@@ -266,6 +266,59 @@ namespace Moonwell.Objects
             }
 
             return (ObjectRef<T>)reference!;
+        }
+
+        /// <summary>
+        /// Gives the references of a field with a value for each level, made the first time it is asked for: each level's
+        /// reference starts as the standard object's at that level (the build's values, or the standard class's constructor's
+        /// when no build gives them), and what the map's class sets on it is that level's own.
+        /// </summary>
+        public Levels<ObjectRef<T>> GetRefLevels<T>(object owner, string field)
+        {
+            if (FromStandard())
+            {
+                if (!standard.TryGetValue(field, out var building))
+                {
+                    building = RefLevels<T>(owner, field, true);
+                    standard[field] = building;
+                }
+
+                return (Levels<ObjectRef<T>>)building!;
+            }
+
+            if (!values.TryGetValue(field, out var levels))
+            {
+                levels = RefLevels<T>(owner, field, false);
+                values[field] = levels;
+            }
+
+            return (Levels<ObjectRef<T>>)levels!;
+        }
+
+        // The references of a field's levels, each made when its level is first asked for, and the same after.
+        private Levels<ObjectRef<T>> RefLevels<T>(object owner, string field, bool building)
+        {
+            var made = new Dictionary<int, ObjectRef<T>>();
+            return new Levels<ObjectRef<T>>(level =>
+            {
+                if (!made.TryGetValue(level, out var reference))
+                {
+                    reference = new ObjectRef<T>();
+                    if (!building && StandardValues.Read != null)
+                    {
+                        var entries = StandardEntries(ReadText(owner, field, level) ?? ReadText(owner, field, 0));
+                        reference.Entry = entries.Count > 0 ? entries[0] : null;
+                    }
+                    else if (!building && standard.TryGetValue(field, out var constructed))
+                    {
+                        reference.Entry = ((Levels<ObjectRef<T>>)constructed!)[level].Entry;
+                    }
+
+                    made[level] = reference;
+                }
+
+                return reference;
+            });
         }
 
         // Counts one put, and tells whether it is the standard class's constructors'.

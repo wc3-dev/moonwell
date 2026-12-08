@@ -121,6 +121,9 @@ public sealed class StandardConstructors
                 }
 
                 return;
+            case FieldType.ObjectRef when field.PerLevel:
+                AddReferenceLevels(lines, obj, field, count);
+                return;
             case FieldType.ObjectRef:
                 if (FirstOf(obj, field) is { } reference)
                 {
@@ -173,6 +176,42 @@ public sealed class StandardConstructors
         foreach (var (level, text) in levels)
         {
             lines.Add($"Set({Text(field.Id)}, {level.ToString(CultureInfo.InvariantCulture)}, {Value(field, text)});");
+        }
+    }
+
+    // A reference with levels: one Name[level].Set for each level that has a value, up to the object's level count.
+    private void AddReferenceLevels(List<string> lines, StandardObject obj, Field field, int? count)
+    {
+        var levels = new SortedDictionary<int, string>();
+        var prefix = field.Id + ":";
+        foreach (var (key, text) in obj.Values)
+        {
+            if (key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var level = int.Parse(key.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture);
+                if (count == null || level <= count)
+                {
+                    levels[level] = text;
+                }
+            }
+        }
+
+        if (levels.Count == 0 && obj.Values.TryGetValue(field.Id, out var whole))
+        {
+            levels[1] = whole;
+        }
+
+        foreach (var (level, text) in levels)
+        {
+            var reference = text.Split(',')[0].Trim();
+            if (reference.Length == 0)
+            {
+                continue;
+            }
+
+            var target = ClassOf(reference, field);
+            var number = level.ToString(CultureInfo.InvariantCulture);
+            lines.Add(target == null ? $"{field.Name}[{number}].Set({Text(reference)});" : $"{field.Name}[{number}].Set<{target}>();");
         }
     }
 
