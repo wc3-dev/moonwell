@@ -104,7 +104,8 @@ namespace Moonwell.Build
                 ReadAmbient(map, "Day"),
                 ReadAmbient(map, "Night"),
                 ReadCommands(map),
-                ReadSetting(map, "MinimapPicture"));
+                ReadSetting(map, "MinimapPicture"),
+                SettingOf(map, "SupportedGraphics").GetValue(map) is { } graphics ? Convert.ToInt32(graphics, CultureInfo.InvariantCulture) : null);
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;

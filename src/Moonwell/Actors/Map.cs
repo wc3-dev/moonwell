@@ -46,6 +46,9 @@ namespace Moonwell
         /// <summary>The sound environment, as World Editor's; null keeps the one World Editor set.</summary>
         public SoundEnvironment? SoundEnvironment { get; protected set; }
 
+        /// <summary>The graphics modes the map says it supports, which the build writes into <c>war3map.w3i</c>, where World Editor keeps them (<c>GraphicsModes.Classic | GraphicsModes.Reforged</c>); null keeps the modes the source map has.</summary>
+        public GraphicsModes? SupportedGraphics { get; protected set; }
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 

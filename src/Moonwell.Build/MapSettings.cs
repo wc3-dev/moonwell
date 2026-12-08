@@ -19,8 +19,9 @@ namespace Moonwell.Build
     /// <param name="SoundEnvironment">The sound environment's name in the map info; empty keeps World Editor's.</param>
     /// <param name="AmbientDaySound">The ambient sound of the day; empty keeps the tileset's.</param>
     /// <param name="AmbientNightSound">The ambient sound of the night; empty keeps the tileset's.</param>
+    /// <param name="SupportedGraphics">The map's <c>Moonwell.GraphicsModes</c> as its number (1 Classic, 2 Reforged, 4 DefinitiveEdition, added); null keeps World Editor's.</param>
     /// <param name="Commands">The command card texts the map class sets, in the order of their names; none keeps the game's.</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "");
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "", int? SupportedGraphics = null);
 
     /// <summary>What the map class sets for one button of the command card, read on .NET.</summary>
     /// <param name="Name">The button's name in the map class's <c>Commands</c> (<c>Rally</c>).</param>

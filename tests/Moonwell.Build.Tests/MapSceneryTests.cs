@@ -1,3 +1,4 @@
+using War3Net.Build.Info;
 using Xunit;
 
 namespace Moonwell.Build.Tests
@@ -97,6 +98,34 @@ namespace Moonwell.Build.Tests
             Assert.Contains(@"call SetAmbientDaySound( ""LordaeronSummerDay"" )", main);
         }
 
+        [Theory]
+        [InlineData(1, SupportedModes.SD)]
+        [InlineData(3, SupportedModes.SD | SupportedModes.HD)]
+        [InlineData(4, SupportedModes.DE)]
+        [InlineData(7, SupportedModes.SD | SupportedModes.HD | SupportedModes.DE)]
+        public void supported_graphics_go_into_the_info_and_none_keeps_the_source_maps(int graphics, SupportedModes expected)
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var kept = SourceMap.Open(project, Settings(), TextWriter.Null).Info!.SupportedModes;
+
+            var map = SourceMap.Open(project, Settings() with { SupportedGraphics = graphics }, TextWriter.Null);
+
+            Assert.Equal(expected, map.Info!.SupportedModes);
+            Assert.Equal(kept, SourceMap.Open(project, Settings(), TextWriter.Null).Info!.SupportedModes);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(8)]
+        public void supported_graphics_that_name_no_mode_stop_the_build(int graphics)
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+
+            var error = Assert.Throws<BuildException>(() => SourceMap.Open(project, Settings() with { SupportedGraphics = graphics }, TextWriter.Null));
+
+            Assert.StartsWith("Sample.SampleMap.SupportedGraphics is ", error.Message);
+        }
+
         [Fact]
         public void the_ambient_sounds_are_set_in_the_main_and_an_empty_one_keeps_the_tilesets()
         {
@@ -124,6 +153,7 @@ namespace Moonwell.Build.Tests
                 + "            LightEnvironment = Moonwell.LightEnvironment.Dungeon;\n"
                 + "            SoundEnvironment = Moonwell.SoundEnvironment.Lake;\n"
                 + "            AmbientSounds = new AmbientSounds { Night = \"DungeonNight\" };\n"
+                + "            SupportedGraphics = GraphicsModes.Classic | GraphicsModes.DefinitiveEdition;\n"
                 + "        }\n    }\n}\n");
 
             var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
@@ -133,6 +163,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal("lake", settings.SoundEnvironment);
             Assert.Equal(string.Empty, settings.AmbientDaySound);
             Assert.Equal("DungeonNight", settings.AmbientNightSound);
+            Assert.Equal(5, settings.SupportedGraphics);
         }
 
         private static string ScriptMain(War3Net.Build.Map map)
