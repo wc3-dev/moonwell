@@ -254,7 +254,7 @@ namespace Moonwell
             }
 
             Timer? made = null;
-            made = OwnAfter(seconds, () => EndCut(made));
+            made = OwnClose(seconds, () => EndCut(made));
             expiry = made;
         }
 
@@ -323,7 +323,7 @@ namespace Moonwell
 
                 if (seconds > 0.0f)
                 {
-                    held.Expiry = OwnAfter(Shortened(seconds), () => ExpireHold(held));
+                    held.Expiry = OwnClose(Shortened(seconds), () => ExpireHold(held));
                 }
 
                 return held;
@@ -341,7 +341,7 @@ namespace Moonwell
 
             if (!hold.HasEnded && seconds > 0.0f)
             {
-                hold.Expiry = OwnAfter(Shortened(seconds), () => ExpireHold(hold));
+                hold.Expiry = OwnClose(Shortened(seconds), () => ExpireHold(hold));
             }
 
             return hold;
@@ -470,7 +470,7 @@ namespace Moonwell
             }
 
             Timer? made = null;
-            made = OwnAfter(Shortened(Duration), () => Expire(made));
+            made = OwnClose(Shortened(Duration), () => Expire(made));
             expiry = made;
         }
 
