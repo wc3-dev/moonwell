@@ -253,7 +253,13 @@ public class AnywhereTests
     public void a_number_type_message_says_what_to_use()
     {
         Assert.Equal("'uint' arithmetic becomes a float in the game's Lua; use int", MapCode.Message("", "private static uint count;"));
-        Assert.Equal("'double' is a single-precision float in the game's Lua; use float", MapCode.Message("", "private static double rate;"));
+        Assert.Equal("'double' is a single-precision float in the game's Lua; use float, and MathF (MathF.Pow, MathF.Floor) in place of Math", MapCode.Message("", "private static double rate;"));
+        Assert.Equal(
+            "'Math.Pow' gives a double, which is a single-precision float in the game's Lua; use MathF.Pow, or cast the double straight to float or int",
+            MapCode.Message("if (Math.Pow(2f, 3f) > 1f) { }"));
+        Assert.Equal(
+            "'Math.Floor' gives a double, which is a single-precision float in the game's Lua; use MathF.Floor, or cast the double straight to float or int",
+            MapCode.Message("if (Math.Floor(2.5f) > 1f) { }"));
         Assert.Equal("'long' is a 32-bit integer in the game's Lua; use int", MapCode.Message("", "private static long total;"));
     }
 

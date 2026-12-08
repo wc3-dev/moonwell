@@ -70,7 +70,7 @@ public class ClockTests
     public void the_clock_says_what_to_write()
     {
         Assert.Equal(
-            "'Environment.TickCount' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method; it is this machine's clock: time game logic with After or Every on a scope",
+            "'Environment.TickCount' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; it is this machine's clock: time game logic with After or Every on a scope",
             MapCode.Message("var tick = Environment.TickCount;"));
     }
 
@@ -126,8 +126,8 @@ public class ClockTests
     {
         Assert.Equal(new[]
         {
-            "'Object.GetHashCode' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method; in the game's Lua it is the object's address: key by the object itself, or by a number the map assigns",
-            "'u' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method; in the game's Lua a handle as text is its address",
+            "'Object.GetHashCode' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; in the game's Lua it is the object's address: key by the object itself, or by a number the map assigns",
+            "'u' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; in the game's Lua a handle as text is its address",
         }, MapCode.MessagesOfFile("""
             using Moonwell;
 
