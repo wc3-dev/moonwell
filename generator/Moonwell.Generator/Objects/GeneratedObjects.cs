@@ -63,7 +63,7 @@ public static class GeneratedObjects
         foreach (var kind in Enum.GetValues<Kind>())
         {
             var objects = objectsOf[kind];
-            var fields = Fields.WithStandardNegatives(fieldsOf[kind], objects)
+            var fields = Fields.WithStandardRanges(Fields.WithStandardNegatives(fieldsOf[kind], objects), objects)
                 .Select(field => field.Choice == null ? field : field with { Choice = choices[field.Choice.Type] })
                 .ToList();
             CheckSingleChoices(fields, objects);

@@ -154,7 +154,7 @@ namespace Moonwell.Objects.Tests
         }
     }
 
-    /// <summary>A Phoenix of a map's own: the Phoenix's standard regeneration, -25, is below World Editor's range of 0 to 1000.</summary>
+    /// <summary>A Phoenix of a map's own: the Phoenix's standard regeneration, -25, is below World Editor's range of 0 to 99999 (a unit of the game holds 99999).</summary>
     public class Firebird : Moonwell.Objects.Human.Units.Phoenix
     {
         public Firebird()
@@ -460,7 +460,7 @@ namespace Moonwell.Objects.Tests
         {
             var error = Assert.Throws<FieldRuleException>(() => new ColdFirebird());
 
-            Assert.Equal("ColdFirebird.HitPointRegen is -25; Hit Points Regeneration Rate (uhpr) allows 0 to 1000; [BeyondLimits] goes past it", error.Message);
+            Assert.Equal("ColdFirebird.HitPointRegen is -25; Hit Points Regeneration Rate (uhpr) allows 0 to 99999; [BeyondLimits] goes past it", error.Message);
         }
 
         [Fact]

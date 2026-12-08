@@ -1017,9 +1017,9 @@ namespace Moonwell.Objects
                     UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Cargo Capacity (Car1), 0 to 8.</summary>
+                /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
                 [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
-                [global::Moonwell.Objects.Limits(0, 8)]
+                [global::Moonwell.Objects.Limits(0, 10)]
                 public global::Moonwell.Objects.Levels<int> CargoCapacity
                 {
                     get { return Fields.GetLevels<int>(this, "Car1"); }
@@ -3322,9 +3322,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Uin1", value); }
                 }
 
-                /// <summary>Duration (Uin2), 0 to 300.</summary>
+                /// <summary>Duration (Uin2), 0 to 360.</summary>
                 [global::Moonwell.Objects.Field("Uin2", Label = "Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
+                [global::Moonwell.Objects.Limits(0, 360)]
                 public global::Moonwell.Objects.Levels<float> InfernalDuration
                 {
                     get { return Fields.GetLevels<float>(this, "Uin2"); }
