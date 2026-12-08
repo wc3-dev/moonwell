@@ -96,6 +96,25 @@ Which to run:
 | The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |
 | The guide's headings or its list of rules | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`) |
 
+## Tests on GitHub
+
+`.github/workflows/tests.yml` runs every test project but `Moonwell.Build.Tests` on GitHub's Windows machines, each in its
+own job, on a push to `main` or a `release/` branch and on a pull request. `Moonwell.Build.Tests` reads the game's own
+storage, so it runs only on a machine with the game.
+
+`Moonwell.Lua.Tests` there compiles with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
+come from four repository secrets, `GAME_SCRIPTS_1` to `GAME_SCRIPTS_4`: the two files in a `.tar.gz`, as base64, cut
+in four (a secret holds at most 48 KB). After a game patch, set them again from a machine with the game:
+
+```
+moonwell game scripts --out scripts
+tar -czf scripts.tar.gz -C scripts/<the one folder> common.j Blizzard.j
+```
+
+then cut the base64 of `scripts.tar.gz` in four and set each part with `gh secret set GAME_SCRIPTS_<n>`. A build on a
+machine with no install takes the scripts from `MOONWELL_SCRIPTS` when that folder holds the files of exactly one build
+of the game.
+
 ## What is generated from the game
 
 `generator/Moonwell.Generator` writes the files that come from the game's own data. The C# and Lua files it writes

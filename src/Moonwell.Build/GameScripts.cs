@@ -28,6 +28,11 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">There is no install, its storage cannot be read or lacks a file, or the cache cannot be written.</exception>
         public static (string Common, string Blizzard) Find(string? gameFolder, string cacheRoot, string? fallbackCacheRoot = null, TextWriter? log = null)
         {
+            if (gameFolder == null && GameInstall.Find() == null && OnlyCached(cacheRoot) is { } cached)
+            {
+                return cached;
+            }
+
             var (install, build) = Locate(gameFolder);
             try
             {
@@ -50,6 +55,24 @@ namespace Moonwell.Build
 
                 throw new BuildException(error.Message);
             }
+        }
+
+        /// <summary>
+        /// The files of the one build of the game a cache holds, for a machine with no install, such as a CI runner given the
+        /// files with <c>moonwell game scripts --out</c> from another machine; null when the cache holds no build or more than
+        /// one, as it is then unknown which the map is for.
+        /// </summary>
+        private static (string Common, string Blizzard)? OnlyCached(string cacheRoot)
+        {
+            if (!Directory.Exists(cacheRoot))
+            {
+                return null;
+            }
+
+            var builds = Directory.GetDirectories(cacheRoot)
+                .Where(folder => File.Exists(Path.Combine(folder, Common)) && File.Exists(Path.Combine(folder, Blizzard)))
+                .ToList();
+            return builds.Count == 1 ? (Path.Combine(builds[0], Common), Path.Combine(builds[0], Blizzard)) : null;
         }
 
         private static (string Common, string Blizzard) FindInRoot(string install, GameBuild build, string cacheRoot)
