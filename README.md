@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="mw.gif" alt="Moonwell" width="256" />
+  <img src=".github/assets/mw.gif" alt="Moonwell" width="256" />
 
   <p>
     <i>All-in-one modding framework for <a href="https://warcraft3.blizzard.com/">Warcraft III: Reforged</a>.</i>
