@@ -511,6 +511,56 @@ public static class Fields
         return fields.Select(f => negative.Contains(f.Id) ? f with { Rules = f.Rules with { StandardNegative = true } } : f).ToList();
     }
 
+    /// <summary>
+    /// The number fields whose maximum (<see cref="FieldRules.Max"/>) is below a value a standard object holds, under the base
+    /// tables or any balance set, any level, or any number of a number list held as text, with the maximum moved up to the
+    /// highest such value: the metadata's range is World Editor's, and the game's own data breaks it (the Taunt's Max Units,
+    /// <c>Tau1</c>, has a maximum of 1 and holds 10), so a maximum below a standard value would reject the standard object's own
+    /// value on a copy. A minimum is left as it is: a standard value below it (a regeneration of -25 under a minimum of 0) is
+    /// what <c>[BeyondLimits]</c> is for, and the build checks the same value put by a map's class. Other fields are returned
+    /// as they are.
+    /// </summary>
+    public static IReadOnlyList<Field> WithStandardRanges(IReadOnlyList<Field> fields, IReadOnlyList<StandardObject> objects)
+    {
+        var limited = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            var number = field.Type == FieldType.Int || field.Type == FieldType.Float || (field.Type == FieldType.String && field.Rules.NumberList);
+            if (number && field.Rules.Max.HasValue)
+            {
+                limited[field.Id] = field.Rules.Max.Value;
+            }
+        }
+
+        var highest = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var obj in objects)
+        {
+            foreach (var values in new[] { obj.Values }.Concat(obj.Sets.Values))
+            {
+                foreach (var (key, value) in values)
+                {
+                    var colon = key.IndexOf(':');
+                    var id = colon < 0 ? key : key.Substring(0, colon);
+                    if (!limited.TryGetValue(id, out var max))
+                    {
+                        continue;
+                    }
+
+                    foreach (var part in value.Split(','))
+                    {
+                        if (double.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                            && number > max && (!highest.TryGetValue(id, out var known) || number > known))
+                        {
+                            highest[id] = number;
+                        }
+                    }
+                }
+            }
+        }
+
+        return fields.Select(f => highest.TryGetValue(f.Id, out var max) ? f with { Rules = f.Rules with { Max = max } } : f).ToList();
+    }
+
     private static bool HasNegative(string value)
     {
         foreach (var part in value.Split(','))

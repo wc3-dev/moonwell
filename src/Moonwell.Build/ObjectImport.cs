@@ -149,6 +149,8 @@ namespace Moonwell.Build
             // An object that names one kept in the files has no class to name it by, so it stays too, until none more does.
             var bodies = new Dictionary<MapObject, string>();
             var kept = new Dictionary<MapObject, string>();
+            var fileIds = new HashSet<string>(objects.Select(one => one.Id), StringComparer.Ordinal);
+            var warnings = new Dictionary<MapObject, List<string>>();
             for (var changed = true; changed;)
             {
                 changed = false;
@@ -156,7 +158,9 @@ namespace Moonwell.Build
                 foreach (var one in objects.Where(one => !kept.ContainsKey(one)))
                 {
                     var why = one.Base == null ? $"its base {one.BaseId} has no standard class" : null;
-                    var body = why == null ? Body(one, standards, classes, texts, out why) : null;
+                    var found = new List<string>();
+                    var body = why == null ? Body(one, standards, classes, fileIds, texts, found, out why) : null;
+                    warnings[one] = found;
                     if (body == null)
                     {
                         kept[one] = why!;
@@ -173,6 +177,10 @@ namespace Moonwell.Build
             foreach (var (one, why) in kept)
             {
                 log.WriteLine($"moonwell: kept {one.Id} in the object files: {why}");
+                foreach (var warning in warnings.GetValueOrDefault(one) ?? new List<string>())
+                {
+                    log.WriteLine($"moonwell: warning: {warning}");
+                }
             }
 
             var written = new Dictionary<Kind, StringBuilder>();
@@ -221,7 +229,7 @@ namespace Moonwell.Build
         private static string FieldId(string stored) => stored.TrimEnd('\0');
 
         // One class, or null with why when a field cannot be said.
-        private static string? Body(MapObject one, Standards standards, IReadOnlyDictionary<string, string> classes, IReadOnlyDictionary<uint, string> texts, out string? why)
+        private static string? Body(MapObject one, Standards standards, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, IReadOnlyDictionary<uint, string> texts, List<string> warnings, out string? why)
         {
             var fields = standards.FieldsOf(one.Base!);
             var plain = new List<string>();
@@ -259,7 +267,24 @@ namespace Moonwell.Build
 
                 string? line;
                 var lifts = false;
-                if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Levels", StringComparison.Ordinal))
+                if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Levels", StringComparison.Ordinal)
+                    && field.Held.GetGenericArguments()[0] is { IsGenericType: true } reference && reference.GetGenericTypeDefinition().Name.StartsWith("ObjectRef", StringComparison.Ordinal))
+                {
+                    // A reference of each level: the level's own Name[level].Set.
+                    line = field.Property == null ? null : LevelReference(field, Math.Max(1, mod.Level), given, classes, standards);
+                    if (line == null && Missing(given, classes, fileIds, standards) is { } absent)
+                    {
+                        warnings.Add($"{one.Id} ({one.ClassName}) has {fieldId} naming {absent}, which no object of the map or of the game has; a class cannot name it, so the object stays in the object files");
+                        why = $"its field {fieldId} names {absent}, which no object has";
+                        return null;
+                    }
+
+                    if (line != null)
+                    {
+                        plain.Add(line);
+                    }
+                }
+                else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Levels", StringComparison.Ordinal))
                 {
                     var element = field.Held.GetGenericArguments()[0];
                     line = Literal(element, given, texts, standards) is { } value ? $"Set(\"{fieldId}\", {Math.Max(1, mod.Level)}, {value});" : null;
@@ -277,6 +302,13 @@ namespace Moonwell.Build
                 else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Object", StringComparison.Ordinal))
                 {
                     line = field.Property == null ? null : References(field, given, classes, standards, ref lifts);
+                    if (line == null && Missing(given, classes, fileIds, standards) is { } absent)
+                    {
+                        warnings.Add($"{one.Id} ({one.ClassName}) has {fieldId} naming {absent}, which no object of the map or of the game has; a class cannot name it, so the object stays in the object files");
+                        why = $"its field {fieldId} names {absent}, which no object has";
+                        return null;
+                    }
+
                     if (line != null)
                     {
                         plain.Add(line);
@@ -359,6 +391,32 @@ namespace Moonwell.Build
 
             text.Append("        }\n    }\n\n");
             return text.ToString();
+        }
+
+        // A reference of one level set by its class: Name[level].Set<Class>(); null for none, or an id no class names.
+        private static string? LevelReference(Field field, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards)
+        {
+            if (value is not FieldValue.Text text || text.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() is not { } id)
+            {
+                return null;
+            }
+
+            var name = classes.TryGetValue(id, out var own) ? own : standards.Find(id) is { } standard ? GlobalName(standard) : null;
+            return name == null ? null : $"{field.Property}[{level.ToString(CultureInfo.InvariantCulture)}].Set<{name}>();";
+        }
+
+        // The first id of a list or reference that no object has: not a class of the import, not an object of the map's files, not
+        // a standard object; null when every id is one, or the standard data is not at hand to tell.
+        private static string? Missing(FieldValue value, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, Standards standards)
+        {
+            if (value is not FieldValue.Text text || standards.Data == null)
+            {
+                return null;
+            }
+
+            var game = standards.Data.AllIds();
+            return text.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(id => !classes.ContainsKey(id) && standards.Find(id) == null && !fileIds.Contains(id) && !game.Contains(id));
         }
 
         // A list or reference set by its classes: the map's own new objects by theirs, the rest by their standard class. "lifts"

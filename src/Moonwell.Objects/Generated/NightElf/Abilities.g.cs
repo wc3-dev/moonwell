@@ -113,7 +113,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BearForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheClaw>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheClaw>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -135,7 +135,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(25);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Bear Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheClawEdoc>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheClawEdoc>();
                     Order = "bearform";
                     OrderStringTurnOff = "unbearform";
                     PriorityForSpellSteal = 0;
@@ -153,9 +153,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -186,9 +186,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -543,8 +543,8 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     Name = "Dismount";
                     Order = "decouple";
-                    PartnerUnitTypeOne.Set<global::Moonwell.Objects.NightElf.Units.Archer>();
-                    PartnerUnitTypeTwo.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
+                    PartnerUnitTypeOne[1].Set<global::Moonwell.Objects.NightElf.Units.Archer>();
+                    PartnerUnitTypeTwo[1].Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     RequiredLevel = 0;
@@ -555,16 +555,16 @@ namespace Moonwell.Objects
 
                 /// <summary>Partner Unit Type One (dcp1).</summary>
                 [global::Moonwell.Objects.Field("dcp1", Label = "Partner Unit Type One")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitTypeOne
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitTypeOne
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("dcp1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "dcp1"); }
                 }
 
                 /// <summary>Partner Unit Type Two (dcp2).</summary>
                 [global::Moonwell.Objects.Field("dcp2", Label = "Partner Unit Type Two")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitTypeTwo
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitTypeTwo
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("dcp2"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "dcp2"); }
                 }
             }
 
@@ -626,9 +626,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Eat2", value); }
                 }
 
-                /// <summary>Hit Points Gained (Eat3), 0.001 to 300.</summary>
+                /// <summary>Hit Points Gained (Eat3), 0.001 to 500.</summary>
                 [global::Moonwell.Objects.Field("Eat3", Label = "Hit Points Gained")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
+                [global::Moonwell.Objects.Limits(0.001, 500)]
                 public global::Moonwell.Objects.Levels<float> HitPointsGained
                 {
                     get { return Fields.GetLevels<float>(this, "Eat3"); }
@@ -720,9 +720,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Def5", value); }
                 }
 
-                /// <summary>Chance to Deflect (Def6), 0 to 10.</summary>
+                /// <summary>Chance to Deflect (Def6), 0 to 30.</summary>
                 [global::Moonwell.Objects.Field("Def6", Label = "Chance to Deflect")]
-                [global::Moonwell.Objects.Limits(0, 10)]
+                [global::Moonwell.Objects.Limits(0, 30)]
                 public global::Moonwell.Objects.Levels<float> ChanceToDeflect
                 {
                     get { return Fields.GetLevels<float>(this, "Def6"); }
@@ -777,7 +777,7 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(500f);
                     RequiredLevel = 0;
-                    ResultingUnitType.Set<global::Moonwell.Objects.NightElf.Units.EntangledGoldMine>();
+                    ResultingUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.EntangledGoldMine>();
                     Tooltip = Levels("Entangle Gold Mine");
                     TooltipExtended = Levels("Entangles the gold mine, allowing Wisps to enter and mine the gold.");
                     UnitSkinList = "egol";
@@ -786,9 +786,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Resulting Unit Type (ent1).</summary>
                 [global::Moonwell.Objects.Field("ent1", Label = "Resulting Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> ResultingUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> ResultingUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("ent1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "ent1"); }
                 }
             }
 
@@ -1209,7 +1209,9 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(800f, 800f, 800f);
                     RequiredLevel = 1;
-                    SummonedUnitType.Set<global::Moonwell.Objects.NightElf.Units.Treant>();
+                    SummonedUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Treant>();
+                    SummonedUnitType[2].Set<global::Moonwell.Objects.NightElf.Units.Treant>();
+                    SummonedUnitType[3].Set<global::Moonwell.Objects.NightElf.Units.Treant>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Tree, global::Moonwell.Objects.Targets.Tree, global::Moonwell.Objects.Targets.Tree);
                     Tooltip = Levels("Force of Nature - [|cffffcc00Level 1|r]", "Force of Nature - [|cffffcc00Level 2|r]", "Force of Nature - [|cffffcc00Level 3|r]");
                     TooltipExtended = Levels("Converts a small area of trees into <AEfn,DataA1> Treants. Treants have <efon,realHP> hit points and deal <efon,mindmg1> - <efon,maxdmg1> damage. Can learn Nature's Blessing. |nLasts <AEfn,Dur1> seconds. |n|n|cffffcc00Attacks land units.|r", "Converts a large area of trees into <AEfn,DataA2> Treants. Treants have <efon,realHP> hit points and deal <efon,mindmg1> - <efon,maxdmg1> damage. Can learn Nature's Blessing. |nLasts <AEfn,Dur2> seconds. |n|n|cffffcc00Attacks land units.|r", "Converts a very large area of trees into <AEfn,DataA3> Treants. Treants have <efon,realHP> hit points and deal <efon,mindmg1> - <efon,maxdmg1> damage. Can learn Nature's Blessing. |nLasts <AEfn,Dur3> seconds. |n|n|cffffcc00Attacks land units.|r");
@@ -1230,9 +1232,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit Type (Efnu).</summary>
                 [global::Moonwell.Objects.Field("Efnu", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Efnu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Efnu"); }
                 }
             }
 
@@ -1595,9 +1597,9 @@ namespace Moonwell.Objects
                     UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Cargo Capacity (Car1), 0 to 8.</summary>
+                /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
                 [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
-                [global::Moonwell.Objects.Limits(0, 8)]
+                [global::Moonwell.Objects.Limits(0, 10)]
                 public global::Moonwell.Objects.Levels<int> CargoCapacity
                 {
                     get { return Fields.GetLevels<int>(this, "Car1"); }
@@ -1613,7 +1615,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LoadWisp()
                 {
-                    AllowedUnitType.Set<global::Moonwell.Objects.NightElf.Units.Wisp>();
+                    AllowedUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Wisp>();
                     ButtonPositionNormalX = 0;
                     ButtonPositionNormalY = 2;
                     CastTime = Levels(0f);
@@ -1643,9 +1645,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Allowed Unit Type (Loa1).</summary>
                 [global::Moonwell.Objects.Field("Loa1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AllowedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Loa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Loa1"); }
                 }
             }
 
@@ -1867,7 +1869,7 @@ namespace Moonwell.Objects
                 public Metamorphosis()
                 {
                     AlternateFormHitPointBonus = Levels(500f);
-                    AlternateFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DemonHunterEdmm>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DemonHunterEdmm>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     Buffs.Set<global::Moonwell.Objects.NightElf.Buffs.Metamorphosis>();
                     ButtonPositionNormalX = 3;
@@ -1890,7 +1892,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(150);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Metamorphosis";
-                    NormalFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DemonHunter>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DemonHunter>();
                     Order = "metamorphosis";
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
@@ -1905,9 +1907,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -1947,9 +1949,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -2099,13 +2101,13 @@ namespace Moonwell.Objects
                     MoveToPartner = Levels(false);
                     Name = "Mount Hippogryph";
                     Order = "coupletarget";
-                    PartnerUnitType.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
+                    PartnerUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(99999f);
                     RequiredLevel = 0;
                     Requires.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
-                    ResultingUnitType.Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
+                    ResultingUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable);
                     Tooltip = Levels("Mount Hippogryph");
                     TooltipExtended = Levels("Mounts a Hippogryph so that the Archer can attack from the air. |n|n|cffffcc00Attacks land and air units.|r");
@@ -2115,9 +2117,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Partner Unit Type (coa1).</summary>
                 [global::Moonwell.Objects.Field("coa1", Label = "Partner Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coa1"); }
                 }
 
                 /// <summary>Move To Partner (coa2).</summary>
@@ -2130,9 +2132,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Resulting Unit Type (coau).</summary>
                 [global::Moonwell.Objects.Field("coau", Label = "Resulting Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> ResultingUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> ResultingUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coau"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coau"); }
                 }
             }
 
@@ -2162,13 +2164,13 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     Name = "Mount Hippogryph";
                     Order = "mounthippogryph";
-                    PartnerUnitType.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
+                    PartnerUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(100f);
                     RequiredLevel = 0;
                     Requires.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
-                    ResultingUnitType.Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
+                    ResultingUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
                     Tooltip = Levels("Mount Hippogryph");
                     TooltipExtended = Levels("Mounts a Hippogryph so that the Archer can attack from the air. The mounted unit cannot dismount. |n|n|cffffcc00Attacks land and air units.|r");
                     UnitSkinList = "ehpr";
@@ -2177,16 +2179,16 @@ namespace Moonwell.Objects
 
                 /// <summary>Partner Unit Type (coa1).</summary>
                 [global::Moonwell.Objects.Field("coa1", Label = "Partner Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coa1"); }
                 }
 
                 /// <summary>Resulting Unit Type (coau).</summary>
                 [global::Moonwell.Objects.Field("coau", Label = "Resulting Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> ResultingUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> ResultingUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coau"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coau"); }
                 }
             }
 
@@ -2302,13 +2304,13 @@ namespace Moonwell.Objects
                     MoveToPartner = Levels(true);
                     Name = "Pick up Archer";
                     Order = "coupletarget";
-                    PartnerUnitType.Set<global::Moonwell.Objects.NightElf.Units.Archer>();
+                    PartnerUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Archer>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(0f);
                     RequiredLevel = 0;
                     Requires.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
-                    ResultingUnitType.Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
+                    ResultingUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable);
                     Tooltip = Levels("Pick up Archer");
                     TooltipExtended = Levels("Picks up an Archer so that the Archer can attack from the air. |n|n|cffffcc00Attacks land and air units.|r");
@@ -2318,9 +2320,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Partner Unit Type (coa1).</summary>
                 [global::Moonwell.Objects.Field("coa1", Label = "Partner Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coa1"); }
                 }
 
                 /// <summary>Move To Partner (coa2).</summary>
@@ -2333,9 +2335,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Resulting Unit Type (coau).</summary>
                 [global::Moonwell.Objects.Field("coau", Label = "Resulting Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> ResultingUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> ResultingUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coau"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coau"); }
                 }
             }
 
@@ -2365,13 +2367,13 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     Name = "Pick up Archer";
                     Order = "loadarcher";
-                    PartnerUnitType.Set<global::Moonwell.Objects.NightElf.Units.Archer>();
+                    PartnerUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.Archer>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     Range = Levels(100f);
                     RequiredLevel = 0;
                     Requires.Set<global::Moonwell.Objects.NightElf.Units.Hippogryph>();
-                    ResultingUnitType.Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
+                    ResultingUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.HippogryphRider>();
                     Tooltip = Levels("Pick up Archer");
                     TooltipExtended = Levels("Picks up an Archer so that the Archer can attack from the air. The mounted unit cannot dismount. |n|n|cffffcc00Attacks land and air units.|r");
                     UnitSkinList = "ehpr";
@@ -2380,16 +2382,16 @@ namespace Moonwell.Objects
 
                 /// <summary>Partner Unit Type (coa1).</summary>
                 [global::Moonwell.Objects.Field("coa1", Label = "Partner Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> PartnerUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> PartnerUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coa1"); }
                 }
 
                 /// <summary>Resulting Unit Type (coau).</summary>
                 [global::Moonwell.Objects.Field("coau", Label = "Resulting Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> ResultingUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> ResultingUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("coau"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "coau"); }
                 }
             }
 
@@ -3093,7 +3095,9 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     RequiredLevel = 1;
                     SummonedUnitCount = Levels(1, 1, 1);
-                    SummonedUnitType.Set<global::Moonwell.Objects.NightElf.Units.OwlScoutNowl>();
+                    SummonedUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.OwlScoutNowl>();
+                    SummonedUnitType[2].Set<global::Moonwell.Objects.NightElf.Units.OwlScout>();
+                    SummonedUnitType[3].Set<global::Moonwell.Objects.NightElf.Units.OwlScoutNow3>();
                     Tooltip = Levels("Scout - [|cffffcc00Level 1|r]", "Scout - [|cffffcc00Level 2|r]", "Scout - [|cffffcc00Level 3|r]");
                     TooltipExtended = Levels("Summons an invincible Owl Scout, which can be used to scout.|nCan see invisible units. |nLasts <AEst,Dur1> seconds.", "Summons a fast Owl Scout, which can be used to scout.|nCan see invisible units. |nLasts <AEst,Dur2> seconds.", "Summons a very fast Owl Scout, which can be used to scout.|nCan see invisible units. |nLasts <AEst,Dur3> seconds.");
                     TooltipLearn = "Learn Scout - [|cffffcc00Level %d|r]";
@@ -3104,9 +3108,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit Type (Hwe1).</summary>
                 [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Hwe1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Hwe1"); }
                 }
 
                 /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
@@ -3973,7 +3977,7 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Raises an invulnerable feral spirit from a corpse. Lasts <Avng,Dur1> seconds or until the avatar dies.");
                     TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.");
                     TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.");
-                    UnitTypeOne.Set<global::Moonwell.Objects.NightElf.Units.SpiritOfVengeance>();
+                    UnitTypeOne[1].Set<global::Moonwell.Objects.NightElf.Units.SpiritOfVengeance>();
                     UnitsSummonedTypeOne = Levels(1);
                     UnitsSummonedTypeTwo = Levels(0);
                     UseNewDefaultLevelCap = false;
@@ -3999,23 +4003,23 @@ namespace Moonwell.Objects
 
                 /// <summary>Unit Type One (Rai3).</summary>
                 [global::Moonwell.Objects.Field("Rai3", Label = "Unit Type One")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeOne
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeOne
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai3"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai3"); }
                 }
 
                 /// <summary>Unit Type Two (Rai4).</summary>
                 [global::Moonwell.Objects.Field("Rai4", Label = "Unit Type Two")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeTwo
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeTwo
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Rai4"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Rai4"); }
                 }
 
                 /// <summary>Unit Type For Limit Check (Raiu).</summary>
                 [global::Moonwell.Objects.Field("Raiu", Label = "Unit Type For Limit Check")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeForLimitCheck
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeForLimitCheck
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Raiu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Raiu"); }
                 }
 
                 /// <summary>Max Units Summoned (Ucb5), 0 to 24.</summary>
@@ -4118,7 +4122,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StormCrowForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheTalonEdtm>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheTalonEdtm>();
                     AltitudeAdjustmentDuration = Levels(1f);
                     Area = Levels(-1f);
                     ButtonPositionNormalX = 3;
@@ -4142,7 +4146,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(25);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable | global::Moonwell.Objects.MorphFlags.ImmediateTakeOff);
                     Name = "Storm Crow Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheTalon>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.NightElf.Units.DruidOfTheTalon>();
                     Order = "ravenform";
                     OrderStringTurnOff = "unravenform";
                     PriorityForSpellSteal = 0;
@@ -4159,9 +4163,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -4192,9 +4196,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -4238,9 +4242,9 @@ namespace Moonwell.Objects
                     UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Max Units (Tau1), 0 to 1.</summary>
+                /// <summary>Max Units (Tau1), 0 to 10.</summary>
                 [global::Moonwell.Objects.Field("Tau1", Label = "Max Units")]
-                [global::Moonwell.Objects.Limits(0, 1)]
+                [global::Moonwell.Objects.Limits(0, 10)]
                 public global::Moonwell.Objects.Levels<int> MaxUnits
                 {
                     get { return Fields.GetLevels<int>(this, "Tau1"); }
@@ -4644,7 +4648,7 @@ namespace Moonwell.Objects
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.NightElf;
                     RequiredLevel = 6;
-                    SummonedUnitType.Set<global::Moonwell.Objects.NightElf.Units.AvatarOfVengeance>();
+                    SummonedUnitType[1].Set<global::Moonwell.Objects.NightElf.Units.AvatarOfVengeance>();
                     Target = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
                     Tooltip = Levels("Vengeance");
                     TooltipExtended = Levels("Creates a powerful avatar that summons invulnerable spirits from nearby corpses to attack your enemies. When the Avatar of Vengeance dies, the spirits vanish. |nLasts <AEsv,Dur1> seconds.");
@@ -4665,9 +4669,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit Type (Esvu).</summary>
                 [global::Moonwell.Objects.Field("Esvu", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Esvu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Esvu"); }
                 }
             }
 

@@ -428,6 +428,10 @@ public sealed class Champion : Human.Units.Paladin
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
   Castle its later levels need. Read in C#, such a list is level 1's with the changes.
+- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`. A reference an ability has for each level, such as
+  `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
+  `SummonedUnitType[2].Set<Boss>()`, and levels you leave keep the game's own object. Levels count from 1. Read it with
+  `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability that has one.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
   map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
@@ -451,7 +455,8 @@ public sealed class Champion : Human.Units.Paladin
   `Learn Smite - [Level %d]`); `TipLines` adds mana, cooldown, range, area and duration lines from its fields, each
   left out where it is 0. An item gets `Purchase Tonic` and its extended tooltip. An upgrade gets `Upgrade to` each
   level's name, as in `Describe(Levels("Iron Swords", "Steel Swords", "Mithril Swords"), ...)`, and each level's
-  text. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
+  text. A title of your own goes last, `Describe("Cheese", tip => ..., "Buy Cheese")`, and replaces the made title (for
+  an ability or an upgrade, at every level); the learn title and the texts are still made. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
 - A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
@@ -506,7 +511,9 @@ Heroes/Giant.cs:12: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) al
 
 `[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths, counts and a
 negative on a field the game never lets go below 0 (a duration of -1, say), as World Editor refuses all of these. An
-empty name and a choice that is none of the enum's values still fail. The values a standard class has are the game's, and are never checked.
+empty name and a choice that is none of the enum's values still fail. The values a standard class has are the game's, and
+are never checked. A maximum is never below a value a standard object holds, though World Editor's own is: the Taunt's
+Max Units allows 0 to 10, as the Taunt holds 10.
 
 To see a standard object's values, go to its class: Go to Definition on `Paladin` opens the class's source, which
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#
@@ -587,9 +594,11 @@ public sealed class ClanRaider : Orc.Units.Raider
 - The helper takes the kind base its classes share: `StandardUnit`, `StandardHero`, `StandardItem`, `StandardAbility`,
   `StandardBuff`, `StandardUpgrade`, `StandardDestructable` or `StandardDoodad`. A hero is not a `StandardUnit`, so
   heroes take a helper of their own.
-- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are
-  protected, so they stay in the class: in its constructor, or in a method of it that only constructors call. A unit's
-  `Level` stays in the constructor.
+- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id is public, so a helper
+  calls it on the object it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the type and the
+  limits as for a class's own `Set`, against the class the helper is given. For a kind base (`StandardAbility`) a field
+  only some abilities have is left to the build. `Describe` is protected, so it stays in the class. A unit's `Level`
+  stays in the constructor.
 - Only constructors call a helper, straight or through another helper, as its sets do nothing in the game. A call from
   anywhere else fails the build, naming the caller:
   `MyMap.Clan.Look sets Model, and MyMap.ClanGrunt.OnDeath calls it; declared fields are set only in the constructor, or
@@ -1176,6 +1185,16 @@ Stats.Energy.CappedBy(Stats.MaxEnergy);
 Reading a stat (`Get`, `GetBase`, `GetBonus`, `Modifiers`) makes and stores nothing, so it may be done inside `Local.For`: a
 unit or player that never had a stat set or a modifier added keeps none, and reads the same whether or not something read it
 first.
+
+A map that names `Stat.Damage`, `Stat.Armor` or `Stat.AttackSpeed` anywhere in its code gets three abilities in its
+object data: `AMWd` (Damage bonus), `AMWa` (Armor bonus) and `AMWs` (Attack speed bonus), copies of the item bonuses
+`AItg`, `AId1` and `AIsx`. Any use of the name counts, a read (`Get`, `GetBase`, `GetBonus`), a `Modify` or a `SetBase`,
+and naming one writes all three. They give nothing until a modifier moves the stat, and the green number is the field
+Moonwell sets on them. No other stat adds an object. The abilities need the `Moonwell.Objects` package (the build fails
+without it), and a class or a source map object with one of the three ids fails the build. To read the number without
+naming the stat, use the game's own: `Natives.BlzGetUnitArmor(unit.Handle)` for armor, green bonus included,
+`Natives.BlzGetUnitBaseDamage(unit.Handle, 0)` for the first weapon's base damage, and `unit.LiveAttackCooldown` for the
+seconds between its attacks. Attack speed has no read of its own.
 
 `Stat.Named("Rage")` finds the stat made with a name, the first when two share one (a second is reported in development
 builds). It finds a ready-made or game stat by its display name too ("Life", "Crit chance", "Fire resistance"), even
@@ -1767,6 +1786,14 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   no class or object of the map may have. Map code never meets a dummy: no `OnUnitCreated`, no order reactions, no object
   from `Unit.Of`. A dummy keeps its player until its spell is over (its channel, its duration and its missile's
   flight), as a hit names its source when it lands, and goes with its unit when the unit changes hands.
+- A map that has a dummy unit type of its own names it in `Map.cs`, `CasterDummy = "h000";`, and the build then declares no
+  `hMWd`: the casts use that type. The id is four characters, and a unit type of the source map's files, a declared
+  class's or a game unit's (the build stops for any other). Moonwell changes nothing in the type, so it needs what `hMWd`
+  has: the Locust ability only (it can't be selected or targeted, and it is not counted as an attacker or a worker), no
+  model (`.mdl`) and no shadow, no attack, no collision, movement of 0 (flying, so it stays where it stands), no cast
+  animation time (cast point and backswing 0), no mana or food use, hidden on the minimap, and a sight radius of 0, so
+  that a dummy left standing reveals nothing. The build does not check the type for any of these. The map's code never
+  meets a unit of that type either, as with `hMWd`.
 - The calls change what every machine shares, so they are not for `Local.For`.
 
 ## Summons
@@ -5880,8 +5907,12 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
   and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
-  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
-  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
+  that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
+  object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
+  level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
+  back to the file's base fields. A name another class took gets the object's id added, its characters that no C# name
+  can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
   shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script

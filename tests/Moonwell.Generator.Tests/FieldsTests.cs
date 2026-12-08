@@ -637,6 +637,38 @@ public class FieldsTests
     }
 
     [Fact]
+    public void a_maximum_is_moved_up_to_a_standard_value_above_it()
+    {
+        Field Number(string id, double? min, double? max, FieldType type = FieldType.Int, bool list = false)
+        {
+            var rules = new FieldRules(min, max, false, false, null, null, NumberList: list);
+            return new Field(Kind.Ability, id, id, type, null, false, 0, false, Array.Empty<string>(), id, Rules: rules);
+        }
+
+        var fields = new[]
+        {
+            Number("zar1", 0, 1), Number("zar2", 1, 5), Number("zar3", 0, 10), Number("zar4", 0, 1, FieldType.String, true),
+            Number("zar5", null, null), Number("zar6", 0, 1, FieldType.Choice),
+        };
+        var objects = new[]
+        {
+            new StandardObject(Kind.Ability, "A000", "", "", false, false, null,
+                new Dictionary<string, string> { ["zar1:1"] = "10", ["zar2"] = "0", ["zar3"] = "10", ["zar4"] = "0,4", ["zar5"] = "50", ["zar6"] = "9" },
+                new Dictionary<string, IReadOnlyDictionary<string, string>> { ["custom_v1"] = new Dictionary<string, string> { ["zar1"] = "12" } },
+                Array.Empty<string>()),
+        };
+
+        var result = Fields.WithStandardRanges(fields, objects).ToDictionary(field => field.Id);
+
+        Assert.Equal((0.0, 12.0), (result["zar1"].Rules.Min, result["zar1"].Rules.Max));
+        Assert.Same(fields[1].Rules, result["zar2"].Rules);
+        Assert.Same(fields[2].Rules, result["zar3"].Rules);
+        Assert.Equal((0.0, 4.0), (result["zar4"].Rules.Min, result["zar4"].Rules.Max));
+        Assert.Same(fields[4].Rules, result["zar5"].Rules);
+        Assert.Same(fields[5].Rules, result["zar6"].Rules);
+    }
+
+    [Fact]
     public void can_be_empty_is_read()
     {
         var tables = MiniExport();

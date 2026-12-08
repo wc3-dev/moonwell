@@ -392,14 +392,14 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field.</summary>
-        protected void Set(string field, object value)
+        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+        public void Set(string field, object value)
         {
             Fields.Put(field, global::Moonwell.Objects.FieldChecks.Value("StandardUpgrade", fieldTypes, this, field, value));
         }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field.</summary>
-        protected void Set(string field, int level, object value)
+        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+        public void Set(string field, int level, object value)
         {
             Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardUpgrade", fieldTypes, this, field, level, value));
         }
@@ -410,6 +410,13 @@ namespace Moonwell.Objects
             var count = global::System.Math.Max(1, LevelCount);
             Tooltip = Levels(global::Moonwell.Objects.Tip.UpgradeTitles(name, count));
             TooltipExtended = Levels(global::Moonwell.Objects.Tip.Texts(count, text));
+        }
+
+        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title of every level in place of the ones it makes.</summary>
+        protected void Describe(global::Moonwell.Objects.Levels<string> name, global::System.Func<global::Moonwell.Objects.Tip, string> text, string title)
+        {
+            Describe(name, text);
+            Tooltip = PerLevel(level => title);
         }
     }
 }

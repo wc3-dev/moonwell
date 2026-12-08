@@ -104,7 +104,8 @@ namespace Moonwell.Build
                 ReadAmbient(map, "Day"),
                 ReadAmbient(map, "Night"),
                 ReadCommands(map),
-                ReadSetting(map, "MinimapPicture"));
+                ReadSetting(map, "MinimapPicture"),
+                ReadSetting(map, "CasterDummy"));
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;
