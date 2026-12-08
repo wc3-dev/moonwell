@@ -20,6 +20,9 @@ namespace Moonwell
         /// <summary>Whether Moonwell made it for its own work (a buff's tick and expiry, an area's first sweep), which the never-ran report skips: no line of the map named its scope.</summary>
         internal bool own;
 
+        /// <summary>Whether it closes something Moonwell keeps (a buff's expiry): it runs after the other timers due in the same millisecond, so a buff's last tick comes before its expiry whichever was scheduled first.</summary>
+        internal bool closing;
+
         /// <summary>Whether it waits in the scheduler's heap.</summary>
         internal bool queued;
 
@@ -56,7 +59,7 @@ namespace Moonwell
         {
             get
             {
-                return HasEnded ? 0.0f : due - Runtime.World.Now();
+                return HasEnded ? 0.0f : due - Runtime.Scheduler.Now();
             }
         }
 
@@ -76,7 +79,7 @@ namespace Moonwell
                 Errors.Warn(label, error);
             }
 
-            var timer = new Timer(Runtime.World.Now(), seconds, true, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, true, action);
             timer.End();
             return timer;
         }

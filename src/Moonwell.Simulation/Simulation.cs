@@ -132,10 +132,17 @@ namespace Moonwell
             return simulation;
         }
 
-        /// <summary>Runs the seconds in whole steps: rounded to whole milliseconds, then to whole steps with a half step up, and at least one; none for 0 or less. Each step's time is its number of steps since the start, so a World.Advance between runs, which moves time without the play, is not to be mixed with it.</summary>
+        /// <summary>
+        /// Runs the seconds in whole steps. The seconds are rounded to whole milliseconds and added to the time asked for so
+        /// far; the steps run are those that time comes to in whole steps, with a half step up. So a run's rounding is never
+        /// lost or doubled: 27 calls of <c>Run(0.25f)</c> play as many steps as one <c>Run(6.75f)</c> (338). None for 0 or
+        /// less; a run shorter than half a step plays none until the runs before it add up to one. Each step's time is its
+        /// number of steps since the start, so a World.Advance between runs, which moves time without the play, is not to be mixed with it.
+        /// </summary>
         public void Run(float seconds)
         {
-            var steps = StepsOf(seconds);
+            CheckCurrent();
+            var steps = Budget(seconds);
             for (var i = 0; i < steps; i++)
             {
                 PlayStep();
@@ -145,22 +152,61 @@ namespace Moonwell
         /// <summary>Runs step by step, for at most the seconds as Run counts them, until the check holds: true when it held, before the first step too; false when it never did.</summary>
         public bool RunUntil(Func<bool> check, float seconds)
         {
+            CheckCurrent();
             if (Holds(check))
             {
                 return true;
             }
 
-            var steps = StepsOf(seconds);
+            var steps = Budget(seconds);
             for (var i = 0; i < steps; i++)
             {
                 PlayStep();
                 if (Holds(check))
                 {
+                    // The time not run is not asked for.
+                    askedMilliseconds = World.PlayedSteps * 20;
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>The milliseconds Run and RunUntil have been asked for since the start, each rounded to whole milliseconds.</summary>
+        private int askedMilliseconds;
+
+        /// <summary>Adds the seconds to the time asked for, and gives the steps still to play to reach it: its whole steps with a half step up, less those already played.</summary>
+        private int Budget(float seconds)
+        {
+            if (!(seconds > 0.0f))
+            {
+                return 0;
+            }
+
+            // Past 1,000,000 s the milliseconds would no longer fit an int.
+            if (seconds > 1000000.0f)
+            {
+                seconds = 1000000.0f;
+            }
+
+            // Kept under 2,000,000,000 ms (23 days of game time), where an int would wrap.
+            var added = (int)(seconds * 1000.0f + 0.5f);
+            askedMilliseconds = askedMilliseconds > 1000000000 || added > 1000000000 ? 2000000000 : askedMilliseconds + added;
+
+            var wanted = (askedMilliseconds + 10) / 20;
+            var left = wanted - World.PlayedSteps;
+            return left < 0 ? 0 : left;
+        }
+
+        /// <summary>Throws when a later Simulation.Start has taken the runtime: this simulation's calls would run on the later game and give answers of neither.</summary>
+        private void CheckCurrent()
+        {
+            // Each start, and each fresh world of a case, takes the runtime's state, so a simulation before it can no longer be played.
+            if (FakeWorld.Latest != World)
+            {
+                throw new InvalidOperationException("This simulation was replaced by a later Simulation.Start: the game's state is shared, so only one simulation runs at a time. End the first one (stop using it) before starting a second, and run tests that start simulations one at a time ([assembly: CollectionBehavior(DisableTestParallelization = true)]).");
+            }
         }
 
         /// <summary>Plays one step; on .NET a raw native's failure in it, thrown or reported by a reaction, is thrown again with the native's name and the way round it.</summary>
@@ -234,12 +280,14 @@ namespace Moonwell
         /// <summary>Gives a unit type its numbers, for the units of the type made from now on; on .NET they replace what its object data gives. A unit takes its range, cooldown, damage, dice and acquisition range when it is made, though a swing adds the unit's green damage bonus and divides the cooldown by 1 + its attack speed bonus as they are then; its move speed and armor are read as they are at each step.</summary>
         public void SetNumbers(int typeId, UnitNumbers numbers)
         {
+            CheckCurrent();
             World.SetNumbers(typeId, numbers);
         }
 
         /// <summary>How many orders the unit was given, a repeat included and an order the fake does not know left out; 0 for a unit not played.</summary>
         public int OrdersOf(Unit unit)
         {
+            CheckCurrent();
             var unitPlay = World.PlayedOf(unit.Handle);
             return unitPlay == null ? 0 : unitPlay.Orders;
         }
@@ -247,6 +295,7 @@ namespace Moonwell
         /// <summary>The seconds the unit stood at its orders before carrying them out; 0 for a unit not played.</summary>
         public float StoodOf(Unit unit)
         {
+            CheckCurrent();
             var unitPlay = World.PlayedOf(unit.Handle);
             return unitPlay == null ? 0.0f : unitPlay.Stood / 50.0f;
         }
@@ -254,6 +303,7 @@ namespace Moonwell
         /// <summary>How many units the player owns that the fake made, alive and not removed, whether played or not; Moonwell's dummies and helper units are left out.</summary>
         public int Alive(Player player)
         {
+            CheckCurrent();
             return World.AliveOf(player.Slot);
         }
 

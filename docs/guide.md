@@ -797,6 +797,19 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
 - `After(0, action)` inside a timer runs in the same instant, as the game's own 0 s timer does. More than 10000 timer
   runs in one instant (a timer that keeps starting itself, say) are reported, and the rest wait 1/32 s. `Every` needs
   seconds above 0: 0 or less is reported, and that timer never runs.
+- Timers due in the same instant run by due time, then in the order they were scheduled: an `After` or `Every` is
+  scheduled when it is made, and a repeating timer is scheduled again at each of its runs. A repeating timer is moved on
+  to its next run before its action runs, as the game's periodic timer is (its due time is its start plus a whole number
+  of intervals, so it does not drift), so `Remaining` inside its run is the time to the next one, and a timer its run
+  starts for the next run's instant comes after that run. So an `Every(1f, ...)` made first and an `After(1f, ...)`
+  made by a wait that ran at 1 s run, at 2 s, the wait first. Timers due within the same millisecond count as the same
+  instant. The two exceptions are Moonwell's own: a buff's expiry runs after the other timers due in its millisecond, so
+  the buff's last tick comes first. Stopping a repeating timer with `End` inside its own action works, and it does not
+  run again. The same order holds in a simulation.
+- Inside a timer's action `Game.Time` is never less than the time the timer was due, so a check against the time it
+  waited for (`lockEnd - Game.Time > 0`) is false there. The scheduler runs the timers due within 0.001 s of its wake in
+  one go, and a timer due a little after the wake would otherwise read an earlier time; a timer made inside the action
+  starts from that time. A read outside a timer's action is the game's own time.
 - A development build reports a timer its scope ended in the instant it was made, before it ran: its line named a scope
   on its way out, as `After` in a missile's `OnImpact` does when a `Stop` ends the missile. Two game events in one frame
   can trip it when the line was right: a buff whose `OnApply` makes a timer, applied by a hit that kills, or a channel
@@ -3433,10 +3446,24 @@ public class GuardTests
   loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
   the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
   polygon there, or the map's own bounds.
-- `Run(seconds)` plays steps of 0.02 s, the seconds rounded to whole steps, a half step up. `RunUntil(check, seconds)`
-  stops at the first step its check holds and gives true, or false when it never did. In each step Moonwell's timers
+- `Run(seconds)` plays steps of 0.02 s. The seconds are rounded to whole milliseconds and added to what the earlier calls
+  asked for, and the steps played are the whole steps of that total, a half step up, so calls add up: 27 calls of
+  `Run(0.25f)` play the 338 steps of one `Run(6.75f)`, and a `0.25 s` `Every` runs 27 times in both. A run of less than
+  half a step plays nothing until the runs before it add up to a step. `RunUntil(check, seconds)`
+  stops at the first step its check holds and gives true, or false when it never did; the time it did not play is not
+  asked for. In each step Moonwell's timers
   run first, the brains' own 0.02 s step among them, so brains think as in the game; then each unit acts, in the order
   made. `sim.World.Advance` moves the fake's time without the play, so units neither walk nor fight: use `Run`.
+- A simulation that a later `Simulation.Start` (or the fresh world of another case) replaced throws an
+  `InvalidOperationException` from `Run`, `RunUntil`, `SetNumbers`, `OrdersOf`, `StoodOf` and `Alive`: the game's state
+  is static, so only one simulation runs at a time, and the first one's calls would run on the second's game. Stop using
+  the first before starting a second, and run tests that start simulations one after the other. Starting a second after
+  the first is done is as before.
+- `player.Select(unit)`, `AddToSelection`, `Deselect` and `ClearSelection` raise the selection reactions as the game
+  does, 0.1 s later and not inside the call: a deselected for each unit the selection held, then a selected for the new
+  one. A dead, hidden or Locust unit is not selected. Only the machine of `sim.World.LocalSlot` (slot 0) selects, as in
+  the game's local blocks, so another player's `Select` raises nothing; `sim.World.PlayerSelects(unit.Handle, slot)`
+  raises one for any player at once.
 - `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
   the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
   the game's seconds so far.
@@ -3446,8 +3473,16 @@ public class GuardTests
   defense type (which the damage package reads in a hit) start from them and count as they are at each step; `UnitNumbers.DefenseType` is Normal unless given. From its object data it also starts with its type's abilities at level
   1, so a Priest has Heal and 75 of its 200 mana; a hero's hero abilities wait to be learned. Numbers from `SetNumbers`
   give no abilities, and mana only by their `Mana` and `MaxMana`. A unit of a type with no numbers never moves, and its
-  orders are neither counted nor held.
-- From its object data a unit also has its type's kinds, so a Peasant `IsWorker` and a Barracks `IsStructure`. Numbers
+  orders are neither counted nor held. The standard objects come from `Moonwell.Objects`, which `Moonwell.Simulation`
+  brings along, so `Unit.Create(ObjectTypes.FourCC("hfoo"), ...)` has a footman's 420 life, and a unit of a class of the map
+  that inherits a standard class starts with the life the class sets. An object that only the map's object files keep
+  (an imported or custom unit no class declares) is not read: its unit has 0 life until `SetNumbers` gives the type
+  numbers.
+- From its object data a unit also has its type's kinds, so a Peasant `IsWorker` and a Barracks `IsStructure`. A unit of
+  a type the simulation knows nothing of (no class, no standard object, no numbers given) throws an
+  `InvalidOperationException` naming the id when `IsStructure` is read, as an answer of false would be a guess; say what
+  the unit is with `sim.World.MakeKind(unit.Handle, UnitKind.Structure)` right after it is made, or declare a class for
+  the type or give it numbers. Numbers
   from `SetNumbers` give none: a test gives a unit a kind with `sim.World.MakeKind(unit.Handle, UnitKind.Worker)`.
 - From its object data a unit also has its type's food (`FoodUsed`, or `Food` in `SetNumbers`), and a Gold Mine its
   ability's Max Gold (`Resources`, 12500). `IsRanged` holds when the type's first attack has a weapon type other than

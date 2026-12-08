@@ -12,11 +12,14 @@ namespace Moonwell
         /// <summary>The due time in whole milliseconds, rounded: the heap's order before the sequence.</summary>
         internal readonly float millisecond = 0.0f;
 
-        /// <summary>The order the timer was made in; a repeating timer keeps it across repeats.</summary>
+        /// <summary>The order the timer was scheduled in; a repeating timer is scheduled again, with a new number, when it is moved on to its next run, which is just before the run.</summary>
         internal readonly int sequence;
 
         /// <summary>The timer this entry is for.</summary>
         internal readonly Timer timer;
+
+        /// <summary>Whether the timer closes something (Timer.closing): it comes after the others due in the same millisecond.</summary>
+        internal readonly bool closing = false;
 
         /// <summary>Makes an entry for a timer.</summary>
         internal TimerEntry(float due, int sequence, Timer timer)
@@ -25,6 +28,7 @@ namespace Moonwell
             millisecond = MathF.Floor(due * 1000.0f + 0.5f);
             this.sequence = sequence;
             this.timer = timer;
+            closing = timer.closing;
         }
     }
 
@@ -37,7 +41,7 @@ namespace Moonwell
         /// <summary>The seconds the timers still due after a runaway wait, so the game goes on: 1/32 s.</summary>
         private const float RunawayWait = 1.0f / 32.0f;
 
-        /// <summary>The binary min-heap of timers, ordered by due time in whole milliseconds and then by creation.</summary>
+        /// <summary>The binary min-heap of timers, ordered by due time in whole milliseconds and then by the order they were scheduled in.</summary>
         private readonly List<TimerEntry> heap = new List<TimerEntry>();
 
         /// <summary>The sequence the next timer added gets.</summary>
@@ -48,6 +52,24 @@ namespace Moonwell
 
         /// <summary>How many entries in the heap are of timers that ended before they were due.</summary>
         private int dead;
+
+        /// <summary>Whether a timer's action is running, so its due time is the least the clock reads.</summary>
+        private bool running;
+
+        /// <summary>The due time of the timer that is running; meaningful only while running.</summary>
+        private float runDue;
+
+        /// <summary>
+        /// The game time as the timers and Game.Time read it: the world's time, but never less than the due time of the timer
+        /// that is running. A wake runs the timers due within 0.001 s of the time it came at, so a timer due a little after the
+        /// wake would read a time before its own due time, and a map's check against the time it waited for (<c>lockEnd - Game.Time &gt; 0</c>)
+        /// would stay true in its run.
+        /// </summary>
+        internal float Now()
+        {
+            var now = Runtime.World.Now();
+            return running && runDue > now ? runDue : now;
+        }
 
 #if !MOONWELL_LUA
         /// <summary>Told of each timer started, on .NET only: the twin run sets it, as a start asks the world for nothing unless the timer is the next due. Null otherwise.</summary>
@@ -138,21 +160,34 @@ namespace Moonwell
 
                 Pop();
                 runs++;
+                var ranDue = timer.due;
                 if (timer.IsPeriodic)
                 {
-                    // Before the run, so Remaining inside it is the time to the next run.
+                    // Before the run, as the game's periodic timer is, so Remaining inside it is the time to the next run, a timer
+                    // the run starts for the same instant comes after this one's next run, and a timer the run ends is already queued.
                     MoveOn(timer);
+                    Push(new TimerEntry(timer.due, nextSequence, timer));
+                    nextSequence++;
+                    timer.queued = true;
                 }
 
-                Run(timer);
+                var wasRunning = running;
+                var wasDue = runDue;
+                running = true;
+                runDue = ranDue;
+                try
+                {
+                    Run(timer);
+                }
+                finally
+                {
+                    running = wasRunning;
+                    runDue = wasDue;
+                }
+
                 if (!timer.IsPeriodic)
                 {
                     timer.End();
-                }
-                else if (!timer.HasEnded)
-                {
-                    Push(new TimerEntry(timer.due, entry.sequence, timer));
-                    timer.queued = true;
                 }
             }
 
@@ -263,8 +298,9 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Whether the first entry comes before the second: by due time in whole milliseconds, then by creation, so timers due in
-        /// the same millisecond run in the order they were made (a buff's tick before an expiry due with it). Milliseconds are a
+        /// Whether the first entry comes before the second: by due time in whole milliseconds, then a timer that closes something
+        /// (a buff's expiry) after the rest, then by the order they were scheduled in, so timers due in the same millisecond run in
+        /// the order they were scheduled (a repeating timer's next run counts as scheduled at its run). Milliseconds are a
         /// fixed grid, so the order is transitive, which a tolerance between two due times is not; the tolerance is only in what
         /// is due (Wake).
         /// </summary>
@@ -273,6 +309,11 @@ namespace Moonwell
             if (first.millisecond != second.millisecond)
             {
                 return first.millisecond < second.millisecond;
+            }
+
+            if (first.closing != second.closing)
+            {
+                return second.closing;
             }
 
             return first.sequence < second.sequence;

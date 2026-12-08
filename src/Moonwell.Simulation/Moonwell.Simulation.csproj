@@ -7,6 +7,8 @@
   <ItemGroup>
     <!-- PrivateAssets none, so that a project that references only Moonwell.Simulation still gets Moonwell's analyzer. -->
     <ProjectReference Include="..\Moonwell\Moonwell.csproj" PrivateAssets="none" />
+    <!-- The standard objects give a unit type its life, speed and kind (ObjectNumbers); they are found by name, but must be in the test project's output whether or not the map uses them. -->
+    <ProjectReference Include="..\Moonwell.Objects\Moonwell.Objects.csproj" />
     <ProjectReference Include="..\Moonwell.Damage\Moonwell.Damage.csproj" />
     <ProjectReference Include="..\Moonwell.Stats\Moonwell.Stats.csproj" />
     <ProjectReference Include="..\Moonwell.Interactions\Moonwell.Interactions.csproj" />

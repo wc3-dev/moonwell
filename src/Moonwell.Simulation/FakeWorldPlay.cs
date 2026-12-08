@@ -15,6 +15,9 @@ namespace Moonwell
         /// <summary>The last play step run; 0 before the first.</summary>
         private int playStep;
 
+        /// <summary>How many play steps have run.</summary>
+        internal int PlayedSteps => playStep;
+
         /// <summary>The play step an order given now is stamped with: the next one to run.</summary>
         private int nextPlay = 1;
 
@@ -39,6 +42,9 @@ namespace Moonwell
 #if !MOONWELL_LUA
         /// <summary>The types the object data gave no numbers, so that each is looked up once.</summary>
         private readonly HashSet<int> numberless = new HashSet<int>();
+
+        /// <summary>The units made while the play ran whose type the simulation knows nothing of: no numbers were given, no class of the map declares the id and Moonwell.Objects has no standard object for it.</summary>
+        private readonly HashSet<unit> dataless = new HashSet<unit>();
 #endif
 
         /// <summary>What the play keeps of each unit it plays.</summary>
@@ -183,6 +189,9 @@ namespace Moonwell
             var numbers = NumbersOf(typeId);
             if (numbers == null)
             {
+#if !MOONWELL_LUA
+                dataless.Add(made);
+#endif
                 return;
             }
 
