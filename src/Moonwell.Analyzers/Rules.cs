@@ -26,7 +26,7 @@ public static class Rules
     public static readonly DiagnosticDescriptor LocalOutside = new(
         "MW0002",
         "Machine-local value outside Local.For",
-        "'{0}' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method{1}",
+        "'{0}' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method{1}",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -48,7 +48,7 @@ public static class Rules
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "In the game's Lua a Dictionary or HashSet gives its items in no fixed order. Lookups are fine; loops are not: foreach, LINQ, CopyTo, a copy into a list, a spread into a collection expression ([.. set]), and a Dictionary or HashSet held as an IEnumerable, ICollection or IReadOnlyCollection. A foreach or LINQ through IDictionary, IReadOnlyDictionary, ISet or IReadOnlySet (or their Keys and Values) is one too, since in a map only a Dictionary or a HashSet implements them." + Silence);
+        description: "In the game's Lua a Dictionary or HashSet gives its items in no fixed order. Lookups are fine; loops are not: foreach, LINQ, CopyTo, a copy into a list, a spread into a collection expression ([.. set]), and a Dictionary or HashSet held as an IEnumerable, ICollection or IReadOnlyCollection. A parameter of a method of the map that takes the interface may only call Contains, Count, Add, Remove, Clear or IsReadOnly on it; the message names the other use. A foreach or LINQ through IDictionary, IReadOnlyDictionary, ISet or IReadOnlySet (or their Keys and Values) is one too, since in a map only a Dictionary or a HashSet implements them." + Silence);
 
     public static readonly DiagnosticDescriptor NumberType = new(
         "MW0005",
@@ -184,7 +184,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range or a length; it never allows a negative, an empty name, a wrong choice or a part that is no number. It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
+        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range, a length or a negative; it never allows an empty name, a wrong choice or a part that is no number. It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
 
     public static readonly DiagnosticDescriptor SetById = new(
         "MW0049",
@@ -429,7 +429,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Every class that declares an object of the map's own needs its id, as World Editor shows it, in [ObjectId(\"h001\")]; a [Replaces] class has its standard object's. A buff also gives the id of its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id: [ObjectId(\"B001\", Carrier = \"A001\")]. The build fails without them and names a free id to use.");
+        description: "Every class that declares an object of the map's own needs its id, as World Editor shows it, in [ObjectId(\"h001\")]; a [Replaces] class has its standard object's. A new buff also gives the id of its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id: [ObjectId(\"B001\", Carrier = \"A001\")]. A [Replaces] buff needs none, and has one only when it names it. The build fails without them and names a free id to use.");
 
     public static readonly DiagnosticDescriptor BadId = new(
         "MW0014",

@@ -164,6 +164,54 @@ public class SyncFormsTests
     }
 
     [Fact]
+    public void a_set_given_as_a_collection_that_only_looks_up_and_changes_is_allowed()
+    {
+        var found = MapCode.Check(
+            """
+            var set = new HashSet<unit>();
+            var ok = Has(set, u) && Total(set) > 0;
+            Fill(set, u);
+            Loop(set);
+            Pass(set);
+            """,
+            """
+                private static bool Has(ICollection<unit> c, unit u) => c.Contains(u);
+
+                private static int Total(IReadOnlyCollection<unit> c) => c.Count;
+
+                private static void Fill(ICollection<unit> c, unit u)
+                {
+                    if (!c.Contains(u)) { c.Add(u); }
+                    c.Remove(u);
+                }
+
+                private static void Loop(ICollection<unit> c)
+                {
+                    foreach (var x in c) { }
+                }
+
+                private static bool Pass(ICollection<unit> c) => Has(c, null!);
+            """);
+
+        Assert.Equal(new[] { "MW0004: set", "MW0004: set" }, found);
+    }
+
+    [Fact]
+    public void a_set_given_as_a_collection_names_what_the_method_does_with_it()
+    {
+        Assert.Equal(
+            "A HashSet given as ICollection to Loop, which uses it with foreach, loops in no fixed order, which can differ between machines; use OrderedMap or OrderedSet",
+            MapCode.Message(
+                "Loop(new HashSet<unit>());",
+                """
+                    private static void Loop(ICollection<unit> c)
+                    {
+                        foreach (var x in c) { }
+                    }
+                """));
+    }
+
+    [Fact]
     public void copying_a_dictionary_or_set_out_is_rejected()
     {
         var found = MapCode.Check("""

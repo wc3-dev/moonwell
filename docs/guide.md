@@ -465,9 +465,11 @@ public sealed class Champion : Human.Units.Paladin
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`.
-- A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
-  carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
-  `[ObjectId("B001", Carrier = "A002")]`, or `[ObjectId(Carrier = "A002")]` with `[Replaces]`. An id is four ASCII
+- A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
+  its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
+  `[ObjectId("B001", Carrier = "A002")]`. A `[Replaces]` buff needs no carrier: it is the game's own buff, which its
+  standard abilities apply. Only a buff the map applies itself (`unit.Add(new Slowed())`) shows its icon through one,
+  as `[ObjectId(Carrier = "A002")]` with `[Replaces]`; without it, that buff has its effect and no icon. An id is four ASCII
   characters, none of them a comma (the game splits a list field that names the object at a comma), and only a hero's
   starts with an upper-case letter (MW0014).
 - `[Replaces]` makes the class the game's object itself: every unit of that type is made as the class.
@@ -500,9 +502,9 @@ a constant is marked in the editor as error MW0009:
 Heroes/Giant.cs:12: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it
 ```
 
-`[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths and counts
-only: an empty name, a negative on a field the game never lets go below 0, and a choice that is none of the enum's
-values still fail. The values a standard class has are the game's, and are never checked.
+`[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths, counts and a
+negative on a field the game never lets go below 0 (a duration of -1, say), as World Editor refuses all of these. An
+empty name and a choice that is none of the enum's values still fail. The values a standard class has are the game's, and are never checked.
 
 To see a standard object's values, go to its class: Go to Definition on `Paladin` opens the class's source, which
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#
@@ -614,7 +616,7 @@ unit has none yet, and its fields read what the class declares. A destructable's
 its id wins over them.
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
-`Local.For`; setting it is fine anywhere outside `Local.For`. Reading `Name` in a declared class's constructor, and on
+`Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` in a declared class's constructor, and on
 `Default`, is allowed, and the same on every machine. A local copy of a default (`var d = unit.Default; d.Name`) is
 still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its type's ("Paladin"). `Hero.ProperName`
 ("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
@@ -5271,7 +5273,11 @@ which is in each player's language. The build rejects, as compile errors:
 - `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
   `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
   (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
-  `Average()`); use `MathF`, `int.Parse` and `float`. A `double` cast straight to `float` or `int`
+  `Average()`); use `MathF`, `int.Parse` and `float`. The game's numbers are 32-bit floats, so a `double` computes
+  differently there: write `float` and `MathF.Pow`, `MathF.Floor`, and convert the result to `int` at the end. A
+  `HashSet` or `Dictionary` given to a method of yours as an `ICollection<T>` or `IReadOnlyCollection<T>` is fine while
+  the method only calls `Contains`, `Count`, `Add`, `Remove` or `Clear` on it, which do not depend on the order; the
+  error names the other member the method uses (`foreach`, `CopyTo`, passing it on). A `double` cast straight to `float` or `int`
   (`(float)Math.Sqrt(x)`, `(int)Math.Floor(x)`) is fine.
 - A blizzard.j function that changes the game inside its own `GetLocalPlayer()` block, such as
   `SelectGroupForPlayerBJ`, which desyncs wherever it runs (MW0006).
@@ -5802,8 +5808,8 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
-  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
-  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
+  under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
+  and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
   with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
   another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
