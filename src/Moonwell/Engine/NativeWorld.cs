@@ -1090,6 +1090,23 @@ namespace Moonwell.Engine
             return Natives.BlzGetUnitIntegerField(unit, Natives.UNIT_IF_DEFENSE_TYPE);
         }
 
+        /// <summary>BlzSetUnitIntegerField of UNIT_IF_DEFENSE_TYPE.</summary>
+        public void SetDefenseTypeOf(unit unit, int code)
+        {
+            Natives.BlzSetUnitIntegerField(unit, Natives.UNIT_IF_DEFENSE_TYPE, code);
+        }
+
+        /// <summary>BlzGetUnitIntegerField of the unit's bounty fields.</summary>
+        public int BountyOf(unit unit, bool lumber, int part)
+        {
+            if (lumber)
+            {
+                return Natives.BlzGetUnitIntegerField(unit, part == 0 ? Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_BASE : part == 1 ? Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_NUMBER_OF_DICE : Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_SIDES_PER_DIE);
+            }
+
+            return Natives.BlzGetUnitIntegerField(unit, part == 0 ? Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_BASE : part == 1 ? Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_NUMBER_OF_DICE : Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_SIDES_PER_DIE);
+        }
+
         /// <summary>SetUnitPathing.</summary>
         public void SetPathing(unit unit, bool on)
         {
@@ -1422,6 +1439,33 @@ namespace Moonwell.Engine
         public void EndAbilityCooldown(unit unit, int abilityId)
         {
             Natives.BlzEndUnitAbilityCooldown(unit, abilityId);
+        }
+
+        /// <summary>UnitResetCooldown.</summary>
+        public void ResetCooldowns(unit unit)
+        {
+            Natives.UnitResetCooldown(unit);
+        }
+
+        /// <summary>The number of levels of an ability the unit has, from its ABILITY_IF_LEVELS field; 0 when it lacks it.</summary>
+        public int AbilityLevelCount(unit unit, int abilityId)
+        {
+            var ability = Natives.BlzGetUnitAbility(unit, abilityId);
+            return ability == null ? 0 : Natives.BlzGetAbilityIntegerField(ability, Natives.ABILITY_IF_LEVELS);
+        }
+
+        /// <summary>BlzUnitDisableAbility.</summary>
+        public void DisableAbility(unit unit, int abilityId, bool disable, bool hideButton)
+        {
+            Natives.BlzUnitDisableAbility(unit, abilityId, disable, hideButton);
+        }
+
+        /// <summary>SelectHeroSkill, where the ability's level before and after tells whether the skill was learned.</summary>
+        public bool LearnSkill(unit hero, int abilityId)
+        {
+            var before = Natives.GetUnitAbilityLevel(hero, abilityId);
+            Natives.SelectHeroSkill(hero, abilityId);
+            return Natives.GetUnitAbilityLevel(hero, abilityId) > before;
         }
 
         /// <summary>The mana cost of a unit's ability at a level.</summary>

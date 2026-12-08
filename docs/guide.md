@@ -491,7 +491,9 @@ public sealed class Champion : Human.Units.Paladin
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has
   become a keep. Everything else stays the first class's: the object, its reactions and components, its declared
   fields and its `Default`. The new type's class runs nothing for it, `OnCreated` neither; its declared values are
-  `Unit.Default<Keep>()`'s. A unit of a `[Pooled]` class that has morphed is removed, not kept.
+  `Unit.Default<Keep>()`'s, and `unit.TypeDefault` is the default object of the type the unit has now, which is not
+  always an object of the unit's own class (`Default` stays the first type's, as the class it came in as does). A unit
+  of a `[Pooled]` class that has morphed is removed, not kept.
 
 Each value a class sets is checked against World Editor's limits. One outside them fails the build with its line, and
 a constant is marked in the editor as error MW0009:
@@ -682,7 +684,10 @@ public sealed class KillCounter : UnitComponent
   run nothing. An ability's `OnLearned` runs first when a hero learns it or raises its level. Inside these the skill
   point is not spent yet: `SkillPoints` reads one more than after. A hero skill given in code, by `AddAbility` or a
   higher `Level`, runs them too, once for each level gained, and `RemoveAbility` runs the ability's `OnLost`, where a
-  passive undoes what `OnLearned` set up. Code spends no skill point, and taking a skill gives none back.
+  passive undoes what `OnLearned` set up. Code spends no skill point that way, and taking a skill gives none back;
+  `hero.Learn<Smite>()` (or `Learn(id)`) is what spends one, as a click on the learn button does (`SelectHeroSkill`): the
+  skill is added at level 1 or goes up one level, the reactions above run inside the call, and the answer is true when
+  the skill's level went up, false for no skill point, a skill the hero cannot learn or one at its last level.
 - A unit's own reactions to what happens to it, each on the unit's class, then its components, then the game's
   components, then the players' (the unit's player; for an attack the attacker's, then the attacked unit's):
   `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
@@ -733,6 +738,8 @@ public sealed class KillCounter : UnitComponent
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
   goes on and its icon stays, on a spell-immune unit too. A dispel of the map's own removes it, with `unit.Remove<Burn>()`, which takes
   the first of a class, whoever added it.
+- `unit.HasGameBuff(id)` asks the game whether the unit has a buff of its own by the buff's id, with no class of the map
+  for it: `unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))`. It is false once the unit is gone.
 - `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
   `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
   `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
@@ -865,7 +872,11 @@ members here read only fields every unit, hero and building has.
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
 | `IsHidden`, `IsInvulnerable` | read and set; `IsHidden` is `ShowUnit` (a hidden unit is not drawn or selectable and blocks no unit; region events do not fire for hiding or showing, and a unit in a transport stays aboard; Moonwell's speech, pushes and interactions skip it), `IsInvulnerable` is `SetUnitInvulnerable` (`Kill()` and `Life` still kill) |
 | `HasCollision` | read and set, true unless set: `SetUnitPathing`. The game has no read for it, so the unit's object keeps the last value set; a unit taken from a pool has it on again |
-| `IsFlying`, `IsGround`, `LiveDefenseType` | read from the game now: `IsUnitType` flying and ground, and the unit's defense type as a `DefenseType`; a standard class's `DefenseType` is its type's, as its `AttackCooldown` stands beside `LiveAttackCooldown` |
+| `IsFlying`, `IsGround` | read from the game now: `IsUnitType` flying and ground |
+| `LiveDefenseType` | the unit's defense type as a `DefenseType`, read from the game now and set for good (`UNIT_IF_DEFENSE_TYPE`), not for one hit as a damage reaction's `hit.DefenseType` is; a standard class's `DefenseType` is its type's, as its `AttackCooldown` stands beside `LiveAttackCooldown` |
+| `LiveArmor` | the unit's armor as the game reads it now (`BlzGetUnitArmor`), items, auras and stats included, and set as the unit's own base armor (`BlzSetUnitArmor`); a standard class's `Armor` is its type's. See [the game's stats](#the-games-stats-and-owning-one) for how it sits with `Stat.Armor`; in a simulation it reads the armor the world gives the unit |
+| `Bounty`, `LumberBounty` | read: what the unit awards for its death as the game holds it now, each a value with `Base`, `Dice` and `Sides` (the award is the base plus that many dice of that many sides); 0 once the unit is gone. In a simulation they read the unit type's object data on .NET, else 0 |
+| `ResetCooldowns()` | ends the cooldown of every ability the unit has, and of its items' (`UnitResetCooldown`); the game leaves 0.01 s on an ability that was cooling (seen 11-21) |
 | `Expire(seconds)` | the game's timed life and its bar (`UnitApplyTimedLife`, `BTLF`) on any unit, as a summon has: when it runs out the unit dies with no killer, so `OnDeath` and the death reactions run. The unit reads `IsSummoned` from then on; a second call does not restart the time, as the unit dies at the earlier of the two ends; 0 or less does nothing |
 | `IsPaused`, `Scale`, `FlyHeight` | read and set; a paused unit takes no orders but still animates; `Scale` reads its type's scale until set; `FlyHeight` also lifts a ground unit |
 | `Name` | read inside `Local.For` only (each player's language), set anywhere outside it |
@@ -889,7 +900,13 @@ members here read only fields every unit, hero and building has.
 
 `unit.AddAbility<Smite>().Level = 3` gives an ability and sets its level. A level the ability doesn't have is kept
 between 1 and its last, as the game does, and a level set on an ability the unit lacks does nothing; a development
-build reports both. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
+build reports both. `ability.LiveLevelCount` is how many levels the ability has on the unit, read from the game (0 when
+the unit lacks it), so `ability.Level = ability.LiveLevelCount` is the last level; a declared ability's `LevelCount` is
+its type's. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
+`ability.Disable()` greys the ability's button and stops it being cast until `Enable()` (`BlzUnitDisableAbility`);
+`Disable(hideButton: true)` hides the button too, and `ability.Disabled` reads what was last set, as the game has no
+getter. Nothing of the ability is lost while it is disabled. In a simulation `LiveLevelCount` reads the count the world was
+given (`SetLevelCount`), else the level the ability has, and a disabled spell is not played.
 
 `OnOrdered(Order order)` on a unit's class and its components, and `OnUnitOrdered(Order order)` on game and player
 components, hear each order a player or code gives (code's inside the call), before the unit carries it out:
@@ -974,6 +991,12 @@ comment.
 | `Invulnerable`, `OccluderHeight` | read and set; `Kill()` and `Life` still kill an invulnerable one |
 | `Name` | its type's name, in each player's language, so read inside `Local.For` |
 
+`Destructable.InRange(x, y, radius)` is the destructables near a place, in core with no package: it asks the game
+(`EnumDestructablesInRect`) at each call and takes in one Moonwell has not met, as `Destructable.Of` does (not for
+`Local.For`). `Destructable.InRange(x, y, radius, list)` fills a list you keep, cleared first, and gives the count; both
+take a last argument, a filter. A destructable counts by its place, trees included, and a dead one still standing in the
+game is in it, so filter with `IsAlive`. For many reads a tick use `Find` of the Interactions package.
+
 A destructable brought back by the native `DestructableRestoreLife` runs no `OnRestored`, as the game tells nothing. The
 game sends no damage event for a destructable and names no killer in its death, so there is no `OnDamaged`. A tree that
 regrows is a component of Moonwell.Interactions: `tree.Add(new Regrow(30f))` brings it back 30 seconds after each death.
@@ -998,7 +1021,10 @@ unit.AcquireRange = 700;  // how far the idle unit looks for an enemy; one numbe
 
 `BaseDamage`, `DiceCount`, `DiceSides` and `Cooldown` are read and set on either weapon. `Range` is read on either and
 set on the first only: the game sets a weapon's range as an add to the first weapon's, so a set on the second is refused
-with an error and changes nothing. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
+with an error and changes nothing. The game takes no direct set of a weapon's range: `BlzSetUnitWeaponRealField` of the
+attack range on the first weapon answers true and changes nothing, and on the second it adds its value to the first
+weapon's range (seen 11-20), so there is no per-weapon setter. A set on `Weapon(0)` therefore adds the difference to the
+first weapon's range alone; what it does to the second weapon's range read is not measured. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
 its primary attribute, and a number set takes the place of all of it, so a later attribute gain adds on top (seen
 11-20). The second weapon reads and sets apart from the first: a Gryphon Rider's read 44, 1d11, a cooldown of 2.4 and a
 range of 450 (the first's cooldown 2.2), set to 300 and 1d1 its hits on an air target were 301 before the attack and
@@ -1262,6 +1288,13 @@ sit on `Stat.MoveSpeed` and Moonwell does not own the stat makes the value the n
 top (`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
 setting `MoveSpeed` sets that base, as `SetBase` does, and Moonwell stays in charge. A map that sets no modifier gets the
 game's speed as given.
+
+`unit.LiveArmor` mixes with `Stat.Armor` the same way. It reads the game's armor, modifiers included, and setting it
+with modifiers on `Stat.Armor` and the stat not owned makes the value the new game base, with the modifiers back on top
+(`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
+setting `LiveArmor` sets that base, as `SetBase` does. Use `LiveArmor` to change one unit's armor as the game has it,
+and `SetBase(Stat.Armor, ...)`, `AddBase` or a modifier when the stats are in charge of armor. Setting `LiveArmor` on a unit
+whose armor Moonwell owns changes that base, so the two never disagree about the number.
 
 Most life and mana, move speed, both regenerations and the attributes go to the game as the unit's own number. Armor
 goes as the unit's own base armor and damage as its own base damage (the dice kept, so the middle of the white damage is
