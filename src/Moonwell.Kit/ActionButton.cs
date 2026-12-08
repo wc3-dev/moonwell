@@ -33,6 +33,14 @@ namespace Moonwell
 
         internal bool ticking;
 
+        internal bool selected;
+
+        /// <summary>The four edges of the selection frame, made when the button is first Selected.</summary>
+        internal Image[]? edges;
+
+        /// <summary>The thickness of the selection frame, in the game's units.</summary>
+        internal const float EdgeThickness = 0.002f;
+
         internal Theme theme;
 
         /// <summary>Makes an action button with no icon, to be added to the screen or to another frame.</summary>
@@ -93,6 +101,59 @@ namespace Moonwell
             {
                 countValue = value;
                 countLabel.Text = value == null ? "" : value.Value.ToString();
+            }
+        }
+
+        /// <summary>Whether the button shows as selected, a frame of Theme.Selected round its edge, as for the chosen one of a row; false unless set. It is only a look: a click's handler sets it, and it is the same on every machine.</summary>
+        [LocalSafe]
+        public bool Selected
+        {
+            get { return selected; }
+            set
+            {
+                if (HasEnded)
+                {
+                    return;
+                }
+
+                selected = value;
+                if (edges == null && value)
+                {
+                    MakeEdges();
+                }
+
+                if (edges != null)
+                {
+                    for (var i = 0; i < edges.Length; i++)
+                    {
+                        edges[i].Visible = value;
+                    }
+                }
+            }
+        }
+
+        private void MakeEdges()
+        {
+            edges = new Image[4];
+            for (var i = 0; i < edges.Length; i++)
+            {
+                var edge = Add(new Image { Texture = theme.Selected });
+                var top = i == 0;
+                var bottom = i == 1;
+                var left = i == 2;
+                edge.Attach(top || left ? FramePoint.TopLeft : FramePoint.BottomRight, this, top || left ? FramePoint.TopLeft : FramePoint.BottomRight);
+                if (top || bottom)
+                {
+                    edge.Attach(top ? FramePoint.TopRight : FramePoint.BottomLeft, this, top ? FramePoint.TopRight : FramePoint.BottomLeft);
+                    edge.Height = EdgeThickness;
+                }
+                else
+                {
+                    edge.Attach(left ? FramePoint.BottomLeft : FramePoint.TopRight, this, left ? FramePoint.BottomLeft : FramePoint.TopRight);
+                    edge.Width = EdgeThickness;
+                }
+
+                edges[i] = edge;
             }
         }
 

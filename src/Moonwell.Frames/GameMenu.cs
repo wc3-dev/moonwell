@@ -8,7 +8,7 @@ namespace Moonwell
     /// </summary>
     public sealed class GameMenu
     {
-        internal GameMenu(IReadOnlyList<MenuButton> buttons)
+        internal GameMenu(IReadOnlyList<MenuButton> buttons, MenuText confirmTitle, MenuText confirmMessage)
         {
             Pause = buttons[0];
             SaveGame = buttons[1];
@@ -18,7 +18,47 @@ namespace Moonwell
             Tips = buttons[5];
             EndGame = buttons[6];
             Return = buttons[7];
+            Restart = buttons[8];
+            Quit = buttons[9];
+            Exit = buttons[10];
+            Previous = buttons[11];
+            ConfirmQuit = buttons[12];
+            ConfirmCancel = buttons[13];
+            ConfirmTitle = confirmTitle;
+            ConfirmMessage = confirmMessage;
         }
+
+        /// <summary>The End Game panel's Restart button; the panel opens when End Game is clicked.</summary>
+        [LocalSafe]
+        public MenuButton Restart { get; }
+
+        /// <summary>The End Game panel's Quit button.</summary>
+        [LocalSafe]
+        public MenuButton Quit { get; }
+
+        /// <summary>The End Game panel's Exit button.</summary>
+        [LocalSafe]
+        public MenuButton Exit { get; }
+
+        /// <summary>The End Game panel's Previous button, back to the menu.</summary>
+        [LocalSafe]
+        public MenuButton Previous { get; }
+
+        /// <summary>The quit confirmation's button that quits, which the End Game panel's Quit and Exit open.</summary>
+        [LocalSafe]
+        public MenuButton ConfirmQuit { get; }
+
+        /// <summary>The quit confirmation's Cancel button.</summary>
+        [LocalSafe]
+        public MenuButton ConfirmCancel { get; }
+
+        /// <summary>The quit confirmation's title text.</summary>
+        [LocalSafe]
+        public MenuText ConfirmTitle { get; }
+
+        /// <summary>The quit confirmation's message text.</summary>
+        [LocalSafe]
+        public MenuText ConfirmMessage { get; }
 
         /// <summary>Pause Game.</summary>
         [LocalSafe]
