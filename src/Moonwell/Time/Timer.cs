@@ -5,8 +5,8 @@ namespace Moonwell
     /// <summary>An action that runs once after a delay, or again at every interval, until it ends.</summary>
     public sealed class Timer : Scoped
     {
-        /// <summary>The action each run calls.</summary>
-        internal readonly Action action;
+        /// <summary>The action each run calls; an ended timer, which may wait in the scheduler a while, lets go of it, and so of what it names.</summary>
+        internal Action action;
 
         /// <summary>The game time the timer was started at.</summary>
         internal readonly float start = 0.0f;
@@ -25,6 +25,9 @@ namespace Moonwell
 
         /// <summary>Whether it waits in the scheduler's heap.</summary>
         internal bool queued;
+
+        /// <summary>The scheduler's entry for the timer while it waits in the heap.</summary>
+        internal TimerEntry? entry;
 
         /// <summary>
         /// How many intervals after its start a repeating timer is next due; 1 until it first runs. Its due time is worked out
@@ -104,6 +107,13 @@ namespace Moonwell
         /// </summary>
         internal override void Finish()
         {
+            action = Idle;
+            if (entry != null)
+            {
+                entry.timer = null;
+                entry = null;
+            }
+
             if (queued)
             {
                 queued = false;
@@ -119,6 +129,11 @@ namespace Moonwell
                 }
             }
 #endif
+        }
+
+        /// <summary>What an ended timer's action is: nothing.</summary>
+        private static void Idle()
+        {
         }
 
         /// <summary>Adopts a new timer into its scope, and schedules it unless the scope has already ended.</summary>

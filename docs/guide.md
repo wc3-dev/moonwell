@@ -3471,6 +3471,24 @@ public class GuardTests
 - A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
   (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
   should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
+- To find out whether your own code still holds a unit it removed, keep a `WeakReference` to it, as the
+  [leak check](#the-leak-check) does in the game, and look after a collection:
+
+  ```csharp
+  [MethodImpl(MethodImplOptions.NoInlining)] // so this method's locals are gone when it returns
+  static WeakReference MakeAndRemove(Simulation sim)
+  {
+      var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+      var weak = new WeakReference(unit);
+      unit.Remove();
+      return weak;
+  }
+
+  var weak = MakeAndRemove(sim);
+  sim.Run(5f);
+  GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+  Assert.False(weak.IsAlive); // true: something of the map still holds it
+  ```
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
@@ -6337,6 +6355,29 @@ public override void OnTick(Pair pair) // in an interaction
 - Development builds only. A release build leaves the mode out: `IsOn` and `IsSelected` read false, `Selected` is
   null, and the compiler takes out the calls to `Select` and `Halt`. An error in a `ShowDebug` shows as
   `Class.ShowDebug` and the panel goes on.
+
+### The leak check
+
+A development build watches for two kinds of leak and reports each as `Moonwell.Leak` or `<Class>.Leak` on the screen
+and in the log; a release build has neither.
+
+- A scope that holds 500 things it has not ended is reported, and again at each doubling. The report names what it
+  holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
+  are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and
+  `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the
+  newest.
+- A unit, item, destructable or component that ended more than a minute ago and is still held by code is reported at
+  100 and at each doubling. In the game the report names the tables that hold them, found by a walk from the globals
+  (`Map.Pages 300`). A reference the walk cannot see, a local or a closure's captured variable, shows as `untraced`:
+  the game's Lua has no `debug` library to read them with. A list a lambda holds, such as a `List<Unit>` captured by a
+  timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
+
+Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
+of the owner's list of children when it ends, and a timer that ended lets go of its action and its scope at once, not at
+the time it was due.
+
+The simulation has no walk of holders; a test finds a held unit with a `WeakReference` as the
+[testing section](#fast-simulation) describes.
 
 ## The analyzer's rules
 

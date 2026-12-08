@@ -32,6 +32,9 @@ namespace Moonwell
 #if DEBUG
         /// <summary>The children at which a development build next reports this scope as growing (decision 262).</summary>
         internal int leakAt = Leaks.ScopeReportAt;
+
+        /// <summary>How many of the children are timers of Moonwell's own work, which the leak report does not count.</summary>
+        internal int ownCount;
 #endif
 
         /// <summary>How many children this scope holds that have not ended.</summary>
@@ -229,7 +232,12 @@ namespace Moonwell
             child.linked = true;
             count++;
 #if DEBUG
-            if (count >= leakAt)
+            if (Leaks.IsOwnTimer(child))
+            {
+                ownCount++;
+            }
+
+            if (count - ownCount >= leakAt)
             {
                 Leaks.ScopeGrew(this);
             }
@@ -266,6 +274,12 @@ namespace Moonwell
             child.slot = -1;
             child.linked = false;
             count--;
+#if DEBUG
+            if (Leaks.IsOwnTimer(child))
+            {
+                ownCount--;
+            }
+#endif
             while (childSlots.Count > 0 && childSlots[childSlots.Count - 1] == null)
             {
                 childSlots.RemoveAt(childSlots.Count - 1);
