@@ -207,6 +207,33 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("Sample.Camp: its command card holds", log);
         }
 
+        [Fact]
+        public void a_placeholder_key_in_the_wrong_case_or_with_no_column_is_a_warning()
+        {
+            var log = Build("""
+                namespace Sample
+                {
+                    [Moonwell.Objects.ObjectId("A001")]
+                    public sealed class Bolt : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Bolt()
+                        {
+                            TooltipLearnExtended = "<Aslo,dur1> <Aslo,Dur1> <A001,dur1> <A001,Duration1> <A001,DataA3,%> <AHtb,Cool1>";
+                        }
+                    }
+                }
+                """);
+
+            var warnings = log.Split('\n').Where(line => line.StartsWith("warning: Sample.Bolt:", StringComparison.Ordinal)).Select(line => line.Trim()).ToList();
+            Assert.Equal(
+                new[]
+                {
+                    "warning: Sample.Bolt: arut has the placeholder <Aslo,dur1>, and the game shows 0 for a standard ability's key in that case: write Dur1",
+                    "warning: Sample.Bolt: arut has the placeholder <A001,Duration1>, and an ability has no Duration column, so the game shows 0 (the keys are DataA1, DataB1, DataC1, DataD1, DataE1, DataF1, DataG1, DataH1, DataI1, Dur1, HeroDur1, Cool1, Cost1, Rng1, Area1, Cast1, BuffID1, EfctID1, UnitID1 and so on)",
+                },
+                warnings);
+        }
+
         [Theory]
         [InlineData("Deals <A0O1,DataA1> damage.", "Sample.Bolt: arut has the placeholder <A0O1,DataA1>, which names no object, and the game shows 0 there (ids are case-sensitive)")]
         [InlineData("Deals <AHtb,DataA1> and <A001,DataA4> damage.", "Sample.Bolt: arut has the placeholder <A001,DataA4>, a level past the 3 levels of A001, and the game shows 0 or another level's number there")]

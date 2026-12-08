@@ -170,7 +170,7 @@ them empty and seats a computer in slot 1 instead; the build notes such a map.
 
 ### The playable area, lighting and sounds
 
-`CameraBounds`, `LightEnvironment`, `SoundEnvironment` and `AmbientSounds` set what World Editor's Scenario menu sets, with
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds` and `SupportedGraphics` set what World Editor's Scenario menu sets, with
 no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
 build.
 
@@ -179,6 +179,7 @@ CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, 
 LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
 SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
 AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
 ```
 
 - **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
@@ -206,6 +207,11 @@ AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" }
   Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
   `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
   labels.
+- **`SupportedGraphics`** is World Editor's Supported Modes: the graphics modes the map says it plays in, Classic (SD),
+  Reforged (HD) and DefinitiveEdition (DE), combined with `|`. The build writes them into the info file. A map that sets
+  none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
+  that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
+  ([Objects](#objects)).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
@@ -6199,6 +6205,9 @@ names in it is warned of as missing, as for a file the map does not have.
 `moonwell build` builds the map in the current folder into `build\MyMap.w3x`; `moonwell run` builds it and starts the
 game with it. Both make a development build: it checks the values Moonwell receives and keeps the Lua readable.
 `--release` makes the release build. `moonwell run --game <exe>` names the game when it is not in its usual place.
+`--graphics <classic|reforged|0|2>` (on `run`, and on `watch --run`) starts the game in that graphics mode, as the game's own
+`-hd 0` or `-hd 2`; 2 is Reforged, which reads the Definitive Edition art. The game saves the mode to its settings, so it
+stays for the next game.
 A second build of the same map started while one runs (a `watch` and a `run`, say) waits for the first to end and
 says so.
 
@@ -6276,10 +6285,13 @@ initializer is one, and so are some values the compiler keeps (`?.`, a switch ex
 
 The build checks the objects the map declares. A tooltip placeholder that names no object (`<A0O1,DataA1>`; ids are
 case-sensitive) fails it, as the game shows 0 there, and so does a level its ability doesn't have (`<A001,DataA4>` of
-3 levels), where the game shows 0 or another level's number. The key itself is not checked: write it in World
-Editor's case, as a standard ability's in another case shows 0 (`<Aslo,dur1>`, seen). Two warnings point at mistakes
-that can be meant:
+3 levels), where the game shows 0 or another level's number. The key is checked only for an ability, by a warning:
+a standard ability's key in another case than the game's shows 0 (`<Aslo,dur1>`, seen), and the warning says the
+right case (`Dur1`); a key an ability's table has no column for (`<A001,Duration1>`) is warned of too. A map's own
+ability reads a key in any case (seen), so only the no-column warning applies to it. Three warnings point at mistakes that can
+be meant:
 
+- A tooltip placeholder whose key is in the wrong case or has no column, as above.
 - On a declared unit's command card, two buttons at one place or with one hotkey, or two abilities taking one order
   (two Storm Bolts: only one of them casts; a Channel's order is its Base Order ID). The card is the unit's abilities
   and what it trains, researches, upgrades to and sells; what a worker builds is checked the same way as its build
