@@ -9,6 +9,7 @@ namespace Moonwell.Objects
     /// <summary>The fields of an item, which every standard item class has.</summary>
     /// @CSharpLua.Ignore
     [global::Moonwell.Objects.SharedField("iuse", "Charges", Label = "Number of Charges", Min = 0, Max = 1000, HasLimits = true, Holds = typeof(int))]
+    [global::Moonwell.Objects.SharedField("unam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.LocalSafe]
     public abstract class StandardItem : global::Moonwell.Item
     {
@@ -433,15 +434,6 @@ namespace Moonwell.Objects
         {
             get { return Fields.Get<string>(this, "uhot"); }
             set { Fields.Put("uhot", value); }
-        }
-
-        /// <summary>Name (unam), not empty.</summary>
-        [global::Moonwell.Objects.Field("unam", Label = "Name")]
-        [global::Moonwell.Objects.Required]
-        public string Name
-        {
-            get { return Fields.Get<string>(this, "unam"); }
-            set { Fields.Put("unam", value); }
         }
 
         /// <summary>Name - Editor Suffix (unsf), at most 50 characters.</summary>

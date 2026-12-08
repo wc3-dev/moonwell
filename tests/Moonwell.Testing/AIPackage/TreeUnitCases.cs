@@ -133,6 +133,37 @@ namespace Moonwell.Testing
             RefusedOnAGameBrain(world, Nodes.Attack(() => foe), "AttackNode");
         }
 
+        /// <summary>Cast of an ability class orders the spell by the order registered for the class, or the engine's for a standard spell whose data has none, as the string form does; a class with no order known throws.</summary>
+        public static void CastTyped(FakeWorld world)
+        {
+            ObjectTypes.Id<EchoBolt>(ObjectTypes.FourCC("A0E1"));
+            ObjectTypes.CastOrder(ObjectTypes.FourCC("A0E1"), "holybolt", false);
+            ObjectTypes.Id<GivenAbility>(ObjectTypes.FourCC("ANdr"));
+            ObjectTypes.Id<LearnedAbility>(ObjectTypes.FourCC("A0E2"));
+            var brain = BrainAt(world, 0f, 0f);
+            var foe = Unit.Of(world.NewUnit(Footman, slot: 1))!;
+
+            Is(Status.Running, new Tree(brain, Nodes.Cast<EchoBolt>(() => foe)).Run(), "on the foe, by the registered order");
+            Expect.Same(foe.Handle, world.OrderTargets[0], "the target reached the game");
+            Expect.Equal("target holybolt", world.Orders[world.Orders.Count - 1], "the registered order");
+
+            world.SetCurrentOrder(brain.Unit.Handle, 0);
+            new Tree(brain, Nodes.Cast<GivenAbility>(() => foe)).Run();
+            Expect.Equal("target drain", world.Orders[world.Orders.Count - 1], "the engine's order");
+
+            var threw = false;
+            try
+            {
+                Nodes.Cast<LearnedAbility>();
+            }
+            catch (MoonwellException)
+            {
+                threw = true;
+            }
+
+            Expect.True(threw, "a class with no order known throws");
+        }
+
         /// <summary>Cast orders the spell, then runs while the unit's order id is the one read just after and succeeds once it differs, or at once when it was 0; a second cast of the same plain spell is sent; a unit still carrying it out as the brain gave it is only watched, but the same spell on another target is sent; a null or dead target and a refused cast fail.</summary>
         public static void Cast(FakeWorld world)
         {

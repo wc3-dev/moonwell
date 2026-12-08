@@ -489,8 +489,9 @@ public class ObjectsWriterTests
         Assert.Contains("[\"uhpm\"] = typeof(int),", unit);
         Assert.Contains("[\"unam\"] = typeof(string),", unit);
         Assert.Contains("[\"iuse\"] = typeof(int),", item);
-        // An item's name is no live value: it keeps its property.
-        Assert.Contains("[global::Moonwell.Objects.Field(\"unam\", Label = \"Name\")]\n        [global::Moonwell.Objects.Required]\n        public string Name\n", item);
+        // An item's name is a live value too (Item.Name): it has no property.
+        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"unam\", \"Name\", Label = \"Name\", Required = true, Holds = typeof(string))]\n", item);
+        Assert.DoesNotContain(" Name\n        {", item);
     }
 
     [Fact]

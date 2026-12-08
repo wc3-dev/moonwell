@@ -407,6 +407,15 @@ namespace Moonwell.Engine
             }
         }
 
+        /// <summary>Shows a chat line on the viewer's machine only, as the other player's.</summary>
+        public void ShowChatTo(player viewer, player from, int channel, string line)
+        {
+            if (Natives.GetLocalPlayer() == viewer)
+            {
+                Natives.BlzDisplayChatMessage(from, channel, line);
+            }
+        }
+
         /// <summary>Shows a line to one player in the game's message text, in the error's colour, at the left edge of the game's error line and as low as a message goes: one line above it (seen 11-08).</summary>
         public void ErrorTo(player player, string text)
         {
@@ -772,6 +781,25 @@ namespace Moonwell.Engine
             return foundItems;
         }
 
+        /// <summary>The items the game lists in a rect, through the rect kept for these calls.</summary>
+        public void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found)
+        {
+            found.Clear();
+            if (searchRect == null)
+            {
+                searchRect = Natives.Rect(minX, minY, maxX, maxY);
+            }
+            else
+            {
+                Natives.SetRect(searchRect, minX, minY, maxX, maxY);
+            }
+
+            var outer = foundItems;
+            foundItems = found;
+            Natives.EnumItemsInRect(searchRect, null, CollectItem);
+            foundItems = outer;
+        }
+
         /// <summary>Every destructable in the world.</summary>
         public List<destructable> DestructablesInWorld()
         {
@@ -833,6 +861,18 @@ namespace Moonwell.Engine
         public int ItemTypeId(item item)
         {
             return Natives.GetItemTypeId(item);
+        }
+
+        /// <summary>The name of an item, from the game: GetItemName.</summary>
+        public string ItemNameOf(item item)
+        {
+            return Natives.GetItemName(item);
+        }
+
+        /// <summary>Sets the name of one item: BlzSetItemName.</summary>
+        public void RenameItem(item item, string name)
+        {
+            Natives.BlzSetItemName(item, name);
         }
 
         /// <summary>The type id of a destructable; 0 once the game has removed it.</summary>
@@ -2635,13 +2675,10 @@ namespace Moonwell.Engine
             return Natives.GetLocationZ(spot);
         }
 
-        /// <summary>GetWorldBounds' edges; the rect is removed after.</summary>
+        /// <summary>GetWorldBounds' edges, read from the rect made once at the start, so the read makes no handle.</summary>
         public float[] WorldBounds()
         {
-            var world = Natives.GetWorldBounds();
-            var bounds = new float[] { Natives.GetRectMinX(world), Natives.GetRectMinY(world), Natives.GetRectMaxX(world), Natives.GetRectMaxY(world) };
-            Natives.RemoveRect(world);
-            return bounds;
+            return new float[] { Natives.GetRectMinX(bounds), Natives.GetRectMinY(bounds), Natives.GetRectMaxX(bounds), Natives.GetRectMaxY(bounds) };
         }
 
         /// <summary>AddWeatherEffect over a rect made for it and removed after; the game makes it off (seen 11-06).</summary>
