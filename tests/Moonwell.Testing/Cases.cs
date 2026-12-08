@@ -2242,6 +2242,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.status-bar-only-on-change", Run = KitHudCases.StatusBarOnlyOnChange });
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
             list.Add(new Case { Name = "kit.action-button-cooldown", Run = KitHudCases.ActionButtonCooldown });
+            list.Add(new Case { Name = "frames.label-outline", Run = FramesRowsCases.LabelOutline });
+            list.Add(new Case { Name = "frames.label-without-outline", Run = FramesRowsCases.LabelWithoutOutline });
+            list.Add(new Case { Name = "frames.panel-clicked", Run = FramesRowsCases.PanelClicked });
+            list.Add(new Case { Name = "frames.menu-end-game-panel", Run = FramesRowsCases.MenuEndGamePanel });
+            list.Add(new Case { Name = "frames.find-game-frames", Run = FramesRowsCases.FindGameFrames });
+            list.Add(new Case { Name = "kit.action-button-selected", Run = FramesRowsCases.ActionButtonSelected });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
             list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });

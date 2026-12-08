@@ -69,7 +69,10 @@ namespace Moonwell.Engine
         internal readonly framehandle MenuButton, AlliesButton, QuestsButton, LogButton;
 
         /// <summary>The names of the F10 menu's buttons in the game's EscMenuMainPanel.fdf, in the order GameMenu has them; each draws its label in a child named as it is with "Text" after.</summary>
-        internal static readonly string[] MenuNames = { "PauseButton", "SaveGameButton", "LoadGameButton", "OptionsButton", "HelpButton", "TipsButton", "EndGameButton", "ReturnButton" };
+        internal static readonly string[] MenuNames = { "PauseButton", "SaveGameButton", "LoadGameButton", "OptionsButton", "HelpButton", "TipsButton", "EndGameButton", "ReturnButton", "RestartButton", "QuitButton", "ExitButton", "PreviousButton", "ConfirmQuitQuitButton", "ConfirmQuitCancelButton" };
+
+        /// <summary>The quit confirmation's title and message, TEXT frames of ConfirmQuitPanel in EscMenuMainPanel.fdf; null where the game has none. The names are the file's as remembered, not yet seen in the game.</summary>
+        internal readonly framehandle? ConfirmTitle, ConfirmMessage;
 
         /// <summary>The F10 menu's buttons by MenuNames, and the frames that draw their labels. A frame the game lacks is null.</summary>
         internal readonly framehandle?[] MenuButtons, MenuLabels;
@@ -115,6 +118,8 @@ namespace Moonwell.Engine
                 MenuLabels[i] = world.GameFrame(MenuNames[i] + "Text");
             }
 
+            ConfirmTitle = world.GameFrame("ConfirmQuitTitleText");
+            ConfirmMessage = world.GameFrame("ConfirmQuitMessageText");
             ChatMessages = world.OriginFrame(13, 0)!;
             ChatBox = FindChatBox(world, world.OriginFrame(0, 0));
         }

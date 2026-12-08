@@ -3931,22 +3931,29 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Template = ""` makes an empty one that draws nothing. `Label` shows `Text` in the game's font, set where its
   `Alignment` says (a `FramePoint`: `Left` for the middle of the left edge; `TopLeft` unless set). `Size` sets the
   text's height in the units `Screen.DesignHeight` sets (12 is the game's own at 768), `Font` a `.ttf` in the map's
-  assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow. They are read when
-  the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
+  assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow and `Outline` a colour
+  round the text. They are read when the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
   changing them later does nothing (seen). The build writes a template for each height from 0.005 to 0.04 of the
   game's units, in steps of 0.0005, for the game's font and each `.ttf` in the assets, and a label takes the nearest.
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
+  The game has no outline for text, so `Outline` draws what a map draws by hand: eight copies of the text in the outline's
+  colour, each moved 0.001 of the game's units to one side, under the text itself. The copies are children of the label,
+  so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
+  them. A label with an `Outline` is nine texts and its own frame draws none, so use it for a few labels, such as an
+  icon's count, not for a whole list.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
 - A panel with a look catches the clicks on it, so they do not reach the units under it, unless `Enabled` is false.
   Labels, images and empty panels let clicks through, until they are listened to for the mouse. `CatchesClicks = true`
   on an empty panel or an image catches them, by an empty text over it as a panel's look has, so a click on a panel of
   the map's own art does not order the hero to walk there; the frames on the panel still take their own clicks.
+  `Panel` has `Clicked` too, with the player, for a whole card that takes a click, with no icon button over it:
+  a click on a frame on the panel goes to that frame and does not reach the panel.
 - A frame's events are C# events, run with the player, and a value where there is one, as synced events: so a handler
   may change the game. Every frame has `Wheel` (notches, up positive); `Button` has
-  `Clicked` and `DoubleClicked` (two clicks by one player within 0.3 s), `IconButton` `Clicked`, `CheckBox` `Toggled`,
+  `Clicked` and `DoubleClicked` (two clicks by one player within 0.3 s), `IconButton` and `Panel` `Clicked`, `CheckBox` `Toggled`,
   `Slider` `ValueChanged`, and `TextBox` `TextChanged` and `Submitted` (Enter). A frame listened to for the mouse takes
   it, so a click there stops there. There are no events for the mouse coming onto a frame or going off it: listening for
   them makes the cursor flicker over the frame (seen), and a tooltip shows what hovering is for. A handler that throws is reported, and the frame's other handlers still run. A frame for one
@@ -4057,6 +4064,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
   when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  `Find(name, context)` gives any other frame of the game's by the name in its `.fdf` and its create context (0 for most;
+  the game's dialog frames `ScriptDialog`, `ScriptDialogBackdrop` and `ScriptDialogButton` have contexts of their own,
+  0 to 256) as a piece with `Visible`, and `null` where the game has none; `Parent` on it gives the frame's parent in
+  the game, as a piece too. Call them on every machine, outside `Local.For`, as the first lookup of a frame gives it a
+  handle id, and only for frames known to be safe: the game crashed on the parent of some of its frames (seen).
   `ChatMessages` (the players' chat lines at the lower left, which only shows and hides; hidden, a line sent meanwhile
   shows once it is shown again, and the lines a map prints stay, as they are not in it, seen 12-04), each have `Visible`. With the whole HUD hidden, a piece set `Visible` shows
   alone: item buttons come without the inventory's text and cover, and the selection icons without one unit's details,
@@ -4066,7 +4078,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   selection panel. The minimap, the command buttons, the item buttons and the selection icons also move,
   `Attach(point, frame, framePoint)` to a map's frame, and size by `Scale`; they keep their own size between two
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
-  or an item button (0.031) takes the size, and the minimap, which draws at one size, about 0.139 square, whatever size
+  or an item button (0.031) takes the size, but the game's cooldown sweep does not: it keeps drawing at the button's stock
+  size (0.039) from its bottom left, over the bar and its neighbours, for a button put in a smaller slot with `Fill` and
+  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map that does this ships its own
+  `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx` in its `assets` folder, at that path, scaled down (one map scaled it
+  by 0.72). The minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
   it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws
@@ -4085,7 +4101,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
   `Menu` holds the game's menu's own buttons, `Pause`, `SaveGame`, `LoadGame`, `Options`, `Help`, `Tips`, `EndGame` and
-  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone: a map that saves its progress to a
+  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone. The End Game panel the End Game button
+  opens has `Restart`, `Quit`, `Exit` and `Previous`, and the quit confirmation its `ConfirmQuit` and `ConfirmCancel`
+  buttons, each the same, and `ConfirmTitle` and `ConfirmMessage`, texts with `Visible` and `Text`, so a campaign mission's
+  quit can be hidden or disabled without raw natives. The game's names for them (`QuitButton`, `ConfirmQuitMessageText`)
+  are from its `.fdf` files; the confirmation's two texts are not yet seen in the game: a map that saves its progress to a
   file of its own can switch off Save Game, or give it its own word. An empty `Text` is the game's own label, and set
   empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
@@ -4573,7 +4593,9 @@ cluster.Follow(player);                         // their minimap in a border, wi
 - `ActionButton` is an icon button with `Hotkey` (the key's text in the top right corner; it only shows the key, see
   below), `Count` (a number in the bottom right, `null` for none) and `Cooldown(seconds)`, which darkens the icon and
   uncovers it clockwise from the top until the time is up; `Cooldown(0)` ends it and `CooldownLeft` reads what is left.
-  The button still takes clicks while it cools. The sweep is 64 dark images the build writes into a map that uses the
+  `Selected` shows a frame of four edges round the button, in `Theme.Selected` (the game's yellow team colour unless
+  set), for the chosen one of a row; it is only a look, the map's click handler sets it. The button still takes clicks
+  while it cools. The sweep is 64 dark images the build writes into a map that uses the
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
 - A key that presses an action button is the map's, from `Moonwell.Input`:
