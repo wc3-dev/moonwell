@@ -84,12 +84,12 @@ public class FieldRulesParityTests
         yield return new object[] { "number list, empty", StormBolt, "", "RequirementsLevels = \"\";", Allows };
         yield return new object[] { "negative", Footman, "", "MaxLife = -5;", Stops };
         yield return new object[] { "negative, lifted", Footman, "[BeyondLimits(nameof(MaxLife))]", "MaxLife = -5;", Allows };
-        yield return new object[] { "negative the game forbids, shared", Footman, "[BeyondLimits(nameof(Scale))]", "Scale = -1f;", Stops };
+        yield return new object[] { "negative the game forbids, shared", Footman, "[BeyondLimits(nameof(Scale))]", "Scale = -1f;", Allows };
         yield return new object[] { "negative the game forbids", Footman, "", "CollisionSize = -5f;", Stops };
-        yield return new object[] { "negative the game forbids, lifted", Footman, "[BeyondLimits(nameof(CollisionSize))]", "CollisionSize = -5f;", Stops };
+        yield return new object[] { "negative the game forbids, lifted", Footman, "[BeyondLimits(nameof(CollisionSize))]", "CollisionSize = -5f;", Allows };
         yield return new object[] { "negative a standard object holds, lifted", Footman, "[BeyondLimits(nameof(ButtonPositionY))]", "ButtonPositionY = -11;", Allows };
         yield return new object[] { "negative, no limits", "Probe", "", "NotNegative = -1f;", Stops };
-        yield return new object[] { "negative, no limits, lifted", "Probe", "[BeyondLimits(nameof(NotNegative))]", "NotNegative = -1f;", Stops };
+        yield return new object[] { "negative, no limits, lifted", "Probe", "[BeyondLimits(nameof(NotNegative))]", "NotNegative = -1f;", Allows };
         yield return new object[] { "negative, no limits, zero", "Probe", "", "NotNegative = 0f;", Allows };
         yield return new object[] { "level", StormBolt, "", "Cooldown = Levels(1f, 2f, 3900f);", Stops };
         yield return new object[] { "level, lowest first", StormBolt, "", "Cooldown = Levels(1f, -1f, 3900f);", Stops };

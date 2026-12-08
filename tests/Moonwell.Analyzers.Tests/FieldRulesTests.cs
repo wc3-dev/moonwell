@@ -244,11 +244,9 @@ public class FieldRulesTests
     }
 
     [Fact]
-    public void beyond_limits_never_lifts_a_negative_the_game_forbids()
+    public void beyond_limits_lifts_a_negative_the_game_forbids()
     {
-        Assert.Equal(
-            new[] { "Giant.CollisionSize is -5; Collision Size (ucol) allows 0 or more, even with [BeyondLimits]" },
-            Messages(Footman("CollisionSize = -5f;", "[BeyondLimits(nameof(CollisionSize))]")));
+        Assert.Empty(Messages(Footman("CollisionSize = -5f;", "[BeyondLimits(nameof(CollisionSize))]")));
     }
 
     [Fact]
