@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using Moonwell.Engine;
+
 namespace Moonwell
 {
     /// <summary>
@@ -23,6 +27,28 @@ namespace Moonwell
         {
             get { return catchesClicks; }
             set { CatchClicks(value); }
+        }
+
+        internal List<Action<Player>>? clicked;
+
+        /// <summary>Runs when a player clicks the panel itself, with the player: a click on a frame on it goes to that frame and does not reach the panel. A panel listened to takes the mouse, so a click on it stops there, and its tooltip shows over its whole area. Not inside Local.For.</summary>
+        public event Action<Player>? Clicked
+        {
+            add { Subscribe(ref clicked, value, FrameEvents.Click, FrameEvents.Click); }
+            remove { Unsubscribe(clicked, value); }
+        }
+
+        /// <summary>A click gives the keyboard back and runs Clicked.</summary>
+        internal override void Receive(int kind, Player who, float value, string text)
+        {
+            if (kind != FrameEvents.Click)
+            {
+                base.Receive(kind, who, value, text);
+                return;
+            }
+
+            GiveKeyboardBack(who);
+            Raise(clicked, who, "Clicked");
         }
 
         /// <summary>A BACKDROP, which an empty panel is made as: a FRAME by type takes every click on the world, even turned off (seen 11-03).</summary>

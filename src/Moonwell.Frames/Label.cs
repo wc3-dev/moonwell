@@ -35,6 +35,17 @@ namespace Moonwell
 
         internal bool shadow;
 
+        internal Color? outline;
+
+        /// <summary>The text that draws the label's words when it has an Outline, a child of the label above its eight copies; null otherwise, and until the label is made.</summary>
+        internal framehandle? face;
+
+        /// <summary>The outline's eight copies of the text, each a child of the label moved a little to one side, drawn under the face.</summary>
+        internal framehandle[]? rims;
+
+        /// <summary>How far each copy of an outline sits from the text, in the game's units: about a pixel at 768 high.</summary>
+        internal const float RimOffset = 0.001f;
+
         /// <summary>The text templates' heights, in the game's units: 0.005 to 0.04, in steps of 0.0005 (TextStep).</summary>
         internal const int FirstStep = 10;
 
@@ -176,6 +187,20 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The text's outline colour, drawn as eight copies of the text moved a little in each direction, behind it: the game has no outline for text, so a map draws copies, as this does for it. Each copy is a child of the label, so it follows the label's text, alignment, place, Scale, visibility and Alpha; it is a solid colour whatever colour codes the text holds. null, no outline, unless set. Read when the label is made, as Shadow is, and a label with one makes nine texts.</summary>
+        [LocalSafe]
+        public Color? Outline
+        {
+            get { return outline; }
+            set
+            {
+                if (Unmade("Outline"))
+                {
+                    outline = value;
+                }
+            }
+        }
+
         /// <summary>The build's text template for the label's Size, Font and Shadow; the label's Template when it has one or none of them is set.</summary>
         internal override string MakeTemplate
         {
@@ -225,6 +250,48 @@ namespace Moonwell
             }
 
             return true;
+        }
+
+        /// <summary>A kept label of the same outlining: the pieces of one with an outline are not on one without.</summary>
+        internal override bool Fits(Frame old)
+        {
+            return base.Fits(old) && (outline != null) == (((Label)old).outline != null);
+        }
+
+        /// <summary>Makes the outline's eight copies and the face, under the label's own frame, which then draws no text.</summary>
+        internal override void MakeParts()
+        {
+            if (outline == null)
+            {
+                return;
+            }
+
+            rims = new framehandle[8];
+            for (var i = 0; i < rims.Length; i++)
+            {
+                var cell = i < 4 ? i : i + 1;
+                rims[i] = MakePart((cell % 3 - 1) * RimOffset, (1 - cell / 3) * RimOffset);
+            }
+
+            face = MakePart(0.0f, 0.0f);
+            FramesSystem.World.LevelFrame(face, 1);
+        }
+
+        private framehandle MakePart(float x, float y)
+        {
+            var world = FramesSystem.World;
+            var part = world.MakeFrame("TEXT", madeTemplate, handle!) ?? world.MakeFrame("TEXT", "", handle!)!;
+            world.EnableFrame(part, false);
+            world.PlaceFrame(part, (int)FramePoint.TopLeft, handle!, (int)FramePoint.TopLeft, x, y);
+            world.PlaceFrame(part, (int)FramePoint.BottomRight, handle!, (int)FramePoint.BottomRight, x, y);
+            return part;
+        }
+
+        /// <summary>Takes an ended label's face and copies with its frame.</summary>
+        internal override void ForgetParts()
+        {
+            face = null;
+            rims = null;
         }
 
         /// <summary>A TEXT, which draws its text in the game's font (seen 10-14).</summary>
@@ -298,10 +365,17 @@ namespace Moonwell
         /// <summary>Clears an ended label's text, shared or local, with its colour, when this one has none; Place writes what this one has.</summary>
         internal override void TakeOver(Frame old)
         {
+            face = ((Label)old).face;
+            rims = ((Label)old).rims;
             base.TakeOver(old);
             if (text.Length == 0)
             {
                 FramesSystem.World.WriteFrameText(handle!, "");
+                if (face != null)
+                {
+                    FramesSystem.World.WriteFrameText(face, "");
+                    WriteRims("");
+                }
             }
         }
 
@@ -340,7 +414,51 @@ namespace Moonwell
                 shown = code + shown.Replace("|r", "|r" + code).Replace("|R", "|R" + code) + "|r";
             }
 
-            FramesSystem.World.WriteFrameText(handle, shown);
+            if (face == null)
+            {
+                FramesSystem.World.WriteFrameText(handle, shown);
+                return;
+            }
+
+            FramesSystem.World.WriteFrameText(handle, "");
+            FramesSystem.World.WriteFrameText(face, shown);
+            var plain = Unpainted(local ?? text);
+            WriteRims(plain.Length == 0 ? "" : "|cff" + outline!.Value.ToHtml(false) + plain + "|r");
+        }
+
+        private void WriteRims(string shown)
+        {
+            for (var i = 0; i < rims!.Length; i++)
+            {
+                FramesSystem.World.WriteFrameText(rims[i], shown);
+            }
+        }
+
+        /// <summary>The text without its colour codes (|cAARRGGBB and |r), as the outline is one colour.</summary>
+        internal static string Unpainted(string shown)
+        {
+            var plain = "";
+            var i = 0;
+            while (i < shown.Length)
+            {
+                var c = shown.Substring(i, 1);
+                var next = i + 1 < shown.Length ? shown.Substring(i + 1, 1) : "";
+                if (c == "|" && (next == "c" || next == "C") && i + 10 <= shown.Length)
+                {
+                    i += 10;
+                }
+                else if (c == "|" && (next == "r" || next == "R"))
+                {
+                    i += 2;
+                }
+                else
+                {
+                    plain += c;
+                    i++;
+                }
+            }
+
+            return plain;
         }
 
         /// <summary>A redraw of the Effect; answers false, and leaves the redraws, once the label has ended or has none.</summary>
@@ -361,6 +479,14 @@ namespace Moonwell
         {
             var point = (int)alignment;
             FramesSystem.World.AlignFrameText(handle!, point / 3, 3 + point % 3);
+            if (face != null)
+            {
+                FramesSystem.World.AlignFrameText(face, point / 3, 3 + point % 3);
+                for (var i = 0; i < rims!.Length; i++)
+                {
+                    FramesSystem.World.AlignFrameText(rims[i], point / 3, 3 + point % 3);
+                }
+            }
         }
     }
 }

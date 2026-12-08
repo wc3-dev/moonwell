@@ -7,12 +7,12 @@ namespace Moonwell.Testing
         public static void LookedUpAtInstall(FakeWorld world)
         {
             var frames = FrameCases.Installed();
-            Expect.Equal(90, frames.Lookups, "49 by name (the eight menu buttons and their labels too), 41 by origin (the game UI too, for the chat box)");
+            Expect.Equal(104, frames.Lookups, "63 by name (the fourteen menu buttons, their labels and the quit confirmation's texts too), 41 by origin (the game UI too, for the chat box)");
             Expect.True(frames.GameFrames.ContainsKey("MiniMapFrame"), "the minimap by its name");
             Expect.Equal(0, frames.Frames.Count, "no frame made");
             Player.One.GameUi();
             Player.Two.GameUi();
-            Expect.Equal(90, frames.Lookups, "no lookup at a player's first use");
+            Expect.Equal(104, frames.Lookups, "no lookup at a player's first use");
             Expect.Same(Player.One.GameUi(), Player.One.GameUi(), "one view per player");
         }
 

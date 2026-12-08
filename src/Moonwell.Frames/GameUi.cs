@@ -55,7 +55,7 @@ namespace Moonwell
                 buttons.Add(Keep(new MenuButton(player, hud.MenuButtons[i], hud.MenuLabels[i])));
             }
 
-            Menu = new GameMenu(buttons);
+            Menu = new GameMenu(buttons, Keep(new MenuText(player, hud.ConfirmTitle)), Keep(new MenuText(player, hud.ConfirmMessage)));
         }
 
         /// <summary>A saved game loaded: each piece takes its game frames, looked up again on every machine, before the map's frames are made again, so a frame tied to a piece finds it.</summary>
@@ -71,7 +71,14 @@ namespace Moonwell
 
             for (var i = 0; i < pieces.Count; i++)
             {
-                pieces[i].Rebind(made.pieces[i]);
+                if (pieces[i] is FoundPiece found)
+                {
+                    found.Look();
+                }
+                else
+                {
+                    pieces[i].Rebind(made.pieces[i]);
+                }
             }
         }
 
@@ -185,9 +192,47 @@ namespace Moonwell
         [LocalSafe]
         public ChatBox ChatBox { get; }
 
-        /// <summary>The buttons of the game's menu (F10): Pause, SaveGame, LoadGame, Options, Help, Tips, EndGame and Return, each shown, enabled and labelled for this player alone, as in player.GameUi().Menu.SaveGame.Enabled = false.</summary>
+        /// <summary>The buttons of the game's menu (F10): Pause, SaveGame, LoadGame, Options, Help, Tips, EndGame and Return, each shown, enabled and labelled for this player alone, as in player.GameUi().Menu.SaveGame.Enabled = false; also the buttons of its End Game panel and of its quit confirmation, and the confirmation's two texts.</summary>
         [LocalSafe]
         public GameMenu Menu { get; }
+
+        private readonly Dictionary<string, FoundPiece> found = new Dictionary<string, FoundPiece>();
+
+        /// <summary>A frame of the game's by its name in its .fdf and create context (0 for most; the game's dialog frames, ScriptDialog, ScriptDialogBackdrop and ScriptDialogButton, have contexts of their own, 0 to 256), as a FoundPiece: Visible, and a map's frame tied to it with Attach. The same piece again for the same name and context; null when the game has none. Call it on every machine, not inside Local.For, as the first lookup of a frame gives it a handle. The game's own frames can be unsafe to touch (the game crashed on some, seen 10-15): only a frame the map knows is the game's dialog or HUD.</summary>
+        public FoundPiece? Find(string name, int context = 0)
+        {
+            var key = context + ":" + name;
+            if (!found.TryGetValue(key, out var piece))
+            {
+                var frame = FramesSystem.World.GameFrame(name, context);
+                if (frame == null)
+                {
+                    return null;
+                }
+
+                piece = Keep(new FoundPiece(player, name, context, frame));
+                found[key] = piece;
+            }
+
+            return piece;
+        }
+
+        /// <summary>The parent of a found piece; null when the game gives none.</summary>
+        internal FoundPiece? ParentOf(FoundPiece below)
+        {
+            if (below.parent == null)
+            {
+                var frame = below.frames[0] == null ? null : FramesSystem.World.ParentOf(below.frames[0]);
+                if (frame == null)
+                {
+                    return null;
+                }
+
+                below.parent = Keep(new FoundPiece(player, below, frame));
+            }
+
+            return below.parent;
+        }
 
         /// <summary>Opens the game's menu (F10) on the player's screen, as a click on the top bar's Menu button does, even while the HUD or the top bar is hidden (seen 11-20, by the map's own click). Not inside Local.For: call it for the player whose button was clicked, as button.Clicked += who => who.GameUi().OpenMenu().</summary>
         public void OpenMenu()
