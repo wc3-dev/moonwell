@@ -506,7 +506,8 @@ Heroes/Giant.cs:12: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) al
 
 `[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths and counts
 only: an empty name, a negative on a field the game never lets go below 0, and a choice that is none of the enum's
-values still fail. The values a standard class has are the game's, and are never checked.
+values still fail. The values a standard class has are the game's, and are never checked. A maximum is never below a
+value a standard object holds, though World Editor's own is: the Taunt's Max Units allows 0 to 10, as the Taunt holds 10.
 
 To see a standard object's values, go to its class: Go to Definition on `Paladin` opens the class's source, which
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#

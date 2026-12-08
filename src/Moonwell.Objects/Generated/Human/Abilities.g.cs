@@ -721,9 +721,9 @@ namespace Moonwell.Objects
                     UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Cargo Capacity (Car1), 0 to 8.</summary>
+                /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
                 [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
-                [global::Moonwell.Objects.Limits(0, 8)]
+                [global::Moonwell.Objects.Limits(0, 10)]
                 public global::Moonwell.Objects.Levels<int> CargoCapacity
                 {
                     get { return Fields.GetLevels<int>(this, "Car1"); }
@@ -974,9 +974,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Def5", value); }
                 }
 
-                /// <summary>Chance to Deflect (Def6), 0 to 10.</summary>
+                /// <summary>Chance to Deflect (Def6), 0 to 30.</summary>
                 [global::Moonwell.Objects.Field("Def6", Label = "Chance to Deflect")]
-                [global::Moonwell.Objects.Limits(0, 10)]
+                [global::Moonwell.Objects.Limits(0, 30)]
                 public global::Moonwell.Objects.Levels<float> ChanceToDeflect
                 {
                     get { return Fields.GetLevels<float>(this, "Def6"); }
@@ -2180,9 +2180,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Def5", value); }
                 }
 
-                /// <summary>Chance to Deflect (Def6), 0 to 10.</summary>
+                /// <summary>Chance to Deflect (Def6), 0 to 30.</summary>
                 [global::Moonwell.Objects.Field("Def6", Label = "Chance to Deflect")]
-                [global::Moonwell.Objects.Limits(0, 10)]
+                [global::Moonwell.Objects.Limits(0, 30)]
                 public global::Moonwell.Objects.Levels<float> ChanceToDeflect
                 {
                     get { return Fields.GetLevels<float>(this, "Def6"); }

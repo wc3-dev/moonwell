@@ -9252,9 +9252,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Uin1", value); }
                 }
 
-                /// <summary>Duration (Uin2), 0 to 300.</summary>
+                /// <summary>Duration (Uin2), 0 to 360.</summary>
                 [global::Moonwell.Objects.Field("Uin2", Label = "Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
+                [global::Moonwell.Objects.Limits(0, 360)]
                 public global::Moonwell.Objects.Levels<float> InfernalDuration
                 {
                     get { return Fields.GetLevels<float>(this, "Uin2"); }
@@ -9336,9 +9336,9 @@ namespace Moonwell.Objects
                     set { Fields.Put("Uin1", value); }
                 }
 
-                /// <summary>Duration (Uin2), 0 to 300.</summary>
+                /// <summary>Duration (Uin2), 0 to 360.</summary>
                 [global::Moonwell.Objects.Field("Uin2", Label = "Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
+                [global::Moonwell.Objects.Limits(0, 360)]
                 public global::Moonwell.Objects.Levels<float> InfernalDuration
                 {
                     get { return Fields.GetLevels<float>(this, "Uin2"); }
@@ -17299,9 +17299,9 @@ namespace Moonwell.Objects
                     UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Max Units (Tau1), 0 to 1.</summary>
+                /// <summary>Max Units (Tau1), 0 to 10.</summary>
                 [global::Moonwell.Objects.Field("Tau1", Label = "Max Units")]
-                [global::Moonwell.Objects.Limits(0, 1)]
+                [global::Moonwell.Objects.Limits(0, 10)]
                 public global::Moonwell.Objects.Levels<int> MaxUnits
                 {
                     get { return Fields.GetLevels<int>(this, "Tau1"); }
