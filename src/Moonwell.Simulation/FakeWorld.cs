@@ -469,6 +469,42 @@ namespace Moonwell
             }
         }
 
+        /// <summary>A unit starts an attack on another, as the game's attacked event, before any damage: the attack reactions run when something listens for them.</summary>
+        public void StartAttack(unit attacker, unit target)
+        {
+            if (Listening.Contains(GameEvent.Attack))
+            {
+                Inbound.Attacked(attacker, target);
+            }
+        }
+
+        /// <summary>A building starts training a unit type, as the game's train start event: the map's training reactions run when something listens for them.</summary>
+        public void StartTraining(unit building, int typeId)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.TrainType(building, typeId, Constructing.Started);
+            }
+        }
+
+        /// <summary>A building's training of a unit type is cancelled, as the game's train cancel event.</summary>
+        public void CancelTraining(unit building, int typeId)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.TrainType(building, typeId, Constructing.Cancelled);
+            }
+        }
+
+        /// <summary>A building finishes training a unit, as the game's train finish event: the unit has come into the game, and the training reactions run when something listens for them.</summary>
+        public void FinishTraining(unit building, unit trained)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.Trained(building, trained);
+            }
+        }
+
         /// <summary>A building's construction finishes, as the game's construct finish event: the construction reactions run when something listens for them.</summary>
         public void FinishConstruction(unit building)
         {
@@ -2977,11 +3013,12 @@ namespace Moonwell
                 DeliverOrder(unit, 851972, OrderKind.None, 0f, 0f, null, null);
             }
 
+            var previous = unitSlots.TryGetValue(unit, out var had) ? PlayerAt(had) : null;
             unitSlots[unit] = SlotOf(player);
             UnitCalls.Add("owner " + SlotOf(player) + " " + changeColor);
             if (Listening.Contains(GameEvent.OwnerChange))
             {
-                Inbound.OwnerChanged(unit);
+                Inbound.OwnerChanged(unit, previous);
             }
         }
 
@@ -3370,6 +3407,11 @@ namespace Moonwell
             lives[hero] = maxLives.TryGetValue(hero, out var most) ? most : 0.0f;
             PlaceReset?.Invoke(hero);
             UnitRevived?.Invoke(hero);
+            if (Listening.Contains(GameEvent.Revive))
+            {
+                Inbound.Revived(hero);
+            }
+
             return true;
         }
 
@@ -3898,6 +3940,10 @@ namespace Moonwell
                     if (OrderAnswer)
                     {
                         currentOrders[unit] = 852008 + i;
+                        if (Listening.Contains(GameEvent.ItemUse))
+                        {
+                            Inbound.ItemUsed(unit, item);
+                        }
                     }
 
                     return OrderAnswer;

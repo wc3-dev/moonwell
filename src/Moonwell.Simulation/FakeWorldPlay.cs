@@ -661,6 +661,7 @@ namespace Moonwell
             var factor = 1.0f + BonusNow(made, attackSpeedBonusAbility);
             factor = factor < LeastAttackSpeedFactor ? LeastAttackSpeedFactor : factor > MostAttackSpeedFactor ? MostAttackSpeedFactor : factor;
             unitPlay.NextSwing = k + Simulation.StepsOf(unitPlay.AttackCooldown / factor);
+            StartAttack(made, target);
             Hurt(made, target, amount < 0.0f ? 0.0f : amount, true, SwingAttackType, NormalDamageType, 0);
         }
 

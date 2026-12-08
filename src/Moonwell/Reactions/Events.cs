@@ -10,7 +10,7 @@ namespace Moonwell
         private static bool[] listening = new bool[EventCount];
 
         /// <summary>How many GameEvents there are.</summary>
-        private const int EventCount = 23;
+        private const int EventCount = 26;
 
         /// <summary>The reaction bits that some class overrides, once any has been needed.</summary>
         private static int wanted;
@@ -182,6 +182,36 @@ namespace Moonwell
                 Delivering.Active = true;
                 Listen(GameEvent.Delivery);
                 Listen(GameEvent.Order);
+            }
+
+            if ((mask2 & Hook2.OnAttack) != 0)
+            {
+                Listen(GameEvent.Attack);
+            }
+
+            if ((mask2 & Hook2.OnItemUse) != 0)
+            {
+                Listen(GameEvent.ItemUse);
+            }
+
+            if ((mask2 & Hook2.OnCastStart) != 0)
+            {
+                Listen(GameEvent.Spell);
+            }
+
+            if ((mask2 & Hook2.OnOwnerChange) != 0)
+            {
+                Listen(GameEvent.OwnerChange);
+            }
+
+            if ((mask2 & Hook2.OnMapTrain) != 0)
+            {
+                Listen(GameEvent.Train);
+            }
+
+            if ((mask2 & Hook2.OnRevive) != 0)
+            {
+                Listen(GameEvent.Revive);
             }
 
             if ((mask & Hook.OnAllianceChanged) != 0)

@@ -73,12 +73,14 @@ namespace Moonwell
             }
 
             var trained = KnownUnits.Find(trainedHandle) ?? KnownUnits.TakeIn(trainedHandle, null, true);
-            var building = KnownUnits.Find(trainer);
+            var mapHears = Events.Wants2(Hook2.OnMapTrain);
+            var building = KnownUnits.Find(trainer) ?? (mapHears ? KnownUnits.TakeIn(trainer, null, false) : null);
             if (trained == null || trained.HasEnded || building == null || building.HasEnded)
             {
                 return;
             }
 
+            var slot = building.Owner.Slot;
             if ((building.Mask2 & Hook2.OnTrained) != 0)
             {
                 try
@@ -111,6 +113,74 @@ namespace Moonwell
             }
 
             building.EndDispatch();
+            if (mapHears)
+            {
+                MapTrain(Game.Instance, building, trained, 0, Finished);
+                var player = Player.Existing(slot);
+                if (player != null)
+                {
+                    MapTrain(player, building, trained, 0, Finished);
+                }
+            }
+        }
+
+        /// <summary>A building starts or cancels training a unit type: the map components hear it, the game's, then the building's owner's. The building is taken in when Moonwell does not hold it yet; one that is ending, or no map component for it, runs nothing.</summary>
+        internal static void TrainType(unit? trainer, int typeId, int kind)
+        {
+            if (trainer == null || !Events.Wants2(Hook2.OnMapTrain))
+            {
+                return;
+            }
+
+            var building = KnownUnits.Find(trainer) ?? KnownUnits.TakeIn(trainer, null, false);
+            if (building == null || building.HasEnded)
+            {
+                return;
+            }
+
+            var slot = building.Owner.Slot;
+            MapTrain(Game.Instance, building, null, typeId, kind);
+            var player = Player.Existing(slot);
+            if (player != null)
+            {
+                MapTrain(player, building, null, typeId, kind);
+            }
+        }
+
+        /// <summary>Runs a training reaction on the map components of an actor, in add order: the start and the cancel with the unit type, the finish with the unit trained.</summary>
+        private static void MapTrain(Actor actor, Unit building, Unit? trained, int typeId, int kind)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnMapTrain) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (kind == Started)
+                    {
+                        component.OnTrainStarted(building, typeId);
+                    }
+                    else if (kind == Cancelled)
+                    {
+                        component.OnTrainCancelled(building, typeId);
+                    }
+                    else
+                    {
+                        component.OnTrained(building, trained!);
+                    }
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, kind == Started ? ".OnTrainStarted" : kind == Cancelled ? ".OnTrainCancelled" : ".OnTrained", error);
+                }
+            }
+
+            actor.EndDispatch();
         }
 
         private static void Run(Unit building, int kind)

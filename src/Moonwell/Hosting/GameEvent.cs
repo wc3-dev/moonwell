@@ -66,10 +66,19 @@ namespace Moonwell.Hosting
         /// <summary>A building's own upgrade (a Town Hall to a Keep) starts, is cancelled or finishes.</summary>
         Upgrade,
 
-        /// <summary>A building finishes training a unit.</summary>
+        /// <summary>A building starts or cancels training a unit type, or finishes training a unit.</summary>
         Train,
 
         /// <summary>A player's gathered gold or lumber rises: the game's part of a worker's delivery.</summary>
         Delivery,
+
+        /// <summary>A unit starts an attack.</summary>
+        Attack,
+
+        /// <summary>A unit uses an item.</summary>
+        ItemUse,
+
+        /// <summary>A hero's revive finishes.</summary>
+        Revive,
     }
 }

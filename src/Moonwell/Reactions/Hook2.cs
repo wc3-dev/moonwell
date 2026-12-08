@@ -32,5 +32,23 @@ namespace Moonwell
 
         /// <summary>A unit leaves the game: the map components' OnUnitRemoved.</summary>
         internal const int OnUnitRemoved = 512;
+
+        /// <summary>A unit starts an attack: one bit for the attacker's and the attacked unit's own reactions and their components', and the map components' OnUnitAttacked.</summary>
+        internal const int OnAttack = 1024;
+
+        /// <summary>A unit uses an item (the game's use-item event): one bit for the unit's and its components' OnItemUsed and the map components' OnItemUsed.</summary>
+        internal const int OnItemUse = 2048;
+
+        /// <summary>A unit starts to cast a spell (the game's channel event): one bit for the unit's and its components' OnCasting and the map components' OnUnitCasting.</summary>
+        internal const int OnCastStart = 4096;
+
+        /// <summary>A unit changes hands: one bit for the unit's and its components' OnOwnerChanged and the map components' OnUnitOwnerChanged.</summary>
+        internal const int OnOwnerChange = 8192;
+
+        /// <summary>A building starts or cancels training a unit type, or finishes training a unit: the map components' OnTrainStarted, OnTrainCancelled and OnTrained. The building's own OnTrained keeps OnTrained.</summary>
+        internal const int OnMapTrain = 16384;
+
+        /// <summary>A hero is revived (the game's hero revive finish event): one bit for the hero's and its components' OnRevived and the map components' OnHeroRevived.</summary>
+        internal const int OnRevive = 32768;
     }
 }

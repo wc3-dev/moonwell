@@ -1,0 +1,497 @@
+using System;
+
+namespace Moonwell
+{
+    /// <summary>The reactions to a unit starting an attack, using an item, starting to cast, changing hands and a hero's revive.</summary>
+    internal static partial class Inbound
+    {
+        /// <summary>A unit starts an attack (the game's attacked event, before the damage): the attacker's OnAttacking and its components', the attacked unit's OnAttacked and its components', then the map's and the players' OnUnitAttacked.</summary>
+        internal static void Attacked(unit? attackerHandle, unit? targetHandle)
+        {
+            Enter("OnAttacked", targetHandle);
+            HandleAttacked(attackerHandle, targetHandle);
+            Leave();
+        }
+
+        /// <summary>A unit uses an item.</summary>
+        internal static void ItemUsed(unit? handle, item? itemHandle)
+        {
+            Enter("OnItemUsed", handle);
+            HandleItemUsed(handle, itemHandle);
+            Leave();
+        }
+
+        /// <summary>A hero's revive finishes.</summary>
+        internal static void Revived(unit? handle)
+        {
+            Enter("OnRevived", handle);
+            HandleRevived(handle);
+            Leave();
+        }
+
+        /// <summary>A unit changes hands, given away by code, charmed or possessed: its busy dummies go with it (the dummy design's call 11), then its reactions run.</summary>
+        internal static void OwnerChanged(unit handle, player? previous)
+        {
+            Enter("OnOwnerChanged", handle);
+            HandleOwnerChanged(handle, previous);
+            Leave();
+        }
+
+        private static void HandleAttacked(unit? attackerHandle, unit? targetHandle)
+        {
+            if (attackerHandle == null || targetHandle == null)
+            {
+                return;
+            }
+
+            if (KnownUnits.Find(attackerHandle) == null && KnownUnits.Find(targetHandle) == null && !Events.Wants2(Hook2.OnAttack))
+            {
+                return;
+            }
+
+            var attacker = Unit.Of(attackerHandle);
+            var target = Unit.Of(targetHandle);
+            if (attacker == null || target == null || attacker.ending || target.ending)
+            {
+                return;
+            }
+
+            var attackerSlot = attacker.Owner.Slot;
+            var targetSlot = target.Owner.Slot;
+            if ((attacker.Mask2 & Hook2.OnAttack) != 0)
+            {
+                try
+                {
+                    attacker.OnAttacking(target);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(attacker, ".OnAttacking", error);
+                }
+            }
+
+            var count = attacker.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = attacker.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnAttack) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnAttacking(target);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnAttacking", error);
+                }
+            }
+
+            attacker.EndDispatch();
+            if (!target.HasEnded && (target.Mask2 & Hook2.OnAttack) != 0)
+            {
+                try
+                {
+                    target.OnAttacked(attacker);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(target, ".OnAttacked", error);
+                }
+            }
+
+            count = target.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = target.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnAttack) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnAttacked(attacker);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnAttacked", error);
+                }
+            }
+
+            target.EndDispatch();
+            MapAttacked(Game.Instance, attacker, target);
+            var first = Player.Existing(attackerSlot);
+            if (first != null)
+            {
+                MapAttacked(first, attacker, target);
+            }
+
+            if (targetSlot != attackerSlot)
+            {
+                var second = Player.Existing(targetSlot);
+                if (second != null)
+                {
+                    MapAttacked(second, attacker, target);
+                }
+            }
+        }
+
+        /// <summary>Runs OnUnitAttacked on the map components of an actor, in add order.</summary>
+        private static void MapAttacked(Actor actor, Unit attacker, Unit target)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnAttack) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnUnitAttacked(attacker, target);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnUnitAttacked", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+
+        private static void HandleItemUsed(unit? handle, item? itemHandle)
+        {
+            if (handle == null || itemHandle == null)
+            {
+                return;
+            }
+
+            if (KnownUnits.Find(handle) == null && !Events.Wants2(Hook2.OnItemUse))
+            {
+                return;
+            }
+
+            var user = Unit.Of(handle);
+            var used = Item.Of(itemHandle);
+            if (user == null || used == null || user.ending)
+            {
+                return;
+            }
+
+            var slot = user.Owner.Slot;
+            if ((user.Mask2 & Hook2.OnItemUse) != 0)
+            {
+                try
+                {
+                    user.OnItemUsed(used);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(user, ".OnItemUsed", error);
+                }
+            }
+
+            var count = user.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = user.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnItemUse) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnItemUsed(used);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnItemUsed", error);
+                }
+            }
+
+            user.EndDispatch();
+            MapItemUsed(Game.Instance, user, used);
+            var player = Player.Existing(slot);
+            if (player != null)
+            {
+                MapItemUsed(player, user, used);
+            }
+        }
+
+        /// <summary>Runs OnItemUsed on the map components of an actor, in add order.</summary>
+        private static void MapItemUsed(Actor actor, Unit user, Item used)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnItemUse) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnItemUsed(user, used);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnItemUsed", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+
+        /// <summary>Runs the reactions to a cast's start on the caster, its components, the game's components and the caster's player's, after the ability's OnCasting did not refuse it.</summary>
+        private static void CastStarted(Unit caster, Cast cast)
+        {
+            var slot = caster.Owner.Slot;
+            if (!caster.HasEnded && (caster.Mask2 & Hook2.OnCastStart) != 0)
+            {
+                try
+                {
+                    caster.OnCasting(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(caster, ".OnCasting", error);
+                }
+            }
+
+            var count = caster.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = caster.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnCastStart) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnCasting(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnCasting", error);
+                }
+            }
+
+            caster.EndDispatch();
+            MapCasting(Game.Instance, cast);
+            var player = Player.Existing(slot);
+            if (player != null)
+            {
+                MapCasting(player, cast);
+            }
+        }
+
+        /// <summary>Runs OnUnitCasting on the map components of an actor, in add order.</summary>
+        private static void MapCasting(Actor actor, Cast cast)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnCastStart) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnUnitCasting(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnUnitCasting", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+
+        private static void HandleRevived(unit? handle)
+        {
+            if (handle == null || (KnownUnits.Find(handle) == null && !Events.Wants2(Hook2.OnRevive)))
+            {
+                return;
+            }
+
+            var hero = Unit.Of(handle) as Hero;
+            if (hero == null || hero.ending)
+            {
+                return;
+            }
+
+            var slot = hero.Owner.Slot;
+            if ((hero.Mask2 & Hook2.OnRevive) != 0)
+            {
+                try
+                {
+                    hero.OnRevived();
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(hero, ".OnRevived", error);
+                }
+            }
+
+            var count = hero.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = hero.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnRevive) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnRevived();
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnRevived", error);
+                }
+            }
+
+            hero.EndDispatch();
+            MapRevived(Game.Instance, hero);
+            var player = Player.Existing(slot);
+            if (player != null)
+            {
+                MapRevived(player, hero);
+            }
+        }
+
+        /// <summary>Runs OnHeroRevived on the map components of an actor, in add order.</summary>
+        private static void MapRevived(Actor actor, Hero hero)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnRevive) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnHeroRevived(hero);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnHeroRevived", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+
+        private static void HandleOwnerChanged(unit handle, player? previousHandle)
+        {
+            var changed = KnownUnits.Find(handle);
+            if (changed != null)
+            {
+                Dummies.OwnerChanged(changed);
+            }
+
+            if (previousHandle == null || !Events.Wants2(Hook2.OnOwnerChange))
+            {
+                return;
+            }
+
+            changed ??= Unit.Of(handle);
+            var previous = Player.Of(previousHandle);
+            if (changed == null || previous == null || changed.ending)
+            {
+                return;
+            }
+
+            var slot = changed.Owner.Slot;
+            if (slot == previous.Slot)
+            {
+                return;
+            }
+
+            if ((changed.Mask2 & Hook2.OnOwnerChange) != 0)
+            {
+                try
+                {
+                    changed.OnOwnerChanged(previous);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(changed, ".OnOwnerChanged", error);
+                }
+            }
+
+            var count = changed.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = changed.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnOwnerChange) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnOwnerChanged(previous);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnOwnerChanged", error);
+                }
+            }
+
+            changed.EndDispatch();
+            MapOwnerChanged(Game.Instance, changed, previous);
+            var now = Player.Existing(slot);
+            if (now != null)
+            {
+                MapOwnerChanged(now, changed, previous);
+            }
+
+            var before = Player.Existing(previous.Slot);
+            if (before != null)
+            {
+                MapOwnerChanged(before, changed, previous);
+            }
+        }
+
+        /// <summary>Runs OnUnitOwnerChanged on the map components of an actor, in add order.</summary>
+        private static void MapOwnerChanged(Actor actor, Unit unit, Player previous)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnOwnerChange) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnUnitOwnerChanged(unit, previous);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnUnitOwnerChanged", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+    }
+}

@@ -1421,6 +1421,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.place-and-target", Run = OrderCases.PlaceAndTarget });
             list.Add(new Case { Name = "orders.inside-the-call", Run = OrderCases.InsideTheCall });
             list.Add(new Case { Name = "orders.games-own", Run = OrderCases.GamesOwn });
+            list.Add(new Case { Name = "orders.undefend", Run = OrderCases.Undefend });
             list.Add(new Case { Name = "orders.only-when-wanted", Run = OrderCases.OnlyWhenWanted });
             list.Add(new Case { Name = "orders.nested", Run = OrderCases.Nested });
             list.Add(new Case { Name = "nesting.past-the-limit", Run = NestingCases.PastTheLimit });
@@ -2701,6 +2702,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pets.let-go", Run = PetCases.LetGo });
             list.Add(new Case { Name = "pets.reactions", Run = PetCases.Reactions });
             list.Add(new Case { Name = "pets.refused", Run = PetCases.Refused });
+            list.Add(new Case { Name = "events.attack", Run = EventReactionCases.Attack });
+            list.Add(new Case { Name = "events.attack-unseen", Run = EventReactionCases.AttackUnseen });
+            list.Add(new Case { Name = "events.item-used", Run = EventReactionCases.ItemUsed });
+            list.Add(new Case { Name = "events.cast-starts", Run = EventReactionCases.CastStarts });
+            list.Add(new Case { Name = "events.owner-changed", Run = EventReactionCases.OwnerChanged });
+            list.Add(new Case { Name = "events.map-training", Run = EventReactionCases.MapTraining });
+            list.Add(new Case { Name = "events.revive", Run = EventReactionCases.Revive });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>
