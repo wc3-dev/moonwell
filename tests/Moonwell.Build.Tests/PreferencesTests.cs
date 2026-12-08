@@ -527,7 +527,7 @@ namespace Moonwell.Build.Tests
 
             var thrown = Assert.Throws<InvalidOperationException>(() => GameRunner.Run(options));
 
-            Assert.Equal("-hd 1 is not a graphics mode: 0 is classic and 2 is Reforged", thrown.Message);
+            Assert.Equal("-hd 1 is not a graphics mode: 0 is classic and 2 is Reforged, which reads the Definitive Edition art", thrown.Message);
         }
     }
 }

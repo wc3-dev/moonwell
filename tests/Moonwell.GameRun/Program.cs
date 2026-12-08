@@ -29,7 +29,7 @@ const string Usage = """
                     give up at once, as a run that waits takes over the screen the moment a person quits their game)
       --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
-      --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged (the game's -hd)
+      --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (the game's -hd)
       --kept-in     where the copy of the settings file is kept (default %LOCALAPPDATA%\Moonwell\runs)
 
     The game saves --hd, and --hidden's windowmode=0, to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
