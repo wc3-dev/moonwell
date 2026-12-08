@@ -42,6 +42,9 @@ public class TwinTests
         ["local.guard.nested-block"] = "timers are started inside Local.For, so only player 0's machine has them",
         ["local.guard.first-use-listens"] = "a load is first listened for inside Local.For, so only player 0's machine registers it",
 
+        // Not a network: a selection made by Player.One reaches the selection events at player 0's machine only, and the second machine gets none of what the first does.
+        ["simulation.select-raises-reactions"] = "Player.One's selection is made at the first machine, whose events the second machine never gets",
+
         // The case's own code cannot go on at the second machine, so its later calls are missing there.
         ["interactions.find.local-untracked"] = "the case reads a list its Local.For never filled at the second machine, and stops before the synced Find that starts the tracking",
         ["save.load-edited"] = "the case edits the file its save wrote, which only the saving player's machine writes, and stops at the second machine, where there is none",

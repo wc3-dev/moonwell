@@ -652,8 +652,20 @@ namespace Moonwell
             EndPendingRemovals();
             DeliverPendingSync();
             var standing = 0;
-            while (WakeAt.HasValue && WakeAt.Value + WakeLate <= target + 0.001f)
+            while (true)
             {
+                // A selection made by code reaches its events 0.1 s later, before a wake due at the same time.
+                var wakeTime = WakeAt.HasValue ? WakeAt.Value + WakeLate : float.MaxValue;
+                if (DeliverSelection(wakeTime < target ? wakeTime : target))
+                {
+                    continue;
+                }
+
+                if (!WakeAt.HasValue || WakeAt.Value + WakeLate > target + 0.001f)
+                {
+                    break;
+                }
+
                 var next = WakeAt.Value + WakeLate;
                 standing = next <= Time ? standing + 1 : 0;
                 if (standing >= 2)
@@ -3580,31 +3592,106 @@ namespace Moonwell
             return HiddenUnits.Contains(unit);
         }
 
-        /// <summary>Records a selection change on the local machine only; the game's events follow later, which a test fires with PlayerSelects.</summary>
+        /// <summary>One selection change that is waiting to reach the game's events: a unit selected or deselected, or the whole selection cleared.</summary>
+        private sealed class PendingSelection
+        {
+            /// <summary>The game time its events come.</summary>
+            internal float Due;
+
+            /// <summary>The unit selected or deselected; null for a clear.</summary>
+            internal unit? Unit;
+
+            /// <summary>Whether the unit is selected, not deselected.</summary>
+            internal bool Selected;
+
+            /// <summary>The player whose machine made the change.</summary>
+            internal player Player = null!;
+        }
+
+        /// <summary>The seconds from a selection by code to its events: the game raised them 0.1 to 0.2 s later, none inside the call or in a 0 s timer (game facts, 11-06).</summary>
+        private const float SelectionDelay = 0.1f;
+
+        /// <summary>The units the local machine has selected, as the events have told, in order.</summary>
+        private readonly List<unit> selectedHere = new List<unit>();
+
+        /// <summary>The selection changes made by code that have not reached their events yet, in order.</summary>
+        private readonly List<PendingSelection> pendingSelections = new List<PendingSelection>();
+
+        /// <summary>Records a selection change on the local machine only, and raises the game's selection events a moment later (SelectionDelay) as the game does; a unit that is dead, hidden or has Locust is not selected, with no event (game facts, 11-06).</summary>
         public void SelectFor(player player, unit unit, bool selected)
         {
             if (IsLocal(player))
             {
                 SelectionCalls.Add(SlotOf(player) + (selected ? " select" : " deselect"));
+                if (!selected || (!dead.Contains(unit) && !HiddenUnits.Contains(unit) && AbilityLevel(unit, LocustAbility) == 0))
+                {
+                    pendingSelections.Add(new PendingSelection { Due = Time + SelectionDelay, Unit = unit, Selected = selected, Player = player });
+                }
             }
         }
 
-        /// <summary>Records a clear on the local machine only.</summary>
+        /// <summary>Records a clear on the local machine only; a deselected event comes for each unit selected then, a moment later.</summary>
         public void ClearSelectionFor(player player)
         {
             if (IsLocal(player))
             {
                 SelectionCalls.Add(SlotOf(player) + " clear");
+                pendingSelections.Add(new PendingSelection { Due = Time + SelectionDelay, Unit = null, Selected = false, Player = player });
             }
         }
 
         /// <summary>The game's selection event: a player in a slot selects or deselects a unit; delivered when the runtime listens for selections.</summary>
         public void PlayerSelects(unit unit, int slot, bool selected = true)
         {
+            if (slot == LocalSlot + MachineShift)
+            {
+                selectedHere.Remove(unit);
+                if (selected)
+                {
+                    selectedHere.Add(unit);
+                }
+            }
+
             if (Listening.Contains(GameEvent.Selection))
             {
                 Inbound.Selection(unit, PlayerAt(slot), selected);
             }
+        }
+
+        /// <summary>Raises the events of the first waiting selection change when it is due by the time, moving time on to it; false when none is.</summary>
+        private bool DeliverSelection(float by)
+        {
+            if (pendingSelections.Count == 0 || pendingSelections[0].Due > by)
+            {
+                return false;
+            }
+
+            var change = pendingSelections[0];
+            pendingSelections.RemoveAt(0);
+            if (change.Due > Time)
+            {
+                DeliverPendingDrops();
+                EndPendingRemovals();
+                Time = change.Due;
+                GameBuffs.Step(Time);
+                Stepped?.Invoke();
+            }
+
+            var slot = SlotOf(change.Player);
+            if (change.Unit == null)
+            {
+                var held = new List<unit>(selectedHere);
+                for (var i = 0; i < held.Count; i++)
+                {
+                    PlayerSelects(held[i], slot, false);
+                }
+            }
+            else if (UnitTypeId(change.Unit) != 0 && (!change.Selected ? selectedHere.Contains(change.Unit) : !dead.Contains(change.Unit)))
+            {
+                PlayerSelects(change.Unit, slot, change.Selected);
+            }
+
+            return true;
         }
 
         /// <summary>The fly height of a unit; 0 until set.</summary>
