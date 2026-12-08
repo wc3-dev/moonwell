@@ -529,7 +529,8 @@ namespace Moonwell.Objects.Tests
                     {
                         var (property, field) = properties[fieldId];
                         var generic = property.PropertyType.IsGenericType ? property.PropertyType.GetGenericTypeDefinition() : null;
-                        if (generic == typeof(ObjectList<>) || generic == typeof(ObjectRef<>))
+                        if (generic == typeof(ObjectList<>) || generic == typeof(ObjectRef<>)
+                            || (generic == typeof(Levels<>) && property.PropertyType.GetGenericArguments()[0].IsGenericType))
                         {
                             // A list's only rule is its count, which [BeyondLimits] lifts.
                             continue;
@@ -726,6 +727,18 @@ namespace Moonwell.Objects.Tests
                             var entry = property.PropertyType.GetProperty("Entry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(read)!;
                             Assert.True(text == Id(entry), where);
                         }
+                    }
+                    else if (generic == typeof(Levels<>) && property.PropertyType.GetGenericArguments()[0].IsGenericType)
+                    {
+                        // A reference of each level: the constructor sets each level up to the ability's count.
+                        if (Values.Value[id].TryGetProperty("alev", out var count) && level > int.Parse(count.GetString()!))
+                        {
+                            continue;
+                        }
+
+                        var one = property.PropertyType.GetProperty("Item")!.GetValue(read, new object[] { Math.Max(level, 1) })!;
+                        var entry = one.GetType().GetProperty("Entry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(one)!;
+                        Assert.True(text.Split(',')[0].Trim() == Id(entry), where);
                     }
                     else if (generic == typeof(Levels<>))
                     {

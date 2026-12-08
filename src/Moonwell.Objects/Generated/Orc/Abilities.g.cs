@@ -160,7 +160,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BattleStations()
                 {
-                    AllowedUnitType.Set<global::Moonwell.Objects.Orc.Units.Peon>();
+                    AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
                     Area = Levels(2000f);
                     ButtonPositionNormalX = 0;
                     ButtonPositionNormalY = 2;
@@ -192,9 +192,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Allowed Unit Type (Btl1).</summary>
                 [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AllowedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Btl1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Btl1"); }
                 }
 
                 /// <summary>Summon Busy Units (Btl2).</summary>
@@ -214,7 +214,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BattleStationsSbtl()
                 {
-                    AllowedUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    AllowedUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
                     Area = Levels(2000f);
                     ButtonPositionNormalX = 0;
                     ButtonPositionNormalY = 2;
@@ -247,9 +247,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Allowed Unit Type (Btl1).</summary>
                 [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AllowedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Btl1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Btl1"); }
                 }
 
                 /// <summary>Summon Busy Units (Btl2).</summary>
@@ -345,7 +345,7 @@ namespace Moonwell.Objects
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
                     Name = "Berserker Upgrade";
-                    NewUnitType.Set<global::Moonwell.Objects.Orc.Units.Berserker>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Berserker>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -356,9 +356,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -874,15 +874,15 @@ namespace Moonwell.Objects
                     RequiredLevel = 0;
                     Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
                     UnitSkinList = "ncpn";
-                    UnitTypeAllowed.Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    UnitTypeAllowed[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
                     UseNewDefaultLevelCap = false;
                 }
 
                 /// <summary>Unit Type Allowed (Chl1).</summary>
                 [global::Moonwell.Objects.Field("Chl1", Label = "Unit Type Allowed")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitTypeAllowed
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeAllowed
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Chl1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Chl1"); }
                 }
             }
 
@@ -894,7 +894,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CorporealForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -919,7 +919,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Corporeal Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
                     Order = "corporealform";
                     OrderStringTurnOff = "uncorporealform";
                     PriorityForSpellSteal = 0;
@@ -935,9 +935,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -968,9 +968,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -1732,7 +1732,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EtherealForm()
                 {
-                    AlternateFormUnit.Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
+                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
                     AltitudeAdjustmentDuration = Levels(0f);
                     ButtonPositionNormalX = 3;
                     ButtonPositionNormalY = 2;
@@ -1757,7 +1757,7 @@ namespace Moonwell.Objects
                     ManaCost = Levels(0);
                     MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
                     Name = "Ethereal Form";
-                    NormalFormUnit.Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
+                    NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
                     Order = "etherealform";
                     OrderStringTurnOff = "unetherealform";
                     PriorityForSpellSteal = 0;
@@ -1773,9 +1773,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Normal Form Unit (Eme1).</summary>
                 [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NormalFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Eme1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
                 }
 
                 /// <summary>Morphing Flags (Eme2).</summary>
@@ -1806,9 +1806,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Alternate Form Unit (Emeu).</summary>
                 [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AlternateFormUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Emeu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
                 }
             }
 
@@ -1899,7 +1899,9 @@ namespace Moonwell.Objects
                     Range = Levels(800f, 800f, 800f);
                     RequiredLevel = 1;
                     Special = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspirittarget.mdl";
-                    SummonedUnit.Set<global::Moonwell.Objects.Orc.Units.SpiritWolf>();
+                    SummonedUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWolf>();
+                    SummonedUnit[2].Set<global::Moonwell.Objects.Orc.Units.DireWolf>();
+                    SummonedUnit[3].Set<global::Moonwell.Objects.Orc.Units.ShadowWolf>();
                     Tooltip = Levels("Feral Spirit - [|cffffcc00Level 1|r]", "Feral Spirit - [|cffffcc00Level 2|r]", "Feral Spirit - [|cffffcc00Level 3|r]");
                     TooltipExtended = Levels("Summons <AOsf,DataB1> Spirit Wolf companions. Each wolf has <osw1,realHP> hit points and deals <osw1,mindmg1> - <osw1,maxdmg1> damage. |nLasts <AOsf,Dur1> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB2> Spirit Wolf companions that have Critical Strike. Each wolf has <osw2,realHP> hit points and deals <osw2,mindmg1> - <osw2,maxdmg1> damage. |nLasts <AOsf,Dur2> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB3> Spirit Wolf companions that have Critical Strike and are invisible unless they are attacking. Each wolf has <osw3,realHP> hit points and deals <osw3,mindmg1> - <osw3,maxdmg1> damage. |nLasts <AOsf,Dur3> seconds. |n|n|cffffcc00Attacks land units.|r");
                     TooltipLearn = "Learn Feral Spirit - [|cffffcc00Level %d|r].";
@@ -1910,9 +1912,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit (Osf1).</summary>
                 [global::Moonwell.Objects.Field("Osf1", Label = "Summoned Unit")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnit
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnit
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Osf1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Osf1"); }
                 }
 
                 /// <summary>Number of Summoned Units (Osf2), 1 to 999.</summary>
@@ -1961,14 +1963,14 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Summons an immovable ward that heals <Aoar,DataA1,%>% of a nearby friendly non-mechanical unit's hit points per second. Wards are spell immune. |nLasts <Ahwd,Dur1> seconds.");
                     UnitSkinList = "ohwd";
                     UseNewDefaultLevelCap = false;
-                    WardUnitType.Set<global::Moonwell.Objects.Orc.Units.HealingWard>();
+                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.HealingWard>();
                 }
 
                 /// <summary>Ward Unit Type (hwdu).</summary>
                 [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> WardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("hwdu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
                 }
             }
 
@@ -2476,7 +2478,7 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Load()
                 {
-                    AllowedUnitType.Set<global::Moonwell.Objects.Orc.Units.Peon>();
+                    AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
                     ButtonPositionNormalX = 0;
                     ButtonPositionNormalY = 2;
                     CastTime = Levels(0f);
@@ -2507,9 +2509,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Allowed Unit Type (Loa1).</summary>
                 [global::Moonwell.Objects.Field("Loa1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> AllowedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Loa1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Loa1"); }
                 }
             }
 
@@ -3290,7 +3292,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelOrcGrunt>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcGrunt>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3301,9 +3303,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3326,7 +3328,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelOrcRaider>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcRaider>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3337,9 +3339,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3362,7 +3364,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelOrcWarlock>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcWarlock>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3373,9 +3375,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3398,7 +3400,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelOrcKodoBeast>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcKodoBeast>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3409,9 +3411,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3434,7 +3436,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3445,9 +3447,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3470,7 +3472,7 @@ namespace Moonwell.Objects
                     LevelCount = 1;
                     LevelSkipRequirement = 0;
                     ManaCost = Levels(0);
-                    NewUnitType.Set<global::Moonwell.Objects.Campaign.Units.GrommashHellscreamOpgh>();
+                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.GrommashHellscreamOpgh>();
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 0;
@@ -3481,9 +3483,9 @@ namespace Moonwell.Objects
 
                 /// <summary>New Unit Type (Cha1).</summary>
                 [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> NewUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Cha1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
                 }
             }
 
@@ -3520,14 +3522,14 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Summons an invisible and immovable ward that provides vision in an area. Wards are spell immune. |nCan see invisible units. |nLasts <Aeye,Dur1> seconds.");
                     UnitSkinList = "oeye";
                     UseNewDefaultLevelCap = false;
-                    WardUnitType.Set<global::Moonwell.Objects.Orc.Units.SentryWard>();
+                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SentryWard>();
                 }
 
                 /// <summary>Ward Unit Type (hwdu).</summary>
                 [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> WardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("hwdu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
                 }
             }
 
@@ -3565,7 +3567,9 @@ namespace Moonwell.Objects
                     Range = Levels(500f, 500f, 500f);
                     RequiredLevel = 1;
                     SummonedUnitCount = Levels(1, 1, 1);
-                    SummonedUnitType.Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
+                    SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
                     Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]");
                     TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic and spell immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic and spell immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic and spell immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
                     TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
@@ -3576,9 +3580,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit Type (Hwe1).</summary>
                 [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Hwe1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Hwe1"); }
                 }
 
                 /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
@@ -3626,7 +3630,10 @@ namespace Moonwell.Objects
                     Range = Levels(500f, 500f, 500f, 500f);
                     RequiredLevel = 1;
                     SummonedUnitCount = Levels(1, 1, 1, 1);
-                    SummonedUnitType.Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
+                    SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
+                    SummonedUnitType[4].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp4>();
                     Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]", "Serpent Ward - [|cffffcc00Level 4|r]");
                     TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp4,realHP> hit points, is magic immune, and deals <osp4,mindmg1> - <osp4,maxdmg1> splash damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
                     TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
@@ -3637,9 +3644,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Summoned Unit Type (Hwe1).</summary>
                 [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SummonedUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Hwe1"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Hwe1"); }
                 }
 
                 /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
@@ -4021,7 +4028,7 @@ namespace Moonwell.Objects
                     TooltipExtended = Levels("Summons an invisible and immovable ward that stuns enemy land units around it. The trap activates when an enemy land unit approaches and destroys all other stasis wards in its area of effect. Wards are spell immune. |nThe trap lasts <Asta,Dur1> seconds. |nThe stun lasts <Asta,DataD1> seconds.");
                     UnitSkinList = "otot";
                     UseNewDefaultLevelCap = false;
-                    WardUnitType.Set<global::Moonwell.Objects.Orc.Units.StasisTrap>();
+                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.StasisTrap>();
                 }
 
                 /// <summary>Activation Delay (Sta1), 0.001 to 300.</summary>
@@ -4071,9 +4078,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Ward Unit Type (Stau).</summary>
                 [global::Moonwell.Objects.Field("Stau", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> WardUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Stau"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Stau"); }
                 }
             }
 
@@ -4250,7 +4257,8 @@ namespace Moonwell.Objects
                     PriorityForSpellSteal = 0;
                     Race = global::Moonwell.Objects.UnitRace.Orc;
                     RequiredLevel = 6;
-                    SwarmUnitType.Set<global::Moonwell.Objects.Undead.Units.Locust>();
+                    SwarmUnitType[1].Set<global::Moonwell.Objects.Undead.Units.Locust>();
+                    SwarmUnitType[2].Set<global::Moonwell.Objects.Undead.Units.Locust>();
                     TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
                     Tooltip = Levels("Voodoo Spirits - [|cffffcc00Level 1|r]", "Voodoo Spirits - [|cffffcc00Level 2|r]");
                     TooltipExtended = Levels("Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.", "Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.");
@@ -4308,9 +4316,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Swarm Unit Type (Ulsu).</summary>
                 [global::Moonwell.Objects.Field("Ulsu", Label = "Swarm Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> SwarmUnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SwarmUnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("Ulsu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Ulsu"); }
                 }
             }
 

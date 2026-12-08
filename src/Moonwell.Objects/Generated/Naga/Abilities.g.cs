@@ -507,7 +507,7 @@ namespace Moonwell.Objects
                     TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
                     TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
                     UnitSkinList = "ncfs";
-                    UnitType.Set<global::Moonwell.Objects.Creeps.Units.WateryMinion>();
+                    UnitType[1].Set<global::Moonwell.Objects.Creeps.Units.WateryMinion>();
                     UseNewDefaultLevelCap = false;
                 }
 
@@ -566,9 +566,9 @@ namespace Moonwell.Objects
 
                 /// <summary>Unit Type (ipmu).</summary>
                 [global::Moonwell.Objects.Field("ipmu", Label = "Unit Type")]
-                public global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit> UnitType
+                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitType
                 {
-                    get { return Fields.GetRef<global::Moonwell.Unit>("ipmu"); }
+                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "ipmu"); }
                 }
             }
 

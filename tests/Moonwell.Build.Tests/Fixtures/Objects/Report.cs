@@ -23,6 +23,13 @@ namespace Objects
             return arthas.MaxLife + " " + arthas.Mana + " " + Unit.Default<Arthas>().MaxLife + " " + Unit.Default<Arthas>().Name;
         }
 
+        // A reference of each level: the Elemental's levels 1 and 3 are Arthas, and level 2 is the standard Water Elemental.
+        public static string Summoned()
+        {
+            var elemental = new Elemental();
+            return elemental.SummonedUnitType[1].Is<Arthas>() + " " + elemental.SummonedUnitType[2].Is<Arthas>() + " " + elemental.SummonedUnitType[3].Is<Arthas>();
+        }
+
         // One default object of a class: from its object, as the kind base's Default and as the core's, and from the class.
         public static bool SameDefault()
         {
