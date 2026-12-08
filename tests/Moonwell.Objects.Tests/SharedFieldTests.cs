@@ -142,8 +142,7 @@ namespace Moonwell.Objects.Tests
         {
             Assert.Equal("UnnamedColossus.Name is \"\"; Name (unam) allows any text that is not empty", Assert.Throws<FieldRuleException>(() => new UnnamedColossus()).Message);
 
-            var negative = Assert.Throws<FieldRuleException>(() => new NegativeScale());
-            Assert.Equal("NegativeScale.Scale is -1; Scale Projectile (usca) allows 0 or more, even with [BeyondLimits]", negative.Message);
+            Assert.Equal(-1f, new NegativeScale().Declared["usca"]);
         }
 
         [Fact]

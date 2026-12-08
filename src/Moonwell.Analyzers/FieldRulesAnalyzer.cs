@@ -401,10 +401,9 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     {
         double min = single ? (float)field.Min : field.Min;
         double max = single ? (float)field.Max : field.Max;
-        if (field.NonNegative && number < 0)
+        if (field.NonNegative && !field.Lifted && number < 0)
         {
-            var allowed = field.Lifted ? "0 or more, even with [BeyondLimits]"
-                : field.HasLimits ? Range(field.Min, field.Max) + each
+            var allowed = field.HasLimits ? Range(field.Min, field.Max) + each
                 : "0 or more";
             return (shown, allowed);
         }

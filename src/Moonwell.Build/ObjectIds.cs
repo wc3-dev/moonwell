@@ -76,12 +76,17 @@ namespace Moonwell.Build
                     ids[declared.ClassName] = declared.PinnedId;
                 }
 
-                // A buff shows its icon through a carrier ability, a replaced standard buff too.
+                // A new buff shows its icon through a carrier ability. A replaced standard buff is the game's own, which its
+                // standard abilities apply, so it has a carrier only when the class names one.
                 if (declared.Kind == "buff")
                 {
                     if (declared.CarrierId == null)
                     {
-                        missingCarrier.Add(declared);
+                        if (!declared.Replaces)
+                        {
+                            missingCarrier.Add(declared);
+                        }
+
                         continue;
                     }
 

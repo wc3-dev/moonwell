@@ -262,11 +262,12 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_replaced_buff_without_a_carrier_fails_naming_a_free_ability_id()
+        public void a_replaced_buff_without_a_carrier_has_none()
         {
-            var error = Assert.Throws<BuildException>(() => Assign(Obj("Objects.Slow", "buff", root: "Bslo", replaces: true)));
+            var ids = Assign(Obj("Objects.Slow", "buff", root: "Bslo", replaces: true));
 
-            Assert.Equal("Objects.Slow has no carrier id; add [ObjectId(Carrier = \"A000\")] to it", error.Message);
+            Assert.Equal("Bslo", ids["Objects.Slow"]);
+            Assert.False(ids.ContainsKey("Objects.Slow#carrier"));
         }
 
         [Fact]

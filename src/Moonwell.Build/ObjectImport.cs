@@ -614,7 +614,8 @@ namespace Moonwell.Build
         {
             if (rules.NonNegative && number < 0)
             {
-                return "0 or more, even with [BeyondLimits]";
+                lifts = true;
+                return null;
             }
 
             var min = single ? (float)rules.Min : rules.Min;

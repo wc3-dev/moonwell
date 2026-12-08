@@ -372,6 +372,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_replaced_buff_without_a_carrier_writes_only_the_buff()
+        {
+            var buff = new DeclaredObject(
+                "Objects.Hot",
+                "buff",
+                "BEim",
+                true,
+                null,
+                null,
+                new SortedDictionary<string, object?> { ["fnam"] = "Hot" },
+                Array.Empty<string>());
+            var ids = new Dictionary<string, string> { ["Objects.Hot"] = "BEim" };
+
+            var staged = WriteObjects(new[] { buff }, ids, new Dictionary<string, string>(), built.Standard);
+
+            var buffs = ReadBuffs(staged, "war3mapSkin.w3h");
+            Assert.Equal(IdOf("BEim"), Assert.Single(buffs.BaseBuffs).OldId);
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3a")) && ReadAbilities(staged, "war3map.w3a").NewAbilities.Count > 0);
+        }
+
+        [Fact]
         public void the_dummy_type_is_a_hidden_footman_that_sees_nothing()
         {
             var staged = WriteObjects(new[] { DummyType.Object }, new Dictionary<string, string> { [DummyType.ClassName] = DummyType.Id }, new Dictionary<string, string>());

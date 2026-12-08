@@ -721,11 +721,14 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void beyond_limits_never_lets_a_negative_through()
+        public void beyond_limits_builds_a_negative_the_game_forbids()
         {
-            AssertFails(
-                "BeyondLimitsNegative",
-                "Objects.cs:15: Hollow.CollisionSize is -5; Collision Size (ucol) allows 0 or more, even with [BeyondLimits]");
+            var project = MapProject.Find(Path.Combine(TestFolders.Fixture("ObjectErrors"), "BeyondLimitsNegative"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            var declared = Declarations.Read(assembly, project, built.Standard, null);
+
+            Assert.Equal(-5f, Find(declared.Objects, "BeyondLimitsNegative.Hollow").Changed["ucol"]);
         }
 
         [Fact]
