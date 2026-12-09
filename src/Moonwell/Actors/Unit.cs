@@ -2405,11 +2405,16 @@ namespace Moonwell
         [LocalSafe]
         public bool HasGameBuff(int buffId) => !IsGone && Runtime.World.AbilityLevel(Handle, buffId) > 0;
 
-        /// <summary>Whether the unit could cast an ability now: it has it, the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range. False once the game has removed the unit.</summary>
+        /// <summary>Whether the unit could cast an ability now: it has it, the map has not disabled it (Ability.Disable), the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range. False once the game has removed the unit.</summary>
         [LocalSafe]
         public bool CanCast(int abilityId)
         {
             if (IsGone)
+            {
+                return false;
+            }
+
+            if (abilities.TryGetValue(abilityId, out var known) && known.disabled)
             {
                 return false;
             }
