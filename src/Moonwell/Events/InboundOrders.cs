@@ -239,6 +239,12 @@ namespace Moonwell
             Unpaused[handle] = now;
         }
 
+        /// <summary>Forgets every un-pause noted, for a new game or simulation.</summary>
+        internal static void ResetUnpaused()
+        {
+            Unpaused.Clear();
+        }
+
         /// <summary>Whether Moonwell un-paused the unit within the window, and then forgets it, as one un-pause gives one undefend.</summary>
         private static bool JustUnpaused(unit handle)
         {
