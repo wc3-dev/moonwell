@@ -77,11 +77,13 @@ namespace Moonwell.Build
             }
         }
 
-        // The columns of the game's ability table a placeholder reads, with the level after: DataA1, Dur1, Cool1. A standard
-        // ability shows 0 for one in another case (<Aslo,dur1>, seen 11-28), a map's own ability reads it in any case (seen 10-29).
+        // The columns of the game's ability table (Units\AbilityData.slk, 3.0.1.24371) a placeholder reads, with the level after:
+        // DataA1, Dur1, Cool1. A standard ability shows 0 for one in another case (<Aslo,dur1>, seen 11-28), a map's own ability
+        // reads it in any case (seen 10-29).
         private static readonly string[] AbilityKeys =
         {
-            "DataA", "DataB", "DataC", "DataD", "DataE", "DataF", "DataG", "DataH", "DataI",
+            "DataA", "DataB", "DataC", "DataD", "DataE", "DataF", "DataG", "DataH", "DataI", "DataJ", "DataK", "DataL", "DataM",
+            "DataN", "DataO", "DataP", "DataQ", "DataR", "DataS", "DataT",
             "Dur", "HeroDur", "Cool", "Cost", "Rng", "Area", "Cast", "BuffID", "EfctID", "UnitID",
         };
 
@@ -89,7 +91,7 @@ namespace Moonwell.Build
         private static readonly string[] AbilityOtherKeys =
         {
             "Name", "Tip", "Ubertip", "Untip", "Unubertip", "Hotkey", "Unhotkey", "Art", "Researchtip", "Researchubertip", "Researchhotkey",
-            "Targs", "Requires", "Race", "Order", "Orderon", "Orderoff", "Animnames", "Missileart", "Targetart", "Casterart",
+            "Targs", "Levels", "ReqLevel", "LevelSkip", "Priority", "Hero", "Item", "Requires", "Race", "Order", "Orderon", "Orderoff", "Animnames", "Missileart", "Targetart", "Casterart",
         };
 
         private static readonly Regex KeyParts = new Regex(@"^([A-Za-z]+)(\d*)$", RegexOptions.CultureInvariant);
@@ -115,7 +117,7 @@ namespace Moonwell.Build
                 return objects.IsDeclared(id) ? null : $"the game shows 0 for a standard ability's key in that case: write {right}{parts.Groups[2].Value}";
             }
 
-            return AbilityOtherKeys.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : $"an ability has no {name} column, so the game shows 0 (the keys are {string.Join(", ", AbilityKeys.Select(known => known + "1"))} and so on)";
+            return AbilityOtherKeys.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : $"an ability has no {name} column, so the game shows 0 (the keys are DataA1 to DataT1, {string.Join(", ", AbilityKeys.Where(known => !known.StartsWith("Data", StringComparison.Ordinal)).Select(known => known + "1"))} and so on)";
         }
 
         private static void Placeholders(Objects objects, IReadOnlySet<string> sourceMapIds, TextWriter log)
