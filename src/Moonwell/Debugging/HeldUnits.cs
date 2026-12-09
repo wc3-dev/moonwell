@@ -65,6 +65,7 @@ namespace Moonwell
                 if (!wanted[handle] && !gone)
                 {
                     world.Pause(handle, false);
+                    Inbound.NoteUnpaused(handle);
                 }
             }
 

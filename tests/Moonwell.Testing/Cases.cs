@@ -1447,6 +1447,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.inside-the-call", Run = OrderCases.InsideTheCall });
             list.Add(new Case { Name = "orders.games-own", Run = OrderCases.GamesOwn });
             list.Add(new Case { Name = "orders.undefend", Run = OrderCases.Undefend });
+            list.Add(new Case { Name = "orders.undefend.afterUnpause", Run = OrderCases.UndefendAfterUnpause });
             list.Add(new Case { Name = "orders.only-when-wanted", Run = OrderCases.OnlyWhenWanted });
             list.Add(new Case { Name = "orders.nested", Run = OrderCases.Nested });
             list.Add(new Case { Name = "nesting.past-the-limit", Run = NestingCases.PastTheLimit });

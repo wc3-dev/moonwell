@@ -107,6 +107,22 @@ namespace Moonwell.Testing
             ExpectLog(new string[0], "a dead unit's is not");
         }
 
+        /// <summary>The undefend the game gives about 0.01 s after Moonwell un-pauses a unit (Unit.Paused, seen 12-09) is not heard; one after the 0.05 s window is.</summary>
+        public static void UndefendAfterUnpause(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            unit.IsPaused = true;
+            unit.IsPaused = false;
+            world.Advance(0.01f);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new string[0], "the game's undefend just after an un-pause is not heard");
+            unit.IsPaused = true;
+            unit.IsPaused = false;
+            world.Advance(0.2f);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new[] { "unit undefend", "component undefend", "game undefend", "player undefend" }, "a later one is heard");
+        }
+
         /// <summary>With no order reaction written, the world is not asked to listen for orders.</summary>
         public static void OnlyWhenWanted(FakeWorld world)
         {
