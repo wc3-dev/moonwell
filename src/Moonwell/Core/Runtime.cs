@@ -54,6 +54,7 @@ namespace Moonwell
             Team.Reset();
             Inbound.ResetAlliances();
             Inbound.ResetNesting();
+            Inbound.ResetUnpaused();
             StatSheet.ResetNesting();
             Inbound.CodeOrders = 0;
             Inbound.QueueLevel = 0;

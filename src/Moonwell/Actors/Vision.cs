@@ -71,7 +71,7 @@ namespace Moonwell
             return Start(new Vision(player, state, true, left, bottom, 0.0f, right, top, overUnits), scope);
         }
 
-        // Ends the player's older fog modifiers, makes the new one, then makes the older ones again, newest first.
+        // Ends the player's older fog modifiers that share ground with the new one, makes the new one, then makes those again, newest first; ones that share none are left as they are, as the game's order only decides where they meet.
         private static Vision Start(Vision vision, Scope scope)
         {
             scope.Adopt(vision);
@@ -83,11 +83,15 @@ namespace Moonwell
             var older = new List<Vision>();
             foreach (var other in LiveVisions.All)
             {
-                if (other.player == vision.player)
+                if (other.player == vision.player && other.Overlaps(vision))
                 {
                     older.Add(other);
-                    Runtime.World.EndVision(other.handle!);
                 }
+            }
+
+            for (var i = 0; i < older.Count; i++)
+            {
+                Runtime.World.EndVision(older[i].handle!);
             }
 
             vision.Make();
@@ -98,6 +102,31 @@ namespace Moonwell
 
             LiveVisions.All.Add(vision);
             return vision;
+        }
+
+        /// <summary>Whether the two share any ground; true when unsure, as touching edges, so a rebuild is never wrongly skipped.</summary>
+        private bool Overlaps(Vision other)
+        {
+            if (rect && other.rect)
+            {
+                return x <= other.right && other.x <= right && y <= other.top && other.y <= top;
+            }
+
+            if (!rect && !other.rect)
+            {
+                var dx = x - other.x;
+                var dy = y - other.y;
+                var reach = radius + other.radius;
+                return dx * dx + dy * dy <= reach * reach;
+            }
+
+            var circle = rect ? other : this;
+            var box = rect ? this : other;
+            var nearX = circle.x < box.x ? box.x : (circle.x > box.right ? box.right : circle.x);
+            var nearY = circle.y < box.y ? box.y : (circle.y > box.top ? box.top : circle.y);
+            var gapX = circle.x - nearX;
+            var gapY = circle.y - nearY;
+            return gapX * gapX + gapY * gapY <= circle.radius * circle.radius;
         }
 
         private void Make()

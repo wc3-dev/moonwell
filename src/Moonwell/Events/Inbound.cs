@@ -473,10 +473,17 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A unit starts to cast a spell (the game's channel event, before mana, cooldown and effect): an ability class with a cast reaction gets the cast in OnCasting (decision 225), and a cast it refuses ends, the caster is stopped, which spends nothing (seen 11-08), and the caster's owner sees the text as an error. A dummy's cast runs none (decision 171).</summary>
+        /// <summary>A unit starts to cast a spell (the game's channel event, before mana, cooldown and effect): an ability class with a cast reaction gets the cast in OnCasting (decision 225), and a cast it refuses ends, the caster is stopped, which spends nothing (seen 11-08), and the caster's owner sees the text as an error. A cast that is not refused then runs the unit's, its components', and the map's and the player's reactions to a cast's start, when any class has one. A dummy's cast runs none (decision 171).</summary>
         private static void HandleSpellChannel(unit caster, int abilityId, unit? target, float x, float y)
         {
-            if (ObjectTypes.AbilityMaker(abilityId) == null || Dummies.IsDummy(caster))
+            if (Dummies.IsDummy(caster))
+            {
+                return;
+            }
+
+            var abilityMaker = ObjectTypes.AbilityMaker(abilityId) != null;
+            var unitsHear = Events.Wants2(Hook2.OnCastStart);
+            if (!abilityMaker && !unitsHear)
             {
                 return;
             }
@@ -488,7 +495,8 @@ namespace Moonwell
             }
 
             var ability = by.AbilityOf(abilityId);
-            if (ability.HasEnded || (ability.Mask & Hook.OnCast) == 0)
+            var abilityHears = !ability.HasEnded && (ability.Mask & Hook.OnCast) != 0;
+            if (!abilityHears && !unitsHear)
             {
                 return;
             }
@@ -497,18 +505,26 @@ namespace Moonwell
             var cast = new Cast(ability, by, target == null ? null : Unit.Of(target), x, y, Runtime.World.AbilityLevel(caster, abilityId));
             ability.Adopt(cast);
             by.Starting = cast;
-            try
+            if (abilityHears)
             {
-                ability.OnCasting(cast);
-            }
-            catch (Exception error)
-            {
-                Errors.Report(ability, ".OnCasting", error);
+                try
+                {
+                    ability.OnCasting(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(ability, ".OnCasting", error);
+                }
             }
 
             var refusal = cast.Refusal;
             if (refusal == null || cast.HasEnded)
             {
+                if (unitsHear && !cast.HasEnded)
+                {
+                    CastStarted(by, cast);
+                }
+
                 return;
             }
 
@@ -1294,16 +1310,6 @@ namespace Moonwell
             }
 
             actor.EndDispatch();
-        }
-
-        /// <summary>A unit changes hands, given away by code, charmed or possessed: its busy dummies go with it (the dummy design's call 11).</summary>
-        internal static void OwnerChanged(unit handle)
-        {
-            var changed = KnownUnits.Find(handle);
-            if (changed != null)
-            {
-                Dummies.OwnerChanged(changed);
-            }
         }
 
         /// <summary>A player leaves the game: the game's components react, then the leaving player's.</summary>

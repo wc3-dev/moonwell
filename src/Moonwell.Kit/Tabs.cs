@@ -89,7 +89,7 @@ namespace Moonwell
         {
             var index = pages.Count;
             var button = bar.Add(new Button { Text = title, Width = tabWidth, Height = TabHeight });
-            button.Clicked += who => Clicked(who, index);
+            button.Clicked += who => RowClicked(who, index);
             var page = Add(new Panel { Template = "" });
             page.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, 0.0f, -TabHeight - Gap);
             page.Attach(FramePoint.BottomRight, this, FramePoint.BottomRight);
@@ -100,7 +100,7 @@ namespace Moonwell
             return page;
         }
 
-        private void Clicked(Player who, int index)
+        private void RowClicked(Player who, int index)
         {
             if (index == selected)
             {

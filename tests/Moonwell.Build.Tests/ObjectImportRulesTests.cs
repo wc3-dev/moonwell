@@ -156,7 +156,8 @@ namespace Moonwell.Build.Tests
                 Assert.Contains(kind + " taken", seen);
             }
 
-            foreach (var kind in new[] { "int", "float", "text", "flags", "choice" })
+            // A number is refused under [BeyondLimits] by nothing since a negative is lifted too, so only the others are.
+            foreach (var kind in new[] { "text", "flags", "choice" })
             {
                 Assert.Contains(kind + " refused", seen);
             }

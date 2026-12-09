@@ -237,12 +237,22 @@ namespace Moonwell
         /// <summary>Whether a unit was made a structure.</summary>
         public bool IsStructure(unit unit)
         {
+#if !MOONWELL_LUA
+            if (!structures.Contains(unit) && dataless.Contains(unit))
+            {
+                throw new InvalidOperationException("The simulation does not know whether unit type " + Names.IdText(UnitTypeId(unit)) + " is a structure: no class declares it and Moonwell.Objects has no standard object of that id (an object kept only in the map's object files is not read). Say what the unit is right after it is made: sim.World.MakeKind(unit.Handle, UnitKind.Structure) (or another kind for a unit that is none), or give numbers for the type with sim.SetNumbers, or declare a class for it.");
+            }
+#endif
             return structures.Contains(unit);
         }
 
         /// <summary>Gives a unit a kind, as its type's object data gives it in the game: a unit made while a Simulation plays has its type's on .NET. A structure is made as MakeStructure makes one; Summoned, which MakeSummoned records, holds only the type added in play.</summary>
         public void MakeKind(unit unit, UnitKind kind)
         {
+#if !MOONWELL_LUA
+            // A test that says what a unit is has answered for it.
+            dataless.Remove(unit);
+#endif
             if (kind == UnitKind.Structure)
             {
                 structures.Add(unit);

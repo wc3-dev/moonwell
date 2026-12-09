@@ -837,6 +837,8 @@ namespace Moonwell.Build
                 var generic = property.PropertyType.IsGenericType ? property.PropertyType.GetGenericTypeDefinition().FullName : null;
                 var access = generic switch
                 {
+                    "Moonwell.Objects.Levels`1" when property.PropertyType.GetGenericArguments()[0] is { IsGenericType: true } element
+                        && element.GetGenericTypeDefinition().FullName == "Moonwell.Objects.ObjectRef`1" => "reflevels",
                     "Moonwell.Objects.Levels`1" => "levels",
                     "Moonwell.Objects.ObjectList`1" => "list",
                     "Moonwell.Objects.ObjectRef`1" => "ref",

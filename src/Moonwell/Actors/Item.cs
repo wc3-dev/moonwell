@@ -253,6 +253,35 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The item's name (GetItemName): its type's until set. The game gives it in each player's language, so it is read only inside Local.For. Setting it (BlzSetItemName) renames this item only, the same on every machine. Empty once the game has removed the item (a read keeps nothing, as it differs by machine), and setting does nothing. In a declared class's constructor, the name every item of the class starts with (unam), the same on every machine; on a default object, its type's.</summary>
+        public string Name
+        {
+            [MachineLocal]
+            get
+            {
+                if (Handle == null)
+                {
+                    return DeclaredValue<string>("unam") ?? string.Empty;
+                }
+
+                return IsGone ? string.Empty : Runtime.World.ItemNameOf(Handle);
+            }
+
+            set
+            {
+                if (Handle == null)
+                {
+                    Declare("unam", value);
+                    return;
+                }
+
+                if (InGame())
+                {
+                    Runtime.World.RenameItem(Handle, value);
+                }
+            }
+        }
+
         /// <summary>The player that owns the item; a new item belongs to the neutral passive player. Each pick-up makes the item the carrier's player's, before the pick-up reactions run (Moonwell sets it, as the game does not), and a drop leaves it. Setting it takes effect at once and leaves the item's colour as it is. Once the game has removed the item, the last player read or set (the one it had when Moonwell took it in, if none); the neutral passive player when the game gives none. Setting does nothing then.</summary>
         [LocalSafe]
         public Player Owner
@@ -404,6 +433,87 @@ namespace Moonwell
             }
 
             return KnownItems.TakeIn(handle, null);
+        }
+
+        /// <summary>The items lying within a radius of a place, as a new list; see the form that fills a list. Not for Local.For code.</summary>
+        public static List<Item> InRange(float x, float y, float radius, Func<Item, bool>? where = null)
+        {
+            var results = new List<Item>();
+            InRange(x, y, radius, results, where);
+            return results;
+        }
+
+        /// <summary>Clears the list and fills it with the items on the ground whose place is within a radius of a place, from the game's own query (EnumItemsInRect over the circle's square, asked now), in the game's order; returns how many. An item a unit carries is not in it, nor one the game has removed. An item the game has made that Moonwell has not met is taken in by the read, as Item.Of does, so this is not for Local.For code. A negative radius finds nothing. The filter, when given, keeps the items it accepts.</summary>
+        public static int InRange(float x, float y, float radius, List<Item> results, Func<Item, bool>? where = null)
+        {
+            results.Clear();
+            if (radius < 0.0f)
+            {
+                return 0;
+            }
+
+            return Fill(x - radius, y - radius, x + radius, y + radius, x, y, radius, results, where);
+        }
+
+        /// <summary>The items lying in a rect, by its left, bottom, right and top edges, as a new list; see the form that fills a list. Not for Local.For code.</summary>
+        public static List<Item> InRect(float left, float bottom, float right, float top, Func<Item, bool>? where = null)
+        {
+            var results = new List<Item>();
+            InRect(left, bottom, right, top, results, where);
+            return results;
+        }
+
+        /// <summary>Clears the list and fills it with the items on the ground whose place is in a rect, edges in, as InRange does; returns how many. A rect whose right edge is left of its left or whose top is below its bottom finds nothing.</summary>
+        public static int InRect(float left, float bottom, float right, float top, List<Item> results, Func<Item, bool>? where = null)
+        {
+            results.Clear();
+            if (right < left || top < bottom)
+            {
+                return 0;
+            }
+
+            return Fill(left, bottom, right, top, 0.0f, 0.0f, -1.0f, results, where);
+        }
+
+        /// <summary>The game may list an item by a 32 wide cell that holds its place, as it does a destructable, so the query pads the rect by it and keeps the items whose place is inside; a radius of 0 or more also keeps them within it.</summary>
+        private const float QueryPad = 32.0f;
+
+        private static int Fill(float left, float bottom, float right, float top, float x, float y, float radius, List<Item> results, Func<Item, bool>? where)
+        {
+            var handles = new List<item>();
+            Runtime.World.ItemsInRect(left - QueryPad, bottom - QueryPad, right + QueryPad, top + QueryPad, handles);
+            for (var i = 0; i < handles.Count; i++)
+            {
+                var found = Of(handles[i]);
+                if (found == null || found.IsGone || found.IsCarried || found.RemovedByGame())
+                {
+                    continue;
+                }
+
+                var at = found.X;
+                var to = found.Y;
+                if (at < left || at > right || to < bottom || to > top)
+                {
+                    continue;
+                }
+
+                if (radius >= 0.0f)
+                {
+                    var dx = at - x;
+                    var dy = to - y;
+                    if (dx * dx + dy * dy > radius * radius)
+                    {
+                        continue;
+                    }
+                }
+
+                if (where == null || where(found))
+                {
+                    results.Add(found);
+                }
+            }
+
+            return results.Count;
         }
 
         /// <summary>Creates an item of a type at a place, in a scope, which ends it when it ends. Throws a MoonwellException naming the id when the game makes no item of the type.</summary>

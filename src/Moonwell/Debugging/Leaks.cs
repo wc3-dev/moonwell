@@ -36,11 +36,75 @@ namespace Moonwell
             HeldObjects.Reset();
         }
 
-        /// <summary>A scope's children reached the count it is reported at: reported as raised at the line that made the newest, with what it holds by kind, and reported again at twice as many.</summary>
+        /// <summary>Whether a child is a timer of Moonwell's own work (OwnAfter, OwnEvery, OwnClose), which the leak report does not count: they come and go with what Moonwell does for the map.</summary>
+        internal static bool IsOwnTimer(Scoped child)
+        {
+            var timer = child as Timer;
+            return timer != null && timer.own;
+        }
+
+        /// <summary>
+        /// A scope's children reached the count it is reported at, those of Moonwell's own timers left out: reported with what it
+        /// holds by kind and, when timers of the map are among them, the line that made the most of them (the report is not
+        /// raised at the line that made the newest, which may be any); reported again at twice as many.
+        /// </summary>
         internal static void ScopeGrew(Scope scope)
         {
-            scope.leakAt = scope.count * 2;
-            Dev.Report(Names.NameOf(scope) + ".Leak", "holds " + DebugPanel.Count(scope.count) + " things it has not ended (" + KindsOf(scope) + "); something made in it is never ended");
+            var held = scope.count - scope.ownCount;
+            scope.leakAt = held * 2;
+            var label = Names.NameOf(scope) + ".Leak";
+            var message = "holds " + DebugPanel.Count(held) + " things it has not ended (" + KindsOf(scope) + "); something made in it is never ended";
+            var line = MostMadeLine(scope);
+            if (line.Length > 0)
+            {
+                Errors.Warn(label, new MoonwellException(message + "; most were made at " + line));
+                return;
+            }
+
+            Dev.Report(label, message);
+        }
+
+        /// <summary>"Spells/Rage.cs:12 (480 timers)" for the line that made the most of a scope's timers of the map's own, or empty when none is known (.NET knows no lines).</summary>
+        internal static string MostMadeLine(Scope scope)
+        {
+            var lines = new List<int>();
+            var counts = new List<int>();
+            for (var k = scope.childSlots.Count - 1; k >= 0; k--)
+            {
+                var timer = scope.childSlots[k] as Timer;
+                if (timer == null || timer.own || timer.madeLine == 0)
+                {
+                    continue;
+                }
+
+                var at = lines.IndexOf(timer.madeLine);
+                if (at < 0)
+                {
+                    lines.Add(timer.madeLine);
+                    counts.Add(1);
+                }
+                else
+                {
+                    counts[at]++;
+                }
+            }
+
+            var best = -1;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                if (best < 0 || counts[i] > counts[best])
+                {
+                    best = i;
+                }
+            }
+
+            if (best < 0)
+            {
+                return string.Empty;
+            }
+
+            var name = Profiler.LineName(lines[best]);
+            return name.Length == 0 ? string.Empty : name + " (" + DebugPanel.Count(counts[best]) + " timers)";
         }
 
         /// <summary>An actor or component ended: kept weakly, to see whether it is still held a minute on.</summary>
@@ -94,7 +158,7 @@ namespace Moonwell
             for (var k = scope.childSlots.Count - 1; k >= 0; k--)
             {
                 var child = scope.childSlots[k];
-                if (child == null)
+                if (child == null || IsOwnTimer(child))
                 {
                     continue;
                 }

@@ -17,7 +17,7 @@ namespace Moonwell
             {
                 if (unitHooks == null)
                 {
-                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade });
+                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnAttacking", "OnAttacked", "OnItemUsed", "OnCasting", "OnOwnerChanged" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnAttack, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange });
                 }
 
                 return unitHooks;
@@ -172,6 +172,14 @@ namespace Moonwell
         [LocalSafe]
         public int FoodUsed => IsGone ? 0 : Runtime.World.FoodUsedOf(Handle);
 
+        /// <summary>The gold the unit awards when it dies, as the game holds it now (UNIT_IF_GOLD_BOUNTY_AWARDED_BASE, _NUMBER_OF_DICE and _SIDES_PER_DIE): its base, dice and sides. Read only. All 0 once the game has removed the unit. A standard class's declared GoldBountyAwardedBase, GoldBountyAwardedNumberOfDice and GoldBountyAwardedSidesPerDie are its type's.</summary>
+        [LocalSafe]
+        public UnitBounty Bounty => IsGone ? new UnitBounty(0, 0, 0) : new UnitBounty(Runtime.World.BountyOf(Handle, false, 0), Runtime.World.BountyOf(Handle, false, 1), Runtime.World.BountyOf(Handle, false, 2));
+
+        /// <summary>The lumber the unit awards when it dies, read as Bounty reads the gold (UNIT_IF_LUMBER_BOUNTY_AWARDED_BASE, _NUMBER_OF_DICE and _SIDES_PER_DIE).</summary>
+        [LocalSafe]
+        public UnitBounty LumberBounty => IsGone ? new UnitBounty(0, 0, 0) : new UnitBounty(Runtime.World.BountyOf(Handle, true, 0), Runtime.World.BountyOf(Handle, true, 1), Runtime.World.BountyOf(Handle, true, 2));
+
         /// <summary>The seconds between the unit's attacks with its first weapon, read from the game now (BlzGetUnitAttackCooldown): its own cooldown, which attack speed bonuses do not shorten; 0 once the game has removed it. A standard class's declared AttackCooldown is its type's, as an ability's LiveCooldown stands beside its Cooldown.</summary>
         [LocalSafe]
         public float LiveAttackCooldown => IsGone ? 0.0f : Runtime.World.AttackCooldownOf(Handle);
@@ -220,6 +228,10 @@ namespace Moonwell
         /// <summary>The default object of the unit's type, as Unreal's class default object: the values its class declares (a type no class of the map's declares, its values as World Editor made them, standard where World Editor left them), the same whatever this unit's are now and once it is gone. One per type, shared by its units, with no handle; it is gone, so its live actions do nothing. A unit that has morphed keeps the default object of the type it came in as, as it keeps its class.</summary>
         [LocalSafe]
         public Unit Default => ObjectTypes.DefaultOf(this, firstTypeId != 0 ? firstTypeId : DeclaredTypeId);
+
+        /// <summary>The default object of the unit's type now, as TypeId reads it: after a morph or a building's upgrade, the new type's, where Default keeps the type the unit came in as. The new type's default is the object of the class the map registered for it, or a standard one, and not necessarily of this unit's class. Once the game has removed the unit, the default object of the type it last had.</summary>
+        [LocalSafe]
+        public Unit TypeDefault => ObjectTypes.DefaultOf(this, DeclaredTypeId);
 
         /// <summary>The id of the type whose declared values the unit reads: its type id, else, while its constructor runs, the id its class is registered with, else 0.</summary>
         internal int DeclaredTypeId => TypeId != 0 ? TypeId : ObjectTypes.IdOfClass(this);
@@ -963,6 +975,10 @@ namespace Moonwell
                     }
 #endif
                     Runtime.World.SetPaused(Handle, value);
+                    if (!value)
+                    {
+                        Inbound.NoteUnpaused(Handle);
+                    }
                 }
             }
         }
@@ -1320,9 +1336,42 @@ namespace Moonwell
         [LocalSafe]
         public bool IsGround => !IsGone && Runtime.World.IsGround(Handle);
 
-        /// <summary>The unit's defense (armor) type, read from the game now (UNIT_IF_DEFENSE_TYPE); Normal once the unit is gone. The damage package's Hit.DefenseType reads the same field while a hit is dealt; a standard class's DefenseType is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
+        /// <summary>The unit's defense (armor) type, read from the game now (UNIT_IF_DEFENSE_TYPE); Normal once the unit is gone. Setting it changes this unit's own type for good (BlzSetUnitIntegerField), not for one hit, and does nothing once the unit is gone. The damage package's Hit.DefenseType reads the same field while a hit is dealt, and a change to it there lasts that hit only; a standard class's DefenseType is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
         [LocalSafe]
-        public DefenseType LiveDefenseType => IsGone ? DefenseType.Normal : TypeCodes.DefenseOf(Runtime.World.DefenseTypeOf(Handle));
+        public DefenseType LiveDefenseType
+        {
+            get => IsGone ? DefenseType.Normal : TypeCodes.DefenseOf(Runtime.World.DefenseTypeOf(Handle));
+            set
+            {
+                if (InGame())
+                {
+                    Runtime.World.SetDefenseTypeOf(Handle, TypeCodes.DefenseCode(value));
+                }
+            }
+        }
+
+        /// <summary>The unit's armor as the game reads it now (BlzGetUnitArmor), with what items, auras and Moonwell's Stats put on it; 0 once the unit is gone. Setting it (BlzSetUnitArmor) sets the unit's own base armor. With no stat of Moonwell's on it that is the number read back; with a modifier on Stat.Armor, the value is the new base and the modifiers stay on top, as MoveSpeed works. When Moonwell owns the stat (SetBase was called for it, or the unit's class or type gives a base), setting this sets that base, as SetBase would, and Stats stays in charge. Does nothing once the unit is gone. A standard class's declared Armor is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
+        [LocalSafe]
+        public float LiveArmor
+        {
+            get => IsGone ? 0.0f : Runtime.World.ArmorOf(Handle);
+            set
+            {
+                if (!InGame())
+                {
+                    return;
+                }
+
+                if (stats != null)
+                {
+                    stats.GameBaseSet(Stat.Armor, value);
+                }
+                else
+                {
+                    Runtime.World.SetBaseArmor(Handle, value);
+                }
+            }
+        }
 
         /// <summary>Gives the unit the game's timed life for so many seconds, with the bar over its head (UnitApplyTimedLife with the buff BTLF), as a summon has: when it runs out the unit dies with no killer, so OnDeath and the death reactions run, and it decays like any corpse. The unit reads IsSummoned from then on (seen 11-08). A second call does not restart the time: the unit dies at the earlier of the two ends (seen 12-04). Seconds of 0 or less, and a unit that is gone, do nothing. Summon with seconds does this for the unit it makes.</summary>
         public void Expire(float seconds)
@@ -2347,11 +2396,29 @@ namespace Moonwell
         public bool HasAbility<T>()
             where T : Ability => HasAbility(ObjectTypes.IdOf<T>());
 
-        /// <summary>Whether the unit could cast an ability now: it has it, the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range. False once the game has removed the unit.</summary>
+        /// <summary>Ends the cooldown of every ability the unit has, and of its items' abilities, at once (UnitResetCooldown). The game leaves 0.01 s on an ability that was cooling (seen 11-21). Does nothing once the unit is gone.</summary>
+        public void ResetCooldowns()
+        {
+            if (InGame())
+            {
+                Runtime.World.ResetCooldowns(Handle);
+            }
+        }
+
+        /// <summary>Whether the unit has a game buff with this id now, as the game answers it (GetUnitAbilityLevel of the buff's id): <c>unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))</c>. For a buff of the game's own, a spell's or an aura's, that no map class stands for. False once the unit is gone.</summary>
+        [LocalSafe]
+        public bool HasGameBuff(int buffId) => !IsGone && Runtime.World.AbilityLevel(Handle, buffId) > 0;
+
+        /// <summary>Whether the unit could cast an ability now: it has it, the map has not disabled it (Ability.Disable), the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range. False once the game has removed the unit.</summary>
         [LocalSafe]
         public bool CanCast(int abilityId)
         {
             if (IsGone)
+            {
+                return false;
+            }
+
+            if (abilities.TryGetValue(abilityId, out var known) && known.disabled)
             {
                 return false;
             }
@@ -2633,7 +2700,7 @@ namespace Moonwell
         /// <summary>
         /// Runs when the unit is given an order, by a player or by code (inside the call), before the order is carried out and
         /// before the unit's components hear it. <c>order.Cancel()</c> refuses it; an order given here replaces it. The game's own
-        /// orders (the stunned order, undefend, the order a stun's end gives back) and Moonwell's own refusing orders run nothing.
+        /// orders (the stunned order, the order a stun's end gives back, undefend from a unit that dies, is removed or is paused) and Moonwell's own refusing orders run nothing.
         /// </summary>
         public virtual void OnOrdered(Order order)
         {
@@ -2648,6 +2715,36 @@ namespace Moonwell
         /// <summary>Runs when this unit's Pet changes, by code or as the pet died or left the game, before its components see it; Pet already reads the new one. Not for a master that has left the game itself.</summary>
         /// <param name="before">Its pet until the change, which may be dead or gone; null when it had none.</param>
         public virtual void OnPetChanged(Unit? before)
+        {
+        }
+
+        /// <summary>Runs when this unit starts an attack (the game's attacked event, before the damage), before its components and the map's components see it. Not for the unit attacked: that is OnAttacked.</summary>
+        /// <param name="target">The unit it attacks.</param>
+        public virtual void OnAttacking(Unit target)
+        {
+        }
+
+        /// <summary>Runs when another unit starts an attack on this one (the game's attacked event, before the damage), after the attacker's own reactions and before this unit's components and the map's components see it.</summary>
+        /// <param name="attacker">The unit that attacks it.</param>
+        public virtual void OnAttacked(Unit attacker)
+        {
+        }
+
+        /// <summary>Runs when this unit uses an item (the game's use-item event), before its components and the map's components see it. A powerup the game uses up on pick-up is a pick-up, not a use.</summary>
+        /// <param name="item">The item used.</param>
+        public virtual void OnItemUsed(Item item)
+        {
+        }
+
+        /// <summary>Runs when this unit starts to cast a spell (the game's channel event, before its mana, cooldown and effect), after the ability's own OnCasting and before its components and the map's components see it. It runs for every ability, with or without a class, but not for a cast the ability's OnCasting refuses, and not for a dummy's. The cast's Ended says how it ends; OnCast is when it takes effect.</summary>
+        /// <param name="cast">The cast that starts.</param>
+        public virtual void OnCasting(Cast cast)
+        {
+        }
+
+        /// <summary>Runs when this unit changes hands (given away with Owner or SetOwner, charmed, possessed), inside the change and before its components and the map's components see it; Owner already reads the new player. Not when it is given to the player that has it.</summary>
+        /// <param name="previous">The player that had it until the change.</param>
+        public virtual void OnOwnerChanged(Player previous)
         {
         }
 

@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.30.0; the guide for 0.29.0 is at the
-[`v0.29.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.29.0/docs/guide.md).
+This guide describes Moonwell 0.31.0; the guide for 0.30.0 is at the
+[`v0.30.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.30.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -170,7 +170,7 @@ them empty and seats a computer in slot 1 instead; the build notes such a map.
 
 ### The playable area, lighting and sounds
 
-`CameraBounds`, `LightEnvironment`, `SoundEnvironment` and `AmbientSounds` set what World Editor's Scenario menu sets, with
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds` and `SupportedGraphics` set what World Editor's Scenario menu sets, with
 no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
 build.
 
@@ -179,6 +179,7 @@ CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, 
 LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
 SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
 AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
 ```
 
 - **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
@@ -206,6 +207,11 @@ AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" }
   Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
   `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
   labels.
+- **`SupportedGraphics`** is World Editor's Supported Modes: the graphics modes the map says it plays in, Classic (SD),
+  Reforged (HD) and DefinitiveEdition (DE), combined with `|`. The build writes them into the info file. A map that sets
+  none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
+  that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
+  ([Objects](#objects)).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
@@ -397,7 +403,7 @@ public sealed class Champion : Human.Units.Paladin
 - A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has one name for both. In the
   constructor it sets what every object of the class starts with; anywhere else it is this object (`MaxLife += 10` in
   `OnKill`). The names are `MaxLife`, `MaxMana`, `Mana` (what it starts with), `Scale`, `FlyHeight`, `Name` and `Icon` on a
-  unit and hero, `Level` on a unit that is not a hero, `Strength`, `Agility` and `Intelligence` on a hero, `Charges` on an
+  unit and hero, `Level` on a unit that is not a hero, `Strength`, `Agility` and `Intelligence` on a hero, `Name` and `Charges` on an
   item, and `MaxLife` on a destructable. They were `HitPoints`, `ManaPoints`, `ManaInitialAmount`, `ScalingValue`,
   `Height`, `UnitLevel`, `StartingStrength`, `StartingAgility`, `StartingIntelligence`, `NumberOfCharges` and a
   destructable's `HitPoints`, which are gone. Outside the constructor the old names read the declared value; write
@@ -428,6 +434,10 @@ public sealed class Champion : Human.Units.Paladin
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
   Castle its later levels need. Read in C#, such a list is level 1's with the changes.
+- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`. A reference an ability has for each level, such as
+  `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
+  `SummonedUnitType[2].Set<Boss>()`, and levels you leave keep the game's own object. Levels count from 1. Read it with
+  `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability that has one.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
   map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
@@ -451,7 +461,8 @@ public sealed class Champion : Human.Units.Paladin
   `Learn Smite - [Level %d]`); `TipLines` adds mana, cooldown, range, area and duration lines from its fields, each
   left out where it is 0. An item gets `Purchase Tonic` and its extended tooltip. An upgrade gets `Upgrade to` each
   level's name, as in `Describe(Levels("Iron Swords", "Steel Swords", "Mithril Swords"), ...)`, and each level's
-  text. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
+  text. A title of your own goes last, `Describe("Cheese", tip => ..., "Buy Cheese")`, and replaces the made title (for
+  an ability or an upgrade, at every level); the learn title and the texts are still made. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
 - A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
@@ -465,9 +476,11 @@ public sealed class Champion : Human.Units.Paladin
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`.
-- A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A buff also gives the id of its
-  carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
-  `[ObjectId("B001", Carrier = "A002")]`, or `[ObjectId(Carrier = "A002")]` with `[Replaces]`. An id is four ASCII
+- A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
+  its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
+  `[ObjectId("B001", Carrier = "A002")]`. A `[Replaces]` buff needs no carrier: it is the game's own buff, which its
+  standard abilities apply. Only a buff the map applies itself (`unit.Add(new Slowed())`) shows its icon through one,
+  as `[ObjectId(Carrier = "A002")]` with `[Replaces]`; without it, that buff has its effect and no icon. An id is four ASCII
   characters, none of them a comma (the game splits a list field that names the object at a comma), and only a hero's
   starts with an upper-case letter (MW0014).
 - `[Replaces]` makes the class the game's object itself: every unit of that type is made as the class.
@@ -491,7 +504,9 @@ public sealed class Champion : Human.Units.Paladin
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has
   become a keep. Everything else stays the first class's: the object, its reactions and components, its declared
   fields and its `Default`. The new type's class runs nothing for it, `OnCreated` neither; its declared values are
-  `Unit.Default<Keep>()`'s. A unit of a `[Pooled]` class that has morphed is removed, not kept.
+  `Unit.Default<Keep>()`'s, and `unit.TypeDefault` is the default object of the type the unit has now, which is not
+  always an object of the unit's own class (`Default` stays the first type's, as the class it came in as does). A unit
+  of a `[Pooled]` class that has morphed is removed, not kept.
 
 Each value a class sets is checked against World Editor's limits. One outside them fails the build with its line, and
 a constant is marked in the editor as error MW0009:
@@ -500,9 +515,11 @@ a constant is marked in the editor as error MW0009:
 Heroes/Giant.cs:12: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it
 ```
 
-`[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths and counts
-only: an empty name, a negative on a field the game never lets go below 0, and a choice that is none of the enum's
-values still fail. The values a standard class has are the game's, and are never checked.
+`[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths, counts and a
+negative on a field the game never lets go below 0 (a duration of -1, say), as World Editor refuses all of these. An
+empty name and a choice that is none of the enum's values still fail. The values a standard class has are the game's, and
+are never checked. A maximum is never below a value a standard object holds, though World Editor's own is: the Taunt's
+Max Units allows 0 to 10, as the Taunt holds 10.
 
 To see a standard object's values, go to its class: Go to Definition on `Paladin` opens the class's source, which
 `Moonwell.Objects` embeds in its library, in an editor that navigates to embedded sources (the editors on Microsoft's C#
@@ -583,9 +600,11 @@ public sealed class ClanRaider : Orc.Units.Raider
 - The helper takes the kind base its classes share: `StandardUnit`, `StandardHero`, `StandardItem`, `StandardAbility`,
   `StandardBuff`, `StandardUpgrade`, `StandardDestructable` or `StandardDoodad`. A hero is not a `StandardUnit`, so
   heroes take a helper of their own.
-- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are
-  protected, so they stay in the class: in its constructor, or in a method of it that only constructors call. A unit's
-  `Level` stays in the constructor.
+- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id is public, so a helper
+  calls it on the object it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the type and the
+  limits as for a class's own `Set`, against the class the helper is given. For a kind base (`StandardAbility`) a field
+  only some abilities have is left to the build. `Describe` is protected, so it stays in the class. A unit's `Level`
+  stays in the constructor.
 - Only constructors call a helper, straight or through another helper, as its sets do nothing in the game. A call from
   anywhere else fails the build, naming the caller:
   `MyMap.Clan.Look sets Model, and MyMap.ClanGrunt.OnDeath calls it; declared fields are set only in the constructor, or
@@ -614,7 +633,7 @@ unit has none yet, and its fields read what the class declares. A destructable's
 its id wins over them.
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
-`Local.For`; setting it is fine anywhere outside `Local.For`. Reading `Name` in a declared class's constructor, and on
+`Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` in a declared class's constructor, and on
 `Default`, is allowed, and the same on every machine. A local copy of a default (`var d = unit.Default; d.Name`) is
 still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its type's ("Paladin"). `Hero.ProperName`
 ("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
@@ -661,7 +680,10 @@ public sealed class KillCounter : UnitComponent
   unit's owner, then the source's, and for `OnUnitDied` the dying unit's owner, then the killer's. A reaction to every unit goes on a game component.
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
-  and `OnUnitPetChanged` ([Pets](#pets)).
+  and `OnUnitPetChanged` ([Pets](#pets)). `OnUnitAttacked(attacker, target)`, `OnItemUsed(unit, item)`,
+  `OnUnitCasting(cast)`, `OnUnitOwnerChanged(unit, previous)` and `OnHeroRevived(hero)` go there too, with the unit's
+  own versions below, and so do a building's `OnTrainStarted`, `OnTrainCancelled` and `OnTrained`
+  ([Construction, training and deliveries](#construction-training-and-deliveries)).
   `OnItemPickedUp(Unit, Item)`, `OnItemDropped(Unit, Item)` and `OnItemSold(Item, Unit shop, Unit buyer)` run for any
   unit and item, with or without a class of your own (a map whose items are imported objects needs no component on every
   unit): the game's components first, then the picking or dropping unit's player's; for a sale the buyer's player's, then
@@ -679,7 +701,23 @@ public sealed class KillCounter : UnitComponent
   run nothing. An ability's `OnLearned` runs first when a hero learns it or raises its level. Inside these the skill
   point is not spent yet: `SkillPoints` reads one more than after. A hero skill given in code, by `AddAbility` or a
   higher `Level`, runs them too, once for each level gained, and `RemoveAbility` runs the ability's `OnLost`, where a
-  passive undoes what `OnLearned` set up. Code spends no skill point, and taking a skill gives none back.
+  passive undoes what `OnLearned` set up. Code spends no skill point that way, and taking a skill gives none back;
+  `hero.Learn<Smite>()` (or `Learn(id)`) is what spends one, as a click on the learn button does (`SelectHeroSkill`): the
+  skill is added at level 1 or goes up one level, the reactions above run inside the call, and the answer is true when
+  the skill's level went up, false for no skill point, a skill the hero cannot learn or one at its last level.
+- A unit's own reactions to what happens to it, each on the unit's class, then its components, then the game's
+  components, then the players' (the unit's player; for an attack the attacker's, then the attacked unit's):
+  `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
+  it, both from the game's attacked event, which comes at the start of the attack, before the damage; the map's
+  `OnUnitAttacked(attacker, target)` runs after both. `OnItemUsed(Item item)` when it uses an item, and the map's
+  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. `OnCasting(Cast cast)` when it starts
+  to cast, for every ability with or without a class, after the ability's own `OnCasting`; a cast that `OnCasting`
+  refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnOwnerChanged(Player previous)` when it
+  changes hands, by `Owner`, `SetOwner`, a native, a charm or a possession, inside the change with `Owner` already the
+  new player; the map's `OnUnitOwnerChanged(unit, previous)` runs for the new owner's components, then the previous
+  owner's. Giving a unit to the player that has it runs none. A hero's `OnRevived()` runs when its revive finishes,
+  at an altar or by `Revive`, with the hero alive; the map's is `OnHeroRevived(hero)`. A hero that reincarnates is not
+  heard. A map listens for each of these only when its code writes the reaction.
 - A reaction is a method the class overrides: one written without `override`, or with `new`, never runs, and is error
   MW0041, as is a method named like a reaction (`On...`) with other parameters. Moonwell calls a reaction: a call to one
   runs it with no event behind it and is error MW0047, except `base.OnDeath(killerUnit)` inside its own override. What a
@@ -717,6 +755,8 @@ public sealed class KillCounter : UnitComponent
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
   goes on and its icon stays, on a spell-immune unit too. A dispel of the map's own removes it, with `unit.Remove<Burn>()`, which takes
   the first of a class, whoever added it.
+- `unit.HasGameBuff(id)` asks the game whether the unit has a buff of its own by the buff's id, with no class of the map
+  for it: `unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))`. It is false once the unit is gone.
 - `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
   `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
   `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
@@ -781,6 +821,19 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
 - `After(0, action)` inside a timer runs in the same instant, as the game's own 0 s timer does. More than 10000 timer
   runs in one instant (a timer that keeps starting itself, say) are reported, and the rest wait 1/32 s. `Every` needs
   seconds above 0: 0 or less is reported, and that timer never runs.
+- Timers due in the same instant run by due time, then in the order they were started, as the game's do: an `After` or
+  `Every` is started when it is made, and a repeating timer keeps the place of its start at every run. A repeating timer
+  is moved on to its next run before its action runs, as the game's periodic timer is (its due time is its start plus a
+  whole number of intervals, so it does not drift), so `Remaining` inside its run is the time to the next one. So an
+  `Every(1f, ...)` made first runs at 2 s before an `After(2f, ...)` made after it, and before an `After(1f, ...)` made
+  at 1 s, by a wait or by the Every's own run. Timers due within the same millisecond count as the same
+  instant. The two exceptions are Moonwell's own: a buff's expiry runs after the other timers due in its millisecond, so
+  the buff's last tick comes first. Stopping a repeating timer with `End` inside its own action works, and it does not
+  run again. The same order holds in a simulation.
+- Inside a timer's action `Game.Time` is never less than the time the timer was due, so a check against the time it
+  waited for (`lockEnd - Game.Time > 0`) is false there. The scheduler runs the timers due within 0.001 s of its wake in
+  one go, and a timer due a little after the wake would otherwise read an earlier time; a timer made inside the action
+  starts from that time. A read outside a timer's action is the game's own time.
 - A development build reports a timer its scope ended in the instant it was made, before it ran: its line named a scope
   on its way out, as `After` in a missile's `OnImpact` does when a `Stop` ends the missile. Two game events in one frame
   can trip it when the line was right: a buff whose `OnApply` makes a timer, applied by a hit that kills, or a channel
@@ -845,11 +898,15 @@ members here read only fields every unit, hero and building has.
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
 | `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
-| `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
+| `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, it is not disabled with `Disable`, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
 | `IsHidden`, `IsInvulnerable` | read and set; `IsHidden` is `ShowUnit` (a hidden unit is not drawn or selectable and blocks no unit; region events do not fire for hiding or showing, and a unit in a transport stays aboard; Moonwell's speech, pushes and interactions skip it), `IsInvulnerable` is `SetUnitInvulnerable` (`Kill()` and `Life` still kill) |
 | `HasCollision` | read and set, true unless set: `SetUnitPathing`. The game has no read for it, so the unit's object keeps the last value set; a unit taken from a pool has it on again |
-| `IsFlying`, `IsGround`, `LiveDefenseType` | read from the game now: `IsUnitType` flying and ground, and the unit's defense type as a `DefenseType`; a standard class's `DefenseType` is its type's, as its `AttackCooldown` stands beside `LiveAttackCooldown` |
+| `IsFlying`, `IsGround` | read from the game now: `IsUnitType` flying and ground |
+| `LiveDefenseType` | the unit's defense type as a `DefenseType`, read from the game now and set for good (`UNIT_IF_DEFENSE_TYPE`), not for one hit as a damage reaction's `hit.DefenseType` is; a standard class's `DefenseType` is its type's, as its `AttackCooldown` stands beside `LiveAttackCooldown` |
+| `LiveArmor` | the unit's armor as the game reads it now (`BlzGetUnitArmor`), items, auras and stats included, and set as the unit's own base armor (`BlzSetUnitArmor`); a standard class's `Armor` is its type's. See [the game's stats](#the-games-stats-and-owning-one) for how it sits with `Stat.Armor`; in a simulation it reads the armor the world gives the unit |
+| `Bounty`, `LumberBounty` | read: what the unit awards for its death as the game holds it now, each a value with `Base`, `Dice` and `Sides` (the award is the base plus that many dice of that many sides); 0 once the unit is gone. In a simulation they read the unit type's object data on .NET, else 0 |
+| `ResetCooldowns()` | ends the cooldown of every ability the unit has, and of its items' (`UnitResetCooldown`); the game leaves 0.01 s on an ability that was cooling (seen 11-21) |
 | `Expire(seconds)` | the game's timed life and its bar (`UnitApplyTimedLife`, `BTLF`) on any unit, as a summon has: when it runs out the unit dies with no killer, so `OnDeath` and the death reactions run. The unit reads `IsSummoned` from then on; a second call does not restart the time, as the unit dies at the earlier of the two ends; 0 or less does nothing |
 | `IsPaused`, `Scale`, `FlyHeight` | read and set; a paused unit takes no orders but still animates; `Scale` reads its type's scale until set; `FlyHeight` also lifts a ground unit |
 | `Name` | read inside `Local.For` only (each player's language), set anywhere outside it |
@@ -873,7 +930,15 @@ members here read only fields every unit, hero and building has.
 
 `unit.AddAbility<Smite>().Level = 3` gives an ability and sets its level. A level the ability doesn't have is kept
 between 1 and its last, as the game does, and a level set on an ability the unit lacks does nothing; a development
-build reports both. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
+build reports both. `ability.LiveLevelCount` is how many levels the ability has on the unit, read from the game (0 when
+the unit lacks it), so `ability.Level = ability.LiveLevelCount` is the last level; a declared ability's `LevelCount` is
+its type's. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
+`ability.Disable()` greys the ability's button and stops it being cast until `Enable()` (`BlzUnitDisableAbility`);
+`Disable(hideButton: true)` hides the button too, and `ability.Disabled` reads what was last set, as the game has no
+getter. Nothing of the ability is lost while it is disabled, and `CanCast` reads false. The game forgets the disable when
+the ability leaves the unit (seen 12-09): `RemoveAbility` sets `Disabled` back to false, but a native that takes the ability
+away leaves it reading true. In a simulation `LiveLevelCount` reads the count the world was
+given (`SetLevelCount`), else the level the ability has, and a disabled spell is not played.
 
 `OnOrdered(Order order)` on a unit's class and its components, and `OnUnitOrdered(Order order)` on game and player
 components, hear each order a player or code gives (code's inside the call), before the unit carries it out:
@@ -897,8 +962,14 @@ public sealed class Border : GameComponent
   given in a reaction replaces the one heard; a stop given there holds too, as Moonwell repeats it a moment later. A
   refused Shift-queued order ends the queue, as the game can't skip one.
 - `order.Kind` is `None`, `Place` or `Target`; a target order's `X` and `Y` are its target's place, and one with
-  neither the unit's. The game's own orders run nothing: the stunned order, undefend, and the order a stun's end gives
-  back.
+  neither the unit's. The game's own orders run nothing: the stunned order, and the order a stun's end gives back.
+  Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive, not paused and not in a
+  transport, as when a player ends its Defend. The game gives it too just before a death, when a unit is removed, when a
+  pause begins and when a unit is loaded; those run nothing. The end of a pause made through `Unit.Paused` is not heard
+  either: the game gives that undefend about 0.01 s later (seen 12-09), when the unit reads as it does for a player's,
+  so Moonwell drops an undefend within 0.05 s of its own un-pause (a player's undefend that close to one is lost too). A
+  raw `PauseUnit` in map code, bypassing Moonwell, can't be tracked, and its undefend is heard. A unit given to another player also gets it, after
+  its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
   spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
   takes its place. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
@@ -924,6 +995,8 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | Item | |
 |---|---|
 | `Charges`, `Owner` | read and set; 0 charges leaves the item in place; `Owner` is the player the item belongs to: each pick-up makes it the carrier's player, and a drop leaves it |
+| `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; in a class's constructor it sets the name every item of the class starts with |
+| `Item.InRange(x, y, radius)`, `Item.InRect(left, bottom, right, top)` | the items lying on the ground there, as a new list, or into a list you keep as `Unit.InRange` does, with the same last argument, a filter; an item counts by its place; one a unit carries is not in it; not for `Local.For`. For where a unit can stand, `Terrain.CanStand` (Moonwell.Terrain) is the walkability check |
 | `X`, `Y` | read; `MoveTo(x, y)` goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
@@ -955,6 +1028,12 @@ comment.
 | `Invulnerable`, `OccluderHeight` | read and set; `Kill()` and `Life` still kill an invulnerable one |
 | `Name` | its type's name, in each player's language, so read inside `Local.For` |
 
+`Destructable.InRange(x, y, radius)` is the destructables near a place, in core with no package: it asks the game
+(`EnumDestructablesInRect`) at each call and takes in one Moonwell has not met, as `Destructable.Of` does (not for
+`Local.For`). `Destructable.InRange(x, y, radius, list)` fills a list you keep, cleared first, and gives the count; both
+take a last argument, a filter. A destructable counts by its place, trees included, and a dead one still standing in the
+game is in it, so filter with `IsAlive`. For many reads a tick use `Find` of the Interactions package.
+
 A destructable brought back by the native `DestructableRestoreLife` runs no `OnRestored`, as the game tells nothing. The
 game sends no damage event for a destructable and names no killer in its death, so there is no `OnDamaged`. A tree that
 regrows is a component of Moonwell.Interactions: `tree.Add(new Regrow(30f))` brings it back 30 seconds after each death.
@@ -979,7 +1058,10 @@ unit.AcquireRange = 700;  // how far the idle unit looks for an enemy; one numbe
 
 `BaseDamage`, `DiceCount`, `DiceSides` and `Cooldown` are read and set on either weapon. `Range` is read on either and
 set on the first only: the game sets a weapon's range as an add to the first weapon's, so a set on the second is refused
-with an error and changes nothing. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
+with an error and changes nothing. The game takes no direct set of a weapon's range: `BlzSetUnitWeaponRealField` of the
+attack range on the first weapon answers true and changes nothing, and on the second it adds its value to the first
+weapon's range (seen 11-20), so there is no per-weapon setter. A set on `Weapon(0)` therefore adds the difference to the
+first weapon's range alone; what it does to the second weapon's range read is not measured. A unit with one weapon has a second whose numbers read 0. A hero's base damage includes
 its primary attribute, and a number set takes the place of all of it, so a later attribute gain adds on top (seen
 11-20). The second weapon reads and sets apart from the first: a Gryphon Rider's read 44, 1d11, a cooldown of 2.4 and a
 range of 450 (the first's cooldown 2.2), set to 300 and 1d1 its hits on an air target were 301 before the attack and
@@ -1115,6 +1197,16 @@ Reading a stat (`Get`, `GetBase`, `GetBonus`, `Modifiers`) makes and stores noth
 unit or player that never had a stat set or a modifier added keeps none, and reads the same whether or not something read it
 first.
 
+A map that names `Stat.Damage`, `Stat.Armor` or `Stat.AttackSpeed` anywhere in its code gets three abilities in its
+object data: `AMWd` (Damage bonus), `AMWa` (Armor bonus) and `AMWs` (Attack speed bonus), copies of the item bonuses
+`AItg`, `AId1` and `AIsx`. Any use of the name counts, a read (`Get`, `GetBase`, `GetBonus`), a `Modify` or a `SetBase`,
+and naming one writes all three. They give nothing until a modifier moves the stat, and the green number is the field
+Moonwell sets on them. No other stat adds an object. The abilities need the `Moonwell.Objects` package (the build fails
+without it), and a class or a source map object with one of the three ids fails the build. To read the number without
+naming the stat, use the game's own: `Natives.BlzGetUnitArmor(unit.Handle)` for armor, green bonus included,
+`Natives.BlzGetUnitBaseDamage(unit.Handle, 0)` for the first weapon's base damage, and `unit.LiveAttackCooldown` for the
+seconds between its attacks. Attack speed has no read of its own.
+
 `Stat.Named("Rage")` finds the stat made with a name, the first when two share one (a second is reported in development
 builds). It finds a ready-made or game stat by its display name too ("Life", "Crit chance", "Fire resistance"), even
 when nothing has used it yet.
@@ -1243,6 +1335,13 @@ sit on `Stat.MoveSpeed` and Moonwell does not own the stat makes the value the n
 top (`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
 setting `MoveSpeed` sets that base, as `SetBase` does, and Moonwell stays in charge. A map that sets no modifier gets the
 game's speed as given.
+
+`unit.LiveArmor` mixes with `Stat.Armor` the same way. It reads the game's armor, modifiers included, and setting it
+with modifiers on `Stat.Armor` and the stat not owned makes the value the new game base, with the modifiers back on top
+(`Get` and the game read the value plus what they add, `GetBase` reads the value). Once Moonwell owns the stat,
+setting `LiveArmor` sets that base, as `SetBase` does. Use `LiveArmor` to change one unit's armor as the game has it,
+and `SetBase(Stat.Armor, ...)`, `AddBase` or a modifier when the stats are in charge of armor. Setting `LiveArmor` on a unit
+whose armor Moonwell owns changes that base, so the two never disagree about the number.
 
 Most life and mana, move speed, both regenerations and the attributes go to the game as the unit's own number. Armor
 goes as the unit's own base armor and damage as its own base damage (the dice kept, so the middle of the white damage is
@@ -1605,7 +1704,9 @@ hero.AbilityOf<Execute>().ResetCooldown();
   own channels, Blizzard and Starfall, have no such time (the game's field reads another spell's first number: Flame
   Strike's damage). Both are read from the game, so a field a map changes counts; `ability.LiveCastTime` reads the casting time at
   the ability's level now, beside the declared `CastTime`.
-- These run on the ability class only, not on the caster's components or the game's, and a dummy's cast runs none.
+- `OnCasting`, `OnCast` and `OnFinished` run on the ability class only. The caster's `OnCast` and the game's
+  `OnUnitCast` hear the effect; the caster's `OnCasting` and the game's `OnUnitCasting` hear the start, for abilities
+  with no class too (see the unit's reactions above). A dummy's cast runs none.
 - Cooldown and mana, per unit: `CooldownLeft` reads what is left; `StartCooldown(seconds)` starts it at any length,
   shown on the button, and 0 makes the spell ready, as `ResetCooldown()` does. `LiveCooldown` and `LiveManaCost` read
   and set the full cooldown and the cost at the ability's level now, for its next casts, where the declared fields
@@ -1696,6 +1797,14 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   no class or object of the map may have. Map code never meets a dummy: no `OnUnitCreated`, no order reactions, no object
   from `Unit.Of`. A dummy keeps its player until its spell is over (its channel, its duration and its missile's
   flight), as a hit names its source when it lands, and goes with its unit when the unit changes hands.
+- A map that has a dummy unit type of its own names it in `Map.cs`, `CasterDummy = "h000";`, and the build then declares no
+  `hMWd`: the casts use that type. The id is four characters, and a unit type of the source map's files, a declared
+  class's or a game unit's (the build stops for any other). Moonwell changes nothing in the type, so it needs what `hMWd`
+  has: the Locust ability only (it can't be selected or targeted, and it is not counted as an attacker or a worker), no
+  model (`.mdl`) and no shadow, no attack, no collision, movement of 0 (flying, so it stays where it stands), no cast
+  animation time (cast point and backswing 0), no mana or food use, hidden on the minimap, and a sight radius of 0, so
+  that a dummy left standing reveals nothing. The build does not check the type for any of these. The map's code never
+  meets a unit of that type either, as with `hMWd`.
 - The calls change what every machine shares, so they are not for `Local.For`.
 
 ## Summons
@@ -1933,10 +2042,13 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
   to cover what the player's units see there too: it beats a Reveal or Hide without it (seen). Of a player's visions on
   one place, the newest wins: the game itself keeps the oldest once it recomputes the fog, so each new vision makes the
-  player's older ones again after its own (seen).
+  player's older ones that share ground with it again after its own (seen). A vision that shares ground with none of
+  the player's others is added alone, with no fog modifier ended or made again.
 - `Game.Fog` and `Game.BlackMask` turn the fog of war and the black mask off and on for every player. With the fog off
   and the mask on, the ground a player has not explored is still black (seen). For one player, reveal the whole map:
   `player.Reveal(this)`.
+- `Game.WorldBounds` is the rect of the whole map, as the game gives it, a `PlacedRegion` with `Left`, `Bottom`, `Right`
+  and `Top` (it converts to `Bounds` where the maths package is used). It is the same on every machine.
 - `Game.Ping(x, y)` pings the minimap for everyone and `player.Ping(x, y)` for one player, in white for 3 s unless
   given a colour and seconds; they change nothing in the game, as `Print` does. `PingStyle.Flashy` adds rings, and
   `PingStyle.Attack` is the game's red warning ping. A pure red (255, 0, 0) is drawn 254, 0, 0, as `Blizzard.j` does,
@@ -2938,7 +3050,10 @@ public sealed class Guard : UnitBrain
     unit stands idle with it alive, as one that can't see or reach it.
   - `Cast(order)`, at a place or on a target, runs while the unit carries the order out and succeeds once it stops: a
     stun reads the same as a spell that went off. A second cast of the same spell is sent, and so is one on another
-    target; a cast the unit still carries out as its brain last gave it is only watched.
+    target; a cast the unit still carries out as its brain last gave it is only watched. `Cast<Human.Abilities.Thunderclap>()`,
+    with the same forms, takes the order from the ability's class: the one the build registered for it, or for Life Drain
+    (`ANdr`, `ACdr`) and Firebolt (`ANfb`, `ACfb`, `Awfb`), whose game data gives no order, the engine's `"drain"` and
+    `"firebolt"`. A class with no order known throws; give `Cast` the string then.
   - `FollowRoute(() => route)` walks a `Route`'s points from the end of the stretch between two points nearest the
     unit; `FollowRoute(() => route, Orders.Attack)` attack-moves. A route has no loop, so a patrol is a way out and a
     way back, repeated. A map gets a `Route` from `unit.FindPath(x, y)` (Moonwell.Pathing) or a procgen road's
@@ -3402,6 +3517,24 @@ public class GuardTests
 - A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
   (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
   should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
+- To find out whether your own code still holds a unit it removed, keep a `WeakReference` to it, as the
+  [leak check](#the-leak-check) does in the game, and look after a collection:
+
+  ```csharp
+  [MethodImpl(MethodImplOptions.NoInlining)] // so this method's locals are gone when it returns
+  static WeakReference MakeAndRemove(Simulation sim)
+  {
+      var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+      var weak = new WeakReference(unit);
+      unit.Remove();
+      return weak;
+  }
+
+  var weak = MakeAndRemove(sim);
+  sim.Run(5f);
+  GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+  Assert.False(weak.IsAlive); // true: something of the map still holds it
+  ```
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
@@ -3412,10 +3545,24 @@ public class GuardTests
   loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
   the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
   polygon there, or the map's own bounds.
-- `Run(seconds)` plays steps of 0.02 s, the seconds rounded to whole steps, a half step up. `RunUntil(check, seconds)`
-  stops at the first step its check holds and gives true, or false when it never did. In each step Moonwell's timers
+- `Run(seconds)` plays steps of 0.02 s. The seconds are rounded to whole milliseconds and added to what the earlier calls
+  asked for, and the steps played are the whole steps of that total, a half step up, so calls add up: 27 calls of
+  `Run(0.25f)` play the 338 steps of one `Run(6.75f)`, and a `0.25 s` `Every` runs 27 times in both. A run of less than
+  half a step plays nothing until the runs before it add up to a step. `RunUntil(check, seconds)`
+  stops at the first step its check holds and gives true, or false when it never did; the time it did not play is not
+  asked for. In each step Moonwell's timers
   run first, the brains' own 0.02 s step among them, so brains think as in the game; then each unit acts, in the order
   made. `sim.World.Advance` moves the fake's time without the play, so units neither walk nor fight: use `Run`.
+- A simulation that a later `Simulation.Start` (or the fresh world of another case) replaced throws an
+  `InvalidOperationException` from `Run`, `RunUntil`, `SetNumbers`, `OrdersOf`, `StoodOf` and `Alive`: the game's state
+  is static, so only one simulation runs at a time, and the first one's calls would run on the second's game. Stop using
+  the first before starting a second, and run tests that start simulations one after the other. Starting a second after
+  the first is done is as before.
+- `player.Select(unit)`, `AddToSelection`, `Deselect` and `ClearSelection` raise the selection reactions as the game
+  does, 0.1 s later and not inside the call: a deselected for each unit the selection held, then a selected for the new
+  one. A dead, hidden or Locust unit is not selected. Only the machine of `sim.World.LocalSlot` (slot 0) selects, as in
+  the game's local blocks, so another player's `Select` raises nothing; `sim.World.PlayerSelects(unit.Handle, slot)`
+  raises one for any player at once.
 - `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
   the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
   the game's seconds so far.
@@ -3425,8 +3572,16 @@ public class GuardTests
   defense type (which the damage package reads in a hit) start from them and count as they are at each step; `UnitNumbers.DefenseType` is Normal unless given. From its object data it also starts with its type's abilities at level
   1, so a Priest has Heal and 75 of its 200 mana; a hero's hero abilities wait to be learned. Numbers from `SetNumbers`
   give no abilities, and mana only by their `Mana` and `MaxMana`. A unit of a type with no numbers never moves, and its
-  orders are neither counted nor held.
-- From its object data a unit also has its type's kinds, so a Peasant `IsWorker` and a Barracks `IsStructure`. Numbers
+  orders are neither counted nor held. The standard objects come from `Moonwell.Objects`, which `Moonwell.Simulation`
+  brings along, so `Unit.Create(ObjectTypes.FourCC("hfoo"), ...)` has a footman's 420 life, and a unit of a class of the map
+  that inherits a standard class starts with the life the class sets. An object that only the map's object files keep
+  (an imported or custom unit no class declares) is not read: its unit has 0 life until `SetNumbers` gives the type
+  numbers.
+- From its object data a unit also has its type's kinds, so a Peasant `IsWorker` and a Barracks `IsStructure`. A unit of
+  a type the simulation knows nothing of (no class, no standard object, no numbers given) throws an
+  `InvalidOperationException` naming the id when `IsStructure` is read, as an answer of false would be a guess; say what
+  the unit is with `sim.World.MakeKind(unit.Handle, UnitKind.Structure)` right after it is made, or declare a class for
+  the type or give it numbers. Numbers
   from `SetNumbers` give none: a test gives a unit a kind with `sim.World.MakeKind(unit.Handle, UnitKind.Worker)`.
 - From its object data a unit also has its type's food (`FoodUsed`, or `Food` in `SetNumbers`), and a Gold Mine its
   ability's Max Gold (`Resources`, 12500). `IsRanged` holds when the type's first attack has a weapon type other than
@@ -3910,22 +4065,29 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Template = ""` makes an empty one that draws nothing. `Label` shows `Text` in the game's font, set where its
   `Alignment` says (a `FramePoint`: `Left` for the middle of the left edge; `TopLeft` unless set). `Size` sets the
   text's height in the units `Screen.DesignHeight` sets (12 is the game's own at 768), `Font` a `.ttf` in the map's
-  assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow. They are read when
-  the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
+  assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow and `Outline` a colour
+  round the text. They are read when the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
   changing them later does nothing (seen). The build writes a template for each height from 0.005 to 0.04 of the
   game's units, in steps of 0.0005, for the game's font and each `.ttf` in the assets, and a label takes the nearest.
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
+  The game has no outline for text, so `Outline` draws what a map draws by hand: eight copies of the text in the outline's
+  colour, each moved 0.001 of the game's units to one side, under the text itself. The copies are children of the label,
+  so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
+  them. A label with an `Outline` is nine texts and its own frame draws none, so use it for a few labels, such as an
+  icon's count, not for a whole list.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
 - A panel with a look catches the clicks on it, so they do not reach the units under it, unless `Enabled` is false.
   Labels, images and empty panels let clicks through, until they are listened to for the mouse. `CatchesClicks = true`
   on an empty panel or an image catches them, by an empty text over it as a panel's look has, so a click on a panel of
   the map's own art does not order the hero to walk there; the frames on the panel still take their own clicks.
+  `Panel` has `Clicked` too, with the player, for a whole card that takes a click, with no icon button over it:
+  a click on a frame on the panel goes to that frame and does not reach the panel.
 - A frame's events are C# events, run with the player, and a value where there is one, as synced events: so a handler
   may change the game. Every frame has `Wheel` (notches, up positive); `Button` has
-  `Clicked` and `DoubleClicked` (two clicks by one player within 0.3 s), `IconButton` `Clicked`, `CheckBox` `Toggled`,
+  `Clicked` and `DoubleClicked` (two clicks by one player within 0.3 s), `IconButton` and `Panel` `Clicked`, `CheckBox` `Toggled`,
   `Slider` `ValueChanged`, and `TextBox` `TextChanged` and `Submitted` (Enter). A frame listened to for the mouse takes
   it, so a click there stops there. There are no events for the mouse coming onto a frame or going off it: listening for
   them makes the cursor flicker over the frame (seen), and a tooltip shows what hovering is for. A handler that throws is reported, and the frame's other handlers still run. A frame for one
@@ -4036,6 +4198,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
   when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  `Find(name, context)` gives any other frame of the game's by the name in its `.fdf` and its create context (0 for most;
+  the game's dialog frames `ScriptDialog`, `ScriptDialogBackdrop` and `ScriptDialogButton` have contexts of their own,
+  0 to 256) as a piece with `Visible`, and `null` where the game has none; `Parent` on it gives the frame's parent in
+  the game, as a piece too. Call them on every machine, outside `Local.For`, as the first lookup of a frame gives it a
+  handle id, and only for frames known to be safe: the game crashed on the parent of some of its frames (seen).
   `ChatMessages` (the players' chat lines at the lower left, which only shows and hides; hidden, a line sent meanwhile
   shows once it is shown again, and the lines a map prints stay, as they are not in it, seen 12-04), each have `Visible`. With the whole HUD hidden, a piece set `Visible` shows
   alone: item buttons come without the inventory's text and cover, and the selection icons without one unit's details,
@@ -4045,7 +4212,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   selection panel. The minimap, the command buttons, the item buttons and the selection icons also move,
   `Attach(point, frame, framePoint)` to a map's frame, and size by `Scale`; they keep their own size between two
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
-  or an item button (0.031) takes the size, and the minimap, which draws at one size, about 0.139 square, whatever size
+  or an item button (0.031) takes the size, but the game's cooldown sweep does not: it keeps drawing at the button's stock
+  size (0.039) from its bottom left, over the bar and its neighbours, for a button put in a smaller slot with `Fill` and
+  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map that does this ships its own
+  `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx` in its `assets` folder, at that path, scaled down (one map scaled it
+  by 0.72). The minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
   it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws
@@ -4064,7 +4235,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.
   `Menu` holds the game's menu's own buttons, `Pause`, `SaveGame`, `LoadGame`, `Options`, `Help`, `Tips`, `EndGame` and
-  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone: a map that saves its progress to a
+  `Return`, each with `Visible`, `Enabled` and `Text`, for that player's menu alone. The End Game panel the End Game button
+  opens has `Restart`, `Quit`, `Exit` and `Previous`, and the quit confirmation its `ConfirmQuit` and `ConfirmCancel`
+  buttons, each the same, and `ConfirmTitle` and `ConfirmMessage`, texts with `Visible` and `Text`, so a campaign mission's
+  quit can be hidden or disabled without raw natives. The game's names for them (`QuitButton`, `ConfirmQuitMessageText`)
+  are from its `.fdf` files; the confirmation's two texts are not yet seen in the game: a map that saves its progress to a
   file of its own can switch off Save Game, or give it its own word. An empty `Text` is the game's own label, and set
   empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
@@ -4552,7 +4727,9 @@ cluster.Follow(player);                         // their minimap in a border, wi
 - `ActionButton` is an icon button with `Hotkey` (the key's text in the top right corner; it only shows the key, see
   below), `Count` (a number in the bottom right, `null` for none) and `Cooldown(seconds)`, which darkens the icon and
   uncovers it clockwise from the top until the time is up; `Cooldown(0)` ends it and `CooldownLeft` reads what is left.
-  The button still takes clicks while it cools. The sweep is 64 dark images the build writes into a map that uses the
+  `Selected` shows a frame of four edges round the button, in `Theme.Selected` (the game's yellow team colour unless
+  set), for the chosen one of a row; it is only a look, the map's click handler sets it. The button still takes clicks
+  while it cools. The sweep is 64 dark images the build writes into a map that uses the
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
 - A key that presses an action button is the map's, from `Moonwell.Input`:
@@ -4860,6 +5037,11 @@ first ask takes in every unit of the game. `player.Units` lists one player's uni
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
 invisibility hides it from the player.
 
+`viewer.ShowChat(from, line, channel)` shows the viewer a chat line as if the player `from` had sent it, with that
+player's name and colour and the channel's tag (`ChatChannel.All`, `Allies`, `Observers` or `Private`, `All` unless
+given), through the game's `BlzDisplayChatMessage`. The line is the text as given. It shows on the viewer's machine only,
+reaches no chat listener and changes nothing in the game, so it is safe anywhere, as `Print` is; `Print` shows no sender.
+
 `Player.Playing` is every player in the game, people and computers, and `Player.Users` the people:
 `foreach (var player in Player.Users)`. `player.SlotState` is `Empty`, `Playing` or `Left`, and `player.Controller`
 says who plays it. `OnLeave(Player leavingPlayer)` runs on the game's components, then the leaving player's.
@@ -4926,7 +5108,9 @@ In the simulation, `world.Chat(player, text)` sends a line of either kind. The f
 `a.MakeAllies(b)` and `a.MakeEnemies(b)` go both ways and replace what the two gave each other: `MakeEnemies` leaves
 nothing between them, and `a.MakeAllies(b, sharedVision: true)` lets each see what the other sees. `a.ShowVisionTo(b)`
 lets `b` see what `a` sees, `a.HideVisionFrom(b)` stops it and `a.ShowsVisionTo(b)` reads it: these go one way and leave
-the alliance as it is. For anything finer, `a.SetAlliance(b, Alliance.Allied | Alliance.SharedControl)` sets what `a`
+the alliance as it is. `a.ShareControlWith(b)` lets `b` control `a`'s units and buildings (it gives shared control and
+advanced control), `a.StopSharingControlWith(b)` ends both and `a.SharesControlWith(b)` reads whether both are given;
+they go one way and leave the alliance as it is. For anything finer, `a.SetAlliance(b, Alliance.Allied | Alliance.SharedControl)` sets what `a`
 gives `b`, one way as the game keeps it, and `a.AllianceWith(b)`, `a.IsAlly(b)` and `a.IsEnemy(b)` read it.
 
 `OnAllianceChanged(Player givingPlayer, Player receivingPlayer, Alliance before)` runs on the game's components, then
@@ -5031,8 +5215,11 @@ public sealed class Tally : GameComponent
 ```
 
 - Each runs on the building's class, then its components, then the game's components, then a player's: the building's
-  owner's for a construction, the worker's player's for a delivery. `OnTrained` runs on the building and its
-  components only; the map hears the trained unit with `OnUnitCreated`.
+  owner's for a construction, the worker's player's for a delivery. `OnTrained(trainedUnit)` runs on the building and
+  its components. The game's and the owner's components hear training with `OnTrainStarted(building, unitTypeId)`,
+  `OnTrainCancelled(building, unitTypeId)` and `OnTrained(building, trainedUnit)`, for any building, with or without a
+  class, after the building's own. The unit type of a start and a cancel is the type being trained; the unit comes
+  into the game at the finish.
 - A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
   building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.
@@ -5190,7 +5377,11 @@ which is in each player's language. The build rejects, as compile errors:
 - `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
   `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
   (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
-  `Average()`); use `MathF`, `int.Parse` and `float`. A `double` cast straight to `float` or `int`
+  `Average()`); use `MathF`, `int.Parse` and `float`. The game's numbers are 32-bit floats, so a `double` computes
+  differently there: write `float` and `MathF.Pow`, `MathF.Floor`, and convert the result to `int` at the end. A
+  `HashSet` or `Dictionary` given to a method of yours as an `ICollection<T>` or `IReadOnlyCollection<T>` is fine while
+  the method only calls `Contains`, `Count`, `Add`, `Remove` or `Clear` on it, which do not depend on the order; the
+  error names the other member the method uses (`foreach`, `CopyTo`, passing it on). A `double` cast straight to `float` or `int`
   (`(float)Math.Sqrt(x)`, `(int)Math.Floor(x)`) is fine.
 - A blizzard.j function that changes the game inside its own `GetLocalPlayer()` block, such as
   `SelectGroupForPlayerBJ`, which desyncs wherever it runs (MW0006).
@@ -5250,7 +5441,11 @@ block; the second runs on every machine. `Share(p, () => RealTime.LocalNow.Hour,
 player's hour.
 
 A replay runs the map again, but writes no files, so watching one leaves the players' files as they were. A file written
-in a game's first moments waits until Moonwell knows it is no replay.
+in a game's first moments waits until Moonwell knows it is no replay. `Game.IsReplay` reads that answer: true on the
+machine that watches a replay, which has one viewer, and false in a live game on every machine. The game gives no flag
+for it: Moonwell finds out when the value each person's machine shares comes back changed, so it reads false until that
+answer is in, a moment after the start, and it may differ between machines in that moment. It is read inside
+`Local.For`.
 
 The player can open and change a file, so check what you read, or write it encrypted: `PlayerFile.Write(player,
 "unlocks.txt", text, encrypted: true)`, read back with `ReadFile(player, "unlocks.txt", text => ..., encrypted: true)` or
@@ -5721,10 +5916,14 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
   files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
-  under `[BeyondLimits]` (a range, a length, a number of entries) gets it, and one it refuses even then (a negative where
-  the field allows 0 or more, an empty name, a choice World Editor does not list) keeps its object in the files, named
-  with why. A hero's life and mana come across as the totals the build takes back to the file's base fields. A name
-  another class took gets the object's id added, its characters that no C# name can hold written `_`; a new buff whose
+  under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
+  and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
+  with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
+  that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
+  object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
+  level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
+  back to the file's base fields. A name another class took gets the object's id added, its characters that no C# name
+  can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
   shows, since the build refuses a comma there.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
@@ -6011,6 +6210,9 @@ names in it is warned of as missing, as for a file the map does not have.
 `moonwell build` builds the map in the current folder into `build\MyMap.w3x`; `moonwell run` builds it and starts the
 game with it. Both make a development build: it checks the values Moonwell receives and keeps the Lua readable.
 `--release` makes the release build. `moonwell run --game <exe>` names the game when it is not in its usual place.
+`--graphics <classic|reforged|0|2>` (on `run`, and on `watch --run`) starts the game in that graphics mode, as the game's own
+`-hd 0` or `-hd 2`; 2 is Reforged, which reads the Definitive Edition art. The game saves the mode to its settings, so it
+stays for the next game.
 A second build of the same map started while one runs (a `watch` and a `run`, say) waits for the first to end and
 says so.
 
@@ -6088,10 +6290,13 @@ initializer is one, and so are some values the compiler keeps (`?.`, a switch ex
 
 The build checks the objects the map declares. A tooltip placeholder that names no object (`<A0O1,DataA1>`; ids are
 case-sensitive) fails it, as the game shows 0 there, and so does a level its ability doesn't have (`<A001,DataA4>` of
-3 levels), where the game shows 0 or another level's number. The key itself is not checked: write it in World
-Editor's case, as a standard ability's in another case shows 0 (`<Aslo,dur1>`, seen). Two warnings point at mistakes
-that can be meant:
+3 levels), where the game shows 0 or another level's number. The key is checked only for an ability, by a warning:
+a standard ability's key in another case than the game's shows 0 (`<Aslo,dur1>`, seen), and the warning says the
+right case (`Dur1`); a key an ability's table has no column for (`<A001,Duration1>`) is warned of too. A map's own
+ability reads a key in any case (seen), so only the no-column warning applies to it. Three warnings point at mistakes that can
+be meant:
 
+- A tooltip placeholder whose key is in the wrong case or has no column, as above.
 - On a declared unit's command card, two buttons at one place or with one hotkey, or two abilities taking one order
   (two Storm Bolts: only one of them casts; a Channel's order is its Base Order ID). The card is the unit's abilities
   and what it trains, researches, upgrades to and sells; what a worker builds is checked the same way as its build
@@ -6217,6 +6422,29 @@ public override void OnTick(Pair pair) // in an interaction
 - Development builds only. A release build leaves the mode out: `IsOn` and `IsSelected` read false, `Selected` is
   null, and the compiler takes out the calls to `Select` and `Halt`. An error in a `ShowDebug` shows as
   `Class.ShowDebug` and the panel goes on.
+
+### The leak check
+
+A development build watches for two kinds of leak and reports each as `Moonwell.Leak` or `<Class>.Leak` on the screen
+and in the log; a release build has neither.
+
+- A scope that holds 500 things it has not ended is reported, and again at each doubling. The report names what it
+  holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
+  are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and
+  `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the
+  newest.
+- A unit, item, destructable or component that ended more than a minute ago and is still held by code is reported at
+  100 and at each doubling. In the game the report names the tables that hold them, found by a walk from the globals
+  (`Map.Pages 300`). A reference the walk cannot see, a local or a closure's captured variable, shows as `untraced`:
+  the game's Lua has no `debug` library to read them with. A list a lambda holds, such as a `List<Unit>` captured by a
+  timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
+
+Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
+of the owner's list of children when it ends, and a timer that ended lets go of its action and its scope at once, not at
+the time it was due.
+
+The simulation has no walk of holders; a test finds a held unit with a `WeakReference` as the
+[testing section](#fast-simulation) describes.
 
 ## The analyzer's rules
 

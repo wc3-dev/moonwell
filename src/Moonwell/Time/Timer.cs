@@ -5,8 +5,8 @@ namespace Moonwell
     /// <summary>An action that runs once after a delay, or again at every interval, until it ends.</summary>
     public sealed class Timer : Scoped
     {
-        /// <summary>The action each run calls.</summary>
-        internal readonly Action action;
+        /// <summary>The action each run calls; an ended timer, which may wait in the scheduler a while, lets go of it, and so of what it names.</summary>
+        internal Action action;
 
         /// <summary>The game time the timer was started at.</summary>
         internal readonly float start = 0.0f;
@@ -20,8 +20,14 @@ namespace Moonwell
         /// <summary>Whether Moonwell made it for its own work (a buff's tick and expiry, an area's first sweep), which the never-ran report skips: no line of the map named its scope.</summary>
         internal bool own;
 
+        /// <summary>Whether it closes something Moonwell keeps (a buff's expiry): it runs after the other timers due in the same millisecond, so a buff's last tick comes before its expiry whichever was scheduled first.</summary>
+        internal bool closing;
+
         /// <summary>Whether it waits in the scheduler's heap.</summary>
         internal bool queued;
+
+        /// <summary>The scheduler's entry for the timer while it waits in the heap.</summary>
+        internal TimerEntry? entry;
 
         /// <summary>
         /// How many intervals after its start a repeating timer is next due; 1 until it first runs. Its due time is worked out
@@ -56,7 +62,7 @@ namespace Moonwell
         {
             get
             {
-                return HasEnded ? 0.0f : due - Runtime.World.Now();
+                return HasEnded ? 0.0f : due - Runtime.Scheduler.Now();
             }
         }
 
@@ -76,7 +82,7 @@ namespace Moonwell
                 Errors.Warn(label, error);
             }
 
-            var timer = new Timer(Runtime.World.Now(), seconds, true, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, true, action);
             timer.End();
             return timer;
         }
@@ -101,6 +107,13 @@ namespace Moonwell
         /// </summary>
         internal override void Finish()
         {
+            action = Idle;
+            if (entry != null)
+            {
+                entry.timer = null;
+                entry = null;
+            }
+
             if (queued)
             {
                 queued = false;
@@ -116,6 +129,11 @@ namespace Moonwell
                 }
             }
 #endif
+        }
+
+        /// <summary>What an ended timer's action is: nothing.</summary>
+        private static void Idle()
+        {
         }
 
         /// <summary>Adopts a new timer into its scope, and schedules it unless the scope has already ended.</summary>

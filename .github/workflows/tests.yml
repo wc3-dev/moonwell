@@ -1,0 +1,90 @@
+# Runs the test projects that need no game install, each in its own job, on every push to main or a release branch and on
+# pull requests. Moonwell.Lua.Tests compiles with the game's common.j and Blizzard.j, which the repository cannot carry:
+# they come from the GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets (docs/contributing.md says how to set them). Moonwell.Build.Tests
+# reads the game's own storage, so it runs only on a machine with the game.
+name: Tests
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Analyzers
+            project: tests/Moonwell.Analyzers.Tests
+            configuration: Debug
+          - name: Objects
+            project: tests/Moonwell.Objects.Tests
+            configuration: Debug
+          - name: MapFiles
+            project: tests/Moonwell.MapFiles.Tests
+            configuration: Debug
+          - name: Generator
+            project: tests/Moonwell.Generator.Tests
+            configuration: Debug
+          - name: Moonwell (Debug)
+            project: tests/Moonwell.Tests
+            configuration: Debug
+          - name: Moonwell (Release)
+            project: tests/Moonwell.Tests
+            configuration: Release
+          - name: Lua
+            project: tests/Moonwell.Lua.Tests
+            configuration: Debug
+            scripts: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Put the game's scripts in place
+        if: matrix.scripts
+        shell: pwsh
+        env:
+          PART1: ${{ secrets.GAME_SCRIPTS_1 }}
+          PART2: ${{ secrets.GAME_SCRIPTS_2 }}
+          PART3: ${{ secrets.GAME_SCRIPTS_3 }}
+          PART4: ${{ secrets.GAME_SCRIPTS_4 }}
+        run: |
+          $text = "$env:PART1$env:PART2$env:PART3$env:PART4"
+          if (-not $text) { throw "The GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets are not set (docs/contributing.md)" }
+          $root = Join-Path $env:RUNNER_TEMP 'scripts'
+          $folder = Join-Path $root 'game'
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          $archive = Join-Path $env:RUNNER_TEMP 'scripts.tar.gz'
+          [IO.File]::WriteAllBytes($archive, [Convert]::FromBase64String($text))
+          tar -xzf $archive -C $folder
+          foreach ($name in 'common.j', 'Blizzard.j') {
+            if (-not (Test-Path (Join-Path $folder $name))) { throw "The secrets hold no $name" }
+          }
+          "MOONWELL_SCRIPTS=$root" >> $env:GITHUB_ENV
+
+      # The Lua tests copy the test map's project into the temporary folder, and the compiler's project reader fails for a
+      # project reference on another drive ("Paths must share a common prefix"): the runner's own temporary folder is on the
+      # checkout's drive, the system's is not.
+      - name: Test
+        shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: dotnet test ${{ matrix.project }} -c ${{ matrix.configuration }}

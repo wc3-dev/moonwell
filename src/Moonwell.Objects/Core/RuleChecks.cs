@@ -19,8 +19,8 @@ namespace Moonwell.Objects
     /// <list type="bullet">
     /// <item>A range: <c>1 to 500000</c>, <c>1 or more</c> with no upper limit, <c>at most 9</c> with no lower one; then
     /// <c>; [BeyondLimits] goes past it</c>. A number list held as text adds <c> for each number</c> before that.</item>
-    /// <item>A negative where none is allowed: the range without the <c>[BeyondLimits]</c> part, <c>0 or more</c> when the
-    /// field has no range, and <c>0 or more, even with [BeyondLimits]</c> when the class lifts the field's limits.</item>
+    /// <item>A negative where none is allowed: the range without the <c>[BeyondLimits]</c> part, and <c>0 or more</c> when
+    /// the field has no range. A class that lifts the field's limits may put a negative.</item>
     /// <item>An empty or null name: <c>any text that is not empty</c>.</item>
     /// <item>A text too long: <c>at most 50 characters; [BeyondLimits] goes past it</c>.</item>
     /// <item>A list too long: <c>at most 12 entries; [BeyondLimits] goes past it</c>.</item>
@@ -135,10 +135,9 @@ namespace Moonwell.Objects
         {
             var min = single ? (float)rules.Min : rules.Min;
             var max = single ? (float)rules.Max : rules.Max;
-            if (rules.NonNegative && number < 0)
+            if (rules.NonNegative && !rules.Lifted && number < 0)
             {
-                var allowed = rules.Lifted ? "0 or more, even with [BeyondLimits]"
-                    : rules.HasLimits ? Range(rules.Min, rules.Max) + each
+                var allowed = rules.HasLimits ? Range(rules.Min, rules.Max) + each
                     : "0 or more";
                 throw rules.Error(shown, allowed, level, putAt);
             }

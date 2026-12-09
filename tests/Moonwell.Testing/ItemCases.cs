@@ -100,6 +100,57 @@ namespace Moonwell.Testing
             Expect.Equal(ObjectTypes.FourCC("I002"), world.ItemTypeId(orb.Handle), "the orb's type in the game");
         }
 
+        /// <summary>Item.InRange and Item.InRect list the items on the ground by their place, leave out a carried item, a gone one and one the filter refuses, and a negative radius or a flipped rect finds nothing.</summary>
+        public static void InRangeAndRect(FakeWorld world)
+        {
+            var type = ObjectTypes.FourCC("ofoo");
+            var near = Item.Create(type, 100f, 100f, Game.Instance);
+            var edge = Item.Create(type, 300f, 0f, Game.Instance);
+            var far = Item.Create(type, 1000f, 0f, Game.Instance);
+            var corner = Item.Create(type, 250f, 250f, Game.Instance);
+            var held = Item.Create(type, 10f, 10f, Game.Instance);
+            var gone = Item.Create(type, 20f, 20f, Game.Instance);
+            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Expect.True(unit.Give(held), "the item is carried");
+            gone.Remove();
+
+            var found = Item.InRange(0f, 0f, 300f);
+            Expect.Equal(2, found.Count, "within 300 of the origin: the near one and the one at the edge, not the corner (354)");
+            Expect.True(found.Contains(near), "the near one is in");
+            Expect.True(found.Contains(edge), "the one at the edge is in");
+
+            var filled = new List<Item> { far };
+            Expect.Equal(1, Item.InRange(0f, 0f, 300f, filled, item => item == near), "the filter keeps the ones it accepts");
+            Expect.Same(near, filled[0], "the list was cleared first");
+
+            Expect.Equal(0, Item.InRange(0f, 0f, -1f).Count, "a negative radius");
+            var rect = Item.InRect(50f, 50f, 260f, 260f);
+            Expect.Equal(2, rect.Count, "the rect holds the near one and the corner");
+            Expect.True(rect.Contains(corner) && rect.Contains(near), "the corner and the near one");
+            Expect.Equal(1, Item.InRect(300f, 0f, 300f, 0f).Count, "a rect with no area holds what lies on it");
+            Expect.Equal(0, Item.InRect(260f, 260f, 50f, 50f).Count, "a flipped rect");
+            Expect.Equal(1, Item.InRange(1000f, 0f, 0f).Count, "a radius of 0 finds an item right at the place");
+        }
+
+        /// <summary>An item's name is its type's, read inside Local.For, and empty once the item is gone.</summary>
+        public static void ItemName(FakeWorld world)
+        {
+            var type = ObjectTypes.FourCC("ofoo");
+            world.SetObjectName(type, "Potion");
+            var made = Item.Create(type, 0f, 0f, Game.Instance);
+            var seen = "";
+            Local.For(Player.Get(0), () => seen = made.Name);
+            Expect.Equal("Potion", seen, "the item's name");
+            made.Name = "Elixir";
+            Local.For(Player.Get(0), () => seen = made.Name);
+            Expect.Equal("Elixir", seen, "renamed, this item only");
+            Local.For(Player.Get(0), () => seen = ObjectTypes.NameOf(type));
+            Expect.Equal("Potion", seen, "the type keeps its name");
+            made.Remove();
+            Local.For(Player.Get(0), () => seen = made.Name);
+            Expect.Equal("", seen, "empty once gone");
+        }
+
         /// <summary>A hero's inventory: Give puts an item in the first free slot, ItemIn reads a slot (0-based), Drop takes the item out, and the pick-up and the drop come back through the game's events, once each.</summary>
         public static void Inventory(FakeWorld world)
         {

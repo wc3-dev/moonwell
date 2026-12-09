@@ -13,7 +13,7 @@ namespace Moonwell
             {
                 if (heroHooks == null)
                 {
-                    heroHooks = new HookTable(typeof(Hero), new string[] { "OnLevelUp", "OnSkillLearned" }, new int[] { Hook.OnLevelUp, Hook.OnSkillLearned }, UnitHooks);
+                    heroHooks = new HookTable(typeof(Hero), new string[] { "OnLevelUp", "OnSkillLearned" }, new int[] { Hook.OnLevelUp, Hook.OnSkillLearned }, UnitHooks, new string[] { "OnRevived" }, new int[] { Hook2.OnRevive });
                 }
 
                 return heroHooks;
@@ -533,6 +533,16 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Has the hero spend one skill point on a skill, as a click on its learn button does (SelectHeroSkill): the skill is added at level 1, or goes up one level, and the learn reactions run inside the call (the ability's OnLearned, then OnSkillLearned, with SkillPoints not yet lowered). Gives true when the skill's level went up, false when it did not: no skill point, a skill the hero is not able to learn, one already at its last level, or a hero the game has removed. Setting Ability.Level changes a level without a point and does not spend one.</summary>
+        public bool Learn(int abilityId)
+        {
+            return InGame() && Runtime.World.LearnSkill(Handle, abilityId);
+        }
+
+        /// <summary>Has the hero spend a skill point on a skill of a registered ability class, as Learn(id) does.</summary>
+        public bool Learn<TAbility>()
+            where TAbility : Ability => Learn(ObjectTypes.IdOf<TAbility>());
+
         /// <summary>Revives the hero at a place (ReviveHero), with the revive effect unless showEffect is false. Gives false, and does not ask the game, when the hero is alive or gone.</summary>
         public bool Revive(float x, float y, bool showEffect = true)
         {
@@ -542,6 +552,11 @@ namespace Moonwell
             }
 
             return Runtime.World.ReviveAt(Handle, x, y, showEffect);
+        }
+
+        /// <summary>Runs when the hero's revive finishes (the game's hero revive finish event: an altar's revive, and Revive, inside the call), before the hero's components and the map's components see it. The hero is alive again, at its new place. Not for a hero that is brought back some other way, or that reincarnates.</summary>
+        public virtual void OnRevived()
+        {
         }
 
         /// <summary>Runs when the hero gains a level, once for each level gained, before the hero's components see it. Levels taken away run nothing.</summary>

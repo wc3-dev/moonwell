@@ -126,7 +126,8 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var holder = EnclosingType(context.ContainingSymbol);
+        // A Set on another object (a helper's own.Set("acdn", ...)) is checked against that object's class; on this one, the class it is in.
+        var holder = call.Instance?.Type as INamedTypeSymbol ?? EnclosingType(context.ContainingSymbol);
         if (holder == null)
         {
             return;
@@ -138,6 +139,12 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         var property = PropertyOf(holder, id);
         var shared = property == null ? SharedFieldOf(holder, id, null) : null;
         var held = property != null ? property.Type : shared == null ? null : HeldByShared(shared);
+        // A helper given a kind base (StandardAbility) sets a field its object may have, which only the build can tell.
+        if (held == null && shared == null && holder.IsAbstract && IsObjects(holder, ""))
+        {
+            return;
+        }
+
         // A [SharedField] that does not say what it holds is still the field: only the build can tell its type.
         if ((held != null || shared == null) && WrongSet(context.Compilation, method.ContainingType, holder, id, held, oneLevel, level, value) is { } wrong)
         {
@@ -401,10 +408,9 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     {
         double min = single ? (float)field.Min : field.Min;
         double max = single ? (float)field.Max : field.Max;
-        if (field.NonNegative && number < 0)
+        if (field.NonNegative && !field.Lifted && number < 0)
         {
-            var allowed = field.Lifted ? "0 or more, even with [BeyondLimits]"
-                : field.HasLimits ? Range(field.Min, field.Max) + each
+            var allowed = field.HasLimits ? Range(field.Min, field.Max) + each
                 : "0 or more";
             return (shown, allowed);
         }

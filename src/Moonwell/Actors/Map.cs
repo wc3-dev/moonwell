@@ -37,6 +37,11 @@ namespace Moonwell
         /// <summary>The minimap's picture of the playable area, a PNG or a JPG in <c>assets\</c> such as <c>@"minimap\Siege.png"</c>, which the build scales to the area's part of the minimap and writes over the one World Editor saved; empty keeps World Editor's.</summary>
         public string MinimapPicture { get; protected set; } = "";
 
+        /// <summary>
+        /// The id of a unit type of the map's own that casts for <c>CastOn</c> and <c>CastAt</c>, such as <c>"h000"</c>, instead of the dummy the build declares (<c>hMWd</c>); empty has the build declare it. The unit type needs the Locust ability, no model or attack, no collision, no movement, and no sight, as the declared dummy has.
+        /// </summary>
+        public string CasterDummy { get; protected set; } = "";
+
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
 
@@ -45,6 +50,9 @@ namespace Moonwell
 
         /// <summary>The sound environment, as World Editor's; null keeps the one World Editor set.</summary>
         public SoundEnvironment? SoundEnvironment { get; protected set; }
+
+        /// <summary>The graphics modes the map says it supports, which the build writes into <c>war3map.w3i</c>, where World Editor keeps them (<c>GraphicsModes.Classic | GraphicsModes.Reforged</c>); null keeps the modes the source map has.</summary>
+        public GraphicsModes? SupportedGraphics { get; protected set; }
 
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }

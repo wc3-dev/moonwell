@@ -22,6 +22,11 @@ namespace Moonwell.Build
                 }
 
                 var name = buff.ClassName + CarrierSuffix;
+                if (buff.Replaces && !ids.ContainsKey(name))
+                {
+                    continue;
+                }
+
                 if (!ids.ContainsKey(name))
                 {
                     throw new BuildException($"{buff.ClassName} has no carrier ability id");

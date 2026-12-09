@@ -15,6 +15,9 @@ namespace Moonwell
         /// <summary>The last play step run; 0 before the first.</summary>
         private int playStep;
 
+        /// <summary>How many play steps have run.</summary>
+        internal int PlayedSteps => playStep;
+
         /// <summary>The play step an order given now is stamped with: the next one to run.</summary>
         private int nextPlay = 1;
 
@@ -39,6 +42,9 @@ namespace Moonwell
 #if !MOONWELL_LUA
         /// <summary>The types the object data gave no numbers, so that each is looked up once.</summary>
         private readonly HashSet<int> numberless = new HashSet<int>();
+
+        /// <summary>The units made while the play ran whose type the simulation knows nothing of: no numbers were given, no class of the map declares the id and Moonwell.Objects has no standard object for it.</summary>
+        private readonly HashSet<unit> dataless = new HashSet<unit>();
 #endif
 
         /// <summary>What the play keeps of each unit it plays.</summary>
@@ -183,6 +189,9 @@ namespace Moonwell
             var numbers = NumbersOf(typeId);
             if (numbers == null)
             {
+#if !MOONWELL_LUA
+                dataless.Add(made);
+#endif
                 return;
             }
 
@@ -206,6 +215,7 @@ namespace Moonwell
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
             defenseTypes[made] = TypeCodes.DefenseCode(numbers.DefenseType);
+            bounties[made] = numbers.Bounty;
             averageDamages[made] = numbers.Damage + numbers.DamageDice * (numbers.DamageSides + 1) / 2.0f;
             attackCooldowns[made] = numbers.AttackCooldown;
             acquireRanges[made] = numbers.AcquisitionRange;
@@ -366,7 +376,7 @@ namespace Moonwell
             }
 
             var mana = manas.TryGetValue(unit, out var kept) ? kept : 0.0f;
-            return AbilityCooldownLeft(unit, ability) > 0.0f || mana < AbilityManaCost(unit, ability, AbilityLevel(unit, ability) - 1) ? -1 : id;
+            return IsAbilityDisabled(unit, ability) || AbilityCooldownLeft(unit, ability) > 0.0f || mana < AbilityManaCost(unit, ability, AbilityLevel(unit, ability) - 1) ? -1 : id;
         }
 
         /// <summary>A cast goes off: its ability's cooldown starts and its mana cost is spent, both at the ability's level now, the mana going no lower than 0. What the spell does is left to the game. An ability taken away in the hold does nothing.</summary>
@@ -661,6 +671,7 @@ namespace Moonwell
             var factor = 1.0f + BonusNow(made, attackSpeedBonusAbility);
             factor = factor < LeastAttackSpeedFactor ? LeastAttackSpeedFactor : factor > MostAttackSpeedFactor ? MostAttackSpeedFactor : factor;
             unitPlay.NextSwing = k + Simulation.StepsOf(unitPlay.AttackCooldown / factor);
+            StartAttack(made, target);
             Hurt(made, target, amount < 0.0f ? 0.0f : amount, true, SwingAttackType, NormalDamageType, 0);
         }
 

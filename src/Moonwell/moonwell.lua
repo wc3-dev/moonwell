@@ -13,7 +13,8 @@ end
 -- MoonwellField(obj, id, kind): the value of an object field of obj's class, read from MoonwellObjectValues, which the
 -- build appends to the script with the fields the map's code reads of each class it uses. Its getters in the objects'
 -- library call it. kind is "value"; "levels", a table with get(level) and getCount(); "list", a table with getCount(),
--- Contains(T) and an Add, Clear, Remove, Replace and Set that do nothing; or "ref", a table with Is(T) and a Set that does nothing. A class's
+-- Contains(T) and an Add, Clear, Remove, Replace and Set that do nothing; "ref", a table with Is(T) and a Set that does nothing; or
+-- "reflevels", a table with get(level), which gives a "ref", and getCount(). A class's
 -- values are found by its full name, walking up its bases to the first class that has an entry; the build writes one
 -- for every class it uses, so that is the class itself. They are kept on the class table.
 local valuesKey = {}
@@ -82,10 +83,28 @@ local function valuesOf(obj)
   return values
 end
 
+-- "reflevels": the ids of the levels' references, level 1 first (0 for none); get(level) gives that level's "ref" table.
+local refLevelsTable = { __index = {
+  get = function (self, level)
+    return setmetatable({ self[level] or 0 }, refTable)
+  end,
+  getCount = function (self) return #self end,
+} }
+
 function MoonwellField(obj, id, kind)
   local values = valuesOf(obj)
   local value = values[id]
   if kind == "value" then return value end
+  if kind == "reflevels" then
+    if value == nil then
+      value = {}
+      values[id] = value
+    end
+    if getmetatable(value) == nil then
+      setmetatable(value, refLevelsTable)
+    end
+    return value
+  end
   if kind == "ref" then
     if type(value) ~= "table" then
       value = setmetatable({ value or 0 }, refTable)

@@ -110,6 +110,11 @@ namespace Moonwell
                 Abilities = abilities,
                 Kinds = KindsOf(declared),
                 Gold = GoldOf(abilities),
+                Bounty = new[]
+                {
+                    Convert.ToInt32(Value(declared, "GoldBountyAwardedBase") ?? 0), Convert.ToInt32(Value(declared, "GoldBountyAwardedNumberOfDice") ?? 0), Convert.ToInt32(Value(declared, "GoldBountyAwardedSidesPerDie") ?? 0),
+                    Convert.ToInt32(Value(declared, "LumberBountyAwardedBase") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedNumberOfDice") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedSidesPerDie") ?? 0),
+                },
                 TargetedAs = TargetsOf(Value(declared, "TargetedAs")),
                 AttacksEnabled = Convert.ToInt32(Value(declared, "AttacksEnabled") ?? 0),
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },

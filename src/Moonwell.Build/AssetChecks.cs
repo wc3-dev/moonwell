@@ -494,12 +494,13 @@ namespace Moonwell.Build
             return unused;
         }
 
+        // A file under a <name>.w3mod folder (_DE.w3mod, _HD.w3mod, war3.w3mod) replaces the file of the same path outside it.
         private static string StripTierPrefix(string packed)
         {
-            if (packed.StartsWith(@"_DE.w3mod\", StringComparison.OrdinalIgnoreCase)
-                || packed.StartsWith(@"_HD.w3mod\", StringComparison.OrdinalIgnoreCase))
+            var slash = packed.IndexOf('\\');
+            if (slash > 0 && packed[..slash].EndsWith(".w3mod", StringComparison.OrdinalIgnoreCase))
             {
-                return packed[@"_DE.w3mod\".Length..];
+                return packed[(slash + 1)..];
             }
 
             return packed;

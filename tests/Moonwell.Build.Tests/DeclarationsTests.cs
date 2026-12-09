@@ -92,7 +92,8 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal("ability", elemental.Kind);
             Assert.Equal("AHwe", elemental.StandardRoot);
-            Assert.Equal(new[] { "Hwe1:1", "Hwe1:2", "Hwe1:3" }, elemental.Changed.Keys);
+            // Level 2 keeps the standard object's elemental.
+            Assert.Equal(new[] { "Hwe1:1", "Hwe1:3" }, elemental.Changed.Keys);
             Assert.All(elemental.Changed.Values, value => Assert.Equal("Objects.Arthas", value));
             Assert.Equal(new[] { "Objects.Arthas" }, elemental.References);
         }
@@ -721,11 +722,14 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void beyond_limits_never_lets_a_negative_through()
+        public void beyond_limits_builds_a_negative_the_game_forbids()
         {
-            AssertFails(
-                "BeyondLimitsNegative",
-                "Objects.cs:15: Hollow.CollisionSize is -5; Collision Size (ucol) allows 0 or more, even with [BeyondLimits]");
+            var project = MapProject.Find(Path.Combine(TestFolders.Fixture("ObjectErrors"), "BeyondLimitsNegative"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            var declared = Declarations.Read(assembly, project, built.Standard, null);
+
+            Assert.Equal(-5f, Find(declared.Objects, "BeyondLimitsNegative.Hollow").Changed["ucol"]);
         }
 
         [Fact]

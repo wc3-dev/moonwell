@@ -133,6 +133,28 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>Moonwell's own timers (OwnAfter, OwnEvery, OwnClose) are not counted by a scope's leak report: 700 of them make none, and the map's own timers past 500 do (J434).</summary>
+        public static void OwnTimersNotCounted(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new LeakHolder());
+            for (var i = 0; i < 700; i++)
+            {
+                holder.OwnAfter(1000.0f, Nothing);
+                holder.OwnClose(1000.0f, Nothing);
+                holder.OwnEvery(1000.0f, Nothing);
+            }
+
+            Expect.Equal(0, Logged(world, "LeakHolder.Leak"), "no report for 2,100 own timers: " + Last(world));
+            for (var i = 0; i < 499; i++)
+            {
+                holder.After(1000.0f, Nothing);
+            }
+
+            Expect.Equal(0, Logged(world, "LeakHolder.Leak"), "none at 499 of the map's");
+            holder.After(1000.0f, Nothing);
+            Expect.Equal(1, Logged(world, "Moonwell: LeakHolder.Leak failed: holds 500 things it has not ended (Timer 500)"), "the report at 500, own timers left out: " + Last(world));
+        }
+
         /// <summary>A scope is reported when it holds 500 children, with what it holds, and again at 1,000, not between (decision 262).</summary>
         public static void ScopeGrows(FakeWorld world)
         {
@@ -217,6 +239,43 @@ namespace Moonwell.Testing
             Expect.Equal(0, Leaks.Held, "held: " + HeldObjects.Summary());
             Expect.Equal(0, Logged(world, "Moonwell.Leak"), "no report: " + Last(world));
             LeakPage.Newest = null;
+        }
+
+        /// <summary>Makes units in an owner that lives on and removes each one at once or after a timer; out of line, so .NET keeps no reference to them in the case.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MakeInOwnerAndRemove(Scope owner, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, i * 10.0f, 0.0f, owner, 270.0f);
+                // A long timer that names the unit, still in the scheduler's heap when the unit ends.
+                unit.After(600.0f, unit.Remove);
+                if (i % 2 == 0)
+                {
+                    unit.Remove();
+                }
+                else
+                {
+                    unit.After(1.0f, unit.Remove);
+                }
+            }
+        }
+
+        /// <summary>Units made with an owner that lives on, and removed, are held by nothing of Moonwell's: no ended unit is counted a minute on and the owner holds no child (J420).</summary>
+        public static void RemovedOwnedUnitsLetGo(FakeWorld world)
+        {
+            var owner = Game.Instance.Add(new LeakHolder());
+            MakeInOwnerAndRemove(owner, 200);
+            world.Advance(10.5f);
+            for (var i = 0; i < 12; i++)
+            {
+                Collect();
+                world.Advance(10.0f);
+            }
+
+            Expect.Equal(0, owner.ChildCount, "the owner's children");
+            Expect.Equal(0, Leaks.Held, "held: " + HeldObjects.Summary());
+            Expect.Equal(0, Logged(world, "Moonwell.Leak"), "no report: " + Last(world));
         }
 
         /// <summary>The report names the table that holds the ended objects, in Lua, where it walks the tables from the globals; .NET names none (J184).</summary>

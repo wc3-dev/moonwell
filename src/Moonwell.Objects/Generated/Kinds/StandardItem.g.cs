@@ -9,6 +9,7 @@ namespace Moonwell.Objects
     /// <summary>The fields of an item, which every standard item class has.</summary>
     /// @CSharpLua.Ignore
     [global::Moonwell.Objects.SharedField("iuse", "Charges", Label = "Number of Charges", Min = 0, Max = 1000, HasLimits = true, Holds = typeof(int))]
+    [global::Moonwell.Objects.SharedField("unam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.LocalSafe]
     public abstract class StandardItem : global::Moonwell.Item
     {
@@ -435,15 +436,6 @@ namespace Moonwell.Objects
             set { Fields.Put("uhot", value); }
         }
 
-        /// <summary>Name (unam), not empty.</summary>
-        [global::Moonwell.Objects.Field("unam", Label = "Name")]
-        [global::Moonwell.Objects.Required]
-        public string Name
-        {
-            get { return Fields.Get<string>(this, "unam"); }
-            set { Fields.Put("unam", value); }
-        }
-
         /// <summary>Name - Editor Suffix (unsf), at most 50 characters.</summary>
         [global::Moonwell.Objects.Field("unsf", Label = "Name - Editor Suffix")]
         [global::Moonwell.Objects.MaxLength(50)]
@@ -497,14 +489,14 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field.</summary>
-        protected void Set(string field, object value)
+        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+        public void Set(string field, object value)
         {
             Fields.Put(field, global::Moonwell.Objects.FieldChecks.Value("StandardItem", fieldTypes, this, field, value));
         }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field.</summary>
-        protected void Set(string field, int level, object value)
+        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+        public void Set(string field, int level, object value)
         {
             Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardItem", fieldTypes, this, field, level, value));
         }
@@ -514,6 +506,13 @@ namespace Moonwell.Objects
         {
             Tooltip = "Purchase " + name;
             TooltipExtended = global::Moonwell.Objects.Tip.Texts(1, text)[0];
+        }
+
+        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title in place of <c>Purchase</c> and the name.</summary>
+        protected void Describe(string name, global::System.Func<global::Moonwell.Objects.Tip, string> text, string title)
+        {
+            Describe(name, text);
+            Tooltip = title;
         }
     }
 }

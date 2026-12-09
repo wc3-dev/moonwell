@@ -66,7 +66,7 @@ Such a test shows the game on the screen and gives it the focus for the length o
 Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
 seen or answered, so the run fails with the crash, and the game's picture can't be taken there.
 
-`--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged. The game saves it, and
+`--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (`_DE.w3mod`) in game version 3.0.1.24371. The game saves it, and
 `--hidden`'s `windowmode=0`, to `Documents\Warcraft III\War3Preferences.txt`, which is the person's own setting. A run with
 either keeps an exact byte copy of that file first, in `%LOCALAPPDATA%\Moonwell\runs` (the runner's own folder, not Documents),
 and puts it back once the game has closed, however the run ends: it fails, times out, crashes, or is cut off by Ctrl+C or the
@@ -95,6 +95,25 @@ Which to run:
 | `Moonwell.MapFiles` | `Moonwell.MapFiles.Tests` |
 | The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |
 | The guide's headings or its list of rules | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`) |
+
+## Tests on GitHub
+
+`.github/workflows/tests.yml` runs every test project but `Moonwell.Build.Tests` on GitHub's Windows machines, each in its
+own job, on a push to `main` or a `release/` branch and on a pull request. `Moonwell.Build.Tests` reads the game's own
+storage, so it runs only on a machine with the game.
+
+`Moonwell.Lua.Tests` there compiles with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
+come from four repository secrets, `GAME_SCRIPTS_1` to `GAME_SCRIPTS_4`: the two files in a `.tar.gz`, as base64, cut
+in four (a secret holds at most 48 KB). After a game patch, set them again from a machine with the game:
+
+```
+moonwell game scripts --out scripts
+tar -czf scripts.tar.gz -C scripts/<the one folder> common.j Blizzard.j
+```
+
+then cut the base64 of `scripts.tar.gz` in four and set each part with `gh secret set GAME_SCRIPTS_<n>`. A build on a
+machine with no install takes the scripts from `MOONWELL_SCRIPTS` when that folder holds the files of exactly one build
+of the game.
 
 ## What is generated from the game
 
