@@ -79,6 +79,12 @@ jobs:
           }
           "MOONWELL_SCRIPTS=$root" >> $env:GITHUB_ENV
 
+      # The Lua tests copy the test map's project into the temporary folder, and the compiler's project reader fails for a
+      # project reference on another drive ("Paths must share a common prefix"): the runner's own temporary folder is on the
+      # checkout's drive, the system's is not.
       - name: Test
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: dotnet test ${{ matrix.project }} -c ${{ matrix.configuration }}
