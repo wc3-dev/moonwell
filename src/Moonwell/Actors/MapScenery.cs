@@ -109,6 +109,20 @@ namespace Moonwell
         VillageFall = 'Q',
     }
 
+    /// <summary>The graphics modes a map supports, the map class's <c>SupportedGraphics</c>: World Editor's Supported Modes. Combine them with <c>|</c>.</summary>
+    [System.Flags]
+    public enum GraphicsModes
+    {
+        /// <summary>Classic graphics (World Editor's SD).</summary>
+        Classic = 1,
+
+        /// <summary>Reforged graphics (World Editor's HD).</summary>
+        Reforged = 2,
+
+        /// <summary>Definitive Edition graphics (World Editor's DE).</summary>
+        DefinitiveEdition = 4,
+    }
+
     /// <summary>World Editor's sound environment list, the map class's <c>SoundEnvironment</c>: how the game shapes sounds, as echo.</summary>
     public enum SoundEnvironment
     {
