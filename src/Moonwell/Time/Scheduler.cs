@@ -12,7 +12,7 @@ namespace Moonwell
         /// <summary>The due time in whole milliseconds, rounded: the heap's order before the sequence.</summary>
         internal readonly float millisecond = 0.0f;
 
-        /// <summary>The order the timer was scheduled in; a repeating timer is scheduled again, with a new number, when it is moved on to its next run, which is just before the run.</summary>
+        /// <summary>The order the timer was started in; a repeating timer keeps its number at each next run, as the game's periodic timer keeps its place.</summary>
         internal readonly int sequence;
 
         /// <summary>The timer this entry is for; null once it ended while the entry waited in the heap, so the entry holds neither the timer nor its scope until its due time.</summary>
@@ -164,13 +164,13 @@ namespace Moonwell
                 var ranDue = timer.due;
                 if (timer.IsPeriodic)
                 {
-                    // Before the run, as the game's periodic timer is, so Remaining inside it is the time to the next run, a timer
-                    // the run starts for the same instant comes after this one's next run, and a timer the run ends is already queued.
+                    // Before the run, as the game's periodic timer is, so Remaining inside it is the time to the next run and a timer
+                    // the run ends is already queued. It keeps its place among timers due with it, as the game's does: a timer started
+                    // after it, even during its run, still runs after it.
                     MoveOn(timer);
-                    var next = new TimerEntry(timer.due, nextSequence, timer);
+                    var next = new TimerEntry(timer.due, entry.sequence, timer);
                     timer.entry = next;
                     Push(next);
-                    nextSequence++;
                     timer.queued = true;
                 }
 
@@ -302,8 +302,8 @@ namespace Moonwell
 
         /// <summary>
         /// Whether the first entry comes before the second: by due time in whole milliseconds, then a timer that closes something
-        /// (a buff's expiry) after the rest, then by the order they were scheduled in, so timers due in the same millisecond run in
-        /// the order they were scheduled (a repeating timer's next run counts as scheduled at its run). Milliseconds are a
+        /// (a buff's expiry) after the rest, then by the order they were started in, so timers due in the same millisecond run in
+        /// the order they were started (a repeating timer keeps the place of its start, as the game's does). Milliseconds are a
         /// fixed grid, so the order is transitive, which a tolerance between two due times is not; the tolerance is only in what
         /// is due (Wake).
         /// </summary>
