@@ -84,6 +84,27 @@ namespace Moonwell.Tests
             Expect.Near(2.0f, footman.Get(Stat.Armor), "armor");
         }
 
+        /// <summary>A unit type with no class and no standard object has no data in a simulation: reading whether it is a structure throws, naming the id, as an answer of false would be a guess; a test that says what the unit is, or gives the type numbers, gets an answer.</summary>
+        [Fact]
+        public void UnknownTypeIsStructureThrowsNamingTheId()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var imported = Unit.Create(ObjectTypes.FourCC("h0Z3"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var error = Assert.Throws<InvalidOperationException>(() => imported.IsStructure);
+            Assert.Contains("h0Z3", error.Message);
+            Expect.True(!Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0.0f, 0.0f, Game.Instance).IsStructure, "a standard footman");
+            Expect.True(Unit.Create(ObjectTypes.FourCC("hbar"), Player.One, 0.0f, 0.0f, Game.Instance).IsStructure, "a standard barracks");
+            sim.World.MakeKind(imported.Handle, UnitKind.Structure);
+            Expect.True(imported.IsStructure, "once a test says what the unit is");
+            var other = Unit.Create(ObjectTypes.FourCC("h0Z5"), Player.One, 0.0f, 0.0f, Game.Instance);
+            sim.World.MakeKind(other.Handle, UnitKind.Worker);
+            Expect.True(!other.IsStructure, "or says it is another kind");
+            sim.SetNumbers(ObjectTypes.FourCC("h0Z4"), new UnitNumbers { Life = 500.0f });
+            var given = Unit.Create(ObjectTypes.FourCC("h0Z4"), Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.True(!given.IsStructure, "a type a test gave numbers has no kinds");
+            Expect.Near(500.0f, given.Life, "and its life");
+        }
+
         /// <summary>A footman of the map's own with another speed and defense type.</summary>
         [ObjectId("H0K2")]
         private sealed class QuickGuard : Human.Units.Footman

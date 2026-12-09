@@ -98,6 +98,7 @@ namespace Moonwell.Testing
             AddCatchAndOpen(list);
             AddCameraPans(list);
             AddRelease030(list);
+            AddRelease031Units(list);
             return list;
         }
 
@@ -122,6 +123,21 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release030.game-orders-and-units", Run = Release030Cases.GameOrdersAndUnits });
             list.Add(new Case { Name = "release030.make-illusion-and-construction", Run = Release030Cases.MakeIllusionAndConstruction });
             list.Add(new Case { Name = "release030.fake-world-move-speed-bounds", Run = Release030Cases.FakeWorldMoveSpeedBounds });
+        }
+
+        /// <summary>Adds the unit, hero and ability cases for release/0.31.0.</summary>
+        private static void AddRelease031Units(List<Case> list)
+        {
+            list.Add(new Case { Name = "release031.ability-level-count", Run = Release031UnitCases.LevelCount });
+            list.Add(new Case { Name = "release031.unit-bounty", Run = Release031UnitCases.Bounty });
+            list.Add(new Case { Name = "release031.unit-live-armor", Run = Release031UnitCases.Armor });
+            list.Add(new Case { Name = "release031.unit-defense-type-set", Run = Release031UnitCases.DefenseTypeSet });
+            list.Add(new Case { Name = "release031.unit-type-default", Run = Release031UnitCases.TypeDefaultFollowsMorph });
+            list.Add(new Case { Name = "release031.hero-learn", Run = Release031UnitCases.HeroLearn });
+            list.Add(new Case { Name = "release031.unit-reset-cooldowns", Run = Release031UnitCases.ResetCooldowns });
+            list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
+            list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
+            list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
@@ -239,6 +255,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
+            list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
+            list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
+            list.Add(new Case { Name = "simulation.replaced-refuses", Run = SimulationExactCases.ReplacedSimulationRefuses });
             list.Add(new Case { Name = "simulation.unlisted-slots", Run = SimulationGapsCases.UnlistedSlots });
             list.Add(new Case { Name = "simulation.no-slots-listed", Run = SimulationGapsCases.NoSlotsListed });
             list.Add(new Case { Name = "simulation.chat-from-no-one", Run = SimulationGapsCases.ChatFromNoOne });
@@ -353,6 +373,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.trees.move-to", Run = TreeUnitCases.MoveTo });
             list.Add(new Case { Name = "ai.trees.attack", Run = TreeUnitCases.Attack });
             list.Add(new Case { Name = "ai.trees.cast", Run = TreeUnitCases.Cast });
+            list.Add(new Case { Name = "ai.trees.cast-typed", Run = TreeUnitCases.CastTyped });
             list.Add(new Case { Name = "ai.trees.follow-route", Run = TreeUnitCases.FollowRoute });
             list.Add(new Case { Name = "ai.trees.nearest-stretch", Run = TreeUnitCases.NearestStretch });
             list.Add(new Case { Name = "ai.trees.use-item", Run = TreeUnitCases.UseItem });
@@ -576,6 +597,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "file.write-waits-for-echo", Run = FileCases.WriteWaitsForEcho });
             list.Add(new Case { Name = "file.replay-writes-nothing", Run = FileCases.ReplayWritesNothing });
             list.Add(new Case { Name = "file.read-file-here", Run = FileCases.ReadFileHere });
+            list.Add(new Case { Name = "game.is-replay", Run = FileCases.GameIsReplay });
+            list.Add(new Case { Name = "game.is-replay-in-replay", Run = FileCases.GameIsReplayInReplay });
             list.Add(new Case { Name = "file.read-file-from-another-machine", Run = FileCases.ReadFileFromAnotherMachine });
             list.Add(new Case { Name = "file.read-file-missing", Run = FileCases.ReadFileMissing });
             list.Add(new Case { Name = "seal.sha256-published", Run = SealCases.Sha256Published });
@@ -945,6 +968,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.leaks.held", Run = ToolsCases.HeldCounted });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go", Run = ToolsCases.EndedPagesLetGo });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go-while-type-reads", Run = ToolsCases.EndedPagesLetGoWhileTypeReads });
+            list.Add(new Case { Name = "debug.leaks.removed-owned-units-let-go", Run = ToolsCases.RemovedOwnedUnitsLetGo });
+            list.Add(new Case { Name = "debug.leaks.own-timers-not-counted", Run = ToolsCases.OwnTimersNotCounted });
             list.Add(new Case { Name = "debug.leaks.held-names-holder", Run = ToolsCases.HeldNamesHolder });
             list.Add(new Case { Name = "debug.leaks.procgen-ground", Run = GrowingWorldCases.NoLeakReported });
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
@@ -1421,6 +1446,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.place-and-target", Run = OrderCases.PlaceAndTarget });
             list.Add(new Case { Name = "orders.inside-the-call", Run = OrderCases.InsideTheCall });
             list.Add(new Case { Name = "orders.games-own", Run = OrderCases.GamesOwn });
+            list.Add(new Case { Name = "orders.undefend", Run = OrderCases.Undefend });
+            list.Add(new Case { Name = "orders.undefend.afterUnpause", Run = OrderCases.UndefendAfterUnpause });
             list.Add(new Case { Name = "orders.only-when-wanted", Run = OrderCases.OnlyWhenWanted });
             list.Add(new Case { Name = "orders.nested", Run = OrderCases.Nested });
             list.Add(new Case { Name = "nesting.past-the-limit", Run = NestingCases.PastTheLimit });
@@ -1817,6 +1844,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "timers.no-drift-woken-late", Run = TimerCases.NoDriftWokenLate });
             list.Add(new Case { Name = "timers.same-time-in-creation-order", Run = TimerCases.SameTimeInCreationOrder });
             list.Add(new Case { Name = "timers.many-in-due-order", Run = TimerCases.ManyInDueOrder });
+            list.Add(new Case { Name = "timers.periodic-rearms-before-its-run", Run = TimerCases.PeriodicRearmsBeforeItsRun });
+            list.Add(new Case { Name = "timers.same-instant-order", Run = TimerCases.SameInstantOrder });
+            list.Add(new Case { Name = "timers.time-in-run-not-before-due", Run = TimerCases.TimeInRunNotBeforeDue });
+            list.Add(new Case { Name = "timers.end-in-own-run", Run = TimerCases.EndInOwnRun });
             list.Add(new Case { Name = "timers.end-cancels", Run = TimerCases.EndCancels });
             list.Add(new Case { Name = "timers.owned", Run = TimerCases.OwnerAdopts });
             list.Add(new Case { Name = "timers.error-isolated", Run = TimerCases.ErrorIsolated });
@@ -1900,6 +1931,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.make-enemies", Run = PlayerCases.PlayersMakeEnemies });
             list.Add(new Case { Name = "players.alliance-with-self", Run = PlayerCases.PlayersAllianceWithSelf });
             list.Add(new Case { Name = "players.show-vision", Run = PlayerCases.PlayersShowVision });
+            list.Add(new Case { Name = "players.share-control", Run = PlayerCases.PlayersShareControl });
+            list.Add(new Case { Name = "players.show-chat", Run = PlayerCases.PlayersShowChat });
+            list.Add(new Case { Name = "game.world-bounds", Run = PlayerCases.GameWorldBounds });
             list.Add(new Case { Name = "players.tech", Run = PlayerCases.PlayersTech });
             list.Add(new Case { Name = "players.no-limit", Run = PlayerCases.PlayersNoLimit });
             list.Add(new Case { Name = "players.max-allowed-by-id", Run = PlayerCases.PlayersMaxAllowedById });
@@ -2241,6 +2275,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.status-bar-only-on-change", Run = KitHudCases.StatusBarOnlyOnChange });
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
             list.Add(new Case { Name = "kit.action-button-cooldown", Run = KitHudCases.ActionButtonCooldown });
+            list.Add(new Case { Name = "frames.label-outline", Run = FramesRowsCases.LabelOutline });
+            list.Add(new Case { Name = "frames.label-without-outline", Run = FramesRowsCases.LabelWithoutOutline });
+            list.Add(new Case { Name = "frames.panel-clicked", Run = FramesRowsCases.PanelClicked });
+            list.Add(new Case { Name = "frames.menu-end-game-panel", Run = FramesRowsCases.MenuEndGamePanel });
+            list.Add(new Case { Name = "frames.find-game-frames", Run = FramesRowsCases.FindGameFrames });
+            list.Add(new Case { Name = "kit.action-button-selected", Run = FramesRowsCases.ActionButtonSelected });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
             list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
@@ -2404,6 +2444,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lightning.after-load", Run = LookCases.LightningAfterLoad });
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
+            list.Add(new Case { Name = "vision.apart-adds-alone", Run = LookCases.VisionApartAddsAlone });
             list.Add(new Case { Name = "vision.fog-toggles", Run = LookCases.FogToggles });
             list.Add(new Case { Name = "minimap.pings", Run = LookCases.Pings });
             list.Add(new Case { Name = "minimap.icon-at-place", Run = LookCases.IconAtPlace });
@@ -2701,6 +2742,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pets.let-go", Run = PetCases.LetGo });
             list.Add(new Case { Name = "pets.reactions", Run = PetCases.Reactions });
             list.Add(new Case { Name = "pets.refused", Run = PetCases.Refused });
+            list.Add(new Case { Name = "events.attack", Run = EventReactionCases.Attack });
+            list.Add(new Case { Name = "events.attack-unseen", Run = EventReactionCases.AttackUnseen });
+            list.Add(new Case { Name = "events.item-used", Run = EventReactionCases.ItemUsed });
+            list.Add(new Case { Name = "events.cast-starts", Run = EventReactionCases.CastStarts });
+            list.Add(new Case { Name = "events.owner-changed", Run = EventReactionCases.OwnerChanged });
+            list.Add(new Case { Name = "events.map-training", Run = EventReactionCases.MapTraining });
+            list.Add(new Case { Name = "events.revive", Run = EventReactionCases.Revive });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>
@@ -2897,6 +2945,8 @@ namespace Moonwell.Testing
         private static void AddLast(List<Case> list)
         {
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });
+            list.Add(new Case { Name = "items.in-range-and-rect", Run = ItemCases.InRangeAndRect });
+            list.Add(new Case { Name = "items.name", Run = ItemCases.ItemName });
             list.Add(new Case { Name = "items.fallback-class", Run = ItemCases.FallbackClass });
             list.Add(new Case { Name = "items.pickup-order", Run = ItemCases.PickupOrder });
             list.Add(new Case { Name = "items.drop-order", Run = ItemCases.DropOrder });

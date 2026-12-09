@@ -32,6 +32,9 @@ namespace Moonwell
 #if DEBUG
         /// <summary>The children at which a development build next reports this scope as growing (decision 262).</summary>
         internal int leakAt = Leaks.ScopeReportAt;
+
+        /// <summary>How many of the children are timers of Moonwell's own work, which the leak report does not count.</summary>
+        internal int ownCount;
 #endif
 
         /// <summary>How many children this scope holds that have not ended.</summary>
@@ -48,7 +51,7 @@ namespace Moonwell
         public Timer After(float seconds, Action action)
         {
             Dev.Check(seconds >= 0.0f, Names.NameOf(this) + ".After: seconds must be 0 or more");
-            var timer = new Timer(Runtime.World.Now(), seconds, false, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, false, action);
 #if DEBUG
             timer.madeLine = Profiler.MadeLine();
 #endif
@@ -68,7 +71,7 @@ namespace Moonwell
                 return Timer.Refuse(Names.NameOf(this) + ".Every", seconds, action);
             }
 
-            var timer = new Timer(Runtime.World.Now(), seconds, true, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, true, action);
 #if DEBUG
             timer.madeLine = Profiler.MadeLine();
 #endif
@@ -186,15 +189,24 @@ namespace Moonwell
         /// <summary>Runs an action once after the seconds, as a timer of Moonwell's own work in this scope, which the never-ran report skips.</summary>
         internal Timer OwnAfter(float seconds, Action action)
         {
-            var timer = new Timer(Runtime.World.Now(), seconds, false, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, false, action);
             timer.own = true;
+            return Timer.Start(timer, this);
+        }
+
+        /// <summary>Runs an action once after the seconds, as a timer of Moonwell's own work that closes something (a buff's expiry): it runs after the other timers due in the same millisecond.</summary>
+        internal Timer OwnClose(float seconds, Action action)
+        {
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, false, action);
+            timer.own = true;
+            timer.closing = true;
             return Timer.Start(timer, this);
         }
 
         /// <summary>Runs an action at every interval of the seconds, more than 0, as a timer of Moonwell's own work in this scope, which the never-ran report skips.</summary>
         internal Timer OwnEvery(float seconds, Action action)
         {
-            var timer = new Timer(Runtime.World.Now(), seconds, true, action);
+            var timer = new Timer(Runtime.Scheduler.Now(), seconds, true, action);
             timer.own = true;
             return Timer.Start(timer, this);
         }
@@ -220,7 +232,12 @@ namespace Moonwell
             child.linked = true;
             count++;
 #if DEBUG
-            if (count >= leakAt)
+            if (Leaks.IsOwnTimer(child))
+            {
+                ownCount++;
+            }
+
+            if (count - ownCount >= leakAt)
             {
                 Leaks.ScopeGrew(this);
             }
@@ -257,6 +274,12 @@ namespace Moonwell
             child.slot = -1;
             child.linked = false;
             count--;
+#if DEBUG
+            if (Leaks.IsOwnTimer(child))
+            {
+                ownCount--;
+            }
+#endif
             while (childSlots.Count > 0 && childSlots[childSlots.Count - 1] == null)
             {
                 childSlots.RemoveAt(childSlots.Count - 1);

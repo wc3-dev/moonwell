@@ -71,12 +71,11 @@ public class IdTests
     }
 
     [Fact]
-    public void a_buff_without_a_carrier_is_an_error()
+    public void a_new_buff_without_a_carrier_is_an_error_and_a_replaced_one_needs_none()
     {
         Assert.Equal(new[]
         {
             "MW0013: ObjectId(\"B001\")",
-            "MW0013: Replaces",
         }, MapCode.CheckIds("""
             using Moonwell.Objects;
 

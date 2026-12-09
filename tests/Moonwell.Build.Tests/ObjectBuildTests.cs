@@ -976,8 +976,8 @@ namespace Moonwell.Build.Tests
             MapBuild.Run(copy, new BuildOptions(), new StringWriter());
 
             var stubs = File.ReadAllText(Path.Combine(copy, "build", "generated", "ObjectStubs.g.cs"));
-            var first = stubs.IndexOf("protected void Set(string field, object value)", StringComparison.Ordinal);
-            var second = stubs.IndexOf("protected void Set(string field, int level, object value)", StringComparison.Ordinal);
+            var first = stubs.IndexOf("public void Set(string field, object value)", StringComparison.Ordinal);
+            var second = stubs.IndexOf("public void Set(string field, int level, object value)", StringComparison.Ordinal);
             Assert.True(first >= 0 && second > first, stubs);
             Assert.DoesNotContain("GoldCost", stubs);
             var script = File.ReadAllText(Path.Combine(copy, "build", "Sample", "war3map.lua"));
@@ -1024,8 +1024,8 @@ namespace Moonwell.Build.Tests
                 }
                 """);
 
-            Assert.Contains("protected void Set(string field, object value)", stubs);
-            Assert.Contains("protected void Set(string field, int level, object value)", stubs);
+            Assert.Contains("public void Set(string field, object value)", stubs);
+            Assert.Contains("public void Set(string field, int level, object value)", stubs);
         }
 
         [Fact]

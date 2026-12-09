@@ -505,6 +505,47 @@ namespace Moonwell
             return Of(PlacedDestructables.Find(name));
         }
 
+        /// <summary>The destructables whose place is within a radius of a point, as a new list; see the form that fills a list. Not for Local.For code.</summary>
+        public static List<Destructable> InRange(float x, float y, float radius, Func<Destructable, bool>? where = null)
+        {
+            var results = new List<Destructable>();
+            InRange(x, y, radius, results, where);
+            return results;
+        }
+
+        /// <summary>Clears the list and fills it with the destructables of the game whose place is within a radius of a point, trees included, in the game's order (EnumDestructablesInRect over the square round the point, padded by a 32 cell as the game lists by the cell that holds a place, then the distance decides); returns how many. Needs no package: it asks the game at each call. Each one found that the runtime has not met is taken in, as Destructable.Of does. A destructable with no life left is in it, so test IsAlive for the standing. A negative radius finds nothing. The filter, when given, keeps those it accepts. Not for Local.For code.</summary>
+        public static int InRange(float x, float y, float radius, List<Destructable> results, Func<Destructable, bool>? where = null)
+        {
+            results.Clear();
+            if (radius < 0.0f)
+            {
+                return 0;
+            }
+
+            var world = Runtime.World;
+            var handles = new List<destructable>();
+            var pad = radius + 32.0f;
+            world.DestructablesInRect(x - pad, y - pad, x + pad, y + pad, handles);
+            var limit = radius * radius;
+            for (var i = 0; i < handles.Count; i++)
+            {
+                var dx = world.DestructableX(handles[i]) - x;
+                var dy = world.DestructableY(handles[i]) - y;
+                if (dx * dx + dy * dy > limit)
+                {
+                    continue;
+                }
+
+                var found = Of(handles[i]);
+                if (found != null && !found.IsGone && (where == null || where(found)))
+                {
+                    results.Add(found);
+                }
+            }
+
+            return results.Count;
+        }
+
         /// <summary>The object of a game destructable: made when it is first seen; null for null or for one the game has removed.</summary>
         public static Destructable? Of(destructable? handle)
         {

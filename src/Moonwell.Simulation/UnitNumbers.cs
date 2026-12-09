@@ -15,6 +15,9 @@ namespace Moonwell
         /// <summary>The defense type a unit starts with, which the damage package reads: on .NET its object data's; Normal for numbers a test gives.</summary>
         public DefenseType DefenseType = DefenseType.Normal;
 
+        /// <summary>The bounty a unit of the type awards: gold base, dice and sides, then lumber base, dice and sides; on .NET its object data's, 0 for numbers a test gives.</summary>
+        internal int[] Bounty = new int[6];
+
         /// <summary>How far the attack reaches, centre to centre.</summary>
         public float AttackRange;
 

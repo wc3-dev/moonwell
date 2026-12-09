@@ -97,6 +97,32 @@ public class FieldRulesTests
     }
 
     [Fact]
+    public void a_helper_setting_by_id_on_the_object_it_is_given_is_checked_against_that_objects_class()
+    {
+        Assert.Equal(
+            new[] { "Bolt.Cooldown at level 2 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
+            Messages("""
+                public static class Helper
+                {
+                    public static void Apply(Bolt bolt)
+                    {
+                        bolt.Set("acdn", 2, 3900f);
+                    }
+                }
+                """ + "\n" + Bolt("")));
+        Assert.Empty(Messages("""
+            public static class Helper
+            {
+                public static void Apply(StandardAbility ability)
+                {
+                    ability.Set("acdn", 1, 99f);
+                    ability.Set("Htb1", 1, 99f);
+                }
+            }
+            """));
+    }
+
+    [Fact]
     public void a_set_with_named_arguments_in_another_order_reads_them_by_name()
     {
         Assert.Empty(Messages(Bolt("""Set("acdn", value: 3f, level: 2);""")));
@@ -244,11 +270,9 @@ public class FieldRulesTests
     }
 
     [Fact]
-    public void beyond_limits_never_lifts_a_negative_the_game_forbids()
+    public void beyond_limits_lifts_a_negative_the_game_forbids()
     {
-        Assert.Equal(
-            new[] { "Giant.CollisionSize is -5; Collision Size (ucol) allows 0 or more, even with [BeyondLimits]" },
-            Messages(Footman("CollisionSize = -5f;", "[BeyondLimits(nameof(CollisionSize))]")));
+        Assert.Empty(Messages(Footman("CollisionSize = -5f;", "[BeyondLimits(nameof(CollisionSize))]")));
     }
 
     [Fact]

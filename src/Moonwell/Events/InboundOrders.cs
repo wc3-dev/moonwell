@@ -8,7 +8,7 @@ namespace Moonwell
         /// <summary>The stunned order, the game's own, given while a unit is stunned or paused.</summary>
         private const int StunnedOrder = 851973;
 
-        /// <summary>Undefend, the game's own, given before a death and in a removal to a unit with Defend.</summary>
+        /// <summary>Undefend, which the game gives when a player ends a unit's Defend, and also before a death, in a removal and to a unit paused, given away or loaded to a transport (game facts): a unit that stays, alive and not paused, hears it as an order.</summary>
         private const int UndefendOrder = 852056;
 
         /// <summary>Board, a unit's order to go into a transport, which Load gives the cargo.</summary>
@@ -64,7 +64,7 @@ namespace Moonwell
                 Unit.Of(handle)?.ClearReturning();
             }
 
-            if (handle == ownOrder || id == UndefendOrder || (KnownUnits.Find(handle) == null && !Events.Wants(Hook.OnUnitOrdered)))
+            if (handle == ownOrder || (id == UndefendOrder && !Stays(handle)) || (KnownUnits.Find(handle) == null && !Events.Wants(Hook.OnUnitOrdered)))
             {
                 return;
             }
@@ -207,6 +207,63 @@ namespace Moonwell
 
         /// <summary>Stop.</summary>
         private const int StopOrder = 851972;
+
+        /// <summary>The game seconds after Moonwell un-paused a unit during which an undefend for it is not heard. The game gives the undefend of a pause's end about 0.01 s after PauseUnit(false), when the unit already reads alive, not paused and not loaded (seen 12-09), so this is five times that, as the delay is not exact; a player's own undefend that close to an un-pause is not told apart.</summary>
+        private const float UnpauseWindow = 0.05f;
+
+        /// <summary>The game time Moonwell last un-paused each unit in the window, so the undefend that follows can be told from a player's. Entries older than the window are dropped as another is added, so it stays as small as the units un-paused in 0.05 s, and nothing runs per frame.</summary>
+        private static readonly System.Collections.Generic.Dictionary<unit, float> Unpaused = new System.Collections.Generic.Dictionary<unit, float>();
+
+        /// <summary>The handles whose entries ran out, kept to remove them.</summary>
+        private static readonly System.Collections.Generic.List<unit> Expired = new System.Collections.Generic.List<unit>();
+
+        /// <summary>Notes that Moonwell un-paused a unit now (Unit.Paused, the debug halt's let go), so its undefend in the next 0.05 s is the game's. A raw PauseUnit by map code can't be noted.</summary>
+        internal static void NoteUnpaused(unit handle)
+        {
+            var now = Runtime.World.Now();
+            Expired.Clear();
+            foreach (var entry in Unpaused)
+            {
+                if (now - entry.Value > UnpauseWindow || now < entry.Value)
+                {
+                    Expired.Add(entry.Key);
+                }
+            }
+
+            for (var i = 0; i < Expired.Count; i++)
+            {
+                Unpaused.Remove(Expired[i]);
+            }
+
+            Expired.Clear();
+            Unpaused[handle] = now;
+        }
+
+        /// <summary>Forgets every un-pause noted, for a new game or simulation.</summary>
+        internal static void ResetUnpaused()
+        {
+            Unpaused.Clear();
+        }
+
+        /// <summary>Whether Moonwell un-paused the unit within the window, and then forgets it, as one un-pause gives one undefend.</summary>
+        private static bool JustUnpaused(unit handle)
+        {
+            if (Unpaused.Count == 0 || !Unpaused.TryGetValue(handle, out var at))
+            {
+                return false;
+            }
+
+            Unpaused.Remove(handle);
+            var elapsed = Runtime.World.Now() - at;
+            return elapsed >= 0f && elapsed <= UnpauseWindow;
+        }
+
+        /// <summary>Whether a unit that was given undefend stays in the game: it is alive, not paused, not in a transport and not just un-paused by Moonwell. The game gives the order too just before a death (the unit already reads dead), in a removal, as a pause begins and as a unit is loaded (it reads loaded then; game facts 11-08), which is not a player's. The end of a pause made through Unit.Paused gives it about 0.01 s later, when the unit reads as it does for a player's (seen 12-09), so one within 0.05 s of Moonwell's un-pause is not heard either.</summary>
+        private static bool Stays(unit handle)
+        {
+            var world = Runtime.World;
+            return world.IsAlive(handle) && !world.IsPausedUnit(handle) && !world.IsLoaded(handle) && !JustUnpaused(handle);
+        }
 
         /// <summary>Whether an order is the transport's load on a unit Load sent to board it: the game gives it after the cargo's board, outside Moonwell's call for all but the first, so it counts as code's (J178).</summary>
         private static bool LoadsBoarding(Unit transport, int id, unit? targetUnit)

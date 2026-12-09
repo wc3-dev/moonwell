@@ -73,7 +73,7 @@ namespace Moonwell.Build
                     makerLines.Add($"{Types}.Pooled({FourCC(id)});");
                 }
 
-                if (one.Kind == "buff" && objects.ContainsKey(one.FullName))
+                if (one.Kind == "buff" && objects.ContainsKey(one.FullName) && ids.ContainsKey(one.FullName + CarrierSuffix))
                 {
                     makerLines.Add($"{Types}.BuffDisplay<{type}>({FourCC(id)}, {FourCC(IdOf(ids, one.FullName + CarrierSuffix))});");
                 }

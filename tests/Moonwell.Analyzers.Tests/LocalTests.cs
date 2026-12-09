@@ -851,10 +851,10 @@ public class LocalTests
 
         Assert.Equal(new[]
         {
-            "'Unit.Name' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method; the declared name is Default.Name",
-            "'Unit.Name' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method; the declared name is Default.Name",
-            "'Hero.ProperName' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method",
-            "'GetUnitName' gives a different answer on each machine; use it only inside Local.For or a [MachineLocal] method",
+            "'Unit.Name' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; the declared name is Default.Name",
+            "'Unit.Name' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; the declared name is Default.Name",
+            "'Hero.ProperName' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method",
+            "'GetUnitName' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method",
         }, found);
     }
 

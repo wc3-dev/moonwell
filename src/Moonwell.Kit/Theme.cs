@@ -81,6 +81,10 @@ namespace Moonwell
         [LocalSafe]
         public string TreeLine { get; set; } = @"ReplaceableTextures\TeamColor\TeamColor08.blp";
 
+        /// <summary>The frame an ActionButton draws round its edge while Selected: the game's yellow team colour unless set.</summary>
+        [LocalSafe]
+        public string Selected { get; set; } = @"ReplaceableTextures\TeamColor\TeamColor04.blp";
+
         /// <summary>The texture a MinimapCluster draws over the minimap, clear where the map shows: the square border the build writes for a map that uses the kit, unless set. A ring with solid corners makes the minimap look round.</summary>
         [LocalSafe]
         public string MinimapBorder { get; set; } = @"MoonwellKit\MinimapBorder.blp";

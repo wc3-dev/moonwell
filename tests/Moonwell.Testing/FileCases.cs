@@ -200,6 +200,37 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.Files.Count, "nothing written");
         }
 
+        /// <summary>Game.IsReplay is false before the guard knows and in a live game, and true when the recorded value comes back in its place.</summary>
+        public static void GameIsReplay(FakeWorld world)
+        {
+            People(world, 1);
+            var seen = true;
+            Local.For(Player.One, () => seen = Game.IsReplay);
+            Expect.Equal(false, seen, "no replay before the start");
+            ReplayGuard.Start();
+            world.Advance(0.1f);
+            Local.For(Player.One, () => seen = Game.IsReplay);
+            Expect.Equal(false, seen, "no replay in a live game");
+        }
+
+        /// <summary>Game.IsReplay is true on the machine that sees the recorded value come back.</summary>
+        public static void GameIsReplayInReplay(FakeWorld world)
+        {
+            People(world, 1);
+            var seen = false;
+            world.RealSeconds = 2000;
+            ReplayGuard.Start();
+            world.DropPendingSync();
+            foreach (var message in Sharing.Messages(1, "1000"))
+            {
+                world.DeliverSync(Player.One, message);
+            }
+
+            world.Advance(0.1f);
+            Local.For(Player.One, () => seen = Game.IsReplay);
+            Expect.Equal(true, seen, "a replay");
+        }
+
         /// <summary>A scope's ReadFile reads this machine's player's file and hands the text over once it has gone round.</summary>
         public static void ReadFileHere(FakeWorld world)
         {

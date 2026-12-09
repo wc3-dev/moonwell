@@ -82,13 +82,45 @@ namespace Moonwell.Testing
             ExpectLog(new[] { "unit move", "component move", "game move", "player move", "returned" }, "heard before the call returned");
         }
 
-        /// <summary>The game's own orders, the stunned order and undefend, run nothing.</summary>
+        /// <summary>The game's own orders, the stunned order, run nothing.</summary>
         public static void GamesOwn(FakeWorld world)
         {
             var unit = Arena(world, out _);
             world.PlayerOrdersId(unit.Handle, 851973, OrderKind.Target);
-            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
             ExpectLog(new string[0], "nothing heard");
+        }
+
+        /// <summary>Undefend (852056) from a unit that stays, alive and not paused, runs the reactions as any order does; the game's own, just before a death and as a pause begins or ends, run nothing (J509).</summary>
+        public static void Undefend(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new[] { "unit undefend", "component undefend", "game undefend", "player undefend" }, "a living unit's undefend is heard");
+            TestLog.Lines.Clear();
+            world.SetPaused(unit.Handle, true);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new string[0], "a paused unit's is not");
+            world.SetPaused(unit.Handle, false);
+            unit.Kill();
+            TestLog.Lines.Clear();
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new string[0], "a dead unit's is not");
+        }
+
+        /// <summary>The undefend the game gives about 0.01 s after Moonwell un-pauses a unit (Unit.Paused, seen 12-09) is not heard; one after the 0.05 s window is.</summary>
+        public static void UndefendAfterUnpause(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            unit.IsPaused = true;
+            unit.IsPaused = false;
+            world.Advance(0.01f);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new string[0], "the game's undefend just after an un-pause is not heard");
+            unit.IsPaused = true;
+            unit.IsPaused = false;
+            world.Advance(0.2f);
+            world.PlayerOrdersId(unit.Handle, 852056, OrderKind.None);
+            ExpectLog(new[] { "unit undefend", "component undefend", "game undefend", "player undefend" }, "a later one is heard");
         }
 
         /// <summary>With no order reaction written, the world is not asked to listen for orders.</summary>

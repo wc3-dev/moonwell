@@ -58,7 +58,8 @@ namespace Objects
     {
         public Elemental()
         {
-            SummonedUnitType.Set<Arthas>();
+            SummonedUnitType[1].Set<Arthas>();
+            SummonedUnitType[3].Set<Arthas>();
         }
     }
 

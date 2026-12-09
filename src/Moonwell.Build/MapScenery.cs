@@ -54,6 +54,24 @@ namespace Moonwell.Build
                 info.LightEnvironment = tileset;
             }
 
+            if (settings.SupportedGraphics is { } graphics)
+            {
+                if (graphics < 1 || graphics > 7)
+                {
+                    throw new BuildException($"{settings.TypeName}.SupportedGraphics is {graphics}, which is no combination of Classic, Reforged and DefinitiveEdition; name at least one");
+                }
+
+                var modes = (graphics & 1) != 0 ? SupportedModes.SD : 0;
+                modes |= (graphics & 2) != 0 ? SupportedModes.HD : 0;
+                modes |= (graphics & 4) != 0 ? SupportedModes.DE : 0;
+                if (info.SupportedModes != modes)
+                {
+                    log.WriteLine($"note: the map's supported graphics {info.SupportedModes} in World Editor are replaced by the map class's {modes}");
+                }
+
+                info.SupportedModes = modes;
+            }
+
             if (settings.SoundEnvironment.Length > 0)
             {
                 var held = info.SoundEnvironment;

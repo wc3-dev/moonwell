@@ -46,6 +46,8 @@ namespace Moonwell.Build
             {
                 case "levels":
                     return Levels(field.FieldId, type, known?.Choice);
+                case "reflevels":
+                    return ReferenceLevels(field.FieldId);
                 case "list":
                     return "{" + string.Join(", ", Entries(field.FieldId)) + "}";
                 case "ref":
@@ -108,6 +110,35 @@ namespace Moonwell.Build
             }
 
             return "{" + string.Join(", ", values) + "}";
+        }
+
+        // The id of each level's reference, as numbers (0 for none), level 1 first; a level that no class changed is the standard object's.
+        private string ReferenceLevels(string field)
+        {
+            var count = LevelCount();
+            var prefix = field + ":";
+            foreach (var key in changed.Keys)
+            {
+                if (key.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(key.Substring(prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out var level))
+                {
+                    count = Math.Max(count, level);
+                }
+            }
+
+            var ids = new List<string>();
+            for (var level = 1; level <= count; level++)
+            {
+                var name = changed.TryGetValue(field + ":" + level.ToString(CultureInfo.InvariantCulture), out var put) ? put as string : null;
+                if (name == null)
+                {
+                    var text = standard.Value(root, field, level, set);
+                    name = string.IsNullOrEmpty(text) ? null : text.Split(',').Select(id => id.Trim()).FirstOrDefault(id => id.Length == 4);
+                }
+
+                ids.Add(name == null ? "0" : ObjectLua.FourCC(IdOf(name, field)).ToString(CultureInfo.InvariantCulture));
+            }
+
+            return "{" + string.Join(", ", ids) + "}";
         }
 
         // The ids of a list or a reference; a field with levels has one list for every level, level 1's.

@@ -659,9 +659,9 @@ namespace Moonwell.Objects
             set { Fields.Put("ubld", value); }
         }
 
-        /// <summary>Animation - Blend Time (seconds) (uble), 0 to 1. The time the model takes to blend from one animation into the next, as from walking into standing; looks only.</summary>
+        /// <summary>Animation - Blend Time (seconds) (uble), 0 to 1.5. The time the model takes to blend from one animation into the next, as from walking into standing; looks only.</summary>
         [global::Moonwell.Objects.Field("uble", Label = "Animation - Blend Time (seconds)")]
-        [global::Moonwell.Objects.Limits(0, 1)]
+        [global::Moonwell.Objects.Limits(0, 1.5)]
         public float AnimationBlendTimeSeconds
         {
             get { return Fields.Get<float>(this, "uble"); }
@@ -1142,9 +1142,9 @@ namespace Moonwell.Objects
             set { Fields.Put("uhot", value); }
         }
 
-        /// <summary>Hit Points Regeneration Rate (uhpr), 0 to 1000.</summary>
+        /// <summary>Hit Points Regeneration Rate (uhpr), 0 to 99999.</summary>
         [global::Moonwell.Objects.Field("uhpr", Label = "Hit Points Regeneration Rate")]
-        [global::Moonwell.Objects.Limits(0, 1000)]
+        [global::Moonwell.Objects.Limits(0, 99999)]
         public float HitPointRegen
         {
             get { return Fields.Get<float>(this, "uhpr"); }
@@ -1838,18 +1838,18 @@ namespace Moonwell.Objects
             set { Fields.Put("ushy", value); }
         }
 
-        /// <summary>Sight Radius (Day) (usid), 0 to 1800.</summary>
+        /// <summary>Sight Radius (Day) (usid), 0 to 2200.</summary>
         [global::Moonwell.Objects.Field("usid", Label = "Sight Radius (Day)")]
-        [global::Moonwell.Objects.Limits(0, 1800)]
+        [global::Moonwell.Objects.Limits(0, 2200)]
         public int SightRange
         {
             get { return Fields.Get<int>(this, "usid"); }
             set { Fields.Put("usid", value); }
         }
 
-        /// <summary>Sight Radius (Night) (usin), 0 to 1800.</summary>
+        /// <summary>Sight Radius (Night) (usin), 0 to 2200.</summary>
         [global::Moonwell.Objects.Field("usin", Label = "Sight Radius (Night)")]
-        [global::Moonwell.Objects.Limits(0, 1800)]
+        [global::Moonwell.Objects.Limits(0, 2200)]
         public int SightRadiusNight
         {
             get { return Fields.Get<int>(this, "usin"); }
@@ -2138,14 +2138,14 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field.</summary>
-        protected void Set(string field, object value)
+        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+        public void Set(string field, object value)
         {
             Fields.Put(field, global::Moonwell.Objects.FieldChecks.Value("StandardUnit", fieldTypes, this, field, value));
         }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field.</summary>
-        protected void Set(string field, int level, object value)
+        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+        public void Set(string field, int level, object value)
         {
             Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardUnit", fieldTypes, this, field, level, value));
         }

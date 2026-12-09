@@ -515,6 +515,18 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_reference_of_each_level_reads_in_lua()
+        {
+            using var game = compiled.Start();
+
+            // Elemental sets levels 1 and 3 to Arthas; level 2 keeps the standard object's Water Elemental of that level.
+            Assert.True(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(1):Is(Objects.Arthas)"));
+            Assert.False(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(2):Is(Objects.Arthas)"));
+            Assert.True(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(3):Is(Objects.Arthas)"));
+            Assert.Equal("3", Query(game, "return tostring(Objects.Elemental():getSummonedUnitType():getCount())"));
+        }
+
+        [Fact]
         public void values_are_found_through_the_base_chain()
         {
             using var game = compiled.Start();

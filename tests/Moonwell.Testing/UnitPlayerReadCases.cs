@@ -51,7 +51,7 @@ namespace Moonwell.Testing
             Expect.True(!footman.IsMelee && !footman.AttacksGround && !gryphon.AttacksAir, "none once removed");
         }
 
-        /// <summary>CanCast holds when the unit has the ability, its cooldown is over and the unit's mana is at least its cost; CanCast&lt;T&gt; asks the same of a registered class.</summary>
+        /// <summary>CanCast holds when the unit has the ability, it is not disabled, its cooldown is over and the unit's mana is at least its cost; CanCast&lt;T&gt; asks the same of a registered class.</summary>
         public static void CanCast(FakeWorld world)
         {
             ObjectTypes.Ability(ObjectTypes.FourCC("A001"), () => new TestBolt());
@@ -69,6 +69,10 @@ namespace Moonwell.Testing
             Expect.True(!unit.CanCast<TestBolt>(), "not with 20 mana for a cost of 50");
             unit.Mana = 50.0f;
             Expect.True(unit.CanCast<TestBolt>(), "mana at the cost");
+            bolt.Disable();
+            Expect.True(!unit.CanCast<TestBolt>(), "not while disabled");
+            bolt.Enable();
+            Expect.True(unit.CanCast<TestBolt>(), "again once enabled");
             unit.Remove();
             Expect.True(!unit.CanCast<TestBolt>(), "never once removed");
         }

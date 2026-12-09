@@ -223,7 +223,7 @@ namespace Moonwell
             kinds.Add(kind);
             learned.Add(null);
             var item = new TreeItem { Icon = kind.Icon, Tier = kind.Row, Column = kind.Column };
-            item.Clicked += who => Clicked(who, at);
+            item.Clicked += who => RowClicked(who, at);
             buttons.Add(item);
             tips.Add(null);
             tipStates.Add(-1);
@@ -381,7 +381,7 @@ namespace Moonwell
             return needed >= 0 && (learned[needed]?.Rank ?? 0) >= kind.needsRank;
         }
 
-        private void Clicked(Player who, int at)
+        private void RowClicked(Player who, int at)
         {
             if (who != Hero.Owner || Hero.IsGone || !CanLearn(at))
             {

@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive });
                 }
 
                 return mapHooks;
@@ -109,6 +109,60 @@ namespace Moonwell
         /// <param name="summoningUnit">The unit that summoned.</param>
         /// <param name="summonedUnit">The unit summoned.</param>
         public virtual void OnUnitSummoned(Unit summoningUnit, Unit summonedUnit)
+        {
+        }
+
+        /// <summary>Runs when a unit starts an attack (the game's attacked event, before the damage), for the game's components, then the attacker's player's, then the attacked unit's when that is another player, after the two units and their components saw it (see Unit.OnAttacking and Unit.OnAttacked).</summary>
+        /// <param name="attacker">The unit that starts the attack.</param>
+        /// <param name="target">The unit it attacks.</param>
+        public virtual void OnUnitAttacked(Unit attacker, Unit target)
+        {
+        }
+
+        /// <summary>Runs when a unit uses an item (the game's use-item event), for any unit and item, with or without a class, for the game's components, then the unit's player's, after the unit and its components saw it (see Unit.OnItemUsed).</summary>
+        /// <param name="usingUnit">The unit that used the item.</param>
+        /// <param name="usedItem">The item used.</param>
+        public virtual void OnItemUsed(Unit usingUnit, Item usedItem)
+        {
+        }
+
+        /// <summary>Runs when a unit in the map starts to cast a spell (the game's channel event; OnUnitCast is when it takes effect), for the game's components, then the caster's player's, after the caster and its components saw it (see Unit.OnCasting).</summary>
+        /// <param name="cast">The cast that starts.</param>
+        public virtual void OnUnitCasting(Cast cast)
+        {
+        }
+
+        /// <summary>Runs when a unit changes hands, for the game's components, then the new owner's player's, then the previous owner's, after the unit and its components saw it (see Unit.OnOwnerChanged).</summary>
+        /// <param name="unit">The unit that changed hands; unit.Owner reads the new player.</param>
+        /// <param name="previous">The player that had it until the change.</param>
+        public virtual void OnUnitOwnerChanged(Unit unit, Player previous)
+        {
+        }
+
+        /// <summary>Runs when a building starts to train a unit (the game's train start event), for the game's components, then the building's owner's, for any building, with or without a class. The unit is not made until the training finishes (OnTrained).</summary>
+        /// <param name="building">The building that trains it.</param>
+        /// <param name="unitTypeId">The type id of the unit being trained.</param>
+        public virtual void OnTrainStarted(Unit building, int unitTypeId)
+        {
+        }
+
+        /// <summary>Runs when a building's training of a unit is cancelled (the game's train cancel event), for the game's components, then the building's owner's. A building destroyed while it trains runs nothing here.</summary>
+        /// <param name="building">The building that trained it.</param>
+        /// <param name="unitTypeId">The type id of the unit that was being trained.</param>
+        public virtual void OnTrainCancelled(Unit building, int unitTypeId)
+        {
+        }
+
+        /// <summary>Runs when a building finishes training a unit, for the game's components, then the building's owner's, after the building's own OnTrained and its components'. The trained unit has come into the game: its OnCreated and OnUnitCreated have run.</summary>
+        /// <param name="building">The building that trained it.</param>
+        /// <param name="trainedUnit">The unit trained.</param>
+        public virtual void OnTrained(Unit building, Unit trainedUnit)
+        {
+        }
+
+        /// <summary>Runs when a hero is revived (the game's hero revive finish event), for the game's components, then the hero's player's, after the hero and its components saw it (see Hero.OnRevived).</summary>
+        /// <param name="revivedHero">The hero that came back.</param>
+        public virtual void OnHeroRevived(Hero revivedHero)
         {
         }
 

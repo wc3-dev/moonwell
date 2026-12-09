@@ -469,6 +469,42 @@ namespace Moonwell
             }
         }
 
+        /// <summary>A unit starts an attack on another, as the game's attacked event, before any damage: the attack reactions run when something listens for them.</summary>
+        public void StartAttack(unit attacker, unit target)
+        {
+            if (Listening.Contains(GameEvent.Attack))
+            {
+                Inbound.Attacked(attacker, target);
+            }
+        }
+
+        /// <summary>A building starts training a unit type, as the game's train start event: the map's training reactions run when something listens for them.</summary>
+        public void StartTraining(unit building, int typeId)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.TrainType(building, typeId, Constructing.Started);
+            }
+        }
+
+        /// <summary>A building's training of a unit type is cancelled, as the game's train cancel event.</summary>
+        public void CancelTraining(unit building, int typeId)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.TrainType(building, typeId, Constructing.Cancelled);
+            }
+        }
+
+        /// <summary>A building finishes training a unit, as the game's train finish event: the unit has come into the game, and the training reactions run when something listens for them.</summary>
+        public void FinishTraining(unit building, unit trained)
+        {
+            if (Listening.Contains(GameEvent.Train))
+            {
+                Constructing.Trained(building, trained);
+            }
+        }
+
         /// <summary>A building's construction finishes, as the game's construct finish event: the construction reactions run when something listens for them.</summary>
         public void FinishConstruction(unit building)
         {
@@ -652,8 +688,20 @@ namespace Moonwell
             EndPendingRemovals();
             DeliverPendingSync();
             var standing = 0;
-            while (WakeAt.HasValue && WakeAt.Value + WakeLate <= target + 0.001f)
+            while (true)
             {
+                // A selection made by code reaches its events 0.1 s later, before a wake due at the same time.
+                var wakeTime = WakeAt.HasValue ? WakeAt.Value + WakeLate : float.MaxValue;
+                if (DeliverSelection(wakeTime < target ? wakeTime : target))
+                {
+                    continue;
+                }
+
+                if (!WakeAt.HasValue || WakeAt.Value + WakeLate > target + 0.001f)
+                {
+                    break;
+                }
+
                 var next = WakeAt.Value + WakeLate;
                 standing = next <= Time ? standing + 1 : 0;
                 if (standing >= 2)
@@ -1038,6 +1086,15 @@ namespace Moonwell
             PrintedSeconds.Add(seconds);
         }
 
+        /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>
+        public List<string> ShownChats = new List<string>();
+
+        /// <summary>Records a chat line shown to a viewer as another player's.</summary>
+        public void ShowChatTo(player viewer, player from, int channel, string line)
+        {
+            ShownChats.Add(SlotOf(viewer) + ", " + SlotOf(from) + ", " + channel + ": " + line);
+        }
+
         /// <summary>Records an error line shown to one player, as "error: " and its text.</summary>
         public void ErrorTo(player player, string text)
         {
@@ -1287,6 +1344,25 @@ namespace Moonwell
             return new List<item>(PlacedItems);
         }
 
+        /// <summary>Clears the list and fills it with the items the fake made or moved, in the order made, that have not vanished and whose place lies in the rect, its edges in.</summary>
+        public void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found)
+        {
+            found.Clear();
+            foreach (var entry in itemPlaces)
+            {
+                if (vanishedItems.Contains(entry.Key))
+                {
+                    continue;
+                }
+
+                var place = entry.Value;
+                if (place[0] >= minX && place[0] <= maxX && place[1] >= minY && place[1] <= maxY)
+                {
+                    found.Add(entry.Key);
+                }
+            }
+        }
+
         /// <summary>A copy of the destructables placed in the world.</summary>
         public List<destructable> DestructablesInWorld()
         {
@@ -1369,6 +1445,27 @@ namespace Moonwell
             }
 
             return 0;
+        }
+
+        private readonly Dictionary<item, string> itemNames = new Dictionary<item, string>();
+
+        /// <summary>The name of an item: the one set with RenameItem, else its type's name (<see cref="ObjectNameOf"/>); empty once it is removed or vanished.</summary>
+        public string ItemNameOf(item item)
+        {
+            if (vanishedItems.Contains(item))
+            {
+                return "";
+            }
+
+            return itemNames.TryGetValue(item, out var name) ? name : ObjectNameOf(ItemTypeId(item));
+        }
+
+        /// <summary>Sets the name of an item, and records an item call "rename".</summary>
+        public void RenameItem(item item, string name)
+        {
+            NoteGoneItem(item);
+            ItemCalls.Add("rename");
+            itemNames[item] = name;
         }
 
         /// <summary>The type id of an item; 0 once it is removed or vanished.</summary>
@@ -2977,11 +3074,12 @@ namespace Moonwell
                 DeliverOrder(unit, 851972, OrderKind.None, 0f, 0f, null, null);
             }
 
+            var previous = unitSlots.TryGetValue(unit, out var had) ? PlayerAt(had) : null;
             unitSlots[unit] = SlotOf(player);
             UnitCalls.Add("owner " + SlotOf(player) + " " + changeColor);
             if (Listening.Contains(GameEvent.OwnerChange))
             {
-                Inbound.OwnerChanged(unit);
+                Inbound.OwnerChanged(unit, previous);
             }
         }
 
@@ -3238,7 +3336,7 @@ namespace Moonwell
         public bool LearnSkill(unit hero, int abilityId)
         {
             var points = SkillPointsOf(hero);
-            if (points <= 0)
+            if (points <= 0 || (levelCounts.TryGetValue(abilityId, out var most) && AbilityLevel(hero, abilityId) >= most))
             {
                 return false;
             }
@@ -3370,6 +3468,11 @@ namespace Moonwell
             lives[hero] = maxLives.TryGetValue(hero, out var most) ? most : 0.0f;
             PlaceReset?.Invoke(hero);
             UnitRevived?.Invoke(hero);
+            if (Listening.Contains(GameEvent.Revive))
+            {
+                Inbound.Revived(hero);
+            }
+
             return true;
         }
 
@@ -3580,31 +3683,106 @@ namespace Moonwell
             return HiddenUnits.Contains(unit);
         }
 
-        /// <summary>Records a selection change on the local machine only; the game's events follow later, which a test fires with PlayerSelects.</summary>
+        /// <summary>One selection change that is waiting to reach the game's events: a unit selected or deselected, or the whole selection cleared.</summary>
+        private sealed class PendingSelection
+        {
+            /// <summary>The game time its events come.</summary>
+            internal float Due;
+
+            /// <summary>The unit selected or deselected; null for a clear.</summary>
+            internal unit? Unit;
+
+            /// <summary>Whether the unit is selected, not deselected.</summary>
+            internal bool Selected;
+
+            /// <summary>The player whose machine made the change.</summary>
+            internal player Player = null!;
+        }
+
+        /// <summary>The seconds from a selection by code to its events: the game raised them 0.1 to 0.2 s later, none inside the call or in a 0 s timer (game facts, 11-06).</summary>
+        private const float SelectionDelay = 0.1f;
+
+        /// <summary>The units the local machine has selected, as the events have told, in order.</summary>
+        private readonly List<unit> selectedHere = new List<unit>();
+
+        /// <summary>The selection changes made by code that have not reached their events yet, in order.</summary>
+        private readonly List<PendingSelection> pendingSelections = new List<PendingSelection>();
+
+        /// <summary>Records a selection change on the local machine only, and raises the game's selection events a moment later (SelectionDelay) as the game does; a unit that is dead, hidden or has Locust is not selected, with no event (game facts, 11-06).</summary>
         public void SelectFor(player player, unit unit, bool selected)
         {
             if (IsLocal(player))
             {
                 SelectionCalls.Add(SlotOf(player) + (selected ? " select" : " deselect"));
+                if (!selected || (!dead.Contains(unit) && !HiddenUnits.Contains(unit) && AbilityLevel(unit, LocustAbility) == 0))
+                {
+                    pendingSelections.Add(new PendingSelection { Due = Time + SelectionDelay, Unit = unit, Selected = selected, Player = player });
+                }
             }
         }
 
-        /// <summary>Records a clear on the local machine only.</summary>
+        /// <summary>Records a clear on the local machine only; a deselected event comes for each unit selected then, a moment later.</summary>
         public void ClearSelectionFor(player player)
         {
             if (IsLocal(player))
             {
                 SelectionCalls.Add(SlotOf(player) + " clear");
+                pendingSelections.Add(new PendingSelection { Due = Time + SelectionDelay, Unit = null, Selected = false, Player = player });
             }
         }
 
         /// <summary>The game's selection event: a player in a slot selects or deselects a unit; delivered when the runtime listens for selections.</summary>
         public void PlayerSelects(unit unit, int slot, bool selected = true)
         {
+            if (slot == LocalSlot + MachineShift)
+            {
+                selectedHere.Remove(unit);
+                if (selected)
+                {
+                    selectedHere.Add(unit);
+                }
+            }
+
             if (Listening.Contains(GameEvent.Selection))
             {
                 Inbound.Selection(unit, PlayerAt(slot), selected);
             }
+        }
+
+        /// <summary>Raises the events of the first waiting selection change when it is due by the time, moving time on to it; false when none is.</summary>
+        private bool DeliverSelection(float by)
+        {
+            if (pendingSelections.Count == 0 || pendingSelections[0].Due > by)
+            {
+                return false;
+            }
+
+            var change = pendingSelections[0];
+            pendingSelections.RemoveAt(0);
+            if (change.Due > Time)
+            {
+                DeliverPendingDrops();
+                EndPendingRemovals();
+                Time = change.Due;
+                GameBuffs.Step(Time);
+                Stepped?.Invoke();
+            }
+
+            var slot = SlotOf(change.Player);
+            if (change.Unit == null)
+            {
+                var held = new List<unit>(selectedHere);
+                for (var i = 0; i < held.Count; i++)
+                {
+                    PlayerSelects(held[i], slot, false);
+                }
+            }
+            else if (UnitTypeId(change.Unit) != 0 && (!change.Selected ? selectedHere.Contains(change.Unit) : !dead.Contains(change.Unit)))
+            {
+                PlayerSelects(change.Unit, slot, change.Selected);
+            }
+
+            return true;
         }
 
         /// <summary>The fly height of a unit; 0 until set.</summary>
@@ -3898,6 +4076,10 @@ namespace Moonwell
                     if (OrderAnswer)
                     {
                         currentOrders[unit] = 852008 + i;
+                        if (Listening.Contains(GameEvent.ItemUse))
+                        {
+                            Inbound.ItemUsed(unit, item);
+                        }
                     }
 
                     return OrderAnswer;

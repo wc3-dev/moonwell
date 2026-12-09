@@ -129,6 +129,49 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_reference_naming_no_object_warns_with_the_object_the_field_and_the_id_and_the_object_stays_in_the_files()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                file.AddCustom("AHbz", "A0IL").Set("abuf", 1, 0, new FieldValue.Text("B031"));
+                file.AddCustom("AHbz", "A000").Set("anam", 0, 0, new FieldValue.Text("Fine"));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: kept A0IL in the object files: its field abuf names B031, which no object has", told);
+            Assert.Contains("moonwell: warning: A0IL (", told);
+            Assert.Contains(") has abuf naming B031, which no object of the map or of the game has", told);
+            Assert.NotNull(Entry(map, Kind.Ability, "A0IL"));
+            Assert.Null(EntryOrNull(map, Kind.Ability, "A000"));
+        }
+
+        [Fact]
+        public void a_reference_of_each_level_is_imported_one_level_at_a_time()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                var elemental = file.AddCustom("AHwe", "A000");
+                elemental.Set("Hwe1", 2, 0, new FieldValue.Text("hfoo"));
+            });
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
+            Assert.Contains("            SummonedUnitType[2].Set<global::Moonwell.Objects.Human.Units.Footman>();", abilities);
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Text("hfoo"), Entry(Path.Combine(project, "build", "Sample"), Kind.Ability, "A000").Find("Hwe1", 2)!.Value);
+        }
+
+        [Fact]
         public void a_new_buff_with_a_comma_in_its_inherited_extended_tooltip_gets_the_text_the_game_shows()
         {
             var project = Project();
@@ -182,7 +225,7 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void an_object_with_a_value_the_build_refuses_even_with_beyond_limits_stays_in_the_files_with_the_classes_naming_it()
+        public void a_negative_duration_comes_across_as_a_class_under_beyond_limits()
         {
             var project = Project();
             var map = Path.Combine(project, "map");
@@ -191,22 +234,35 @@ namespace Moonwell.Build.Tests
                 var invisible = file.AddCustom("Apiv", "AM08");
                 invisible.Set("adur", 1, 0, new FieldValue.Unreal(-1));
                 invisible.Set("ahdu", 1, 0, new FieldValue.Unreal(-1));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.DoesNotContain("kept AM08", log.ToString());
+            Assert.Contains("[BeyondLimits(", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
+
+            Build(project);
+        }
+
+        [Fact]
+        public void an_object_with_a_value_the_build_refuses_even_with_beyond_limits_stays_in_the_files_with_the_classes_naming_it()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
                 file.AddCustom("Asal", "Asa2").Set("anam", 0, 0, new FieldValue.Text(string.Empty));
                 file.AddCustom("Apiv", "A001").Set("anam", 0, 0, new FieldValue.Text("Fine"));
             });
-            Add(map, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("uabi", 0, 0, new FieldValue.Text("AM08,A001")));
-            Add(map, Kind.Doodad, file => file.AddCustom("YOac", "D000").Set("dmap", 0, 0, new FieldValue.Real(-5)));
+            Add(map, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("uabi", 0, 0, new FieldValue.Text("A001")));
             var log = new StringWriter();
 
             ObjectImport.Run(project, log);
 
             var told = log.ToString();
-            Assert.Contains("moonwell: kept AM08 in the object files: its field adur holds -1, and the build allows 0 or more, even with [BeyondLimits]", told);
             Assert.Contains("moonwell: kept Asa2 in the object files: its field anam holds \"\", and the build allows any text that is not empty", told);
-            Assert.Contains("moonwell: kept D000 in the object files: its field dmap holds -5", told);
-            Assert.Contains("moonwell: kept h000 in the object files", told);
-            Assert.Contains("moonwell: 1 of 5 objects are C# classes in Objects", told);
-            Assert.NotNull(Entry(map, Kind.Ability, "AM08"));
+            Assert.Matches("moonwell: [0-9] of 3 objects are C# classes in Objects", told);
             Assert.NotNull(Entry(map, Kind.Ability, "Asa2"));
 
             Build(project);

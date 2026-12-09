@@ -57,5 +57,52 @@ namespace Moonwell.Objects.Tests
             Assert.Equal($"Blocks {Gold}10|r% of the damage.", defend.TooltipExtended[1]);
             Assert.Equal(1, defend.TooltipExtended.Count);
         }
+
+        [Fact]
+        public void a_given_title_stays_and_the_rest_is_described()
+        {
+            Assert.Equal("Buy Cheese", new TitledPotion().Tooltip);
+            Assert.Contains("Restores", new TitledPotion().TooltipExtended);
+            var bolt = new TitledBolt();
+            Assert.Equal("Smite!", bolt.Tooltip[3]);
+            Assert.Equal("Learn Smite - [|cffffcc00Level %d|r]", bolt.TooltipLearn);
+        }
+
+        [Fact]
+        public void a_helper_puts_a_field_by_id_on_the_object_it_is_given()
+        {
+            var bolt = new TitledBolt();
+
+            Setup.Quicken(bolt);
+
+            Assert.Equal(2f, bolt.Cooldown[1]);
+        }
+    }
+
+    /// <summary>A potion of a map's own with a title of its own over Describe's.</summary>
+    public class TitledPotion : Moonwell.Objects.Items.AlleriasFluteOfAccuracy
+    {
+        public TitledPotion()
+        {
+            Describe("Cheese", tip => "Restores " + tip.Number(250) + " life.", "Buy Cheese");
+        }
+    }
+
+    /// <summary>Storm Bolt with a title of its own over Describe's.</summary>
+    public class TitledBolt : Moonwell.Objects.Human.Abilities.StormBolt
+    {
+        public TitledBolt()
+        {
+            Describe("Smite", tip => "Hits.", "Smite!");
+        }
+    }
+
+    /// <summary>A helper shared by classes of different bases puts a field by its id on the object it is given.</summary>
+    public static class Setup
+    {
+        public static void Quicken(StandardAbility ability)
+        {
+            ability.Set("acdn", 1, 2f);
+        }
     }
 }

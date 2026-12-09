@@ -215,7 +215,18 @@ namespace Moonwell.Engine
                     Register(Natives.EVENT_PLAYER_UNIT_UPGRADE_FINISH, () => UpgradeAction(Upgrading.Finished));
                     break;
                 case GameEvent.Train:
+                    Register(Natives.EVENT_PLAYER_UNIT_TRAIN_START, () => TrainTypeAction(Constructing.Started));
+                    Register(Natives.EVENT_PLAYER_UNIT_TRAIN_CANCEL, () => TrainTypeAction(Constructing.Cancelled));
                     Register(Natives.EVENT_PLAYER_UNIT_TRAIN_FINISH, TrainAction);
+                    break;
+                case GameEvent.Attack:
+                    Register(Natives.EVENT_PLAYER_UNIT_ATTACKED, AttackAction);
+                    break;
+                case GameEvent.ItemUse:
+                    Register(Natives.EVENT_PLAYER_UNIT_USE_ITEM, ItemUseAction);
+                    break;
+                case GameEvent.Revive:
+                    Register(Natives.EVENT_PLAYER_HERO_REVIVE_FINISH, ReviveAction);
                     break;
                 case GameEvent.Delivery:
                     for (var slot = 0; slot < Natives.bj_MAX_PLAYERS; slot++)
@@ -267,7 +278,7 @@ namespace Moonwell.Engine
         {
             try
             {
-                Inbound.OwnerChanged(Natives.GetTriggerUnit());
+                Inbound.OwnerChanged(Natives.GetTriggerUnit(), Natives.GetChangingUnitPrevOwner());
             }
             catch (Exception error)
             {
@@ -393,6 +404,15 @@ namespace Moonwell.Engine
             else
             {
                 Natives.DisplayTimedTextToPlayer(player, 0.0f, 0.0f, seconds, text);
+            }
+        }
+
+        /// <summary>Shows a chat line on the viewer's machine only, as the other player's.</summary>
+        public void ShowChatTo(player viewer, player from, int channel, string line)
+        {
+            if (Natives.GetLocalPlayer() == viewer)
+            {
+                Natives.BlzDisplayChatMessage(from, channel, line);
             }
         }
 
@@ -761,6 +781,25 @@ namespace Moonwell.Engine
             return foundItems;
         }
 
+        /// <summary>The items the game lists in a rect, through the rect kept for these calls.</summary>
+        public void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found)
+        {
+            found.Clear();
+            if (searchRect == null)
+            {
+                searchRect = Natives.Rect(minX, minY, maxX, maxY);
+            }
+            else
+            {
+                Natives.SetRect(searchRect, minX, minY, maxX, maxY);
+            }
+
+            var outer = foundItems;
+            foundItems = found;
+            Natives.EnumItemsInRect(searchRect, null, CollectItem);
+            foundItems = outer;
+        }
+
         /// <summary>Every destructable in the world.</summary>
         public List<destructable> DestructablesInWorld()
         {
@@ -822,6 +861,18 @@ namespace Moonwell.Engine
         public int ItemTypeId(item item)
         {
             return Natives.GetItemTypeId(item);
+        }
+
+        /// <summary>The name of an item, from the game: GetItemName.</summary>
+        public string ItemNameOf(item item)
+        {
+            return Natives.GetItemName(item);
+        }
+
+        /// <summary>Sets the name of one item: BlzSetItemName.</summary>
+        public void RenameItem(item item, string name)
+        {
+            Natives.BlzSetItemName(item, name);
         }
 
         /// <summary>The type id of a destructable; 0 once the game has removed it.</summary>
@@ -1077,6 +1128,23 @@ namespace Moonwell.Engine
         public int DefenseTypeOf(unit unit)
         {
             return Natives.BlzGetUnitIntegerField(unit, Natives.UNIT_IF_DEFENSE_TYPE);
+        }
+
+        /// <summary>BlzSetUnitIntegerField of UNIT_IF_DEFENSE_TYPE.</summary>
+        public void SetDefenseTypeOf(unit unit, int code)
+        {
+            Natives.BlzSetUnitIntegerField(unit, Natives.UNIT_IF_DEFENSE_TYPE, code);
+        }
+
+        /// <summary>BlzGetUnitIntegerField of the unit's bounty fields.</summary>
+        public int BountyOf(unit unit, bool lumber, int part)
+        {
+            if (lumber)
+            {
+                return Natives.BlzGetUnitIntegerField(unit, part == 0 ? Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_BASE : part == 1 ? Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_NUMBER_OF_DICE : Natives.UNIT_IF_LUMBER_BOUNTY_AWARDED_SIDES_PER_DIE);
+            }
+
+            return Natives.BlzGetUnitIntegerField(unit, part == 0 ? Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_BASE : part == 1 ? Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_NUMBER_OF_DICE : Natives.UNIT_IF_GOLD_BOUNTY_AWARDED_SIDES_PER_DIE);
         }
 
         /// <summary>SetUnitPathing.</summary>
@@ -1411,6 +1479,33 @@ namespace Moonwell.Engine
         public void EndAbilityCooldown(unit unit, int abilityId)
         {
             Natives.BlzEndUnitAbilityCooldown(unit, abilityId);
+        }
+
+        /// <summary>UnitResetCooldown.</summary>
+        public void ResetCooldowns(unit unit)
+        {
+            Natives.UnitResetCooldown(unit);
+        }
+
+        /// <summary>The number of levels of an ability the unit has, from its ABILITY_IF_LEVELS field; 0 when it lacks it.</summary>
+        public int AbilityLevelCount(unit unit, int abilityId)
+        {
+            var ability = Natives.BlzGetUnitAbility(unit, abilityId);
+            return ability == null ? 0 : Natives.BlzGetAbilityIntegerField(ability, Natives.ABILITY_IF_LEVELS);
+        }
+
+        /// <summary>BlzUnitDisableAbility.</summary>
+        public void DisableAbility(unit unit, int abilityId, bool disable, bool hideButton)
+        {
+            Natives.BlzUnitDisableAbility(unit, abilityId, disable, hideButton);
+        }
+
+        /// <summary>SelectHeroSkill, where the ability's level before and after tells whether the skill was learned.</summary>
+        public bool LearnSkill(unit hero, int abilityId)
+        {
+            var before = Natives.GetUnitAbilityLevel(hero, abilityId);
+            Natives.SelectHeroSkill(hero, abilityId);
+            return Natives.GetUnitAbilityLevel(hero, abilityId) > before;
         }
 
         /// <summary>The mana cost of a unit's ability at a level.</summary>
@@ -2580,13 +2675,10 @@ namespace Moonwell.Engine
             return Natives.GetLocationZ(spot);
         }
 
-        /// <summary>GetWorldBounds' edges; the rect is removed after.</summary>
+        /// <summary>GetWorldBounds' edges, read from the rect made once at the start, so the read makes no handle.</summary>
         public float[] WorldBounds()
         {
-            var world = Natives.GetWorldBounds();
-            var bounds = new float[] { Natives.GetRectMinX(world), Natives.GetRectMinY(world), Natives.GetRectMaxX(world), Natives.GetRectMaxY(world) };
-            Natives.RemoveRect(world);
-            return bounds;
+            return new float[] { Natives.GetRectMinX(bounds), Natives.GetRectMinY(bounds), Natives.GetRectMaxX(bounds), Natives.GetRectMaxY(bounds) };
         }
 
         /// <summary>AddWeatherEffect over a rect made for it and removed after; the game makes it off (seen 11-06).</summary>
@@ -3460,6 +3552,58 @@ namespace Moonwell.Engine
             catch (Exception error)
             {
                 Errors.Report("Moonwell.Train", error);
+            }
+        }
+
+        /// <summary>Hands a building's training start or cancel, with the unit type, to Constructing.</summary>
+        private static void TrainTypeAction(int kind)
+        {
+            try
+            {
+                Constructing.TrainType(Natives.GetTriggerUnit(), Natives.GetTrainedUnitType(), kind);
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Train", error);
+            }
+        }
+
+        /// <summary>Hands a unit's start of an attack to Inbound: the attacker, then the attacked unit.</summary>
+        private static void AttackAction()
+        {
+            try
+            {
+                Inbound.Attacked(Natives.GetAttacker(), Natives.GetTriggerUnit());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Attack", error);
+            }
+        }
+
+        /// <summary>Hands a unit's use of an item to Inbound.</summary>
+        private static void ItemUseAction()
+        {
+            try
+            {
+                Inbound.ItemUsed(Natives.GetTriggerUnit(), Natives.GetManipulatedItem());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.ItemUse", error);
+            }
+        }
+
+        /// <summary>Hands a hero's finished revive to Inbound.</summary>
+        private static void ReviveAction()
+        {
+            try
+            {
+                Inbound.Revived(Natives.GetRevivingUnit());
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Revive", error);
             }
         }
 

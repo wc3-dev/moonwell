@@ -27,6 +27,7 @@ public static class SharedFields
         [Kind.Item] = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["iuse"] = "Charges",
+            ["unam"] = "Name",
         },
         [Kind.Destructable] = new Dictionary<string, string>(StringComparer.Ordinal)
         {

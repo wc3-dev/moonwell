@@ -560,8 +560,67 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             if (HashName(conversion.Operand) is { } hash && IsCollection(conversion.Type)
                 && !(conversion.Parent is IForEachLoopOperation loop && loop.Collection == conversion))
             {
-                context.ReportDiagnostic(Diagnostic.Create(Rules.HashLoop, conversion.Operand.Syntax.GetLocation(), Article(hash)));
+                var who = Article(hash);
+                if (conversion.Parent is IArgumentOperation { Parameter: { } parameter })
+                {
+                    var (order, use) = UseOf(parameter);
+                    if (!order)
+                    {
+                        return;
+                    }
+
+                    if (use != null)
+                    {
+                        who += $" given as {conversion.Type!.Name} to {parameter.ContainingSymbol.Name}, which uses it with {use},";
+                    }
+                }
+
+                context.ReportDiagnostic(Diagnostic.Create(Rules.HashLoop, conversion.Operand.Syntax.GetLocation(), who));
             }
+        }
+
+        private static readonly string[] OrderFree = { "Contains", "Count", "Add", "Remove", "Clear", "IsReadOnly" };
+
+        /// <summary>
+        /// What a method written in the map does with a parameter that takes a collection interface: order is false when
+        /// every use is Contains, Count, Add, Remove, Clear or IsReadOnly on it, which do not depend on the order of a
+        /// hashed collection. Otherwise order is true, and use names the first other use (foreach, a member, or passing
+        /// it on), or is null where the method is not seen.
+        /// </summary>
+        private (bool Order, string? Use) UseOf(IParameterSymbol parameter)
+        {
+            if (parameter.ContainingSymbol is not IMethodSymbol { DeclaringSyntaxReferences.Length: > 0 } method
+                || method.DeclaringSyntaxReferences[0].GetSyntax() is not { } root)
+            {
+                return (true, null);
+            }
+
+            var model = compilation.GetSemanticModel(root.SyntaxTree);
+            foreach (var name in root.DescendantNodes().OfType<IdentifierNameSyntax>())
+            {
+                if (name.Identifier.Text != parameter.Name || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name).Symbol?.OriginalDefinition, parameter.OriginalDefinition))
+                {
+                    continue;
+                }
+
+                if (name.Parent is MemberAccessExpressionSyntax access && access.Expression == name)
+                {
+                    if (!OrderFree.Contains(access.Name.Identifier.Text))
+                    {
+                        return (true, access.Name.Identifier.Text);
+                    }
+                }
+                else if (name.Parent is ForEachStatementSyntax)
+                {
+                    return (true, "foreach");
+                }
+                else
+                {
+                    return (true, "being passed on");
+                }
+            }
+
+            return (false, null);
         }
 
         /// <summary>MW0004 for the keys or values of a dictionary interface given as they are to an IEnumerable parameter (LINQ on them), or kept in a variable of such a type to loop over later, where no conversion shows.</summary>
@@ -893,7 +952,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
 
         private static string Why(string banned) => banned switch
         {
-            "double" => "is a single-precision float in the game's Lua; use float",
+            "double" => "is a single-precision float in the game's Lua; use float, and MathF (MathF.Pow, MathF.Floor) in place of Math",
             "uint" => "arithmetic becomes a float in the game's Lua; use int",
             "decimal" => "is an ordinary number in the game's Lua, so 0.1m + 0.2m is not 0.3m; use int or float",
             _ => "is a 32-bit integer in the game's Lua; use int",

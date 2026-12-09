@@ -55,7 +55,7 @@ namespace Moonwell
                     var at = rows.Count;
                     var row = Add(new Button { Height = rowHeight });
                     PlaceRow(row, at);
-                    row.Clicked += who => Clicked(who, at);
+                    row.Clicked += who => RowClicked(who, at);
                     row.Wheel += Scrolled;
                     rows.Add(row);
                 }
@@ -178,7 +178,7 @@ namespace Moonwell
             row.Attach(FramePoint.TopRight, this, FramePoint.TopRight, -ScrollWidth - 0.004f, -at * rowHeight);
         }
 
-        private void Clicked(Player who, int row)
+        private void RowClicked(Player who, int row)
         {
             var at = first + row;
             if (at < items.Count)

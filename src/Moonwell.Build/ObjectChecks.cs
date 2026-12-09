@@ -70,14 +70,57 @@ namespace Moonwell.Build
             bool oldScriptHidden = false)
         {
             var objects = new Objects(declarations, ids, standard, set);
-            Placeholders(objects, sourceMapIds);
+            Placeholders(objects, sourceMapIds, log);
             foreach (var warning in CommandCards(objects, code.AllowClash).Concat(oldScriptHidden ? Enumerable.Empty<string>() : Unused(declarations, ids, placed, code, namedByKept)))
             {
                 log.WriteLine("warning: " + warning);
             }
         }
 
-        private static void Placeholders(Objects objects, IReadOnlySet<string> sourceMapIds)
+        // The columns of the game's ability table (Units\AbilityData.slk, 3.0.1.24371) a placeholder reads, with the level after:
+        // DataA1, Dur1, Cool1. A standard ability shows 0 for one in another case (<Aslo,dur1>, seen 11-28), a map's own ability
+        // reads it in any case (seen 10-29).
+        private static readonly string[] AbilityKeys =
+        {
+            "DataA", "DataB", "DataC", "DataD", "DataE", "DataF", "DataG", "DataH", "DataI", "DataJ", "DataK", "DataL", "DataM",
+            "DataN", "DataO", "DataP", "DataQ", "DataR", "DataS", "DataT",
+            "Dur", "HeroDur", "Cool", "Cost", "Rng", "Area", "Cast", "BuffID", "EfctID", "UnitID",
+        };
+
+        // Columns of the table that hold text or are no number, which a placeholder shows as 0 whatever the level: not named as mistakes.
+        private static readonly string[] AbilityOtherKeys =
+        {
+            "Name", "Tip", "Ubertip", "Untip", "Unubertip", "Hotkey", "Unhotkey", "Art", "Researchtip", "Researchubertip", "Researchhotkey",
+            "Targs", "Levels", "ReqLevel", "LevelSkip", "Priority", "Hero", "Item", "Requires", "Race", "Order", "Orderon", "Orderoff", "Animnames", "Missileart", "Targetart", "Casterart",
+        };
+
+        private static readonly Regex KeyParts = new Regex(@"^([A-Za-z]+)(\d*)$", RegexOptions.CultureInvariant);
+
+        // A warning for an ability's key that is in another case than the game's, or that the ability's table has no column for; null for a key that is right or not known.
+        private static string? KeyWarning(Objects objects, string id, string key)
+        {
+            var parts = KeyParts.Match(key);
+            if (!parts.Success || !objects.IsAbility(id))
+            {
+                return null;
+            }
+
+            var name = parts.Groups[1].Value;
+            if (AbilityKeys.Contains(name, StringComparer.Ordinal))
+            {
+                return null;
+            }
+
+            var right = AbilityKeys.FirstOrDefault(known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
+            if (right != null)
+            {
+                return objects.IsDeclared(id) ? null : $"the game shows 0 for a standard ability's key in that case: write {right}{parts.Groups[2].Value}";
+            }
+
+            return AbilityOtherKeys.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : $"an ability has no {name} column, so the game shows 0 (the keys are DataA1 to DataT1, {string.Join(", ", AbilityKeys.Where(known => !known.StartsWith("Data", StringComparison.Ordinal)).Select(known => known + "1"))} and so on)";
+        }
+
+        private static void Placeholders(Objects objects, IReadOnlySet<string> sourceMapIds, TextWriter log)
         {
             foreach (var declared in objects.Declared)
             {
@@ -102,6 +145,11 @@ namespace Moonwell.Build
                         if (level.Success && levels > 0 && int.Parse(level.Value, CultureInfo.InvariantCulture) > levels)
                         {
                             throw new BuildException($"{where}, a level past the {Count(levels, "level")} of {id}, and the game shows 0 or another level's number there");
+                        }
+
+                        if (KeyWarning(objects, id, tag.Groups[2].Value) is { } warning)
+                        {
+                            log.WriteLine($"warning: {where}, and {warning}");
                         }
                     }
                 }
@@ -355,6 +403,18 @@ namespace Moonwell.Build
             }
 
             public IReadOnlyList<DeclaredObject> Declared => declarations.Objects;
+
+            /// <summary>Whether an id is an ability of the map's or of the game's.</summary>
+            public bool IsAbility(string id)
+            {
+                return byId.TryGetValue(id, out var declared) ? declared.Kind == "ability" : abilityIds.Contains(id);
+            }
+
+            /// <summary>Whether an id is an object the map declares.</summary>
+            public bool IsDeclared(string id)
+            {
+                return byId.ContainsKey(id);
+            }
 
             public bool Exists(string id)
             {
