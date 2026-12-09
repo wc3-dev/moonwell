@@ -229,7 +229,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     "warning: Sample.Bolt: arut has the placeholder <Aslo,dur1>, and the game shows 0 for a standard ability's key in that case: write Dur1",
-                    "warning: Sample.Bolt: arut has the placeholder <A001,Duration1>, and an ability has no Duration column, so the game shows 0 (the keys are DataA1, DataB1, DataC1, DataD1, DataE1, DataF1, DataG1, DataH1, DataI1, Dur1, HeroDur1, Cool1, Cost1, Rng1, Area1, Cast1, BuffID1, EfctID1, UnitID1 and so on)",
+                    "warning: Sample.Bolt: arut has the placeholder <A001,Duration1>, and an ability has no Duration column, so the game shows 0 (the keys are DataA1 to DataT1, Dur1, HeroDur1, Cool1, Cost1, Rng1, Area1, Cast1, BuffID1, EfctID1, UnitID1 and so on)",
                 },
                 warnings);
         }
