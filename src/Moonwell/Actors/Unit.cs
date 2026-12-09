@@ -975,6 +975,10 @@ namespace Moonwell
                     }
 #endif
                     Runtime.World.SetPaused(Handle, value);
+                    if (!value)
+                    {
+                        Inbound.NoteUnpaused(Handle);
+                    }
                 }
             }
         }

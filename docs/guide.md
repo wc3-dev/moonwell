@@ -963,7 +963,10 @@ public sealed class Border : GameComponent
   neither the unit's. The game's own orders run nothing: the stunned order, and the order a stun's end gives back.
   Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive, not paused and not in a
   transport, as when a player ends its Defend. The game gives it too just before a death, when a unit is removed, when a
-  pause begins or ends and when a unit is loaded; those run nothing. A unit given to another player also gets it, after
+  pause begins and when a unit is loaded; those run nothing. The end of a pause made through `Unit.Paused` is not heard
+  either: the game gives that undefend about 0.01 s later (seen 12-09), when the unit reads as it does for a player's,
+  so Moonwell drops an undefend within 0.05 s of its own un-pause (a player's undefend that close to one is lost too). A
+  raw `PauseUnit` in map code, bypassing Moonwell, can't be tracked, and its undefend is heard. A unit given to another player also gets it, after
   its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
   spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
