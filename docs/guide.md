@@ -821,12 +821,12 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
 - `After(0, action)` inside a timer runs in the same instant, as the game's own 0 s timer does. More than 10000 timer
   runs in one instant (a timer that keeps starting itself, say) are reported, and the rest wait 1/32 s. `Every` needs
   seconds above 0: 0 or less is reported, and that timer never runs.
-- Timers due in the same instant run by due time, then in the order they were scheduled: an `After` or `Every` is
-  scheduled when it is made, and a repeating timer is scheduled again at each of its runs. A repeating timer is moved on
-  to its next run before its action runs, as the game's periodic timer is (its due time is its start plus a whole number
-  of intervals, so it does not drift), so `Remaining` inside its run is the time to the next one, and a timer its run
-  starts for the next run's instant comes after that run. So an `Every(1f, ...)` made first and an `After(1f, ...)`
-  made by a wait that ran at 1 s run, at 2 s, the wait first. Timers due within the same millisecond count as the same
+- Timers due in the same instant run by due time, then in the order they were started, as the game's do: an `After` or
+  `Every` is started when it is made, and a repeating timer keeps the place of its start at every run. A repeating timer
+  is moved on to its next run before its action runs, as the game's periodic timer is (its due time is its start plus a
+  whole number of intervals, so it does not drift), so `Remaining` inside its run is the time to the next one. So an
+  `Every(1f, ...)` made first runs at 2 s before an `After(2f, ...)` made after it, and before an `After(1f, ...)` made
+  at 1 s, by a wait or by the Every's own run. Timers due within the same millisecond count as the same
   instant. The two exceptions are Moonwell's own: a buff's expiry runs after the other timers due in its millisecond, so
   the buff's last tick comes first. Stopping a repeating timer with `End` inside its own action works, and it does not
   run again. The same order holds in a simulation.

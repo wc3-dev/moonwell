@@ -60,8 +60,8 @@ namespace Moonwell.Testing
 
         /// <summary>
         /// A repeating timer is moved on to its next run before its action runs, as the game's periodic timer is: Remaining inside the
-        /// run is the interval, and a timer the run starts for the same instant as the next run comes after it. An Every made first
-        /// still runs after an After made later that is due with its re-armed run, as the re-arm counts as scheduled at the run.
+        /// run is the interval, and a timer the run starts for the same instant as the next run comes after it. The Every keeps the
+        /// place of its start, as the game's periodic timer does (seen 12-09): made first, it runs before an After made later that is due with it.
         /// </summary>
         public static void PeriodicRearmsBeforeItsRun(FakeWorld world)
         {
@@ -79,14 +79,14 @@ namespace Moonwell.Testing
             });
             Game.Instance.After(2f, () => { log.Add("made after the Every"); });
             world.Advance(2f);
-            Expect.Equal("e, made after the Every, e, started in the run", string.Join(", ", log.ToArray()), "at 2 s: the After made at 0, then the re-armed run, then the one started at 1");
+            Expect.Equal("e, e, made after the Every, started in the run", string.Join(", ", log.ToArray()), "at 2 s: the Every, then the After made at 0, then the one started at 1");
             Expect.Near(1f, remaining[0], "Remaining inside the first run is the interval");
             Expect.Near(1f, remaining[1], "and the second");
         }
 
         /// <summary>
-        /// Timers due in the same instant run by due time, then in the order they were scheduled: a repeating timer's re-arm counts as
-        /// scheduled at its run, so a chain of waits made at that run comes before the repeating timer's next run when it was made first.
+        /// Timers due in the same instant run by due time, then in the order they were started: a repeating timer keeps the place of its
+        /// start, so a wait chained at 1 s runs after an Every made at 0, as in the game (seen 12-09).
         /// </summary>
         public static void SameInstantOrder(FakeWorld world)
         {
@@ -98,7 +98,7 @@ namespace Moonwell.Testing
             });
             Game.Instance.Every(1f, () => { log.Add("e"); });
             world.Advance(2f);
-            Expect.Equal("a1, e, a2, e", string.Join(", ", log.ToArray()), "the wait chained at 1 s before the Every's run at 2 s");
+            Expect.Equal("a1, e, e, a2", string.Join(", ", log.ToArray()), "the wait chained at 1 s after the Every's run at 2 s");
         }
 
         /// <summary>A timer's run never reads a time before its due time: a timer due 0.0005 s after another's runs in the same wake, and Game.Time there is not before it.</summary>
