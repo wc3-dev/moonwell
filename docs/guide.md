@@ -4942,7 +4942,7 @@ text of 13 letters takes about 3 ms of every game second, and one of 53 about 11
 
 `Game.Random` draws from the game's own random generator, the one every machine shares: `Game.Random.Int(1, 6)` (both
 ends included), `Real(0f, 1f)`, `Chance(0.25f)` (true one time in four), `Angle()` in degrees, `Pick(list)` and
-`Shuffle(list)`. `Pick(list)` draws once (`Int(0, list.Count - 1)`), unlike Blizzard's `ForcePickRandomPlayer`, which draws once per force member and consumes more RNG calls on the same seed. `new Dice(seed)` is a generator of its own with the same methods: the same seed gives the same numbers
+`Shuffle(list)`. `Real` draws through `GetRandomInt`; `Game.Random.NativeReal(low, high)` draws through the game's `GetRandomReal` instead, for a port that must replay the game's own real draws (on a `new Dice(seed)` it is `Real`). `Pick(list)` draws once (`Int(0, list.Count - 1)`), unlike Blizzard's `ForcePickRandomPlayer`, which draws once per force member and consumes more RNG calls on the same seed. `new Dice(seed)` is a generator of its own with the same methods: the same seed gives the same numbers
 in every game and in .NET tests, for a level built from a seed. Neither may be used inside `Local.For`, where only one
 machine would draw (MW0001), and `new Random()` without a seed is refused everywhere (MW0038).
 

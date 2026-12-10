@@ -3250,6 +3250,9 @@ namespace Moonwell.Engine
         /// <summary>GetRandomInt.</summary>
         public int RandomBetween(int low, int high) => Natives.GetRandomInt(low, high);
 
+        /// <summary>GetRandomReal.</summary>
+        public float RandomRealBetween(float low, float high) => Natives.GetRandomReal(low, high);
+
         /// <summary>IsUnitLoaded.</summary>
         public bool IsLoaded(unit unit) => Natives.IsUnitLoaded(unit);
 

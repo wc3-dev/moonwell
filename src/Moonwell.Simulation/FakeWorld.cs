@@ -5069,6 +5069,15 @@ namespace Moonwell
             return Pick(low, high);
         }
 
+        /// <summary>The game's random real numbers: low, the first allowed, unless a case sets another way to pick.</summary>
+        public System.Func<float, float, float> PickReal = (low, high) => low;
+
+        /// <summary>A number from PickReal.</summary>
+        public float RandomRealBetween(float low, float high)
+        {
+            return PickReal(low, high);
+        }
+
         /// <summary>A destructable the runtime asked the game to make: its type, place, facing, scale and variation.</summary>
         public sealed class DestructableSpawn
         {

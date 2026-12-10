@@ -1211,6 +1211,9 @@ namespace Moonwell.Hosting
         /// <summary>A whole number from low to high, both included, from the game's random numbers, which every machine shares.</summary>
         int RandomBetween(int low, int high);
 
+        /// <summary>A real number from the game's random numbers, which every machine shares: GetRandomReal(low, high), one draw.</summary>
+        float RandomRealBetween(float low, float high);
+
         /// <summary>A placed unit the script made, by World Editor's name for it without <c>gg_unit_</c>; null when there is none.</summary>
         unit? PlacedUnit(string name);
 
