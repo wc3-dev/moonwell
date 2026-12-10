@@ -33,5 +33,22 @@ namespace Moonwell
             Dev.Check(area >= 1, "GroundTiles.Paint: an area of 1 or more");
             Runtime.World.PaintTiles(x, y, tile, variation, area, (int)shape);
         }
+
+        /// <summary>
+        /// Makes every corner of the whole map that holds the tile <c>from</c> hold <c>to</c>, in a scope. The game takes about
+        /// 3 µs for a paint and the reads cost besides, so a map of 480 by 480 (231,000 corners) is not done in one frame: it
+        /// is worked through 1,500 corners every 1/32 s, about 5 s, and the returned <c>TileRetile</c> says how far it is
+        /// (<c>Progress</c>, <c>IsDone</c>) and calls <c>done</c> at the end. Ending its scope stops it; what it painted stays.
+        /// </summary>
+        public static TileRetile Replace(int from, int to, Scope scope, int variation = -1, int cornersPerStep = 1500, System.Action? done = null)
+        {
+            return TileRetile.Whole(from, to, scope, variation, cornersPerStep, done);
+        }
+
+        /// <summary>Makes every corner inside a rect that holds the tile <c>from</c> hold <c>to</c>, as <c>Replace</c> does, in steps.</summary>
+        public static TileRetile Replace(int from, int to, float left, float bottom, float right, float top, Scope scope, int variation = -1, int cornersPerStep = 1500, System.Action? done = null)
+        {
+            return TileRetile.In(from, to, left, bottom, right, top, scope, variation, cornersPerStep, done);
+        }
     }
 }

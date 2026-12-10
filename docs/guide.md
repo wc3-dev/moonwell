@@ -506,6 +506,11 @@ public sealed class Champion : Human.Units.Paladin
   `Destructable.Create<Gate>(x, y, scope)` a destructable, facing 270 degrees, at scale 1 and in its type's first model
   (variation 0) unless they follow. `new Champion()` gives an object with nothing in the game behind it, and is error
   MW0046.
+- `gate.Replace(typeId)` (or `gate.Replace<Stump>()`) swaps a destructable for another type in the same place and
+  scope: it makes the new one first, at the ground's height, then removes the old one, so a type the game makes none of
+  throws and leaves the old one standing. The game gives no facing, scale or variation to read back, so pass them
+  (`gate.Replace(typeId, facing: 90f, scale: 1.5f)`) or the new one gets the defaults; the old one's components, life,
+  name and tint are not carried over. The old object is gone after, and the call returns the new one.
 - `[Pooled]` on a unit class keeps its units when they end (`Remove()`, or their scope ending) hidden, and
   `Unit.Create` gives a kept one out again, as a new object of the class: making a unit costs the game about ten times
   what hiding, moving and showing one does (0.4 ms against 0.04), which shows when a wave of units comes at once. A
@@ -2327,6 +2332,14 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   more: it ends with no scope and Moonwell does not paint it again after a load, so for ground that comes back use
   `Terrain.SetTile`. `Terrain.Tile` reads through `GroundTiles.At`, and `SetTile` paints through `GroundTiles.Paint`, one
   corner each. The tile is a number as `Tile`'s, and the map's tile list still decides what is drawn.
+- `GroundTiles.Replace(from, to, scope)` makes every corner of the whole map that holds one tile hold another, and
+  `GroundTiles.Replace(from, to, left, bottom, right, top, scope)` those in a rect. It reads each corner and paints the
+  ones that match, so a map of 480 by 480 (231,000 corners, 65 by 65 on a 64 map) is not done in one frame: it takes 1,500
+  corners every 1/32 s, about 5 s on a 480 map (`cornersPerStep` changes that). It returns a `TileRetile` with
+  `Progress` (0 to 1), `IsDone`, `Examined` and `Painted`, and calls the `done` given once, at the end. Ending its scope
+  stops it, and what it painted stays. It is the game's paint as `GroundTiles.Paint` is: not held, not painted again
+  after a load. How long the game's reads take over a whole map has not been measured: the default step is a guess
+  from the 3 µs a paint took (not checked in the game), so set a smaller `cornersPerStep` if a frame stutters.
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.

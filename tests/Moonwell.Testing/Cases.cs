@@ -2487,6 +2487,8 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "tiles.read-and-paint", Run = TileCases.ReadAndPaint });
             list.Add(new Case { Name = "tiles.shape-and-area", Run = TileCases.ShapeAndArea });
+            list.Add(new Case { Name = "tiles.retile-in-steps", Run = TileCases.RetileInSteps });
+            list.Add(new Case { Name = "tiles.retile-rect-and-end", Run = TileCases.RetileRectAndEnd });
         }
 
         /// <summary>Adds the sound and music cases.</summary>
@@ -3027,6 +3029,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "destructables.remove-after-death", Run = DestructableCases.RemoveAfterDeath });
             list.Add(new Case { Name = "destructables.remove-living", Run = DestructableCases.RemoveLiving });
             list.Add(new Case { Name = "destructables.create-in-scope", Run = DestructableCases.CreateInScope });
+            list.Add(new Case { Name = "destructables.replace", Run = DestructableCases.Replace });
             list.Add(new Case { Name = "destructables.create-class", Run = DestructableCases.CreateClass });
             list.Add(new Case { Name = "destructables.create-unmakeable", Run = DestructableCases.CreateUnmakeable });
             list.Add(new Case { Name = "destructables.create-in-ended-scope", Run = DestructableCases.CreateInEndedScope });

@@ -176,6 +176,34 @@ namespace Moonwell.Testing
             Expect.True(gate.HasEnded, "the removed destructable has ended");
         }
 
+        /// <summary>Replace makes the new destructable first, in the same place and scope, at the ground's height, with the facing, scale and variation given, then removes the old one; a type the game makes none of throws and leaves the old one standing.</summary>
+        public static void Replace(FakeWorld world)
+        {
+            world.Ground = (x, y) => 40f;
+            var scope = new TestScope("scope", new List<string>());
+            var old = Destructable.Create(ObjectTypes.FourCC("LTlt"), 640f, 320f, scope);
+            var stump = old.Replace(ObjectTypes.FourCC("LTbr"), 90f, 2f, 1);
+            var asked = world.DestructableSpawns[1];
+            Expect.Equal(ObjectTypes.FourCC("LTbr"), asked.TypeId, "the new type");
+            Expect.Near(640f, asked.X, "the same x");
+            Expect.Near(320f, asked.Y, "the same y");
+            Expect.Near(40f, asked.Z, "at the ground's height");
+            Expect.Near(90f, asked.Facing, "the facing given");
+            Expect.Near(2f, asked.Scale, "the scale given");
+            Expect.Equal(1, asked.Variation, "the variation given");
+            Expect.Same(scope, stump.Parent, "in the old one's scope");
+            Expect.True(old.HasEnded && old.IsGone, "the old one is removed");
+            Expect.Equal(1, world.RemovedDestructables.Count, "the game removed one");
+            Expect.Same(old.Handle, world.RemovedDestructables[0], "the old one");
+            Expect.True(!stump.IsGone, "the new one stands");
+
+            world.Unmakeable.Add(ObjectTypes.FourCC("hfoo"));
+            Expect.Throws<MoonwellException>(() => stump.Replace(ObjectTypes.FourCC("hfoo")), "a type the game makes none of");
+            Expect.True(!stump.HasEnded && !stump.IsGone, "the one it was to replace stands");
+            Expect.Throws<MoonwellException>(() => old.Replace(ObjectTypes.FourCC("LTlt")), "one that is gone");
+            scope.End();
+        }
+
         /// <summary>Create makes a destructable of a type through the game, facing 270 at scale 1 and variation 0 unless given, takes it in where the game put it, and puts it in the scope, which removes it when it ends.</summary>
         public static void CreateInScope(FakeWorld world)
         {
