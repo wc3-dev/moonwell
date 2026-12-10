@@ -4734,6 +4734,19 @@ namespace Moonwell
             fake.Z2 = z2;
         }
 
+        /// <summary>Sets a lightning's colour, as this machine is asked to; a removed one fails the case.</summary>
+        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha)
+        {
+            var fake = bolts[bolt];
+            Live(fake.Ended, "lightning");
+            fake.Red = red;
+            fake.Green = green;
+            fake.Blue = blue;
+            fake.Alpha = alpha;
+            fake.Colourings++;
+            return true;
+        }
+
         /// <summary>Removes a lightning; a second removal fails the case.</summary>
         public void EndLightning(lightning bolt)
         {
