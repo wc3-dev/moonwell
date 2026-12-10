@@ -1,7 +1,7 @@
-# Runs the test projects that need no game install, each in its own job, on every push to main or a release branch and on
-# pull requests. Moonwell.Lua.Tests compiles with the game's common.j and Blizzard.j, which the repository cannot carry:
-# they come from the GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets (docs/contributing.md says how to set them). Moonwell.Build.Tests
-# reads the game's own storage, so it runs only on a machine with the game.
+# Runs every test project, each in its own job, on every push to main or a release branch and on pull requests. The
+# Lua and Build tests compile with the game's common.j and Blizzard.j, which the repository cannot carry: they come from
+# the GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets (docs/contributing.md says how to set them). The tests that read the game's
+# own storage or start the game ([InstallFact], MOONWELL_LAUNCH) skip here and run only on a machine with the game.
 name: Tests
 
 on:

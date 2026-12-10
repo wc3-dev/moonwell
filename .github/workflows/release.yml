@@ -1,8 +1,8 @@
 # Publishes Moonwell's packages to nuget.org by trusted publishing: nuget.org trusts this workflow file (policy owner
 # wc3-dev, repository moonwell, workflow file release.yml) and gives it a key for one hour, so no API key is stored.
 # A pushed tag v<version> publishes that tag; run the workflow by hand to publish a tag pushed before it existed.
-# The tests do not run here: tests.yml runs all but Moonwell.Build.Tests on each push, and that one needs the game, so run
-# it on a machine with the game before tagging.
+# The tests do not run here: tests.yml runs every test project on each push; the ones that need the game skip there, so run
+# them on a machine with the game before tagging.
 name: Release
 
 on:
