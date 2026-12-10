@@ -3476,6 +3476,20 @@ namespace Moonwell
             return true;
         }
 
+        /// <summary>Brings a dead hero back as an Ankh of Reincarnation does (seen 12-09): alive again at its place with the life given, and no revive event, as the game fires none.</summary>
+        public bool Reincarnate(unit hero, float life)
+        {
+            NoteGone(hero);
+            if (!dead.Remove(hero))
+            {
+                return false;
+            }
+
+            lives[hero] = life;
+            UnitRevived?.Invoke(hero);
+            return true;
+        }
+
         /// <summary>A flag as the hero calls record it: "True" or "False", the same on .NET and in Lua.</summary>
         private static string Flag(bool value)
         {
