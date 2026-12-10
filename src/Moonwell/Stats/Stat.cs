@@ -46,6 +46,9 @@ namespace Moonwell
         /// <summary>The game stats a base was set for, for a type or a class, which the units taken in after it must be given in the game; null until one is.</summary>
         private static List<Stat>? gameWithBases;
 
+        /// <summary>The stats, of any kind, a base was set for a type id, which a unit's morph may change; null until one is.</summary>
+        private static List<Stat>? withTypeIdBases;
+
         /// <summary>Makes a stat of the map's own, best kept in a static readonly field: public static readonly Stat Rage = new Stat("Rage", 0, least: 0, most: 100, whole: true). Every unit and player starts at the base; the total is held to the least and the most when given, and rounded half up when whole. A second stat with a name in use is reported in a development build, and Stat.Named finds the first.</summary>
         // [ChangesState]: a stat is kept by name (Stat.Named) and read on every unit and player, so one made inside Local.For
         // would be one machine's only. The ready-made stats made with it at their first use are found by name either way.
@@ -340,6 +343,7 @@ namespace Moonwell
         public void SetBase(int typeId, float value)
         {
             NoteGameBase();
+            NoteTypeIdBase();
             typeBases ??= new Dictionary<int, float>();
             typeBases[typeId] = value;
         }
@@ -348,6 +352,7 @@ namespace Moonwell
         public void SetBases(IEnumerable<KeyValuePair<int, float>> table)
         {
             NoteGameBase();
+            NoteTypeIdBase();
             typeBases ??= new Dictionary<int, float>();
             foreach (var row in table)
             {
@@ -365,6 +370,7 @@ namespace Moonwell
             }
 
             NoteGameBase();
+            NoteTypeIdBase();
             typeBases ??= new Dictionary<int, float>();
             for (var i = 0; i < typeIds.Length; i++)
             {
@@ -397,13 +403,48 @@ namespace Moonwell
                 }
             }
 
-            if (typeBases != null && typeBases.TryGetValue(unit.firstTypeId != 0 ? unit.firstTypeId : unit.DeclaredTypeId, out value))
+            if (typeBases != null && typeBases.TryGetValue(unit.typedFor != 0 ? unit.typedFor : unit.DeclaredTypeId, out value))
             {
                 return true;
             }
 
             value = 0.0f;
             return false;
+        }
+
+        private void NoteTypeIdBase()
+        {
+            withTypeIdBases ??= new List<Stat>();
+            if (!withTypeIdBases.Contains(this))
+            {
+                withTypeIdBases.Add(this);
+            }
+        }
+
+        /// <summary>The stats whose base differs between the type a unit's bases were last worked out for and its type now, found as a morph is noticed.</summary>
+        internal static List<Stat> TypeBaseChanges(Unit unit, int newTypeId)
+        {
+            var found = new List<Stat>();
+            if (withTypeIdBases != null)
+            {
+                for (var i = 0; i < withTypeIdBases.Count; i++)
+                {
+                    var stat = withTypeIdBases[i];
+                    if (stat.typeBases == null)
+                    {
+                        continue;
+                    }
+
+                    var had = stat.typeBases.TryGetValue(unit.typedFor, out var before);
+                    var has = stat.typeBases.TryGetValue(newTypeId, out var after);
+                    if (had != has || (had && before != after))
+                    {
+                        found.Add(stat);
+                    }
+                }
+            }
+
+            return found;
         }
 
         private void NoteGameBase()
@@ -647,6 +688,7 @@ namespace Moonwell
         internal static void PutBackAsMade()
         {
             gameWithBases = null;
+            withTypeIdBases = null;
             if (made != null)
             {
                 foreach (var stat in made.Values)

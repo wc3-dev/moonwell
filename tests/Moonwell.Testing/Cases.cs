@@ -179,6 +179,7 @@ namespace Moonwell.Testing
         private static void AddRelease032StatTable(List<Case> list)
         {
             list.Add(new Case { Name = "release032.stat-set-bases-table", Run = Release032StatTableCases.SetBasesTable });
+            list.Add(new Case { Name = "release033.stat-type-bases-follow-morph", Run = Release032StatTableCases.TypeBasesFollowMorph });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>

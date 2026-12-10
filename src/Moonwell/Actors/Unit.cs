@@ -83,8 +83,24 @@ namespace Moonwell
         /// <summary>The type id the game read when the unit was taken in, which picked its class and is the type of its Default: TypeId follows a morph, this does not. 0 for an object with no handle.</summary>
         internal int firstTypeId;
 
+        /// <summary>The type id the unit's per-type stat bases (Stat.SetBase and SetBases by type id) were last worked out for: the type it came in as, then the type it has after each morph Moonwell noticed (Retyped). 0 for an object with no handle.</summary>
+        internal int typedFor;
+
         /// <summary>The type id the unit had when its building upgrade started; 0 while none runs, or when Moonwell did not see it start.</summary>
         internal int upgradedFrom;
+
+        /// <summary>Takes a morph or an upgrade in: the unit's per-type stat bases are now the new type's row, put in the game and announced where they differ from the old type's. Run by the sweep, so within a quarter of a second of the game's change, and by a building's upgrade finish.</summary>
+        internal void Retyped(int newTypeId)
+        {
+            var changing = Stat.TypeBaseChanges(this, newTypeId);
+            if (changing.Count == 0)
+            {
+                typedFor = newTypeId;
+                return;
+            }
+
+            Stats.Retype(this, newTypeId, changing);
+        }
 
         /// <summary>The unit's type id, as the game reads it now. A morph (Bear Form, Metamorphosis) changes it when its morph time is up, and a building's upgrade when it finishes. The unit keeps the class it came in as, with that class's reactions, components, declared fields and Default. Once the game has removed the unit, the type it last had.</summary>
         [LocalSafe]
