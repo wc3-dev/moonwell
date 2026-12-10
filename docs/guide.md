@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.32.0; the guide for 0.31.0 is at the
-[`v0.31.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.31.0/docs/guide.md).
+This guide describes Moonwell 0.33.0; the guide for 0.32.0 is at the
+[`v0.32.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.32.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -1274,9 +1274,13 @@ A game stat takes a base too, with a meaning of its own: see [the game's stats](
 
 A table of types needs no class for each type: `SetBases` is a `SetBase(typeId, value)` for every row, so a generated
 table of hundreds of types is one call at the start, and each unit of a listed type comes in with Moonwell owning the
-stat at that base. The type a base is found by is the one the unit came in as: a unit that morphs or is upgraded into
-another type keeps the base of its first type, so a table for upgraded types is applied by the map's own code on the
-change (`unit.SetBase(stat, value)`). Following a morph by itself is not built.
+stat at that base. The type a base is found by is the unit's type now: a unit that morphs or is upgraded into another
+type takes the new type's row, which Moonwell notices within a quarter of a second of the game's change (at once for a
+building's upgrade finish). It then works the stat out again, puts a game stat in the game from the new row (a type with
+no row leaves the stat to the game's number) and announces the change to `OnStatChanged`. Until then the unit reads the
+old row. A unit's own `SetBase` still outranks a type's, and a base set for a class (`SetBase<Paladin>`) follows the
+class the unit came in as. That the game keeps or resets its own number for the stat across a morph is not checked in
+the game.
 
 ### Modifiers and stacking
 
