@@ -109,6 +109,32 @@ namespace Moonwell.Testing
             Expect.Equal("1-6 1-6 0-1 ", asked, "what the game was asked");
         }
 
+        /// <summary>J436: NativeReal asks the game's GetRandomReal once and leaves the integer draws alone; a seeded generator gives its own Real.</summary>
+        public static void NativeRealDraw(FakeWorld world)
+        {
+            var askedReal = "";
+            var askedInt = 0;
+            world.PickReal = (low, high) =>
+            {
+                askedReal = askedReal + low + "-" + high + " ";
+                return high - 0.5f;
+            };
+            world.Pick = (low, high) =>
+            {
+                askedInt++;
+                return low;
+            };
+
+            Expect.Equal(2.5f, Game.Random.NativeReal(1.0f, 3.0f), "the game's real number");
+            Expect.Equal("1-3 ", askedReal, "what the game was asked");
+            Expect.Equal(0, askedInt, "no integer draw behind it");
+
+            var seeded = new Dice(42);
+            var same = new Dice(42);
+            Expect.Equal(same.Real(0.0f, 1.0f), seeded.NativeReal(0.0f, 1.0f), "a seeded generator gives its own Real");
+            Expect.Equal("1-3 ", askedReal, "the game was not asked again");
+        }
+
         private static string Draws(Dice dice, int count, int low, int high)
         {
             var text = "";
