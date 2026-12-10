@@ -81,11 +81,30 @@ namespace Moonwell.Build.Tests
         public void a_model_that_cannot_be_copied_says_why()
         {
             Assert.Contains("not an MDX model", Refusal(Encoding.ASCII.GetBytes("no model at all")));
-            Assert.Contains("version 800", Refusal(Model(version: 800)));
+            Assert.Contains("version 900", Refusal(Model(version: 900)));
             Assert.Contains("an HD model", Refusal(Model(hd: true)));
             Assert.Contains("no Stand animation", Refusal(Model(stands: false)));
             Assert.Contains("numbered in a row", Refusal(Model(pivots: 4)));
             Assert.Contains("cut short", Refusal(Model()[..^4]));
+        }
+
+        [Fact]
+        public void a_version_800_model_is_read_copied_and_written_as_it_is()
+        {
+            var source = Model(version: 800);
+            Assert.Equal(source, MdxFile.Read(source).Write());
+
+            var copy = MdxFile.Read(UprightModel.Make(source, 0, 1));
+
+            Assert.Equal(800u, copy.FileVersion);
+            var layers = copy.Get("MTLS")!;
+            var materials = copy.Materials();
+            Assert.Equal(Textures, materials.Count);
+            Assert.All(materials.SelectMany(material => material), layer => Assert.Equal(1u, MdxFile.U32(layers, layer + 8) & 1));
+            Assert.Equal(new[] { 0, 1, 2 }, materials.Select(material => copy.LayerTexture(layers, material[0])));
+            Assert.Equal(2u, MdxFile.U32(layers, materials[2][0] + 4));
+            Assert.Equal(3, copy.Geosets().Count);
+            Assert.Equal(new[] { 0, 2, 1 }, copy.Geosets().Select(geoset => geoset.Material));
         }
 
         [InstallFact]
@@ -150,13 +169,24 @@ namespace Moonwell.Build.Tests
                 {
                     for (var texture = 0; texture < Textures; texture++)
                     {
-                        // The material, then its one layer of 68 bytes: its filter (1 cut out, 3 added for the glow), shading and, last, how many textures and which.
-                        data.Write(12 + 8 + 68);
+                        // The material, then its one layer: its filter (1 cut out, 3 added for the glow), shading and, in 1800, last, how many
+                        // textures and which (68 bytes); in 800 the layer is 28 bytes and holds its one texture after the shading.
+                        var older = version == 800;
+                        var layer = older ? 28 : 68;
+                        data.Write(12 + 8 + layer);
                         data.Write(new byte[8]);
                         data.Write(Encoding.ASCII.GetBytes("LAYS"));
                         data.Write(1);
-                        data.Write(68);
+                        data.Write(layer);
                         data.Write(texture == 2 ? 3 : 1);
+                        if (older)
+                        {
+                            data.Write(0);
+                            data.Write(texture);
+                            data.Write(new byte[12]);
+                            continue;
+                        }
+
                         data.Write(new byte[44]);
                         data.Write(0);
                         data.Write(1);
@@ -175,9 +205,9 @@ namespace Moonwell.Build.Tests
                 });
                 Chunk(file, "GEOS", data =>
                 {
-                    Geoset(data, 0, -10.0f, 90.0f);
-                    Geoset(data, 2, 0.0f, 500.0f);
-                    Geoset(data, 1, 0.0f, 900.0f);
+                    Geoset(data, 0, -10.0f, 90.0f, version);
+                    Geoset(data, 2, 0.0f, 500.0f, version);
+                    Geoset(data, 1, 0.0f, 900.0f, version);
                 });
 
                 // The third part's alpha: 1 in an earlier sequence, 0 as this one starts, 1 later in it.
@@ -218,7 +248,7 @@ namespace Moonwell.Build.Tests
             });
         }
 
-        private static void Geoset(BinaryWriter file, int material, float bottom, float top)
+        private static void Geoset(BinaryWriter file, int material, float bottom, float top, uint version)
         {
             var body = Bytes(data =>
             {
@@ -230,7 +260,7 @@ namespace Moonwell.Build.Tests
                 }
 
                 data.Write(material);
-                data.Write(new byte[12 + 80 + 28]);
+                data.Write(new byte[(version == 800 ? 8 : 12 + 80) + 28]);
                 var boxes = new[] { (0.0f, 50.0f), (0.0f, 70.0f), (bottom, top) };
                 data.Write(boxes.Length);
                 foreach (var (low, high) in boxes)
