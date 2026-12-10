@@ -94,7 +94,7 @@ internal static class LuaScript
     /// <para>
     /// The game's Lua has no collectgarbage, dofile, loadfile, debug, io, package or require, and its os only clock, date,
     /// difftime and time (game-facts, Lua runtime): they are taken out before the script loads, so CoreSystem's own copies
-    /// of them are nil too, as in the game. The cases that read Lua's memory on purpose (MissCases) call the host's
+    /// of them are nil too, as in the game. The debug library is put back once the script is loaded (the leak check's holder walk follows a closure's upvalues with it where there is one). The cases that read Lua's memory on purpose (MissCases) call the host's
     /// collectgarbage under the name LuaHostCollectGarbage, which only this host has. CoreSystem takes other paths without
     /// the debug library (numbers, booleans and nil get no methods or operators, C21).
     /// </para>
@@ -116,7 +116,7 @@ internal static class LuaScript
         output = new List<string>();
         // The stand-in disposes the host.
         var lua = new NLua.Lua();
-        lua.DoString("LuaHostCollectGarbage = collectgarbage");
+        lua.DoString("LuaHostCollectGarbage = collectgarbage; LuaHostDebug = debug");
         using var game = new GameStandIn(lua);
         // The strings natives the cases read (Text.ToInt and ToReal): the game's S2I and S2R as game facts record them, in
         // Lua's doubles (this host has no single floats, so ToReal's float sum is tested in Moonwell.Tests).
@@ -128,6 +128,8 @@ internal static class LuaScript
         // The cases' logged errors are compared with .NET's, which have no C# location: the line table is emptied, so an error's
         // location is still looked for and none is found. ErrorLinesTests (Moonwell.Build.Tests) checks the locations in a built map.
         game.Run("MoonwellLines = { files = {}, map = \"\" }");
+        // The debug library comes back after the script is loaded, so CoreSystem has taken its paths without it, as in the game, and only the leak check's holder walk (a closure's upvalues) reads it, as it does where there is one.
+        game.Run("debug = LuaHostDebug");
         game.Run("main()");
         return output;
     }
