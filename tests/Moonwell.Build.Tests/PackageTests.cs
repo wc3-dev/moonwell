@@ -576,8 +576,12 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal(Path.Combine(map, "build", "Keep.w3x"), archive);
             Assert.True(File.Exists(archive), log.ToString());
-            Assert.DoesNotContain("note:", log.ToString());
-            Assert.DoesNotContain("warning:", log.ToString());
+            // With no game install (as on GitHub) the build notes that it cannot check the paths against the game's files.
+            var output = Moonwell.GameData.GameInstall.Find() == null
+                ? string.Join("\n", log.ToString().Split('\n').Where(line => !line.Contains("note: the game's files cannot be read")))
+                : log.ToString();
+            Assert.DoesNotContain("note:", output);
+            Assert.DoesNotContain("warning:", output);
             Assert.Contains("Name = \"Keep\";", File.ReadAllText(Path.Combine(map, "Map.cs")));
             var script = File.ReadAllText(Path.Combine(map, "build", "Keep", "war3map.lua"));
             Assert.Contains("[\"Keep.Heroes.Champion\"]", script);
