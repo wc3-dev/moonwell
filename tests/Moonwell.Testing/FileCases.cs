@@ -153,6 +153,66 @@ namespace Moonwell.Testing
 #endif
         }
 
+        /// <summary>Texts written as they are, in a folder with a hyphen, come back as the pieces they set in the ability's tooltips.</summary>
+        public static void RawTexts(FakeWorld world)
+        {
+            People(world, 1);
+            var texts = new List<string> { FileText.Line("A0P1", 0, "first"), FileText.Line("A0P1", 1, "second"), FileText.Line("A0P1", 100, "past the tooltips") };
+            PlayerFile.WriteTexts(Player.One, "my-rpg\\save-1.txt", texts);
+            Expect.True(world.RawFiles.ContainsKey("my-rpg\\save-1.txt"), "written under CustomMapData, not the save folder");
+            Expect.Equal(3, world.RawFiles["my-rpg\\save-1.txt"].Count, "the texts as they are");
+            List<string>? got = null;
+            List<string>? other = null;
+            Local.For(Player.One, () =>
+            {
+                got = PlayerFile.ReadPieces("my-rpg\\save-1.txt", "A0P1");
+                other = PlayerFile.ReadPieces("my-rpg\\save-1.txt", "A0P2");
+            });
+            Expect.True(got != null && got.Count == 2 && got[0] == "first" && got[1] == "second", "the pieces up to the gap at level 2");
+            Expect.True(other == null, "no piece set another ability");
+        }
+
+        /// <summary>A text written through an ability of the map's own, in a folder of its own, reads back as it was.</summary>
+        public static void WriteAs(FakeWorld world)
+        {
+            People(world, 1);
+            PlayerFile.WriteAs(Player.One, "My-Rpg/slot_2.pld", "A0P1", Awkward);
+            Expect.True(world.RawFiles.ContainsKey("My-Rpg/slot_2.pld"), "written at the path given");
+            Expect.True(world.RawFiles["My-Rpg/slot_2.pld"][0].Contains("BlzSetAbilityTooltip('A0P1', "), "each text sets a tooltip of the ability");
+            string? got = null;
+            string? wrong = "not read";
+            Local.For(Player.One, () =>
+            {
+                got = PlayerFile.ReadAs("My-Rpg/slot_2.pld", "A0P1");
+                wrong = PlayerFile.ReadAs("My-Rpg/slot_2.pld", "A0P9");
+            });
+            Expect.Equal(Awkward, got, "the text read back");
+            Expect.True(wrong == null, "null through another ability");
+        }
+
+        /// <summary>A path that leaves CustomMapData, is empty in a part, or has no ending the game reads, or an ability that is no id, writes nothing and is reported in development builds.</summary>
+        public static void RawBadPath(FakeWorld world)
+        {
+            People(world, 1);
+            var texts = new List<string> { "text" };
+            var long260 = new StringBuilder();
+            for (var i = 0; i < 260; i++)
+            {
+                long260.Append('x');
+            }
+
+            PlayerFile.WriteTexts(Player.One, "..\\a.txt", texts);
+            PlayerFile.WriteTexts(Player.One, "a\\\\b.txt", texts);
+            PlayerFile.WriteTexts(Player.One, "C:\\a.txt", texts);
+            PlayerFile.WriteTexts(Player.One, "a.json", texts);
+            PlayerFile.WriteTexts(Player.One, "a.txt", new List<string> { long260.ToString() });
+            PlayerFile.WriteAs(Player.One, "a.txt", "A0", "x");
+            Expect.Equal(0, world.RawFiles.Count, "nothing written");
+#if DEBUG
+            Expect.Equal(6, world.Logged.Count, "each reported");
+#endif
+        }
+
         /// <summary>A text longer than a file holds is reported in development builds and writes nothing.</summary>
         public static void TooLong(FakeWorld world)
         {

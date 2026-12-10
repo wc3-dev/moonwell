@@ -86,6 +86,14 @@ moonwell run
 
 `dotnet new moonwell -n MyMap` makes the same project, after `dotnet new install Moonwell.Templates`.
 
+A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
+the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
+version, when this machine has it, and say so. It finds that version in the map's local tool manifest
+(`dotnet new tool-manifest`, then `dotnet tool install Moonwell.Cli --version 0.27.0 --local`), or in a folder of its
+own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --version 0.27.0 --tool-path %USERPROFILE%\.moonwell\0.27.0`).
+When it has neither, the build stops and the message names those commands. A map whose package references name
+different versions, or one in a property, is built by the installed version as before.
+
 The game opens the map and shows the Moonwell version. Player 1 has a Champion, a Paladin of the map's own, with
 three footmen to fight. Learn Smite and cast it: the screen names the target. Each kill shows the Champion's count and heals it a tenth of its life.
 
@@ -212,6 +220,12 @@ SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic
   none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
   that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
   ([Objects](#objects)).
+- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+  `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
+  terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
+  stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
+  first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
+  sheet as the game's own has not been checked in a game.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
@@ -5436,6 +5450,18 @@ anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.
 digits only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
 back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
+
+A map that has files of its own already, with its own layout, can read and write them. `PlayerFile.WriteTexts(player,
+@"my-rpg\save-1.txt", texts)` writes the texts as they are, one `Preload` call each, and `PlayerFile.ReadPieces(path,
+"A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
+`call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
+pieces come back in order. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
+259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
+digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
+development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
+`Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
+map's `SaveFolder` is still letters and digits only; whether the game takes a hyphen in a folder is not yet tried in a
+game, so write a hyphen folder through these and check it on your machine first.
 
 `ReadFile(player, "settings.txt", text => ...)` on a scope reads the file on that player's machine and hands its text to
 every machine once it has arrived, a moment later. The text is null when there is no file, when the player leaves first,
