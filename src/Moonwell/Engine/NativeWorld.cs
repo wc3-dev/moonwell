@@ -2886,6 +2886,15 @@ namespace Moonwell.Engine
         /// <summary>SetTerrainType, with the shape asked for.</summary>
         public void PaintTiles(float x, float y, int tile, int variation, int area, int shape) => Natives.SetTerrainType(x, y, tile, variation, area, shape);
 
+        /// <summary>CreateSound, SetSoundParamsFromLabel and SetSoundDuration, as World Editor's InitSounds writes a sound of the Sound Editor: not freed when done, so StartSound plays it again.</summary>
+        public sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D)
+        {
+            var made = Natives.CreateSound(path, false, is3D, false, 10, 10, "DefaultEAXON");
+            Natives.SetSoundParamsFromLabel(made, label);
+            Natives.SetSoundDuration(made, milliseconds);
+            return made;
+        }
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 

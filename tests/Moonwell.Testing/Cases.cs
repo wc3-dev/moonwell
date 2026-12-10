@@ -2496,6 +2496,8 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "sounds.play-once", Run = SoundCases.PlayOnce });
             list.Add(new Case { Name = "sounds.heard-by", Run = SoundCases.HeardBy });
+            list.Add(new Case { Name = "sounds.from-label", Run = SoundCases.FromLabel });
+            list.Add(new Case { Name = "sounds.from-label-heard-by-and-ended", Run = SoundCases.FromLabelHeardByAndEnded });
             list.Add(new Case { Name = "sounds.held-fades", Run = SoundCases.HeldFades });
             list.Add(new Case { Name = "sounds.stop-at-once", Run = SoundCases.StopAtOnce });
             list.Add(new Case { Name = "sounds.on-unit", Run = SoundCases.OnUnit });

@@ -2018,6 +2018,15 @@ Music.SetVolume(60);
   ends, as `End()` does, or the unit ends. `Volume` (0 to 100) and `FadeOut` (0.5 s unless set, 0 to stop at once) are
   read and set, as on the physics package's `LoopingSound`, and `PlaceAt(x, y)` moves one at a place. The fade runs on a
   timer of the game's, so it outlives the scope.
+- `Sound.FromLabel(path, label, milliseconds, scope)` is World Editor's `InitSounds` pattern with no Sound Editor
+  entry: a sound made ahead from a file, a label of the game's sound table (the name `SetSoundParamsFromLabel` takes, which gives its volume,
+  pitch, distances and channel) and its length in milliseconds.
+  It returns a `PreparedSound` to play again and again with `Play()`, `PlayAt(x, y)` and `PlayOn(unit)`, `Stop()` it,
+  and set its `Volume` (0 to 100); it ends, stopped and freed, with its scope. It is 3D unless `is3D: false`, and
+  `heardBy:` works as below. The game has one sound of it, so playing it while it plays starts it again. The length
+  is yours to give: the game reads none from the file for this (`Music` does, on the first person's machine). The pattern
+  is World Editor's own, but that a sound made this way plays again after it has finished, and that `Stop` followed by
+  a play works, are not checked in the game.
 - `heardBy: player` plays it for that player only: every machine makes and plays the sound, the others at volume 0, so
   the game's handles stay in step. Reads give what the map set, the same on every machine.
 - `Music.Play` plays one file again and again, or a playlist: its files in order from the first, then again.
