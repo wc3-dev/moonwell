@@ -3533,6 +3533,20 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
+- A simulation installs neither the [Terrain](#terrain) nor the [Pathing](#pathing) package by itself, so code that
+  calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them:
+  `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is open: flat at height 0
+  over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
+  `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
+  `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
+  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)` (the simulation does not read the map's object files, so
+  `Paths.CollisionOf` and `FindPathFor` know only the types given). Units stand in the way as the package sees them in
+  the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
+  square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
+  buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
+  not kept, and the ground does not read the map's own pathing, so a map's walls are the ones the test blocks. The
+  answers are the packages' own code on a fake ground, not the game's: not checked in the game, so check a route's exact
+  points there.
 - With the [Frames](#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and

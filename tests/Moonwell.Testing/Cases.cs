@@ -100,6 +100,7 @@ namespace Moonwell.Testing
             AddRelease030(list);
             AddRelease031Units(list);
             AddRelease032Gaps(list);
+            AddRelease032Pathing(list);
             return list;
         }
 
@@ -154,6 +155,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
             list.Add(new Case { Name = "release032.player-controller-and-team-number", Run = Release032GapCases.ControllerAndTeamNumber });
             list.Add(new Case { Name = "release032.created-in-area-player-component", Run = Release032GapCases.CreatedInAreaForPlayerComponent });
+        }
+
+        /// <summary>Adds the cases for the terrain and pathing packages in a simulation (J223).</summary>
+        private static void AddRelease032Pathing(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
+            list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
+            list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
