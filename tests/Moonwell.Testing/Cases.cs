@@ -20,6 +20,7 @@ namespace Moonwell.Testing
             AddEffects(list);
             AddFloatingText(list);
             AddSounds(list);
+            AddGroundTiles(list);
             AddQuestsAndCinematics(list);
             AddBoardsAndDialogs(list);
             AddStatsAndScores(list);
@@ -2479,6 +2480,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.set-visible-on-unit", Run = FloatingTextCases.SetVisibleOnUnit });
             list.Add(new Case { Name = "floating-text.hidden-alpha", Run = FloatingTextCases.HiddenAlpha });
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
+        }
+
+        /// <summary>Adds the cases of the core's ground tiles.</summary>
+        private static void AddGroundTiles(List<Case> list)
+        {
+            list.Add(new Case { Name = "tiles.read-and-paint", Run = TileCases.ReadAndPaint });
+            list.Add(new Case { Name = "tiles.shape-and-area", Run = TileCases.ShapeAndArea });
         }
 
         /// <summary>Adds the sound and music cases.</summary>

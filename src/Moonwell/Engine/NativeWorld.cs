@@ -2877,6 +2877,15 @@ namespace Moonwell.Engine
         /// <summary>CreateSound, as the physics package makes its sounds.</summary>
         public sound MakeSound(string path, bool looping, bool is3D) => Natives.CreateSound(path, looping, is3D, false, 10, 10, "DefaultEAXON");
 
+        /// <summary>GetTerrainType.</summary>
+        public int TileAt(float x, float y) => Natives.GetTerrainType(x, y);
+
+        /// <summary>GetTerrainVariance.</summary>
+        public int TileVariationAt(float x, float y) => Natives.GetTerrainVariance(x, y);
+
+        /// <summary>SetTerrainType, with the shape asked for.</summary>
+        public void PaintTiles(float x, float y, int tile, int variation, int area, int shape) => Natives.SetTerrainType(x, y, tile, variation, area, shape);
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 

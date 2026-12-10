@@ -2320,6 +2320,13 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   graphics draw a listed tile of another tileset than the map's as the map's own ground without that mark (Winter snow
   on a Summer map as dirt), while classic graphics draw it either way (3.0.1.24371). The game draws up to 64 (16 in a
   map saved before patch 2.0.3); past that the build fails.
+- The core reads and paints tiles with no package and no scope: `GroundTiles.At(x, y)` and `GroundTiles.VariationAt(x, y)`
+  read the corner nearest a point, and `GroundTiles.Paint(x, y, tile, variation: -1, area: 1, shape: TileShape.Square)`
+  paints it for good. `area` 1 paints the one corner and area n the corners within n - 1 corners of it, `TileShape.Circle`
+  or `Square` (area 2 is 5 or 9 corners, area 3 is 13 or 25; area 0 paints nothing). That paint is the game's and nothing
+  more: it ends with no scope and Moonwell does not paint it again after a load, so for ground that comes back use
+  `Terrain.SetTile`. `Terrain.Tile` reads through `GroundTiles.At`, and `SetTile` paints through `GroundTiles.Paint`, one
+  corner each. The tile is a number as `Tile`'s, and the map's tile list still decides what is drawn.
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.
