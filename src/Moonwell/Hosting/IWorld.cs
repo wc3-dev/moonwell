@@ -56,6 +56,12 @@ namespace Moonwell.Hosting
         /// <summary>The pieces of the file at the path in CustomMapData, read with Preloader; null when there is none.</summary>
         List<string>? ReadPreload(string path);
 
+        /// <summary>Writes a file's Preload texts as they are, one call each, replacing the file at the path in CustomMapData.</summary>
+        void WritePreloadTexts(string path, IReadOnlyList<string> texts);
+
+        /// <summary>The pieces of the file at the path in CustomMapData, read with Preloader from the tooltips of an ability of the map's own, given by its id; null when there is none.</summary>
+        List<string>? ReadPreload(string path, string ability);
+
         /// <summary>This machine's clock: its seconds since 1970, in UTC.</summary>
         int ClockSeconds();
 

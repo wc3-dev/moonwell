@@ -549,8 +549,28 @@ namespace Moonwell.Engine
         [InStep("writes and reads the tooltips of Moonwell's own store ability, which no unit shows and nothing else reads, as reading a file with Preloader needs, on this machine only")]
         public List<string>? ReadPreload(string path)
         {
+            return ReadPreload(path, FileText.StoreId);
+        }
+
+        /// <summary>Writes a file's Preload texts as they are, one call each: a map's own layout, such as lines that set another ability's tooltips.</summary>
+        public void WritePreloadTexts(string path, IReadOnlyList<string> texts)
+        {
+            Natives.PreloadGenClear();
+            Natives.PreloadGenStart();
+            for (var i = 0; i < texts.Count; i++)
+            {
+                Natives.Preload(texts[i]);
+            }
+
+            Natives.PreloadGenEnd(path);
+        }
+
+        /// <summary>Reads a file as <see cref="ReadPreload(string)"/> does, through the tooltips of another ability: every tooltip of the ability is set to a mark no piece holds first, so it should be one no unit shows.</summary>
+        [InStep("writes and reads the tooltips of an ability of the map's own that nothing shows, as reading a file with Preloader needs, on this machine only")]
+        public List<string>? ReadPreload(string path, string ability)
+        {
             const string Mark = "\u0001";
-            var store = ObjectTypes.FourCC(FileText.StoreId);
+            var store = ObjectTypes.FourCC(ability);
             for (var level = 0; level < 100; level++)
             {
                 Natives.BlzSetAbilityTooltip(store, Mark, level);
