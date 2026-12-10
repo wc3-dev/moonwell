@@ -482,7 +482,7 @@ namespace Moonwell
             }
 
             var abilityMaker = ObjectTypes.AbilityMaker(abilityId) != null;
-            var unitsHear = Events.Wants2(Hook2.OnCastStart);
+            var unitsHear = Events.Wants2(Hook2.OnCastStart | Hook2.OnCastEnd);
             if (!abilityMaker && !unitsHear)
             {
                 return;
@@ -590,12 +590,18 @@ namespace Moonwell
             if (starting != null && starting.Ability.Id == abilityId)
             {
                 ended.Starting = null;
+                if (!starting.HasEnded)
+                {
+                    CastEnded(ended, starting);
+                }
+
                 starting.End();
             }
 
             var cast = ended.ActiveCast;
             if (cast != null && !cast.HasEnded && cast.Ability.Id == abilityId)
             {
+                CastEnded(ended, cast);
                 cast.End();
             }
         }

@@ -171,7 +171,7 @@ namespace Moonwell
                 return;
             }
 
-            if (KnownUnits.Find(handle) == null && !Events.Wants2(Hook2.OnItemUse))
+            if (KnownUnits.Find(handle) == null && !Events.Wants2(Hook2.OnItemUse | Hook2.OnRevive))
             {
                 return;
             }
@@ -184,6 +184,11 @@ namespace Moonwell
             }
 
             var slot = user.Owner.Slot;
+            if (user is Hero rising && Events.Wants2(Hook2.OnRevive) && IsReincarnation(used))
+            {
+                WatchReincarnation(rising);
+            }
+
             if ((user.Mask2 & Hook2.OnItemUse) != 0)
             {
                 try
@@ -318,6 +323,128 @@ namespace Moonwell
             actor.EndDispatch();
         }
 
+        /// <summary>Runs the reactions to a cast's end on the caster, its components, the game's components and the caster's player's, before the cast ends.</summary>
+        private static void CastEnded(Unit caster, Cast cast)
+        {
+            if (!Events.Wants2(Hook2.OnCastEnd))
+            {
+                return;
+            }
+
+            var slot = caster.Owner.Slot;
+            if (!caster.HasEnded && (caster.Mask2 & Hook2.OnCastEnd) != 0)
+            {
+                try
+                {
+                    caster.OnCastEnded(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(caster, ".OnCastEnded", error);
+                }
+            }
+
+            var count = caster.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = caster.ComponentAt(i) as UnitComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnCastEnd) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnCastEnded(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnCastEnded", error);
+                }
+            }
+
+            caster.EndDispatch();
+            MapCastEnded(Game.Instance, cast);
+            var player = Player.Existing(slot);
+            if (player != null)
+            {
+                MapCastEnded(player, cast);
+            }
+        }
+
+        /// <summary>Runs OnUnitCastEnded on the map components of an actor, in add order.</summary>
+        private static void MapCastEnded(Actor actor, Cast cast)
+        {
+            var count = actor.BeginDispatch();
+            for (var i = 0; i < count; i++)
+            {
+                var component = actor.ComponentAt(i) as MapComponent;
+                if (component == null || component.HasEnded || (component.Mask2 & Hook2.OnCastEnd) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    component.OnUnitCastEnded(cast);
+                }
+                catch (Exception error)
+                {
+                    Errors.Report(component, ".OnUnitCastEnded", error);
+                }
+            }
+
+            actor.EndDispatch();
+        }
+
+        /// <summary>The ability an Ankh of Reincarnation gives its carrier.</summary>
+        private static readonly int ReincarnationAbility = ObjectTypes.FourCC("AIrc");
+
+        /// <summary>The item type of an Ankh of Reincarnation.</summary>
+        private static readonly int AnkhItem = ObjectTypes.FourCC("ankh");
+
+        /// <summary>How often a reincarnating hero is looked at, in seconds.</summary>
+        private const float ReincarnationStep = 0.25f;
+
+        /// <summary>How many looks a reincarnating hero gets before Moonwell gives up: 12 s, where the game gave the hero back within 6 s (seen 12-09).</summary>
+        private const int ReincarnationLooks = 48;
+
+        /// <summary>Whether a used item is one that brings its carrier back: an Ankh of Reincarnation, by its type or by the ability it gives.</summary>
+        private static bool IsReincarnation(Item used)
+        {
+            var handle = used.Handle;
+            return Runtime.World.ItemTypeId(handle) == AnkhItem || Runtime.World.ItemHasAbility(handle, ReincarnationAbility);
+        }
+
+        /// <summary>Starts to look at a hero that used a reincarnation item: the game fires no revive event for it, so a hero that is dead and then reads alive again, within a few seconds, is taken as revived, and the reactions to a revive run for it. The look ends when the hero is back, when it is gone, after 12 s, or when the game's own revive event comes first.</summary>
+        private static void WatchReincarnation(Hero hero)
+        {
+            hero.StopReincarnation();
+            var sawDead = !hero.IsAlive;
+            var looks = 0;
+            hero.reincarnation = hero.Every(ReincarnationStep, () =>
+            {
+                looks++;
+                if (hero.HasEnded || hero.ending || looks > ReincarnationLooks)
+                {
+                    hero.StopReincarnation();
+                    return;
+                }
+
+                if (!hero.IsAlive)
+                {
+                    sawDead = true;
+                    return;
+                }
+
+                if (sawDead)
+                {
+                    hero.StopReincarnation();
+                    HandleRevived(hero.Handle);
+                }
+            });
+        }
+
         private static void HandleRevived(unit? handle)
         {
             if (handle == null || (KnownUnits.Find(handle) == null && !Events.Wants2(Hook2.OnRevive)))
@@ -331,6 +458,7 @@ namespace Moonwell
                 return;
             }
 
+            hero.StopReincarnation();
             var slot = hero.Owner.Slot;
             if ((hero.Mask2 & Hook2.OnRevive) != 0)
             {

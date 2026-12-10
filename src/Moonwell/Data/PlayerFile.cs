@@ -78,6 +78,93 @@ namespace Moonwell
             return null;
         }
 
+        /// <summary>
+        /// Writes Preload texts as they are, one <c>Preload</c> call each, to a file on the player's computer, replacing what it
+        /// held; nothing happens on other machines. This is for a map that has its own file layout, such as texts that set the
+        /// tooltips of an ability of its own, which <see cref="ReadPieces"/> reads back. The <paramref name="path"/> is under
+        /// <c>CustomMapData</c> itself, not under the map's save folder, and may name folders: letters, digits, <c>-</c>,
+        /// <c>_</c> and <c>.</c> in each name, <c>\</c> or <c>/</c> between them, ending in <c>.txt</c> or <c>.pld</c>. A text
+        /// is kept up to 259 characters; a longer one writes nothing, and a development build reports it.
+        /// </summary>
+        [LocalSafe]
+        public static void WriteTexts(Player player, string path, IReadOnlyList<string> texts)
+        {
+            const string label = "PlayerFile.WriteTexts";
+            if (!Pathed(path, label) || !Runtime.World.IsLocal(player.Handle))
+            {
+                return;
+            }
+
+            for (var i = 0; i < texts.Count; i++)
+            {
+                if (texts[i].Length > FileText.LongestText)
+                {
+                    Dev.Report(label, "the text " + i + " of " + path + " is " + texts[i].Length + " characters, and Preload keeps " + FileText.LongestText);
+                    return;
+                }
+            }
+
+            ReplayGuard.WhenWritable(() => Runtime.World.WritePreloadTexts(path, texts));
+        }
+
+        /// <summary>
+        /// The pieces of a file on this machine's computer, read through the tooltips of an ability of the map's own, given by its
+        /// id: the file's texts set them (<c>call BlzSetAbilityTooltip('A000', "piece", 0)</c>, the extended tooltips after the
+        /// first 100 pieces), and the pieces come back in that order, up to the first level that no text set; null when there
+        /// is no file. The ability's tooltips are overwritten by the read, so use one that no unit shows. It differs between
+        /// machines, so it is read inside <c>Local.For</c>. The <paramref name="path"/> is as for <see cref="WriteTexts"/>.
+        /// </summary>
+        [MachineLocal]
+        public static List<string>? ReadPieces(string path, string ability)
+        {
+            const string label = "PlayerFile.ReadPieces";
+            if (!Pathed(path, label) || !Abilitied(ability, label))
+            {
+                return null;
+            }
+
+            return Runtime.World.ReadPreload(path, ability);
+        }
+
+        /// <summary>
+        /// Writes a text as <see cref="Write"/> does, in a file and through an ability of the map's own that the map already
+        /// has, rather than the save folder and Moonwell's own store ability: the text is escaped and cut into pieces, and each
+        /// piece is a text that sets a tooltip of <paramref name="ability"/>. <see cref="ReadAs"/> reads it back. The
+        /// <paramref name="path"/> is as for <see cref="WriteTexts"/>, and the limit of a file is the same, about 40,000 characters.
+        /// </summary>
+        [LocalSafe]
+        public static void WriteAs(Player player, string path, string ability, string text)
+        {
+            const string label = "PlayerFile.WriteAs";
+            if (!Pathed(path, label) || !Abilitied(ability, label) || !Runtime.World.IsLocal(player.Handle))
+            {
+                return;
+            }
+
+            var pieces = FileText.Pieces(FileText.Escape(text));
+            if (pieces.Count > FileText.MostPieces)
+            {
+                Dev.Report(label, path + " is too long for a file: " + text.Length + " characters");
+                return;
+            }
+
+            var texts = new List<string>();
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                texts.Add(FileText.Line(ability, i, pieces[i]));
+            }
+
+            ReplayGuard.WhenWritable(() => Runtime.World.WritePreloadTexts(path, texts));
+        }
+
+        /// <summary>The text <see cref="WriteAs"/> wrote, on this machine; null when there is no file. It is read inside <c>Local.For</c>.</summary>
+        [MachineLocal]
+        public static string? ReadAs(string path, string ability)
+        {
+            var pieces = ReadPieces(path, ability);
+            return pieces == null ? null : FileText.Unescape(Joined(pieces));
+        }
+
         /// <summary>Whether the map has a SaveKey for an encrypted file; a development build reports one without.</summary>
         internal static bool Keyed(string label)
         {
@@ -130,6 +217,59 @@ namespace Moonwell
             }
 
             return text.ToString();
+        }
+
+        // A path below CustomMapData: names of letters, digits, -, _ and . with \ or / between, none empty or only dots, ending in
+        // .txt or .pld, and at most 201 characters (game facts: ".." writes nothing, an absolute path does nothing).
+        private static bool Pathed(string path, string label)
+        {
+            var named = path.Length > 4 && path.Length <= 201 && (path.EndsWith(".txt") || path.EndsWith(".pld"));
+            var dots = 0;
+            var length = 0;
+            for (var i = 0; named && i < path.Length; i++)
+            {
+                var c = path[i];
+                if (c == '\\' || c == '/')
+                {
+                    named = length > 0 && dots < length;
+                    dots = 0;
+                    length = 0;
+                    continue;
+                }
+
+                length++;
+                if (c == '.')
+                {
+                    dots++;
+                }
+
+                named = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+            }
+
+            named = named && length > 0 && dots < length;
+            if (!named)
+            {
+                Dev.Report(label, "\"" + path + "\" is no path in CustomMapData: names of letters, digits, -, _ and . with \\ or / between, ending in .txt or .pld, at most 201 characters");
+            }
+
+            return named;
+        }
+
+        private static bool Abilitied(string ability, string label)
+        {
+            var named = ability.Length == 4;
+            for (var i = 0; named && i < 4; i++)
+            {
+                var c = ability[i];
+                named = c > ' ' && c < 127 && c != '\'' && c != '"' && c != '\\';
+            }
+
+            if (!named)
+            {
+                Dev.Report(label, "\"" + ability + "\" is no ability id: four characters, such as \"A000\"");
+            }
+
+            return named;
         }
 
         private static bool Allowed(string path, string label)

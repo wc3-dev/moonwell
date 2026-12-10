@@ -99,6 +99,9 @@ public static partial class NativeTags
         // turns in its own local block, and the flash TransmissionFromUnitWithNameBJ adds in its own. None has a reader
         // that would give the change back to synced code.
         "EnableWeatherEffect", "SetMinimapIconVisible", "EnableOcclusion", "UnitAddIndicator",
+        // A lightning's colour, drawn only; maps set it for one viewer in a local block (the alpha-0 way to show a bolt to
+        // some players only), and its readers, GetLightningColor*, are local reads themselves.
+        "SetLightningColor",
         // They send this machine's value (sync data, a stored gamecache value, the selection) to every machine:
         // running in local code is what they are for.
         "BlzSendSyncData", "SyncStoredInteger", "SyncStoredReal", "SyncStoredBoolean", "SyncStoredUnit", "SyncStoredString",

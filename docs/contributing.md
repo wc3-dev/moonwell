@@ -98,11 +98,12 @@ Which to run:
 
 ## Tests on GitHub
 
-`.github/workflows/tests.yml` runs every test project but `Moonwell.Build.Tests` on GitHub's Windows machines, each in its
-own job, on a push to `main` or a `release/` branch and on a pull request. `Moonwell.Build.Tests` reads the game's own
-storage, so it runs only on a machine with the game.
+`.github/workflows/tests.yml` runs every test project on GitHub's Windows machines, each in its own job, on a push to
+`main` or a `release/` branch and on a pull request. The tests that need the game skip there: an `[InstallFact]` reads
+the game's own storage, and the launch tests start the game (`MOONWELL_LAUNCH=1`). Run those on a machine with the game
+before a release.
 
-`Moonwell.Lua.Tests` there compiles with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
+`Moonwell.Lua.Tests` and `Moonwell.Build.Tests` there compile with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
 come from four repository secrets, `GAME_SCRIPTS_1` to `GAME_SCRIPTS_4`: the two files in a `.tar.gz`, as base64, cut
 in four (a secret holds at most 48 KB). After a game patch, set them again from a machine with the game:
 

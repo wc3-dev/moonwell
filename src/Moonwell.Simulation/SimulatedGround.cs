@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Moonwell.Hosting;
+
+namespace Moonwell
+{
+    /// <summary>The kinds of movement or building a patch of simulated ground can refuse (see <see cref="SimulatedGround.Block"/>).</summary>
+    [Flags]
+    public enum GroundKinds
+    {
+        /// <summary>Units cannot walk.</summary>
+        Walk = 1,
+
+        /// <summary>Flying units cannot fly.</summary>
+        Fly = 2,
+
+        /// <summary>Nothing can be built.</summary>
+        Build = 4,
+
+        /// <summary>Ships cannot float.</summary>
+        Float = 8,
+    }
+
+    /// <summary>
+    /// The ground the terrain and pathing packages run on in a Simulation, once <see cref="Simulation.InstallPathing"/> has
+    /// installed them: open ground the whole of the fake world (-4096 to 4096), flat at height 0, where units walk and fly
+    /// everywhere, anything can be built, and nothing floats. A test shapes it with <see cref="Block"/> and <see cref="Water"/>.
+    /// Units stand in the way as they do in the game: a living, shown unit on the ground (a building too) takes the square of
+    /// cells its collision size gives (below 16 one cell, 16 to 31 two, 32 to 47 three, 48 and up four), and a unit's own square
+    /// does not count against it. Paths see what the packages see in the game: the ground and what is set on it, destructables
+    /// and buildings, not units. What is left out: a unit's movement is Ground unless it flies (a ship or an amphibious unit
+    /// reads as a walker), tiles, deformations and blight are not kept, and a building's death does not refresh the paths
+    /// found before it (Moonwell's own destructable and unit calls do). The game's own pathing from the map's files is not read.
+    /// </summary>
+    public sealed class SimulatedGround : ITerrainWorld, IPathingWorld
+    {
+        /// <summary>The cells' cannot-flags, by column and row of the 32 by 32 cell; a cell not in it can be walked, flown and built on, and not floated.</summary>
+        private readonly Dictionary<long, int> cells = new Dictionary<long, int>();
+
+        private readonly FakeWorld world;
+
+        private Action<float, float>? changed;
+
+        private SimulatedGround(FakeWorld world)
+        {
+            this.world = world;
+        }
+
+        /// <summary>Installs the terrain and pathing packages on a fake world, on open ground.</summary>
+        internal static SimulatedGround Install(FakeWorld world)
+        {
+            var ground = new SimulatedGround(world);
+            var bounds = world.WorldBounds();
+            var across = (int)((bounds[2] - bounds[0]) / 128f) + 1;
+            var up = (int)((bounds[3] - bounds[1]) / 128f) + 1;
+            var flat = FlatCorner();
+            var text = new StringBuilder(across * up * 4);
+            for (var i = 0; i < across * up; i++)
+            {
+                text.Append(flat);
+            }
+
+            Terrain.Install(ground, across, up, bounds[0], bounds[1], text.ToString());
+            Paths.Install(ground);
+            return ground;
+        }
+
+        // A corner at height 0 on dry ground at level 2, as the build writes it: (49152 << 7 | 2 << 3) in four characters of 6 bits.
+        private static string FlatCorner()
+        {
+            const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            var value = (49152 << 7) | (2 << 3);
+            return new string(new[] { alphabet[(value >> 18) & 63], alphabet[(value >> 12) & 63], alphabet[(value >> 6) & 63], alphabet[value & 63] });
+        }
+
+        /// <summary>Makes every 32 by 32 cell that a rect touches refuse some kinds, on top of what it refused. A rect given back to front is read as the right way round.</summary>
+        public void Block(float minX, float minY, float maxX, float maxY, GroundKinds kinds = GroundKinds.Walk | GroundKinds.Build)
+        {
+            Each(minX, minY, maxX, maxY, (col, row) => cells[Key(col, row)] = Flags(col, row) | (int)kinds);
+            Tell(minX, minY, maxX, maxY);
+        }
+
+        /// <summary>Makes every cell a rect touches water: ships float there and nothing walks or builds. <c>Terrain.IsWater</c> reads it, and so do a path and a stand of <c>Movement.Float</c> or <c>Movement.Amphibious</c>.</summary>
+        public void Water(float minX, float minY, float maxX, float maxY)
+        {
+            Each(minX, minY, maxX, maxY, (col, row) => cells[Key(col, row)] = (int)(GroundKinds.Walk | GroundKinds.Build));
+            Tell(minX, minY, maxX, maxY);
+        }
+
+        /// <summary>Lets every cell a rect touches be walked, flown and built on again, and not floated, as at the start.</summary>
+        public void Clear(float minX, float minY, float maxX, float maxY)
+        {
+            Each(minX, minY, maxX, maxY, (col, row) => cells.Remove(Key(col, row)));
+            Tell(minX, minY, maxX, maxY);
+        }
+
+        /// <summary>
+        /// Tells the pathing package a unit type's collision size and movement, as the map's object data would, for
+        /// <c>Paths.FindPathFor</c>, <c>Paths.CollisionOf</c> and the rest that ask a type. A simulation does not read the
+        /// map's object files, so the types the code asks are given here, by their four-letter id. Giving a type again changes it.
+        /// </summary>
+        public void UnitType(string id, float collision, Movement movement = Movement.Ground)
+        {
+            var letter = movement == Movement.Fly ? 'y' : movement == Movement.Float ? 'f' : movement == Movement.Amphibious ? 'a' : 'g';
+            Paths.UnitTypes(id + letter + collision.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        // Tells the pathing package a rect changed, at points across it close enough that its answers round each are dropped (the package drops those within 544 of a point).
+        private void Tell(float minX, float minY, float maxX, float maxY)
+        {
+            // The terrain package kept the pathing it read in blocks, which the change makes stale.
+            Terrain.Refresh(Bounds.FromCorners(new Vector2(minX, minY), new Vector2(maxX, maxY)));
+            if (changed == null)
+            {
+                return;
+            }
+
+            var lowX = Math.Min(minX, maxX);
+            var highX = Math.Max(minX, maxX);
+            var lowY = Math.Min(minY, maxY);
+            var highY = Math.Max(minY, maxY);
+            for (var x = lowX; ; x += 512f)
+            {
+                var atX = Math.Min(x, highX);
+                for (var y = lowY; ; y += 512f)
+                {
+                    var atY = Math.Min(y, highY);
+                    changed(atX, atY);
+                    if (atY >= highY)
+                    {
+                        break;
+                    }
+                }
+
+                if (atX >= highX)
+                {
+                    break;
+                }
+            }
+        }
+
+        private static void Each(float minX, float minY, float maxX, float maxY, Action<int, int> action)
+        {
+            var fromCol = CellOf(Math.Min(minX, maxX));
+            var toCol = CellOf(Math.Max(minX, maxX));
+            var fromRow = CellOf(Math.Min(minY, maxY));
+            var toRow = CellOf(Math.Max(minY, maxY));
+            for (var col = fromCol; col <= toCol; col++)
+            {
+                for (var row = fromRow; row <= toRow; row++)
+                {
+                    action(col, row);
+                }
+            }
+        }
+
+        private static int CellOf(float coordinate) => (int)MathF.Floor(coordinate / 32f);
+
+        private static long Key(int col, int row) => ((long)col << 32) ^ (uint)row;
+
+        private int Flags(int col, int row) => cells.TryGetValue(Key(col, row), out var flags) ? flags : (int)GroundKinds.Float;
+
+        private bool Allows(float x, float y, GroundKinds kind) => (Flags(CellOf(x), CellOf(y)) & (int)kind) == 0;
+
+        // ITerrainWorld
+
+        float ITerrainWorld.LocationZ(float x, float y) => 0f;
+
+        bool ITerrainWorld.IsWalkable(float x, float y) => Allows(x, y, GroundKinds.Walk);
+
+        bool ITerrainWorld.IsFlyable(float x, float y) => Allows(x, y, GroundKinds.Fly);
+
+        bool ITerrainWorld.IsBuildable(float x, float y) => Allows(x, y, GroundKinds.Build);
+
+        bool ITerrainWorld.IsFloatable(float x, float y) => Allows(x, y, GroundKinds.Float);
+
+        void ITerrainWorld.Place(float x, float y, out float landedX, out float landedY)
+        {
+            landedX = x;
+            landedY = y;
+        }
+
+        void ITerrainWorld.PlayableArea(out float minX, out float minY, out float maxX, out float maxY)
+        {
+            var bounds = world.WorldBounds();
+            minX = bounds[0];
+            minY = bounds[1];
+            maxX = bounds[2];
+            maxY = bounds[3];
+        }
+
+        void ITerrainWorld.RaiseCorner(float x, float y, float by)
+        {
+        }
+
+        void ITerrainWorld.SetRightCorner(float x, float y, float by)
+        {
+        }
+
+        void ITerrainWorld.Ripple(float x, float y, float radius, float depth, float seconds)
+        {
+        }
+
+        void ITerrainWorld.Wave(float fromX, float fromY, float toX, float toY, float radius, float depth, float seconds)
+        {
+        }
+
+        void ITerrainWorld.Shake(float x, float y, float radius, float by, float seconds)
+        {
+        }
+
+        int ITerrainWorld.TileAt(float x, float y) => 0;
+
+        int ITerrainWorld.VariationAt(float x, float y) => 0;
+
+        void ITerrainWorld.PaintTile(float x, float y, int tile, int variation)
+        {
+        }
+
+        void ITerrainWorld.SetPathing(float x, float y, int kind, bool on)
+        {
+            var col = CellOf(x);
+            var row = CellOf(y);
+            var flags = Flags(col, row);
+            cells[Key(col, row)] = on ? flags & ~kind : flags | kind;
+            Tell(x, y, x, y);
+        }
+
+        void ITerrainWorld.Blight(float x, float y, float radius, bool on)
+        {
+        }
+
+        void ITerrainWorld.Blight(float minX, float minY, float maxX, float maxY, bool on)
+        {
+        }
+
+        bool ITerrainWorld.IsBlighted(float x, float y) => false;
+
+        void ITerrainWorld.TintWater(int red, int green, int blue, int alpha)
+        {
+        }
+
+        // IPathingWorld
+
+        void IPathingWorld.Try(int across, Movement movement, float x, float y, unit? leftOut, out float landedX, out float landedY)
+        {
+            var squares = StandingSquares(leftOut);
+            landedX = x;
+            landedY = y;
+            if (Fits(CellOf(x), CellOf(y), across, movement, squares))
+            {
+                return;
+            }
+
+            var best = float.MaxValue;
+            for (var i = -16; i <= 16; i++)
+            {
+                for (var j = -16; j <= 16; j++)
+                {
+                    var col = CellOf(x) + i;
+                    var row = CellOf(y) + j;
+                    var mx = col * 32f + 16f;
+                    var my = row * 32f + 16f;
+                    var d = (mx - x) * (mx - x) + (my - y) * (my - y);
+                    if (d < best && Fits(col, row, across, movement, squares))
+                    {
+                        best = d;
+                        landedX = mx;
+                        landedY = my;
+                    }
+                }
+            }
+        }
+
+        // The squares (first column, first row, cells across) of the units on the ground that stand in a helper's way.
+        private List<int[]> StandingSquares(unit? leftOut)
+        {
+            var squares = new List<int[]>();
+            foreach (var one in AllUnits())
+            {
+                if (one == leftOut || !Stands(one))
+                {
+                    continue;
+                }
+
+                var across = Across(world.CollisionSizeOf(one));
+                squares.Add(new[] { CellOf(world.UnitX(one)) - across / 2, CellOf(world.UnitY(one)) - across / 2, across });
+            }
+
+            return squares;
+        }
+
+        // Every unit the world made and has not removed, of every slot.
+        private List<unit> AllUnits()
+        {
+            var all = new List<unit>();
+            for (var slot = 0; slot < 28; slot++)
+            {
+                all.AddRange(world.UnitsOf(world.PlayerAt(slot)));
+            }
+
+            return all;
+        }
+
+        private bool Stands(unit one) => world.IsAlive(one) && !world.IsHidden(one) && !world.CanFly(one);
+
+        private static int Across(float collision) => collision < 16f ? 1 : collision < 32f ? 2 : collision < 48f ? 3 : 4;
+
+        private bool Fits(int col, int row, int across, Movement movement, List<int[]> squares)
+        {
+            var first = across / 2;
+            for (var i = col - first; i < col - first + across; i++)
+            {
+                for (var j = row - first; j < row - first + across; j++)
+                {
+                    var x = i * 32f + 16f;
+                    var y = j * 32f + 16f;
+                    var walk = movement != Movement.Float && Allows(x, y, GroundKinds.Walk);
+                    var swim = movement != Movement.Ground && Allows(x, y, GroundKinds.Float);
+                    if (!(walk || swim))
+                    {
+                        return false;
+                    }
+
+                    foreach (var square in squares)
+                    {
+                        if (i >= square[0] && i < square[0] + square[2] && j >= square[1] && j < square[1] + square[2])
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        float IPathingWorld.CollisionOf(unit handle) => world.CollisionSizeOf(handle);
+
+        Movement IPathingWorld.MovementOf(unit handle) => world.CanFly(handle) ? Movement.Fly : Movement.Ground;
+
+        bool IPathingWorld.IsLiveBuilding(unit handle) => world.IsAlive(handle) && IsBuilding(handle);
+
+        private bool IsBuilding(unit handle)
+        {
+#if MOONWELL_LUA
+            return world.IsStructure(handle);
+#else
+            try
+            {
+                return world.IsStructure(handle);
+            }
+            catch (InvalidOperationException)
+            {
+                // A type the simulation has no numbers for: it is not known to be a building.
+                return false;
+            }
+#endif
+        }
+
+        void IPathingWorld.PlaceOf(unit handle, out float x, out float y)
+        {
+            x = world.UnitX(handle);
+            y = world.UnitY(handle);
+        }
+
+        void IPathingWorld.Listen(Action<float, float> changed)
+        {
+            this.changed = changed;
+        }
+
+        void IPathingWorld.WatchDeathsAround(float x, float y)
+        {
+        }
+
+        void IPathingWorld.UnitsIn(float minX, float minY, float maxX, float maxY, List<Standing> into)
+        {
+            foreach (var one in AllUnits())
+            {
+                var x = world.UnitX(one);
+                var y = world.UnitY(one);
+                if (x < minX || x > maxX || y < minY || y > maxY || !world.IsAlive(one) || world.IsHidden(one))
+                {
+                    continue;
+                }
+
+                into.Add(new Standing
+                {
+                    Type = world.UnitTypeId(one),
+                    X = x,
+                    Y = y,
+                    Collision = world.CollisionSizeOf(one),
+                    Owner = world.SlotOf(world.OwnerOf(one)),
+                    Building = IsBuilding(one),
+                    Flies = world.CanFly(one),
+                    Paused = world.IsPausedUnit(one),
+                });
+            }
+        }
+    }
+}

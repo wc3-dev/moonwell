@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnUnitCastEnded", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive });
                 }
 
                 return mapHooks;
@@ -129,6 +129,12 @@ namespace Moonwell
         /// <summary>Runs when a unit in the map starts to cast a spell (the game's channel event; OnUnitCast is when it takes effect), for the game's components, then the caster's player's, after the caster and its components saw it (see Unit.OnCasting).</summary>
         /// <param name="cast">The cast that starts.</param>
         public virtual void OnUnitCasting(Cast cast)
+        {
+        }
+
+        /// <summary>Runs when a cast of a unit in the map ends (the game's end-of-cast event), for the game's components, then the caster's player's, after the caster and its components saw it (see Unit.OnCastEnded).</summary>
+        /// <param name="cast">The cast that ends.</param>
+        public virtual void OnUnitCastEnded(Cast cast)
         {
         }
 

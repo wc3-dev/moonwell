@@ -20,6 +20,7 @@ namespace Moonwell.Testing
             AddEffects(list);
             AddFloatingText(list);
             AddSounds(list);
+            AddGroundTiles(list);
             AddQuestsAndCinematics(list);
             AddBoardsAndDialogs(list);
             AddStatsAndScores(list);
@@ -99,6 +100,10 @@ namespace Moonwell.Testing
             AddCameraPans(list);
             AddRelease030(list);
             AddRelease031Units(list);
+            AddRelease032Gaps(list);
+            AddRelease032Pathing(list);
+            AddRelease032StatTable(list);
+            AddRelease032Cache(list);
             return list;
         }
 
@@ -138,6 +143,42 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
             list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
             list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
+        }
+
+        /// <summary>Adds the unit, player and ability gap cases for release/0.32.0 (J498, J499, J505).</summary>
+        private static void AddRelease032Gaps(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.unit-reads", Run = Release032GapCases.UnitReads });
+            list.Add(new Case { Name = "release032.unit-serial", Run = Release032GapCases.Serials });
+            list.Add(new Case { Name = "release032.weapon-enabled-and-targets", Run = Release032GapCases.WeaponEnabledAndTargets });
+            list.Add(new Case { Name = "release032.unit-remove-kind-and-game-buffs", Run = Release032GapCases.RemoveKindAndGameBuffs });
+            list.Add(new Case { Name = "release032.unit-under-construction", Run = Release032GapCases.UnderConstruction });
+            list.Add(new Case { Name = "release032.unit-replace", Run = Release032GapCases.ReplaceUnit });
+            list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
+            list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
+            list.Add(new Case { Name = "release032.player-controller-and-team-number", Run = Release032GapCases.ControllerAndTeamNumber });
+            list.Add(new Case { Name = "release032.created-in-area-player-component", Run = Release032GapCases.CreatedInAreaForPlayerComponent });
+        }
+
+        /// <summary>Adds the cases for the terrain and pathing packages in a simulation (J223).</summary>
+        private static void AddRelease032Pathing(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
+            list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
+            list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for the game cache and W3MMD (J457).</summary>
+        private static void AddRelease032Cache(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.game-cache", Run = Release032CacheCases.StoreAndRead });
+            list.Add(new Case { Name = "release032.w3mmd-messages", Run = Release032CacheCases.W3MmdMessages });
+        }
+
+        /// <summary>Adds the cases for a per-type stat table (J507).</summary>
+        private static void AddRelease032StatTable(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.stat-set-bases-table", Run = Release032StatTableCases.SetBasesTable });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
@@ -594,6 +635,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "file.missing-file", Run = FileCases.MissingFile });
             list.Add(new Case { Name = "file.bad-path", Run = FileCases.BadPath });
             list.Add(new Case { Name = "file.too-long", Run = FileCases.TooLong });
+            list.Add(new Case { Name = "file.raw-texts", Run = FileCases.RawTexts });
+            list.Add(new Case { Name = "file.write-as", Run = FileCases.WriteAs });
+            list.Add(new Case { Name = "file.raw-bad-path", Run = FileCases.RawBadPath });
             list.Add(new Case { Name = "file.write-waits-for-echo", Run = FileCases.WriteWaitsForEcho });
             list.Add(new Case { Name = "file.replay-writes-nothing", Run = FileCases.ReplayWritesNothing });
             list.Add(new Case { Name = "file.read-file-here", Run = FileCases.ReadFileHere });
@@ -836,6 +880,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dice.real-top-draw", Run = DiceCases.RealTopDraw });
             list.Add(new Case { Name = "dice.pick-and-shuffle", Run = DiceCases.PickAndShuffle });
             list.Add(new Case { Name = "dice.game-generator", Run = DiceCases.GameGenerator });
+            list.Add(new Case { Name = "dice.native-real", Run = DiceCases.NativeRealDraw });
             list.Add(new Case { Name = "lua-library.call-through-binding", Run = LuaLibraryCases.CallThroughBinding });
         }
 
@@ -1578,6 +1623,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.height.vector-point", Run = HeightCases.VectorPoint });
             list.Add(new Case { Name = "terrain.height.not-installed", Run = HeightCases.NotInstalled });
             list.Add(new Case { Name = "terrain.pathing.flags", Run = PathingCases.Flags });
+            list.Add(new Case { Name = "terrain.pathing.walkable-now", Run = PathingCases.WalkableNow });
             list.Add(new Case { Name = "terrain.pathing.filled-once", Run = PathingCases.FilledOnce });
             list.Add(new Case { Name = "terrain.pathing.partial-block", Run = PathingCases.PartialBlock });
             list.Add(new Case { Name = "terrain.pathing.refresh", Run = PathingCases.Refresh });
@@ -2441,6 +2487,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lightning.follows", Run = LookCases.LightningFollows });
             list.Add(new Case { Name = "lightning.ends-with-unit", Run = LookCases.LightningEndsWithUnit });
             list.Add(new Case { Name = "lightning.play-once", Run = LookCases.LightningPlayOnce });
+            list.Add(new Case { Name = "lightning.colour", Run = LookCases.LightningColour });
             list.Add(new Case { Name = "lightning.after-load", Run = LookCases.LightningAfterLoad });
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
@@ -2478,11 +2525,22 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
+        /// <summary>Adds the cases of the core's ground tiles.</summary>
+        private static void AddGroundTiles(List<Case> list)
+        {
+            list.Add(new Case { Name = "tiles.read-and-paint", Run = TileCases.ReadAndPaint });
+            list.Add(new Case { Name = "tiles.shape-and-area", Run = TileCases.ShapeAndArea });
+            list.Add(new Case { Name = "tiles.retile-in-steps", Run = TileCases.RetileInSteps });
+            list.Add(new Case { Name = "tiles.retile-rect-and-end", Run = TileCases.RetileRectAndEnd });
+        }
+
         /// <summary>Adds the sound and music cases.</summary>
         private static void AddSounds(List<Case> list)
         {
             list.Add(new Case { Name = "sounds.play-once", Run = SoundCases.PlayOnce });
             list.Add(new Case { Name = "sounds.heard-by", Run = SoundCases.HeardBy });
+            list.Add(new Case { Name = "sounds.from-label", Run = SoundCases.FromLabel });
+            list.Add(new Case { Name = "sounds.from-label-heard-by-and-ended", Run = SoundCases.FromLabelHeardByAndEnded });
             list.Add(new Case { Name = "sounds.held-fades", Run = SoundCases.HeldFades });
             list.Add(new Case { Name = "sounds.stop-at-once", Run = SoundCases.StopAtOnce });
             list.Add(new Case { Name = "sounds.on-unit", Run = SoundCases.OnUnit });
@@ -2749,6 +2807,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "events.owner-changed", Run = EventReactionCases.OwnerChanged });
             list.Add(new Case { Name = "events.map-training", Run = EventReactionCases.MapTraining });
             list.Add(new Case { Name = "events.revive", Run = EventReactionCases.Revive });
+            list.Add(new Case { Name = "events.cast-ends", Run = EventReactionCases.CastEnds });
+            list.Add(new Case { Name = "events.reincarnation", Run = EventReactionCases.Reincarnation });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>
@@ -3014,6 +3074,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "destructables.remove-after-death", Run = DestructableCases.RemoveAfterDeath });
             list.Add(new Case { Name = "destructables.remove-living", Run = DestructableCases.RemoveLiving });
             list.Add(new Case { Name = "destructables.create-in-scope", Run = DestructableCases.CreateInScope });
+            list.Add(new Case { Name = "destructables.replace", Run = DestructableCases.Replace });
             list.Add(new Case { Name = "destructables.create-class", Run = DestructableCases.CreateClass });
             list.Add(new Case { Name = "destructables.create-unmakeable", Run = DestructableCases.CreateUnmakeable });
             list.Add(new Case { Name = "destructables.create-in-ended-scope", Run = DestructableCases.CreateInEndedScope });

@@ -549,8 +549,28 @@ namespace Moonwell.Engine
         [InStep("writes and reads the tooltips of Moonwell's own store ability, which no unit shows and nothing else reads, as reading a file with Preloader needs, on this machine only")]
         public List<string>? ReadPreload(string path)
         {
+            return ReadPreload(path, FileText.StoreId);
+        }
+
+        /// <summary>Writes a file's Preload texts as they are, one call each: a map's own layout, such as lines that set another ability's tooltips.</summary>
+        public void WritePreloadTexts(string path, IReadOnlyList<string> texts)
+        {
+            Natives.PreloadGenClear();
+            Natives.PreloadGenStart();
+            for (var i = 0; i < texts.Count; i++)
+            {
+                Natives.Preload(texts[i]);
+            }
+
+            Natives.PreloadGenEnd(path);
+        }
+
+        /// <summary>Reads a file as <see cref="ReadPreload(string)"/> does, through the tooltips of another ability: every tooltip of the ability is set to a mark no piece holds first, so it should be one no unit shows.</summary>
+        [InStep("writes and reads the tooltips of an ability of the map's own that nothing shows, as reading a file with Preloader needs, on this machine only")]
+        public List<string>? ReadPreload(string path, string ability)
+        {
             const string Mark = "\u0001";
-            var store = ObjectTypes.FourCC(FileText.StoreId);
+            var store = ObjectTypes.FourCC(ability);
             for (var level = 0; level < 100; level++)
             {
                 Natives.BlzSetAbilityTooltip(store, Mark, level);
@@ -1187,6 +1207,65 @@ namespace Moonwell.Engine
         public int AttackTypeOf(unit unit, int weapon)
         {
             return Natives.BlzGetUnitWeaponIntegerField(unit, Natives.UNIT_WEAPON_IF_ATTACK_ATTACK_TYPE, weapon);
+        }
+
+        /// <summary>BlzSetUnitWeaponBooleanField with UNIT_WEAPON_BF_ATTACKS_ENABLED.</summary>
+        public void SetAttackEnabled(unit unit, int weapon, bool enabled)
+        {
+            Natives.BlzSetUnitWeaponBooleanField(unit, Natives.UNIT_WEAPON_BF_ATTACKS_ENABLED, weapon, enabled);
+        }
+
+        /// <summary>BlzGetUnitCollisionSize.</summary>
+        public float CollisionSizeOf(unit unit)
+        {
+            return Natives.BlzGetUnitCollisionSize(unit);
+        }
+
+        /// <summary>GetUnitRallyUnit.</summary>
+        public unit? RallyUnitOf(unit unit)
+        {
+            return Natives.GetUnitRallyUnit(unit);
+        }
+
+        /// <summary>BlzIsUnitSelectable.</summary>
+        public bool IsSelectable(unit unit)
+        {
+            return Natives.BlzIsUnitSelectable(unit);
+        }
+
+        /// <summary>UnitRemoveType with the kind's UNIT_TYPE.</summary>
+        public void RemoveKind(unit unit, UnitKind kind)
+        {
+            var type = UnitTypeOf(kind);
+            if (type != null)
+            {
+                Natives.UnitRemoveType(unit, type);
+            }
+        }
+
+        /// <summary>SetPlayerController.</summary>
+        public void SetControllerOf(player player, int controller)
+        {
+            var control = controller == 0 ? Natives.MAP_CONTROL_USER
+                : controller == 1 ? Natives.MAP_CONTROL_COMPUTER
+                : controller == 2 ? Natives.MAP_CONTROL_RESCUABLE
+                : controller == 3 ? Natives.MAP_CONTROL_NEUTRAL
+                : controller == 4 ? Natives.MAP_CONTROL_CREEP
+                : Natives.MAP_CONTROL_NONE;
+            Natives.SetPlayerController(player, control);
+        }
+
+        /// <summary>BlzSetAbilityPosX and BlzSetAbilityPosY.</summary>
+        public void SetButtonPosition(int abilityId, int column, int row)
+        {
+            Natives.BlzSetAbilityPosX(abilityId, column);
+            Natives.BlzSetAbilityPosY(abilityId, row);
+        }
+
+        /// <summary>BlzGetAbilityPosX or BlzGetAbilityPosY.</summary>
+        public int ButtonPositionOf(int abilityId, bool row)
+        {
+            return row ? Natives.BlzGetAbilityPosY(abilityId) : Natives.BlzGetAbilityPosX(abilityId);
         }
 
         /// <summary>Whether the build registered the ability's lists: the natives read no ability's targets (seen 10-20).</summary>
@@ -2857,6 +2936,27 @@ namespace Moonwell.Engine
         /// <summary>CreateSound, as the physics package makes its sounds.</summary>
         public sound MakeSound(string path, bool looping, bool is3D) => Natives.CreateSound(path, looping, is3D, false, 10, 10, "DefaultEAXON");
 
+        /// <summary>GetTerrainType.</summary>
+        public int TileAt(float x, float y) => Natives.GetTerrainType(x, y);
+
+        /// <summary>GetTerrainVariance.</summary>
+        public int TileVariationAt(float x, float y) => Natives.GetTerrainVariance(x, y);
+
+        /// <summary>SetTerrainType, with the shape asked for.</summary>
+        public void PaintTiles(float x, float y, int tile, int variation, int area, int shape) => Natives.SetTerrainType(x, y, tile, variation, area, shape);
+
+        /// <summary>CreateSound, SetSoundParamsFromLabel and SetSoundDuration, as World Editor's InitSounds writes a sound of the Sound Editor: not freed when done, so StartSound plays it again.</summary>
+        public sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D)
+        {
+            var made = Natives.CreateSound(path, false, is3D, false, 10, 10, "DefaultEAXON");
+            Natives.SetSoundParamsFromLabel(made, label);
+            Natives.SetSoundDuration(made, milliseconds);
+            return made;
+        }
+
+        /// <summary>SetLightningColor.</summary>
+        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 
@@ -3249,6 +3349,9 @@ namespace Moonwell.Engine
 
         /// <summary>GetRandomInt.</summary>
         public int RandomBetween(int low, int high) => Natives.GetRandomInt(low, high);
+
+        /// <summary>GetRandomReal.</summary>
+        public float RandomRealBetween(float low, float high) => Natives.GetRandomReal(low, high);
 
         /// <summary>IsUnitLoaded.</summary>
         public bool IsLoaded(unit unit) => Natives.IsUnitLoaded(unit);
@@ -4007,6 +4110,134 @@ namespace Moonwell.Engine
         private static float PlacedDestructablePlace(int index)
         {
             return 0.0f;
+        }
+
+        /// <summary>Opens a game cache by file name.</summary>
+        public gamecache CacheOpen(string file)
+        {
+            return Natives.InitGameCache(file);
+        }
+
+        /// <summary>Stores a whole number.</summary>
+        public void CacheStoreInteger(gamecache cache, string mission, string key, int value)
+        {
+            Natives.StoreInteger(cache, mission, key, value);
+        }
+
+        /// <summary>Stores a real number.</summary>
+        public void CacheStoreReal(gamecache cache, string mission, string key, float value)
+        {
+            Natives.StoreReal(cache, mission, key, value);
+        }
+
+        /// <summary>Stores a true or false.</summary>
+        public void CacheStoreBoolean(gamecache cache, string mission, string key, bool value)
+        {
+            Natives.StoreBoolean(cache, mission, key, value);
+        }
+
+        /// <summary>Stores a text.</summary>
+        public void CacheStoreString(gamecache cache, string mission, string key, string value)
+        {
+            Natives.StoreString(cache, mission, key, value);
+        }
+
+        /// <summary>Reads a whole number.</summary>
+        public int CacheGetInteger(gamecache cache, string mission, string key)
+        {
+            return Natives.GetStoredInteger(cache, mission, key);
+        }
+
+        /// <summary>Reads a real number.</summary>
+        public float CacheGetReal(gamecache cache, string mission, string key)
+        {
+            return Natives.GetStoredReal(cache, mission, key);
+        }
+
+        /// <summary>Reads a true or false.</summary>
+        public bool CacheGetBoolean(gamecache cache, string mission, string key)
+        {
+            return Natives.GetStoredBoolean(cache, mission, key);
+        }
+
+        /// <summary>Reads a text.</summary>
+        public string CacheGetString(gamecache cache, string mission, string key)
+        {
+            return Natives.GetStoredString(cache, mission, key) ?? string.Empty;
+        }
+
+        /// <summary>Whether a value of a kind is stored.</summary>
+        public bool CacheHas(gamecache cache, string mission, string key, CacheKind kind)
+        {
+            switch (kind)
+            {
+                case CacheKind.Integer:
+                    return Natives.HaveStoredInteger(cache, mission, key);
+                case CacheKind.Real:
+                    return Natives.HaveStoredReal(cache, mission, key);
+                case CacheKind.Boolean:
+                    return Natives.HaveStoredBoolean(cache, mission, key);
+                default:
+                    return Natives.HaveStoredString(cache, mission, key);
+            }
+        }
+
+        /// <summary>Syncs a value of a kind from this machine to every machine.</summary>
+        public void CacheSync(gamecache cache, string mission, string key, CacheKind kind)
+        {
+            switch (kind)
+            {
+                case CacheKind.Integer:
+                    Natives.SyncStoredInteger(cache, mission, key);
+                    break;
+                case CacheKind.Real:
+                    Natives.SyncStoredReal(cache, mission, key);
+                    break;
+                case CacheKind.Boolean:
+                    Natives.SyncStoredBoolean(cache, mission, key);
+                    break;
+                default:
+                    Natives.SyncStoredString(cache, mission, key);
+                    break;
+            }
+        }
+
+        /// <summary>Forgets a value of a kind.</summary>
+        public void CacheFlush(gamecache cache, string mission, string key, CacheKind kind)
+        {
+            switch (kind)
+            {
+                case CacheKind.Integer:
+                    Natives.FlushStoredInteger(cache, mission, key);
+                    break;
+                case CacheKind.Real:
+                    Natives.FlushStoredReal(cache, mission, key);
+                    break;
+                case CacheKind.Boolean:
+                    Natives.FlushStoredBoolean(cache, mission, key);
+                    break;
+                default:
+                    Natives.FlushStoredString(cache, mission, key);
+                    break;
+            }
+        }
+
+        /// <summary>Forgets a mission.</summary>
+        public void CacheFlushMission(gamecache cache, string mission)
+        {
+            Natives.FlushStoredMission(cache, mission);
+        }
+
+        /// <summary>Forgets the whole cache.</summary>
+        public void CacheFlushAll(gamecache cache)
+        {
+            Natives.FlushGameCache(cache);
+        }
+
+        /// <summary>Saves the cache to its file.</summary>
+        public bool CacheSave(gamecache cache)
+        {
+            return Natives.SaveGameCache(cache);
         }
     }
 }

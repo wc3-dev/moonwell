@@ -89,6 +89,17 @@ namespace Moonwell.Tool
             var say = new Say(output);
             return Report(error, () =>
             {
+                // A map pinned to another Moonwell version than this one's is built by that version, when the machine has it (J484).
+                if (PassOn(options, args, say) is { } passedOn)
+                {
+                    if (passedOn != 0)
+                    {
+                        throw new ReportedException();
+                    }
+
+                    return;
+                }
+
                 switch (options.Command)
                 {
                     case "new":
@@ -148,6 +159,41 @@ namespace Moonwell.Tool
                         break;
                 }
             });
+        }
+
+        // The exit code of the command run by the Moonwell version the map is pinned to; null when this one runs it: the command
+        // is no map's, or the map is pinned to this version or to none, or this is the version a command was passed to.
+        private static int? PassOn(Options options, string[] args, Say say)
+        {
+            if (options.Command is "new" or "import" && !options.Terrain
+                || Environment.GetEnvironmentVariable(PinnedVersion.PassedOn) != null)
+            {
+                return null;
+            }
+
+            PinnedVersion.Target? target;
+            try
+            {
+                target = PinnedVersion.Find(MapProject.Find(options.Folder).ProjectFile, Version(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            }
+            catch (BuildException)
+            {
+                // No project to read: the command says so itself.
+                return null;
+            }
+
+            if (target == null)
+            {
+                return null;
+            }
+
+            if (target.Program == null)
+            {
+                throw new BuildException(target.Missing);
+            }
+
+            say.Message("note", $"the map's Moonwell packages are {target.Version}, so {target.Version} runs this command");
+            return PinnedVersion.Run(target, args, Directory.GetCurrentDirectory());
         }
 
         // What is wrong with the arguments, when anything is, then the commands and what each takes.
