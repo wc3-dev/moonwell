@@ -101,6 +101,7 @@ namespace Moonwell.Testing
             AddRelease031Units(list);
             AddRelease032Gaps(list);
             AddRelease032Pathing(list);
+            AddRelease032StatTable(list);
             return list;
         }
 
@@ -163,6 +164,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
             list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
             list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for a per-type stat table (J507).</summary>
+        private static void AddRelease032StatTable(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.stat-set-bases-table", Run = Release032StatTableCases.SetBasesTable });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>

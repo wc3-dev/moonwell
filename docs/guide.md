@@ -1259,11 +1259,18 @@ The base of a map's own stat on a unit is the first of: the unit's own, its clas
 Stats.Rage.SetBase<Paladin>(20);        // every unit that came in as a Paladin (and the classes that inherit it)
 Stats.Rage.SetBase(typeId, 10);         // every unit of a type id
 Stats.Rage.SetBase("Paladin", 20);      // by text, as a data file gives it: an id or a class's name
+Stats.Rage.SetBases(rageByType);        // a table built at run time, a Dictionary<int, float> of type ids and bases (or two arrays, ids and values)
 hero.SetBase(Stats.Rage, 50);           // this unit; a player has SetBase, GetBase and AddBase too
 hero.AddBase(Stats.Rage, 5);            // a set of the base plus an amount, for a tome or a level
 ```
 
 A game stat takes a base too, with a meaning of its own: see [the game's stats](#the-games-stats-and-owning-one).
+
+A table of types needs no class for each type: `SetBases` is a `SetBase(typeId, value)` for every row, so a generated
+table of hundreds of types is one call at the start, and each unit of a listed type comes in with Moonwell owning the
+stat at that base. The type a base is found by is the one the unit came in as: a unit that morphs or is upgraded into
+another type keeps the base of its first type, so a table for upgraded types is applied by the map's own code on the
+change (`unit.SetBase(stat, value)`). Following a morph by itself is not built.
 
 ### Modifiers and stacking
 
