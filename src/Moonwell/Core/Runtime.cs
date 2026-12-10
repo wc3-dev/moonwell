@@ -59,6 +59,7 @@ namespace Moonwell
             Inbound.CodeOrders = 0;
             Inbound.QueueLevel = 0;
             Sharing.Reset();
+            W3Mmd.Reset();
             ChatCommand.Reset();
             ChatListener.Reset();
             RealClock.Reset();

@@ -44,7 +44,8 @@ namespace Moonwell.Testing
             var sim = Simulation.Start();
             sim.InstallPathing();
             Expect.True(Paths.CanStand(31.0f, 200.0f, 200.0f), "free ground");
-            var handle = sim.World.SpawnUnit(sim.World.PlayerAt(0), Footman, 200.0f, 200.0f, 0.0f);
+            var handle = sim.World.NewUnit(Footman);
+            sim.World.MoveUnit(handle, 200.0f, 200.0f);
             Expect.True(!Paths.CanStand(31.0f, 200.0f, 200.0f), "a unit stands there");
             var spot = Paths.NearestSpot(31.0f, 200.0f, 200.0f);
             Expect.True(spot.X != 200.0f || spot.Y != 200.0f, "the nearest spot is beside it");
