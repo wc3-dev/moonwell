@@ -51,6 +51,7 @@ This guide describes Moonwell 0.31.0; the guide for 0.30.0 is at the
   [The 3.0 bag and equipment slots](#the-30-bag-and-equipment-slots), [Shops](#shops)
 - [Multiplayer](#multiplayer)
 - [Files and sharing](#files-and-sharing)
+- [Game cache and W3MMD](#game-cache-and-w3mmd)
 - [Saves](#saves)
 - [JSON](#json)
 - [Data files](#data-files)
@@ -5544,6 +5545,53 @@ the bytes for .NET's `Convert.ToBase64String`.
 
 The game gives a file back through an ability Moonwell adds to the map, with the id `AMWf`, so reading files needs the
 `Moonwell.Objects` package, and no object of the map may have that id.
+
+## Game cache and W3MMD
+
+`GameCache` is the game's cache: values kept by a mission and a key, one kind at a time (a whole number, a real number, a
+true or false, a text), and optionally written to a file. A map uses it for its own values, or through `W3Mmd` to hand a
+match's result to the replay.
+
+```csharp
+var cache = GameCache.Open("mymap.w3v");           // every call makes a new cache; a game holds at most 255
+cache.StoreInteger("wave", "best", 12);            // StoreReal, StoreBoolean, StoreString too
+var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value never stored
+cache.Has("wave", "best", CacheKind.Integer);
+cache.Flush("wave", "best", CacheKind.Integer);    // FlushMission("wave"), FlushAll()
+cache.Save();                                      // SaveGameCache: false when the game could not
+```
+
+- Sync rules. The stores, the flushes, `Save` and `Open` change the game on every machine, so the analyzer refuses them
+  inside `Local.For` (a cache opened there would be one machine's handle). The reads and `Sync` may be called anywhere.
+  `Sync(mission, key, kind)` is SyncStored*: it sends the value this machine holds to every machine, and the replay
+  records it. Called on every machine after the same stores, which is how W3MMD uses it, the machines already agree and
+  only the record is made. Moonwell has no store for one machine alone (it would be a store inside `Local.For`); to give
+  every machine a value only one player knows, see [Files and sharing](#files-and-sharing): a scope's `ReadFile` hands one machine's text to every machine over the sync messages.
+- Units (StoreUnit, RestoreUnit) are not offered.
+- Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
+
+`W3Mmd` writes the match results of the W3MMD format: each call builds one message line and stores it in the cache
+`MMD.Dat` as the text under the mission `MMD.Dat` and the key `msg:N` (N from 0 in the order sent), then syncs it. The
+first call starts it with `init version 0 1` and an `init pid` line for each person.
+
+```csharp
+W3Mmd.DefineVariable("kills", W3MmdType.Integer, W3MmdGoal.High, W3MmdSuggest.Leaderboard);
+W3Mmd.SetVariable(player, "kills", 3);             // VarP 0 kills = 3
+W3Mmd.AddToVariable(player, "kills", 2);           // VarP 0 kills += 2
+W3Mmd.SetFlag(player, W3MmdFlag.Winner);           // FlagP 0 winner  (Loser, Draw, Leaver, Practicing)
+W3Mmd.DefineEvent("tower down", 1, "Tower {0} fell");
+W3Mmd.Event("tower down", "north gate");
+W3Mmd.Custom("round 2");
+```
+
+- A name or text is sent as one word: a space and a backslash in it get a backslash before them.
+- A test reads what a map reported: `W3Mmd.Messages` lists the lines sent, and the simulation's fake world keeps the cache
+  (`world.CacheOf("MMD.Dat")` is a `FakeGameCache` with `Text(mission, key)`, `Synced`, `Saves`, and the stored
+  `Integers`, `Reals`, `Booleans` and `Strings`), as it keeps any cache a map opens.
+- Not covered, and not checked against a W3MMD reader or in the game: the version numbers, the extra keys a reader may
+  need beside `msg:N` (the original library also writes a checksum of each message), and whether a reader takes the
+  message forms as spelled here. The original library's queue, which spreads messages over time to stay within what a game
+  takes, is not copied: many calls at once are sent at once. A replay that W3MMD tools read has to be checked with one.
 
 ## Saves
 

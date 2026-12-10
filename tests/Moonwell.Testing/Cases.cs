@@ -102,6 +102,7 @@ namespace Moonwell.Testing
             AddRelease032Gaps(list);
             AddRelease032Pathing(list);
             AddRelease032StatTable(list);
+            AddRelease032Cache(list);
             return list;
         }
 
@@ -164,6 +165,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
             list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
             list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for the game cache and W3MMD (J457).</summary>
+        private static void AddRelease032Cache(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.game-cache", Run = Release032CacheCases.StoreAndRead });
+            list.Add(new Case { Name = "release032.w3mmd-messages", Run = Release032CacheCases.W3MmdMessages });
         }
 
         /// <summary>Adds the cases for a per-type stat table (J507).</summary>
