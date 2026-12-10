@@ -368,6 +368,29 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain('\0', log.ToString());
         }
 
+        // J516: a standard buff with no standard class (Batp, BUhf) in a changed standard ability's abuf is not dropped: the object stays in the object files.
+        [Fact]
+        public void a_standard_buff_with_no_class_in_a_changed_standard_abilitys_buffs_keeps_the_object_in_the_files()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file =>
+            {
+                file.AddOriginal("Aatp").Set("abuf", 1, 0, new FieldValue.Text("Batp,BUhf"));
+                file.AddOriginal("Auuf").Set("abuf", 1, 0, new FieldValue.Text("BUhf,Batp"));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: kept Aatp in the object files: its field abuf names Batp, which no object has", told);
+            Assert.Contains("moonwell: kept Auuf in the object files: its field abuf names BUhf, which no object has", told);
+            Assert.Contains("moonwell: 0 of 2 objects are C# classes in Objects", told);
+            Assert.Equal(new FieldValue.Text("Batp,BUhf"), Entry(map, Kind.Ability, "Aatp").Find("abuf", 1)!.Value);
+            Assert.Equal(new FieldValue.Text("BUhf,Batp"), Entry(map, Kind.Ability, "Auuf").Find("abuf", 1)!.Value);
+        }
+
         // The Sample without its own object classes, so the ids and names are the test's alone.
         private string Project()
         {
