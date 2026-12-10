@@ -1243,5 +1243,8 @@ namespace Moonwell.Hosting
 
         /// <summary>Makes a sound ahead from a file, a sound-table label and a length in milliseconds, as World Editor's InitSounds does (CreateSound, SetSoundParamsFromLabel, SetSoundDuration); it does not play yet and is not freed when done, so it plays again.</summary>
         sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D);
+
+        /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
+        bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
     }
 }

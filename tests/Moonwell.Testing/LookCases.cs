@@ -168,6 +168,35 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.Bolts[0].Ended, "and not the dropped ones");
         }
 
+        /// <summary>SetColor asks the game for the colour on every machine for everyone, and for one viewer on that viewer's machine only; Colour reads the one for everyone; a bolt made again at a load is coloured again; an ended bolt asks nothing.</summary>
+        public static void LightningColour(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var bolt = Lightning.Create(LightningKind.DrainLife, 0f, 0f, 600f, 0f, Game.Instance);
+            var made = world.Bolts[0];
+            Expect.Equal(0, made.Colourings, "no colour asked of the game before one is set");
+            Expect.Equal(true, bolt.Colour.Equals(new Color(255, 255, 255, 255)), "white until set");
+            bolt.SetColor(new Color(255, 0, 0, 128));
+            Expect.Equal(1, made.Colourings, "asked once");
+            Expect.Near(1f, made.Red, "red");
+            Expect.Near(0f, made.Green, "no green");
+            Expect.Near(128f / 255f, made.Alpha, "alpha");
+            Expect.Equal(255, bolt.Colour.R, "read back");
+            bolt.SetColor(0, 255, 0, viewer: Player.Two);
+            Expect.Equal(1, made.Colourings, "another player's colour is not asked on this machine");
+            Expect.Equal(255, bolt.Colour.R, "and Colour is still the one for everyone");
+            bolt.SetColor(0, 0, 255, 255, Player.One);
+            Expect.Equal(2, made.Colourings, "this machine's player's is asked");
+            Expect.Near(1f, made.Blue, "blue");
+            Inbound.GameLoaded();
+            var again = world.Bolts[1];
+            Expect.Equal(2, again.Colourings, "set again on the new bolt: everyone's and this player's, not the other player's");
+            Expect.Near(1f, again.Blue, "in the order they were set");
+            bolt.End();
+            bolt.SetColor(Color.Green);
+            Expect.Equal(2, again.Colourings, "nothing once ended");
+        }
+
         /// <summary>Reveal and Hide start fog modifiers in their states, over a circle, a rect or the world, and end with their scope.</summary>
         public static void VisionModifiers(FakeWorld world)
         {

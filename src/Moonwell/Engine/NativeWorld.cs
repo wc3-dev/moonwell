@@ -2895,6 +2895,9 @@ namespace Moonwell.Engine
             return made;
         }
 
+        /// <summary>SetLightningColor.</summary>
+        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 

@@ -2071,7 +2071,15 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
 - Every player sees a lightning, in the fog and the black mask too (seen), so a link to a unit in the fog shows where
-  it is. The game draws no colour set on a lightning (seen), so it has neither a tint nor `shownTo`.
+  it is. The game drew no colour set on a Drain Life bolt (`SetLightningColor` answered true and read the colour back, but
+  the bolt looked the plain one beside it, 3.0.1.24371), so there is no shown-to for who sees it, and a colour is a
+  request that may do nothing:
+  `bolt.SetColor(new Color(255, 0, 0, 128))` asks the game for a colour and alpha for everyone, and `bolt.SetColor(255, 0,
+  0, 128, viewer: player)` for one player only (every machine keeps it, only that player's machine asks the game, so the
+  others see the bolt as it was). `bolt.Colour` reads the one set for everyone, white until set. The colours are set
+  again, in the order they were, on a bolt Moonwell makes again after a load. **Not checked in the game:** whether a bolt
+  made for a flat line (`FromHeight` and `ToHeight` 0) is drawn in the colour, or in the colour only for that viewer;
+  a Drain Life bolt was not.
 - `player.Reveal(x, y, radius, scope)` lets the player see a circle, `Reveal(left, bottom, right, top, scope)` a rect
   and `Reveal(scope)` the whole map; allies who share the player's vision see it too (seen). The ground stays explored
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
