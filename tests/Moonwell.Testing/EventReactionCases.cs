@@ -21,6 +21,8 @@ namespace Moonwell.Testing
 
             public override void OnCasting(Cast cast) => TestLog.Lines.Add("unit casting");
 
+            public override void OnCastEnded(Cast cast) => TestLog.Lines.Add("unit cast ended " + cast.TookEffect + " " + cast.HasEnded);
+
             public override void OnOwnerChanged(Player previous) => TestLog.Lines.Add("unit owner " + previous.Slot + " to " + Owner.Slot);
 
             public override void OnTrained(Unit trainedUnit) => TestLog.Lines.Add("unit trained");
@@ -43,6 +45,8 @@ namespace Moonwell.Testing
 
             public override void OnCasting(Cast cast) => TestLog.Lines.Add("component casting");
 
+            public override void OnCastEnded(Cast cast) => TestLog.Lines.Add("component cast ended");
+
             public override void OnOwnerChanged(Player previous) => TestLog.Lines.Add("component owner");
 
             public override void OnRevived() => TestLog.Lines.Add("component revived");
@@ -63,6 +67,8 @@ namespace Moonwell.Testing
             public override void OnItemUsed(Unit usingUnit, Item usedItem) => TestLog.Lines.Add(who + " used");
 
             public override void OnUnitCasting(Cast cast) => TestLog.Lines.Add(who + " casting " + cast.Ability.Id.ToString());
+
+            public override void OnUnitCastEnded(Cast cast) => TestLog.Lines.Add(who + " cast ended " + cast.Ability.Id.ToString());
 
             public override void OnUnitOwnerChanged(Unit unit, Player previous) => TestLog.Lines.Add(who + " owner " + previous.Slot + " to " + unit.Owner.Slot);
 
@@ -90,6 +96,8 @@ namespace Moonwell.Testing
             public override void OnItemUsed(Unit usingUnit, Item usedItem) => TestLog.Lines.Add(who + " used");
 
             public override void OnUnitCasting(Cast cast) => TestLog.Lines.Add(who + " casting " + cast.Ability.Id.ToString());
+
+            public override void OnUnitCastEnded(Cast cast) => TestLog.Lines.Add(who + " cast ended " + cast.Ability.Id.ToString());
 
             public override void OnUnitOwnerChanged(Unit unit, Player previous) => TestLog.Lines.Add(who + " owner " + previous.Slot + " to " + unit.Owner.Slot);
 
@@ -193,6 +201,25 @@ namespace Moonwell.Testing
             Expect.Equal("ability casting", Lines(), "a refused cast starts nothing for the unit");
         }
 
+        /// <summary>A cast's end runs the caster's reaction, its components', the game's and the caster's player's, once, with the cast not yet ended and its effect known: for a cast stopped before its effect, for one that took effect, for an ability with no class, and not for a cast the caster's next cast already ended.</summary>
+        public static void CastEnds(FakeWorld world)
+        {
+            Arena();
+            var caster = Made(world, 0);
+            world.SetAbilityLevel(caster.Handle, SpellId, 1);
+            world.StartCasting(caster.Handle, SpellId);
+            TestLog.Lines.Clear();
+            world.OrderUnit(caster.Handle, "stop");
+            Expect.Equal("unit cast ended False False, component cast ended, game cast ended " + SpellId + ", p0 cast ended " + SpellId, Lines(), "stopped before its effect");
+            world.StartCasting(caster.Handle, SpellId);
+            Expect.True(world.TakeEffect(caster.Handle, SpellId), "it takes effect");
+            TestLog.Lines.Clear();
+            Inbound.SpellEnded(caster.Handle, SpellId);
+            Expect.Equal("unit cast ended True False, component cast ended, game cast ended " + SpellId + ", p0 cast ended " + SpellId, Lines(), "ended after its effect");
+            Inbound.SpellEnded(caster.Handle, SpellId);
+            Expect.Equal("", Lines(), "nothing left to end");
+        }
+
         /// <summary>An ability class that refuses every cast.</summary>
         private sealed class Refusing : Ability
         {
@@ -239,6 +266,52 @@ namespace Moonwell.Testing
             Expect.Equal("unit trained, game trained 0>0, p0 trained 0>0", Lines(), "a finish, on a building with a class");
             world.FinishTraining(barracks, world.NewUnit(footman, slot: 0));
             Expect.Equal("game trained 0>0, p0 trained 0>0", Lines(), "a finish, on a building Moonwell had not seen");
+        }
+
+        /// <summary>A hero that used an Ankh and died is heard as revived when it reads alive again, though the game fires no revive event for it, once; a hero that used no Ankh is not watched, a look gives up after 12 s, and the game's own revive event first is heard once.</summary>
+        public static void Reincarnation(FakeWorld world)
+        {
+            Arena();
+            var hero = (Hero)Unit.Of(world.NewUnit(HeroType, slot: 0, hero: true))!;
+            hero.Add(new Part());
+            var ankh = world.NewItem(ObjectTypes.FourCC("ankh"));
+            world.GiveItem(hero.Handle, ankh);
+            Expect.True(world.UseItem(hero.Handle, ankh), "the ankh is used");
+            hero.Kill();
+            world.Advance(1f);
+            TestLog.Lines.Clear();
+            Expect.True(!hero.IsAlive, "still dead");
+            world.Advance(1f);
+            Expect.Equal("", Lines(), "not heard while dead");
+            Expect.True(world.Reincarnate(hero.Handle, 500f), "the game brings it back");
+            world.Advance(0.5f);
+            Expect.Equal("hero revived True, component revived, game revived, p0 revived", Lines(), "heard once, alive");
+            world.Advance(20f);
+            Expect.Equal("", Lines(), "not again");
+            var plain = (Hero)Unit.Of(world.NewUnit(HeroType, slot: 0, hero: true))!;
+            plain.Kill();
+            world.Reincarnate(plain.Handle, 500f);
+            world.Advance(5f);
+            Expect.Equal("", Lines(), "a hero that used no ankh is not watched");
+            var lost = (Hero)Unit.Of(world.NewUnit(HeroType, slot: 0, hero: true))!;
+            var second = world.NewItem(ObjectTypes.FourCC("ankh"));
+            world.GiveItem(lost.Handle, second);
+            world.UseItem(lost.Handle, second);
+            lost.Kill();
+            world.Advance(15f);
+            TestLog.Lines.Clear();
+            world.Reincarnate(lost.Handle, 500f);
+            world.Advance(5f);
+            Expect.Equal("", Lines(), "the look gave up after 12 s");
+            var altar = (Hero)Unit.Of(world.NewUnit(HeroType, slot: 0, hero: true))!;
+            var third = world.NewItem(ObjectTypes.FourCC("ankh"));
+            world.GiveItem(altar.Handle, third);
+            world.UseItem(altar.Handle, third);
+            altar.Kill();
+            TestLog.Lines.Clear();
+            Expect.True(altar.Revive(1f, 2f), "revived by the game's event");
+            world.Advance(5f);
+            Expect.Equal("hero revived True, game revived, p0 revived", Lines(), "once, not twice");
         }
 
         /// <summary>A hero revived runs the hero's OnRevived, its components', the game's and the hero's player's, with the hero alive; it is listened for only once a reaction needs it.</summary>

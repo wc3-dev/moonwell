@@ -2749,6 +2749,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "events.owner-changed", Run = EventReactionCases.OwnerChanged });
             list.Add(new Case { Name = "events.map-training", Run = EventReactionCases.MapTraining });
             list.Add(new Case { Name = "events.revive", Run = EventReactionCases.Revive });
+            list.Add(new Case { Name = "events.cast-ends", Run = EventReactionCases.CastEnds });
+            list.Add(new Case { Name = "events.reincarnation", Run = EventReactionCases.Reincarnation });
         }
 
         /// <summary>Adds the cases for giving and taking abilities and setting their level.</summary>

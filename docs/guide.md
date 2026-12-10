@@ -712,12 +712,19 @@ public sealed class KillCounter : UnitComponent
   `OnUnitAttacked(attacker, target)` runs after both. `OnItemUsed(Item item)` when it uses an item, and the map's
   `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. `OnCasting(Cast cast)` when it starts
   to cast, for every ability with or without a class, after the ability's own `OnCasting`; a cast that `OnCasting`
-  refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnOwnerChanged(Player previous)` when it
+  refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnCastEnded(Cast cast)` when a cast ends
+  (the game's end-of-cast event: stopped, finished, or cut short by a stun or a death), for every ability with or
+  without a class, before the cast itself ends, so `cast.TookEffect` and `cast.RanToEnd` say how it went; the map's is
+  `OnUnitCastEnded(cast)`. A cast that the caster's next cast already ended runs it once, not twice. `OnOwnerChanged(Player previous)` when it
   changes hands, by `Owner`, `SetOwner`, a native, a charm or a possession, inside the change with `Owner` already the
   new player; the map's `OnUnitOwnerChanged(unit, previous)` runs for the new owner's components, then the previous
   owner's. Giving a unit to the player that has it runs none. A hero's `OnRevived()` runs when its revive finishes,
-  at an altar or by `Revive`, with the hero alive; the map's is `OnHeroRevived(hero)`. A hero that reincarnates is not
-  heard. A map listens for each of these only when its code writes the reaction.
+  at an altar or by `Revive`, with the hero alive; the map's is `OnHeroRevived(hero)`. The game fires no revive event when
+  an Ankh of Reincarnation brings a hero back, so Moonwell infers it: when a hero uses an Ankh (the game's item-use
+  event, which it does fire, at the moment of the kill) and is then seen dead and alive again within 12 s (it looks
+  every quarter second), the same reactions run, once; the game's own revive event ends the look. What was seen is the
+  Ankh's item use and the hero back at about 500 life within 6 s; the look itself, and that the hero reads dead in
+  between, are inferred. A hero that reincarnates by its own ability (the Tauren Chieftain's) is not heard. A map listens for each of these only when its code writes the reaction.
 - A reaction is a method the class overrides: one written without `override`, or with `new`, never runs, and is error
   MW0041, as is a method named like a reaction (`On...`) with other parameters. Moonwell calls a reaction: a call to one
   runs it with no event behind it and is error MW0047, except `base.OnDeath(killerUnit)` inside its own override. What a

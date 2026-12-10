@@ -194,7 +194,7 @@ namespace Moonwell
                 Listen(GameEvent.ItemUse);
             }
 
-            if ((mask2 & Hook2.OnCastStart) != 0)
+            if ((mask2 & (Hook2.OnCastStart | Hook2.OnCastEnd)) != 0)
             {
                 Listen(GameEvent.Spell);
             }
@@ -211,7 +211,9 @@ namespace Moonwell
 
             if ((mask2 & Hook2.OnRevive) != 0)
             {
+                // An Ankh's reincarnation fires no revive event: its item use, then the hero standing again, tell it (seen 12-09).
                 Listen(GameEvent.Revive);
+                Listen(GameEvent.ItemUse);
             }
 
             if ((mask & Hook.OnAllianceChanged) != 0)
