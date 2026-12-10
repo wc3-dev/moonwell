@@ -322,6 +322,32 @@ namespace Moonwell
         [LocalSafe]
         public float LiveCastTime => Has() ? Runtime.World.AbilityCastTime(Unit.Handle, Id, Level - 1) : 0.0f;
 
+        /// <summary>The column of the ability's button on the command card, 0 to 3 from the left, as the game holds it now (BlzGetAbilityPosX). It is the ability type's: every unit with the ability id reads the same, and a change to it moves the button for all of them. Set it with <c>SetButtonPosition</c>.</summary>
+        public int ButtonColumn => Runtime.World.ButtonPositionOf(Id, false);
+
+        /// <summary>The row of the ability's button on the command card, 0 to 2 from the top, as the game holds it now (BlzGetAbilityPosY); the ability type's, as <c>ButtonColumn</c>.</summary>
+        public int ButtonRow => Runtime.World.ButtonPositionOf(Id, true);
+
+        /// <summary>
+        /// Moves an ability's button on the command card for every unit that has the ability id (BlzSetAbilityPosX and
+        /// BlzSetAbilityPosY): <paramref name="column"/> 0 to 3 from the left and <paramref name="row"/> 0 to 2 from the top, as
+        /// the object data's Buttonpos reads. It changes the ability type, not one unit, and does not touch the object data, so
+        /// the next game starts with the button where the data put it. Whether a button already on a card moves at once or at
+        /// the next selection, whether a place outside the 4 by 3 card hides the button, and whether the change is the same on
+        /// every machine or must be made inside <c>Local.For</c> to show for one player are not checked in the game.
+        /// </summary>
+        public static void SetButtonPosition(int abilityId, int column, int row)
+        {
+            Runtime.World.SetButtonPosition(abilityId, column, row);
+        }
+
+        /// <summary>Moves the button of a registered ability class, as <c>SetButtonPosition(abilityId, column, row)</c>.</summary>
+        public static void SetButtonPosition<T>(int column, int row)
+            where T : Ability
+        {
+            SetButtonPosition(ObjectTypes.IdOf<T>(), column, row);
+        }
+
         /// <summary>Makes the ability ready at once on this unit, ending its cooldown.</summary>
         public void ResetCooldown()
         {

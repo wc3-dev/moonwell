@@ -617,6 +617,28 @@ namespace Moonwell
         [LocalSafe]
         public Controller Controller => (Controller)Runtime.World.ControllerOf(Handle);
 
+        /// <summary>
+        /// Sets who controls the slot (SetPlayerController): a person, a computer, rescuable, neutral, creep or none. Only the
+        /// controller changes: the slot's state, its units, its alliances and its name stay, and nothing tells the map. What the
+        /// game does with a slot that was a person's, or one that is empty, is not checked in the game; seating a computer
+        /// player is done by the map's slots and the build, not here.
+        /// </summary>
+        public void SetController(Controller controller)
+        {
+            Runtime.World.SetControllerOf(Handle, (int)controller);
+        }
+
+        /// <summary>
+        /// Sets only the number of the player's team (SetPlayerTeam), where <c>Team</c> also moves the player's alliances to
+        /// match the new team's. The game's call changes the number and no alliance and fires no alliance event (seen 11-06), so
+        /// the player's allies and enemies stay as they were, and <c>Team</c> reads another team afterwards (one the map's slots
+        /// do not name reads as no team). Use it for a game whose alliances the map sets itself.
+        /// </summary>
+        public void SetTeamNumber(int team)
+        {
+            Runtime.World.MoveToTeam(Handle, team);
+        }
+
         /// <summary>The players in the game, people and computers, in slot order: a new list each time it is read.</summary>
         [LocalSafe]
         public static List<Player> Playing => InGame(false);

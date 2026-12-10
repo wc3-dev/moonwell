@@ -22,6 +22,12 @@ namespace Moonwell
         /// <summary>Whether every unit that enters the map is taken in, as the interactions package asks once units are tracked; otherwise only a unit of a registered type, or every unit while something wants OnUnitCreated.</summary>
         internal static bool EveryUnit;
 
+        /// <summary>The serial the last unit taken in was given (Unit.Serial); 0 before any.</summary>
+        private static int lastSerial;
+
+        /// <summary>How many preloads are making a unit now: a unit the game makes meanwhile is not taken in.</summary>
+        private static int preloading;
+
         /// <summary>The object of a game unit when the runtime holds it; null otherwise.</summary>
         internal static Unit? Find(unit handle)
         {
@@ -40,6 +46,12 @@ namespace Moonwell
             if (existing != null)
             {
                 return existing;
+            }
+
+            // A unit a preload is making is never taken in: the game may tell of its entry before the call returns.
+            if (preloading > 0)
+            {
+                return null;
             }
 
             // A unit the runtime removed is not taken in again, though its type id still reads in that frame, nor one the pool keeps.
@@ -69,6 +81,7 @@ namespace Moonwell
             }
 
             made.Handle = handle;
+            made.serial = ++lastSerial;
             made.TypeId = typeId;
             made.firstTypeId = typeId;
             made.IsIllusion = illusion;
@@ -233,9 +246,33 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Has the game load a unit type: a unit of it is made for the owner at (0, 0) and removed at once, and none of Moonwell's takes it in; false when the game makes none. The handle is marked removed before the game's entry event can arrive (it comes after the call returns, seen 10-17), and nothing is taken in while it is made.</summary>
+        internal static bool Preload(int typeId, player owner)
+        {
+            unit? made;
+            preloading++;
+            try
+            {
+                made = Runtime.World.SpawnUnit(owner, typeId, 0.0f, 0.0f, 0.0f);
+                if (made != null)
+                {
+                    removed.Add(made);
+                    Runtime.World.DeleteUnit(made);
+                }
+            }
+            finally
+            {
+                preloading--;
+            }
+
+            return made != null;
+        }
+
         /// <summary>Forgets every unit; Runtime.Reset calls it.</summary>
         internal static void Reset()
         {
+            lastSerial = 0;
+            preloading = 0;
             known.Clear();
             Live.Clear();
             removed.Clear();
