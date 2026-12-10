@@ -191,6 +191,28 @@ namespace Moonwell
             return (Paths.Flags(x, y) & PathingGrid.Walkable) != 0;
         }
 
+        /// <summary>
+        /// Whether units can walk at a point, asked of the game at this call and not from what <c>IsWalkable</c> kept: use it
+        /// where the pathing may have changed since the cell was first read (a pathing blocker or a destructable removed with
+        /// natives, <c>SetTerrainPathable</c>) and <c>Refresh</c> was not called for the place. It reads the cell the point is in
+        /// and keeps nothing, so it costs one native call, where <c>IsWalkable</c> costs a block of 256 cells at its first read and
+        /// nothing after. A point outside the map is what the game says, not the edge's cell. The game's walkable read does not
+        /// see a building's footprint, so a removed building changes no answer (seen 10-01); what it reads after a destructable's
+        /// removal is not checked in the game.
+        /// </summary>
+        [LocalSafe]
+        public static bool IsWalkableNow(float x, float y)
+        {
+            return World.IsWalkable(x, y);
+        }
+
+        /// <summary>Whether units can walk at a point asked of the game now, as <c>IsWalkableNow(x, y)</c>.</summary>
+        [LocalSafe]
+        public static bool IsWalkableNow(Vector2 point)
+        {
+            return World.IsWalkable(point.X, point.Y);
+        }
+
         /// <summary>Whether units can walk at a point, as <c>IsWalkable(x, y)</c>.</summary>
         [LocalSafe]
         public static bool IsWalkable(Vector2 point)

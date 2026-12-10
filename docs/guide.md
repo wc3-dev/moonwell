@@ -757,6 +757,9 @@ public sealed class KillCounter : UnitComponent
   the first of a class, whoever added it.
 - `unit.HasGameBuff(id)` asks the game whether the unit has a buff of its own by the buff's id, with no class of the map
   for it: `unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))`. It is false once the unit is gone.
+- `unit.HasGameBuffs(...)` asks whether `CountGameBuffs(...)` with the same filters is above 0: `unit.HasGameBuffs(positive: false)`
+  is whether any harmful buff is on, and `HasGameBuffs(negative: false, magic: true)` whether a positive magic buff is, the
+  ones `RemoveGameBuffs(negative: false, magic: true)` dispels.
 - `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
   `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
   `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
@@ -897,6 +900,13 @@ members here read only fields every unit, hero and building has.
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
 | `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
+| `IsSpellImmune`, `LiveCollisionSize`, `IsSelectable` | read from the game now: spell immunity (`UNIT_TYPE_MAGIC_IMMUNE`: Spell Immunity, Avatar, a Serpent Ward), the size of the collision circle (`BlzGetUnitCollisionSize`, 31 on a footman; a standard class's `CollisionSize` is its type's, as `AttackCooldown` stands beside `LiveAttackCooldown`), and whether a player can select it (`BlzIsUnitSelectable`; what it reads for a Locust or hidden unit is not checked in the game). All false or 0 once the unit is gone |
+| `Serial` | the number Moonwell gave the unit as it took it in: 1 for the first, 2 for the next, never given twice in a game and the same on every machine, kept after the unit is gone; for ordering and keys where a handle will not do |
+| `RallyUnit` | the unit a building's rally point is set on (`GetUnitRallyUnit`); null when it is on the ground, not set, or the unit has gone. Set it with `OrderOn(Orders.SetRally, target)`. Not for `Local.For` |
+| `IsUnderConstruction` | whether a building is being built, from the game's construction events: true from the start of the construction until it finishes or is cancelled. The game has no read for it, so Moonwell starts listening for the events at the first read (as a construction reaction does) and a building begun before that reads false until it finishes. Not for `Local.For`; a direct read is not checked in the game |
+| `AddKind(kind)`, `RemoveKind(kind)` | add or take off a classification (`UnitAddType`, `UnitRemoveType`), as `UnitKind.Summoned` for a summon; a timed life's effect on a removed kind is not checked in the game |
+| `Replace(typeId, scope, state)`, `Replace<T>(scope, state)` | puts a unit of another type in this one's place as `ReplaceUnitBJ` does: a new unit for the same owner, place and facing; life and mana by `ReplaceState` (`Relative`, the same share of the most, is the default; `Absolute`, `Defaults`, `Maximum`); a mine's gold, and for two heroes the experience (no effect) and the items, in slot order, go across; the old unit is removed. Returns the new unit, or null when this one is gone. Abilities, damage, armor and move speed are the new type's (seen 12-06). The blighted gold mine special case and a hidden old unit (the BJ kills it first) are not made or checked |
+| `Unit.Preload(typeId)`, `Unit.Preload<T>()` | has the game load a unit type by making a unit of it at (0, 0) for Neutral Passive and removing it in the same instant; Moonwell takes none of it in, so no `OnCreated` or `OnUnitCreated` runs. False when the game makes none. Do it while the map loads. That it shortens the first real unit's creation is not checked in the game |
 | `Resources` | read and set; the gold a gold mine holds; a mine made in play starts with its Gold Mine ability's Max Gold |
 | `CanCast<StormBolt>()`, `CanCast(id)` | whether the unit could cast the ability now: it has it, it is not disabled with `Disable`, its cooldown is over and its mana is at least the cost, all read from the game; a stun, a silence and the range to a target are not asked |
 | `CanAttack(target)` | whether an attack ordered at the target would start, as the game decides it: an enabled weapon's Targets Allowed takes the kind the target is targeted as (ground, air, a structure, a ward), invulnerable or not, a hero, a machine, a sapper, an ancient, each read live. An ordered attack takes a unit of any owner, the unit's own too, whatever the list names, and never a corpse. An ethereal unit attacks nothing, an ethereal target takes only a magic attack, and a spell-immune one any but a magic attack. False for a unit with no attack and for itself; range, sight and a stun are not asked |
@@ -935,7 +945,10 @@ the unit lacks it), so `ability.Level = ability.LiveLevelCount` is the last leve
 its type's. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
 `ability.Disable()` greys the ability's button and stops it being cast until `Enable()` (`BlzUnitDisableAbility`);
 `Disable(hideButton: true)` hides the button too, and `ability.Disabled` reads what was last set, as the game has no
-getter. Nothing of the ability is lost while it is disabled, and `CanCast` reads false. The game forgets the disable when
+getter. `Ability.SetButtonPosition(abilityId, column, row)` (or `SetButtonPosition<T>(column, row)`) moves the ability's button
+on the command card for every unit that has it (`BlzSetAbilityPosX` and `PosY`), and `ability.ButtonColumn` and `ButtonRow`
+read it; whether a button already on a card moves at once, and whether the change shows on every machine or must be made
+inside `Local.For` for one player, are not checked in the game. Nothing of the ability is lost while it is disabled, and `CanCast` reads false. The game forgets the disable when
 the ability leaves the unit (seen 12-09): `RemoveAbility` sets `Disabled` back to false, but a native that takes the ability
 away leaves it reading true. In a simulation `LiveLevelCount` reads the count the world was
 given (`SetLevelCount`), else the level the ability has, and a disabled spell is not played.
@@ -1067,6 +1080,12 @@ its primary attribute, and a number set takes the place of all of it, so a later
 range of 450 (the first's cooldown 2.2), set to 300 and 1d1 its hits on an air target were 301 before the attack and
 armor types, and the first weapon read as before; a footman's reads 0 with its attack off (seen 12-04).
 Once the unit is removed, a read gives 0 and a set does nothing.
+
+`weapon.Enabled` reads and sets whether the weapon attacks (`UNIT_WEAPON_BF_ATTACKS_ENABLED`): with the first weapon off
+the unit does not acquire targets, hit back or answer a call for help, and an attack order on a target is dropped about
+0.8 s later with no hit (seen 11-14). `weapon.TargetsGround`, `TargetsAir` and `TargetsStructures` read its Targets Allowed
+(`UNIT_WEAPON_IF_ATTACK_TARGETS_ALLOWED`), and `weapon.Allows(target)` asks the list about one unit, whether the weapon is on
+or not; `unit.CanAttack(target)` asks the whole question. A set of the list is not offered.
 
 These are the weapon's own numbers, the bases the stats work on, so a stat's bonus never appears in them and a set never
 removes one:
@@ -2240,7 +2259,9 @@ if (Terrain.Raycast(from, to, out var hit)) { /* the missile meets the ground at
   higher). Water reads its surface where that is above the ground. Over the water at the map's outer edge, far outside the playable area, heights can differ
   from the game's.
 - `IsWalkable`, `IsFlyable`, `IsBuildable` and `IsWater` are terrain only, as the game's own. After changing pathing with
-  natives, call `Terrain.Refresh(area)`. `CanStand` also sees trees and buildings and needs walkable ground, but it
+  natives, call `Terrain.Refresh(area)`, or ask the game at once with `Terrain.IsWalkableNow(x, y)`, which keeps nothing
+  and costs one native call; the game's walkable read does not see a building's footprint (seen 10-01), and what it reads
+  after a destructable is removed is not checked in the game. `CanStand` also sees trees and buildings and needs walkable ground, but it
   places a hidden item, so it changes game state and is not for `Local.For`.
 - Pathing is read from the game a block of 16 by 16 cells of 32 at a time, the first time a cell in it is asked for
   (1,024 reads, about 0.3 ms), and kept: all of the largest map is about 8 MB of Lua's memory in the test host's Lua
@@ -5050,7 +5071,11 @@ says who plays it. `OnLeave(Player leavingPlayer)` runs on the game's components
 player's team: the map's own (under The map's settings), or, in a map without `Slots`, one named after the game's team
 number ("Team 1"). `player.Team == Arena.West` compares, and `team.Players` is the team's players in the game. Setting
 `Team` moves the player: it becomes an ally of the new team's players, with the team's shared vision and control, and an
-enemy of the old team's, both ways. A team no slot names is refused.
+enemy of the old team's, both ways. A team no slot names is refused. `player.SetTeamNumber(number)` is the game's own
+`SetPlayerTeam`: it changes the number and no alliance (seen 11-06), for a map that sets its alliances itself.
+`player.SetController(controller)` is `SetPlayerController`: only the controller changes, and what the game does with a slot
+that was a person's or an empty one is not checked in the game. A neutral end of the game for one player is `player.Draw()`,
+and for everyone `Game.Draw()`.
 
 **Victory and defeat.** `player.Win()` and `player.Lose("Your hero has fallen.")` take one player out, as World Editor's
 Victory and Defeat do, and the others play on. A person sees the victory or defeat box, which pauses a single-player

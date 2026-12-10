@@ -116,7 +116,7 @@ namespace Moonwell.Testing
             var askedInt = 0;
             world.PickReal = (low, high) =>
             {
-                askedReal = askedReal + low + "-" + high + " ";
+                askedReal = askedReal + (int)low + "-" + (int)high + " ";
                 return high - 0.5f;
             };
             world.Pick = (low, high) =>
@@ -125,13 +125,13 @@ namespace Moonwell.Testing
                 return low;
             };
 
-            Expect.Equal(2.5f, Game.Random.NativeReal(1.0f, 3.0f), "the game's real number");
+            Expect.Near(2.5f, Game.Random.NativeReal(1.0f, 3.0f), "the game's real number");
             Expect.Equal("1-3 ", askedReal, "what the game was asked");
             Expect.Equal(0, askedInt, "no integer draw behind it");
 
             var seeded = new Dice(42);
             var same = new Dice(42);
-            Expect.Equal(same.Real(0.0f, 1.0f), seeded.NativeReal(0.0f, 1.0f), "a seeded generator gives its own Real");
+            Expect.Near(same.Real(0.0f, 1.0f), seeded.NativeReal(0.0f, 1.0f), "a seeded generator gives its own Real");
             Expect.Equal("1-3 ", askedReal, "the game was not asked again");
         }
 

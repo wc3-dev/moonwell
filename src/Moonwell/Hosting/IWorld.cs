@@ -275,6 +275,30 @@ namespace Moonwell.Hosting
         /// <summary>The attack type of a unit's weapon, as JASS's ATTACK_TYPE_* number it (magic is 4).</summary>
         int AttackTypeOf(unit unit, int weapon);
 
+        /// <summary>Turns a unit's weapon, 0 for its first and 1 for its second, on or off (UNIT_WEAPON_BF_ATTACKS_ENABLED).</summary>
+        void SetAttackEnabled(unit unit, int weapon, bool enabled);
+
+        /// <summary>The size of a unit's collision circle as the game reads it now (BlzGetUnitCollisionSize).</summary>
+        float CollisionSizeOf(unit unit);
+
+        /// <summary>The unit a building's rally point is set on (GetUnitRallyUnit); null when it is set on none.</summary>
+        unit? RallyUnitOf(unit unit);
+
+        /// <summary>Whether a player can select a unit (BlzIsUnitSelectable).</summary>
+        bool IsSelectable(unit unit);
+
+        /// <summary>Takes a classification off a unit (UnitRemoveType with the kind's UNIT_TYPE).</summary>
+        void RemoveKind(unit unit, UnitKind kind);
+
+        /// <summary>Sets who controls a player, as Controller counts it (SetPlayerController).</summary>
+        void SetControllerOf(player player, int controller);
+
+        /// <summary>Moves an ability's button on the command card, for every unit that has the ability (BlzSetAbilityPosX and BlzSetAbilityPosY): column from the left and row from the top.</summary>
+        void SetButtonPosition(int abilityId, int column, int row);
+
+        /// <summary>An ability's button column, or its row (BlzGetAbilityPosX, BlzGetAbilityPosY).</summary>
+        int ButtonPositionOf(int abilityId, bool row);
+
         /// <summary>Whether the map carries an ability's Targets Allowed, which AbilityTargetsOf reads.</summary>
         bool CarriesAbilityTargets(int abilityId);
 

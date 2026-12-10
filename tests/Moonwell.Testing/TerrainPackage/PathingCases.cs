@@ -84,6 +84,20 @@ namespace Moonwell.Testing
             Expect.Equal(3072, fake.PathCalls, "the next block was not read again");
         }
 
+        /// <summary>IsWalkableNow asks the game at each call where IsWalkable keeps what it first read, and leaves what is kept alone.</summary>
+        public static void WalkableNow(FakeWorld world)
+        {
+            var fake = new FakeTerrainWorld();
+            Flat(fake, 0f, 0f);
+            Expect.True(Terrain.IsWalkable(112f, 80f), "open at first");
+            Expect.Equal(1024, fake.PathCalls, "a block read");
+            fake.Block(112f, 80f, FakeTerrainWorld.NoWalk);
+            Expect.True(Terrain.IsWalkable(112f, 80f), "the kept read still says open");
+            Expect.True(!Terrain.IsWalkableNow(112f, 80f), "the game's answer now");
+            Expect.True(!Terrain.IsWalkableNow(new Vector2(112f, 80f)), "by a point as well");
+            Expect.True(Terrain.IsWalkable(112f, 80f), "and the kept read was not changed by it");
+        }
+
         /// <summary>An area over two blocks drops both, also when it starts far outside the grid; a block it does not touch stays.</summary>
         public static void RefreshSpan(FakeWorld world)
         {

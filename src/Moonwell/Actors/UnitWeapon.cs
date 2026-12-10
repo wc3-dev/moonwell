@@ -24,6 +24,55 @@ namespace Moonwell
         public int Index => index;
 
         /// <summary>
+        /// Whether the weapon attacks (UNIT_WEAPON_BF_ATTACKS_ENABLED), read from the game now and set. A unit whose first weapon
+        /// is off does not acquire targets, hit back or answer a call for help, and an attack order on a target is dropped about
+        /// 0.8 s later with no hit (seen 11-14); a unit with one weapon has a second whose attack is off. False once the unit is
+        /// gone, and a set does nothing then. What a set of the second weapon to true does to a unit made with one weapon is not
+        /// checked in the game.
+        /// </summary>
+        [LocalSafe]
+        public bool Enabled
+        {
+            get => !unit.IsGone && Runtime.World.AttackEnabledOf(unit.Handle, index);
+            set
+            {
+                if (!unit.IsGone)
+                {
+                    Runtime.World.SetAttackEnabled(unit.Handle, index, value);
+                }
+            }
+        }
+
+        /// <summary>Whether the weapon attacks ground units, by its Targets Allowed (UNIT_WEAPON_IF_ATTACK_TARGETS_ALLOWED, the Ground flag); read as the list says, whether the weapon is on or not. False once the unit is gone.</summary>
+        [LocalSafe]
+        public bool TargetsGround => !unit.IsGone && (Runtime.World.AttackTargetsOf(unit.Handle, index) & TargetLists.Ground) != 0;
+
+        /// <summary>Whether the weapon attacks flying units, by its Targets Allowed (the Air flag), read as <c>TargetsGround</c> reads. A Gryphon Rider's first weapon reads both (seen 11-28). False once the unit is gone.</summary>
+        [LocalSafe]
+        public bool TargetsAir => !unit.IsGone && (Runtime.World.AttackTargetsOf(unit.Handle, index) & TargetLists.Air) != 0;
+
+        /// <summary>Whether the weapon attacks structures, by its Targets Allowed (the Structure flag), read as <c>TargetsGround</c> reads. False once the unit is gone.</summary>
+        [LocalSafe]
+        public bool TargetsStructures => !unit.IsGone && (Runtime.World.AttackTargetsOf(unit.Handle, index) & TargetLists.Structure) != 0;
+
+        /// <summary>
+        /// Whether the weapon's Targets Allowed take a unit: the kind it is targeted as, whose it is, vulnerable or not, a hero,
+        /// a machine, a sapper or an ancient, read live from the game, as <c>Unit.CanAttack</c> reads each weapon. It asks the
+        /// list only, not whether the weapon is on, nor the unit's own state, immunity, range or sight; for the whole
+        /// question use <c>Unit.CanAttack</c>. False for the unit itself (the game was not asked) and once either unit is gone.
+        /// </summary>
+        [LocalSafe]
+        public bool Allows(Unit target)
+        {
+            if (unit.IsGone || target.IsGone || target == unit)
+            {
+                return false;
+            }
+
+            return TargetLists.Allows(Runtime.World.AttackTargetsOf(unit.Handle, index), unit, target, true);
+        }
+
+        /// <summary>
         /// The weapon's base damage, before its dice and its bonuses (BlzGetUnitBaseDamage, BlzSetUnitBaseDamage), as the game
         /// reads it: a hero's includes its primary attribute, and a set number takes the place of all of it. The first weapon's
         /// is the base <c>Stat.Damage</c> works on: a bonus or percent of the stat stays on the new base, and a base set with

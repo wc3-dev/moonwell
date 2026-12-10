@@ -1189,6 +1189,65 @@ namespace Moonwell.Engine
             return Natives.BlzGetUnitWeaponIntegerField(unit, Natives.UNIT_WEAPON_IF_ATTACK_ATTACK_TYPE, weapon);
         }
 
+        /// <summary>BlzSetUnitWeaponBooleanField with UNIT_WEAPON_BF_ATTACKS_ENABLED.</summary>
+        public void SetAttackEnabled(unit unit, int weapon, bool enabled)
+        {
+            Natives.BlzSetUnitWeaponBooleanField(unit, Natives.UNIT_WEAPON_BF_ATTACKS_ENABLED, weapon, enabled);
+        }
+
+        /// <summary>BlzGetUnitCollisionSize.</summary>
+        public float CollisionSizeOf(unit unit)
+        {
+            return Natives.BlzGetUnitCollisionSize(unit);
+        }
+
+        /// <summary>GetUnitRallyUnit.</summary>
+        public unit? RallyUnitOf(unit unit)
+        {
+            return Natives.GetUnitRallyUnit(unit);
+        }
+
+        /// <summary>BlzIsUnitSelectable.</summary>
+        public bool IsSelectable(unit unit)
+        {
+            return Natives.BlzIsUnitSelectable(unit);
+        }
+
+        /// <summary>UnitRemoveType with the kind's UNIT_TYPE.</summary>
+        public void RemoveKind(unit unit, UnitKind kind)
+        {
+            var type = UnitTypeOf(kind);
+            if (type != null)
+            {
+                Natives.UnitRemoveType(unit, type);
+            }
+        }
+
+        /// <summary>SetPlayerController.</summary>
+        public void SetControllerOf(player player, int controller)
+        {
+            var control = controller == 0 ? Natives.MAP_CONTROL_USER
+                : controller == 1 ? Natives.MAP_CONTROL_COMPUTER
+                : controller == 2 ? Natives.MAP_CONTROL_RESCUABLE
+                : controller == 3 ? Natives.MAP_CONTROL_NEUTRAL
+                : controller == 4 ? Natives.MAP_CONTROL_CREEP
+                : Natives.MAP_CONTROL_NONE;
+            Natives.SetPlayerController(player, control);
+        }
+
+        /// <summary>BlzSetAbilityPosX and BlzSetAbilityPosY.</summary>
+        public void SetButtonPosition(int abilityId, int column, int row)
+        {
+            Natives.BlzSetAbilityPosX(abilityId, column);
+            Natives.BlzSetAbilityPosY(abilityId, row);
+        }
+
+        /// <summary>BlzGetAbilityPosX or BlzGetAbilityPosY.</summary>
+        public int ButtonPositionOf(int abilityId, bool row)
+        {
+            return row ? Natives.BlzGetAbilityPosY(abilityId) : Natives.BlzGetAbilityPosX(abilityId);
+        }
+
         /// <summary>Whether the build registered the ability's lists: the natives read no ability's targets (seen 10-20).</summary>
         public bool CarriesAbilityTargets(int abilityId)
         {
