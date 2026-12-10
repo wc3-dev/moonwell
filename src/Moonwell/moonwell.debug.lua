@@ -70,17 +70,21 @@ end
 -- "Map.Pages 300, Moonwell.KnownUnits.removed 9": the tables that hold the objects the last count found, each named by
 -- the shortest path of keys from the globals, as a walk over every table reachable from _G finds them (J184). The walk
 -- does not go into a counted object, so one held only through another counted object (a unit's Parent) is named by
--- none; nor can it see a local or a closure's upvalue, as the game's Lua has no debug library. "" when it finds none.
+-- none. A function is walked through its upvalues (debug.getupvalue), so an object a closure holds is named by the table that
+-- holds the closure, and a bounded walk as the seen set visits each table or function once. Where there is no debug library (the
+-- game's Lua has none) a closure's upvalues are not seen, and nor is a local. "" when it finds none.
 function MoonwellHeldHolders()
   local left = 0
   for _ in pairs(heldCounted) do left = left + 1 end
   if left == 0 then return "" end
   local parentOf, keyOf = {}, {}
   local seen = { [_G] = true, [heldObjects] = true, [heldCanaries] = true, [heldCounted] = true }
+  local getupvalue = type(debug) == "table" and debug.getupvalue or nil
   local queue, head = { _G }, 1
   local holderOf = {}
   local function visit(t, parent, key)
-    if type(t) == "table" and not seen[t] then
+    local kind = type(t)
+    if (kind == "table" or (kind == "function" and getupvalue)) and not seen[t] then
       seen[t] = true
       parentOf[t], keyOf[t] = parent, key
       queue[#queue + 1] = t
@@ -95,19 +99,29 @@ function MoonwellHeldHolders()
   while head <= #queue and left > 0 do
     local t = queue[head]
     head = head + 1
-    local mt = getmetatable(t)
-    local mode = type(mt) == "table" and rawget(mt, "__mode") or ""
-    local weakKeys = type(mode) == "string" and string.find(mode, "k", 1, true) ~= nil
-    local weakValues = type(mode) == "string" and string.find(mode, "v", 1, true) ~= nil
-    for k, v in next, t do
-      if not weakKeys then
-        if heldCounted[k] then found(k, t) else visit(k, t, nil) end
+    if type(t) == "function" then
+      local i = 1
+      while true do
+        local name, v = getupvalue(t, i)
+        if name == nil then break end
+        if heldCounted[v] then found(v, t) else visit(v, t, "(upvalue " .. name .. ")") end
+        i = i + 1
       end
-      if not weakValues then
-        if heldCounted[v] then found(v, t) else visit(v, t, k) end
+    else
+      local mt = getmetatable(t)
+      local mode = type(mt) == "table" and rawget(mt, "__mode") or ""
+      local weakKeys = type(mode) == "string" and string.find(mode, "k", 1, true) ~= nil
+      local weakValues = type(mode) == "string" and string.find(mode, "v", 1, true) ~= nil
+      for k, v in next, t do
+        if not weakKeys then
+          if heldCounted[k] then found(k, t) else visit(k, t, nil) end
+        end
+        if not weakValues then
+          if heldCounted[v] then found(v, t) else visit(v, t, k) end
+        end
       end
+      if type(mt) == "table" then visit(mt, t, nil) end
     end
-    if type(mt) == "table" then visit(mt, t, nil) end
   end
   local names, counts = {}, {}
   for _, holder in pairs(holderOf) do
