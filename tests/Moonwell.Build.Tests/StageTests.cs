@@ -187,6 +187,29 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_terrain_blp_is_also_packed_as_a_dxt5_dds_when_the_map_asks_for_it()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var map = OpenWithPlaceholderScript(project);
+            CopyImage("red-64x32.png", project, @"TerrainArt\Mine\Sheet.png");
+            CopyImage("red-64x32.png", project, @"Icons\BTNRed.png");
+
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null);
+
+            Assert.True(File.Exists(Path.Combine(project.StagedFolder, @"TerrainArt\Mine\Sheet.blp")));
+            Assert.False(File.Exists(Path.Combine(project.StagedFolder, @"TerrainArt\Mine\Sheet.dds")));
+
+            Stage.WriteWithoutObjects(project, map, TextWriter.Null, terrainDds: true);
+
+            var dds = File.ReadAllBytes(Path.Combine(project.StagedFolder, @"TerrainArt\Mine\Sheet.dds"));
+            Assert.Equal("DXT5", System.Text.Encoding.ASCII.GetString(dds, 84, 4));
+            Assert.Equal(7u, BitConverter.ToUInt32(dds, 28));
+            Assert.True(File.Exists(Path.Combine(project.StagedFolder, @"TerrainArt\Mine\Sheet.blp")));
+            Assert.False(File.Exists(Path.Combine(project.StagedFolder, @"Icons\BTNRed.dds")));
+            Assert.Contains(@"TerrainArt\Mine\Sheet.dds", ImportList.Paths(Path.Combine(project.StagedFolder, "war3map.imp")), StringComparer.OrdinalIgnoreCase);
+        }
+
+        [Fact]
         public void a_png_whose_side_is_not_a_power_of_two_is_refused_naming_it()
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());

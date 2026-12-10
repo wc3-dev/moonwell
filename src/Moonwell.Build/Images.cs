@@ -72,6 +72,36 @@ namespace Moonwell.Build
             return IsPng(path) ? ReadPng(path, name) : ReadBlp(File.ReadAllBytes(path), name);
         }
 
+        /// <summary>Whether a file of the map is a terrain texture a Classic BLP: a <c>.blp</c> under <c>TerrainArt\</c>, where the game keeps its tiles' sheets.</summary>
+        /// <param name="packedName">The file's path in the map.</param>
+        public static bool IsTerrainBlp(string packedName)
+        {
+            return packedName.StartsWith(@"TerrainArt\", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Path.GetExtension(packedName), ".blp", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Writes a Classic BLP1 texture as the DDS the installed game's own terrain sheets are: DXT5 with the whole chain of
+        /// mipmaps down to 1x1 (J430: <c>TerrainArt\LordaeronSummer\Lords_Dirt.dds</c> is a 512x256 DXT5 of ten levels in the install,
+        /// read in 3.0.1.24371). The picture keeps its size.
+        /// </summary>
+        /// <param name="blp">The BLP's bytes.</param>
+        /// <param name="ddsPath">The DDS to write; replaced if it exists.</param>
+        /// <param name="name">The BLP's name in the messages.</param>
+        /// <exception cref="BuildException">The bytes are not a BLP the build can read.</exception>
+        public static void WriteDds(byte[] blp, string ddsPath, string name)
+        {
+            var (width, height, pixels) = ReadBlp(blp, name);
+
+            // The pixels are blue, green, red and alpha, and the encoder takes red, green, blue and alpha.
+            for (var at = 0; at < pixels.Length; at += 4)
+            {
+                (pixels[at], pixels[at + 2]) = (pixels[at + 2], pixels[at]);
+            }
+
+            DdsFiles.WriteDxt5(ddsPath, width, height, pixels);
+        }
+
         /// <summary>One of the game's textures, a BLP or a DDS (as Reforged stores even its Classic ones), from its bytes, as blue, green, red and alpha.</summary>
         /// <exception cref="BuildException">The bytes are neither a BLP nor a DDS the build can read.</exception>
         internal static (int Width, int Height, byte[] Pixels) ReadGame(byte[] bytes, string name)

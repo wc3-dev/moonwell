@@ -23,8 +23,9 @@ namespace Moonwell.Build
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
         /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
+        /// <param name="terrainDds">True to write each terrain BLP of the assets also as a DXT5 DDS at the same path (<see cref="Images.WriteDds"/>).</param>
         /// <exception cref="BuildException">The map has no script.</exception>
-        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandButtonSetting>? commands = null, string? minimapPicture = null)
+        public static void WriteWithoutObjects(MapProject project, War3Net.Build.Map map, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds = null, LoadingScreenSetting? loadingScreen = null, IReadOnlyList<CommandButtonSetting>? commands = null, string? minimapPicture = null, bool terrainDds = false)
         {
             Write(
                 project,
@@ -43,7 +44,8 @@ namespace Moonwell.Build
                 rounds,
                 loadingScreen,
                 commands,
-                minimapPicture);
+                minimapPicture,
+                terrainDds);
         }
 
         /// <summary>Deletes the staged folder and writes it anew from the map's files, the info file, the script, the object files and the assets.</summary>
@@ -58,6 +60,7 @@ namespace Moonwell.Build
         /// <param name="loadingScreen">The map class's loading screen, for <see cref="LoadingScreens"/>; null for none.</param>
         /// <param name="commands">The map class's command buttons, for <see cref="CommandStrings"/>, <see cref="CommandFunc"/> and <see cref="CommandSkin"/>; null or none leaves the map's own files as they are.</param>
         /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
+        /// <param name="terrainDds">True to write each terrain BLP of the assets also as a DXT5 DDS at the same path (<see cref="Images.WriteDds"/>).</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -70,12 +73,12 @@ namespace Moonwell.Build
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
             LoadingScreenSetting? loadingScreen = null,
             IReadOnlyList<CommandButtonSetting>? commands = null,
-            string? minimapPicture = null)
+            string? minimapPicture = null, bool terrainDds = false)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands, minimapPicture);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands, minimapPicture, terrainDds);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture, bool terrainDds)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -176,6 +179,27 @@ namespace Moonwell.Build
                 if (replaced == null)
                 {
                     imported.Add(name);
+                }
+
+                // A Classic terrain sheet is written again as the DXT5 DDS the game's own are (J430), unless the assets hold that DDS.
+                if (terrainDds && Images.IsTerrainBlp(name))
+                {
+                    var dds = Path.ChangeExtension(name, ".dds");
+                    if (!assets.Contains(Path.ChangeExtension(file, ".dds"), StringComparer.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            Images.WriteDds(File.ReadAllBytes(target), Path.Combine(project.StagedFolder, dds), shown);
+                            if (!imported.Contains(dds, StringComparer.OrdinalIgnoreCase))
+                            {
+                                imported.Add(dds);
+                            }
+                        }
+                        catch (BuildException refused)
+                        {
+                            mistakes.Of(shown).Add(0, refused.Message);
+                        }
+                    }
                 }
 
                 // The same file in both is a copy `moonwell objects --to-map` put in the map, and needs no note.

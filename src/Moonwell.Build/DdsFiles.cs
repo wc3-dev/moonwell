@@ -4,8 +4,8 @@ using System.Text;
 namespace Moonwell.Build
 {
     /// <summary>
-    /// DDS textures: a picture compressed as DXT1, with every mipmap, as a loading screen's one texture (decision 412), and the
-    /// check of a DDS a project brings. The game drew a 1920x1080 DXT1 with mipmaps as a loading screen and not an
+    /// DDS textures: a picture compressed as DXT1 or DXT5, with every mipmap, as a loading screen's one texture (decision 412)
+    /// and a terrain sheet Reforged reads (J430: the game's own are DXT5 with the whole chain), and the check of a DDS a project brings. The game drew a 1920x1080 DXT1 with mipmaps as a loading screen and not an
     /// uncompressed one (game facts).
     /// </summary>
     internal static class DdsFiles
@@ -24,11 +24,26 @@ namespace Moonwell.Build
         /// <param name="rgba">The picture's pixels as red, green, blue and alpha; alpha is dropped, as DXT1 here is opaque.</param>
         internal static void WriteDxt1(string path, int width, int height, byte[] rgba)
         {
+            Write(path, width, height, rgba, false);
+        }
+
+        /// <summary>Writes a picture as a DXT5 DDS, which keeps its alpha, with its mipmaps down to 1x1, each the mean of the one above.</summary>
+        /// <param name="path">The file to write.</param>
+        /// <param name="width">The picture's width.</param>
+        /// <param name="height">The picture's height.</param>
+        /// <param name="rgba">The picture's pixels as red, green, blue and alpha.</param>
+        internal static void WriteDxt5(string path, int width, int height, byte[] rgba)
+        {
+            Write(path, width, height, rgba, true);
+        }
+
+        private static void Write(string path, int width, int height, byte[] rgba, bool alpha)
+        {
             var levels = new List<byte[]>();
             var (levelWidth, levelHeight, level) = (width, height, rgba);
             while (true)
             {
-                levels.Add(Dxt1(levelWidth, levelHeight, level));
+                levels.Add(Compress(levelWidth, levelHeight, level, alpha));
                 if (levelWidth == 1 && levelHeight == 1)
                 {
                     break;
@@ -47,7 +62,7 @@ namespace Moonwell.Build
             Put(header, 28, (uint)levels.Count);
             Put(header, 76, 32);
             Put(header, 80, FourCcFlag);
-            Encoding.ASCII.GetBytes("DXT1").CopyTo(header, 84);
+            Encoding.ASCII.GetBytes(alpha ? "DXT5" : "DXT1").CopyTo(header, 84);
             Put(header, 108, Caps);
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
@@ -113,12 +128,15 @@ namespace Moonwell.Build
         }
 
         // DXT1 of four colours: for each block of 4x4 pixels (the edges repeated past a side), the two end colours are the
-        // block's extremes along the line its colours spread most on, and each pixel takes the nearest of the four.
-        private static byte[] Dxt1(int width, int height, byte[] rgba)
+        // block's extremes along the line its colours spread most on, and each pixel takes the nearest of the four. DXT5 puts
+        // the block's alpha in front of that, in 8 bytes: two end values and a 3-bit choice of eight between them for each pixel.
+        private static byte[] Compress(int width, int height, byte[] rgba, bool alpha)
         {
             var (blocksWide, blocksHigh) = ((width + 3) / 4, (height + 3) / 4);
-            var output = new byte[blocksWide * blocksHigh * 8];
+            var size = alpha ? 16 : 8;
+            var output = new byte[blocksWide * blocksHigh * size];
             var block = new float[16 * 3];
+            var alphas = new byte[16];
             for (var blockY = 0; blockY < blocksHigh; blockY++)
             {
                 for (var blockX = 0; blockX < blocksWide; blockX++)
@@ -131,13 +149,71 @@ namespace Moonwell.Build
                         {
                             block[(i * 3) + channel] = rgba[(((y * width) + x) * 4) + channel];
                         }
+
+                        alphas[i] = rgba[(((y * width) + x) * 4) + 3];
                     }
 
-                    Block(block).CopyTo(output.AsSpan(((blockY * blocksWide) + blockX) * 8));
+                    var at = ((blockY * blocksWide) + blockX) * size;
+                    if (alpha)
+                    {
+                        AlphaBlock(alphas).CopyTo(output.AsSpan(at));
+                    }
+
+                    Block(block).CopyTo(output.AsSpan(at + size - 8));
                 }
             }
 
             return output;
+        }
+
+        // The alpha of a DXT5 block: the highest and the lowest value, then each pixel's nearest of the eight from the highest to
+        // the lowest, in 3 bits each from the lowest bit of 6 bytes.
+        private static byte[] AlphaBlock(byte[] alphas)
+        {
+            byte high = 0;
+            byte low = 255;
+            foreach (var value in alphas)
+            {
+                high = Math.Max(high, value);
+                low = Math.Min(low, value);
+            }
+
+            var result = new byte[8];
+            result[0] = high;
+            result[1] = low;
+            if (high == low)
+            {
+                return result;
+            }
+
+            var steps = new float[8];
+            for (var step = 0; step < 8; step++)
+            {
+                steps[step] = step == 0 ? high : step == 1 ? low : (((8 - step) * high) + ((step - 1) * low)) / 7f;
+            }
+
+            ulong bits = 0;
+            for (var i = 0; i < 16; i++)
+            {
+                var (best, nearest) = (0, float.MaxValue);
+                for (var step = 0; step < 8; step++)
+                {
+                    var distance = Math.Abs(alphas[i] - steps[step]);
+                    if (distance < nearest)
+                    {
+                        (best, nearest) = (step, distance);
+                    }
+                }
+
+                bits |= (ulong)best << (3 * i);
+            }
+
+            for (var i = 0; i < 6; i++)
+            {
+                result[2 + i] = (byte)(bits >> (8 * i));
+            }
+
+            return result;
         }
 
         private static byte[] Block(float[] block)
