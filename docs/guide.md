@@ -5438,6 +5438,18 @@ digits only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.tx
 back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
+A map that has files of its own already, with its own layout, can read and write them. `PlayerFile.WriteTexts(player,
+@"my-rpg\save-1.txt", texts)` writes the texts as they are, one `Preload` call each, and `PlayerFile.ReadPieces(path,
+"A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
+`call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
+pieces come back in order. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
+259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
+digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
+development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
+`Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
+map's `SaveFolder` is still letters and digits only; whether the game takes a hyphen in a folder is not yet tried in a
+game, so write a hyphen folder through these and check it on your machine first.
+
 `ReadFile(player, "settings.txt", text => ...)` on a scope reads the file on that player's machine and hands its text to
 every machine once it has arrived, a moment later. The text is null when there is no file, when the player leaves first,
 or when they are not a person playing. Like a timer, it belongs to its scope: nothing runs if the scope ends first.
