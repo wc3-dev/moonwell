@@ -99,6 +99,7 @@ namespace Moonwell.Testing
             AddCameraPans(list);
             AddRelease030(list);
             AddRelease031Units(list);
+            AddRelease032Gaps(list);
             return list;
         }
 
@@ -138,6 +139,21 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
             list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
             list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
+        }
+
+        /// <summary>Adds the unit, player and ability gap cases for release/0.32.0 (J498, J499, J505).</summary>
+        private static void AddRelease032Gaps(List<Case> list)
+        {
+            list.Add(new Case { Name = "release032.unit-reads", Run = Release032GapCases.UnitReads });
+            list.Add(new Case { Name = "release032.unit-serial", Run = Release032GapCases.Serials });
+            list.Add(new Case { Name = "release032.weapon-enabled-and-targets", Run = Release032GapCases.WeaponEnabledAndTargets });
+            list.Add(new Case { Name = "release032.unit-remove-kind-and-game-buffs", Run = Release032GapCases.RemoveKindAndGameBuffs });
+            list.Add(new Case { Name = "release032.unit-under-construction", Run = Release032GapCases.UnderConstruction });
+            list.Add(new Case { Name = "release032.unit-replace", Run = Release032GapCases.ReplaceUnit });
+            list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
+            list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
+            list.Add(new Case { Name = "release032.player-controller-and-team-number", Run = Release032GapCases.ControllerAndTeamNumber });
+            list.Add(new Case { Name = "release032.created-in-area-player-component", Run = Release032GapCases.CreatedInAreaForPlayerComponent });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
@@ -839,6 +855,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dice.real-top-draw", Run = DiceCases.RealTopDraw });
             list.Add(new Case { Name = "dice.pick-and-shuffle", Run = DiceCases.PickAndShuffle });
             list.Add(new Case { Name = "dice.game-generator", Run = DiceCases.GameGenerator });
+            list.Add(new Case { Name = "dice.native-real", Run = DiceCases.NativeRealDraw });
             list.Add(new Case { Name = "lua-library.call-through-binding", Run = LuaLibraryCases.CallThroughBinding });
         }
 
@@ -1581,6 +1598,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.height.vector-point", Run = HeightCases.VectorPoint });
             list.Add(new Case { Name = "terrain.height.not-installed", Run = HeightCases.NotInstalled });
             list.Add(new Case { Name = "terrain.pathing.flags", Run = PathingCases.Flags });
+            list.Add(new Case { Name = "terrain.pathing.walkable-now", Run = PathingCases.WalkableNow });
             list.Add(new Case { Name = "terrain.pathing.filled-once", Run = PathingCases.FilledOnce });
             list.Add(new Case { Name = "terrain.pathing.partial-block", Run = PathingCases.PartialBlock });
             list.Add(new Case { Name = "terrain.pathing.refresh", Run = PathingCases.Refresh });
