@@ -1258,5 +1258,20 @@ namespace Moonwell.Hosting
 
         /// <summary>StopSound, not freed, faded as the sound's settings say.</summary>
         void StopPlacedSound(sound sound);
+
+        /// <summary>The tile at the corner nearest a point, its four-letter id as a number (GetTerrainType).</summary>
+        int TileAt(float x, float y);
+
+        /// <summary>The variation of the tile at the corner nearest a point (GetTerrainVariance).</summary>
+        int TileVariationAt(float x, float y);
+
+        /// <summary>Paints tile corners around the corner nearest a point (SetTerrainType): area 1 the one corner, area n those within n - 1 corners of it; shape 0 a circle, 1 a square. A variation of -1 is any.</summary>
+        void PaintTiles(float x, float y, int tile, int variation, int area, int shape);
+
+        /// <summary>Makes a sound ahead from a file, a sound-table label and a length in milliseconds, as World Editor's InitSounds does (CreateSound, SetSoundParamsFromLabel, SetSoundDuration); it does not play yet and is not freed when done, so it plays again.</summary>
+        sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D);
+
+        /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
+        bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
     }
 }

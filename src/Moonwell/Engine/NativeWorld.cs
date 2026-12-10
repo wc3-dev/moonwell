@@ -2936,6 +2936,27 @@ namespace Moonwell.Engine
         /// <summary>CreateSound, as the physics package makes its sounds.</summary>
         public sound MakeSound(string path, bool looping, bool is3D) => Natives.CreateSound(path, looping, is3D, false, 10, 10, "DefaultEAXON");
 
+        /// <summary>GetTerrainType.</summary>
+        public int TileAt(float x, float y) => Natives.GetTerrainType(x, y);
+
+        /// <summary>GetTerrainVariance.</summary>
+        public int TileVariationAt(float x, float y) => Natives.GetTerrainVariance(x, y);
+
+        /// <summary>SetTerrainType, with the shape asked for.</summary>
+        public void PaintTiles(float x, float y, int tile, int variation, int area, int shape) => Natives.SetTerrainType(x, y, tile, variation, area, shape);
+
+        /// <summary>CreateSound, SetSoundParamsFromLabel and SetSoundDuration, as World Editor's InitSounds writes a sound of the Sound Editor: not freed when done, so StartSound plays it again.</summary>
+        public sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D)
+        {
+            var made = Natives.CreateSound(path, false, is3D, false, 10, 10, "DefaultEAXON");
+            Natives.SetSoundParamsFromLabel(made, label);
+            Natives.SetSoundDuration(made, milliseconds);
+            return made;
+        }
+
+        /// <summary>SetLightningColor.</summary>
+        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 

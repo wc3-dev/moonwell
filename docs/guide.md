@@ -506,6 +506,11 @@ public sealed class Champion : Human.Units.Paladin
   `Destructable.Create<Gate>(x, y, scope)` a destructable, facing 270 degrees, at scale 1 and in its type's first model
   (variation 0) unless they follow. `new Champion()` gives an object with nothing in the game behind it, and is error
   MW0046.
+- `gate.Replace(typeId)` (or `gate.Replace<Stump>()`) swaps a destructable for another type in the same place and
+  scope: it makes the new one first, at the ground's height, then removes the old one, so a type the game makes none of
+  throws and leaves the old one standing. The game gives no facing, scale or variation to read back, so pass them
+  (`gate.Replace(typeId, facing: 90f, scale: 1.5f)`) or the new one gets the defaults; the old one's components, life,
+  name and tint are not carried over. The old object is gone after, and the call returns the new one.
 - `[Pooled]` on a unit class keeps its units when they end (`Remove()`, or their scope ending) hidden, and
   `Unit.Create` gives a kept one out again, as a new object of the class: making a unit costs the game about ten times
   what hiding, moving and showing one does (0.4 ms against 0.04), which shows when a wave of units comes at once. A
@@ -2032,6 +2037,15 @@ Music.SetVolume(60);
   ends, as `End()` does, or the unit ends. `Volume` (0 to 100) and `FadeOut` (0.5 s unless set, 0 to stop at once) are
   read and set, as on the physics package's `LoopingSound`, and `PlaceAt(x, y)` moves one at a place. The fade runs on a
   timer of the game's, so it outlives the scope.
+- `Sound.FromLabel(path, label, milliseconds, scope)` is World Editor's `InitSounds` pattern with no Sound Editor
+  entry: a sound made ahead from a file, a label of the game's sound table (the name `SetSoundParamsFromLabel` takes, which gives its volume,
+  pitch, distances and channel) and its length in milliseconds.
+  It returns a `PreparedSound` to play again and again with `Play()`, `PlayAt(x, y)` and `PlayOn(unit)`, `Stop()` it,
+  and set its `Volume` (0 to 100); it ends, stopped and freed, with its scope. It is 3D unless `is3D: false`, and
+  `heardBy:` works as below. The game has one sound of it, so playing it while it plays starts it again. The length
+  is yours to give: the game reads none from the file for this (`Music` does, on the first person's machine). The pattern
+  is World Editor's own, but that a sound made this way plays again after it has finished, and that `Stop` followed by
+  a play works, are not checked in the game.
 - `heardBy: player` plays it for that player only: every machine makes and plays the sound, the others at volume 0, so
   the game's handles stay in step. Reads give what the map set, the same on every machine.
 - `Music.Play` plays one file again and again, or a playlist: its files in order from the first, then again.
@@ -2076,7 +2090,15 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
 - Every player sees a lightning, in the fog and the black mask too (seen), so a link to a unit in the fog shows where
-  it is. The game draws no colour set on a lightning (seen), so it has neither a tint nor `shownTo`.
+  it is. The game drew no colour set on a Drain Life bolt (`SetLightningColor` answered true and read the colour back, but
+  the bolt looked the plain one beside it, 3.0.1.24371), so there is no shown-to for who sees it, and a colour is a
+  request that may do nothing:
+  `bolt.SetColor(new Color(255, 0, 0, 128))` asks the game for a colour and alpha for everyone, and `bolt.SetColor(255, 0,
+  0, 128, viewer: player)` for one player only (every machine keeps it, only that player's machine asks the game, so the
+  others see the bolt as it was). `bolt.Colour` reads the one set for everyone, white until set. The colours are set
+  again, in the order they were, on a bolt Moonwell makes again after a load. **Not checked in the game:** whether a bolt
+  made for a flat line (`FromHeight` and `ToHeight` 0) is drawn in the colour, or in the colour only for that viewer;
+  a Drain Life bolt was not.
 - `player.Reveal(x, y, radius, scope)` lets the player see a circle, `Reveal(left, bottom, right, top, scope)` a rect
   and `Reveal(scope)` the whole map; allies who share the player's vision see it too (seen). The ground stays explored
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
@@ -2341,6 +2363,21 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   graphics draw a listed tile of another tileset than the map's as the map's own ground without that mark (Winter snow
   on a Summer map as dirt), while classic graphics draw it either way (3.0.1.24371). The game draws up to 64 (16 in a
   map saved before patch 2.0.3); past that the build fails.
+- The core reads and paints tiles with no package and no scope: `GroundTiles.At(x, y)` and `GroundTiles.VariationAt(x, y)`
+  read the corner nearest a point, and `GroundTiles.Paint(x, y, tile, variation: -1, area: 1, shape: TileShape.Square)`
+  paints it for good. `area` 1 paints the one corner and area n the corners within n - 1 corners of it, `TileShape.Circle`
+  or `Square` (area 2 is 5 or 9 corners, area 3 is 13 or 25; area 0 paints nothing). That paint is the game's and nothing
+  more: it ends with no scope and Moonwell does not paint it again after a load, so for ground that comes back use
+  `Terrain.SetTile`. `Terrain.Tile` reads through `GroundTiles.At`, and `SetTile` paints through `GroundTiles.Paint`, one
+  corner each. The tile is a number as `Tile`'s, and the map's tile list still decides what is drawn.
+- `GroundTiles.Replace(from, to, scope)` makes every corner of the whole map that holds one tile hold another, and
+  `GroundTiles.Replace(from, to, left, bottom, right, top, scope)` those in a rect. It reads each corner and paints the
+  ones that match, so a map of 480 by 480 (231,000 corners, 65 by 65 on a 64 map) is not done in one frame: it takes 1,500
+  corners every 1/32 s, about 5 s on a 480 map (`cornersPerStep` changes that). It returns a `TileRetile` with
+  `Progress` (0 to 1), `IsDone`, `Examined` and `Painted`, and calls the `done` given once, at the end. Ending its scope
+  stops it, and what it painted stays. It is the game's paint as `GroundTiles.Paint` is: not held, not painted again
+  after a load. How long the game's reads take over a whole map has not been measured: the default step is a guess
+  from the 3 µs a paint took (not checked in the game), so set a smaller `cornersPerStep` if a frame stutters.
 - `Raise`, `SetTile` and `Block` also take a grid of corners as one change: `Terrain.Raise(x, y, columns, amounts,
   scope)` moves each corner by its own amount, from the map's corner nearest `(x, y)`, row by row from the bottom
   left. An amount or tile of 0, or `Pathing.None`, leaves a corner. A blocked corner takes the 16 cells around it.

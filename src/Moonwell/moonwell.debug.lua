@@ -161,6 +161,7 @@ local handleKinds = {
 --   Preloader: reads a player's file on that player's machine; what it holds is shared after
 --   BlzSetAbilityTooltip: a tooltip Preloader reads a player's file through, on that machine
 --   BlzSetAbilityExtendedTooltip: the same
+--   SetLightningColor: a colour a map sets on a lightning for one viewer is asked of the game at that player's machine only
 --   MoveLocation: moves the location Moonwell reads heights through (Terrain.LocalHeight, inside Local.For); its place
 --     is read back only by GetLocationZ, which is machine-local anyway
 local guardMade = {
@@ -213,7 +214,7 @@ local guardChanged = {
   "SetHeroStr", "SetHeroXP", "SetImageColor", "SetImagePosition", "SetImageRenderAlways", "SetItemCharges",
   "SetItemPlayer", "SetItemPosition", "SetItemVisible", "SetPlayerAbilityAvailable", "SetPlayerAlliance",
   "SetPlayerColor", "SetPlayerController", "SetPlayerName", "SetPlayerState", "SetPlayerTeam",
-  "SetPlayerTechMaxAllowed", "SetPlayerTechResearched", "SetRect", "SetResourceAmount", "SetTerrainPathable",
+  "SetPlayerTechMaxAllowed", "SetPlayerTechResearched", "SetRect", "SetResourceAmount", "SetSoundDuration", "SetSoundParamsFromLabel", "SetTerrainPathable",
   "SetTerrainType", "SetTimeOfDayScale", "SetUnitAbilityLevel", "SetUnitAcquireRange", "SetUnitAnimation",
   "SetUnitAnimationByIndex", "SetUnitColor", "SetUnitExploded", "SetUnitFacing", "SetUnitFlyHeight",
   "SetUnitInvulnerable", "SetUnitMoveSpeed", "SetUnitOwner", "SetUnitPathing", "SetUnitPosition", "SetUnitScale",

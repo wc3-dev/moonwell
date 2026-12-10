@@ -28,6 +28,7 @@ internal static class GameChanging
     {
         ["ShowQuest"] = "QuestSetEnabled: a quest shown to one player is made on every machine and enabled at theirs",
         ["CinematicSounds"] = "SetCineModeVolumeGroupsBJ: a cinematic changes only its watchers' sound mix (decision 208)",
+        ["ColourBolt"] = "SetLightningColor: a colour set on a lightning for one viewer is asked of the game at that player's machine only; a colour is no handle and nothing shared reads it (not checked in the game)",
         ["MakeText"] = "CreateTextTag: one player's floating text is made on their machine only (decision 201); the game counts text tags apart from handle ids",
         ["EndText"] = "DestroyTextTag: ends a text made on this machine only (decision 201)",
         ["IFramesWorld.ClickFrame"] = "BlzFrameClick on the game's top bar buttons: opens the menu, allies, quests or log dialog on that player's screen (J162; the map's own click, seen 11-20)",

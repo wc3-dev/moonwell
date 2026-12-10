@@ -107,16 +107,16 @@ namespace Moonwell.Engine
             Natives.TerrainDeformRandom(x, y, radius, -by, by, Slots.Whole(seconds * 1000f), 50);
         }
 
-        /// <summary>The tile at the nearest corner.</summary>
-        public int TileAt(float x, float y) => Natives.GetTerrainType(x, y);
+        /// <summary>The tile at the nearest corner, through the core's GroundTiles.</summary>
+        public int TileAt(float x, float y) => GroundTiles.At(x, y);
 
         /// <summary>The tile's variation at the nearest corner.</summary>
-        public int VariationAt(float x, float y) => Natives.GetTerrainVariance(x, y);
+        public int VariationAt(float x, float y) => GroundTiles.VariationAt(x, y);
 
         /// <summary>Paints the nearest corner alone: area 1, as area 0 paints nothing (probe, 11-09).</summary>
         public void PaintTile(float x, float y, int tile, int variation)
         {
-            Natives.SetTerrainType(x, y, tile, variation, 1, 0);
+            GroundTiles.Paint(x, y, tile, variation, 1, TileShape.Square);
         }
 
         /// <summary>Sets one kind of pathing in a cell.</summary>

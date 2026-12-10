@@ -20,6 +20,7 @@ namespace Moonwell.Testing
             AddEffects(list);
             AddFloatingText(list);
             AddSounds(list);
+            AddGroundTiles(list);
             AddQuestsAndCinematics(list);
             AddBoardsAndDialogs(list);
             AddStatsAndScores(list);
@@ -2462,6 +2463,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lightning.follows", Run = LookCases.LightningFollows });
             list.Add(new Case { Name = "lightning.ends-with-unit", Run = LookCases.LightningEndsWithUnit });
             list.Add(new Case { Name = "lightning.play-once", Run = LookCases.LightningPlayOnce });
+            list.Add(new Case { Name = "lightning.colour", Run = LookCases.LightningColour });
             list.Add(new Case { Name = "lightning.after-load", Run = LookCases.LightningAfterLoad });
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
@@ -2499,11 +2501,22 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "floating-text.effect", Run = FloatingTextCases.Effect });
         }
 
+        /// <summary>Adds the cases of the core's ground tiles.</summary>
+        private static void AddGroundTiles(List<Case> list)
+        {
+            list.Add(new Case { Name = "tiles.read-and-paint", Run = TileCases.ReadAndPaint });
+            list.Add(new Case { Name = "tiles.shape-and-area", Run = TileCases.ShapeAndArea });
+            list.Add(new Case { Name = "tiles.retile-in-steps", Run = TileCases.RetileInSteps });
+            list.Add(new Case { Name = "tiles.retile-rect-and-end", Run = TileCases.RetileRectAndEnd });
+        }
+
         /// <summary>Adds the sound and music cases.</summary>
         private static void AddSounds(List<Case> list)
         {
             list.Add(new Case { Name = "sounds.play-once", Run = SoundCases.PlayOnce });
             list.Add(new Case { Name = "sounds.heard-by", Run = SoundCases.HeardBy });
+            list.Add(new Case { Name = "sounds.from-label", Run = SoundCases.FromLabel });
+            list.Add(new Case { Name = "sounds.from-label-heard-by-and-ended", Run = SoundCases.FromLabelHeardByAndEnded });
             list.Add(new Case { Name = "sounds.held-fades", Run = SoundCases.HeldFades });
             list.Add(new Case { Name = "sounds.stop-at-once", Run = SoundCases.StopAtOnce });
             list.Add(new Case { Name = "sounds.on-unit", Run = SoundCases.OnUnit });
@@ -3037,6 +3050,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "destructables.remove-after-death", Run = DestructableCases.RemoveAfterDeath });
             list.Add(new Case { Name = "destructables.remove-living", Run = DestructableCases.RemoveLiving });
             list.Add(new Case { Name = "destructables.create-in-scope", Run = DestructableCases.CreateInScope });
+            list.Add(new Case { Name = "destructables.replace", Run = DestructableCases.Replace });
             list.Add(new Case { Name = "destructables.create-class", Run = DestructableCases.CreateClass });
             list.Add(new Case { Name = "destructables.create-unmakeable", Run = DestructableCases.CreateUnmakeable });
             list.Add(new Case { Name = "destructables.create-in-ended-scope", Run = DestructableCases.CreateInEndedScope });
