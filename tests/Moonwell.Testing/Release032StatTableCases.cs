@@ -1,0 +1,35 @@
+using System.Collections.Generic;
+
+namespace Moonwell.Testing
+{
+    /// <summary>Cases for J507 in release/0.32.0: a per-type stat table applied at run time, with no class declared for any type.</summary>
+    public static class Release032StatTableCases
+    {
+        /// <summary>SetBases gives each type of a table its base, as a SetBase for each: a map's own stat on a plain unit, a game stat the game gets as the unit comes in, a type not in the table untouched, and the last row of a type wins. 598 rows are the one call.</summary>
+        public static void SetBasesTable(FakeWorld world)
+        {
+            var skill = new Stat("Table skill", 3.0f);
+            var table = new Dictionary<int, float>();
+            for (var i = 0; i < 598; i++)
+            {
+                table[ObjectTypes.FourCC("h" + (i / 100) + (i / 10 % 10) + (i % 10))] = 10.0f + i;
+            }
+
+            skill.SetBases(table);
+            var first = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h000")))!;
+            var last = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h597")))!;
+            var outside = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h598")))!;
+            Expect.Near(10.0f, first.GetBase(skill), "the first row");
+            Expect.Near(607.0f, last.GetBase(skill), "the last row");
+            Expect.Near(3.0f, outside.GetBase(skill), "a type not in the table keeps the stat's own base");
+
+            skill.SetBases(new[] { ObjectTypes.FourCC("h000"), ObjectTypes.FourCC("h000") }, new[] { 1.0f, 2.0f });
+            Expect.Near(2.0f, first.GetBase(skill), "two lists, the last of a type taken");
+            Expect.Throws<System.ArgumentException>(() => skill.SetBases(new[] { 1 }, new float[0]), "lists of different lengths");
+
+            Stat.MaxMana.SetBases(new[] { ObjectTypes.FourCC("hkni") }, new[] { 400.0f });
+            var knight = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni")))!;
+            Expect.Near(400.0f, world.MaxManaOf(knight.Handle), "a game stat reaches the game as the unit comes in");
+        }
+    }
+}
