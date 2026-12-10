@@ -35,10 +35,12 @@ namespace Moonwell.Testing
             Expect.True(GameCache.Open("cases.w3v") != cache, "every open makes a new cache");
         }
 
-        /// <summary>W3Mmd builds the format's message lines, starts with init lines for each person, stores each as msg:N in MMD.Dat and syncs it.</summary>
+        /// <summary>W3Mmd builds the format's message lines, starts with init lines for each person, stores each in MMD.Dat under val:N with its check, and the first person's machine syncs it.</summary>
         public static void W3MmdMessages(FakeWorld world)
         {
             W3Mmd.Reset();
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
             var one = Player.One;
             W3Mmd.DefineVariable("kills", W3MmdType.Integer, W3MmdGoal.High, W3MmdSuggest.Leaderboard);
             W3Mmd.SetVariable(one, "kills", 3);
@@ -47,9 +49,9 @@ namespace Moonwell.Testing
             W3Mmd.SetFlag(one, W3MmdFlag.Winner);
             W3Mmd.DefineEvent("tower dies", 1, "Tower {0} died");
             W3Mmd.Event("tower dies", "north gate");
-            W3Mmd.Custom("round 2");
+            W3Mmd.Custom("round", "2 of 3");
             var lines = W3Mmd.Messages;
-            Expect.Equal("init version 0 1", lines[0], "the first line");
+            Expect.Equal("init version 1 1", lines[0], "the first line");
             var at = lines.Count - 8;
             Expect.Equal("DefVarP kills int high leaderboard", lines[at], "a definition");
             Expect.Equal("VarP 0 kills = 3", lines[at + 1], "a set");
@@ -58,12 +60,21 @@ namespace Moonwell.Testing
             Expect.Equal("FlagP 0 winner", lines[at + 4], "a flag");
             Expect.Equal("DefEvent tower\\ dies 1 Tower\\ {0}\\ died", lines[at + 5], "an event definition");
             Expect.Equal("Event tower\\ dies north\\ gate", lines[at + 6], "an event");
-            Expect.Equal("custom round\\ 2", lines[at + 7], "a custom line");
+            Expect.Equal("custom round 2\\ of\\ 3", lines[at + 7], "a custom line");
             var cache = world.CacheOf("MMD.Dat")!;
             Expect.Equal("MMD.Dat", W3Mmd.Cache!.File, "the cache");
-            Expect.Equal(lines[at + 3], cache.Text("MMD.Dat", "msg:" + (at + 3)), "each line is stored as msg:N");
-            Expect.Equal(lines.Count, cache.Synced.Count, "and synced");
-            Expect.Equal("MMD.Dat|msg:0|String", cache.Synced[0], "the first sync");
+            var n = at + 3;
+            Expect.Equal(n * lines[n].Length % 127, cache.Integers["val:" + n + "|" + lines[n]], "each line is stored as val:N with its check");
+            // Only the first person's machine syncs; the twin run, as the second person's machine, syncs nothing.
+            if (world.IsLocal(one.Handle))
+            {
+                Expect.Equal(lines.Count, cache.Synced.Count, "synced by the first person's machine");
+                Expect.Equal("val:0|init version 1 1|Integer", cache.Synced[0], "the first sync");
+            }
+            else
+            {
+                Expect.Equal(0, cache.Synced.Count, "not synced by another machine");
+            }
         }
     }
 }

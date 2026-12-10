@@ -5607,28 +5607,27 @@ cache.Save();                                      // SaveGameCache: false when 
 - Units (StoreUnit, RestoreUnit) are not offered.
 - Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
 
-`W3Mmd` writes the match results of the W3MMD format: each call builds one message line and stores it in the cache
-`MMD.Dat` as the text under the mission `MMD.Dat` and the key `msg:N` (N from 0 in the order sent), then syncs it. The
-first call starts it with `init version 0 1` and an `init pid` line for each person.
+`W3Mmd` writes the match results of the W3MMD format as the W3MMD library does (w3ts-w3mmd): message N (from 0 in the
+order sent) is stored in the cache `MMD.Dat` as a whole number under the mission `val:N` with the message as its key, the
+number a check of it (`N × length % 127`), and the first playing person's machine syncs it, so the replay records it once.
+The first call starts it with `init version 1 1` and an `init pid` line for each person.
 
 ```csharp
 W3Mmd.DefineVariable("kills", W3MmdType.Integer, W3MmdGoal.High, W3MmdSuggest.Leaderboard);
 W3Mmd.SetVariable(player, "kills", 3);             // VarP 0 kills = 3
 W3Mmd.AddToVariable(player, "kills", 2);           // VarP 0 kills += 2
-W3Mmd.SetFlag(player, W3MmdFlag.Winner);           // FlagP 0 winner  (Loser, Draw, Leaver, Practicing)
+W3Mmd.SetFlag(player, W3MmdFlag.Winner);           // FlagP 0 winner  (Loser, Draw as drawer, Leaver, Practicing)
 W3Mmd.DefineEvent("tower down", 1, "Tower {0} fell");
 W3Mmd.Event("tower down", "north gate");
-W3Mmd.Custom("round 2");
+W3Mmd.Custom("round", "2 of 3");             // custom round 2\ of\ 3
 ```
 
 - A name or text is sent as one word: a space and a backslash in it get a backslash before them.
 - A test reads what a map reported: `W3Mmd.Messages` lists the lines sent, and the simulation's fake world keeps the cache
   (`world.CacheOf("MMD.Dat")` is a `FakeGameCache` with `Text(mission, key)`, `Synced`, `Saves`, and the stored
   `Integers`, `Reals`, `Booleans` and `Strings`), as it keeps any cache a map opens.
-- Not covered, and not checked against a W3MMD reader or in the game: the version numbers, the extra keys a reader may
-  need beside `msg:N` (the original library also writes a checksum of each message), and whether a reader takes the
-  message forms as spelled here. The original library's queue, which spreads messages over time to stay within what a game
-  takes, is not copied: many calls at once are sent at once. A replay that W3MMD tools read has to be checked with one.
+- Not checked with a W3MMD reader or in the game: a replay has to be read with one. The library's queue, which holds
+  messages until the map says it is ready, is not copied: a message is sent when it is made.
 
 ## Saves
 

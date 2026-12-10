@@ -64,24 +64,25 @@ namespace Moonwell
     /// <summary>
     /// Match results for W3MMD, the message format a map writes into a game cache for the match's replay to carry: who won, who
     /// lost, each player's numbers, and events. A call builds one message line and <see cref="Messages"/> keeps it, so a
-    /// test reads what a map reported with no game; it goes into the cache <c>MMD.Dat</c> as the text under the mission
-    /// <c>MMD.Dat</c> and the key <c>msg:N</c> (N counting from 0 in the order sent), and each is synced
-    /// (<see cref="GameCache.Sync"/>), by every machine alike, as W3MMD asks. The first message starts it: it sends
-    /// <c>init version 0 1</c> and an <c>init pid</c> line for each person.
+    /// test reads what a map reported with no game. As the W3MMD library does (w3ts-w3mmd), message N (counting from 0 in the
+    /// order sent) is stored in the cache <c>MMD.Dat</c> as a whole number under the mission <c>val:N</c> and the message
+    /// itself as the key, the number a check of it, <c>(N × the message's length) % 127</c>; and the machine of one person,
+    /// the first playing, syncs it (<see cref="GameCache.Sync"/>), so the replay records it once. The first message starts it:
+    /// it sends <c>init version 1 1</c> and an <c>init pid</c> line for each person.
     /// <para>
-    /// Not checked against a W3MMD reader or in the game: the version numbers, the keys beside <c>msg:N</c> that a reader's
-    /// own checks use (a checksum of each message, as the original library writes), and whether a reader takes the message
-    /// forms below as spelled. The message lines are the format's core (<c>init</c>, <c>DefVarP</c>, <c>VarP</c>, <c>FlagP</c>,
-    /// <c>DefEvent</c>, <c>Event</c>, <c>custom</c>); the original library's message queue (it spreads messages over time to
-    /// keep within what a game takes) is not copied, so many messages sent at once are sent at once.
+    /// Not checked with a W3MMD reader or in the game. The library's queue, which holds messages until the map says it is
+    /// ready, is not copied: a message is sent when it is made.
     /// </para>
     /// </summary>
     public static class W3Mmd
     {
-        /// <summary>The file name of the cache and the mission its messages are stored under.</summary>
-        public const string Mission = "MMD.Dat";
+        /// <summary>The file name of the cache the messages are stored in.</summary>
+        public const string File = "MMD.Dat";
 
         private static GameCache? cache;
+
+        /// <summary>The person whose machine syncs the messages: the first playing when W3MMD started.</summary>
+        private static Player? emitter;
         private static List<string> messages = new List<string>();
 
         /// <summary>Every message line sent since the game started (or the last <see cref="Reset"/>), in order: what a test reads.</summary>
@@ -94,6 +95,7 @@ namespace Moonwell
         public static void Reset()
         {
             cache = null;
+            emitter = null;
             messages = new List<string>();
         }
 
@@ -159,11 +161,11 @@ namespace Moonwell
             Send(line.ToString());
         }
 
-        /// <summary>Sends a line of the map's own, which a reader that knows it can take: <c>custom</c> and the text.</summary>
+        /// <summary>Sends a line of the map's own, which a reader that knows it can take: <c>custom</c>, a key and its data.</summary>
         [ChangesState]
-        public static void Custom(string text)
+        public static void Custom(string key, string data)
         {
-            Send("custom " + Pack(text));
+            Send("custom " + Pack(key) + " " + Pack(data));
         }
 
         /// <summary>Sends a message line, starting W3MMD first when it has not started.</summary>
@@ -179,9 +181,10 @@ namespace Moonwell
 
         private static void Start()
         {
-            cache = GameCache.Open(Mission);
-            Put("init version 0 1");
+            cache = GameCache.Open(File);
             var users = Player.Users;
+            emitter = users.Count > 0 ? users[0] : null;
+            Put("init version 1 1");
             for (var i = 0; i < users.Count; i++)
             {
                 Put("init pid " + users[i].Slot + " " + Pack(users[i].Name));
@@ -190,10 +193,13 @@ namespace Moonwell
 
         private static void Put(string line)
         {
-            var key = "msg:" + messages.Count;
+            var mission = "val:" + messages.Count;
+            cache!.StoreInteger(mission, line, messages.Count * line.Length % 127);
             messages.Add(line);
-            cache!.StoreString(Mission, key, line);
-            cache.Sync(Mission, key, CacheKind.String);
+            if (emitter != null && Runtime.World.IsLocal(emitter.Handle))
+            {
+                cache.Sync(mission, line, CacheKind.Integer);
+            }
         }
 
         // A name or text as one word: a backslash and a space are each marked with a backslash before them.
@@ -224,7 +230,7 @@ namespace Moonwell
 
         private static string FlagText(W3MmdFlag flag)
         {
-            return flag == W3MmdFlag.Winner ? "winner" : flag == W3MmdFlag.Loser ? "loser" : flag == W3MmdFlag.Draw ? "draw" : flag == W3MmdFlag.Leaver ? "leaver" : "practicing";
+            return flag == W3MmdFlag.Winner ? "winner" : flag == W3MmdFlag.Loser ? "loser" : flag == W3MmdFlag.Draw ? "drawer" : flag == W3MmdFlag.Leaver ? "leaver" : "practicing";
         }
     }
 }
