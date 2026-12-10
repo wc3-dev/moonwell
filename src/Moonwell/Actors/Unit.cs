@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using Moonwell.Hosting;
 
 namespace Moonwell
 {
@@ -17,7 +18,7 @@ namespace Moonwell
             {
                 if (unitHooks == null)
                 {
-                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnAttacking", "OnAttacked", "OnItemUsed", "OnCasting", "OnOwnerChanged" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnAttack, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange });
+                    unitHooks = new HookTable(typeof(Unit), new string[] { "OnItemPickedUp", "OnItemDropped", "OnDamaged", "OnDealtDamage", "OnDeath", "OnKill", "OnCast", "OnOrdered", "OnSelected", "OnDeselected", "OnSummon", "OnLoaded", "OnUnloaded", "OnCargoLoaded", "OnCargoUnloaded", "OnItemEquipped", "OnItemUnequipped" }, new int[] { Hook.OnItemPickedUp, Hook.OnItemDropped, Hook.OnDamaged, Hook.OnDealtDamage, Hook.OnDeath, Hook.OnKill, Hook.OnCast, Hook.OnOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnTransport, Hook.OnItemPickedUp, Hook.OnItemDropped }, names2: new string[] { "OnResearchStarted", "OnResearchCancelled", "OnResearchFinished", "OnItemSold", "OnItemPawned", "OnUnitSold", "OnStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnTrained", "OnDelivered", "OnPetChanged", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnAttacking", "OnAttacked", "OnItemUsed", "OnCasting", "OnOwnerChanged", "OnCastEnded" }, bits2: new int[] { Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnResearchOrSale, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnTrained, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnAttack, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd });
                 }
 
                 return unitHooks;
@@ -59,6 +60,12 @@ namespace Moonwell
 
         /// <summary>Whether the unit was taken in before its own entry event arrived, so the map's OnUnitCreated has not run for it: set at a take-in that is not an entry, cleared when the entry arrives (J319). The game fires the world's entry once for a unit, as it comes in, so one taken in long after never has it cleared and runs none.</summary>
         internal bool awaitsEntry;
+
+        /// <summary>Whether the building is being built, from the game's construction events (IsUnderConstruction).</summary>
+        internal bool underConstruction;
+
+        /// <summary>The number the unit was given as it was taken in (Serial); 0 until then.</summary>
+        internal int serial;
 
         /// <summary>The unit's pet (J71); null when none.</summary>
         internal Unit? pet;
@@ -167,6 +174,57 @@ namespace Moonwell
         /// <summary>Whether the unit attacks air (UNIT_TYPE_ATTACKS_FLYING), as the game reads it from the unit's attacks now; false once the game has removed it. In a simulation, an enabled attack's targets allow Air.</summary>
         [LocalSafe]
         public bool AttacksAir => !IsGone && Runtime.World.IsKind(Handle, UnitKind.AttacksAir);
+
+        /// <summary>Whether the unit is immune to spells now (UNIT_TYPE_MAGIC_IMMUNE), as Spell Immunity, Avatar and a Serpent Ward give it (seen 11-28); false once the game has removed it. A magic attack does not hurt it and most spells cannot target it (see <see cref="CanAttack"/> and <see cref="Ability.CanTarget"/>).</summary>
+        [LocalSafe]
+        public bool IsSpellImmune => !IsGone && Runtime.World.IsMagicImmune(Handle);
+
+        /// <summary>The size of the unit's collision circle in game units, read from the game now (BlzGetUnitCollisionSize): the number its pathing takes a square of cells from (a footman reads 31, seen 11-09); 0 once the game has removed it. Read only: the game has no set for it. A standard class's declared CollisionSize is its type's, as its AttackCooldown stands beside LiveAttackCooldown.</summary>
+        [LocalSafe]
+        public float LiveCollisionSize => IsGone ? 0.0f : Runtime.World.CollisionSizeOf(Handle);
+
+        /// <summary>Whether a player can select the unit, as the game reads it now (BlzIsUnitSelectable); false once the game has removed it. What it reads for a unit with Locust or a hidden one is not checked in the game.</summary>
+        [LocalSafe]
+        public bool IsSelectable => !IsGone && Runtime.World.IsSelectable(Handle);
+
+        /// <summary>
+        /// The unit a building's rally point is set on (GetUnitRallyUnit), as the game holds it now; null when the rally is on
+        /// the ground or not set, when the unit it was on has gone, for a unit that is not a building, and once this unit is gone.
+        /// Set it with <c>OrderOn(Orders.SetRally, target)</c>. Not for Local.For code: a unit Moonwell has not seen is taken in.
+        /// </summary>
+        public Unit? RallyUnit
+        {
+            get
+            {
+                if (IsGone)
+                {
+                    return null;
+                }
+
+                return Of(Runtime.World.RallyUnitOf(Handle));
+            }
+        }
+
+        /// <summary>
+        /// Whether the building is being built, from the game's construction events: true from the construction's start
+        /// (CONSTRUCT_START) until it finishes or is cancelled, false for any other unit and once the unit is gone. The game has
+        /// no read for it, so Moonwell keeps it from the events, and starts listening for them at the first read of this
+        /// property on any unit (as a construction reaction does): a building whose construction began before that reads false
+        /// until it finishes. Not for Local.For code: the first read registers the game's events, which every machine must do.
+        /// Whether a direct read exists is not checked in the game.
+        /// </summary>
+        public bool IsUnderConstruction
+        {
+            get
+            {
+                Events.Listen(GameEvent.Construction);
+                return !IsGone && underConstruction;
+            }
+        }
+
+        /// <summary>The number Moonwell gave the unit when it took it in: 1 for the first unit taken in, 2 for the next, and so on, never reused in a game, and the same on every machine. Units taken in during the map's own start are numbered in the order they were taken in. A unit that is not taken in has none; a default object reads 0. A unit's number is for ordering and for keys: it stays after the unit is gone.</summary>
+        [LocalSafe]
+        public int Serial => serial;
 
         /// <summary>The food the unit uses, read from the game now (GetUnitFoodUsed): its type's food cost; 0 once the game has removed it.</summary>
         [LocalSafe]
@@ -310,6 +368,15 @@ namespace Moonwell
             if (InGame())
             {
                 Runtime.World.AddKind(Handle, kind);
+            }
+        }
+
+        /// <summary>Takes a unit classification off (UnitRemoveType), such as <see cref="UnitKind.Summoned"/>: a summon that loses it reads <c>IsSummoned</c> false. Does nothing once the unit is gone. A timed life the unit has still ends it, and whether such a unit reads summoned after the kind came off is not checked in the game; nor is whether the game lets every kind come off, or what a unit does that is a structure by its type without <see cref="UnitKind.Structure"/>. The summoned kind is the one a port needs.</summary>
+        public void RemoveKind(UnitKind kind)
+        {
+            if (InGame())
+            {
+                Runtime.World.RemoveKind(Handle, kind);
             }
         }
 
@@ -900,6 +967,12 @@ namespace Moonwell
         public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
         {
             return InGame() ? Runtime.World.CountGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel) : 0;
+        }
+
+        /// <summary>Whether the game's buffs the filters match are on the unit: <c>CountGameBuffs(...) &gt; 0</c>, with the same seven filters. <c>HasGameBuffs(positive: false)</c> asks for harmful (negative) buffs of any kind, <c>HasGameBuffs(negative: false, magic: true)</c> for the positive magic buffs <c>RemoveGameBuffs</c> would dispel. False once the unit is gone.</summary>
+        public bool HasGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        {
+            return CountGameBuffs(positive, negative, magic, physical, timedLife, aura, autoDispel) > 0;
         }
 
         /// <summary>Kills the unit as <c>Kill()</c> does, after setting <see cref="Explodes"/> to <paramref name="explode"/>, as Blizzard.j's ExplodeUnitBJ does (SetUnitExploded, then KillUnit): true has the unit burst apart as it dies, false has it fall as usual. Does nothing once the unit is gone.</summary>
@@ -2199,6 +2272,26 @@ namespace Moonwell
         /// <summary>The facing of a unit made without one, in degrees: the game's bj_UNIT_FACING.</summary>
         public const float DefaultFacing = 270.0f;
 
+        /// <summary>
+        /// Has the game load a unit type, so the first real unit of it does not stall the game as it is made: a unit of it is
+        /// made at (0, 0) for Neutral Passive and removed in the same instant (the way a map preloads), and Moonwell takes none of it
+        /// in, so no OnCreated or OnUnitCreated runs for it, none of its events reach the map, and an <c>Area</c> or the
+        /// interactions never hear of it. Returns false when the game makes no unit of the type. A hero type is made for the
+        /// neutral player the same way. Do it while the map loads, not in the middle of a fight. That a made-and-removed unit loads
+        /// the type's model and abilities in a way that shortens the first real unit's creation is not checked in the game.
+        /// </summary>
+        public static bool Preload(int typeId)
+        {
+            return KnownUnits.Preload(typeId, Player.NeutralPassive.Handle);
+        }
+
+        /// <summary>Has the game load the unit type of a registered class, as <c>Preload(typeId)</c>.</summary>
+        public static bool Preload<T>()
+            where T : Unit
+        {
+            return Preload(ObjectTypes.IdOf<T>());
+        }
+
         /// <summary>Creates a unit of a type for its owning player at a place, in a scope, which ends it when it ends, and with a facing (270 degrees without one). Throws a MoonwellException naming the id when the game makes no unit of the type.</summary>
         public static Unit Create(int typeId, Player owner, float x, float y, Scope scope, float facing = DefaultFacing)
         {
@@ -2633,6 +2726,86 @@ namespace Moonwell
             return null;
         }
 
+        /// <summary>
+        /// Puts a unit of another type in this unit's place, as Blizzard.j's ReplaceUnitBJ does: a new unit of the type is made
+        /// for the same owner, at the same place and facing, in the scope; its life and mana are set by <paramref name="state"/>;
+        /// a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
+        /// hero and picked up by the new one in slot order; and this unit is removed. Returns the new unit, which is also the one
+        /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. Nothing else is kept: the game's own answer for a
+        /// non-hero replaced by a hero was its life percentage only, with abilities, items, damage, armor and move speed those of
+        /// the new type (seen 12-06). The blighted gold mine's special case of ReplaceUnitBJ ('ugol') is not made, and a hidden
+        /// unit is removed as any other (the BJ kills it first): neither is checked in the game.
+        /// </summary>
+        public Unit? Replace(int typeId, Scope scope, ReplaceState state = ReplaceState.Relative)
+        {
+            if (IsGone)
+            {
+                return null;
+            }
+
+            var life = Life;
+            var mostLife = MaxLife;
+            var mana = Mana;
+            var mostMana = MaxMana;
+            var made = Create(typeId, Owner, X, Y, scope, Facing);
+            if (state == ReplaceState.Relative)
+            {
+                if (mostLife > 0.0f)
+                {
+                    made.Life = life / mostLife * made.MaxLife;
+                }
+
+                if (mostMana > 0.0f && made.MaxMana > 0.0f)
+                {
+                    made.Mana = mana / mostMana * made.MaxMana;
+                }
+            }
+            else if (state == ReplaceState.Absolute)
+            {
+                made.Life = life;
+                if (made.MaxMana > 0.0f)
+                {
+                    made.Mana = mana;
+                }
+            }
+            else if (state == ReplaceState.Maximum)
+            {
+                made.Life = made.MaxLife;
+                made.Mana = made.MaxMana;
+            }
+
+            var gold = Resources;
+            if (gold > 0)
+            {
+                made.Resources = gold;
+            }
+
+            if (this is Hero oldHero && made is Hero newHero)
+            {
+                newHero.AddExperience(oldHero.Experience, false);
+                var slots = InventorySize;
+                for (var slot = 0; slot < slots; slot++)
+                {
+                    var carried = ItemIn(slot);
+                    if (carried != null)
+                    {
+                        Drop(carried);
+                        made.Give(carried);
+                    }
+                }
+            }
+
+            Remove();
+            return made;
+        }
+
+        /// <summary>Puts a unit of a registered class in this unit's place, as <c>Replace(typeId, scope, state)</c> does.</summary>
+        public T? Replace<T>(Scope scope, ReplaceState state = ReplaceState.Relative)
+            where T : Unit
+        {
+            return (T?)Replace(ObjectTypes.IdOf<T>(), scope, state);
+        }
+
         /// <summary>Removes the unit from the game: it ends, which runs its OnLeave. Does nothing on a default object, which is not in the game.</summary>
         public void Remove()
         {
@@ -2739,6 +2912,12 @@ namespace Moonwell
         /// <summary>Runs when this unit starts to cast a spell (the game's channel event, before its mana, cooldown and effect), after the ability's own OnCasting and before its components and the map's components see it. It runs for every ability, with or without a class, but not for a cast the ability's OnCasting refuses, and not for a dummy's. The cast's Ended says how it ends; OnCast is when it takes effect.</summary>
         /// <param name="cast">The cast that starts.</param>
         public virtual void OnCasting(Cast cast)
+        {
+        }
+
+        /// <summary>Runs when a cast of this unit ends (the game's end-of-cast event), after the ability's own end and before its components and the map's components see it. It runs for every ability, with or without a class, also for a cast the ability's OnCasting refused, and not for a dummy's. The cast's TookEffect and RanToEnd say how it went; it has not ended yet, so what is made on it can still be read.</summary>
+        /// <param name="cast">The cast that ends.</param>
+        public virtual void OnCastEnded(Cast cast)
         {
         }
 

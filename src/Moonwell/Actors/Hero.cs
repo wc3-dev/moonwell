@@ -554,7 +554,18 @@ namespace Moonwell
             return Runtime.World.ReviveAt(Handle, x, y, showEffect);
         }
 
-        /// <summary>Runs when the hero's revive finishes (the game's hero revive finish event: an altar's revive, and Revive, inside the call), before the hero's components and the map's components see it. The hero is alive again, at its new place. Not for a hero that is brought back some other way, or that reincarnates.</summary>
+        /// <summary>The look at a hero that used an Ankh of Reincarnation, until it is back (see Inbound.WatchReincarnation); null when none runs.</summary>
+        internal Timer? reincarnation;
+
+        /// <summary>Ends the look at a reincarnating hero, if one runs.</summary>
+        internal void StopReincarnation()
+        {
+            var look = reincarnation;
+            reincarnation = null;
+            look?.End();
+        }
+
+        /// <summary>Runs when the hero's revive finishes (the game's hero revive finish event: an altar's revive, and Revive, inside the call), before the hero's components and the map's components see it. The hero is alive again, at its new place. It also runs for a hero that an Ankh of Reincarnation brings back, which the game gives no event for: Moonwell sees the Ankh used, the hero dead and then alive again within 12 s, and runs it then (inferred, not an event; a reincarnation by a hero's own ability, as the Tauren Chieftain's, is not heard).</summary>
         public virtual void OnRevived()
         {
         }

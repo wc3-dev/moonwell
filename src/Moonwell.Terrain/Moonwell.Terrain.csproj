@@ -25,6 +25,7 @@
     <InternalsVisibleTo Include="Moonwell.Physics" />
     <!-- The pathing package asks the item trick of every cell its search looks at. -->
     <InternalsVisibleTo Include="Moonwell.Pathing" />
+    <InternalsVisibleTo Include="Moonwell.Simulation" />
   </ItemGroup>
 
 </Project>

@@ -1153,6 +1153,63 @@ namespace Moonwell
             return Files.TryGetValue(path, out var pieces) ? new List<string>(pieces) : null;
         }
 
+        /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
+        public Dictionary<string, List<string>> RawFiles = new Dictionary<string, List<string>>();
+
+        /// <summary>Keeps a file's Preload texts as they are, replacing the file.</summary>
+        public void WritePreloadTexts(string path, IReadOnlyList<string> texts)
+        {
+            RawFiles[path] = new List<string>(texts);
+        }
+
+        /// <summary>
+        /// A file's pieces read through an ability's tooltips, as the game does: each kept text that sets a tooltip of the ability
+        /// (<c>call BlzSetAbilityTooltip('A000', "piece", 3)</c>) puts its piece at its level, the extended tooltips after the
+        /// first 100; the pieces are read from the first until one is missing. A file the runtime wrote is its own pieces for
+        /// the store ability. Null when there is no file or no piece.
+        /// </summary>
+        public List<string>? ReadPreload(string path, string ability)
+        {
+            if (Files.TryGetValue(path, out var written))
+            {
+                return ability == "AMWf" ? new List<string>(written) : null;
+            }
+
+            if (!RawFiles.TryGetValue(path, out var texts))
+            {
+                return null;
+            }
+
+            var set = new Dictionary<int, string>();
+            foreach (var text in texts)
+            {
+                foreach (var (call, offset) in new[] { ("BlzSetAbilityTooltip('", 0), ("BlzSetAbilityExtendedTooltip('", 100) })
+                {
+                    var head = call + ability + "', \"";
+                    var at = text.IndexOf(head, StringComparison.Ordinal);
+                    var end = text.LastIndexOf("\", ", StringComparison.Ordinal);
+                    if (at < 0 || end < at + head.Length)
+                    {
+                        continue;
+                    }
+
+                    var level = text.Substring(end + 3).TrimEnd('\n', '/', ')');
+                    if (int.TryParse(level, out var number))
+                    {
+                        set[offset + number] = text.Substring(at + head.Length, end - at - head.Length);
+                    }
+                }
+            }
+
+            var pieces = new List<string>();
+            while (set.TryGetValue(pieces.Count, out var piece))
+            {
+                pieces.Add(piece);
+            }
+
+            return pieces.Count == 0 ? null : pieces;
+        }
+
         /// <summary>Drops this machine's messages not yet delivered, as a replay does: there the recorded ones arrive instead.</summary>
         public void DropPendingSync()
         {
@@ -3476,6 +3533,20 @@ namespace Moonwell
             return true;
         }
 
+        /// <summary>Brings a dead hero back as an Ankh of Reincarnation does (seen 12-09): alive again at its place with the life given, and no revive event, as the game fires none.</summary>
+        public bool Reincarnate(unit hero, float life)
+        {
+            NoteGone(hero);
+            if (!dead.Remove(hero))
+            {
+                return false;
+            }
+
+            lives[hero] = life;
+            UnitRevived?.Invoke(hero);
+            return true;
+        }
+
         /// <summary>A flag as the hero calls record it: "True" or "False", the same on .NET and in Lua.</summary>
         private static string Flag(bool value)
         {
@@ -4663,6 +4734,19 @@ namespace Moonwell
             fake.Z2 = z2;
         }
 
+        /// <summary>Sets a lightning's colour, as this machine is asked to; a removed one fails the case.</summary>
+        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha)
+        {
+            var fake = bolts[bolt];
+            Live(fake.Ended, "lightning");
+            fake.Red = red;
+            fake.Green = green;
+            fake.Blue = blue;
+            fake.Alpha = alpha;
+            fake.Colourings++;
+            return true;
+        }
+
         /// <summary>Removes a lightning; a second removal fails the case.</summary>
         public void EndLightning(lightning bolt)
         {
@@ -5067,6 +5151,15 @@ namespace Moonwell
         public int RandomBetween(int low, int high)
         {
             return Pick(low, high);
+        }
+
+        /// <summary>The game's random real numbers: low, the first allowed, unless a case sets another way to pick.</summary>
+        public System.Func<float, float, float> PickReal = (low, high) => low;
+
+        /// <summary>A number from PickReal.</summary>
+        public float RandomRealBetween(float low, float high)
+        {
+            return PickReal(low, high);
         }
 
         /// <summary>A destructable the runtime asked the game to make: its type, place, facing, scale and variation.</summary>

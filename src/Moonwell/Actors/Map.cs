@@ -42,6 +42,14 @@ namespace Moonwell
         /// </summary>
         public string CasterDummy { get; protected set; } = "";
 
+        /// <summary>
+        /// True to have the build also write each terrain texture of the assets, a <c>.blp</c> under <c>TerrainArt\</c>, as a DXT5 <c>.dds</c> with
+        /// every mipmap at the same path, the form the game's own terrain sheets have in the install, so Reforged graphics read
+        /// it; the BLP stays for Classic. A <c>.dds</c> the assets hold at that path is used as it is. False, the default, packs
+        /// the files as they are.
+        /// </summary>
+        public bool TerrainDds { get; protected set; }
+
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
 

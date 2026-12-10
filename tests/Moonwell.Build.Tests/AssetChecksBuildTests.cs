@@ -21,7 +21,7 @@ namespace Moonwell.Build.Tests
             folders.Dispose();
         }
 
-        [Fact]
+        [InstallFact]
         public void a_path_neither_the_game_nor_the_map_has_is_warned_of_naming_its_user()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -63,7 +63,7 @@ namespace Moonwell.Build.Tests
                 warnings);
         }
 
-        [Fact]
+        [InstallFact]
         public void a_comma_list_in_the_code_is_split_and_each_path_is_checked()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -87,7 +87,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new[] { @"warning  Sample.Looks's code names war3mapImported\Typo.mdl, which neither the game nor the map has" }, warnings);
         }
 
-        [Fact]
+        [InstallFact]
         public void the_objects_the_map_keeps_are_checked_with_each_path_of_a_list_and_each_variation_of_a_model()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -120,7 +120,7 @@ namespace Moonwell.Build.Tests
                 warnings);
         }
 
-        [Fact]
+        [InstallFact]
         public void a_destructable_that_sets_no_variation_count_is_checked_for_the_variations_of_its_standard_object()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -139,7 +139,7 @@ namespace Moonwell.Build.Tests
                 warnings);
         }
 
-        [Fact]
+        [InstallFact]
         public void the_object_data_in_the_assets_at_the_games_paths_is_checked()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -168,7 +168,7 @@ namespace Moonwell.Build.Tests
             table.Write(path);
         }
 
-        [Fact]
+        [InstallFact]
         public void the_assets_nothing_names_are_listed_in_one_warning()
         {
             var project = folders.TemporaryCopyOf("Sample");
@@ -204,7 +204,7 @@ namespace Moonwell.Build.Tests
                 Lines(output, "warning  "));
         }
 
-        [Fact]
+        [InstallFact]
         public void a_texture_a_model_names_that_neither_the_game_nor_the_map_has_is_warned_of_naming_the_model()
         {
             var project = folders.TemporaryCopyOf("Sample");

@@ -110,9 +110,10 @@ namespace Moonwell.Build
 
         // A layer: its size, filter, shading, texture, texture animation, coordinates, alpha, glow, three fresnel colours, two
         // fresnel numbers, shader and how many textures, then each texture's number and kind.
-        private static bool IsGlow(byte[] materials, int layer, HashSet<uint> glows)
+        private static bool IsGlow(MdxFile model, byte[] materials, int layer, HashSet<uint> glows)
         {
-            return U32(materials, layer + 56) > 0 && glows.Contains(U32(materials, layer + 60));
+            var texture = model.LayerTexture(materials, layer);
+            return texture >= 0 && glows.Contains((uint)texture);
         }
 
         private static void Unshade(MdxFile model, IReadOnlyList<IReadOnlyList<int>> materials, HashSet<uint> glows)
@@ -121,7 +122,7 @@ namespace Moonwell.Build
             foreach (var layer in materials.SelectMany(layers => layers))
             {
                 Put(data, layer + 8, U32(data, layer + 8) | Unshaded);
-                if (IsGlow(data, layer, glows))
+                if (IsGlow(model, data, layer, glows))
                 {
                     Put(data, layer + 4, Blended);
                 }
@@ -177,7 +178,7 @@ namespace Moonwell.Build
             for (var i = 0; i < geosets.Count; i++)
             {
                 var geoset = geosets[i];
-                if (materials[geoset.Material].Any(layer => IsGlow(layers, layer, glows)) || stand >= geoset.Boxes.Count || Alpha(model, i, start, end) < Hidden)
+                if (materials[geoset.Material].Any(layer => IsGlow(model, layers, layer, glows)) || stand >= geoset.Boxes.Count || Alpha(model, i, start, end) < Hidden)
                 {
                     continue;
                 }

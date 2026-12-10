@@ -50,5 +50,8 @@ namespace Moonwell
 
         /// <summary>A hero is revived (the game's hero revive finish event): one bit for the hero's and its components' OnRevived and the map components' OnHeroRevived.</summary>
         internal const int OnRevive = 32768;
+
+        /// <summary>A unit's cast ends (the game's end-of-cast event): one bit for the unit's and its components' OnCastEnded and the map components' OnUnitCastEnded.</summary>
+        internal const int OnCastEnd = 65536;
     }
 }

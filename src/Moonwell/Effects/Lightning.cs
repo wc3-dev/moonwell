@@ -3,8 +3,9 @@ namespace Moonwell
     /// <summary>
     /// A lightning the game draws between two points, or between two units, which it follows. It is in the scope it was
     /// made in and ends when that scope ends, or by End; one between units also ends when either unit ends. Every player
-    /// sees it, in the fog and the black mask too (seen), and the game shows no colour set on it (seen), so it has
-    /// neither shownTo nor a tint. Every read gives what was set, the same on every machine. A saved game's load drops the
+    /// sees it, in the fog and the black mask too (seen). <c>SetColor</c> asks the game to colour it, for everyone or for
+    /// one viewer, but the game drew no colour set on a Drain Life bolt (seen), and whether it draws one on a flat line is not checked
+    /// in the game. Every read gives what was set, the same on every machine. A saved game's load drops the
     /// game's lightning (seen 11-06), so Moonwell makes each lasting one again there, with a new Handle.
     /// </summary>
     public sealed class Lightning : Scoped
@@ -39,6 +40,11 @@ namespace Moonwell
         private float fromHeight = DefaultHeight;
 
         private float toHeight = DefaultHeight;
+
+        /// <summary>The colours set, in order, and whom each was for; a null viewer is everyone.</summary>
+        private readonly System.Collections.Generic.List<Color> colours = new System.Collections.Generic.List<Color>();
+
+        private readonly System.Collections.Generic.List<Player?> colourViewers = new System.Collections.Generic.List<Player?>();
 
         private Lightning(string kind, Unit? from, Unit? to, float x1, float y1, float x2, float y2)
         {
@@ -118,6 +124,62 @@ namespace Moonwell
                     toHeight = value;
                     Draw();
                 }
+            }
+        }
+
+        /// <summary>The colour last set for everyone, white and opaque until set. A colour set for one viewer is not it.</summary>
+        [LocalSafe]
+        public Color Colour
+        {
+            get
+            {
+                for (var i = colours.Count - 1; i >= 0; i--)
+                {
+                    if (colourViewers[i] == null)
+                    {
+                        return colours[i];
+                    }
+                }
+
+                return new Color(255, 255, 255, 255);
+            }
+        }
+
+        /// <summary>
+        /// Asks the game to colour the lightning, red, green, blue and alpha each 0 to 255, for everyone, or for one
+        /// <c>viewer</c> only: every machine keeps the colour, and only the viewer's machine asks the game for it, so the
+        /// other players see the bolt as it was. The game keeps it through a move, and Moonwell sets each colour again on a
+        /// bolt it makes again after a load, in the order they were set. Whether the game draws it is not checked for a flat
+        /// line: it did not for a Drain Life bolt (seen 11-06, 3.0.1.24371), though it read the colour back. Does nothing
+        /// once it has ended, or on one the game made no handle for.
+        /// </summary>
+        public void SetColor(Color color, Player? viewer = null)
+        {
+            if (HasEnded)
+            {
+                return;
+            }
+
+            colours.Add(color);
+            colourViewers.Add(viewer);
+            if (handle != null)
+            {
+                Paint(color, viewer);
+            }
+        }
+
+        /// <summary>Sets the colour for everyone, as <c>SetColor(color)</c> with a colour of the parts given, each 0 to 255.</summary>
+        public void SetColor(int red, int green, int blue, int alpha = 255, Player? viewer = null)
+        {
+            SetColor(new Color(red, green, blue, alpha), viewer);
+        }
+
+        /// <summary>Asks the game for one colour on this machine, when it is for everyone or for this machine's player.</summary>
+        private void Paint(Color color, Player? viewer)
+        {
+            if (handle != null && (viewer == null || Runtime.World.IsLocal(viewer.Handle)))
+            {
+                Runtime.World.ColourBolt(handle, color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, color.A / 255.0f);
             }
         }
 
@@ -211,6 +273,10 @@ namespace Moonwell
         {
             float ax = X1, ay = Y1, bx = X2, by = Y2;
             handle = Runtime.World.MakeLightning(kind, ax, ay, HeightAt(from, ax, ay, fromHeight), bx, by, HeightAt(to, bx, by, toHeight));
+            for (var i = 0; i < colours.Count; i++)
+            {
+                Paint(colours[i], colourViewers[i]);
+            }
         }
 
         /// <summary>Gives the game the lightning's ends where they are now; nothing while either unit is gone, as its end ends the lightning.</summary>

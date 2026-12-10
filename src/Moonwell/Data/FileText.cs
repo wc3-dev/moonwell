@@ -17,6 +17,9 @@ namespace Moonwell
         /// <summary>The longest piece, in bytes: with its line's wrapping it keeps within the 259 bytes a Preload call keeps.</summary>
         internal const int PieceBytes = 200;
 
+        /// <summary>The most characters one Preload call keeps of its text (game facts, 11-08).</summary>
+        internal const int LongestText = 259;
+
         /// <summary>How many pieces a file holds: a tooltip and an extended tooltip on each of the store's 100 levels.</summary>
         internal const int MostPieces = 200;
 
@@ -95,8 +98,14 @@ namespace Moonwell
         /// <summary>The Preload text of a piece: it closes Preload's own call and adds one that puts the piece in its tooltip.</summary>
         internal static string Line(int index, string piece)
         {
+            return Line(StoreId, index, piece);
+        }
+
+        /// <summary>The Preload text that puts a piece in a tooltip of any ability: a tooltip for the first 100 pieces, an extended tooltip for the next 100, each at its own level.</summary>
+        internal static string Line(string ability, int index, string piece)
+        {
             var call = index < 100 ? "BlzSetAbilityTooltip" : "BlzSetAbilityExtendedTooltip";
-            return "\")\ncall " + call + "('" + StoreId + "', \"" + piece + "\", " + (index % 100) + ")\n//";
+            return "\")\ncall " + call + "('" + ability + "', \"" + piece + "\", " + (index % 100) + ")\n//";
         }
     }
 }

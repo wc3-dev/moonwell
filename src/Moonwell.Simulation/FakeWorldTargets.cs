@@ -141,6 +141,65 @@ namespace Moonwell
         /// <summary>A weapon's attack type as the natives number it: 4 (magic) for a magic weapon, else 1 (World Editor's normal).</summary>
         public int AttackTypeOf(unit unit, int weapon) => weapons.TryGetValue(unit, out var held) && weapon >= 0 && weapon < 2 && held.Magic[weapon] ? 4 : 1;
 
+        /// <summary>Turns a unit's weapon on or off, giving the unit a weapon with no targets when it had none.</summary>
+        public void SetAttackEnabled(unit unit, int weapon, bool enabled)
+        {
+            if (weapon < 0 || weapon > 1)
+            {
+                return;
+            }
+
+            if (!weapons.TryGetValue(unit, out var held))
+            {
+                held = new Weapons();
+                weapons[unit] = held;
+            }
+
+            held.Enabled[weapon] = enabled;
+        }
+
+        /// <summary>The collision sizes a case gave units; a unit with none reads 31, a footman's.</summary>
+        public readonly Dictionary<unit, float> CollisionSizes = new Dictionary<unit, float>();
+
+        /// <summary>A unit's collision size: the one a case gave it, else 31.</summary>
+        public float CollisionSizeOf(unit unit) => CollisionSizes.TryGetValue(unit, out var size) ? size : 31.0f;
+
+        /// <summary>The rally units a case gave buildings.</summary>
+        public readonly Dictionary<unit, unit> RallyUnits = new Dictionary<unit, unit>();
+
+        /// <summary>A building's rally unit: the one a case gave it; null when none.</summary>
+        public unit? RallyUnitOf(unit unit) => RallyUnits.TryGetValue(unit, out var rally) && UnitTypeId(rally) != 0 ? rally : null;
+
+        /// <summary>The units a case made unselectable.</summary>
+        public readonly HashSet<unit> Unselectables = new HashSet<unit>();
+
+        /// <summary>Whether a unit can be selected: true unless a case made it not.</summary>
+        public bool IsSelectable(unit unit) => !Unselectables.Contains(unit);
+
+        /// <summary>The slot controllers SetControllerOf was given, in order, as "slot controller".</summary>
+        public readonly List<string> ControllerSets = new List<string>();
+
+        /// <summary>Sets who controls a player's slot.</summary>
+        public void SetControllerOf(player player, int controller)
+        {
+            controllers[SlotOf(player)] = controller;
+            ControllerSets.Add(SlotOf(player) + " " + controller);
+        }
+
+        private readonly Dictionary<int, int[]> buttonPositions = new Dictionary<int, int[]>();
+
+        /// <summary>Moves an ability's button; a button never moved reads column 0, row 0.</summary>
+        public void SetButtonPosition(int abilityId, int column, int row)
+        {
+            buttonPositions[abilityId] = new[] { column, row };
+        }
+
+        /// <summary>An ability's button column or row.</summary>
+        public int ButtonPositionOf(int abilityId, bool row)
+        {
+            return buttonPositions.TryGetValue(abilityId, out var at) ? at[row ? 1 : 0] : 0;
+        }
+
         /// <summary>Whether an ability has lists: SetAbilityTargets's, on .NET its object data's, or the map's registered ones.</summary>
         public bool CarriesAbilityTargets(int abilityId)
         {

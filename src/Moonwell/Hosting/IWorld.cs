@@ -56,6 +56,12 @@ namespace Moonwell.Hosting
         /// <summary>The pieces of the file at the path in CustomMapData, read with Preloader; null when there is none.</summary>
         List<string>? ReadPreload(string path);
 
+        /// <summary>Writes a file's Preload texts as they are, one call each, replacing the file at the path in CustomMapData.</summary>
+        void WritePreloadTexts(string path, IReadOnlyList<string> texts);
+
+        /// <summary>The pieces of the file at the path in CustomMapData, read with Preloader from the tooltips of an ability of the map's own, given by its id; null when there is none.</summary>
+        List<string>? ReadPreload(string path, string ability);
+
         /// <summary>This machine's clock: its seconds since 1970, in UTC.</summary>
         int ClockSeconds();
 
@@ -274,6 +280,30 @@ namespace Moonwell.Hosting
 
         /// <summary>The attack type of a unit's weapon, as JASS's ATTACK_TYPE_* number it (magic is 4).</summary>
         int AttackTypeOf(unit unit, int weapon);
+
+        /// <summary>Turns a unit's weapon, 0 for its first and 1 for its second, on or off (UNIT_WEAPON_BF_ATTACKS_ENABLED).</summary>
+        void SetAttackEnabled(unit unit, int weapon, bool enabled);
+
+        /// <summary>The size of a unit's collision circle as the game reads it now (BlzGetUnitCollisionSize).</summary>
+        float CollisionSizeOf(unit unit);
+
+        /// <summary>The unit a building's rally point is set on (GetUnitRallyUnit); null when it is set on none.</summary>
+        unit? RallyUnitOf(unit unit);
+
+        /// <summary>Whether a player can select a unit (BlzIsUnitSelectable).</summary>
+        bool IsSelectable(unit unit);
+
+        /// <summary>Takes a classification off a unit (UnitRemoveType with the kind's UNIT_TYPE).</summary>
+        void RemoveKind(unit unit, UnitKind kind);
+
+        /// <summary>Sets who controls a player, as Controller counts it (SetPlayerController).</summary>
+        void SetControllerOf(player player, int controller);
+
+        /// <summary>Moves an ability's button on the command card, for every unit that has the ability (BlzSetAbilityPosX and BlzSetAbilityPosY): column from the left and row from the top.</summary>
+        void SetButtonPosition(int abilityId, int column, int row);
+
+        /// <summary>An ability's button column, or its row (BlzGetAbilityPosX, BlzGetAbilityPosY).</summary>
+        int ButtonPositionOf(int abilityId, bool row);
 
         /// <summary>Whether the map carries an ability's Targets Allowed, which AbilityTargetsOf reads.</summary>
         bool CarriesAbilityTargets(int abilityId);
@@ -1211,6 +1241,9 @@ namespace Moonwell.Hosting
         /// <summary>A whole number from low to high, both included, from the game's random numbers, which every machine shares.</summary>
         int RandomBetween(int low, int high);
 
+        /// <summary>A real number from the game's random numbers, which every machine shares: GetRandomReal(low, high), one draw.</summary>
+        float RandomRealBetween(float low, float high);
+
         /// <summary>A placed unit the script made, by World Editor's name for it without <c>gg_unit_</c>; null when there is none.</summary>
         unit? PlacedUnit(string name);
 
@@ -1225,5 +1258,65 @@ namespace Moonwell.Hosting
 
         /// <summary>StopSound, not freed, faded as the sound's settings say.</summary>
         void StopPlacedSound(sound sound);
+
+        /// <summary>The tile at the corner nearest a point, its four-letter id as a number (GetTerrainType).</summary>
+        int TileAt(float x, float y);
+
+        /// <summary>The variation of the tile at the corner nearest a point (GetTerrainVariance).</summary>
+        int TileVariationAt(float x, float y);
+
+        /// <summary>Paints tile corners around the corner nearest a point (SetTerrainType): area 1 the one corner, area n those within n - 1 corners of it; shape 0 a circle, 1 a square. A variation of -1 is any.</summary>
+        void PaintTiles(float x, float y, int tile, int variation, int area, int shape);
+
+        /// <summary>Makes a sound ahead from a file, a sound-table label and a length in milliseconds, as World Editor's InitSounds does (CreateSound, SetSoundParamsFromLabel, SetSoundDuration); it does not play yet and is not freed when done, so it plays again.</summary>
+        sound MakeLabelledSound(string path, string label, int milliseconds, bool is3D);
+
+        /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
+        bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
+
+        /// <summary>Opens a game cache by its file name (InitGameCache); every call makes a new handle, and a game holds at most 255.</summary>
+        gamecache CacheOpen(string file);
+
+        /// <summary>Stores a whole number under a mission and a key.</summary>
+        void CacheStoreInteger(gamecache cache, string mission, string key, int value);
+
+        /// <summary>Stores a real number under a mission and a key.</summary>
+        void CacheStoreReal(gamecache cache, string mission, string key, float value);
+
+        /// <summary>Stores a true or false under a mission and a key.</summary>
+        void CacheStoreBoolean(gamecache cache, string mission, string key, bool value);
+
+        /// <summary>Stores a text under a mission and a key.</summary>
+        void CacheStoreString(gamecache cache, string mission, string key, string value);
+
+        /// <summary>The whole number stored under a mission and a key; 0 when none.</summary>
+        int CacheGetInteger(gamecache cache, string mission, string key);
+
+        /// <summary>The real number stored under a mission and a key; 0 when none.</summary>
+        float CacheGetReal(gamecache cache, string mission, string key);
+
+        /// <summary>The true or false stored under a mission and a key; false when none.</summary>
+        bool CacheGetBoolean(gamecache cache, string mission, string key);
+
+        /// <summary>The text stored under a mission and a key; empty when none.</summary>
+        string CacheGetString(gamecache cache, string mission, string key);
+
+        /// <summary>Whether a value of a kind is stored under a mission and a key.</summary>
+        bool CacheHas(gamecache cache, string mission, string key, CacheKind kind);
+
+        /// <summary>Sends the value of a kind this machine holds under a mission and a key to every machine (SyncStored*): the replay records it.</summary>
+        void CacheSync(gamecache cache, string mission, string key, CacheKind kind);
+
+        /// <summary>Forgets the value of a kind under a mission and a key.</summary>
+        void CacheFlush(gamecache cache, string mission, string key, CacheKind kind);
+
+        /// <summary>Forgets every value of a mission.</summary>
+        void CacheFlushMission(gamecache cache, string mission);
+
+        /// <summary>Forgets every value of the cache.</summary>
+        void CacheFlushAll(gamecache cache);
+
+        /// <summary>Writes the cache to its file (SaveGameCache); false when the game could not.</summary>
+        bool CacheSave(gamecache cache);
     }
 }

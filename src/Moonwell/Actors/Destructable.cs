@@ -254,6 +254,36 @@ namespace Moonwell
             return (T)Create(ObjectTypes.IdOf<T>(), x, y, z, scope, facing, scale, variation);
         }
 
+        /// <summary>
+        /// Swaps this destructable for another of a type, in the same place and the same scope (or in <c>Game.Instance</c> when
+        /// it has none), and returns the new one: the game keeps no facing, scale or variation to read back, so they are given,
+        /// as <c>Create</c> takes them, and are not this one's. The new one is made first, standing at the ground's height
+        /// there, and this one is removed after, so a type the game makes none of throws (naming the id) and leaves this one
+        /// as it was. This one is gone after: its <c>IsGone</c> reads true and it takes no more calls. Its components, life,
+        /// name and tint are not carried over. Throws on a destructable that is gone.
+        /// </summary>
+        public Destructable Replace(int typeId, float facing = DefaultFacing, float scale = 1.0f, int variation = 0)
+        {
+            if (IsGone || HasEnded)
+            {
+                throw new MoonwellException("Destructable.Replace: the destructable is gone");
+            }
+
+            var scope = Parent ?? Game.Instance;
+            var x = X;
+            var y = Y;
+            var made = Create(typeId, x, y, Runtime.World.GroundZ(x, y), scope, facing, scale, variation);
+            End();
+            return made;
+        }
+
+        /// <summary>Swaps this destructable for one of a registered class, as <c>Replace(typeId)</c> does.</summary>
+        public T Replace<T>(float facing = DefaultFacing, float scale = 1.0f, int variation = 0)
+            where T : Destructable
+        {
+            return (T)Replace(ObjectTypes.IdOf<T>(), facing, scale, variation);
+        }
+
         /// <summary>Kills the destructable through the game (KillDestructable): OnDeath runs once, inside this call. It stays in the game, dead, until it is removed or restored. Does nothing to a dead destructable, and once it is gone.</summary>
         public void Kill()
         {

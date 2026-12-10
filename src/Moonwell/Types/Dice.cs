@@ -75,6 +75,23 @@ namespace Moonwell
             return low + drawn % count;
         }
 
+        /// <summary>
+        /// A real number from low to high drawn by the game's GetRandomReal, one call, with no <c>Int</c> draw behind it, so a
+        /// port that replays the game's own real draws gets the same numbers from the same seed (J436). <c>Real</c> works
+        /// from <c>GetRandomInt</c> instead and gives other numbers; use this only where the game's own real draw is wanted.
+        /// The bounds may come in either order. Only the game's generator (<c>Game.Random</c>) has such a call: on a
+        /// <c>new Dice(seed)</c> this is <c>Real(low, high)</c>. How the game rounds its end bound is not checked in the game.
+        /// </summary>
+        public float NativeReal(float low, float high)
+        {
+            if (seeded)
+            {
+                return Real(low, high);
+            }
+
+            return Runtime.World.RandomRealBetween(low, high);
+        }
+
         /// <summary>A number from low up to high, high left out.</summary>
         public float Real(float low, float high)
         {

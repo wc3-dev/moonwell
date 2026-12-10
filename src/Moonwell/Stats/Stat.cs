@@ -344,6 +344,34 @@ namespace Moonwell
             typeBases[typeId] = value;
         }
 
+        /// <summary>Sets the base of a stat for many unit types at once, from a table built at run time (a generated or loaded table of type ids and numbers, with no class declared for any of them): each row is <c>SetBase(typeId, value)</c>, so each unit of a type in it comes in with Moonwell owning the stat at that base, and a type given twice takes its last. Set it before the units exist, as <c>SetBase</c>.</summary>
+        public void SetBases(IEnumerable<KeyValuePair<int, float>> table)
+        {
+            NoteGameBase();
+            typeBases ??= new Dictionary<int, float>();
+            foreach (var row in table)
+            {
+                typeBases[row.Key] = row.Value;
+            }
+        }
+
+        /// <summary>Sets the base of a stat for many unit types at once from two lists of the same length, as <c>SetBases</c> of a table: <c>typeIds[i]</c> gets <c>values[i]</c>.</summary>
+        /// <exception cref="ArgumentException">The lists are not the same length.</exception>
+        public void SetBases(int[] typeIds, float[] values)
+        {
+            if (typeIds.Length != values.Length)
+            {
+                throw new ArgumentException("SetBases takes as many values as type ids: " + typeIds.Length + " type ids and " + values.Length + " values");
+            }
+
+            NoteGameBase();
+            typeBases ??= new Dictionary<int, float>();
+            for (var i = 0; i < typeIds.Length; i++)
+            {
+                typeBases[typeIds[i]] = values[i];
+            }
+        }
+
         /// <summary>Whether a base was set for any class or type id: a stat with none is not looked up for a unit coming in.</summary>
         internal bool HasTypeBase => classBases != null || typeBases != null;
 

@@ -272,6 +272,26 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Takes a classification off a unit: one given with MakeKind or AddKind, and the summoned one MakeSummoned gave; a timed life still makes the unit read summoned, which the game's answer for it is not checked.</summary>
+        public void RemoveKind(unit unit, UnitKind kind)
+        {
+            if (kind == UnitKind.Structure)
+            {
+                structures.Remove(unit);
+                return;
+            }
+
+            if (kind == UnitKind.Summoned)
+            {
+                Summoned.Remove(unit);
+            }
+
+            if (kinds.TryGetValue(unit, out var held))
+            {
+                held.Remove(kind);
+            }
+        }
+
         /// <summary>Adds a unit classification to a unit.</summary>
         public void AddKind(unit unit, UnitKind kind)
         {

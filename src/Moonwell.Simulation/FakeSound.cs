@@ -6,6 +6,10 @@ namespace Moonwell
         /// <summary>The file, and whether it loops and is 3D.</summary>
         public string Path = "";
 
+        /// <summary>The sound-table label and the length in milliseconds a sound made ahead was given; empty and 0 for any other.</summary>
+        public string Label = "";
+        public int Milliseconds;
+
         /// <summary>Whether it loops.</summary>
         public bool Looping;
 

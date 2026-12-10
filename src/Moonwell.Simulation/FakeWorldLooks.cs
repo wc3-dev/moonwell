@@ -18,6 +18,10 @@ namespace Moonwell
         public float X1, Y1, Z1, X2, Y2, Z2;
         public int Moves;
         public bool Ended;
+
+        /// <summary>The colour and alpha last set on it, each 0 to 1, and how many times it was set; white and opaque until set.</summary>
+        public float Red = 1f, Green = 1f, Blue = 1f, Alpha = 1f;
+        public int Colourings;
     }
 
     /// <summary>A fog modifier the runtime asked the fake world for: a circle, or a rect when Radius is 0.</summary>
