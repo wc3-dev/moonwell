@@ -51,6 +51,7 @@ This guide describes Moonwell 0.31.0; the guide for 0.30.0 is at the
   [The 3.0 bag and equipment slots](#the-30-bag-and-equipment-slots), [Shops](#shops)
 - [Multiplayer](#multiplayer)
 - [Files and sharing](#files-and-sharing)
+- [Game cache and W3MMD](#game-cache-and-w3mmd)
 - [Saves](#saves)
 - [JSON](#json)
 - [Data files](#data-files)
@@ -1264,11 +1265,18 @@ The base of a map's own stat on a unit is the first of: the unit's own, its clas
 Stats.Rage.SetBase<Paladin>(20);        // every unit that came in as a Paladin (and the classes that inherit it)
 Stats.Rage.SetBase(typeId, 10);         // every unit of a type id
 Stats.Rage.SetBase("Paladin", 20);      // by text, as a data file gives it: an id or a class's name
+Stats.Rage.SetBases(rageByType);        // a table built at run time, a Dictionary<int, float> of type ids and bases (or two arrays, ids and values)
 hero.SetBase(Stats.Rage, 50);           // this unit; a player has SetBase, GetBase and AddBase too
 hero.AddBase(Stats.Rage, 5);            // a set of the base plus an amount, for a tome or a level
 ```
 
 A game stat takes a base too, with a meaning of its own: see [the game's stats](#the-games-stats-and-owning-one).
+
+A table of types needs no class for each type: `SetBases` is a `SetBase(typeId, value)` for every row, so a generated
+table of hundreds of types is one call at the start, and each unit of a listed type comes in with Moonwell owning the
+stat at that base. The type a base is found by is the one the unit came in as: a unit that morphs or is upgraded into
+another type keeps the base of its first type, so a table for upgraded types is applied by the map's own code on the
+change (`unit.SetBase(stat, value)`). Following a morph by itself is not built.
 
 ### Modifiers and stacking
 
@@ -3570,6 +3578,20 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
+- A simulation installs neither the [Terrain](#terrain) nor the [Pathing](#pathing) package by itself, so code that
+  calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them:
+  `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is open: flat at height 0
+  over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
+  `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
+  `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
+  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)` (the simulation does not read the map's object files, so
+  `Paths.CollisionOf` and `FindPathFor` know only the types given). Units stand in the way as the package sees them in
+  the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
+  square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
+  buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
+  not kept, and the ground does not read the map's own pathing, so a map's walls are the ones the test blocks. The
+  answers are the packages' own code on a fake ground, not the game's: not checked in the game, so check a route's exact
+  points there.
 - With the [Frames](#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
@@ -5560,6 +5582,53 @@ the bytes for .NET's `Convert.ToBase64String`.
 
 The game gives a file back through an ability Moonwell adds to the map, with the id `AMWf`, so reading files needs the
 `Moonwell.Objects` package, and no object of the map may have that id.
+
+## Game cache and W3MMD
+
+`GameCache` is the game's cache: values kept by a mission and a key, one kind at a time (a whole number, a real number, a
+true or false, a text), and optionally written to a file. A map uses it for its own values, or through `W3Mmd` to hand a
+match's result to the replay.
+
+```csharp
+var cache = GameCache.Open("mymap.w3v");           // every call makes a new cache; a game holds at most 255
+cache.StoreInteger("wave", "best", 12);            // StoreReal, StoreBoolean, StoreString too
+var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value never stored
+cache.Has("wave", "best", CacheKind.Integer);
+cache.Flush("wave", "best", CacheKind.Integer);    // FlushMission("wave"), FlushAll()
+cache.Save();                                      // SaveGameCache: false when the game could not
+```
+
+- Sync rules. The stores, the flushes, `Save` and `Open` change the game on every machine, so the analyzer refuses them
+  inside `Local.For` (a cache opened there would be one machine's handle). The reads and `Sync` may be called anywhere.
+  `Sync(mission, key, kind)` is SyncStored*: it sends the value this machine holds to every machine, and the replay
+  records it. Called on every machine after the same stores, which is how W3MMD uses it, the machines already agree and
+  only the record is made. Moonwell has no store for one machine alone (it would be a store inside `Local.For`); to give
+  every machine a value only one player knows, see [Files and sharing](#files-and-sharing): a scope's `ReadFile` hands one machine's text to every machine over the sync messages.
+- Units (StoreUnit, RestoreUnit) are not offered.
+- Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
+
+`W3Mmd` writes the match results of the W3MMD format: each call builds one message line and stores it in the cache
+`MMD.Dat` as the text under the mission `MMD.Dat` and the key `msg:N` (N from 0 in the order sent), then syncs it. The
+first call starts it with `init version 0 1` and an `init pid` line for each person.
+
+```csharp
+W3Mmd.DefineVariable("kills", W3MmdType.Integer, W3MmdGoal.High, W3MmdSuggest.Leaderboard);
+W3Mmd.SetVariable(player, "kills", 3);             // VarP 0 kills = 3
+W3Mmd.AddToVariable(player, "kills", 2);           // VarP 0 kills += 2
+W3Mmd.SetFlag(player, W3MmdFlag.Winner);           // FlagP 0 winner  (Loser, Draw, Leaver, Practicing)
+W3Mmd.DefineEvent("tower down", 1, "Tower {0} fell");
+W3Mmd.Event("tower down", "north gate");
+W3Mmd.Custom("round 2");
+```
+
+- A name or text is sent as one word: a space and a backslash in it get a backslash before them.
+- A test reads what a map reported: `W3Mmd.Messages` lists the lines sent, and the simulation's fake world keeps the cache
+  (`world.CacheOf("MMD.Dat")` is a `FakeGameCache` with `Text(mission, key)`, `Synced`, `Saves`, and the stored
+  `Integers`, `Reals`, `Booleans` and `Strings`), as it keeps any cache a map opens.
+- Not covered, and not checked against a W3MMD reader or in the game: the version numbers, the extra keys a reader may
+  need beside `msg:N` (the original library also writes a checksum of each message), and whether a reader takes the
+  message forms as spelled here. The original library's queue, which spreads messages over time to stay within what a game
+  takes, is not copied: many calls at once are sent at once. A replay that W3MMD tools read has to be checked with one.
 
 ## Saves
 
