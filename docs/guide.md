@@ -220,6 +220,12 @@ SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic
   none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
   that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
   ([Objects](#objects)).
+- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+  `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
+  terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
+  stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
+  first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
+  sheet as the game's own has not been checked in a game.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
