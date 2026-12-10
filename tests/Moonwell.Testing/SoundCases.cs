@@ -57,6 +57,62 @@ namespace Moonwell.Testing
             footman.Remove();
         }
 
+        /// <summary>FromLabel makes the sound ahead with its file, label and length, not looping and not freed when done; it plays again and again, at a place or on a unit, and ends with its scope, stopped once.</summary>
+        public static void FromLabel(FakeWorld world)
+        {
+            world.Ground = (x, y) => 30f;
+            world.LocalSlot = 0;
+            var scope = new TestScope("scope", new System.Collections.Generic.List<string>());
+            var chime = Sound.FromLabel(Boom, "ChimeLabel", 1500, scope);
+            var made = world.Sounds[0];
+            Expect.Equal(Boom, made.Path, "the file");
+            Expect.Equal("ChimeLabel", made.Label, "the label");
+            Expect.Equal(1500, made.Milliseconds, "the length");
+            Expect.Equal(true, made.Is3D && !made.Looping, "3D, once");
+            Expect.Equal(false, made.Started, "made ahead, not played");
+            Expect.Equal(false, made.FreedWhenDone, "not left to the game to free");
+            chime.PlayAt(10f, 20f);
+            chime.PlayAt(40f, 50f);
+            Expect.Equal(2, made.Starts, "played again");
+            Expect.Near(40f, made.X, "at the place of the last");
+            Expect.Near(30f, made.Z, "on the ground");
+            var footman = NewFootman(world, out var handle);
+            chime.PlayOn(footman);
+            Expect.Same(handle, made.Unit, "on the unit");
+            Expect.Equal(3, made.Starts, "played again on the unit");
+            chime.Volume = 50f;
+            Expect.Equal(64, made.Volume, "50 is the game's 64");
+            chime.Stop();
+            Expect.Equal(1, made.Halts, "stopped but not freed");
+            Expect.Equal(false, made.Stopped, "the game's sound is still there");
+            chime.Play();
+            Expect.Equal(4, made.Starts, "plays after a stop");
+            scope.End();
+            Expect.Equal(true, chime.HasEnded && made.Stopped, "ended with its scope and stopped");
+            chime.Play();
+            Expect.Equal(4, made.Starts, "nothing after it ended");
+            footman.Remove();
+        }
+
+        /// <summary>A prepared sound for another player plays silent on this machine; one made in a scope that has ended is never made.</summary>
+        public static void FromLabelHeardByAndEnded(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var scope = new TestScope("scope", new System.Collections.Generic.List<string>());
+            var quiet = Sound.FromLabel(Boom, "Label", 800, scope, is3D: false, heardBy: Player.Two);
+            quiet.Play();
+            Expect.Equal(0, world.Sounds[0].Volume, "silent for another player");
+            Expect.Equal(true, world.Sounds[0].Started, "but started, so the handles stay in step");
+            Expect.Equal(false, world.Sounds[0].Is3D, "2D");
+            Expect.Equal(false, quiet.IsHeardBy(Player.One), "not heard by another");
+            scope.End();
+            var count = world.Sounds.Count;
+            var late = Sound.FromLabel(Boom, "Label", 800, scope);
+            Expect.Equal(true, late.HasEnded, "ended at once");
+            Expect.Equal(count, world.Sounds.Count, "the game is not asked to make it");
+            late.Play();
+        }
+
         /// <summary>A held sound loops; its volume is set; at its scope's end it fades over FadeOut on the game's timer, then stops once.</summary>
         public static void HeldFades(FakeWorld world)
         {

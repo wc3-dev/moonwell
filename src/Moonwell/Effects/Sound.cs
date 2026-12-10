@@ -112,6 +112,25 @@ namespace Moonwell
             Once(made, heardBy, volume);
         }
 
+        /// <summary>
+        /// Makes a sound ahead from a file, a label of the game's sound table that gives its settings and a length in
+        /// milliseconds, as World Editor's <c>InitSounds</c> does for its Sound Editor's sounds, in a scope, which ends it, and
+        /// returns it to play again and again with <c>Play</c>, <c>PlayAt</c> and <c>PlayOn</c>. A 3D one by default. Given
+        /// heardBy, only that player hears it. In a scope that has ended it ends at once, and the game is not asked to make it.
+        /// </summary>
+        public static PreparedSound FromLabel(string path, string label, int milliseconds, Scope scope, bool is3D = true, Player? heardBy = null)
+        {
+            Dev.Check(milliseconds > 0, "Sound.FromLabel: a length in milliseconds above 0");
+            var made = new PreparedSound(path ?? "", label ?? "", milliseconds, is3D, heardBy);
+            scope.Adopt(made);
+            if (!made.HasEnded)
+            {
+                made.Start(Runtime.World.MakeLabelledSound(made.Path, made.Label, milliseconds, is3D));
+            }
+
+            return made;
+        }
+
         /// <summary>Makes a looping 2D sound in a scope, which ends it when it ends, and returns it. Given heardBy, only that player hears it. In a scope that has ended it ends at once, and the game is not asked to make it.</summary>
         public static Sound Create(string path, Scope scope, Player? heardBy = null)
         {
@@ -182,7 +201,7 @@ namespace Moonwell
         }
 
         /// <summary>The game's volume, 0 to 127, of a volume 0 to 100, rounded; 0 on a machine whose player is not to hear it.</summary>
-        private static int Level(float volume, Player? heardBy)
+        internal static int Level(float volume, Player? heardBy)
         {
             if (heardBy != null && !Runtime.World.IsLocal(heardBy.Handle))
             {
