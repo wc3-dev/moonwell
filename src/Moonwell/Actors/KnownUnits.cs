@@ -84,6 +84,7 @@ namespace Moonwell
             made.serial = ++lastSerial;
             made.TypeId = typeId;
             made.firstTypeId = typeId;
+            made.typedFor = typeId;
             made.IsIllusion = illusion;
             made.owner = Runtime.World.OwnerOf(handle);
             known[handle] = made;

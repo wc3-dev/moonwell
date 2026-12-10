@@ -313,6 +313,22 @@ namespace Moonwell
             return false;
         }
 
+        /// <summary>The unit's type is now newTypeId (a morph or an upgrade): each stat whose per-type base differs between the old type and the new is worked out again from the new type's row, put in the game and announced.</summary>
+        internal void Retype(Unit unit, int newTypeId, List<Stat> changing)
+        {
+            var before = new float[changing.Count];
+            for (var i = 0; i < changing.Count; i++)
+            {
+                before[i] = Before(changing[i]);
+            }
+
+            unit.typedFor = newTypeId;
+            for (var i = 0; i < changing.Count; i++)
+            {
+                Changed(changing[i], before[i]);
+            }
+        }
+
         /// <summary>Puts, in the game, each of the game stats the unit's type or class has a base for, as the unit comes in.</summary>
         internal void PutTyped(List<Stat> stats)
         {
