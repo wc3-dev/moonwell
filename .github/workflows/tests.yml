@@ -48,6 +48,10 @@ jobs:
             project: tests/Moonwell.Lua.Tests
             configuration: Debug
             scripts: true
+          - name: Build
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
