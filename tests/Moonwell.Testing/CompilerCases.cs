@@ -637,6 +637,20 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
+        /// A nested type's method named like an outer type's no longer hides it (J500, CSharp.lua 2.0.4-moonwell.36): the
+        /// compiler keeps a type's methods in locals the nested types see, and <c>owner.Accepts(unit)</c> in the nested type
+        /// ran the nested type's own <c>Accepts</c>.
+        /// </summary>
+        public static void NestedMethodNamedLikeOuter(FakeWorld world)
+        {
+            var areas = new ShadowedGates();
+            var ground = new ShadowedGates.Ground();
+            Expect.Equal("True False 2 20", ground.Check(areas, 7), "the outer methods from the nested type, then its own");
+            Expect.Equal("True False", ground.Delegates(areas), "read as delegates");
+            Expect.Equal("True 1", areas.Run(7), "the outer type's own calls");
+        }
+
+        /// <summary>
         /// A static method read as a delegate runs its class's static setup in Lua, where .NET does not (J372, CSharp.lua
         /// 2.0.4-moonwell.35): the compiled class holds its `static` function until its table is first indexed, and reading the
         /// method is such an index. Analyzer MW0067 follows a static method given as a delegate into its class for this. A
@@ -1676,6 +1690,32 @@ namespace Moonwell.Testing
     internal static class TaggedPlain
     {
         public static bool Made() => new MoonwellCompilerBases.Plain() != null;
+    }
+
+    /// <summary>J500's shape: an outer type and a nested one with methods of the same names.</summary>
+    internal sealed class ShadowedGates
+    {
+        private bool Accepts(int unit) => unit > 5;
+
+        private static int Count(int n) => n;
+
+        public string Run(int unit) => Accepts(unit) + " " + Count(1);
+
+        public sealed class Ground
+        {
+            public bool Accepts(int unit) => unit > 100;
+
+            public static int Count(int n) => n * 10;
+
+            public string Check(ShadowedGates owner, int unit) => owner.Accepts(unit) + " " + Accepts(unit) + " " + ShadowedGates.Count(2) + " " + Count(2);
+
+            public string Delegates(ShadowedGates owner)
+            {
+                Func<int, bool> outer = owner.Accepts;
+                Func<int, bool> own = Accepts;
+                return outer(7) + " " + own(7);
+            }
+        }
     }
 
     /// <summary>What the static setups of the StaticSetup classes did, in order (J372).</summary>
