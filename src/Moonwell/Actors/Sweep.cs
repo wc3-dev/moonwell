@@ -27,6 +27,10 @@ namespace Moonwell
                 {
                     // A morph or an upgrade changed it: kept, so that the unit reads its last type once it is gone.
                     unit.TypeId = typeId;
+                    if (typeId != unit.typedFor)
+                    {
+                        unit.Retyped(typeId);
+                    }
                 }
             }
 

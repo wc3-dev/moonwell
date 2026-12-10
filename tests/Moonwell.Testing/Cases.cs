@@ -179,6 +179,7 @@ namespace Moonwell.Testing
         private static void AddRelease032StatTable(List<Case> list)
         {
             list.Add(new Case { Name = "release032.stat-set-bases-table", Run = Release032StatTableCases.SetBasesTable });
+            list.Add(new Case { Name = "release033.stat-type-bases-follow-morph", Run = Release032StatTableCases.TypeBasesFollowMorph });
         }
 
         /// <summary>Adds the cases for the core camera pans.</summary>
@@ -3280,6 +3281,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.generic-nested-reads-outer", Run = CompilerCases.GenericNestedReadsOuter });
             list.Add(new Case { Name = "compiler.primary-parameter-non-literal-default", Run = CompilerCases.PrimaryParameterNonLiteralDefault });
             list.Add(new Case { Name = "compiler.static-method-read-as-delegate", Run = CompilerCases.StaticMethodReadAsDelegate });
+            list.Add(new Case { Name = "compiler.nested-method-named-like-outer", Run = CompilerCases.NestedMethodNamedLikeOuter });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });

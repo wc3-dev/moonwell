@@ -25,6 +25,10 @@ namespace Moonwell
             var before = building.upgradedFrom != 0 ? building.upgradedFrom : building.lastTypeId;
             var now = building.TypeId;
             building.upgradedFrom = kind == Started ? now : 0;
+            if (kind == Finished && now != 0 && now != building.typedFor)
+            {
+                building.Retyped(now);
+            }
 
             // A finish gives the type the building had at the start, else the last type read; when that is the new type too (a building taken in at its finish), there is no earlier one: 0.
             var previous = kind == Finished ? (before != now ? before : 0) : now;
