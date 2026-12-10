@@ -86,6 +86,14 @@ moonwell run
 
 `dotnet new moonwell -n MyMap` makes the same project, after `dotnet new install Moonwell.Templates`.
 
+A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
+the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
+version, when this machine has it, and say so. It finds that version in the map's local tool manifest
+(`dotnet new tool-manifest`, then `dotnet tool install Moonwell.Cli --version 0.27.0 --local`), or in a folder of its
+own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --version 0.27.0 --tool-path %USERPROFILE%\.moonwell\0.27.0`).
+When it has neither, the build stops and the message names those commands. A map whose package references name
+different versions, or one in a property, is built by the installed version as before.
+
 The game opens the map and shows the Moonwell version. Player 1 has a Champion, a Paladin of the map's own, with
 three footmen to fight. Learn Smite and cast it: the screen names the target. Each kill shows the Champion's count and heals it a tenth of its life.
 
