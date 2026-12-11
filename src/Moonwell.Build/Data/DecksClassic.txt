@@ -1,0 +1,7 @@
+# Deck shapes of the game's walkable destructables in classic graphics, in the form of Decks.txt: one block per type and
+# variation, "type variation cell columns rows originColumn originRow" and then the rows. A map that supports only classic
+# graphics takes a block here in place of Reforged's block of the same type and variation.
+#
+# Empty: no deck has been measured in classic graphics beyond the middle of YT16 (274.6 against Reforged's 286.5) and its
+# count of points above the ground (416 of 833 against 533), which fix no shape (facts check, 11-28/29). The probe that
+# measures every block of Decks.txt in classic graphics is scratch\gate\p36-decks (start it with -hd 0); its blocks go here.

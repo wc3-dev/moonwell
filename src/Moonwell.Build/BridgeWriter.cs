@@ -24,6 +24,10 @@ namespace Moonwell.Build
 
         private const string ShapesResource = "Moonwell.Build.Data.Decks.txt";
 
+        // The shapes measured in classic graphics, which a map that supports only classic graphics takes in place of Reforged's
+        // for the types the file holds; the types it leaves out keep Reforged's.
+        private const string ClassicResource = "Moonwell.Build.Data.DecksClassic.txt";
+
         // The fields of a destructable that change its deck: the model, the fixed rotation; and whether it is walkable.
         private const string ModelField = "bfil";
 
@@ -50,10 +54,11 @@ namespace Moonwell.Build
         /// <param name="standardIds">The ids of the game's standard objects, of every kind; null without <c>Moonwell.Objects</c>, when a placed type the map does not know cannot be told from a standard one.</param>
         /// <param name="log">Where a placed walkable type with no deck shape, and a placed type nobody knows, are warned of.</param>
         /// <param name="decks">The shapes of the types placed, in the order the bridges number them: <c>cell columns rows originColumn originRow</c>, then the rows.</param>
+        /// <param name="classicOnly">Whether the map supports classic graphics alone, whose decks differ a little from Reforged's (<c>Data/DecksClassic.txt</c>); a map that supports Reforged too has Reforged's for every machine, as players in one game can run different modes and every machine needs the same ground.</param>
         /// <returns>The text.</returns>
-        public static string Encode(MapProject project, MapDoodads? doodads, MapEnvironment? environment, IReadOnlyList<OwnType> declared, IReadOnlySet<string>? standardIds, TextWriter log, out string decks)
+        public static string Encode(MapProject project, MapDoodads? doodads, MapEnvironment? environment, IReadOnlyList<OwnType> declared, IReadOnlySet<string>? standardIds, TextWriter log, out string decks, bool classicOnly = false)
         {
-            var shapes = Shapes(out var unmeasured);
+            var shapes = Shapes(out var unmeasured, classicOnly);
             var own = new Dictionary<string, OwnType>(StringComparer.Ordinal);
             ReadObjects(project, own);
             foreach (var type in declared)
@@ -191,10 +196,11 @@ namespace Moonwell.Build
         /// <param name="declared">The destructable types the map declares in code; empty without <c>Moonwell.Objects</c>.</param>
         /// <param name="standardIds">The ids of the game's standard objects; null without <c>Moonwell.Objects</c>.</param>
         /// <param name="log">Where a placed walkable type with no deck shape, and a placed type nobody knows, are warned of.</param>
+        /// <param name="classicOnly">Whether the map supports classic graphics alone: see <see cref="Encode"/>.</param>
         /// <returns>The path of the written file.</returns>
-        public static string Write(MapProject project, MapDoodads? doodads, MapEnvironment? environment, IReadOnlyList<OwnType> declared, IReadOnlySet<string>? standardIds, TextWriter log)
+        public static string Write(MapProject project, MapDoodads? doodads, MapEnvironment? environment, IReadOnlyList<OwnType> declared, IReadOnlySet<string>? standardIds, TextWriter log, bool classicOnly = false)
         {
-            var bridges = Encode(project, doodads, environment, declared, standardIds, log, out var decks);
+            var bridges = Encode(project, doodads, environment, declared, standardIds, log, out var decks, classicOnly);
             Directory.CreateDirectory(project.GeneratedFolder);
             var path = Path.Combine(project.GeneratedFolder, FileName);
             var text = string.Join(
@@ -226,12 +232,24 @@ namespace Moonwell.Build
 
         // The shipped shapes, keyed by "type variation", each as the package reads it: its header without the type and
         // variation, then its rows, a line each. The walkable types the file leaves out are listed in its "# Left out" lines.
-        private static Dictionary<string, string> Shapes(out HashSet<string> unmeasured)
+        private static Dictionary<string, string> Shapes(out HashSet<string> unmeasured, bool classicOnly)
         {
             var shapes = new Dictionary<string, string>(StringComparer.Ordinal);
             unmeasured = new HashSet<string>(StringComparer.Ordinal);
-            using var stream = typeof(BridgeWriter).Assembly.GetManifestResourceStream(ShapesResource)
-                ?? throw new InvalidOperationException("the build has no " + ShapesResource);
+            ReadShapes(ShapesResource, shapes, unmeasured);
+            if (classicOnly)
+            {
+                // A type measured in classic graphics replaces Reforged's; one it leaves out keeps it.
+                ReadShapes(ClassicResource, shapes, new HashSet<string>(StringComparer.Ordinal));
+            }
+
+            return shapes;
+        }
+
+        private static void ReadShapes(string resource, Dictionary<string, string> shapes, HashSet<string> unmeasured)
+        {
+            using var stream = typeof(BridgeWriter).Assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidOperationException("the build has no " + resource);
             using var reader = new StreamReader(stream);
             var lines = new List<string>();
             string? line;
@@ -272,8 +290,6 @@ namespace Moonwell.Build
                 shapes[header[0] + " " + header[1]] = shape.ToString();
                 i += rows;
             }
-
-            return shapes;
         }
 
         // The map's own destructable types (new ones, and standard ones it changes), from its object files, main and skin:
