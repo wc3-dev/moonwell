@@ -383,7 +383,21 @@ namespace Moonwell.Testing
             Expect.Equal(gold + 100, player.Gold, "-gold while on");
             var heard = 0;
             Game.Instance.Command("gold", (who, rest) => heard++);
-            Expect.Equal(1, Logged(world, "-gold is also a debug command: in a development build this one runs and the debug one steps aside"), "the clash's report");
+            Expect.Equal(1, Logged(world, "-gold is the map's command; the debug -gold steps aside in this development build"), "the clash's note");
+            Expect.Equal(0, Logged(world, "failed"), "the clash is no failure");
+            var shown = 0;
+            for (var i = 0; i < world.Printed.Count; i++)
+            {
+                if (world.Printed[i].IndexOf("-gold is the map's command") >= 0)
+                {
+                    shown++;
+                    Expect.Equal("Moonwell: -gold is the map's command; the debug -gold steps aside in this development build", world.Printed[i], "a plain line, not the red one of a failure");
+                }
+            }
+
+            Expect.Equal(1, shown, "shown once");
+            Game.Instance.Command("gold", (who, rest) => heard += 0);
+            Expect.Equal(1, Logged(world, "-gold is the map's command"), "a second command of the name does not note it again");
             world.Chat(Player.Get(0), "-gold 100");
             debug.Chat(0, "-gold 100");
             Expect.Equal(1, heard, "the map's -gold");

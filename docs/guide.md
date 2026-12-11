@@ -3592,7 +3592,8 @@ facts
   two facts share, and a fact of another type. A fact whose own name starts with `game` or `player` is still found by
   its whole name. Up the chain, `-fact food 0` on a unit whose player holds `food` changes it for every brain of that
   player, as their reads find it there; a brain holding its own copy reads that first.
-- The commands answer only while the mode is on and are listed by `-help`; a map's own command of the same name wins.
+- The commands answer only while the mode is on and are listed by `-help`; a map's own command of the same name wins,
+  with a plain note once, not a failure (since 0.38.0).
   Everything they read and change is the same on every machine. A release build has none of it.
 
 ## Fast simulation
@@ -5361,7 +5362,9 @@ refused.
 in any case. `rest` is what follows, trimmed, so `-zoom 2000` gives `"2000"`. It runs on every machine, as chat reaches
 them all, and ends with its scope, or when the `ChatCommand` it gives back ends. A chat line holds 127 characters. A
 name that is empty, holds a space or starts with the dash is reported and refused in every build, and a development
-build reports `debug`, `step`, `speed` and `stats`, the debug mode's own commands, since both would run there.
+build notes `debug`, `step`, `speed` and `stats`, the debug mode's own commands, since both would run there. The note is
+one plain line, shown once ("Moonwell: -help is the map's command; the debug -help steps aside in this development build"),
+not a failure: the map's command runs and the debug one steps aside (since 0.38.0; before it the line was a red failure).
 
 A command hears the whole word after the dash. `Command("rr", (player, rest) => ..., new CommandOptions { Prefix = true })`
 hears every word that starts with its name: `-rr`, `-rr1` and `-rr 5` give `rest` as `""`, `"1"` and `"5"`, and
@@ -6783,7 +6786,7 @@ back to their orders slowly and move only about a quarter of a step. Units are a
 once the interactions grid tracks their kind. `-debug` off resumes at speed 1 and clears the selection.
 
 The chat commands past `-debug` answer only while the mode is on; a map's own command of the same name wins and the
-built-in one steps aside. `-kill` and the rest see the units you select in the game from the first `-debug` on, so
+built-in one steps aside, with a plain note once at the start of a development build (not a red failure line, since 0.38.0). `-kill` and the rest see the units you select in the game from the first `-debug` on, so
 select them after it. `DebugMode.Command("wave", "starts the next wave", (player, rest) => ...)` adds a command of the
 map's own, heard all game whether the mode is on or not, and listed by `-help`; a release build leaves it out.
 
