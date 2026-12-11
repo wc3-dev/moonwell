@@ -1281,7 +1281,7 @@ namespace Moonwell.Hosting
         void PlaceImage(image image, float left, float bottom);
 
         /// <summary>Shows or hides an image, on this machine (ShowImage).</summary>
-        void ShowImage(image image, bool shown);
+        void ImageShown(image image, bool shown);
 
         /// <summary>Colours an image, each part 0 to 255, alpha 255 solid (SetImageColor).</summary>
         void ColourImage(image image, int red, int green, int blue, int alpha);
@@ -1290,10 +1290,10 @@ namespace Moonwell.Hosting
         void SetImageLayer(image image, int layer);
 
         /// <summary>Sets whether an image is drawn out of the camera's sight too (SetImageRenderAlways).</summary>
-        void SetImageRenderAlways(image image, bool always);
+        void ImageRenderAlways(image image, bool always);
 
         /// <summary>Sets whether an image is drawn above the water, with no water alpha (SetImageAboveWater).</summary>
-        void SetImageAboveWater(image image, bool above);
+        void ImageAboveWater(image image, bool above);
 
         /// <summary>Destroys an image (DestroyImage).</summary>
         void EndImage(image image);
