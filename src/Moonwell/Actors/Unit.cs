@@ -2744,7 +2744,8 @@ namespace Moonwell
 
         /// <summary>
         /// Puts a unit of another type in this unit's place, as Blizzard.j's ReplaceUnitBJ does: a new unit of the type is made
-        /// for the same owner, at the same place and facing, in the scope; its life and mana are set by <paramref name="state"/>;
+        /// for the same owner, at the same place and facing, in the scope, after this unit is hidden so the game does not push the new
+        /// one aside (it stood at 368,528 instead of 300,600 when this one was still shown, seen 12-11); its life and mana are set by <paramref name="state"/>;
         /// a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
         /// hero and picked up by the new one in slot order; and this unit is removed. Returns the new unit, which is also the one
         /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. Nothing else is kept: the game's own answer for a
@@ -2763,7 +2764,17 @@ namespace Moonwell
             var mostLife = MaxLife;
             var mana = Mana;
             var mostMana = MaxMana;
-            var made = Create(typeId, Owner, X, Y, scope, Facing);
+            var x = X;
+            var y = Y;
+            var facing = Facing;
+            var owner = Owner;
+            if (InGame())
+            {
+                // As ReplaceUnitBJ: hidden first, so the new unit is not pushed aside by this one (seen 12-11).
+                Runtime.World.SetUnitShown(Handle, false);
+            }
+
+            var made = Create(typeId, owner, x, y, scope, facing);
             if (state == ReplaceState.Relative)
             {
                 if (mostLife > 0.0f)
