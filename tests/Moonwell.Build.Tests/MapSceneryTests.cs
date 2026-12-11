@@ -127,6 +127,48 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void masked_partly_visible_goes_into_the_info_flags_and_none_keeps_the_source_maps()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var kept = SourceMap.Open(project, Settings(), TextWriter.Null).Info!.MapFlags;
+
+            var on = new StringWriter();
+            var partly = SourceMap.Open(project, Settings() with { MaskedPartlyVisible = true }, on).Info!.MapFlags;
+            var solid = SourceMap.Open(project, Settings() with { MaskedPartlyVisible = false }, TextWriter.Null).Info!.MapFlags;
+
+            Assert.True(partly.HasFlag(MapFlags.MaskedAreasArePartiallyVisible));
+            Assert.False(solid.HasFlag(MapFlags.MaskedAreasArePartiallyVisible));
+            Assert.Equal(kept & ~MapFlags.MaskedAreasArePartiallyVisible, partly & ~MapFlags.MaskedAreasArePartiallyVisible);
+            Assert.Equal(kept & ~MapFlags.MaskedAreasArePartiallyVisible, solid & ~MapFlags.MaskedAreasArePartiallyVisible);
+            Assert.Equal(!kept.HasFlag(MapFlags.MaskedAreasArePartiallyVisible), on.ToString().Contains("replaced by the map class's True"));
+        }
+
+        [Theory]
+        [InlineData(64, PlayerRaceHud.Selectable)]
+        [InlineData(128, PlayerRaceHud.Forsaken)]
+        [InlineData(2, PlayerRaceHud.Orc)]
+        [InlineData(0, (PlayerRaceHud)0)]
+        public void the_hud_race_goes_into_the_info_and_none_set_keeps_the_source_maps(int race, PlayerRaceHud expected)
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var kept = SourceMap.Open(project, Settings(), TextWriter.Null).Info!.RaceHud;
+
+            var info = SourceMap.Open(project, Settings() with { HudRace = race }, TextWriter.Null).Info!;
+
+            Assert.Equal(expected, info.RaceHud);
+            Assert.Equal(kept, SourceMap.Open(project, Settings(), TextWriter.Null).Info!.RaceHud);
+        }
+
+        [Fact]
+        public void a_hud_race_that_is_none_the_game_knows_stops_the_build()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+
+            var error = Assert.Throws<BuildException>(() => SourceMap.Open(project, Settings() with { HudRace = 5 }, TextWriter.Null));
+
+            Assert.StartsWith("Sample.SampleMap.HudRace is 5", error.Message);
+        }
+        [Fact]
         public void the_ambient_sounds_are_set_in_the_main_and_an_empty_one_keeps_the_tilesets()
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());
@@ -154,6 +196,9 @@ namespace Moonwell.Build.Tests
                 + "            SoundEnvironment = Moonwell.SoundEnvironment.Lake;\n"
                 + "            AmbientSounds = new AmbientSounds { Night = \"DungeonNight\" };\n"
                 + "            SupportedGraphics = GraphicsModes.Classic | GraphicsModes.DefinitiveEdition;\n"
+                + "            MaskedPartlyVisible = true;\n"
+                + "            HudRace = Moonwell.HudRace.Forsaken;\n"
+                + "            CooldownScale = 0.72f;\n"
                 + "        }\n    }\n}\n");
 
             var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
@@ -164,6 +209,9 @@ namespace Moonwell.Build.Tests
             Assert.Equal(string.Empty, settings.AmbientDaySound);
             Assert.Equal("DungeonNight", settings.AmbientNightSound);
             Assert.Equal(5, settings.SupportedGraphics);
+            Assert.True(settings.MaskedPartlyVisible);
+            Assert.Equal(128, settings.HudRace);
+            Assert.Equal(0.72f, settings.CooldownScale);
         }
 
         private static string ScriptMain(War3Net.Build.Map map)

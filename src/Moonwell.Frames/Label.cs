@@ -33,6 +33,13 @@ namespace Moonwell
 
         internal string font = "";
 
+        internal TextOverflow overflow;
+
+        internal int scrollLine;
+
+        /// <summary>Whether Scrolled is listening to the wheel, as Overflow is Scroll.</summary>
+        internal bool scrollsByWheel;
+
         internal bool shadow;
 
         internal Color? outline;
@@ -198,6 +205,117 @@ namespace Moonwell
                 {
                     outline = value;
                 }
+            }
+        }
+
+        /// <summary>What the label does with text that does not fit its Width and Height: Show, the default, draws it all as the game does, past the box; Clip wraps it at Width and draws the lines that fit Height; Scroll does the same from ScrollLine, which the mouse wheel moves. The game cannot clip a TEXT (seen), so Moonwell breaks the lines itself, by TextMetrics: the cut can differ from the game's wrapping by a word (not checked in the game). Needs Width set, and Height for the cut; a label with none shows it all.</summary>
+        [LocalSafe]
+        public TextOverflow Overflow
+        {
+            get { return overflow; }
+            set
+            {
+                if (HasEnded || value == overflow)
+                {
+                    return;
+                }
+
+                overflow = value;
+                if (value == TextOverflow.Scroll && !scrollsByWheel)
+                {
+                    scrollsByWheel = true;
+                    Wheel += Scrolled;
+                }
+                else if (value != TextOverflow.Scroll && scrollsByWheel)
+                {
+                    scrollsByWheel = false;
+                    Wheel -= Scrolled;
+                }
+
+                Write();
+            }
+        }
+
+        /// <summary>The number of the first line a label with Overflow Scroll shows, from 0, kept within its lines; 0 unless set. The wheel moves it, on every machine.</summary>
+        [LocalSafe]
+        public int ScrollLine
+        {
+            get { return scrollLine; }
+            set
+            {
+                if (HasEnded)
+                {
+                    return;
+                }
+
+                var last = Math.Max(0, LineCount - VisibleLines);
+                scrollLine = value < 0 ? 0 : value > last ? last : value;
+                Write();
+            }
+        }
+
+        /// <summary>How many lines the text has at the label's Width, as TextMetrics lays it out; 0 for an empty text. Set Width before reading it.</summary>
+        public int LineCount => TextMetrics.Layout(local ?? text, font, FontHeight(), width).Count;
+
+        /// <summary>How many lines the label's Height holds, at least 1; every line (LineCount) when it has no Height.</summary>
+        public int VisibleLines
+        {
+            get
+            {
+                if (height <= 0.0f)
+                {
+                    return Math.Max(1, LineCount);
+                }
+
+                return Math.Max(1, (int)(height / (FontHeight() * TextMetrics.LineSpacing) + 0.0001f));
+            }
+        }
+
+        /// <summary>The width and height a text takes at the label's Font and Size (and Scale), as TextMetrics adds up its letters: the widest line, and the lines' count times a line's height. Line breaks (a newline or |n) end lines and colour codes take no room; a <c>maxWidth</c> above 0 wraps the text at the last space before it, as the game wraps a label of that width. The game gives no measure of text, so this is an estimate that is not checked in the game: leave a little room, or give a font its own widths with TextMetrics.Register.</summary>
+        public Vector2 Measure(string measured, float maxWidth = 0.0f)
+        {
+            return TextMetrics.Measure(measured, font, FontHeight(), maxWidth);
+        }
+
+        /// <summary>The height of the label's text as the game draws it, in the game's units: the template's step for its Size, as MakeTemplate takes it, times Scale.</summary>
+        internal float FontHeight()
+        {
+            var step = size == 0.0f ? GameStep : (int)(size * 0.6f / Screen.DesignHeight / TextStep + 0.5f);
+            return Math.Min(Math.Max(step, FirstStep), LastStep) * TextStep * scale;
+        }
+
+        private void Scrolled(Player who, int notches)
+        {
+            ScrollLine = scrollLine - notches;
+        }
+
+        /// <summary>The text with the lines Overflow leaves out taken away, broken at the label's Width; the text as it is for Show or a label with no size.</summary>
+        private string Windowed(string source)
+        {
+            if (overflow == TextOverflow.Show || !sized || width <= 0.0f)
+            {
+                return source;
+            }
+
+            var lines = TextMetrics.Layout(source, font, FontHeight(), width);
+            var visible = height <= 0.0f ? lines.Count : Math.Max(1, (int)(height / (FontHeight() * TextMetrics.LineSpacing) + 0.0001f));
+            var first = overflow == TextOverflow.Scroll ? Math.Min(scrollLine, Math.Max(0, lines.Count - visible)) : 0;
+            var shown = "";
+            for (var i = first; i < lines.Count && i < first + visible; i++)
+            {
+                shown += (i > first ? "\n" : lines[i].Code) + lines[i].Raw;
+            }
+
+            return shown;
+        }
+
+        /// <summary>Writes the text again when the label's size changes, as Overflow cuts it by that size.</summary>
+        internal override void Resized()
+        {
+            base.Resized();
+            if (overflow != TextOverflow.Show && handle != null && !HasEnded)
+            {
+                Write();
             }
         }
 
@@ -403,7 +521,8 @@ namespace Moonwell
                 return;
             }
 
-            var shown = local ?? text;
+            var source = Windowed(local ?? text);
+            var shown = source;
             if (effect != null)
             {
                 shown = effect.Paint(shown, Game.Time - effectSince);
@@ -422,7 +541,7 @@ namespace Moonwell
 
             FramesSystem.World.WriteFrameText(handle, "");
             FramesSystem.World.WriteFrameText(face, shown);
-            var plain = Unpainted(local ?? text);
+            var plain = Unpainted(source);
             WriteRims(plain.Length == 0 ? "" : "|cff" + outline!.Value.ToHtml(false) + plain + "|r");
         }
 

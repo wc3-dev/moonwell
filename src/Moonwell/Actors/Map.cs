@@ -62,6 +62,26 @@ namespace Moonwell
         /// <summary>The graphics modes the map says it supports, which the build writes into <c>war3map.w3i</c>, where World Editor keeps them (<c>GraphicsModes.Classic | GraphicsModes.Reforged</c>); null keeps the modes the source map has.</summary>
         public GraphicsModes? SupportedGraphics { get; protected set; }
 
+        /// <summary>World Editor's "Masked areas are partially visible", which the build writes into <c>war3map.w3i</c>: true draws a masked area (the black of ground no unit has seen) partly see-through, false black; null keeps the one World Editor set.</summary>
+        public bool? MaskedPartlyVisible { get; protected set; }
+
+        /// <summary>The HUD race the map names, which the build writes into <c>war3map.w3i</c>, as World Editor's: it picks the game's HUD, and with a loading screen the emblem over its picture. Selectable is the default; with a loading screen it draws no emblem (seen).</summary>
+        public HudRace HudRace { get; protected set; } = HudRace.Selectable;
+
+        /// <summary>
+        /// True to start with the game's HUD hidden and a black cover over the whole screen, put up in the script's <c>main</c> before
+        /// the map's game work starts, so the game's first picture is black; it stays until the map calls <c>Game.Reveal</c>. A
+        /// constructor cannot call the game, and <c>OnAdded</c> and <c>OnGameStart</c> run after the world has drawn. False, the default, starts as World Editor's maps do.
+        /// </summary>
+        public bool StartHidden { get; protected set; }
+        /// <summary>
+        /// The factor the build scales the game's cooldown sweep by, the model <c>UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx</c> a command or item
+        /// button draws as its cooldown runs: the game draws it at the button's stock size whatever a Fill or a Scale gives the button, so a button put
+        /// in a smaller slot (0.028 for a stock 0.039) wants 0.72. 1, the default, leaves the sweep alone; the build refuses a value
+        /// outside 0.1 to 4.
+        /// </summary>
+        public float CooldownScale { get; protected set; } = 1.0f;
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 

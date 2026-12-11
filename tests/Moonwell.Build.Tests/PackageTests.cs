@@ -552,6 +552,7 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal(GameDataSet.Default, data.GameDataSet);
             Assert.Equal(GameDataVersion.ForsakenKingdom, data.GameDataVersion);
+            Assert.Equal(PlayerRaceHud.Selectable, data.RaceHud);
         }
 
         [Fact]

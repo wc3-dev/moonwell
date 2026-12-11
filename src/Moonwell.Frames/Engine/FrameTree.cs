@@ -14,8 +14,9 @@ namespace Moonwell.Engine
         private const int MostWritten = 5000;
 
         /// <summary>
-        /// Walks the game UI, the world frame and ConsoleUI, writing each frame's index under its parent, name, size, whether it
-        /// shows and its count of children, and tells the typer where. A frame's children are asked for by index, which gives
+        /// Walks the game UI, the world frame, the simple UI's parent and ConsoleUI, writing each frame's index under its parent,
+        /// name, size, whether it shows and its count of children, and tells the typer where. A frame the walk reaches a second
+        /// time is written once, where it was first reached. A frame's children are asked for by index, which gives
         /// frames only, never the Strings and Textures the game crashes on (Tasyen's "UI: OriginFrames"; walks of 11-08 and
         /// 11-13 read every one with no crash). Heard on every machine, so each asks for the same frames and the handle ids stay
         /// the same everywhere; each machine writes its own file.
@@ -23,31 +24,33 @@ namespace Moonwell.Engine
         internal static void Write(IFramesWorld world, Player typer)
         {
             var lines = new List<string>();
-            Root(world, lines, "game UI", world.OriginFrame(0, 0));
-            Root(world, lines, "world frame", world.OriginFrame(17, 0));
+            var seen = new HashSet<framehandle>();
+            Root(world, lines, seen, "game UI", world.OriginFrame(0, 0));
+            Root(world, lines, seen, "world frame", world.OriginFrame(17, 0));
 
-            // The HUD's simple frames are walked from ConsoleUI, whose parent counted no children. The game gave nil for the
-            // simple UI's parent by its origin then (both seen 11-13), but has since given a frame with 8 children (seen 11-29,
-            // Reforged and classic graphics).
-            Root(world, lines, "ConsoleUI", world.GameFrame("ConsoleUI"));
-            var count = lines.Count - 3;
+            // The HUD's simple frames were walked from ConsoleUI alone, as the game gave nil for the simple UI's parent by its
+            // origin (seen 11-13); it has since given a frame with 8 children (seen 11-29, Reforged and classic graphics), which
+            // is walked too, and ConsoleUI after it, whose frames it may hold.
+            Root(world, lines, seen, "simple UI parent", world.OriginFrame(18, 0));
+            Root(world, lines, seen, "ConsoleUI", world.GameFrame("ConsoleUI"));
+            var count = lines.Count - 4;
             DebugSession.WriteFile(FilePath, lines);
             typer.Print("-frames: " + count + " frames written to CustomMapData\\" + FilePath + (count >= MostWritten ? ", stopped at the most" : string.Empty));
         }
 
         /// <summary>Names a root in the file and walks it; "none" when the game gives none.</summary>
-        private static void Root(IFramesWorld world, List<string> lines, string label, framehandle? root)
+        private static void Root(IFramesWorld world, List<string> lines, HashSet<framehandle> seen, string label, framehandle? root)
         {
             lines.Add(label + (root == null ? ": none" : string.Empty));
             if (root != null)
             {
-                Walk(world, root, 0, "  ", lines);
+                Walk(world, root, 0, "  ", lines, seen);
             }
         }
 
-        private static void Walk(IFramesWorld world, framehandle frame, int index, string indent, List<string> lines)
+        private static void Walk(IFramesWorld world, framehandle frame, int index, string indent, List<string> lines, HashSet<framehandle> seen)
         {
-            if (lines.Count >= MostWritten)
+            if (lines.Count >= MostWritten || !seen.Add(frame))
             {
                 return;
             }
@@ -57,7 +60,7 @@ namespace Moonwell.Engine
             lines.Add(indent + index + " " + (name.Length > 0 ? name : "(no name)") + " " + Round(world.FrameWidth(frame)) + " by " + Round(world.FrameHeight(frame)) + (world.FrameShown(frame) ? string.Empty : " hidden") + (count > 0 ? ", " + count + " children" : string.Empty));
             for (var i = 0; i < count; i++)
             {
-                Walk(world, world.ChildAt(frame, i), i, indent + "  ", lines);
+                Walk(world, world.ChildAt(frame, i), i, indent + "  ", lines, seen);
             }
         }
 

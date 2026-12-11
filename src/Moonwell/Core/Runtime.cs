@@ -115,13 +115,18 @@ namespace Moonwell
             Scheduler.Wake();
         }
 
-        /// <summary>Starts the runtime on the game; the map's Main calls it once, with the setup that registers its types and components.</summary>
-        internal static void Start(Action setup)
+        /// <summary>Starts the runtime on the game; the map's Main calls it once, with the setup that registers its types and components. Started hidden (the map class's StartHidden), the HUD is hidden and the screen covered black here, before the setup and before the game has drawn.</summary>
+        internal static void Start(Action setup, bool startHidden = false)
         {
 #if DEBUG
             Leaks.CountHandles();
 #endif
             Reset(new NativeWorld());
+            if (startHidden)
+            {
+                Game.Instance.Cover();
+            }
+
 #if DEBUG
             DebugSession.Install(new NativeDebugWorld((NativeWorld)World));
 #endif
@@ -228,7 +233,7 @@ namespace Moonwell
         [EditorBrowsable(EditorBrowsableState.Never)]
         public static void Start(Map map, Action register)
         {
-            Start(() => Install(map, register));
+            Start(() => Install(map, register), map.StartHidden);
             ((NativeWorld)World).OpenLog(map.Name);
         }
 

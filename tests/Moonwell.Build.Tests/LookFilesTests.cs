@@ -75,6 +75,35 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_sheet_row_gives_a_path_for_each_frame_and_the_list_of_them()
+        {
+            var sheet = Parse(@"war3mapImported\Logo.looks.csv", "Name,Frames\nRun,3\n");
+
+            var written = Names(new[] { sheet });
+
+            Assert.Equal(3, sheet.Rows[0].Frames);
+            Assert.Equal(@"war3mapImported\Logo.Run2.blp", FramePath(sheet, sheet.Rows[0], 2));
+            Assert.Contains("            public const string Run0 = \"war3mapImported\\\\Logo.Run0.blp\";\n", written);
+            Assert.Contains("            public const string Run2 = \"war3mapImported\\\\Logo.Run2.blp\";\n", written);
+            Assert.Contains("            public static readonly string[] Run = { Run0, Run1, Run2 };\n", written);
+            Assert.DoesNotContain("const string Run =", written);
+        }
+
+        [Fact]
+        public void a_sheet_of_any_size_is_cut_into_equal_columns()
+        {
+            // 14 by 2: seven frames of 2 by 2, the nth of them of the colour (n * 30, 0, 0).
+            var sheet = Make(14, 2, (x, y) => (x / 2 * 30, 0, 0, 255));
+            var row = new LookFiles.Row("Run", "Run", 2, new Region(2.0 / 7, 0, 3.0 / 7, 1), null, false, false, null, 7);
+
+            var frame = Look(sheet, row);
+
+            Assert.Equal((2, 2), (frame.Width, frame.Height));
+            Assert.Equal((60, 0, 0), Rgb(frame, 0, 0));
+            Assert.Equal((60, 0, 0), Rgb(frame, 1, 1));
+        }
+
+        [Fact]
         public void a_colour_multiplies_and_round_clears_the_corners()
         {
             var white = Make(16, 16, (x, y) => (255, 255, 255, 255));
@@ -102,7 +131,7 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of")]
+        [InlineData("Name,Size\nA,1\n", @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of, Frames")]
         [InlineData("Name,Left,Top\nA,0,0\n", @"assets\a.looks.csv:2: a piece needs all of Left, Top, Right and Bottom")]
         [InlineData("Name,Left,Top,Right,Bottom\nA,0,0,1.5,1\n", @"assets\a.looks.csv:2:7: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords")]
         [InlineData("Name,Color\nA,green\n", @"assets\a.looks.csv:2:3: the colour green is not six hex digits, red, green and blue, as 00ff00")]
@@ -110,6 +139,9 @@ namespace Moonwell.Build.Tests
         [InlineData("Name,Of\nA,objects\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
         [InlineData("Name,Of,Round,Color\nA,Icons,yes,00ff00\n", @"assets\a.looks.csv:2: a row with Of makes round copies, with a Name, Of and Round set to yes only")]
         [InlineData("Name\nA\na\n", @"assets\a.looks.csv:3:1: two rows make the name A")]
+        [InlineData("Name,Frames\nA,1\n", @"assets\a.looks.csv:2:3: 1 is not a whole number of frames from 2 to 256")]
+        [InlineData("Name,Frames,Bar\nA,4,yes\n", @"assets\a.looks.csv:2: a row with Frames cuts the whole texture into that many equal columns, with a Name, Frames, and Color or Round only")]
+        [InlineData("Name,Frames\nRun,3\nRun1,\n", @"assets\a.looks.csv:3:1: two rows make the name Run1")]
         public void a_wrong_table_is_refused_naming_its_line(string text, string message)
         {
             var error = Assert.Throws<BuildException>(() => Parse("a.looks.csv", text));
@@ -125,7 +157,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of",
+                    @"assets\a.looks.csv:1:6: no column Size; a looks table has Name, Left, Top, Right, Bottom, Color, Round, Bar, Of, Frames",
                     @"assets\a.looks.csv:2:9: 1.5 is not a number from 0 to 1; a piece's sides are shares of the texture, as WoW's TexCoords",
                     @"assets\a.looks.csv:2:15: the colour green is not six hex digits, red, green and blue, as 00ff00",
                     @"assets\a.looks.csv:2:21: Round is yes, no or empty, not maybe",
@@ -242,6 +274,40 @@ namespace Moonwell.Build.Tests
             var lua = File.ReadAllText(Path.Combine(staged, "war3map.lua"));
             Assert.Contains(@"war3mapImported\\Bar.Half.blp", lua);
             Assert.Contains(@"""war3mapimported\\bar""", lua);
+        }
+
+        [Fact]
+        public void a_sheet_of_a_side_that_is_no_power_of_two_is_cut_into_frames_and_not_packed()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var assets = Path.Combine(copy, "assets", "war3mapImported");
+            Directory.CreateDirectory(assets);
+            File.Copy(Path.Combine(TestFolders.Fixture("Images"), "wide-100x64.png"), Path.Combine(assets, "Sheet.png"));
+            File.WriteAllText(Path.Combine(assets, "Sheet.looks.csv"), "Name,Frames\nRun,4\n");
+            File.WriteAllText(Path.Combine(copy, "Hello.cs"), """
+                namespace Sample
+                {
+                    public sealed class Hello : Moonwell.GameComponent
+                    {
+                        public override void OnGameStart()
+                        {
+                            Moonwell.Natives.DisplayTextToPlayer(Moonwell.Natives.Player(0), 0f, 0f, Moonwell.Looks.Sheet.Run[3] + Moonwell.Looks.Sheet.Run0);
+                        }
+                    }
+                }
+                """);
+
+            MapBuild.Run(copy, new BuildOptions(), TextWriter.Null);
+
+            var staged = Path.Combine(copy, "build", "Sample");
+            for (var frame = 0; frame < 4; frame++)
+            {
+                Assert.True(File.Exists(Path.Combine(staged, @"war3mapImported\Sheet.Run" + frame + ".blp")));
+            }
+
+            Assert.False(File.Exists(Path.Combine(staged, @"war3mapImported\Sheet.blp")));
+            var (width, height, _) = Images.Read(Path.Combine(staged, @"war3mapImported\Sheet.Run1.blp"), "frame");
+            Assert.Equal((32, 64), (width, height));
         }
 
         [Fact]
