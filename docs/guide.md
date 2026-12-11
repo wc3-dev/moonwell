@@ -246,6 +246,9 @@ StartHidden = true;                                            // black screen a
   characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
   the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
   sets it without the package.
+- **`OrderedDictionaries`** (`OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
+  the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
+  hash order ([Dictionary order](#dictionary-order) has what it costs).
 - **`Cliffs`** (`Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
   ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
   raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
@@ -5666,6 +5669,38 @@ way for MW0048's false alarms: a lazy `instance ??= new Hud()`, or a cache fille
 A `#pragma warning disable`, `[SuppressMessage]`, `NoWarn` or `.editorconfig` on one of these rules removes its
 protection. To turn the checks off where you mean it, use `[SyncUnchecked]`. Every build lists each place that turns a
 Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (see The build).
+
+### Dictionary order
+
+A `Dictionary` of string, number or object keys is, in the game's Lua, the table of those keys, which Lua walks in the order of its
+hash: a `foreach` over it, its `Keys` and `Values`, `ToList()`, `First()` and `ToArray()` give an order that changes with the keys
+and with what was added and removed, where .NET gives the order the entries were added in (a removed entry's place going to the next
+one added). A map whose code does not depend on the order does not need anything. For one that does (a `foreach` that picks the first
+fit, a list written out from a `Dictionary`), `OrderedMap` is the way; setting `OrderedDictionaries = true;` in the map class is the
+other, for code that cannot change: the build then links `moonwell.ordered.lua` after the core system, and every `Dictionary` with
+string, number or object keys is one that keeps its entries in an array as .NET's does, with a table of key to place beside it. After
+any run of adds, sets, removes and clears it lists as .NET's does (Moonwell's tests check 16,000 random steps against .NET's
+`Dictionary`). It throws what the plain one throws, a `foreach` that adds or removes a key included. A `Dictionary` with a comparer, or
+with keys that have their own `GetHashCode` (a record, a struct with `GetHashCode`), is ordered either way.
+
+Its cost, measured in a Lua 5.4 on a desktop (not the game's 5.3, so the times compare one `Dictionary` with the other), 300,000 entries
+with int keys and with string keys, the faster of seven runs, two sets of runs, in milliseconds:
+
+| for 300,000 entries | int keys, plain | int keys, ordered | string keys, plain | string keys, ordered |
+|---|---|---|---|---|
+| `Add` into an empty one | 50 to 75 | 57 to 65 | 95 to 103 | 131 to 134 |
+| `dict[key]`, found | 15 to 25 | 16 | 40 to 44 | 53 to 54 |
+| `dict[key] = value`, key there | 24 to 37 | 19 | 48 to 53 | 58 to 59 |
+| `TryGetValue`, key not there | 34 to 56 | 27 | 63 to 69 | 67 |
+| `foreach` over all | 98 to 156 | 85 to 153 | 125 to 131 | 84 |
+| `Remove` every other | 33 to 35 | 35 to 58 | 51 to 57 | 58 to 59 |
+| `Add` those again | 18 | 19 to 34 | 33 to 36 | 40 to 44 |
+| memory for the entries | 42 bytes each | 98 bytes each | 42 bytes each | 98 bytes each |
+
+So it is about as fast as the plain table to look up, set and walk, up to a third slower to add and remove, and holds the entries in
+twice and a third the memory, which matters for a `Dictionary` of hundreds of thousands of entries and not for one of hundreds. The
+runs vary by a fifth either way (`OrderedDictionaryTests`, in `Moonwell.Lua.Tests`, prints them: `dotnet test --logger
+"console;verbosity=detailed"`). Not checked in the game's own Lua. A NaN key stops the script with either.
 
 ## Files and sharing
 

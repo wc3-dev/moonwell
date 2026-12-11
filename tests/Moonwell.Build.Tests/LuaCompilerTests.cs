@@ -441,6 +441,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_ordered_dictionary_is_in_the_script_only_when_the_map_class_asks_for_it()
+        {
+            Assert.DoesNotContain("Moonwell.OrderedDictionaryEnumerator", builds.Development.Script);
+
+            var folder = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(folder, "Map.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class SampleMap : Map\n    {\n        public SampleMap()\n        {\n"
+                + "            Components.Add(new Hello());\n"
+                + "            OrderedDictionaries = true;\n"
+                + "        }\n    }\n}\n");
+
+            MapBuild.Run(folder, new BuildOptions(), TextWriter.Null);
+
+            var script = File.ReadAllText(Path.Combine(folder, "build", "Sample", "war3map.lua"));
+            Assert.Contains("System.Collections.Generic.Dictionary", script);
+            Assert.Contains("Moonwell.OrderedDictionaryEnumerator", script);
+            Assert.True(script.IndexOf("Moonwell.OrderedDictionaryEnumerator", StringComparison.Ordinal) > script.IndexOf("function MoonwellOverrides", StringComparison.Ordinal), "moonwell.ordered.lua is linked after moonwell.lua");
+        }
+
+        [Fact]
         public void missing_libraries_are_an_error()
         {
             var empty = Path.Combine(Path.GetTempPath(), "moonwell-empty-" + Guid.NewGuid().ToString("N"));
