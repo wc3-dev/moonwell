@@ -128,6 +128,11 @@ class by what they inherit. The template keeps one folder per feature, each with
 Don't name one after a group of `Moonwell.Objects` (`Human`, `Items`): with `MyMap.Items` in the project, `Items.X`
 finds that namespace and fails with CS0234.
 
+Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
+`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
+CS0234; only `Moonwell.Objects`, `Moonwell.AI`, `Moonwell.AI.Combat`, `Moonwell.Procgen`, `Moonwell.Spells`, `Moonwell.Json` and
+`Moonwell.BuildTime` have a namespace of their own.
+
 World Editor is for terrain and placed things: regions, cameras, units, items, trees. Open `map.w3x/` in World Editor,
 change it and save (Ctrl+S): the save goes into the same folder, and the next build takes it. Objects, triggers and
 the map's settings are in code; the build replaces the saved script.
@@ -3062,7 +3067,6 @@ AI. An option's score comes from facts on the blackboard, each put through a cur
 
 ```csharp
 using Moonwell.AI;
-using Moonwell.Interactions;                               // Find, from the Moonwell.Interactions package
 
 public sealed class Grunt : UnitBrain
 {
