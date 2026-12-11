@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.34.0; the guide for 0.33.0 is at the
-[`v0.33.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.33.0/docs/guide.md).
+This guide describes Moonwell 0.35.0; the guide for 0.34.0 is at the
+[`v0.34.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.34.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
