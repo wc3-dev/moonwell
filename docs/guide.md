@@ -3611,7 +3611,7 @@ public class GuardTests
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
-  map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
+  map project's name, in letters, digits, hyphens and underscores only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
@@ -5535,7 +5535,7 @@ Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (se
 `PlayerFile.Write(player, "settings.txt", text)` writes a file on that player's computer, in
 `Documents\Warcraft III\CustomMapData\` and the map's save folder, replacing what it held; no other machine writes
 anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.cs`), else its name, in letters and
-digits only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
+digits, hyphens and underscores only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
 back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
@@ -5548,8 +5548,8 @@ pieces come back in order. The read overwrites that ability's tooltips, so use o
 digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
 development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
 `Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
-map's `SaveFolder` is still letters and digits only; whether the game takes a hyphen in a folder is not yet tried in a
-game, so write a hyphen folder through these and check it on your machine first.
+map's `SaveFolder` keeps hyphens and underscores too (read back equal in the game, 12-11), and drops other
+characters.
 
 `ReadFile(player, "settings.txt", text => ...)` on a scope reads the file on that player's machine and hands its text to
 every machine once it has arrived, a moment later. The text is null when there is no file, when the player leaves first,

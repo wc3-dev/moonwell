@@ -64,11 +64,11 @@ namespace Moonwell.Build.Tests
             var project = folders.TemporaryCopyOf("Sample");
             File.WriteAllText(Path.Combine(project, "Settings.cs"), UsesFiles);
             var map = Path.Combine(project, "Map.cs");
-            File.WriteAllText(map, File.ReadAllText(map).Replace("Name = \"Sample map\";", "Name = \"Sample map\";\n            SaveFolder = \"My-Rpg 2\";"));
+            File.WriteAllText(map, File.ReadAllText(map).Replace("Name = \"Sample map\";", "Name = \"Sample map\";\n            SaveFolder = \"My-Rpg_2 !\";"));
 
             Build(project);
 
-            Assert.Contains("global::Moonwell.Runtime.InstallSaveFolder(\"MyRpg2\");", File.ReadAllText(Path.Combine(project, "build", "generated", "MapMain.g.cs")));
+            Assert.Contains("global::Moonwell.Runtime.InstallSaveFolder(\"My-Rpg_2\");", File.ReadAllText(Path.Combine(project, "build", "generated", "MapMain.g.cs")));
         }
 
         [Fact]
