@@ -137,13 +137,16 @@ namespace Moonwell.Build
 
             var packed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+            // A sprite sheet a looks table cuts into frames is read by the build and not packed, as the game takes a texture of a power of two only.
+            var sheets = LookFiles.Sheets(project);
+
             // A file that replaces one of the map's is listed already, or is no import (war3map.wts).
             var imported = new List<string>();
             foreach (var file in assets)
             {
                 // A looks or models table is read by the build, not packed (decisions 321 and 399), nor are the loading screen's and the minimap's pictures.
                 if (file.EndsWith(LookFiles.Extension, StringComparison.OrdinalIgnoreCase) || file.EndsWith(ModelFiles.Extension, StringComparison.OrdinalIgnoreCase)
-                    || pictures.Contains(file, StringComparer.OrdinalIgnoreCase))
+                    || pictures.Contains(file, StringComparer.OrdinalIgnoreCase) || sheets.Contains(file))
                 {
                     continue;
                 }
