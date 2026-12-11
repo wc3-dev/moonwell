@@ -102,6 +102,7 @@ namespace Moonwell.Testing
             AddRelease031Units(list);
             AddRelease032Gaps(list);
             AddRelease032Pathing(list);
+            AddFlowField(list);
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
             return list;
@@ -166,6 +167,23 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
             list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
             list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for Grid2D and FlowField (J536).</summary>
+        private static void AddFlowField(List<Case> list)
+        {
+            list.Add(new Case { Name = "flowfield.grid-basics", Run = FlowFieldCases.GridBasics });
+            list.Add(new Case { Name = "flowfield.open-ground", Run = FlowFieldCases.OpenGround });
+            list.Add(new Case { Name = "flowfield.diagonal-corner-rule", Run = FlowFieldCases.DiagonalCornerRule });
+            list.Add(new Case { Name = "flowfield.several-goals", Run = FlowFieldCases.SeveralGoals });
+            list.Add(new Case { Name = "flowfield.ties-and-same-field", Run = FlowFieldCases.TiesAndSameField });
+            list.Add(new Case { Name = "flowfield.waypoints", Run = FlowFieldCases.Waypoints });
+            list.Add(new Case { Name = "flowfield.waypoint-cut-off", Run = FlowFieldCases.WaypointCutOff });
+            list.Add(new Case { Name = "flowfield.would-block", Run = FlowFieldCases.WouldBlockCases });
+            list.Add(new Case { Name = "flowfield.would-block-waypoints", Run = FlowFieldCases.WouldBlockWaypoints });
+            list.Add(new Case { Name = "flowfield.from-game-pathing", Run = FlowFieldCases.FromGamePathing });
+            list.Add(new Case { Name = "flowfield.creep-and-building", Run = FlowFieldCases.CreepAndBuilding });
+            list.Add(new Case { Name = "flowfield.big-serpentine", Run = FlowFieldCases.BigSerpentine });
         }
 
         /// <summary>Adds the cases for the game cache and W3MMD (J457).</summary>
@@ -881,6 +899,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "text.time-of-day", Run = TextEffectCases.TimeOfDay });
             list.Add(new Case { Name = "text.to-int", Run = TextEffectCases.ToInt });
             list.Add(new Case { Name = "text.to-real", Run = TextEffectCases.ToReal });
+            list.Add(new Case { Name = "ticks.cadence", Run = TicksCases.Cadence });
+            list.Add(new Case { Name = "ticks.offsets", Run = TicksCases.Offsets });
+            list.Add(new Case { Name = "ticks.queue-order", Run = TicksCases.QueueOrder });
+            list.Add(new Case { Name = "ticks.removal-during-tick", Run = TicksCases.RemovalDuringTick });
+            list.Add(new Case { Name = "ticks.add-during-tick", Run = TicksCases.AddDuringTick });
+            list.Add(new Case { Name = "ticks.errors-do-not-stop-others", Run = TicksCases.ErrorsDoNotStopOthers });
+            list.Add(new Case { Name = "ticks.deterministic", Run = TicksCases.Deterministic });
+            list.Add(new Case { Name = "ticks.master-timer", Run = TicksCases.MasterTimer });
+            list.Add(new Case { Name = "ticks.end-inside-tick", Run = TicksCases.EndInsideTick });
             list.Add(new Case { Name = "dice.seeded-sequence", Run = DiceCases.SeededSequence });
             list.Add(new Case { Name = "dice.int-bounds", Run = DiceCases.IntBounds });
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });
