@@ -11,16 +11,19 @@ namespace Moonwell.Tool
         private const string Prefix = "template/";
 
         /// <summary>Writes the project into a new folder of the map's name in <paramref name="parent"/>.</summary>
-        /// <param name="name">The map's name: the folder, the project file and the code's namespace.</param>
+        /// <param name="name">The map's name: the folder as given, and the project file's name and the code's namespace as <see cref="ProjectName"/> derives them.</param>
         /// <param name="parent">The folder to make it in.</param>
         /// <param name="version">The Moonwell version its packages reference.</param>
+        /// <param name="codeNamespace">The code's namespace, or null to use the project's name.</param>
         /// <returns>The project's folder.</returns>
-        /// <exception cref="BuildException">The name is not a namespace, or the folder exists and is not empty.</exception>
-        public static string Write(string name, string parent, string version)
+        /// <exception cref="BuildException">The name or namespace is not usable, or the folder exists and is not empty.</exception>
+        public static string Write(string name, string parent, string version, string? codeNamespace = null)
         {
-            if (name.Length == 0 || char.IsAsciiDigit(name[0]) || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+            var project = ProjectName(name);
+            codeNamespace ??= project;
+            if (!IsNamespace(codeNamespace))
             {
-                throw new BuildException($"\"{name}\" cannot be a map's name: it is the code's namespace too, so use letters, digits and _ only, not starting with a digit");
+                throw new BuildException($"\"{codeNamespace}\" cannot be a namespace: use letters, digits and _ only, not starting with a digit");
             }
 
             var folder = Path.Combine(Path.GetFullPath(parent), name);
@@ -32,16 +35,18 @@ namespace Moonwell.Tool
             var assembly = typeof(NewMap).Assembly;
             foreach (var resource in assembly.GetManifestResourceNames().Where(resource => resource.StartsWith(Prefix, StringComparison.Ordinal)))
             {
-                var relative = resource[Prefix.Length..].Replace('\\', '/').Replace(TemplateName, name, StringComparison.Ordinal);
+                var relative = resource[Prefix.Length..].Replace('\\', '/').Replace(TemplateName, project, StringComparison.Ordinal);
                 var target = Path.Combine(folder, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 using var source = assembly.GetManifestResourceStream(resource)!;
                 if (IsText(relative))
                 {
                     using var reader = new StreamReader(source);
-                    var text = reader.ReadToEnd().Replace(TemplateName, name, StringComparison.Ordinal).Replace("MOONWELL_VERSION", version, StringComparison.Ordinal);
+                    // The name in quotes (the map's name in its code, in the strings file) is the project's; the rest is namespace.
+                    var isStrings = relative.EndsWith(".wts", StringComparison.Ordinal);
+                    var text = reader.ReadToEnd().Replace($"\"{TemplateName}\"", $"\"{project}\"", StringComparison.Ordinal).Replace(TemplateName, isStrings ? project : codeNamespace, StringComparison.Ordinal).Replace("MOONWELL_VERSION", version, StringComparison.Ordinal);
                     // World Editor's strings file keeps the byte order mark World Editor writes.
-                    File.WriteAllText(target, text, relative.EndsWith(".wts", StringComparison.Ordinal) ? new UTF8Encoding(true) : new UTF8Encoding(false));
+                    File.WriteAllText(target, text, isStrings ? new UTF8Encoding(true) : new UTF8Encoding(false));
                 }
                 else
                 {
@@ -51,6 +56,27 @@ namespace Moonwell.Tool
             }
 
             return folder;
+        }
+
+        /// <summary>The project's name, and the namespace unless one is given, from the map's name: split at <c>-</c>, <c>.</c> and spaces, each part starting with a capital, <c>_</c> kept, and a <c>_</c> in front of a leading digit.</summary>
+        /// <param name="name">The map's name.</param>
+        /// <returns>The project's name, as <c>peasant-life-moonwell</c> gives <c>PeasantLifeMoonwell</c>.</returns>
+        /// <exception cref="BuildException">The name has a character other than letters, digits, <c>_</c>, <c>-</c>, <c>.</c> and space, or no letter or digit.</exception>
+        public static string ProjectName(string name)
+        {
+            var parts = name.Split(new[] { '-', '.', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var derived = string.Concat(parts.Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+            if (derived.Length == 0 || !derived.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+            {
+                throw new BuildException($"\"{name}\" cannot be a map's name: use letters, digits, _, - and . only (the code's namespace is made from it)");
+            }
+
+            return char.IsAsciiDigit(derived[0]) ? "_" + derived : derived;
+        }
+
+        private static bool IsNamespace(string name)
+        {
+            return name.Length > 0 && !char.IsAsciiDigit(name[0]) && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
         }
 
         // The code and project files, and World Editor's strings, which hold the map's name; the map's other files are copied byte for byte.
