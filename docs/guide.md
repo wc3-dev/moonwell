@@ -2,6 +2,9 @@
 
 This guide describes Moonwell 0.37.0; the guide for 0.36.0 is at the
 [`v0.36.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.36.0/docs/guide.md).
+A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
+described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
+a member its package does not have (CS0103, CS1061).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -198,9 +201,9 @@ LightEnvironment = LightEnvironment.Dungeon;                   // the day and ni
 SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
 AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
 SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
-MaskedPartlyVisible = true;                                    // masked areas drawn part see-through
-HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken
-StartHidden = true;                                            // black screen and no HUD until Game.Reveal()
+MaskedPartlyVisible = true;                                    // masked areas drawn part see-through (since 0.35.0)
+HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken (since 0.35.0)
+StartHidden = true;                                            // black screen and no HUD until Game.Reveal() (since 0.35.0)
 ```
 
 - **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
@@ -233,31 +236,31 @@ StartHidden = true;                                            // black screen a
   none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
   that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
   ([Objects](#objects)).
-- **`MaskedPartlyVisible`** is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
+- **`MaskedPartlyVisible`** (since 0.35.0) is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
   draws the black of ground no unit has seen part see-through, `false` solid black. Left out, it keeps World Editor's, and
   a value that replaces a different one is noted. How the game draws it has not been checked in the game.
-- **`HudRace`** is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
+- **`HudRace`** (since 0.35.0) is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
   default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
   writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
   Selectable, no longer Forsaken). The build notes a value that replaces a different one. What each race's HUD looks like
   in the game has not been checked in the game, apart from the emblem over a loading screen ([The loading
   screen](#the-loading-screen)).
-- **`StartHidden`** (`StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
+- **`StartHidden`** (since 0.35.0; `StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
   the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
   runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
   `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
   `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
   `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
   been checked in the game.
-- **`KeepPathing`** (`KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
+- **`KeepPathing`** (since 0.36.0; `KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
   `Terrain.StartingPathing` ([Terrain](#terrain)): it needs the map to reference the terrain package, and costs two
   characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
   the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
   sets it without the package.
-- **`OrderedDictionaries`** (`OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
+- **`OrderedDictionaries`** (since 0.37.0; `OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
   the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
   hash order ([Dictionary order](#dictionary-order) has what it costs).
-- **`Cliffs`** (`Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
+- **`Cliffs`** (since 0.36.0; `Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
   ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
   raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
   level (0 to 15; 2 is the ground at height 0, each level 128 higher, as `Terrain.CliffLevel` reads it) and, when `tile` is
@@ -278,7 +281,7 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
-- **`StockAssets`** (`StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
   model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
   object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
   caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
@@ -517,22 +520,22 @@ public sealed class Champion : Human.Units.Paladin
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
-  Castle its later levels need. Read in C#, such a list is level 1's with the changes. `At(level)` changes the list of one
+  Castle its later levels need. Read in C#, such a list is level 1's with the changes. `At(level)` (since 0.36.0) changes the list of one
   level only, after what is done to the list itself: `Requires.At(2).Set<Keep>()` changes level 2's requirements and
   leaves the others, and a field with no list for each level fails the build. The list keeps each class once; where the
   game's own data repeats an entry (an item listing one ability four times), `Clear()` and then `Append<T>()` for each
   keeps the repeat, and the build counts it toward the field's most entries. An object no class names (one an imported
-  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id: `Requires.Add("tec1")`,
+  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id (since 0.36.0): `Requires.Add("tec1")`,
   `Remove("tec1")`, `Append("tec1")`, `Contains("tec1")`. The id is not checked in the C#; the build writes it as it is.
   Not checked in the game.
 - A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
-  `Clear()` for none, where the standard object has one and the map's has not (a summoning ability that summons nothing
+  `Clear()` for none (`Set("tec1")`, `Clear()`, `Is<T>()`, `Is("tec1")` and `IsNone()` are since 0.36.0), where the standard object has one and the map's has not (a summoning ability that summons nothing
   at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
   that has one.
-- A choice the game's data leaves empty has a `None` member: a hero with no primary attribute (`AttributeType.None`), a
+- A choice the game's data leaves empty has a `None` member (since 0.36.0): a hero with no primary attribute (`AttributeType.None`), a
   unit with no weapon (`WeaponType.None`), move type (`MoveType.None`) or shadow (`ShadowImage.None`). The object file
   holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
@@ -573,7 +576,7 @@ public sealed class Champion : Human.Units.Paladin
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
-  A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070, and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
+  A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070 (since 0.37.0), and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`. A `[Replaces]` buff needs no carrier: it is the game's own buff, which its
@@ -750,7 +753,7 @@ destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an 
 icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
 the type's declared values, and are empty for an id with neither.
 
-`ObjectTypes.TrainsOf(id)` gives the unit types a type trains, as its Techtree - Units Trained list holds them (a
+`ObjectTypes.TrainsOf(id)` (since 0.36.0) gives the unit types a type trains, as its Techtree - Units Trained list holds them (a
 barracks' footman, rifleman and knight, an altar's heroes), in the list's order and empty for a type that trains none. The
 natives read no such list, and the runtime holds only the fields a map reads of a type's default object, so the build
 writes the whole table, every standard type's and every type of the map's own (a declared class's list, else its
@@ -2039,7 +2042,7 @@ After(3f, mark.End);
 | `Facing`, `Pitch`, `Roll` | read and set, in degrees; `Facing` reads 0 to 360 as a unit's does, and a positive pitch noses it down |
 | `Scale`, `AnimationSpeed` | read and set, 1 unless set |
 | `Tint` | read and set, a `Color`; its alpha is the model's opacity; white unless set |
-| `TintFor(color, viewer)` | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. It makes no handle on any machine (seen 12-11); whether the game draws it for that player only has not been checked in the game |
+| `TintFor(color, viewer)` (since 0.35.0) | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. It makes no handle on any machine (seen 12-11); whether the game draws it for that player only has not been checked in the game |
 | `TeamColor` | read and set, a `Player`: the model's team-coloured parts are drawn in that player's colour; null unless set, and setting null does nothing |
 | `PlayAnimation(name)`, `QueueAnimation(name)` | by name: `Animation.Stand`, `Animation.Attack`, or any name the model has (`"attack slam"`); the name picks exactly, so `"morph"` is the plain one and `"morph alternate"` the other |
 | `PlayAnimation(type)` | by kind: `AnimationType.Morph`, `AnimationType.Attack`; which of that kind plays goes by the effect's sub-animations, so with none it is the plain one |
@@ -2194,7 +2197,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   Healing Wave, Spirit Link, Mana Burn, Mana Flare, Forked Lightning and Finger of Death fade at once by themselves
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
-- `WorldImage` is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
+- `WorldImage` (since 0.35.0) is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
   height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
   alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
   mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
@@ -2422,7 +2425,7 @@ if (Terrain.Raycast(from, to, out var hit)) { /* the missile meets the ground at
   and costs one native call; the game's walkable read does not see a building's footprint (seen 10-01), and what it reads
   after a destructable is removed is not checked in the game. `CanStand` also sees trees and buildings and needs walkable ground, but it
   places a hidden item, so it changes game state and is not for `Local.For`.
-- `Terrain.StartingPathing` (`IsWalkable`, `IsFlyable`, `IsBuildable` and `IsWater`, as the others) reads what the map's
+- `Terrain.StartingPathing` (since 0.36.0; `IsWalkable`, `IsFlyable`, `IsBuildable` and `IsWater`, as the others) reads what the map's
   pathing file allowed before the game started: no tree, building, unit or change made in the game, and no game call, so
   every machine reads the same. The map class sets `KeepPathing = true;` for the build to keep the file's cells (they cost
   script length: see the map settings); a map that keeps none gets an `InvalidOperationException` that says so. It is not
@@ -4128,7 +4131,7 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
 }
 ```
 
-- A shape is a World Editor region by name, a rect, a polygon, a circle, `AreaShape.Cells(points)` for a set of whole 32 cells, or `AreaShape.Of(a, b)` for several. The build
+- A shape is a World Editor region by name, a rect, a polygon, a circle, `AreaShape.Cells(points)` (since 0.36.0) for a set of whole 32 cells, or `AreaShape.Of(a, b)` for several. The build
   fails at the line of an `AreaShape.Region("Shop")` whose name the map does not have; a name it cannot read there (a
   variable, `using static`, an alias) throws when the area is added. `OnUnitStays` runs every `Tick` seconds; 0 never
   runs it.
@@ -4301,14 +4304,14 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
   them. A label with an `Outline` is nine texts and its own frame draws none, so use it for a few labels, such as an
   icon's count, not for a whole list.
-  `label.Measure(text)` adds up a width for each letter of the label's font at its text height, alike on every machine (a
+  `label.Measure(text)` (since 0.35.0) adds up a width for each letter of the label's font at its text height, alike on every machine (a
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
   room, and `Measure(text, maxWidth)` wraps at the last space before a letter, or a word's following space, would pass
   `maxWidth`, as the game does. The table, the line height and the wrap were seen in the game (12-11); the wrap was seen for
   one text only, so leave a little room.
-  `Overflow` says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
+  `Overflow` (since 0.35.0, with `ScrollLine`, `LineCount` and `VisibleLines`) says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
   lines the text has and the box holds, for a scroll bar the map draws. The game cannot clip a text, so Moonwell cuts
@@ -4316,7 +4319,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   with no `Width` shows it all, one with no `Height` is wrapped and not cut.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
-  `AnimatedImage` is an `Image` that plays frames: `new AnimatedImage { Frames = Looks.Logo.Run, Interval = 0.1f }`,
+  `AnimatedImage` (since 0.35.0) is an `Image` that plays frames: `new AnimatedImage { Frames = Looks.Logo.Run, Interval = 0.1f }`,
   then `Play()`, swaps its `Texture` for the next every `Interval` seconds on every machine, as a timer in its scope,
   so it stops with it. `Loop` (true unless set) starts again after the last frame, `Index` reads or shows a frame,
   `Stop()` stops on the one shown, and `IsPlaying` says whether it plays. The game's image has no cut of a texture, so
@@ -4461,7 +4464,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
   or an item button (0.031) takes the size, but the game's cooldown sweep does not: it keeps drawing at the button's stock
   size (0.039) from its bottom left, over the bar and its neighbours, for a button put in a smaller slot with `Fill` and
-  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map says `CooldownScale = 0.72f;` in its
+  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map says `CooldownScale = 0.72f;` (since 0.35.0) in its
   map class (0.028 over 0.039), and the build writes the game's sweep model, `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx`,
   scaled by it about its origin, into the map; the default 1 leaves the game's sweep alone, and a value outside 0.1 to 4 or a model of the
   same path in `assets` stops the build. A map can still ship its own scaled copy at that path instead, as one map did (by 0.72).
@@ -4735,7 +4738,7 @@ heroes.Picked += (who, hero) => who.Select(hero);
   slots as they were.
 - `RichTooltip` is a tooltip with an `Icon`, a `Title` and a `Cost` (written as the map likes, "150 gold") over its
   `Text`, 0.24 by 0.12 unless sized.
-- `tooltip.FitText()` sizes a `Tooltip` or `RichTooltip` to its text, as wide as the longest line and as tall as the lines
+- `tooltip.FitText()` (since 0.35.0, with `Padding`) sizes a `Tooltip` or `RichTooltip` to its text, as wide as the longest line and as tall as the lines
   (a rich tooltip's title, icon and cost too), and `FitText(maxWidth)` no wider than that, wrapping the text inside it.
   The size comes from `Label.Measure` and is set once: call it again
   after the text changes. `Padding` is how far the text, and a rich tooltip's icon, title and cost, sit in from the
@@ -4986,7 +4989,7 @@ cluster.Follow(player);                         // their minimap in a border, wi
   while it cools. The sweep is 64 dark images the build writes into a map that uses the
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
-- `GameButton` is Kit's look laid over one of the game's own command or item buttons, which keep casting, targeting and
+- `GameButton` (since 0.37.0) is Kit's look laid over one of the game's own command or item buttons, which keep casting, targeting and
   their own cooldown: an `ActionButton` cannot be one, as it is a button of the map's own. Add it to the screen, size it
   (0.04 square unless set), and `Follow(player, place)` puts the player's game command button of that place on it with
   `GamePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
@@ -6486,7 +6489,7 @@ names in it is warned of as missing, as for a file the map does not have.
     greater than right mirrors it, top greater than bottom turns it over. The piece is stretched to the next power of two
     of its size in pixels, so an image sized as the piece shows it as drawn. With none of them, the copy is the whole
     texture.
-  - `Frames` cuts a sprite sheet: a row `Run,7` makes 7 copies of equal columns of the texture, `Looks.Logo.Run0` to
+  - `Frames` (since 0.35.0) cuts a sprite sheet: a row `Run,7` makes 7 copies of equal columns of the texture, `Looks.Logo.Run0` to
     `Run6`, and `Looks.Logo.Run` is the array of them, for an `AnimatedImage`'s `Frames`. The sheet may have any size
     (1792 by 256 gives 7 frames of 256 by 256) and, being cut and not used as it is, is not packed into the map. The
     row has a `Name`, `Frames` and `Color` or `Round` only; a frame is stretched to the next power of two of its size.
@@ -6889,4 +6892,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
 | MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
-| MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |
+| MW0070 (since 0.37.0) | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |

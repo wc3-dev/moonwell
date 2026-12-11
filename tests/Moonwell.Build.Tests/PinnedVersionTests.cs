@@ -34,6 +34,24 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_tool_newer_than_the_packages_notes_it_and_links_the_pinned_versions_guide()
+        {
+            var note = PinnedVersion.NewerNote(Project("0.35.0"), "0.37.0");
+
+            Assert.Equal("this moonwell is 0.37.0 and the map's Moonwell packages are 0.35.0; the guide on GitHub's main branch may describe members the packages lack; the guide for 0.35.0 is at https://github.com/wc3-dev/moonwell/blob/v0.35.0/docs/guide.md", note);
+            Assert.Contains("0.38.0", PinnedVersion.NewerNote(Project("0.9.0"), "0.38.0-rc.1")!);
+        }
+
+        [Fact]
+        public void a_tool_that_is_not_newer_than_the_packages_has_no_note()
+        {
+            Assert.Null(PinnedVersion.NewerNote(Project("0.37.0"), "0.37.0"));
+            Assert.Null(PinnedVersion.NewerNote(Project("0.38.0"), "0.37.0"));
+            Assert.Null(PinnedVersion.NewerNote(Project("$(MoonwellVersion)"), "0.37.0"));
+            Assert.Null(PinnedVersion.NewerNote(Path.Combine(folder, "missing.csproj"), "0.37.0"));
+        }
+
+        [Fact]
         public void a_manifest_that_lists_the_version_runs_it_through_dotnet()
         {
             var project = Project("0.27.0");
