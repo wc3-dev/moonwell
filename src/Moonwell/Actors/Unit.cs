@@ -920,6 +920,21 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The last name the map set with Name (since 0.38.0), empty when it set none, kept in Moonwell's own state, so it is the same on every machine and may be read anywhere, in synced code and in Local.For. Name is the game's own, in each player's language, and reads only inside Local.For. A name set only by the game or by a native call is not seen here; a gone unit gives the last name set; in a declared class's constructor, the name the class declares so far.</summary>
+        [LocalSafe]
+        public string GivenName
+        {
+            get
+            {
+                if (Handle == null)
+                {
+                    return DeclaredValue<string>("unam") ?? string.Empty;
+                }
+
+                return lastName;
+            }
+        }
+
         /// <summary>The unit's icon: its type's (BlzGetAbilityIcon of TypeId), so a morph changes it, and once the game has removed the unit, the icon of the type it last had. A unit type's icon can differ by graphics mode (Art:sd, Art:hd and Art:de in the game's unitskin.txt) and each machine has its own, so it is read only inside Local.For. In a declared class's constructor, the icon the class declares (uico), set there; the game has no icon per unit, so a set on a unit in the game does nothing. On a default object, its type's.</summary>
         public string Icon
         {

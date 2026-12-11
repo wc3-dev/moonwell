@@ -734,6 +734,12 @@ still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its t
 ("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
 default.
 
+`unit.GivenName` (since 0.38.0) is the last name the map set with `unit.Name = ...`, kept in Moonwell's own state, so it is
+the same on every machine and may be read anywhere: in synced code, in a line printed to everyone and inside
+`Local.For`. It is empty when the map set none (it does not read the game's own name), and a removed unit gives the
+last one set. A name set only by a native call is not seen. The analyzer does not refuse it. MW0002 on `Name` is for a
+read outside `Local.For`; inside `Local.For` the read is allowed (checked by the analyzer tests, not in the game).
+
 A map porting old code, with raw ids from its data, reads a type's name and icon by id: `ObjectTypes.NameOf(id)` (the
 game's `GetObjectName`) and `ObjectTypes.IconOf(id)` (`BlzGetAbilityIcon`). Both are in each player's language or
 graphics mode, so reading them is error MW0002 outside `Local.For`, as `unit.Name` is. The game answers for unit,
@@ -1031,6 +1037,7 @@ members here read only fields every unit, hero and building has.
 | `Expire(seconds)` | the game's timed life and its bar (`UnitApplyTimedLife`, `BTLF`) on any unit, as a summon has: when it runs out the unit dies with no killer, so `OnDeath` and the death reactions run. The unit reads `IsSummoned` from then on; a second call does not restart the time, as the unit dies at the earlier of the two ends; 0 or less does nothing |
 | `IsPaused`, `Scale`, `FlyHeight` | read and set; a paused unit takes no orders but still animates; `Scale` reads its type's scale until set; `FlyHeight` also lifts a ground unit |
 | `Name` | read inside `Local.For` only (each player's language), set anywhere outside it |
+| `GivenName` | the last name the map set, empty when none; the same on every machine, read anywhere (since 0.38.0) |
 | `Icon` | its type's icon path, read inside `Local.For` only, as the game picks a type's icon by each player's graphics mode (the game's Phoenix names one icon for Reforged and another for the other modes); set only in its declared class's constructor, as the game has no icon per unit |
 | `Tint(red, green, blue, alpha)` | colours the model, each value clamped to 0-255; an alpha of 0 makes the unit's portrait black too, where a `Scale` of 0.01 hides the model and keeps the portrait |
 | `SetTeamColor(PlayerColor.Blue)` | draws the model's team-coloured parts in that colour, whoever owns the unit; nothing to read back; a new `Owner`, or a set of the owner's `Color`, gives it that player's colour again |
