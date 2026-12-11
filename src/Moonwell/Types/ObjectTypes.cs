@@ -58,6 +58,12 @@ namespace Moonwell
         /// <summary>The research each spell requires and at what level, keyed by the ability's id; a lookup only.</summary>
         private static Dictionary<int, List<(int Tech, int Level)>> requirements = new Dictionary<int, List<(int Tech, int Level)>>();
 
+        /// <summary>The unit types each unit type trains, keyed by the trainer's id; null until the build's table is registered.</summary>
+        private static Dictionary<int, int[]>? trains;
+
+        /// <summary>What a type that trains nothing reads.</summary>
+        private static readonly int[] NoTrains = new int[0];
+
         /// <summary>What a spell with no requirement reads.</summary>
         private static readonly List<(int Tech, int Level)> NoRequirements = new List<(int Tech, int Level)>();
 
@@ -388,6 +394,47 @@ namespace Moonwell
             }
 
             list.Add((techId, level));
+        }
+
+        /// <summary>Registers the unit types a unit type trains, as its object data lists them, for <c>TrainsOf</c>: the natives read no type's list, so the build writes each type's for a map whose code asks it.</summary>
+        /// <param name="unitTypeId">The trainer's type id.</param>
+        /// <param name="trained">The four-character ids of the types it trains, separated by commas.</param>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void RegisterTrains(int unitTypeId, string trained)
+        {
+            if (trains == null)
+            {
+                trains = new Dictionary<int, int[]>();
+            }
+
+            var parts = trained.Split(',');
+            var list = new int[parts.Length];
+            for (var i = 0; i < parts.Length; i++)
+            {
+                list[i] = FourCC(parts[i]);
+            }
+
+            trains[unitTypeId] = list;
+        }
+
+        /// <summary>
+        /// The unit types a unit type trains: a building's units and an altar's heroes, as its object data lists them (World Editor's
+        /// Techtree - Units Trained), standard or the map's own, in that order, empty when it trains none. The natives read no such
+        /// list, so the build writes the table of every standard type and every type of the map for a map whose code names this method;
+        /// a call from code the build did not see (a package's) in a map that has no table throws.
+        /// </summary>
+        /// <param name="unitTypeId">The trainer's type id, such as <c>FourCC("htow")</c> or the id a class is registered with.</param>
+        /// <returns>The trained types' ids.</returns>
+        /// <exception cref="InvalidOperationException">The map has no table of what types train.</exception>
+        [LocalSafe]
+        public static IReadOnlyList<int> TrainsOf(int unitTypeId)
+        {
+            if (trains == null)
+            {
+                throw new InvalidOperationException("what a unit type trains is not known: the build writes the table only for a map whose own code calls ObjectTypes.TrainsOf");
+            }
+
+            return trains.TryGetValue(unitTypeId, out var list) ? list : NoTrains;
         }
 
         /// <summary>Registers what an ability may target at each level, from level 1, as its object data writes each list ("air,ground,enemies"): the natives read no ability's targets, so the build writes them for a map whose code asks Ability.CanTarget.</summary>
@@ -857,6 +904,7 @@ namespace Moonwell
             landsOnCaster = new HashSet<int>();
             requirements = new Dictionary<int, List<(int Tech, int Level)>>();
             targetLists = new Dictionary<int, int[]>();
+            trains = null;
             DummyTypeId = 0;
             helperTypes = new HashSet<int>();
             SpellBuffs.Reset();

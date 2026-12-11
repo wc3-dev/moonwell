@@ -256,6 +256,7 @@ namespace Moonwell.Build
                 .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities, casterDummy))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
+                .Concat(UnitTrains.Lines(UnitTrains.UsedBy(targetPath), standard, data, project, declarations.Objects, ids, declarations.StandardClassIds))
                 .ToList();
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             options.Step?.Invoke("Compile to Lua");
