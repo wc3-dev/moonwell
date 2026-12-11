@@ -171,17 +171,197 @@ namespace Moonwell.Testing
         }
 
 #if DEBUG
-        /// <summary>A save whose code no chat line holds is reported in a development build.</summary>
+        /// <summary>A save that needs more than 8 parts has no lines to type and is reported in a development build.</summary>
         public static void TooLongReported(FakeWorld world)
         {
             Register(world);
-            var save = new CaseSettings { Note = Letters(80) };
+            var save = new CaseSettings { Note = Letters(600) };
             SaveGame.Save(Player.One, save);
             Expect.Equal(1, world.Logged.Count, "reported");
-            Expect.True(world.Logged[0].Contains("chat line"), "the report: " + world.Logged[0]);
+            Expect.True(world.Logged[0].Contains("parts"), "the report: " + world.Logged[0]);
+            Expect.Equal(0, save.Lines.Count, "no lines");
             Expect.Equal(save.Note, SaveGame.FromCode<CaseSettings>(Player.One, save.Code)!.Note, "it still reads back");
         }
 #endif
+
+        /// <summary>A code that fits a chat line is one line, the code itself, as before; a longer one is numbered parts that each fit.</summary>
+        public static void LinesOfASave(FakeWorld world)
+        {
+            Register(world);
+            var small = new CaseSettings { Volume = 1 };
+            SaveGame.Save(Player.One, small);
+            Expect.Equal(1, small.Lines.Count, "one line");
+            Expect.Equal(small.Code, small.Lines[0], "the code itself, dashes and all");
+
+            var counts = new List<int>();
+            var lastSingle = 0;
+            for (var n = 40; n <= 480; n++)
+            {
+                var save = new CaseSettings { Note = Letters(n) };
+                SaveGame.Save(Player.One, save);
+                var parts = save.Lines.Count;
+                Expect.True(parts >= 1 && parts <= 8, n + ": " + parts + " lines");
+                if (parts == 1)
+                {
+                    Expect.True(save.Code.Length <= 121 && save.Lines[0] == save.Code && !save.Code.Contains("/"), n + ": a single line");
+                    lastSingle = n;
+                    continue;
+                }
+
+                Expect.True(save.Code.Length > 121, n + ": parts only for a code that does not fit");
+                Expect.True(!counts.Contains(parts) || counts[counts.Count - 1] == parts, n + ": the counts rise");
+                if (!counts.Contains(parts))
+                {
+                    counts.Add(parts);
+                }
+
+                for (var k = 0; k < parts; k++)
+                {
+                    Expect.True(("-load " + save.Lines[k]).Length <= 127, n + ": line " + (k + 1) + " is " + save.Lines[k].Length + " long");
+                    Expect.True(save.Lines[k].StartsWith((k + 1) + "/" + parts + " "), n + ": the numbers");
+                }
+
+                // Every length at a boundary of the parts joins back.
+                var typed = Join(Player.One, save.Lines);
+                Expect.True(typed.Status == TypedStatus.Code, n + ": joined");
+                Expect.Equal(save.Code, typed.Code, n + ": the joined code");
+                Expect.Equal(n.ToString(), SaveGame.FromCode<CaseSettings>(Player.One, typed.Code)!.Note!.Length.ToString(), n + ": reads back");
+            }
+
+            Expect.True(lastSingle > 0 && counts.Count >= 4, "single lines and parts both seen: " + counts.Count);
+            Expect.Equal(2, counts[0], "two parts first");
+        }
+
+        /// <summary>Parts typed one after another, even typed in lower case with dashes and spaces, give the code and the save.</summary>
+        public static void PartsJoin(FakeWorld world)
+        {
+            Register(world);
+            var longer = new CaseSave { Name = Letters(100), Items = new List<int> { 1, 2, 3, 4, 5 } };
+            SaveGame.Save(Player.One, longer);
+            Expect.Equal(3, longer.Lines.Count, "three parts: " + longer.Code.Length);
+            var first = SaveGame.Typed(Player.One, longer.Lines[0]);
+            Expect.True(first.Status == TypedStatus.Waiting, "waiting");
+            Expect.Equal("Part 1/3 taken: type part 2/3", first.Message, "the message");
+            Expect.True(SaveGame.Typed(Player.One, "  " + longer.Lines[1].ToLower() + " ").Status == TypedStatus.Waiting, "lower case and spaces");
+            var last = SaveGame.Typed(Player.One, longer.Lines[2]);
+            Expect.True(last.Status == TypedStatus.Code, "done");
+            var read = SaveGame.FromCode<CaseSave>(Player.One, last.Code)!;
+            Expect.Equal(longer.Name, read.Name, "the name");
+            Expect.Equal(5, read.Items.Count, "the items");
+
+            // The state is gone: a second typing starts at part 1, and a whole code passes through as it is.
+            Expect.True(SaveGame.Typed(Player.One, longer.Lines[1]).Status == TypedStatus.Refused, "start over needs part 1");
+            var small = new CaseSettings { Volume = 4 };
+            SaveGame.Save(Player.One, small);
+            var whole = SaveGame.Typed(Player.One, small.Code);
+            Expect.True(whole.Status == TypedStatus.Code && whole.Code == small.Code && whole.Message == "", "a whole code");
+        }
+
+        /// <summary>A wrong, missing, repeated, out-of-order or mixed part is refused with a message, and the parts before it stay.</summary>
+        public static void PartsRefused(FakeWorld world)
+        {
+            Register(world);
+            var a = new CaseSettings { Note = Letters(150) };
+            var b = new CaseSettings { Note = Letters(150) + "b" };
+            SaveGame.Save(Player.One, a);
+            SaveGame.Save(Player.One, b);
+            var la = a.Lines;
+            var lb = b.Lines;
+            Expect.Equal(3, la.Count, "three parts");
+
+            Expect.True(SaveGame.Typed(Player.One, la[1]).Status == TypedStatus.Refused, "part 2 first");
+            Expect.True(SaveGame.Typed(Player.One, la[2]).Message.Contains("part 1/3 first"), "part 3 first");
+            Expect.True(SaveGame.Typed(Player.One, la[0]).Status == TypedStatus.Waiting, "part 1");
+
+            var again = SaveGame.Typed(Player.One, la[0]);
+            Expect.True(again.Status == TypedStatus.Refused && again.Message.Contains("already typed"), "repeated: " + again.Message);
+            var soon = SaveGame.Typed(Player.One, la[2]);
+            Expect.True(soon.Status == TypedStatus.Refused && soon.Message.Contains("type part 2/3 first"), "out of order: " + soon.Message);
+
+            var wrong = la[1].Substring(0, 30) + (la[1][30] == 'A' ? 'B' : 'A') + la[1].Substring(31);
+            var bad = SaveGame.Typed(Player.One, wrong);
+            Expect.True(bad.Status == TypedStatus.Refused && bad.Message.Contains("wrong letter"), "a wrong letter: " + bad.Message);
+            Expect.True(SaveGame.Typed(Player.One, la[1].Substring(0, la[1].Length - 2)).Status == TypedStatus.Refused, "cut off");
+            Expect.True(SaveGame.Typed(Player.One, "2/3 hello!").Status == TypedStatus.Refused, "no letters");
+            Expect.True(SaveGame.Typed(Player.One, "2/3").Status == TypedStatus.Refused, "no part at all");
+            Expect.True(SaveGame.Typed(Player.One, "3/2 " + la[1].Substring(4)).Status == TypedStatus.Refused, "number past the count");
+            Expect.True(SaveGame.Typed(Player.One, "0/3 " + la[1].Substring(4)).Status == TypedStatus.Refused, "part 0");
+            Expect.True(SaveGame.Typed(Player.One, "1/9 " + la[0].Substring(4)).Status == TypedStatus.Refused, "more than 8 parts");
+            Expect.True(SaveGame.Typed(Player.One, "1/1 " + la[0].Substring(4)).Status == TypedStatus.Refused, "one part");
+            Expect.True(SaveGame.Typed(Player.One, "2/4 " + la[1].Substring(4)).Status == TypedStatus.Refused, "another count: the check holds the count");
+            Expect.True(SaveGame.Typed(Player.One, "3/3 " + la[1].Substring(4)).Status == TypedStatus.Refused, "a part under another number");
+
+            var mixed = SaveGame.Typed(Player.One, lb[1]);
+            Expect.True(mixed.Status == TypedStatus.Refused && mixed.Message.Contains("another code"), "another code's part: " + mixed.Message);
+
+            // The refusals kept what was typed: parts 2 and 3 still finish the first code.
+            Expect.True(SaveGame.Typed(Player.One, la[1]).Status == TypedStatus.Waiting, "part 2");
+            var done = SaveGame.Typed(Player.One, la[2]);
+            Expect.True(done.Status == TypedStatus.Code, "part 3");
+            Expect.Equal(a.Note, SaveGame.FromCode<CaseSettings>(Player.One, done.Code)!.Note, "the first code");
+
+            // A part 1 of another code starts over, and its own parts finish it.
+            SaveGame.Typed(Player.One, la[0]);
+            Expect.True(SaveGame.Typed(Player.One, lb[0]).Status == TypedStatus.Waiting, "another part 1");
+            Expect.True(SaveGame.Typed(Player.One, la[1]).Status == TypedStatus.Refused, "the first code is gone");
+            SaveGame.Typed(Player.One, lb[1]);
+            Expect.Equal(b.Note, SaveGame.FromCode<CaseSettings>(Player.One, SaveGame.Typed(Player.One, lb[2]).Code)!.Note, "the second code");
+
+            SaveGame.Typed(Player.One, la[0]);
+            SaveGame.ForgetTyped(Player.One);
+            Expect.True(SaveGame.Typed(Player.One, la[1]).Status == TypedStatus.Refused, "forgotten");
+        }
+
+        /// <summary>Each player's parts are kept apart; parts typed by another player or under another key do not load.</summary>
+        public static void PartsOfPlayers(FakeWorld world)
+        {
+            Register(world);
+            var save = new CaseSettings { Note = Letters(150) };
+            SaveGame.Save(Player.One, save);
+            SaveGame.Typed(Player.One, save.Lines[0]);
+            Expect.True(SaveGame.Typed(Player.Two, save.Lines[1]).Status == TypedStatus.Refused, "player two has no part 1");
+            Expect.True(SaveGame.Typed(Player.Two, save.Lines[0]).Status == TypedStatus.Waiting, "player two's part 1");
+            Expect.True(SaveGame.Typed(Player.One, save.Lines[1]).Status == TypedStatus.Waiting, "player one goes on");
+            var joined = SaveGame.Typed(Player.One, save.Lines[2]);
+            Expect.True(joined.Status == TypedStatus.Code, "player one done");
+            Expect.True(SaveGame.FromCode<CaseSettings>(Player.Two, joined.Code) == null, "the code is of player one");
+            SaveGame.Key = "another key";
+            Expect.True(SaveGame.FromCode<CaseSettings>(Player.One, joined.Code) == null, "another key");
+        }
+
+        /// <summary>A map's -load command types three parts in chat, as the game gives them, and gets the save.</summary>
+        public static void PartsInChat(FakeWorld world)
+        {
+            Register(world);
+            var save = new CaseSave { Name = Letters(100), Gold = 77 };
+            SaveGame.Save(Player.One, save);
+            Expect.Equal(3, save.Lines.Count, "three lines");
+            var said = new List<string>();
+            CaseSave? loaded = null;
+            Game.Instance.Command("load", (player, rest) =>
+            {
+                var typed = SaveGame.Typed(player, rest);
+                if (typed.Status == TypedStatus.Code)
+                {
+                    loaded = SaveGame.FromCode<CaseSave>(player, typed.Code);
+                    said.Add(loaded == null ? "not a save" : "loaded");
+                }
+                else
+                {
+                    said.Add(typed.Message);
+                }
+            });
+            world.Chat(Player.One, "-load " + save.Lines[0]);
+            world.Chat(Player.One, "-load " + save.Lines[2]);
+            world.Chat(Player.One, "-load " + save.Lines[1]);
+            world.Chat(Player.One, "-load " + save.Lines[2]);
+            Expect.Equal(4, said.Count, "four answers");
+            Expect.Equal("Part 1/3 taken: type part 2/3", said[0], "part 1");
+            Expect.True(said[1].Contains("type part 2/3 first"), "part 3 too soon: " + said[1]);
+            Expect.Equal("Part 2/3 taken: type part 3/3", said[2], "part 2");
+            Expect.Equal("loaded", said[3], "part 3");
+            Expect.True(loaded != null && loaded.Gold == 77 && loaded.Name == save.Name, "the save");
+        }
 
         /// <summary>A save written to its file loads back through a scope's Load, after the file has gone round.</summary>
         public static void LoadFromFile(FakeWorld world)
@@ -525,6 +705,18 @@ namespace Moonwell.Testing
             }
 
             return text.ToString();
+        }
+
+        private static TypedCode Join(Player player, List<string> lines)
+        {
+            var typed = new TypedCode();
+            for (var i = 0; i < lines.Count; i++)
+            {
+                typed = SaveGame.Typed(player, lines[i]);
+                Expect.True(typed.Status == (i == lines.Count - 1 ? TypedStatus.Code : TypedStatus.Waiting), "part " + (i + 1) + ": " + typed.Message);
+            }
+
+            return typed;
         }
 
         private static string Letters(int count)
