@@ -2265,6 +2265,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.after-cinematic", Run = HudCases.AfterCinematic });
 #if DEBUG
             list.Add(new Case { Name = "debug.hud.frame-tree", Run = HudCases.FrameTreeCommand });
+            list.Add(new Case { Name = "debug.hud.frame-tree-simple-parent", Run = HudCases.FrameTreeSimpleParent });
 #endif
             list.Add(new Case { Name = "frames.load-makes-again", Run = FramesLoadCases.MakesAgain });
             list.Add(new Case { Name = "frames.load-events", Run = FramesLoadCases.Events });
