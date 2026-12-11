@@ -2349,6 +2349,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.menu-end-game-panel", Run = FramesRowsCases.MenuEndGamePanel });
             list.Add(new Case { Name = "frames.find-game-frames", Run = FramesRowsCases.FindGameFrames });
             list.Add(new Case { Name = "kit.action-button-selected", Run = FramesRowsCases.ActionButtonSelected });
+            list.Add(new Case { Name = "kit.game-button-follows", Run = GameButtonCases.FollowFillsTheGameButton });
+            list.Add(new Case { Name = "kit.game-button-places", Run = GameButtonCases.PlacesAreChecked });
+            list.Add(new Case { Name = "kit.game-button-sweep", Run = GameButtonCases.SweepFollowsTheAbilityOnThatPlace });
+            list.Add(new Case { Name = "kit.game-button-selection", Run = GameButtonCases.NothingSelectedDrawsNothing });
+            list.Add(new Case { Name = "kit.game-button-charges", Run = GameButtonCases.ItemButtonShowsCharges });
+            list.Add(new Case { Name = "kit.game-button-corners", Run = GameButtonCases.HotkeyAndSelected });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
             list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });

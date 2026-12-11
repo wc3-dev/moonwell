@@ -1,0 +1,336 @@
+using System;
+
+namespace Moonwell
+{
+    /// <summary>
+    /// Kit's look laid over one of the game's own command buttons or item buttons, which keep casting, targeting and their
+    /// own cooldown: the button's slot is this frame, the game's button is put on it with GamePiece.Fill (Follow), and what Kit
+    /// draws over it takes no click, so the click reaches the game's button. It draws the sweep in the 64 dark wedge images the
+    /// build writes for a map that uses the kit, the hotkey's text in the top right corner, a count in the bottom right and
+    /// the selection frame of an ActionButton. Of a command button it follows the first selected unit's ability that sits
+    /// on that place of the card (its ButtonColumn and ButtonRow) for the sweep; of an item button, the item in that slot of
+    /// the unit for the count (its charges). 0.04 square unless sized.
+    /// What the game still draws on its own button is not hidden: its cooldown sweep, its hotkey and its charges show
+    /// under Kit's. Whether Kit's frames draw over the game's button, and whether the game's sweep or text can be taken off,
+    /// is not checked in the game (probe p37-commandbtn reads the button's children); nothing here depends on it.
+    /// </summary>
+    public class GameButton : Panel
+    {
+        /// <summary>The columns of the command card.</summary>
+        internal const int CardColumns = 4;
+
+        /// <summary>The buttons of the command card.</summary>
+        internal const int CardButtons = 12;
+
+        /// <summary>The slots of a unit's inventory, and so the item buttons.</summary>
+        internal const int ItemButtons = 6;
+
+        internal readonly Image sweep;
+
+        internal readonly Label hotkeyLabel;
+
+        internal readonly Label countLabel;
+
+        internal Theme theme;
+
+        internal Player? followed;
+
+        internal bool forItem;
+
+        internal int at = -1;
+
+        internal int step = -1;
+
+        /// <summary>The cooldown the sweep is a share of: the ability's full one when it was first seen running, or the longest left seen since; 0 when none runs.</summary>
+        internal float total;
+
+        internal int? countValue;
+
+        internal bool ticking;
+
+        internal bool selected;
+
+        internal Image[]? edges;
+
+        /// <summary>Makes a button's overlay with no slot yet, to be added to the screen or to another frame, then given a slot with Follow or FollowItem.</summary>
+        public GameButton()
+        {
+            Template = "";
+            width = 0.04f;
+            height = 0.04f;
+            sized = true;
+            theme = Kit.Theme;
+            sweep = Add(new Image { Texture = Image.Blank });
+            sweep.Fill(this);
+            hotkeyLabel = Add(new Label { Alignment = FramePoint.TopRight });
+            hotkeyLabel.Fill(this);
+            countLabel = Add(new Label { Alignment = FramePoint.BottomRight });
+            countLabel.Fill(this);
+            Dress();
+        }
+
+        /// <summary>The button's look, Kit.Theme as it was made unless set: the hotkey's and count's colour, size and font. Set it before the button is added, as the sizes and font are read when the labels are made.</summary>
+        [LocalSafe]
+        public Theme Theme
+        {
+            get { return theme; }
+            set
+            {
+                if (HasEnded)
+                {
+                    return;
+                }
+
+                theme = value;
+                Dress();
+            }
+        }
+
+        private void Dress()
+        {
+            hotkeyLabel.Color = theme.Text;
+            countLabel.Color = theme.Text;
+            theme.Style(hotkeyLabel, theme.TextSize);
+            theme.Style(countLabel, theme.TextSize);
+        }
+
+        /// <summary>The player whose game button this lays over; null before Follow.</summary>
+        [LocalSafe]
+        public Player? Followed => followed;
+
+        /// <summary>The place on the command card or the inventory it follows, from 0; -1 before Follow. The command card is four columns by three rows, from the top left, so a place is its row times four plus its column; the inventory's slots are 0 to 5.</summary>
+        [LocalSafe]
+        public int Slot => at;
+
+        /// <summary>Whether it follows an item button, not a command button.</summary>
+        [LocalSafe]
+        public bool IsItem => forItem;
+
+        /// <summary>The key's text in the top right corner, as Q; empty unless set. It only shows the key: the game's own button takes the key press.</summary>
+        [LocalSafe]
+        public string Hotkey
+        {
+            get { return hotkeyLabel.Text; }
+            set { hotkeyLabel.Text = value; }
+        }
+
+        /// <summary>
+        /// A number in the bottom right corner the map sets, as a stack; null, the default, shows none. On an item button the item's charges
+        /// show instead while it has any, each time they are read.
+        /// </summary>
+        [LocalSafe]
+        public int? Count
+        {
+            get { return countValue; }
+            set
+            {
+                countValue = value;
+                countLabel.Text = value == null ? "" : value.Value.ToString();
+            }
+        }
+
+        /// <summary>Whether the button shows as selected, a frame of Theme.Selected round its edge; false unless set. It is only a look.</summary>
+        [LocalSafe]
+        public bool Selected
+        {
+            get { return selected; }
+            set
+            {
+                if (HasEnded)
+                {
+                    return;
+                }
+
+                selected = value;
+                if (edges == null && value)
+                {
+                    edges = ActionButton.MakeEdges(this, theme);
+                }
+
+                if (edges != null)
+                {
+                    for (var i = 0; i < edges.Length; i++)
+                    {
+                        edges[i].Visible = value;
+                    }
+                }
+            }
+        }
+
+        /// <summary>The image the sweep draws in, covering the button.</summary>
+        [LocalSafe]
+        public Image Sweep => sweep;
+
+        /// <summary>The hotkey's text.</summary>
+        [LocalSafe]
+        public Label HotkeyLabel => hotkeyLabel;
+
+        /// <summary>The count's text.</summary>
+        [LocalSafe]
+        public Label CountLabel => countLabel;
+
+        /// <summary>
+        /// Puts the player's game command button of that place on the card (0 to 11, from the top left, four to a row) on this frame, at its
+        /// size, and draws Kit's look over it from now on, following the first selected unit's ability on that place. The button must be
+        /// added first. It follows one place for good: a second Follow is refused, as a game button cannot be taken off a frame it fills.
+        /// The game's button keeps casting, targeting and its own cooldown.
+        /// </summary>
+        public void Follow(Player player, int place)
+        {
+            Take(player, place, false);
+        }
+
+        /// <summary>Puts the player's game item button of that slot (0 to 5) on this frame and draws Kit's look over it, as Follow does for a command button; its count is the charges of the item in that slot of the first selected unit.</summary>
+        public void FollowItem(Player player, int inventorySlot)
+        {
+            Take(player, inventorySlot, true);
+        }
+
+        private void Take(Player player, int place, bool item)
+        {
+            if (HasEnded)
+            {
+                return;
+            }
+
+            if (handle == null)
+            {
+                Errors.Refuse("GameButton.Follow", Names.NameOf(this) + " is not added yet: add it to the screen first");
+                return;
+            }
+
+            if (at >= 0)
+            {
+                Errors.Refuse("GameButton.Follow", Names.NameOf(this) + " follows a game button already: a game button cannot be taken off a frame it fills");
+                return;
+            }
+
+            var most = item ? ItemButtons : CardButtons;
+            if (place < 0 || place >= most)
+            {
+                Errors.Refuse("GameButton.Follow", "place " + place + " is not one of the " + most + " " + (item ? "item buttons" : "command buttons") + " (0 to " + (most - 1) + ")");
+                return;
+            }
+
+            followed = player;
+            forItem = item;
+            at = place;
+            var ui = player.GameUi();
+            (item ? ui.ItemButtons[place] : ui.CommandButtons[place]).Fill(this);
+            SelectionChanges.Watch(Changed);
+            Read();
+            if (!ticking)
+            {
+                ticking = true;
+                KitTicks.Join(Tick);
+            }
+        }
+
+        // The selection is only followed once something listens for its events: the kit's own lists do it this way.
+        private bool Changed(Player player)
+        {
+            if (HasEnded)
+            {
+                return false;
+            }
+
+            if (player == followed)
+            {
+                Read();
+            }
+
+            return true;
+        }
+
+        private bool Tick()
+        {
+            if (HasEnded)
+            {
+                ticking = false;
+                return false;
+            }
+
+            Read();
+            return true;
+        }
+
+        /// <summary>The unit whose card the game shows: the first the player has selected; null when none.</summary>
+        internal Unit? Shown()
+        {
+            if (followed == null)
+            {
+                return null;
+            }
+
+            var selection = followed.Selection;
+            return selection.Count > 0 ? selection[0] : null;
+        }
+
+        /// <summary>The ability of the unit on this place of the card; null when none.</summary>
+        internal Ability? OnCard(Unit unit)
+        {
+            var abilities = unit.LiveAbilities;
+            for (var i = 0; i < abilities.Count; i++)
+            {
+                if (abilities[i].ButtonRow * CardColumns + abilities[i].ButtonColumn == at)
+                {
+                    return abilities[i];
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Reads the unit again and draws the sweep or the charges, only on a change.</summary>
+        internal void Read()
+        {
+            var unit = Shown();
+            if (forItem)
+            {
+                var held = unit?.ItemIn(at);
+                if (held != null && held.Charges > 0)
+                {
+                    SetCountText(held.Charges.ToString());
+                }
+                else
+                {
+                    SetCountText(countValue == null ? "" : countValue.Value.ToString());
+                }
+
+                return;
+            }
+
+            var ability = unit == null ? null : OnCard(unit);
+            var left = ability == null ? 0.0f : ability.CooldownLeft;
+            if (left <= 0.0f)
+            {
+                total = 0.0f;
+            }
+            else if (total <= 0.0f)
+            {
+                // First seen: the ability's full cooldown if it is the longer (a cooldown started part way is shown as part way), else what is left.
+                var full = ability!.LiveCooldown;
+                total = full > left ? full : left;
+            }
+            else if (left > total)
+            {
+                total = left;
+            }
+
+            var now = left > 0.0f ? ActionButton.SweepStep(left, total) : 0;
+            if (now != step)
+            {
+                step = now;
+                sweep.Texture = ActionButton.SweepTexture(now);
+            }
+        }
+
+        private void SetCountText(string text)
+        {
+            if (countLabel.Text != text)
+            {
+                countLabel.Text = text;
+            }
+        }
+    }
+}

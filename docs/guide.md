@@ -4977,6 +4977,20 @@ cluster.Follow(player);                         // their minimap in a border, wi
   while it cools. The sweep is 64 dark images the build writes into a map that uses the
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
+- `GameButton` is Kit's look laid over one of the game's own command or item buttons, which keep casting, targeting and
+  their own cooldown: an `ActionButton` cannot be one, as it is a button of the map's own. Add it to the screen, size it
+  (0.04 square unless set), and `Follow(player, place)` puts the player's game command button of that place on it with
+  `GamePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
+  button of that slot (0 to 5). A second `Follow` is refused: a game button cannot be taken off a frame it fills. What
+  Kit draws over the game's button takes no click, so the click reaches it: the sweep, `Hotkey`, `Count` and `Selected`
+  as on an `ActionButton`. The sweep follows the cooldown of the first selected unit's ability that sits on that place
+  (`Ability.ButtonRow` times four plus `ButtonColumn`) as a share of the full cooldown when it was first seen running, or
+  the longest left seen; an item button shows the charges of the item in that slot of that unit while it has any, else
+  the `Count` the map set. The selection is read 20 times a second and when it changes. The game's own sweep, hotkey
+  letter and charges are not taken off its button, so they show under Kit's. Not checked in the game: whether Kit's
+  frames draw over the game's button, whether the game's own sweep and text can be hidden (the probe `p37-commandbtn`
+  lists the button's children and what hiding them reads back), which unit's card the game shows with several
+  selected (the first selected unit is used), the cooldown of an item, and the hotkey, which the map gives.
 - A key that presses an action button is the map's, from `Moonwell.Input`:
 
   ```csharp
