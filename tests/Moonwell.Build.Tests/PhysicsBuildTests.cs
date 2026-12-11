@@ -222,7 +222,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_map_that_supports_only_classic_graphics_takes_the_classic_table_where_it_has_a_type()
         {
-            // Data/DecksClassic.txt holds no block until the probe's measure is put in it, so every type keeps Reforged's shape.
+            // Data/DecksClassic.txt holds every type measured in classic graphics, where YT16 is a little lower (seen 12-11).
             var project = folders.TemporaryCopyOf("Physics");
             MapDoodads doodads;
             using (var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "map", "war3map.doo"))))
@@ -246,7 +246,8 @@ namespace Moonwell.Build.Tests
             BridgeWriter.Encode(MapProject.Find(project), doodads, null, none, null, new StringWriter(), out var classic, classicOnly: true);
 
             Assert.StartsWith("32 13 41 6 20\n", reforged);
-            Assert.Equal(reforged, classic);
+            Assert.StartsWith("32 13 41 6 20\n", classic);
+            Assert.NotEqual(reforged, classic);
         }
 
         [Fact]

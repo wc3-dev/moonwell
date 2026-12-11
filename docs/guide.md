@@ -498,8 +498,10 @@ public sealed class Champion : Human.Units.Paladin
   (751 at least)`. A hero class that sets `Strength` but not `MaxLife` keeps its base, so its life follows the strength.
   A hero starts at level 1: `Level = ...` in a hero's constructor is error MW0012; use `SetLevel` in the game.
   `Set("ulev", 1)` in a hero's constructor declares World Editor's Stats - Level of the type, which standard heroes
-  have as 5 and which the build writes into the object file as for any unit; what the game does with it for a hero
-  (the experience a kill of it gives, what `Level` reads) is not checked in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
+  have as 5 and which the build writes into the object file as for any unit. The game reads it for the experience a
+  kill of the hero gives: a nearby level-1 Paladin gained 80 for a standard Paladin, 40 for one of `ulev` 1 and 27 for one
+  of `ulev` 9, each of hero level 1, while `Level` read the hero level, 1 (seen 12-11; the rule behind the numbers is not
+  known). A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
   else it is error MW0015, and a build error too.
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
@@ -4023,12 +4025,11 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   ground, nor a type with no deck Moonwell knows (an ice floe, or the map's own type with its model changed): the build
   warns of it. A pushed unit uses the deck, whatever the pathing under it; the game's own pathing (move orders) walks a
   deck only where the map's pathing file says so, which World Editor writes for a placed bridge, but not for a bridge
-  made at runtime or in a map whose pathing file a tool wrote. The decks are Reforged's. In classic graphics a Long Stone Bridge's
-  deck is a little lower (274.6 at the middle against 286.5, and 416 of 833 points above the ground against 533), and what that does to
-  a landing or a push is not measured. A map that sets `SupportedGraphics = GraphicsModes.Classic` alone takes the classic shape of a
-  type from `Data/DecksClassic.txt` where the build has one, and that file holds none yet: the probe `p36-decks` that measures them
-  has not been run (not checked in the game). A map that supports Reforged too has Reforged's for every machine, as players in one
-  game can run different modes and every machine needs the same ground.
+  made at runtime or in a map whose pathing file a tool wrote. The decks are Reforged's unless the map is classic only: in
+  classic graphics most decks differ a little (165 of 184 blocks; a Long Stone Bridge's middle is 274.6 against 286.5, seen
+  12-11), and a map that sets `SupportedGraphics = GraphicsModes.Classic` alone takes every block from `Data/DecksClassic.txt`,
+  measured in classic graphics as Reforged's were. A map that supports Reforged too has Reforged's for every machine, as
+  players in one game can run different modes and every machine needs the same ground.
 - Everything runs on every machine. Reads are safe in `Local.For`; firing, pushing and every set are not.
 - In the debug mode, a selected missile's panel shows its speed, velocity and radius, and a pushed unit's its push;
   `-stats` counts the missiles (and how many rest) and the pushed units.
