@@ -881,6 +881,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "text.time-of-day", Run = TextEffectCases.TimeOfDay });
             list.Add(new Case { Name = "text.to-int", Run = TextEffectCases.ToInt });
             list.Add(new Case { Name = "text.to-real", Run = TextEffectCases.ToReal });
+            list.Add(new Case { Name = "ticks.cadence", Run = TicksCases.Cadence });
+            list.Add(new Case { Name = "ticks.offsets", Run = TicksCases.Offsets });
+            list.Add(new Case { Name = "ticks.queue-order", Run = TicksCases.QueueOrder });
+            list.Add(new Case { Name = "ticks.removal-during-tick", Run = TicksCases.RemovalDuringTick });
+            list.Add(new Case { Name = "ticks.add-during-tick", Run = TicksCases.AddDuringTick });
+            list.Add(new Case { Name = "ticks.errors-do-not-stop-others", Run = TicksCases.ErrorsDoNotStopOthers });
+            list.Add(new Case { Name = "ticks.deterministic", Run = TicksCases.Deterministic });
+            list.Add(new Case { Name = "ticks.master-timer", Run = TicksCases.MasterTimer });
+            list.Add(new Case { Name = "ticks.end-inside-tick", Run = TicksCases.EndInsideTick });
             list.Add(new Case { Name = "dice.seeded-sequence", Run = DiceCases.SeededSequence });
             list.Add(new Case { Name = "dice.int-bounds", Run = DiceCases.IntBounds });
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });

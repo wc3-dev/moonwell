@@ -980,6 +980,42 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
   can trip it when the line was right: a buff whose `OnApply` makes a timer, applied by a hit that kills, or a channel
   stopped in the frame it began. A halt or a step of the debug mode in between does not.
 
+**Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
+dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it
+in a scope, and it ends with the scope. Not checked in the game: the real drift of the master timer over a long game.
+
+- `Add(system, every: n, offset: k, name: "...")` runs the system at every n-th master tick, in the ticks whose number
+  (from 0) leaves k when divided by n. `AddRate(system, perSecond)` says the same as a rate that divides the master's (10
+  a second on a 30 a second master is every 3rd tick); a rate that does not divide it throws `ArgumentException`.
+- Without an offset the systems of one cadence are spread over its cycle in the order they were added: the first at 0,
+  the next at 1, and round again. Five systems every 3 ticks sit at 0, 1, 2, 0, 1. An explicit offset counts as one of
+  them, so give it first, or spread them yourself.
+- A tick runs the commands first, then the systems in the order they were added. `Post(command)` queues a command from a
+  chat line, a click or another system. It runs at the start of the next tick, in the order posted. A command a command
+  posts waits one more tick.
+- A system added in a tick first runs in the next one. `system.Remove()` inside a tick takes effect after the tick: a
+  system later in the order still runs once more in it. A scope that ends inside a tick stops the rest of that tick.
+- A command or system that throws is reported as `Ticks.Command` or `Ticks.<name>`, and the others still run. The one that
+  threw runs again at its next turn.
+- `ticks.Tick` is the number of the tick running. `ticks.Step(n)` runs n ticks at once with no timer and no game time:
+  a test plays a system with `Step`, or moves time with `world.Advance(1f)` (30 ticks). The two share the count.
+
+There is no event bus: use C# events (`public event Action<Unit>? Died;`), which Moonwell compiles to Lua. There is no
+new random: `new Dice(seed)` is a generator of its own that gives the same numbers on every machine, in the game and in
+.NET (see Random numbers). Pools of units are `[Pooled]`; for other objects keep a `Stack<T>` of your own.
+
+```csharp
+var ticks = Ticks.Create(Game.Instance);            // 30 a second
+ticks.Add(MoveCreeps);                                // every tick
+ticks.AddRate(AcquireTargets, 10, name: "Targeting"); // 10 a second, every 3rd tick
+ticks.AddRate(RefreshTowerA, 10);                     // offset 1: not the tick of AcquireTargets
+ticks.AddRate(RefreshTowerB, 10);                     // offset 2
+ticks.AddRate(UpdateHud, 5);                          // 5 a second, every 6th tick
+
+// A chat line or a click only posts; the change runs at the start of the next tick.
+Game.Instance.Command("build", (player, rest) => ticks.Post(() => Build(player, rest)));
+```
+
 `Game.Time` is the seconds since the game started, on the timers' clock. `Game.TimeOfDay` is the hour of the game's
 day, read and set: `6.5f` is 6:30, and a time past the day's 24 hours wraps (`26f` is 2:00). `Game.IsDay` is true from
 dawn (6:00) up to dusk (18:00). `Game.DaySpeed` is 1 for an hour every 20 s, 2 for twice as fast, 0 to stop and below 0
