@@ -160,6 +160,7 @@ namespace Moonwell
         }
 
         /// <summary>Places the items, sizes the tree to its tiers and columns, one of each at least, and draws the lines.</summary>
+        [InStep("lays a view of the window's, of which there is none while the window's constructor runs; the frames of the lines are the view's own, not in the game until it is added to the screen")]
         internal void Lay()
         {
             if (HasEnded)

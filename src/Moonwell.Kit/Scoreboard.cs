@@ -270,11 +270,7 @@ namespace Moonwell
                 cells.Add(Add(new Label { Anchor = FramePoint.TopLeft }));
             }
 
-            while (cells.Count > count)
-            {
-                cells[cells.Count - 1].End();
-                cells.RemoveAt(cells.Count - 1);
-            }
+            Scoped.EndSurplus(cells, count);
 
             for (var row = 0; row < lines.Count; row++)
             {

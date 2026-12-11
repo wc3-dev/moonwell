@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Moonwell
 {
@@ -26,6 +27,18 @@ namespace Moonwell
 
         /// <summary>Whether this object is ending; a second End while it runs does nothing.</summary>
         internal bool ending;
+
+        /// <summary>Ends the last of a list, one by one, until it holds count and removes each: the surplus a shrinking count leaves.</summary>
+        [InStep("ends only what an earlier call put in the list; a constructor's list holds none of those, so nothing ends while one runs")]
+        internal static void EndSurplus<T>(List<T> list, int count)
+            where T : Scoped
+        {
+            while (list.Count > count && list.Count > 0)
+            {
+                list[list.Count - 1].End();
+                list.RemoveAt(list.Count - 1);
+            }
+        }
 
         /// <summary>Ends this object once: its own OnEnd, its children, then Finish. The game and the players last the whole game: ending one is refused and reported, in every build.</summary>
         public void End()
