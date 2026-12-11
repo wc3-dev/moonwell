@@ -20,6 +20,22 @@ namespace Moonwell.Build
             ? named
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "scripts");
 
+        /// <summary>The names the two files declare: each native and function, and each constant and global, as Lua has them.</summary>
+        public static IReadOnlyCollection<string> Names(string commonPath, string blizzardPath)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            var declared = new System.Text.RegularExpressions.Regex(@"^\s*(?:constant\s+)?(?:native|function)\s+(\w+)|^\s*constant\s+\w+\s+(\w+)\s*=", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            foreach (var path in new[] { commonPath, blizzardPath })
+            {
+                foreach (System.Text.RegularExpressions.Match match in declared.Matches(File.ReadAllText(path)))
+                {
+                    names.Add(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value);
+                }
+            }
+
+            return names;
+        }
+
         /// <summary>The two files of the install, read into <paramref name="cacheRoot"/> when they are not there yet.</summary>
         /// <param name="gameFolder">The install's folder; null for MOONWELL_WAR3, else the usual folder.</param>
         /// <param name="cacheRoot">The folder that holds a folder for each build of the game.</param>

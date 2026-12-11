@@ -17,6 +17,18 @@ namespace Moonwell
     }
 
     /// @CSharpLua.Ignore
+    /// <summary>
+    /// The member does nothing with the game when it runs where there is none: it is a setup call the build may run in the
+    /// constructor of a declared class (a Stat made there, a component's own state). The analyzer takes the mark's word, as
+    /// it takes <see cref="LocalSafeAttribute"/>'s: it does not check the member's body. It lifts MW0070, which refuses a
+    /// declared class's constructor that reaches the game, and does not lift the rules of <c>Local.For</c>.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
+    public sealed class BuildSafeAttribute : Attribute
+    {
+    }
+
+    /// @CSharpLua.Ignore
     /// <summary>The function changes the game inside its own <c>GetLocalPlayer()</c> block, so it desyncs wherever it
     /// is called; the analyzer rejects every call.</summary>
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
