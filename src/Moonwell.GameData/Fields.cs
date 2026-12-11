@@ -102,6 +102,10 @@ public sealed record FieldRules(
 /// For a common ability field, the codes of the abilities that do not have it, from <c>notSpecific</c> (<c>Arpb</c>,
 /// <c>Arpl</c>); empty for none. Never null.
 /// </param>
+/// <param name="Asset">
+/// True when the metadata's <c>type</c> is <c>model</c> or <c>modelList</c>: the value is the path of a model, or a list of
+/// them, which a <c>war3.w3mod:</c> prefix points at the Classic file (<see cref="Fields.AssetPrefix"/>).
+/// </param>
 public sealed record Field(
     Kind Kind,
     string Id,
@@ -120,7 +124,8 @@ public sealed record Field(
     bool ForUnit = false,
     bool ForHero = false,
     bool ForBuilding = false,
-    IReadOnlyList<string>? NotSpecific = null)
+    IReadOnlyList<string>? NotSpecific = null,
+    bool Asset = false)
 {
     /// <summary>What World Editor allows the field to hold; never null.</summary>
     public FieldRules Rules { get; init; } = Rules ?? FieldRules.None;
@@ -156,6 +161,9 @@ public sealed record Field(
 /// </remarks>
 public static class Fields
 {
+    /// <summary>The prefix that has the game read a path in its base storage, where the Classic files are, under any graphics mode.</summary>
+    public const string AssetPrefix = "war3.w3mod:";
+
     private const string Text = "Profile";
     private const int LabelDepth = 8;
 
@@ -264,7 +272,8 @@ public static class Fields
                 forUnit,
                 forHero,
                 forBuilding,
-                Split(Value(row, "notSpecific"))));
+                Split(Value(row, "notSpecific")),
+                IsAsset(Value(row, "type"))));
             var column = ColumnOf(row, repeat, pointer, perField);
             candidates.Add(new NameCandidate(row.Id, name!, listed, GroupsOf(kind, row, specific, mentioned, aliases, column, listedColumns), member != null));
         }
@@ -572,6 +581,12 @@ public static class Fields
         }
 
         return false;
+    }
+
+    // The metadata types whose value is a model path or a list of them.
+    private static bool IsAsset(string type)
+    {
+        return type is "model" or "modelList";
     }
 
     private static (FieldType, string?) TypeOf(string type)

@@ -262,13 +262,14 @@ namespace Moonwell.Build
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log);
             options.Step?.Invoke("Pack the map");
             // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
-            if (written.Count == 0)
+            var stock = StockAssets.Of(settings.StockAssets, data.ValueSet, settings.TypeName);
+            if (written.Count == 0 && stock == null)
             {
                 StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
             }
             else
             {
-                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
+                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale, stock));
             }
 
             return (declarations.Objects, standard, data.ValueSet);
@@ -324,6 +325,12 @@ namespace Moonwell.Build
 
             // The build reads no declarations, but a unit's Level is still set only in a declared class's constructor.
             Declarations.CheckSetters(targetPath);
+
+            // The Classic paths come from the standard data, which only Moonwell.Objects carries.
+            if (settings.StockAssets != 0)
+            {
+                throw new BuildException($"{settings.TypeName}.StockAssets needs Moonwell.Objects: its standard data holds the models' paths");
+            }
 
             // Player files are read back through the store ability, which only the object files Moonwell.Objects writes can hold.
             FileStore.CheckWithoutObjects(targetPath);

@@ -199,6 +199,7 @@ namespace Moonwell.Build.Tests
                 + "            MaskedPartlyVisible = true;\n"
                 + "            HudRace = Moonwell.HudRace.Forsaken;\n"
                 + "            CooldownScale = 0.72f;\n"
+                + "            StockAssets = Moonwell.StockAssets.Classic;\n"
                 + "        }\n    }\n}\n");
 
             var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
@@ -212,6 +213,7 @@ namespace Moonwell.Build.Tests
             Assert.True(settings.MaskedPartlyVisible);
             Assert.Equal(128, settings.HudRace);
             Assert.Equal(0.72f, settings.CooldownScale);
+            Assert.Equal(1, settings.StockAssets);
         }
 
         private static string ScriptMain(War3Net.Build.Map map)

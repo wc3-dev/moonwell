@@ -246,6 +246,20 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
+- **`StockAssets`** (`StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
+  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
+  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
+  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
+  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
+  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
+  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
+  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
+  written. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
+  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
+  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
+  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
+  looked at.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 

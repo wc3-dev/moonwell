@@ -110,7 +110,8 @@ namespace Moonwell.Build
                 SettingOf(map, "TerrainDds").GetValue(map) is true,
                 SettingOf(map, "MaskedPartlyVisible").GetValue(map) as bool?,
                 SettingOf(map, "HudRace").GetValue(map) is { } hud ? Convert.ToInt32(hud, CultureInfo.InvariantCulture) : null,
-                SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f);
+                SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f,
+                ReadNumber(map, "StockAssets"));
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;

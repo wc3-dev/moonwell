@@ -1,0 +1,138 @@
+using System.Globalization;
+using Moonwell.GameData;
+using Moonwell.MapFiles;
+
+namespace Moonwell.Build
+{
+    /// <summary>
+    /// The map class's <c>StockAssets</c> of <c>Classic</c>: the Classic path of every model field of the game's own objects,
+    /// written into the map's object files with a <c>war3.w3mod:</c> before it, so the Reforged and Definitive Edition modes
+    /// read the Classic file (the game's base storage holds it). Not checked in the game.
+    /// </summary>
+    public sealed record StockAssets(string? Set)
+    {
+        // The kinds of object files whose standard objects get their model paths written; the others have none or are not drawn.
+        private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable" };
+
+        /// <summary>The setting of the map class's <c>StockAssets</c> number, or null for <c>None</c>.</summary>
+        /// <param name="number">The map class's <c>Moonwell.StockAssets</c> as its number.</param>
+        /// <param name="set">The data set the standard values are read in: null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <param name="mapClass">The map class's name, for the error.</param>
+        /// <returns>The setting; null for <c>None</c>.</returns>
+        /// <exception cref="BuildException">The number is no value this version of Moonwell knows.</exception>
+        public static StockAssets? Of(int number, string? set, string mapClass)
+        {
+            return number switch
+            {
+                0 => null,
+                1 => new StockAssets(set),
+                _ => throw new BuildException($"{mapClass}.StockAssets is {number}, which this version of Moonwell does not know; use None or Classic"),
+            };
+        }
+
+        /// <summary>
+        /// Writes the Classic path of each model field of the standard objects of a kind into the object files: an entry for the
+        /// standard object in the table of changed standard objects, and a value in the entries of the new objects (the map's own,
+        /// declared or kept from the source map) for each field an entry does not set, from the object they are based on.
+        /// A value that is empty, or has a storage prefix already, stays; so does a field an entry has a value for.
+        /// </summary>
+        /// <param name="fileKind">The kind of the two files.</param>
+        /// <param name="standard">The standard data.</param>
+        /// <param name="main">The main file of the kind, edited in place.</param>
+        /// <param name="skin">The skin file of the kind, edited in place.</param>
+        /// <returns>The number of values written, for the log.</returns>
+        internal int Write(Kind fileKind, StandardData standard, SourceObjectFile main, SourceObjectFile skin)
+        {
+            var kind = Moonwell.MapFiles.Kinds.Key(fileKind);
+            if (!Covered.Contains(kind))
+            {
+                return 0;
+            }
+
+            var fields = standard.Fields(kind).Where(field => field.Asset).ToList();
+            if (fields.Count == 0)
+            {
+                return 0;
+            }
+
+            var written = 0;
+            var mainEntries = OriginalsOf(main);
+            var skinEntries = OriginalsOf(skin);
+            foreach (var id in standard.Ids(kind).OrderBy(id => id, StringComparer.Ordinal))
+            {
+                if (standard.IsMissing(id, Set))
+                {
+                    continue;
+                }
+
+                foreach (var field in fields)
+                {
+                    var table = field.Skin ? skin : main;
+                    var entries = field.Skin ? skinEntries : mainEntries;
+                    var text = Prefixed(standard.ClassicValue(id, field.Id, Set));
+                    if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, 0) != null))
+                    {
+                        continue;
+                    }
+
+                    if (!entries.TryGetValue(id, out existing))
+                    {
+                        entries[id] = existing = table.File.AddOriginal(id);
+                    }
+
+                    existing.Set(field.Id, 0, 0, new FieldValue.Text(text));
+                    written++;
+                }
+            }
+
+            foreach (var table in new[] { main, skin })
+            {
+                foreach (var entry in table.File.Custom)
+                {
+                    foreach (var field in fields.Where(field => (field.Skin ? skin : main) == table))
+                    {
+                        var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set));
+                        if (text != null && entry.Find(field.Id, 0) == null)
+                        {
+                            entry.Set(field.Id, 0, 0, new FieldValue.Text(text));
+                            written++;
+                        }
+                    }
+                }
+            }
+
+            return written;
+        }
+
+        /// <summary>The line of the build log that says how many values the setting wrote.</summary>
+        /// <param name="count">The number of values written over every kind.</param>
+        /// <returns>The note.</returns>
+        public static string Note(int count)
+        {
+            return $"note: StockAssets.Classic wrote {count.ToString(CultureInfo.InvariantCulture)} model paths with the {Fields.AssetPrefix} prefix";
+        }
+
+        // The standard objects the file changes already, by id: a declared class that replaces one, or World Editor's change to it.
+        private static Dictionary<string, ObjectEntry> OriginalsOf(SourceObjectFile table)
+        {
+            var entries = new Dictionary<string, ObjectEntry>(StringComparer.Ordinal);
+            foreach (var entry in table.File.Original)
+            {
+                entries.TryAdd(entry.BaseId, entry);
+            }
+
+            return entries;
+        }
+
+        // A list of paths takes the prefix on each; null for no path, and for a path that has a storage in front of it already.
+        private static string? Prefixed(string? value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return string.Join(",", value.Split(',').Select(path => path.Length == 0 ? path : Fields.AssetPrefix + path.TrimStart()));
+        }
+    }
+}
