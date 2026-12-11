@@ -18,11 +18,18 @@ namespace Moonwell
         /// <summary>The width of a letter a font's table does not list, and of the game's font's; in multiples of the text's height.</summary>
         private const float UnlistedWidth = 0.55f;
 
-        private static readonly Dictionary<string, Dictionary<string, float>> tables = new Dictionary<string, Dictionary<string, float>>();
+        private static Dictionary<string, Dictionary<string, float>> tables = new Dictionary<string, Dictionary<string, float>>();
 
-        private static readonly Dictionary<string, float> unlisted = new Dictionary<string, float>();
+        private static Dictionary<string, float> unlisted = new Dictionary<string, float>();
 
-        private static Dictionary<string, float>? game;
+        private static readonly Dictionary<string, float> game = Game();
+
+        /// <summary>Forgets the fonts given with Register, as the frames package is installed: register them in a component's OnGameStart, not before.</summary>
+        internal static void Reset()
+        {
+            tables = new Dictionary<string, Dictionary<string, float>>();
+            unlisted = new Dictionary<string, float>();
+        }
 
         /// <summary>
         /// Gives a font of the map's own, by the path its Label.Font takes, the width of each letter in <c>characters</c>: the
@@ -46,7 +53,7 @@ namespace Moonwell
         internal static float WidthOf(string font, string letter)
         {
             var key = font.ToLowerInvariant();
-            var table = tables.ContainsKey(key) ? tables[key] : Game();
+            var table = tables.ContainsKey(key) ? tables[key] : game;
             if (table.ContainsKey(letter))
             {
                 return table[letter];
@@ -54,35 +61,30 @@ namespace Moonwell
 
             return tables.ContainsKey(key) ? unlisted[key] : UnlistedWidth;
         }
-        /// <summary>The game's font's estimated widths, made at first use.</summary>
+        /// <summary>The game's font's estimated widths.</summary>
         private static Dictionary<string, float> Game()
         {
-            if (game != null)
-            {
-                return game;
-            }
-
-            game = new Dictionary<string, float>();
-            Give(" ", 0.28f);
-            Give("ijl.,:;'!|", 0.27f);
-            Give("tfIr", 0.36f);
-            Give("()[]{}-/\\\"*", 0.37f);
-            Give("abcdeghknopqsuvxyz", 0.52f);
-            Give("0123456789#$?_~^=+<>", 0.56f);
-            Give("w", 0.74f);
-            Give("m", 0.82f);
-            Give("%&@", 0.85f);
-            Give("ABCDEGHKNOPQRSUVXYZ", 0.68f);
-            Give("FLTJ", 0.58f);
-            Give("MW", 0.9f);
-            return game;
+            var table = new Dictionary<string, float>();
+            Give(table, " ", 0.28f);
+            Give(table, "ijl.,:;'!|", 0.27f);
+            Give(table, "tfIr", 0.36f);
+            Give(table, "()[]{}-/\\\"*", 0.37f);
+            Give(table, "abcdeghknopqsuvxyz", 0.52f);
+            Give(table, "0123456789#$?_~^=+<>", 0.56f);
+            Give(table, "w", 0.74f);
+            Give(table, "m", 0.82f);
+            Give(table, "%&@", 0.85f);
+            Give(table, "ABCDEGHKNOPQRSUVXYZ", 0.68f);
+            Give(table, "FLTJ", 0.58f);
+            Give(table, "MW", 0.9f);
+            return table;
         }
 
-        private static void Give(string letters, float width)
+        private static void Give(Dictionary<string, float> table, string letters, float width)
         {
             for (var i = 0; i < letters.Length; i++)
             {
-                game![letters.Substring(i, 1)] = width;
+                table[letters.Substring(i, 1)] = width;
             }
         }
 

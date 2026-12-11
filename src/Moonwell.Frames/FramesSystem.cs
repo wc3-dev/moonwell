@@ -108,6 +108,7 @@ namespace Moonwell
             gameUis = new Dictionary<int, GameUi>();
             chatBoxes = new Dictionary<int, ChatBox>();
             roots = new List<Frame>();
+            TextMetrics.Reset();
             host.LoadToc(TocFile);
             host.LoadToc(MapTocFile);
             hud = new HudFrames(host);
