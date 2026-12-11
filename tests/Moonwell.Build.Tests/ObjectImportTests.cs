@@ -57,7 +57,7 @@ namespace Moonwell.Build.Tests
             Assert.Contains("    [Replaces]\n    [BeyondLimits(\"MaxLife\")]\n    public sealed class Footman : global::Moonwell.Objects.Human.Units.Footman", units);
             var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
             Assert.Contains("            Set(\"Hbz2\", 2, 45.5f);", abilities);
-            Assert.Contains("            Buffs.Clear();", abilities);
+            Assert.Contains("            Buffs.At(1).Clear();", abilities);
 
             Build(project);
 

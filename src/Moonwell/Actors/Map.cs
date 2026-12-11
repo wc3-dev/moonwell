@@ -18,8 +18,20 @@ namespace Moonwell
         /// <summary>The players the map recommends, as free text such as "Any" or "2-4"; empty keeps the value World Editor set.</summary>
         public string RecommendedPlayers { get; protected set; } = "";
 
-        /// <summary>The game data set the map plays with; Default when the map sets none.</summary>
-        public DataSet DataSet { get; protected set; } = DataSet.Default;
+        /// <summary>The game data set the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads Default.</summary>
+        public DataSet DataSet
+        {
+            get { return dataSet ?? DataSet.Default; }
+            protected set { dataSet = value; }
+        }
+
+        private DataSet? dataSet;
+
+        /// <summary>The game data set the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal DataSet? DataSetSetting
+        {
+            get { return dataSet; }
+        }
 
         /// <summary>The folder of CustomMapData the map's player files go in, letters, digits, hyphens and underscores; empty takes the map's name in letters and digits only, so set it to keep players' files when the name changes.</summary>
         public string SaveFolder { get; protected set; } = "";
@@ -88,8 +100,20 @@ namespace Moonwell
         /// <summary>The command card's own buttons (<c>Commands.Rally = new CommandButton { Tip = "Sync", Column = 3, Row = 2 }</c>): their texts, places and art, which the build writes into the map's files; a button left null keeps the game's.</summary>
         public CommandButtons Commands { get; } = new CommandButtons();
 
-        /// <summary>The game data version the map plays with; ForsakenKingdom, World Editor's default, when the map sets none.</summary>
-        public DataVersion DataVersion { get; protected set; } = DataVersion.ForsakenKingdom;
+        /// <summary>The game data version the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads ForsakenKingdom.</summary>
+        public DataVersion DataVersion
+        {
+            get { return dataVersion ?? DataVersion.ForsakenKingdom; }
+            protected set { dataVersion = value; }
+        }
+
+        private DataVersion? dataVersion;
+
+        /// <summary>The game data version the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal DataVersion? DataVersionSetting
+        {
+            get { return dataVersion; }
+        }
 
         /// <summary>The components the game starts with, added in list order when the game starts; the constructor lists them, or assigns a new list.</summary>
         protected List<GameComponent> Components { get; set; } = new List<GameComponent>();

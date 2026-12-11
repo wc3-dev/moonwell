@@ -170,6 +170,44 @@ namespace Moonwell.Build.Tests
             Assert.Equal(string.Empty, log.ToString());
         }
 
+        [Fact]
+        public void a_map_that_sets_no_data_option_keeps_the_one_world_editor_saved()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var infoPath = Path.Combine(copy, "map", "war3map.w3i");
+            MapInfo info;
+            using (var reader = new BinaryReader(File.OpenRead(infoPath)))
+            {
+                info = reader.ReadMapInfo();
+            }
+
+            info.GameDataSet = GameDataSet.Custom;
+            info.GameDataVersion = GameDataVersion.TFT;
+            using (var writer = new BinaryWriter(File.Create(infoPath)))
+            {
+                writer.Write(info);
+            }
+
+            var project = MapProject.Find(copy);
+
+            Assert.Equal((1, 1), MapSettingsReader.InfoData(project));
+            var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
+            Assert.Equal((1, 1), (settings.DataSet, settings.DataVersion));
+            var log = new StringWriter { NewLine = "\n" };
+            SourceMap.Open(project, settings, log);
+            Assert.DoesNotContain("game data option", log.ToString());
+        }
+
+        [Fact]
+        public void a_map_with_no_info_file_data_option_is_default_forsaken_kingdom()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            var project = MapProject.Find(copy);
+            File.Delete(Path.Combine(copy, "map", "war3map.w3i"));
+
+            Assert.Equal((0, 2), MapSettingsReader.InfoData(project));
+        }
+
         [Theory]
         [InlineData("Survival Harmony", "", "note: the map's name \"TypeScript Template\" in World Editor is replaced by the map class's \"Survival Harmony\"")]
         [InlineData("", "4", "note: the map's recommended players \"Any\" in World Editor is replaced by the map class's \"4\"")]
