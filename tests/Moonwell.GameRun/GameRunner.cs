@@ -71,6 +71,20 @@ public sealed record GameRunOptions
     /// <summary>The folder the copy of <c>War3Preferences.txt</c> is kept in: the runner's own, beside its short copies of maps, not Documents.</summary>
     public string PreferencesKeptIn { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moonwell", "runs");
 
+    /// <summary>
+    /// The lock file held around the keeping and putting back of <c>War3Preferences.txt</c>, the same for every project's runs
+    /// (<see cref="PreferencesLock.DefaultPath"/>), so two runners never change it at once. A run waits for it as long as
+    /// <see cref="WaitForTurn"/> says.
+    /// </summary>
+    public string PreferencesLockFile { get; init; } = PreferencesLock.DefaultPath;
+
+    /// <summary>
+    /// The stages to take a picture of the game's window at: when the run's file gets a line that starts with a stage's start, one
+    /// picture is saved beside the run's file (<see cref="CaptureStage.PathFor"/>). None by default. Taken of the game's own window
+    /// only; on a hidden desktop the game's picture is black inside its frame (game facts), which the run says.
+    /// </summary>
+    public IReadOnlyList<CaptureStage> Capture { get; init; } = Array.Empty<CaptureStage>();
+
     /// <summary>Whether the launch tests play on a hidden desktop: only with MOONWELL_LAUNCH_HIDDEN=1.</summary>
     public static bool LaunchHidden => HiddenFrom(Environment.GetEnvironmentVariable("MOONWELL_LAUNCH_HIDDEN"));
 
@@ -150,6 +164,9 @@ public sealed record GameRunResult(
 
     /// <summary>What became of <c>War3Preferences.txt</c> when the run kept it; null when it did not.</summary>
     public PreferencesReport? Preferences { get; init; }
+
+    /// <summary>What became of each stage asked to be captured (<see cref="GameRunOptions.Capture"/>), in the order given; empty when none was asked.</summary>
+    public IReadOnlyList<CaptureResult> Captures { get; init; } = Array.Empty<CaptureResult>();
 
     /// <summary>What the run did to the settings file, as lines to print: a copy of an earlier run put back, and what the game changed in it; empty when nothing.</summary>
     public IReadOnlyList<string> PreferencesNotes { get; init; } = Array.Empty<string>();
@@ -267,6 +284,7 @@ public static class GameRunner
         try
         {
             WaitUntilFree(game, options.WaitForFree, say);
+            using var settingsLock = PreferencesLock.Acquire(options.PreferencesLockFile, options.WaitForTurn, "Moonwell.GameRun " + Path.GetFileName(map), say);
             var preferences = new Preferences(options.Documents, options.PreferencesKeptIn, () => Preferences.OpenNow(game), say, options.PutBackWithin);
             var notes = new List<string>();
             if (preferences.RecoverLeftover() is { } recovered)
@@ -364,10 +382,11 @@ public static class GameRunner
         var started = DateTime.UtcNow;
         var clock = Stopwatch.StartNew();
         var desktop = options.Hidden ? HiddenDesktop.Create() : null;
+        var captures = new List<CaptureResult>();
         say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}; the run's file is {path}");
         try
         {
-            Watch(options, map, say, watch, path, started, clock, desktop, preferences);
+            Watch(options, map, say, watch, path, started, clock, desktop, preferences, captures);
         }
         finally
         {
@@ -390,11 +409,11 @@ public static class GameRunner
                 desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
                 $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
             }.OfType<string>());
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect));
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { Captures = FinishCaptures(options, captures) };
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
-    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop, Preferences? preferences)
+    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop, Preferences? preferences, List<CaptureResult> captures)
     {
         using (var game = GameJob.Start(options.Program, LaunchArguments(map, options.Hd), desktop))
         {
@@ -422,6 +441,7 @@ public static class GameRunner
                     say($"{elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s: the file holds {watch.Lines.Count} line(s), the last \"{watch.Lines.LastOrDefault()}\"");
                 }
 
+                TakePictures(options, game, watch.Lines, captures, say);
                 if (action == RunAction.Stop)
                 {
                     // A crashed game ends by itself and leaves its crash dialog open, in the job; it is given 2 s to show.
@@ -468,6 +488,53 @@ public static class GameRunner
                 Thread.Sleep(250);
             }
         }
+    }
+
+    // Takes the picture of each stage whose line has come and has none yet.
+    private static void TakePictures(GameRunOptions options, GameJob game, IReadOnlyList<string> lines, List<CaptureResult> captures, Action<string> say)
+    {
+        foreach (var stage in options.Capture)
+        {
+            if (captures.Exists(done => done.Stage == stage) || !lines.Any(line => line.StartsWith(stage.Start, StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            var result = Picture(options, game, stage);
+            say(result.Note);
+            captures.Add(result);
+        }
+    }
+
+    // The picture of one stage, saved beside the run's file; why none was saved, when none was.
+    private static CaptureResult Picture(GameRunOptions options, GameJob game, CaptureStage stage)
+    {
+        var frame = game.Snapshot();
+        if (frame == null)
+        {
+            return new CaptureResult(stage, null, $"capture \"{stage.Start}\": no picture, the game has no window to draw (or Windows would not draw it)");
+        }
+
+        try
+        {
+            var path = stage.PathFor(options.FilePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            System.IO.File.WriteAllBytes(path, PngWriter.Encode(frame));
+            var black = frame.IsBlack ? "; it is all black" + (options.Hidden ? " (the game's picture on a hidden desktop is black inside its frame: game facts)" : " (a window in front of the game, or a game not drawing, can do that)") : "";
+            return new CaptureResult(stage, path, $"capture \"{stage.Start}\": saved {path} ({frame.Width}x{frame.Height}){black}");
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return new CaptureResult(stage, null, $"capture \"{stage.Start}\": the picture was not saved: {problem.Message}");
+        }
+    }
+
+    // The result of every stage asked for, in the order given; a stage whose line never came says so.
+    private static IReadOnlyList<CaptureResult> FinishCaptures(GameRunOptions options, List<CaptureResult> taken)
+    {
+        return options.Capture
+            .Select(stage => taken.Find(done => done.Stage == stage) ?? new CaptureResult(stage, null, $"capture \"{stage.Start}\": no picture, no line of the run started with it"))
+            .ToList();
     }
 
     // Whether another process holds the file open: the game holds the map from the moment it opens it (once it has logged in).

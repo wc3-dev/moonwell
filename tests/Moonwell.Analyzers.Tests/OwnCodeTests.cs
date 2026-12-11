@@ -12,22 +12,11 @@ public class OwnCodeTests(ITestOutputHelper output)
 {
     /// <summary>
     /// The reports left open, each by a piece of its text and why: a report holding one is expected, and each must still
-    /// be reported, so one fixed comes off here.
+    /// be reported, so one fixed comes off here. None is left: the shrinking of a list of frames goes through Scoped.EndSurplus,
+    /// which is [InStep].
     /// </summary>
     private static readonly Dictionary<string, string> Left = new()
     {
-        // Each ends a frame (a cell, a tooltip, a row, a slot) made by an earlier call when a count shrinks or a value is replaced: there is
-        // none while the constructor runs, which the check cannot tell. Narrowing the dispatch of OnEnd by the frame's type would not close
-        // them: End also ends the frame's children, each a Scoped of any class (a Cast's, a component's), so every OnEnd in Moonwell is
-        // reached again through them, and a Cast's ending changes Decks.count.
-        ["Scoreboard() > Scoreboard.Refresh > Scoreboard.Write > Scoped.End"] = "ends a cell made by an earlier write when the rows shrink, of which there is none while the constructor "
-            + "runs; the check cannot tell that the list of cells is empty",
-        ["TalentWindow() > TalentWindow.Refresh > TalentWindow.ShowTip > Frame.Tooltip > Scoped.End"] = "the Tooltip setter ends the tooltip before it, of which there is none "
-            + "while the constructor runs; the check cannot tell that the tooltip is still null",
-        ["ScrollList() > ScrollList.Rows > Scoped.End"] = "ends the last row when Rows shrinks, of which there is none while the constructor runs; the same path through End as the scoreboard's "
-            + "(seen once the subscribed handlers were no longer read as run by the constructor)",
-        ["ShopWindow() > Grid.Columns > Grid.ColumnsSet > SlotGrid.ColumnsSet > SlotGrid.Fit > Scoped.End"] = "ends the last slot when the grid shrinks, of which there is none while the constructor runs; "
-            + "the same path through End as the scoreboard's (seen once the subscribed handlers were no longer read as run by the constructor)",
     };
 
     [Fact]

@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.36.0; the guide for 0.35.0 is at the
-[`v0.35.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.35.0/docs/guide.md).
+This guide describes Moonwell 0.37.0; the guide for 0.36.0 is at the
+[`v0.36.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.36.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -246,6 +246,9 @@ StartHidden = true;                                            // black screen a
   characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
   the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
   sets it without the package.
+- **`OrderedDictionaries`** (`OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
+  the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
+  hash order ([Dictionary order](#dictionary-order) has what it costs).
 - **`Cliffs`** (`Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
   ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
   raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
@@ -562,6 +565,7 @@ public sealed class Champion : Human.Units.Paladin
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
   or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
+  A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070, and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`. A `[Replaces]` buff needs no carrier: it is the game's own buff, which its
@@ -4974,6 +4978,22 @@ cluster.Follow(player);                         // their minimap in a border, wi
   while it cools. The sweep is 64 dark images the build writes into a map that uses the
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
+- `GameButton` is Kit's look laid over one of the game's own command or item buttons, which keep casting, targeting and
+  their own cooldown: an `ActionButton` cannot be one, as it is a button of the map's own. Add it to the screen, size it
+  (0.04 square unless set), and `Follow(player, place)` puts the player's game command button of that place on it with
+  `GamePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
+  button of that slot (0 to 5). A second `Follow` is refused: a game button cannot be taken off a frame it fills. What
+  Kit draws over the game's button takes no click, so the click reaches it: the sweep, `Hotkey`, `Count` and `Selected`
+  as on an `ActionButton`. The sweep follows the cooldown of the first selected unit's ability that sits on that place
+  (`Ability.ButtonRow` times four plus `ButtonColumn`) as a share of the full cooldown when it was first seen running, or
+  the longest left seen; an item button shows the charges of the item in that slot of that unit while it has any, else
+  the `Count` the map set. The selection is read 20 times a second and when it changes. The game's own sweep, hotkey
+  letter and charges are not taken off its button, so they show under Kit's. Seen 12-11: a shown command button has a
+  child of 0.015625 square (two on some), an item button with charges two; a cooldown starting adds two children of size
+  0, hidden; a child the map hides reads hidden 2 s later, and the game shows it again when the unit is selected again.
+  Not checked in the game: whether Kit's frames draw over the game's button, which child is the sweep, the hotkey or the
+  charges, which unit's card the game shows with several selected (the first selected unit is used), the cooldown of
+  an item, and the hotkey, which the map gives.
 - A key that presses an action button is the map's, from `Moonwell.Input`:
 
   ```csharp
@@ -5667,6 +5687,38 @@ A `#pragma warning disable`, `[SuppressMessage]`, `NoWarn` or `.editorconfig` on
 protection. To turn the checks off where you mean it, use `[SyncUnchecked]`. Every build lists each place that turns a
 Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (see The build).
 
+### Dictionary order
+
+A `Dictionary` of string, number or object keys is, in the game's Lua, the table of those keys, which Lua walks in the order of its
+hash: a `foreach` over it, its `Keys` and `Values`, `ToList()`, `First()` and `ToArray()` give an order that changes with the keys
+and with what was added and removed, where .NET gives the order the entries were added in (a removed entry's place going to the next
+one added). A map whose code does not depend on the order does not need anything. For one that does (a `foreach` that picks the first
+fit, a list written out from a `Dictionary`), `OrderedMap` is the way; setting `OrderedDictionaries = true;` in the map class is the
+other, for code that cannot change: the build then links `moonwell.ordered.lua` after the core system, and every `Dictionary` with
+string, number or object keys is one that keeps its entries in an array as .NET's does, with a table of key to place beside it. After
+any run of adds, sets, removes and clears it lists as .NET's does (Moonwell's tests check 16,000 random steps against .NET's
+`Dictionary`). It throws what the plain one throws, a `foreach` that adds or removes a key included. A `Dictionary` with a comparer, or
+with keys that have their own `GetHashCode` (a record, a struct with `GetHashCode`), is ordered either way.
+
+Its cost, measured in a Lua 5.4 on a desktop (not the game's 5.3, so the times compare one `Dictionary` with the other), 300,000 entries
+with int keys and with string keys, the faster of seven runs, two sets of runs, in milliseconds:
+
+| for 300,000 entries | int keys, plain | int keys, ordered | string keys, plain | string keys, ordered |
+|---|---|---|---|---|
+| `Add` into an empty one | 50 to 75 | 57 to 65 | 95 to 103 | 131 to 134 |
+| `dict[key]`, found | 15 to 25 | 16 | 40 to 44 | 53 to 54 |
+| `dict[key] = value`, key there | 24 to 37 | 19 | 48 to 53 | 58 to 59 |
+| `TryGetValue`, key not there | 34 to 56 | 27 | 63 to 69 | 67 |
+| `foreach` over all | 98 to 156 | 85 to 153 | 125 to 131 | 84 |
+| `Remove` every other | 33 to 35 | 35 to 58 | 51 to 57 | 58 to 59 |
+| `Add` those again | 18 | 19 to 34 | 33 to 36 | 40 to 44 |
+| memory for the entries | 42 bytes each | 98 bytes each | 42 bytes each | 98 bytes each |
+
+So it is about as fast as the plain table to look up, set and walk, up to a third slower to add and remove, and holds the entries in
+twice and a third the memory, which matters for a `Dictionary` of hundreds of thousands of entries and not for one of hundreds. The
+runs vary by a fifth either way (`OrderedDictionaryTests`, in `Moonwell.Lua.Tests`, prints them: `dotnet test --logger
+"console;verbosity=detailed"`). Not checked in the game's own Lua. A NaN key stops the script with either.
+
 ## Files and sharing
 
 `PlayerFile.Write(player, "settings.txt", text)` writes a file on that player's computer, in
@@ -6327,7 +6379,7 @@ Moonwell builds with.
 | MW0056 | `new Dictionary<Quest, int>()` or `new OrderedMap<Quest, int>()` where `Quest` is a class of the map's with static setup, a static field given a value that is no constant or a static constructor: the setup runs while the script loads, and the map can stop there with nothing on the screen (see The build) | the static field in another class or set on first use, or another key; a `HashSet` or an `OrderedSet` is fine |
 | MW0060 | a struct's field or auto-property given a value where it is declared (`public int X = 5;`), and a struct's constructor without parameters: in the game's Lua every `S` has the value, `default(S)`, a new array's items and an unset field too, where .NET has 0, and `new S()` skips the constructor's body | the values set in a constructor that takes parameters, or a class; a `record struct S(int X, int Y)` is fine |
 | MW0061 | a `char` from 0x80 up written as a constant: `'é'`, `'→'`, `(char)233`, a `const char` (the Lua's text is bytes: one from 0x80 to 0xFF is a single byte that is no letter, so made into text it is a wrong byte, and `Split('é')` and `Contains('é')` never match; one from 256 up is made into text as its UTF-8, joined too since the fork's 2.0.4-moonwell.33; `text[i]` and a `foreach` over text give bytes, so `text[i] == 'é'`, a `switch` on such a char and `Count(c => c == '→')` never match either) | a string: `text.Split("é")`, `text.Contains("é")`, `sb.Append("é")`; a letter inside a string, and a `char` read from a string, are fine |
-| MW0062 | a `/* */` comment whose first `[` opens a Lua long bracket closed later in it (`/* t[[1]] */`, `/* [=[ a ]=] */`): CSharp.lua writes what stands between the brackets into the script as Lua, so the script stops loading or runs it | a `//` comment, or the brackets parted (`[ [`); a comment between a type's members or inside an expression is left alone |
+| MW0062 | a `/* */` comment whose first `[` opens a Lua long bracket closed later in it (`/* t[[1]] */`, `/* [=[ a ]=] */`): CSharp.lua writes what stands between the brackets into the script as Lua, so the script stops loading or runs it | a `//` comment, or the brackets parted (`[ [`); a comment between a type's members or inside an expression is left alone; Lua written on purpose (`/*[[ print(1) ]]*/`, which the game runs and .NET skips) under `#pragma warning disable MW0062` around the comment, which the build lists with what is turned off |
 | MW0063 | a private static field, property, event or method of a generic type named through the type with other type arguments than its own, inside it: `Pool<int>.count` or `Pool<string>.Take()` in `Pool<T>`: the Lua keeps it only in the code of the type's own, so the read, write or call stops the script | the member `internal`; through its own type parameters (`Pool<T>.count`) it is fine, and so is a constant |
 | MW0064 | an enum or `char` given to a type parameter of a generic method or type of the map's own whose code makes it into text (`static string Show<T>(T v) => "v=" + v;` called with `Color.Green` or `'a'`): there it shows its number (`v=5`, `v=97`), and with `where T : Enum` the script stops | the text given: `Show(Color.Green.ToString())`; .NET's own generic types and LINQ show the name |
 | MW0065 | an interpolated string given to a `StringBuilder`'s `Append` or `AppendLine` that reads that builder after other text (`sb.Append($"[{sb.Length}]")`): C# has appended the text before the hole when it reads it, the game's Lua makes the whole string first | the builder read into a local before the call; `Insert`, and a first hole, are fine |
@@ -6358,7 +6410,7 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | an `out` variable declared after the first test of a `||` chain and read by a later test of it (`if (a == null || !map.TryGetValue(k, out var v) || v > 3)`) | the later test reads nil, so the condition is true | the tests before it in a condition of their own |
 | `Length`, an index (`text[i]`), `IndexOf`, `Substring`, `ToUpper` or `ToLower` on text holding a letter from 0x80 up (`"café"`, `"ÄÖ"`) | they count and change bytes: `"café".Length` is 5, `"éa".IndexOf('a')` is 2, `"éa"[0]` is half a letter, and `ToUpper` and `ToLower` leave such letters as they are | keep such text whole (show it, join it, compare it whole), or work on ASCII text |
 | a `char` from 0x80 to 0xFF made from a number while the game runs (`(char)n`) and then made into text (joined, in a hole, `ToString()`, `StringBuilder.Append`, `string.Join`) | one byte that is no letter | a string; one from 256 up is written as its UTF-8 |
-| a `char` from 256 up made while the game runs and compared with one read from text (`text[i] == c`, a `switch` on `text[i]`, a dictionary keyed by the chars of a text), or given to `char.ToLower`, `char.ToUpper`, `char.IsLetter` or `char.Parse` | never equal, as a char read from text is a byte; `ToLower` and `ToUpper` leave it as it is, `IsLetter` is false, `Parse` throws | compare text with text (`text.Contains("→")`) |
+| a `char` from 256 up made while the game runs and compared with one read from text (`text[i] == c`, a `switch` on `text[i]`, a dictionary keyed by the chars of a text), or given to `char.Parse` | never equal, as a char read from text is a byte; `Parse` throws. `char.IsLetter`, `IsUpper`, `IsLower`, `ToUpper` and `ToLower` of a char made from a number are .NET's since Moonwell 0.37.0 | compare text with text (`text.Contains("→")`) |
 | half a surrogate pair in a string (`"\uD800"`) | the text is UTF-8 bytes, which cannot hold it: the length and the chars differ | whole pairs only (`"😀"` is fine) |
 | an anonymous object made into text (`new { X = 1 }.ToString()`, `$"{a}"`) | `System.AnonymousType` | text of your own (`$"{a.X} {a.Y}"`) or a `record` |
 | a record's `ToString` where the record has a public field, or a property that is not public or is static | the field is left out, and the other property is shown | properties for what `ToString` shows, or a `ToString` of your own |
@@ -6829,3 +6881,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
 | MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
+| MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |

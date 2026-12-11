@@ -651,6 +651,32 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
+        /// A generic type that names itself with an argument built from its own parameter loads (CSharp.lua 2.0.4-moonwell.38):
+        /// <c>Pool&lt;T&gt;</c> naming <c>Pool&lt;List&lt;T&gt;&gt;</c> made <c>Pool&lt;List&lt;List&lt;T&gt;&gt;&gt;</c> and so on while loading,
+        /// until the memory ran out.
+        /// </summary>
+        public static void GrowingTypeArgument(FakeWorld world)
+        {
+            Expect.Equal(100, GrowingPool<int>.Count(), "the wrapped instance's static");
+        }
+
+        /// <summary>
+        /// A char from 128 up made while the game runs is a letter and has its case as on .NET (CoreSystem 2.0.3-moonwell.19):
+        /// IsLetter was false for e acute and ToUpper left a final sigma as it was.
+        /// </summary>
+        public static void WideCharLetters(FakeWorld world)
+        {
+            var acute = 233;
+            var sigma = 962;
+            var de = 1044;
+            Expect.Equal(true, char.IsLetter((char)acute), "e acute is a letter");
+            Expect.Equal(201, (int)char.ToUpper((char)acute), "E acute");
+            Expect.Equal(931, (int)char.ToUpper((char)sigma), "a final sigma's capital");
+            Expect.Equal(true, char.IsUpper((char)de), "a Cyrillic capital");
+            Expect.Equal(1076, (int)char.ToLower((char)de), "its small letter");
+        }
+
+        /// <summary>
         /// A static method read as a delegate runs its class's static setup in Lua, where .NET does not (J372, CSharp.lua
         /// 2.0.4-moonwell.35): the compiled class holds its `static` function until its table is first indexed, and reading the
         /// method is such an index. Analyzer MW0067 follows a static method given as a delegate into its class for this. A
@@ -1690,6 +1716,14 @@ namespace Moonwell.Testing
     internal static class TaggedPlain
     {
         public static bool Made() => new MoonwellCompilerBases.Plain() != null;
+    }
+
+    /// <summary>A generic type that names itself with an argument built from its own parameter.</summary>
+    internal sealed class GrowingPool<T>
+    {
+        internal static int Size = 100;
+
+        internal static int Count() => GrowingPool<List<T>>.Size;
     }
 
     /// <summary>J500's shape: an outer type and a nested one with methods of the same names.</summary>

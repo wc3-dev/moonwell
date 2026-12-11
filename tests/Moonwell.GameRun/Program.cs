@@ -10,7 +10,7 @@ const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--hd <0|2>] [--game <exe>] [--docs <folder>]
-                            [--kept-in <folder>]
+                            [--kept-in <folder>] [--lock <file>] [--capture <start>]...
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData; GameRun reads only
                     lines framed via Preload("\")\n" + line + "\n//") and ignores plain Preload(line) calls
       --over        the line that ends the run (default "-- run over")
@@ -31,6 +31,14 @@ const string Usage = """
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
       --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (the game's -hd)
       --kept-in     where the copy of the settings file is kept (default %LOCALAPPDATA%\Moonwell\runs)
+      --lock        the lock file held while the settings file may change, the same for every project's runs so that two
+                    runners never change the file at once (default %LOCALAPPDATA%\Moonwell\War3Preferences.lock). A run
+                    waits for it as long as --wait-free says. Another program takes part by opening that file with no sharing
+      --capture     a start of a line the map writes: when the run's file gets a line that starts with it, a picture of the
+                    game's own window is saved as a PNG beside the run's file, named after it and the start (run.txt and
+                    "shot a" give run.shot_a.png); repeatable, one picture for each. The picture is of the game's window
+                    only, never of the screen. On a hidden desktop it is black inside its frame (game facts), and the run says
+                    so ("capture:" lines before the verdict)
 
     The game saves --hd, and --hidden's windowmode=0, to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
@@ -51,6 +59,8 @@ var expect = new List<string>();
 var program = GameRunOptions.DefaultProgram;
 string? docs = null;
 string? keptIn = null;
+string? lockFile = null;
+var capture = new List<string>();
 var waitFree = TimeSpan.Zero;
 var hidden = false;
 int? hd = null;
@@ -80,6 +90,8 @@ for (var i = 0; i < args.Length; i++)
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
             case "--kept-in": keptIn = Value(); break;
+            case "--lock": lockFile = Value(); break;
+            case "--capture": capture.Add(Value()); break;
             default:
                 if (argument.StartsWith("--", StringComparison.Ordinal) || map != null)
                 {
@@ -105,6 +117,18 @@ if (map == null || file == null)
     return 2;
 }
 
+IReadOnlyList<CaptureStage> stages;
+try
+{
+    stages = CaptureStage.ParseAll(capture);
+}
+catch (ArgumentException problem)
+{
+    Console.Error.WriteLine(problem.Message);
+    Console.Error.WriteLine(Usage);
+    return 2;
+}
+
 var options = new GameRunOptions
 {
     Map = map,
@@ -117,6 +141,7 @@ var options = new GameRunOptions
     WaitForTurn = waitFree,
     Hidden = hidden,
     Hd = hd,
+    Capture = stages,
     StandInGame = Environment.GetEnvironmentVariable("MOONWELL_GAMERUN_STAND_IN") == "1",
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
@@ -128,6 +153,11 @@ if (docs != null)
 if (keptIn != null)
 {
     options = options with { PreferencesKeptIn = keptIn };
+}
+
+if (lockFile != null)
+{
+    options = options with { PreferencesLockFile = lockFile };
 }
 
 GameRunResult result;
@@ -154,6 +184,11 @@ foreach (var line in result.Lines)
 foreach (var note in result.PreferencesNotes)
 {
     Console.WriteLine("preferences: " + note);
+}
+
+foreach (var picture in result.Captures)
+{
+    Console.WriteLine("capture: " + picture.Note);
 }
 
 Console.WriteLine(result.Verdict);

@@ -2349,6 +2349,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.menu-end-game-panel", Run = FramesRowsCases.MenuEndGamePanel });
             list.Add(new Case { Name = "frames.find-game-frames", Run = FramesRowsCases.FindGameFrames });
             list.Add(new Case { Name = "kit.action-button-selected", Run = FramesRowsCases.ActionButtonSelected });
+            list.Add(new Case { Name = "kit.game-button-follows", Run = GameButtonCases.FollowFillsTheGameButton });
+            list.Add(new Case { Name = "kit.game-button-places", Run = GameButtonCases.PlacesAreChecked });
+            list.Add(new Case { Name = "kit.game-button-sweep", Run = GameButtonCases.SweepFollowsTheAbilityOnThatPlace });
+            list.Add(new Case { Name = "kit.game-button-selection", Run = GameButtonCases.NothingSelectedDrawsNothing });
+            list.Add(new Case { Name = "kit.game-button-charges", Run = GameButtonCases.ItemButtonShowsCharges });
+            list.Add(new Case { Name = "kit.game-button-corners", Run = GameButtonCases.HotkeyAndSelected });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
             list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
@@ -3308,6 +3314,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.primary-parameter-non-literal-default", Run = CompilerCases.PrimaryParameterNonLiteralDefault });
             list.Add(new Case { Name = "compiler.static-method-read-as-delegate", Run = CompilerCases.StaticMethodReadAsDelegate });
             list.Add(new Case { Name = "compiler.nested-method-named-like-outer", Run = CompilerCases.NestedMethodNamedLikeOuter });
+            list.Add(new Case { Name = "compiler.growing-type-argument", Run = CompilerCases.GrowingTypeArgument });
+            list.Add(new Case { Name = "compiler.library.wide-char-letters", Run = CompilerCases.WideCharLetters });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });

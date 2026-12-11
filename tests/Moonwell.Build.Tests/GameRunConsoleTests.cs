@@ -136,7 +136,7 @@ namespace Moonwell.Build.Tests
 
             var runner = Path.Combine(AppContext.BaseDirectory, "Moonwell.GameRun.exe");
             Assert.True(File.Exists(runner), runner + " is not beside the tests");
-            var command = $"\"{runner}\" \"{map}\" --file run.txt --hd 2 --game \"{fake}\" --docs \"{documents}\" --kept-in \"{kept}\" --limit 3000 --load-limit 3000 --stall 3000";
+            var command = $"\"{runner}\" \"{map}\" --file run.txt --hd 2 --game \"{fake}\" --docs \"{documents}\" --kept-in \"{kept}\" --lock \"{Path.Combine(root, "settings.lock")}\" --limit 3000 --load-limit 3000 --stall 3000";
             var environment = new Dictionary<string, string>
             {
                 ["MOONWELL_GAMERUN_STAND_IN"] = "1",

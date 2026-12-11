@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -44,6 +45,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterGameSyntaxNodeAction(Constructor, SyntaxKind.ConstructorDeclaration);
+        context.RegisterGameSyntaxNodeAction(GameReached, SyntaxKind.ConstructorDeclaration);
         context.RegisterGameOperationAction(LevelSet, OperationKind.PropertyReference);
         context.RegisterGameSyntaxNodeAction(DefaultOfKind, SyntaxKind.InvocationExpression);
         context.RegisterGameOperationAction(DefaultSet, OperationKind.PropertyReference, OperationKind.FieldReference);
@@ -180,6 +182,29 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
             else if (node is InvocationExpressionSyntax invocation)
             {
                 CheckClassDefault(context, invocation, type);
+            }
+        }
+    }
+
+    // MW0070: a declared class's constructor that calls a native, or a member of Moonwell marked to make a handle or change the game, itself or through
+    // the map's own methods, accessors and constructors it calls, which the build runs with no game. A member marked [BuildSafe] is accepted.
+    // shortcut: a virtual call is followed to the member it names, not to an override, and a field initializer is not read; revisit if a map shows one.
+    private static void GameReached(SyntaxNodeAnalysisContext context)
+    {
+        var constructor = (ConstructorDeclarationSyntax)context.Node;
+        if (constructor.Modifiers.Any(SyntaxKind.StaticKeyword)
+            || context.SemanticModel.GetDeclaredSymbol(constructor, context.CancellationToken)?.ContainingType is not { } type || !IsDeclared(type))
+        {
+            return;
+        }
+
+        foreach (var node in GameReach.Walk(constructor))
+        {
+            if (GameReach.Reached(context.Compilation, node, new HashSet<ISymbol>(SymbolEqualityComparer.Default), 0, context.CancellationToken) is { } reached)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.GameInDeclaration, node.GetLocation(), node.ToString(),
+                    "reaches the game" + (reached.Path.Length == 0 ? string.Empty : " through " + reached.Path) + ": " + reached.What
+                    + " needs it, and the build runs this constructor with no game; put the work in OnCreated, or the class's reaction for it, or mark a setup call that does nothing with the game [BuildSafe]"));
             }
         }
     }

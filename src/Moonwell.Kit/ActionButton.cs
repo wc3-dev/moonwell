@@ -134,27 +134,35 @@ namespace Moonwell
 
         private void MakeEdges()
         {
-            edges = new Image[4];
+            edges = MakeEdges(this, theme);
+        }
+
+        /// <summary>The four edges of a selection frame round a frame, made on it in the theme's Selected texture: top, bottom, left, right.</summary>
+        internal static Image[] MakeEdges(Frame host, Theme theme)
+        {
+            var edges = new Image[4];
             for (var i = 0; i < edges.Length; i++)
             {
-                var edge = Add(new Image { Texture = theme.Selected });
+                var edge = host.Add(new Image { Texture = theme.Selected });
                 var top = i == 0;
                 var bottom = i == 1;
                 var left = i == 2;
-                edge.Attach(top || left ? FramePoint.TopLeft : FramePoint.BottomRight, this, top || left ? FramePoint.TopLeft : FramePoint.BottomRight);
+                edge.Attach(top || left ? FramePoint.TopLeft : FramePoint.BottomRight, host, top || left ? FramePoint.TopLeft : FramePoint.BottomRight);
                 if (top || bottom)
                 {
-                    edge.Attach(top ? FramePoint.TopRight : FramePoint.BottomLeft, this, top ? FramePoint.TopRight : FramePoint.BottomLeft);
+                    edge.Attach(top ? FramePoint.TopRight : FramePoint.BottomLeft, host, top ? FramePoint.TopRight : FramePoint.BottomLeft);
                     edge.Height = EdgeThickness;
                 }
                 else
                 {
-                    edge.Attach(left ? FramePoint.BottomLeft : FramePoint.TopRight, this, left ? FramePoint.BottomLeft : FramePoint.TopRight);
+                    edge.Attach(left ? FramePoint.BottomLeft : FramePoint.TopRight, host, left ? FramePoint.BottomLeft : FramePoint.TopRight);
                     edge.Width = EdgeThickness;
                 }
 
                 edges[i] = edge;
             }
+
+            return edges;
         }
 
         /// <summary>The seconds of cooldown left; 0 when none runs.</summary>
@@ -213,14 +221,26 @@ namespace Moonwell
         /// <summary>Draws the sweep's image for the share left, only when its 64th changes.</summary>
         private void Paint()
         {
-            var now = cooldown > 0.0f ? (int)Math.Ceiling(left / cooldown * SweepSteps) : 0;
+            var now = SweepStep(left, cooldown);
             if (now == step)
             {
                 return;
             }
 
             step = now;
-            sweep.Texture = now == 0 ? Image.Blank : SweepFolder + now + ".blp";
+            sweep.Texture = SweepTexture(now);
+        }
+
+        /// <summary>The 64ths of dark left of a cooldown of the seconds with the seconds left; 0 when none runs.</summary>
+        internal static int SweepStep(float left, float cooldown)
+        {
+            return cooldown > 0.0f ? (int)Math.Ceiling(left / cooldown * SweepSteps) : 0;
+        }
+
+        /// <summary>The sweep's image for a step: blank for 0.</summary>
+        internal static string SweepTexture(int step)
+        {
+            return step == 0 ? Image.Blank : SweepFolder + step + ".blp";
         }
     }
 }
