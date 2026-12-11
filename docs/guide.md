@@ -131,7 +131,8 @@ build, which names it.
 `Map.cs` holds the one class of the project that inherits `Map`. Its constructor sets `Name`, `Author`, `Description`
 and `RecommendedPlayers`; one left empty keeps World Editor's value, and one that replaces a different value there is
 noted by the build. `DataSet` and `DataVersion` pick the balance the
-map plays with, as World Editor's Data Set and Data Version. `Components` lists the game components the game
+map plays with, as World Editor's Data Set and Data Version; a map that sets neither keeps the ones World Editor saved in
+`war3map.w3i`, which is what an imported map plays with (the build notes a map that changes them). `Components` lists the game components the game
 starts with: `Components.Add(new Start(), new Rules());` adds them, and `Components = new() { new Start(), new Rules() };`
 replaces the list.
 
@@ -467,11 +468,24 @@ public sealed class Champion : Human.Units.Paladin
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
-  Castle its later levels need. Read in C#, such a list is level 1's with the changes.
-- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`. A reference an ability has for each level, such as
+  Castle its later levels need. Read in C#, such a list is level 1's with the changes. `At(level)` changes the list of one
+  level only, after what is done to the list itself: `Requires.At(2).Set<Keep>()` changes level 2's requirements and
+  leaves the others, and a field with no list for each level fails the build. The list keeps each class once; where the
+  game's own data repeats an entry (an item listing one ability four times), `Clear()` and then `Append<T>()` for each
+  keeps the repeat, and the build counts it toward the field's most entries. An object no class names (one an imported
+  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id: `Requires.Add("tec1")`,
+  `Remove("tec1")`, `Append("tec1")`, `Contains("tec1")`. The id is not checked in the C#; the build writes it as it is.
+  Not checked in the game.
+- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
+  `Clear()` for none, where the standard object has one and the map's has not (a summoning ability that summons nothing
+  at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
-  `SummonedUnitType[2].Set<Boss>()`, and levels you leave keep the game's own object. Levels count from 1. Read it with
-  `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability that has one.
+  `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
+  Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
+  that has one.
+- A choice the game's data leaves empty has a `None` member: a hero with no primary attribute (`AttributeType.None`), a
+  unit with no weapon (`WeaponType.None`), move type (`MoveType.None`) or shadow (`ShadowImage.None`). The object file
+  holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
   map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
@@ -6141,8 +6155,11 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
-  classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
-  files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  classes cannot say (a field Moonwell has no table of, an empty choice that has no `None`) stays whole in the object
+  files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
+  files, or one of the game's that Moonwell has no class of, names it by its id (`Requires.Add("tec1")`). An emptied
+  reference is `Clear()` and an empty choice `None`; a list that repeats an entry is built by `Append`, and a list the
+  game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
   and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
@@ -6154,10 +6171,22 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
   shows, since the build refuses a comma there.
+- A map saved with its own tables (`Units\UnitData.slk` and the others, an SLK-optimised map) keeps its custom objects in
+  them, and its object files hold only what the tables leave out: `import` says so in one note and does not read the
+  tables, so the objects whose base is none of the game's stay in the object files (which need the tables, kept in the map
+  folder) and the others are read as changes to the game's objects. Not checked against a real map beyond the notes.
+- A protected map names few of its files (no `(listfile)`). `import` reads every file it can open, tries each path it
+  finds written in them (a model's textures, a table's models, a `.toc`'s frame files) and the names of the game's own
+  tables a map replaces, and copies what that names; it says how many files it found names for, and warns with the kinds
+  and sizes of the files that stay unnamed, which are not in the project (the map is the only copy). The game's own list
+  of file names is not used.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
-  `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+  `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads. Moonwell's
+  `main` replaces the old one, so what the old `main` did besides those three does not run: `import` warns when the
+  script defines none of the three (a protected script, or a `main` inside an outer `do ... end`) and names the functions
+  the old `main` calls that Moonwell's does not, which are to be moved to C# or called from `OldScript.OnGameStart`.
 - A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
   each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
   `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,

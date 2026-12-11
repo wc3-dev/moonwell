@@ -12,8 +12,10 @@ namespace Moonwell.Build
     /// object files becomes a declared class in <c>Objects/</c>, a new one with its <c>[ObjectId]</c> and a changed standard one
     /// <c>[Replaces]</c>, each field set as the standard classes have it (a property, <c>Set(field, level, value)</c> for one
     /// value per level, a list or reference by its classes), and leaves the files. An object with a field the classes cannot
-    /// say (no such field, an id with no class, a choice no value of its enum, an emptied list) stays whole in the files,
-    /// which the build keeps beside the declared ones, and the log names it with why.
+    /// say (no such field, an id no object has, a choice no value of its enum) stays whole in the files, which the build keeps
+    /// beside the declared ones, and the log names it with why. An object a class names but cannot say itself is named by its id
+    /// (<c>Requires.Add("tec1")</c>), a list that repeats an entry is built by <c>Append</c>, a list of one level by <c>At(level)</c>,
+    /// and an empty choice or reference is <c>None</c> or <c>Clear()</c> (J253 to J255).
     /// </summary>
     public static class ObjectImport
     {
@@ -174,8 +176,22 @@ namespace Moonwell.Build
                 }
             }
 
+            // A map whose own tables replace the game's (an SLK-optimised one) keeps its custom objects in them and only what the tables
+            // leave out in the object files: an object of such a map has a base that is none of the game's, one note for all (J250).
+            var tables = ReplacedTables(project.MapFolder);
+            var noBase = tables.Count == 0 ? 0 : kept.Count(one => one.Key.Base == null);
+            if (noBase > 0)
+            {
+                log.WriteLine($"moonwell: the map is SLK-optimised: it replaces {string.Join(", ", tables)}, where its custom objects are, and its object files hold only what those leave out. Import does not read the tables, so {noBase} objects whose base is none of the game's stay in the object files, which need the tables (they stay in the map folder), and the others are read as changes to the game's objects, which the tables may redefine");
+            }
+
             foreach (var (one, why) in kept)
             {
+                if (tables.Count > 0 && one.Base == null)
+                {
+                    continue;
+                }
+
                 log.WriteLine($"moonwell: kept {one.Id} in the object files: {why}");
                 foreach (var warning in warnings.GetValueOrDefault(one) ?? new List<string>())
                 {
@@ -222,6 +238,22 @@ namespace Moonwell.Build
             }
 
             log.WriteLine($"moonwell: {converted} of {objects.Count} objects are C# classes in {Folder}");
+        }
+
+        // The game's tables the map folder replaces with its own (Units\UnitData.slk and the others under Units and Doodads), by the paths it has them.
+        private static List<string> ReplacedTables(string mapFolder)
+        {
+            var tables = new List<string>();
+            foreach (var folder in new[] { "Units", "Doodads" })
+            {
+                var path = Path.Combine(mapFolder, folder);
+                if (Directory.Exists(path))
+                {
+                    tables.AddRange(Directory.GetFiles(path, "*.slk").Select(file => folder + "\\" + Path.GetFileName(file)).Order(StringComparer.OrdinalIgnoreCase));
+                }
+            }
+
+            return tables;
         }
 
         // A field id as the standard fields and a class's Set("Crs", ...) have it: an object file holds a three-character id with a
