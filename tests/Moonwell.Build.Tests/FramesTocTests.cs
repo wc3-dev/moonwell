@@ -37,6 +37,15 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_text_file_carries_the_slim_panel_template()
+        {
+            var text = FramesToc.TextTemplates(new string[0]);
+            Assert.Contains("Frame \"BACKDROP\" \"MoonwellSlimBackdrop\" {", text);
+            Assert.Contains("BackdropCornerSize  0.0125,", text);
+            Assert.Contains(@"BackdropEdgeFile  ""UI\Widgets\EscMenu\Human\human-options-menu-border.blp""", text);
+        }
+
+        [Fact]
         public void a_map_with_the_kit_carries_the_sweeps_64_images_and_one_without_none()
         {
             var root = Path.Combine(Path.GetTempPath(), "moonwell-toc-" + Guid.NewGuid().ToString("N"));

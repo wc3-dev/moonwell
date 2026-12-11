@@ -4278,7 +4278,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   icon.Tween(1f, Ease.InOutSine, t => icon.Scale = 1f + 0.2f * t);
   ```
 - `Panel` holds others and has the game's window look (`EscMenuBackdrop`) unless its `Template` says otherwise;
-  `Template = ""` makes an empty one that draws nothing. `Label` shows `Text` in the game's font, set where its
+  `Template = ""` makes an empty one that draws nothing.
+  The window's border is thick, 0.024 on each side, so a compact panel looks big and a child placed 0.008 from the
+  edge lies on it. `Inset` (since 0.38.0) is the border's width for the panel's `Template`: 0.024 for the window,
+  0 for an empty template, 0.01 for the slim look; a map's own template reads 0.024 unless it sets `Inset`. Place
+  children from it: `Offset = new Vector2(panel.Inset, -panel.Inset)` from the top left. `Slim = true` (since 0.38.0,
+  or `Template = Panel.SlimTemplate`) gives a thin border from the same art as the window, made smaller; not checked
+  in the game. `Label` shows `Text` in the game's font, set where its
   `Alignment` says (a `FramePoint`: `Left` for the middle of the left edge; `TopLeft` unless set). `Size` sets the
   text's height in the units `Screen.DesignHeight` sets (12 is the game's own at 768), `Font` a `.ttf` in the map's
   assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow and `Outline` a colour
