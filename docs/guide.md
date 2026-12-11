@@ -98,6 +98,10 @@ starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <
 digit, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
 too; before it `moonwell new` refused a name that was no namespace.
 
+The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
+width and height in tiles, each a multiple of 32 from 32 to 480. To change the size of a map
+that exists, see [Another size for the ground](#another-size-for-the-ground).
+
 A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
 the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
 version, when this machine has it, and say so. It finds that version in the map's local tool manifest
@@ -219,7 +223,8 @@ StartHidden = true;                                            // black screen a
   else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
   edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
   higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
-  area's camera bounds.
+  area's camera bounds. `CameraBounds` cannot make the ground larger, as it stays inside the ground; `moonwell resize`
+  makes the ground itself another size ([Another size for the ground](#another-size-for-the-ground)).
 - **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
   at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
   after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
@@ -6417,6 +6422,44 @@ well, in place of the project's.
   (`moonwell import <map> Scratch`) to get them: files go into `assets/` at the same paths, and objects are declared
   with the same ids. A protected map may hide a file's name, so one it gives no name may be missing from the list.
 
+### Another size for the ground
+
+`moonwell resize <folder> <width> <height>` (since 0.39.0) makes the map's ground another size. The width and height are
+in tiles, each a multiple of 32 from 32 to 480. That is the rule in War3Net's map factory, and 480 by 480 is the largest map
+the game's notes here use; the limits are not checked in World Editor.
+The folder is the project's, and may be left out in the project's own folder. Close World Editor first: the command
+writes the map's files.
+
+The ground's size is in several files, and the command writes them all, so they stay the same size:
+
+| File in `map.w3x/` | What the command does |
+|---|---|
+| `war3map.w3e` | Keeps the corners that stay, byte for byte, but for the border mark, which follows the size. New corners are flat: height 0, no water, the map's first ground tile, cliff level 2, as War3Net makes a new map's ground |
+| `war3map.wpm` | Keeps the cells that stay. The border's cells (not walkable, flyable or buildable) and the open ground's are set again by the new size. New cells are open ground, or border |
+| `war3map.shd` | Keeps the shadows that stay. New cells have none |
+| `war3mapMap.blp` or `.tga` | Draws the old picture over the ground that stays, the picture's average colour over the new ground, and black outside the playable area. It is 256 by 256 as before. The picture is written anew, so a BLP is encoded again |
+| `war3map.mmp` | Moves each icon to the place of its start location or gold mine in the new picture, and removes one outside the playable area |
+| `war3map.w3i` | Sets the playable area and the camera bounds. Nothing else in it changes |
+
+- **The old ground stays at the bottom left, where it is in the world.** The ground's lower left corner does not move,
+  and the new ground grows to the right and up, or is cut from the right and the top. So what is placed in the map
+  stays at its place on the ground. A map made at the middle of the world, from 0, 0, is no longer in the middle after
+  it grows. `moonwell new --size` centres the ground, as World Editor does for a new map.
+- **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
+  in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
+  less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
+  from the margins. A `CameraBounds` in the map class still replaces the playable area at every build, so check it.
+- **Things the new ground leaves outside stop the command.** It lists the start locations, units, items, doodads,
+  destructables, cliff doodads, regions and cameras outside the new ground, and changes nothing. Move them in World
+  Editor, or run it again with `--drop-outside`: it removes them, and cuts a region the edge crosses to the edge. Those
+  inside stay. Positions in code (`Slot.Start`, a `Vector2`) and the start positions in `war3map.w3i` are not checked.
+- A map without `war3map.wpm` or `war3map.shd` gets none. A pathing or shadow file that is not the size of the ground
+  stops the command, naming it.
+- A ground of the same size is left as it is.
+- The command makes the files only. It is **not checked in the game**: a resized map loading, the camera, the minimap
+  and the border's pathing have not been seen there. Open the map in World Editor to see the ground and calculate the
+  shadows again if you want them to follow doodads.
+
 ## C# the game's Lua cannot run
 
 Moonwell turns your C# into Lua with CSharp.lua, and the game runs the Lua. A few C# forms stop the compiler, write
@@ -6669,6 +6712,8 @@ ends with 2.
 | Command | What it does |
 |---|---|
 | `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
+| `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
+| `moonwell resize [folder] <width> <height>` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
 | `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |

@@ -15,7 +15,8 @@ namespace Moonwell.Tool
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
-            ("new", "<name> [--namespace <Name>]"),
+            ("new", "<name> [--namespace <Name>] [--size <width> <height>]"),
+            ("resize", "[folder] <width> <height> [--drop-outside]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads] [--write]"),
             ("clean", "[folder]"),
@@ -108,8 +109,11 @@ namespace Moonwell.Tool
                 switch (options.Command)
                 {
                     case "new":
-                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace);
+                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null);
                         say.Result($"Made {folder}");
+                        break;
+                    case "resize":
+                        Resize(options, say);
                         break;
                     case "import" when options.Terrain:
                         Terrain(options, say);
@@ -183,7 +187,7 @@ namespace Moonwell.Tool
         // is no map's, or the map is pinned to this version or to none, or this is the version a command was passed to.
         private static int? PassOn(Options options, string[] args, Say say)
         {
-            if (options.Command is "new" or "import" && !options.Terrain
+            if (options.Command is "new" or "import" or "resize" && !options.Terrain
                 || Environment.GetEnvironmentVariable(PinnedVersion.PassedOn) != null)
             {
                 return null;
@@ -468,6 +472,20 @@ namespace Moonwell.Tool
             }
         }
 
+        private static void Resize(Options options, Say say)
+        {
+            IReadOnlyList<string> changed;
+            using (var log = say.Log())
+            {
+                changed = MapResize.Run(options.Folder, options.Width, options.Height, options.DropOutside, log);
+            }
+
+            if (changed.Count > 0)
+            {
+                say.Result($@"Wrote {string.Join(", ", changed)} in {MapProject.Find(options.Folder).MapName}\");
+            }
+        }
+
         private static void Objects(string folder, Say say)
         {
             var objects = MapObjects.List(folder, TextWriter.Null);
@@ -653,7 +671,7 @@ namespace Moonwell.Tool
         private static bool TryParse(string[] args, out Options options, out string problem)
         {
             options = new Options();
-            if (args.Length == 0 || !new[] { "build", "run", "watch", "new", "import", "clean", "objects" }.Contains(args[0]))
+            if (args.Length == 0 || !new[] { "build", "run", "watch", "new", "resize", "import", "clean", "objects" }.Contains(args[0]))
             {
                 // moonwell alone, or asked for help, is no mistake: it gets the usage with no error.
                 problem = args.Length == 0 || args[0] is "--help" or "-h" ? string.Empty : $"unknown command '{args[0]}'";
@@ -708,6 +726,16 @@ namespace Moonwell.Tool
                 {
                     options.Namespace = args[++i];
                 }
+                else if (argument == "--drop-outside" && options.Command == "resize")
+                {
+                    options.DropOutside = true;
+                }
+                else if (argument == "--size" && options.Command == "new" && i + 2 < args.Length && TryTiles(args[i + 1], out var across) && TryTiles(args[i + 2], out var up))
+                {
+                    options.Width = across;
+                    options.Height = up;
+                    i += 2;
+                }
                 else if (argument == "--game" && options.Command is "run" or "watch" && i + 1 < args.Length)
                 {
                     options.Game = args[++i];
@@ -718,9 +746,10 @@ namespace Moonwell.Tool
                     options.Graphics = graphics;
                     i++;
                 }
-                else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : 1))
+                else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : options.Command == "resize" ? 3 : 1))
                 {
                     problem = argument == "--namespace" && options.Command == "new" ? "--namespace needs a name"
+                        : argument == "--size" && options.Command == "new" ? "--size needs a width and a height in tiles, such as --size 128 128"
                         : argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
                         : argument == "--graphics" && options.Command is "run" or "watch" ? "--graphics takes classic, reforged, 0 or 2"
                         : argument == "--out" && builds ? "--out needs a path"
@@ -744,6 +773,16 @@ namespace Moonwell.Tool
                 options.Source = positionals.Count == 2 ? positionals[0] : string.Empty;
                 options.Name = positionals.Count == 2 ? positionals[1] : string.Empty;
             }
+            else if (options.Command == "resize")
+            {
+                // The folder, when given, comes first; the width and the height are the last two.
+                if (positionals.Count is 2 or 3 && TryTiles(positionals[^2], out var width) && TryTiles(positionals[^1], out var height))
+                {
+                    options.Width = width;
+                    options.Height = height;
+                    options.Folder = positionals.Count == 3 ? positionals[0] : ".";
+                }
+            }
             else if (positionals.Count == 1)
             {
                 options.Folder = positionals[0];
@@ -754,12 +793,19 @@ namespace Moonwell.Tool
             problem = gameGiven && !options.Launch ? "--game needs --run"
                 : options.Graphics != null && !options.Launch ? "--graphics needs --run"
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
+                : options.Command == "resize" && options.Width == 0 ? "resize needs a width and a height in tiles, after the folder when there is one"
                 : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
                 : options.Write && !options.Terrain ? "--write needs --terrain"
                 : options.Terrain && positionals.Count == 0 ? "import --terrain needs a map"
                 : options.Command == "import" && !options.Terrain && positionals.Count != 2 ? "import needs a map and a name"
                 : string.Empty;
             return problem.Length == 0;
+        }
+
+        // A whole number of tiles; whether World Editor allows it is the command's to say.
+        private static bool TryTiles(string text, out int tiles)
+        {
+            return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out tiles) && tiles > 0;
         }
 
         // A build failure the build view has shown already.
@@ -809,6 +855,14 @@ namespace Moonwell.Tool
 
             // import --terrain --write: change the map's files, not only tell what would change.
             public bool Write { get; set; }
+
+            // new --size, resize: the ground's width and height in tiles; 0 when not given.
+            public int Width { get; set; }
+
+            public int Height { get; set; }
+
+            // resize --drop-outside: remove the placed things the new ground leaves outside, not refuse.
+            public bool DropOutside { get; set; }
 
             public bool Release { get; set; }
 

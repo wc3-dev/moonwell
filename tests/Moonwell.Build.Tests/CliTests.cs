@@ -14,7 +14,8 @@ namespace Moonwell.Build.Tests
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
             "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
-            "moonwell new           <name> [--namespace <Name>]\n" +
+            "moonwell new           <name> [--namespace <Name>] [--size <width> <height>]\n" +
+            "moonwell resize        [folder] <width> <height> [--drop-outside]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
             "moonwell clean         [folder]\n" +
@@ -189,6 +190,13 @@ namespace Moonwell.Build.Tests
         [InlineData("unknown option '--release' for new", "new", "One", "--release")]
         [InlineData("--namespace needs a name", "new", "One", "--namespace")]
         [InlineData("unknown option '--namespace' for build", "build", "--namespace", "X")]
+        [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "128")]
+        [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "wide", "128")]
+        [InlineData("resize needs a width and a height in tiles, after the folder when there is one", "resize")]
+        [InlineData("resize needs a width and a height in tiles, after the folder when there is one", "resize", "128")]
+        [InlineData("resize needs a width and a height in tiles, after the folder when there is one", "resize", "Map", "128")]
+        [InlineData("unexpected argument 'x'", "resize", "Map", "128", "128", "x")]
+        [InlineData("unknown option '--drop-outside' for new", "new", "One", "--drop-outside")]
         [InlineData("import needs a map and a name", "import")]
         [InlineData("import needs a map and a name", "import", "old.w3x")]
         [InlineData("unexpected argument 'Two'", "import", "old.w3x", "One", "Two")]
