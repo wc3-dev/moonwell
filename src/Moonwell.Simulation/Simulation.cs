@@ -363,7 +363,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The map's save folder as the build picks it (FileStore.FolderOf): its SaveFolder, else its name, else its project's, in letters, digits, hyphens and underscores only; "Map" with none. In Lua the project's name is not known.</summary>
+        /// <summary>The map's save folder as the build picks it (FileStore.FolderOf): its SaveFolder, else its name, else its project's, in letters and digits only, and hyphens and underscores in a SaveFolder the map sets; "Map" with none. In Lua the project's name is not known.</summary>
         private static string FolderOf(Map map)
         {
 #if MOONWELL_LUA
@@ -377,7 +377,7 @@ namespace Moonwell
                 for (var j = 0; j < names[i].Length; j++)
                 {
                     var c = names[i][j];
-                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (i == 0 && (c == '-' || c == '_')))
                     {
                         folder.Append(c);
                     }

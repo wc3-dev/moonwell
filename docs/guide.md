@@ -3611,7 +3611,7 @@ public class GuardTests
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
-  map project's name, in letters, digits, hyphens and underscores only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
+  map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
@@ -5535,7 +5535,7 @@ Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (se
 `PlayerFile.Write(player, "settings.txt", text)` writes a file on that player's computer, in
 `Documents\Warcraft III\CustomMapData\` and the map's save folder, replacing what it held; no other machine writes
 anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.cs`), else its name, in letters and
-digits, hyphens and underscores only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
+digits only; a `SaveFolder` keeps hyphens and underscores too, where a folder taken from the name keeps the spelling it has had, so players' saves stay found. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
 back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
