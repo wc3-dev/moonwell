@@ -700,6 +700,15 @@ destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an 
 icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
 the type's declared values, and are empty for an id with neither.
 
+`ObjectTypes.TrainsOf(id)` gives the unit types a type trains, as its Techtree - Units Trained list holds them (a
+barracks' footman, rifleman and knight, an altar's heroes), in the list's order and empty for a type that trains none. The
+natives read no such list, and the runtime holds only the fields a map reads of a type's default object, so the build
+writes the whole table, every standard type's and every type of the map's own (a declared class's list, else its
+standard root's; World Editor's changes included), into a map whose own code calls `TrainsOf`. The same on every
+machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
+never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
+Not checked in the game: what a type trains is the data's, and the game's own list is only read from the files.
+
 ## Components and reactions
 
 A reaction is a method on the thing involved: `OnDamaged`, `OnDeath` and `OnKill` on a unit, `OnCast` on an ability,
