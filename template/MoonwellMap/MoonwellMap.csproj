@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Most packages put their types in the Moonwell namespace: write using Moonwell; for Frames, Input, Kit, Damage, Stats, Maths, Terrain, Pathing, Physics, Areas and Interactions, not using Moonwell.Frames; (CS0234). Only Objects, AI, AI.Combat, Procgen, Spells, Json and BuildTime have a namespace of their own. -->
     <PackageReference Include="Moonwell.Objects" Version="MOONWELL_VERSION" />
     <!-- For damage reactions in stages (before and after armor, lethal, landed), take the comment off the next line. -->
     <!-- <PackageReference Include="Moonwell.Damage" Version="MOONWELL_VERSION" /> -->
