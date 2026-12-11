@@ -84,14 +84,15 @@ namespace Moonwell.Build
             }
 
             var (slots, teams) = ReadSlots(map, name);
+            var (infoSet, infoVersion) = InfoData(project);
             return new MapSettings(
                 name,
                 ReadSetting(map, "Name"),
                 ReadSetting(map, "Author"),
                 ReadSetting(map, "Description"),
                 ReadSetting(map, "RecommendedPlayers"),
-                ReadNumber(map, "DataSet"),
-                ReadNumber(map, "DataVersion"),
+                ReadOptionalNumber(map, "DataSetSetting") ?? infoSet,
+                ReadOptionalNumber(map, "DataVersionSetting") ?? infoVersion,
                 ReadSetting(map, "SaveFolder"),
                 ReadSetting(map, "SaveKey"),
                 slots,
@@ -322,6 +323,46 @@ namespace Moonwell.Build
         private static string ReadSetting(object map, string property)
         {
             return (string?)SettingOf(map, property).GetValue(map) ?? string.Empty;
+        }
+
+        // A setting the map left null (an enum that crosses the load context as its number); null for none.
+        private static int? ReadOptionalNumber(object map, string property)
+        {
+            return SettingOf(map, property, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) is { } value ? Convert.ToInt32(value, CultureInfo.InvariantCulture) : null;
+        }
+
+        // The data set and version World Editor saved in the map's info file, as the numbers of Moonwell.DataSet and Moonwell.DataVersion;
+        // a map that sets none keeps them (J265). Default and Forsaken Kingdom, World Editor's own, when the map has no info file.
+        internal static (int Set, int Version) InfoData(MapProject project)
+        {
+            War3Net.Build.Info.MapInfo? info;
+            try
+            {
+                info = War3Net.Build.Map.Open(project.MapFolder, War3Net.Build.MapFiles.Info).Info;
+            }
+            catch (Exception)
+            {
+                info = null;
+            }
+
+            if (info == null)
+            {
+                return (0, 2);
+            }
+
+            var set = info.GameDataSet switch
+            {
+                War3Net.Build.Info.GameDataSet.Custom => 1,
+                War3Net.Build.Info.GameDataSet.Melee => 2,
+                _ => 0,
+            };
+            var version = info.GameDataVersion switch
+            {
+                War3Net.Build.Info.GameDataVersion.RoC => 0,
+                War3Net.Build.Info.GameDataVersion.TFT => 1,
+                _ => 2,
+            };
+            return (set, version);
         }
 
         // The enum crosses the load context as its number.

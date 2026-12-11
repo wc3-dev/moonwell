@@ -12,8 +12,10 @@ namespace Moonwell.Build
     /// object files becomes a declared class in <c>Objects/</c>, a new one with its <c>[ObjectId]</c> and a changed standard one
     /// <c>[Replaces]</c>, each field set as the standard classes have it (a property, <c>Set(field, level, value)</c> for one
     /// value per level, a list or reference by its classes), and leaves the files. An object with a field the classes cannot
-    /// say (no such field, an id with no class, a choice no value of its enum, an emptied list) stays whole in the files,
-    /// which the build keeps beside the declared ones, and the log names it with why.
+    /// say (no such field, an id no object has, a choice no value of its enum) stays whole in the files, which the build keeps
+    /// beside the declared ones, and the log names it with why. An object a class names but cannot say itself is named by its id
+    /// (<c>Requires.Add("tec1")</c>), a list that repeats an entry is built by <c>Append</c>, a list of one level by <c>At(level)</c>,
+    /// and an empty choice or reference is <c>None</c> or <c>Clear()</c> (J253 to J255).
     /// </summary>
     public static class ObjectImport
     {
@@ -174,8 +176,22 @@ namespace Moonwell.Build
                 }
             }
 
+            // A map whose own tables replace the game's (an SLK-optimised one) keeps its custom objects in them and only what the tables
+            // leave out in the object files: an object of such a map has a base that is none of the game's, one note for all (J250).
+            var tables = ReplacedTables(project.MapFolder);
+            var noBase = tables.Count == 0 ? 0 : kept.Count(one => one.Key.Base == null);
+            if (noBase > 0)
+            {
+                log.WriteLine($"moonwell: the map is SLK-optimised: it replaces {string.Join(", ", tables)}, where its custom objects are, and its object files hold only what those leave out. Import does not read the tables, so {noBase} objects whose base is none of the game's stay in the object files, which need the tables (they stay in the map folder), and the others are read as changes to the game's objects, which the tables may redefine");
+            }
+
             foreach (var (one, why) in kept)
             {
+                if (tables.Count > 0 && one.Base == null)
+                {
+                    continue;
+                }
+
                 log.WriteLine($"moonwell: kept {one.Id} in the object files: {why}");
                 foreach (var warning in warnings.GetValueOrDefault(one) ?? new List<string>())
                 {
@@ -222,6 +238,22 @@ namespace Moonwell.Build
             }
 
             log.WriteLine($"moonwell: {converted} of {objects.Count} objects are C# classes in {Folder}");
+        }
+
+        // The game's tables the map folder replaces with its own (Units\UnitData.slk and the others under Units and Doodads), by the paths it has them.
+        private static List<string> ReplacedTables(string mapFolder)
+        {
+            var tables = new List<string>();
+            foreach (var folder in new[] { "Units", "Doodads" })
+            {
+                var path = Path.Combine(mapFolder, folder);
+                if (Directory.Exists(path))
+                {
+                    tables.AddRange(Directory.GetFiles(path, "*.slk").Select(file => folder + "\\" + Path.GetFileName(file)).Order(StringComparer.OrdinalIgnoreCase));
+                }
+            }
+
+            return tables;
         }
 
         // A field id as the standard fields and a class's Set("Crs", ...) have it: an object file holds a three-character id with a
@@ -271,7 +303,7 @@ namespace Moonwell.Build
                     && field.Held.GetGenericArguments()[0] is { IsGenericType: true } reference && reference.GetGenericTypeDefinition().Name.StartsWith("ObjectRef", StringComparison.Ordinal))
                 {
                     // A reference of each level: the level's own Name[level].Set.
-                    line = field.Property == null ? null : LevelReference(field, Math.Max(1, mod.Level), given, classes, standards);
+                    line = field.Property == null ? null : LevelReference(field, Math.Max(1, mod.Level), given, classes, fileIds, standards);
                     if (line == null && Missing(given, classes, fileIds, standards) is { } absent)
                     {
                         warnings.Add($"{one.Id} ({one.ClassName}) has {fieldId} naming {absent}, which no object of the map or of the game has; a class cannot name it, so the object stays in the object files");
@@ -301,7 +333,9 @@ namespace Moonwell.Build
                 }
                 else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Object", StringComparison.Ordinal))
                 {
-                    line = field.Property == null ? null : References(field, given, classes, standards, ref lifts);
+                    line = field.Property == null
+                        ? ReferencesById(fieldId, mod.Level, given, classes, fileIds, standards)
+                        : References(field, given, classes, standards, ref lifts, fileIds, mod.Level > 0 && field.Held.Name.StartsWith("ObjectList", StringComparison.Ordinal) ? mod.Level : 0);
                     if (line == null && Missing(given, classes, fileIds, standards) is { } absent)
                     {
                         warnings.Add($"{one.Id} ({one.ClassName}) has {fieldId} naming {absent}, which no object of the map or of the game has; a class cannot name it, so the object stays in the object files");
@@ -393,16 +427,41 @@ namespace Moonwell.Build
             return text.ToString();
         }
 
-        // A reference of one level set by its class: Name[level].Set<Class>(); null for none, or an id no class names.
-        private static string? LevelReference(Field field, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards)
+        // A list or reference of a field with no property, which a class can set only by its id: Set("icid", "A000"); null for an id no
+        // object has.
+        private static string? ReferencesById(string fieldId, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, Standards standards)
         {
-            if (value is not FieldValue.Text text || text.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() is not { } id)
+            if (value is not FieldValue.Text text || Missing(value, classes, fileIds, standards) != null)
             {
                 return null;
             }
 
+            var literal = Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(text.Value, true);
+            return level > 0 ? $"Set(\"{fieldId}\", {level.ToString(CultureInfo.InvariantCulture)}, {literal});" : $"Set(\"{fieldId}\", {literal});";
+        }
+
+        // A reference of one level: Name[level].Set<Class>(), Set("id") for an object no class names (kept in the files, or a standard
+        // one Moonwell has no class of) or Clear() for none; null for an id no object has.
+        private static string? LevelReference(Field field, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, Standards standards)
+        {
+            if (value is not FieldValue.Text text)
+            {
+                return null;
+            }
+
+            var at = $"{field.Property}[{level.ToString(CultureInfo.InvariantCulture)}]";
+            if (text.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() is not { } id)
+            {
+                return $"{at}.Clear();";
+            }
+
             var name = classes.TryGetValue(id, out var own) ? own : standards.Find(id) is { } standard ? GlobalName(standard) : null;
-            return name == null ? null : $"{field.Property}[{level.ToString(CultureInfo.InvariantCulture)}].Set<{name}>();";
+            if (name != null)
+            {
+                return $"{at}.Set<{name}>();";
+            }
+
+            return fileIds.Contains(id) || (standards.Data != null && standards.Data.AllIds().Contains(id)) ? $"{at}.Set(\"{id}\");" : null;
         }
 
         // The first id of a list or reference that no object has: not a class of the import, not an object of the map's files, not
@@ -419,27 +478,36 @@ namespace Moonwell.Build
                 .FirstOrDefault(id => !classes.ContainsKey(id) && standards.Find(id) == null && !fileIds.Contains(id) && !game.Contains(id));
         }
 
-        // A list or reference set by its classes: the map's own new objects by theirs, the rest by their standard class. "lifts"
-        // is set when the list is longer than its field's MaxEntries, which only [BeyondLimits] allows, as for a text's entries.
-        internal static string? References(Field field, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards, ref bool lifts)
+        // A list or reference set by its classes: the map's own new objects by theirs, the rest by their standard class, and an
+        // object no class names (one kept in the object files, or a standard one Moonwell has no class of) by its id. "lifts" is set
+        // when the list is longer than its field's MaxEntries, which only [BeyondLimits] allows, as for a text's entries. A list the
+        // game's data repeats an entry in is built by Append, which keeps the repeat; a list of one level of a field with a list for
+        // each (a spell book's) by At(level); an emptied list or reference is Clear() (J253 to J255).
+        internal static string? References(Field field, FieldValue value, IReadOnlyDictionary<string, string> classes, Standards standards, ref bool lifts, ISet<string>? fileIds = null, int level = 0)
         {
-            var property = field.Property!;
             var held = field.Held;
+            var property = level > 0 ? $"{field.Property!}.At({level.ToString(CultureInfo.InvariantCulture)})" : field.Property!;
             if (value is not FieldValue.Text text)
             {
                 return null;
             }
 
-            var names = new List<string>();
+            // Each entry as C# names it: a class, or the id of an object with no class.
+            var entries = new List<(string Name, bool IsId)>();
+            var game = fileIds == null || standards.Data == null ? null : standards.Data.AllIds();
             foreach (var id in text.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             {
                 if (classes.TryGetValue(id, out var own))
                 {
-                    names.Add(own);
+                    entries.Add((own, false));
                 }
                 else if (standards.Find(id) is { } standard)
                 {
-                    names.Add(GlobalName(standard));
+                    entries.Add((GlobalName(standard), false));
+                }
+                else if (fileIds != null && (fileIds.Contains(id) || (game != null && game.Contains(id))))
+                {
+                    entries.Add((id, true));
                 }
                 else
                 {
@@ -447,16 +515,39 @@ namespace Moonwell.Build
                 }
             }
 
-            // An emptied list is cleared; an emptied reference cannot be told from one never set, so it stays in the files.
-            if (names.Count == 0)
+            var isList = held.Name.StartsWith("ObjectList", StringComparison.Ordinal);
+            if (entries.Count == 0)
             {
-                return held.Name.StartsWith("ObjectList", StringComparison.Ordinal) ? $"{property}.Clear();" : null;
+                return $"{property}.Clear();";
             }
 
-            // The list keeps each class once, and the build counts it as it grows.
-            lifts |= field.Rules.MaxEntries is { } most && names.Distinct().Count() > most;
-            var lines = new List<string> { $"{property}.Set<{string.Join(", ", names.Take(8))}>();" };
-            lines.AddRange(names.Skip(8).Select(name => $"{property}.Add<{name}>();"));
+            if (!isList)
+            {
+                var (name, isId) = entries[0];
+                return isId ? $"{property}.Set(\"{name}\");" : $"{property}.Set<{name}>();";
+            }
+
+            lifts |= field.Rules.MaxEntries is { } most && entries.Count > most;
+            var lines = new List<string>();
+            string One(string verb, (string Name, bool IsId) entry) => entry.IsId ? $"{property}.{verb}(\"{entry.Name}\");" : $"{property}.{verb}<{entry.Name}>();";
+            if (entries.Select(entry => entry.Name).Distinct(StringComparer.Ordinal).Count() != entries.Count)
+            {
+                lines.Add($"{property}.Clear();");
+                lines.AddRange(entries.Select(entry => One("Append", entry)));
+                return string.Join("\n            ", lines);
+            }
+
+            var first = entries.TakeWhile(entry => !entry.IsId).Take(8).ToList();
+            if (first.Count > 0)
+            {
+                lines.Add($"{property}.Set<{string.Join(", ", first.Select(entry => entry.Name))}>();");
+            }
+            else
+            {
+                lines.Add($"{property}.Clear();");
+            }
+
+            lines.AddRange(entries.Skip(first.Count).Select(entry => One("Add", entry)));
             return string.Join("\n            ", lines);
         }
 

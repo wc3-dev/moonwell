@@ -215,6 +215,11 @@ namespace Moonwell.Objects
                 }
 
                 var made = new ObjectList<T>(entries);
+                if (StandardValues.Read != null)
+                {
+                    made.StandardAt = level => StandardEntries(ReadText(owner, field, level) ?? ReadText(owner, field, 0));
+                }
+
 #if !MOONWELL_LUA
                 if (this.owner != null)
                 {
