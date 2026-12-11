@@ -122,7 +122,7 @@ public class ConstructorTests
                 "'Life' is the unit's value in the game: a unit starts with full life; set MaxLife",
                 "'Add' starts a component in the game, which a declared class's constructor cannot do; use Components.Add(...)",
                 "'Kill' calls the game, which a declared class's constructor cannot do; game work starts from a reaction or the game's start",
-                "'Level' is the hero's level in the game: a hero starts at level 1; its level is not declared",
+                "'Level' is the hero's level in the game: a hero starts at level 1; its level is not declared (Set(\"ulev\", n) declares World Editor's Stats - Level)",
             },
             MapCode.MessagesOfFile("""
                 using Moonwell;
@@ -297,13 +297,9 @@ public class ConstructorTests
     }
 
     [Fact]
-    public void a_heros_level_set_by_its_field_is_the_same_error()
+    public void a_heros_level_set_by_its_field_declares_its_world_editor_level()
     {
-        Assert.Equal(
-            new[]
-            {
-                "'Set(\"ulev\")' is the hero's level in the game: a hero starts at level 1; its level is not declared",
-            },
+        Assert.Empty(
             MapCode.MessagesOfFile("""
                 using Moonwell;
                 using Moonwell.Objects;
