@@ -21,7 +21,7 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">There is no game to read common.j and Blizzard.j from, the C# does not compile to Lua, or Lua does not load the script.</exception>
         public static string Compile(MapProject project, War3Net.Build.Map map, string targetPath, bool release, TextWriter? log = null)
         {
-            var script = Compile(project, map, targetPath, release, null, null, log, out var files);
+            var script = Compile(project, map, targetPath, release, null, null, log, out var files, out _);
             script = Timed(log, "check that Lua loads the script", () =>
             {
                 LuaLoad.Check(script, files);
@@ -69,7 +69,7 @@ namespace Moonwell.Build
             {
                 written = marked.LeftOut;
                 return ObjectLua.Definitions(declarations.Used, written);
-            }, log, out var files);
+            }, log, out var files, out var gameNames);
             if (log != null)
             {
                 log.WriteLine($"time: {written.Count} of {declarations.Objects.Count} object classes only declare and are written without CSharp.lua");
@@ -91,6 +91,11 @@ namespace Moonwell.Build
             script = Timed(log, "check that Lua loads the script", () =>
             {
                 LuaLoad.Check(script, files);
+                return script;
+            });
+            Timed(log, "construct the declared classes in Lua", () =>
+            {
+                LuaLoad.Construct(script, gameNames, declarations.Objects.Select(declared => declared.ClassName).ToList(), files);
                 return script;
             });
             script = Timed(log, "line table", () => LineTable.Apply(script, files));
@@ -118,12 +123,14 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string>? leftOut,
             Func<MarkedProject, string>? objectsLibrary,
             TextWriter? log,
-            out IReadOnlyList<string> files)
+            out IReadOnlyList<string> files,
+            out IReadOnlyCollection<string> gameNames)
         {
             var fallback = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(GameScripts.Variable))
                 ? Path.Combine(project.BuildFolder, "scripts")
                 : null;
             var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot, fallback, log);
+            gameNames = GameScripts.Names(commonJ, blizzardJ);
 
             var luaFolder = Path.Combine(project.GeneratedFolder, "lua");
             var libraries = ScriptLibraries.Extract(targetPath, luaFolder, !release);

@@ -53,6 +53,7 @@ namespace Moonwell
         // [ChangesState]: a stat is kept by name (Stat.Named) and read on every unit and player, so one made inside Local.For
         // would be one machine's only. The ready-made stats made with it at their first use are found by name either way.
         [ChangesState]
+        [BuildSafe]
         public Stat(string name, float baseValue = 0.0f, float? least = null, float? most = null, bool whole = false)
         {
             Name = name;
