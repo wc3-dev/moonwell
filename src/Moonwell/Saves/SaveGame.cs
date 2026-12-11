@@ -17,7 +17,7 @@ namespace Moonwell
         public const string DefaultSlot = "save";
 
         // A chat line holds 127 characters, and "-load " takes 6 (game facts, 11-03).
-        private const int ChatLetters = 121;
+        private const int ChatLetters = SaveParts.Line;
 
         // What a save's seal is made for, so that a sealed file of another kind is no save.
         private const string Kind = "save";
@@ -42,8 +42,17 @@ namespace Moonwell
         public string Code { get; internal set; } = "";
 
         /// <summary>
-        /// Saves for a player into a slot: sets <see cref="Code"/> on every machine, and writes the code to the slot's file on
-        /// the player's computer. A slot is letters, digits, <c>-</c> and <c>_</c>.
+        /// What the player types to load the save on another computer, after <c>-load </c>, one line each; empty until the last
+        /// <see cref="Save"/>, and when the code needs more than 8 parts (it still loads from its file). A code that fits a chat
+        /// line is one line, the code itself; a longer one is numbered parts, <c>1/3 ...</c>, <c>2/3 ...</c>, <c>3/3 ...</c>, typed
+        /// in order and read with <see cref="Typed"/> (since 0.39.0).
+        /// </summary>
+        [LocalSafe]
+        public List<string> Lines { get; internal set; } = new List<string>();
+
+        /// <summary>
+        /// Saves for a player into a slot: sets <see cref="Code"/> and <see cref="Lines"/> on every machine, and writes the code
+        /// to the slot's file on the player's computer. A slot is letters, digits, <c>-</c> and <c>_</c>.
         /// </summary>
         public static void Save(Player player, SaveGame save, string slot = DefaultSlot)
         {
@@ -54,6 +63,7 @@ namespace Moonwell
             }
 
             save.Code = Encode(codec, player, save);
+            save.Lines = LinesOf(save);
             if (IsSlot(slot, "SaveGame.Save"))
             {
                 PlayerFile.Write(player, slot + ".pld", save.Code);
@@ -69,6 +79,25 @@ namespace Moonwell
         {
             var codec = CodecOf(typeof(T), "SaveGame.FromCode");
             return codec == null ? null : (T?)Decode(codec, player, text);
+        }
+
+        /// <summary>
+        /// Takes what a player typed after <c>-load </c> (since 0.39.0), as chat reaches every machine: a whole code gives
+        /// <see cref="TypedStatus.Code"/> at once, and a numbered part (<c>2/3 ...</c>, from <see cref="Lines"/>) is kept until the
+        /// parts 1 to n have come in order; the last gives <see cref="TypedStatus.Code"/> with the joined code, to give
+        /// <see cref="FromCode{T}"/>. A part with a wrong letter, from another code, repeated, out of order, or past 8 parts is
+        /// <see cref="TypedStatus.Refused"/> with a message to show the player, and the parts before it stay. A part 1 of
+        /// another code starts over.
+        /// </summary>
+        public static TypedCode Typed(Player player, string text)
+        {
+            return SaveParts.Take(player, text);
+        }
+
+        /// <summary>Forgets the parts a player has typed so far (since 0.39.0), to start a code again.</summary>
+        public static void ForgetTyped(Player player)
+        {
+            SaveParts.Forget(player);
         }
 
         /// <summary>Registers a save class's id and the code that writes and reads it: the code the build writes for each save class calls it.</summary>
@@ -89,6 +118,7 @@ namespace Moonwell
         {
             codecs = null;
             key = null;
+            SaveParts.Reset();
         }
 
         /// <summary>Reads a player's save from a slot's file on their computer, shares it, and hands it to every machine, as a child of the scope.</summary>
@@ -133,13 +163,26 @@ namespace Moonwell
                 return dashed;
             }
 
-            var plain = CodeLetters.Encode(bytes, false);
-            if (plain.Length > ChatLetters)
+            return CodeLetters.Encode(bytes, false);
+        }
+
+        private static List<string> LinesOf(SaveGame save)
+        {
+            var code = save.Code;
+            var lines = new List<string>();
+            if (code.Length <= ChatLetters)
             {
-                Dev.Report("SaveGame.Save", Names.NameOf(save) + "'s code is " + plain.Length + " letters, more than the " + ChatLetters + " a chat line holds after \"-load \": it still loads from its file, but cannot be typed");
+                lines.Add(code);
+                return lines;
             }
 
-            return plain;
+            lines = SaveParts.Split(code);
+            if (lines.Count == 0)
+            {
+                Dev.Report("SaveGame.Save", Names.NameOf(save) + "'s code is " + code.Length + " letters, more than the " + SaveParts.MostParts + " parts of a chat line each hold: it still loads from its file, but cannot be typed");
+            }
+
+            return lines;
         }
 
         private static SaveGame? Decode(Codec codec, Player player, string text)

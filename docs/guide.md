@@ -1612,7 +1612,7 @@ stage: the flat amounts added, the percents added, the multipliers multiplied, a
   Add a stat to the end of a set only, and never reorder one.
 
 A stat takes six floats, 24 bytes, in the save, and a code the player types holds about 60 bytes ([Saves](#saves)), so a
-save of more than two stats is too long to type in chat, though it loads from its file as any save does. A part class of
+save of more than two stats is typed in parts ([Saves](#saves)), though it loads from its file as any save does. A part class of
 Moonwell's own cannot be a saved member in place of the list: the build takes part classes from the map's own assemblies
 only.
 
@@ -5913,10 +5913,40 @@ public sealed class Saving : PlayerComponent
 Slots keep several saves apart, one file each: `"paladin"` and `"mage"` are letters, digits, `-` and `_`, and with no
 slot named a save goes in one default slot. A code holds one save and can be loaded into any slot.
 
-The map hears `-load` with a chat command (under Players): `Command("load", (player, rest) => ...)` gives the code as
-`rest` for `FromCode`. A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of
-save, which a typical RPG save fits. A code longer than that drops its dashes. A development build reports a save
-too long for a chat line; it still loads from its file.
+The map hears `-load` with a chat command (under Players): `Command("load", (player, rest) => ...)` gives what was typed
+as `rest`. Prefer files: `Load` reads the slot's file and needs no typing. A typed code is for another computer, where the
+file is not.
+
+A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of save. A code that fits is one line, as
+before, and `FromCode(player, rest)` reads it. A longer code is typed in numbered parts, up to 8, which is about 565 bytes
+of save. `save.Lines` (since 0.39.0), set by `SaveGame.Save`, holds the lines to show the player, each one to type after
+`-load `: one line for a short code, `1/3 ...`, `2/3 ...`, `3/3 ...` for a long one, and none for a save that needs more
+than 8 parts (a development build reports it; it still loads from its file). A part line is the number and the count,
+then letters: 2 for the code's tag, 2 for the part's check and up to 113 of the code. `SaveGame.Typed(player, rest)`
+(since 0.39.0) takes each line the player types and says what it made:
+
+```csharp
+Command("load", (player, rest) =>
+{
+    var typed = SaveGame.Typed(player, rest);
+    if (typed.Status != TypedStatus.Code) { player.Print(typed.Message); return; }   // waiting, or refused
+    var save = SaveGame.FromCode<RpgSave>(player, typed.Code);
+    if (save == null) { player.Print("That is no save of yours."); return; }
+    // make the hero
+});
+
+SaveGame.Save(player, save, "paladin");
+foreach (var line in save.Lines) player.Print("-load " + line);                       // what to type
+```
+
+`Waiting` says which part comes next, as "Part 1/3 taken: type part 2/3". `Refused` says why: a letter is wrong or the
+part is cut off (its own check fails), the part is from another code than the ones before it (its tag differs), it was
+already typed, it comes too soon, there is no part 1 yet, or its numbers are no part (a count under 2 or over 8). A refused
+part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, and
+`SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
+checks it whole, so a code of another player, class or key gives null from `FromCode`. Parts are kept for each player.
+Typing parts is tested in .NET and in Lua; not checked in the game, nor that the game's chat event gives a 127-character
+line whole.
 
 A save is sealed under the map's `SaveKey` for the player's name and the save class: encrypted with ChaCha20, with a
 check of 8 bytes from HMAC-SHA256. Without the key a save cannot be read, changed or made, so a code is no use to
