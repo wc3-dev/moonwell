@@ -2966,6 +2966,30 @@ namespace Moonwell.Engine
         /// <summary>SetLightningColor.</summary>
         public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
 
+        /// <summary>CreateImage, with no height or origin.</summary>
+        public image MakeImage(string file, float left, float bottom, float width, float height, int layer) => Natives.CreateImage(file, width, height, 0.0f, left, bottom, 0.0f, 0.0f, 0.0f, 0.0f, layer);
+
+        /// <summary>SetImagePosition.</summary>
+        public void PlaceImage(image image, float left, float bottom) => Natives.SetImagePosition(image, left, bottom, 0.0f);
+
+        /// <summary>ShowImage.</summary>
+        public void ShowImage(image image, bool shown) => Natives.ShowImage(image, shown);
+
+        /// <summary>SetImageColor.</summary>
+        public void ColourImage(image image, int red, int green, int blue, int alpha) => Natives.SetImageColor(image, red, green, blue, alpha);
+
+        /// <summary>SetImageType.</summary>
+        public void SetImageLayer(image image, int layer) => Natives.SetImageType(image, layer);
+
+        /// <summary>SetImageRenderAlways.</summary>
+        public void SetImageRenderAlways(image image, bool always) => Natives.SetImageRenderAlways(image, always);
+
+        /// <summary>SetImageAboveWater, with no water alpha.</summary>
+        public void SetImageAboveWater(image image, bool above) => Natives.SetImageAboveWater(image, above, false);
+
+        /// <summary>DestroyImage.</summary>
+        public void EndImage(image image) => Natives.DestroyImage(image);
+
         /// <summary>SetSoundPosition.</summary>
         public void PlaceSound(sound sound, float x, float y, float z) => Natives.SetSoundPosition(sound, x, y, z);
 

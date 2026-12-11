@@ -4664,6 +4664,7 @@ namespace Moonwell
         /// <summary>The weather effects, lightning, fog modifiers, pings and minimap icons the runtime made, in the order made.</summary>
         public List<FakeWeather> Weathers = new List<FakeWeather>();
         public List<FakeBolt> Bolts = new List<FakeBolt>();
+        public List<FakeImage> Images = new List<FakeImage>();
         public List<FakeVision> Visions = new List<FakeVision>();
         public List<FakePing> Pings = new List<FakePing>();
 
@@ -4677,6 +4678,7 @@ namespace Moonwell
 
         private readonly Dictionary<weathereffect, FakeWeather> weathers = new Dictionary<weathereffect, FakeWeather>();
         private readonly Dictionary<lightning, FakeBolt> bolts = new Dictionary<lightning, FakeBolt>();
+        private readonly Dictionary<image, FakeImage> images = new Dictionary<image, FakeImage>();
         private readonly Dictionary<fogmodifier, FakeVision> visions = new Dictionary<fogmodifier, FakeVision>();
         private readonly Dictionary<minimapicon, FakeIcon> icons = new Dictionary<minimapicon, FakeIcon>();
 
@@ -4745,6 +4747,78 @@ namespace Moonwell
             fake.Alpha = alpha;
             fake.Colourings++;
             return true;
+        }
+
+        /// <summary>A ground image, hidden as the game makes it; a size of 0 fails the case, as it fails in the game.</summary>
+        public image MakeImage(string file, float left, float bottom, float width, float height, int layer)
+        {
+            if (width <= 0f || height <= 0f)
+            {
+                throw new ExpectationFailed("the runtime asked for an image of a size of " + width + " by " + height + " fails in the game");
+            }
+
+            var made = new image();
+            var fake = new FakeImage { Texture = file, Left = left, Bottom = bottom, Width = width, Height = height, Layer = layer };
+            images[made] = fake;
+            Images.Add(fake);
+            return made;
+        }
+
+        /// <summary>Moves an image, and counts the moves.</summary>
+        public void PlaceImage(image image, float left, float bottom)
+        {
+            var fake = images[image];
+            Live(fake.Ended, "image");
+            fake.Left = left;
+            fake.Bottom = bottom;
+            fake.Moves++;
+        }
+
+        /// <summary>Shows or hides an image at this machine.</summary>
+        public void ShowImage(image image, bool shown)
+        {
+            Live(images[image].Ended, "image");
+            images[image].Shown = shown;
+        }
+
+        /// <summary>Colours an image, and counts the colourings.</summary>
+        public void ColourImage(image image, int red, int green, int blue, int alpha)
+        {
+            var fake = images[image];
+            Live(fake.Ended, "image");
+            fake.Red = red;
+            fake.Green = green;
+            fake.Blue = blue;
+            fake.Alpha = alpha;
+            fake.Colourings++;
+        }
+
+        /// <summary>Sets an image's type.</summary>
+        public void SetImageLayer(image image, int layer)
+        {
+            Live(images[image].Ended, "image");
+            images[image].Layer = layer;
+        }
+
+        /// <summary>Sets whether an image is drawn out of sight too.</summary>
+        public void SetImageRenderAlways(image image, bool always)
+        {
+            Live(images[image].Ended, "image");
+            images[image].RenderAlways = always;
+        }
+
+        /// <summary>Sets whether an image is drawn above the water.</summary>
+        public void SetImageAboveWater(image image, bool above)
+        {
+            Live(images[image].Ended, "image");
+            images[image].AboveWater = above;
+        }
+
+        /// <summary>Destroys an image; a second destruction fails the case.</summary>
+        public void EndImage(image image)
+        {
+            Live(images[image].Ended, "image");
+            images[image].Ended = true;
         }
 
         /// <summary>Removes a lightning; a second removal fails the case.</summary>

@@ -33,7 +33,7 @@ namespace Moonwell.Build
         // A flat colour's file is this many pixels on a side.
         private const int FlatSide = 8;
 
-        private static readonly string[] Columns = { "Name", "Left", "Top", "Right", "Bottom", "Color", "Round", "Bar", "Of" };
+        private static readonly string[] Columns = { "Name", "Left", "Top", "Right", "Bottom", "Color", "Round", "Bar", "Of", "Frames" };
 
         /// <summary>Writes <c>Looks.g.cs</c> into the generated folder, or deletes one left from an earlier build when the assets hold no looks table.</summary>
         /// <param name="project">The map project.</param>
@@ -88,6 +88,19 @@ namespace Moonwell.Build
                 text.Append($"        public static class {table.ClassName}\n        {{\n");
                 foreach (var row in table.Rows.Where(row => row.Of == null))
                 {
+                    if (row.Frames > 0)
+                    {
+                        for (var frame = 0; frame < row.Frames; frame++)
+                        {
+                            text.Append($"            /// <summary>Frame {frame} of {row.Name}.</summary>\n");
+                            text.Append($"            public const string {row.Member}{frame} = {Literal(FramePath(table, row, frame))};\n");
+                        }
+
+                        text.Append($"            /// <summary>The {row.Frames} frames of {row.Name}, in order, for an AnimatedImage.</summary>\n");
+                        text.Append($"            public static readonly string[] {row.Member} = {{ {string.Join(", ", Enumerable.Range(0, row.Frames).Select(frame => row.Member + frame.ToString(CultureInfo.InvariantCulture)))} }};\n");
+                        continue;
+                    }
+
                     text.Append($"            /// <summary>The copy {row.Name}.</summary>\n");
                     text.Append($"            public const string {row.Member} = {Literal(CopyPath(table, row))};\n");
                 }
@@ -292,6 +305,25 @@ namespace Moonwell.Build
             return table.Base + "." + row.Member + (row.Bar ? ".Bar" : string.Empty) + ".blp";
         }
 
+        /// <summary>A sheet's frame copy: the texture's path, the row's name and the frame's number from 0.</summary>
+        public static string FramePath(Table table, Row row, int frame)
+        {
+            return table.Base + "." + row.Member + frame.ToString(CultureInfo.InvariantCulture) + ".blp";
+        }
+
+        /// <summary>The files of the assets a looks table makes a sheet of, which the build cuts and does not pack: the texture of each table with a row of <c>Frames</c>, as a PNG, in any case. Mistakes in the tables are left to the build's own reading of them.</summary>
+        /// <param name="project">The map project.</param>
+        public static HashSet<string> Sheets(MapProject project)
+        {
+            var sheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var table in Read(project, new DataMistakes()).Where(table => table.Rows.Any(row => row.Frames > 0)))
+            {
+                sheets.Add(table.Base + ".png");
+            }
+
+            return sheets;
+        }
+
         /// <summary>A bar's step copy: its left <paramref name="step"/> 64ths, at the look's path with the step after <c>.Bar</c>.</summary>
         public static string StepPath(Table table, Row row, int step)
         {
@@ -470,6 +502,18 @@ namespace Moonwell.Build
                 var colour = mistakes.Check(line, () => Colour(Cell("Color"), WhereOf("Color")), null);
                 var round = mistakes.Check(line, () => YesNo(Cell("Round"), "Round", WhereOf("Round")), false);
                 var bar = mistakes.Check(line, () => YesNo(Cell("Bar"), "Bar", WhereOf("Bar")), false);
+                var frames = Cell("Frames").Length == 0 ? 0 : mistakes.Check(line, () => FrameCount(Cell("Frames"), WhereOf("Frames")), 0);
+                if (frames > 0 && member != null)
+                {
+                    for (var frame = 0; frame < frames; frame++)
+                    {
+                        if (!members.Add(member + frame.ToString(CultureInfo.InvariantCulture)))
+                        {
+                            mistakes.Add(line, $"{WhereOf("Name")}: the frame {member}{frame} is the name of another row");
+                        }
+                    }
+                }
+
                 if (of.Length > 0 && !string.Equals(of, ObjectsWord, StringComparison.OrdinalIgnoreCase) && hasFolder?.Invoke(of) == false)
                 {
                     mistakes.Add(line, NoFolder(WhereOf("Of"), of));
@@ -481,7 +525,13 @@ namespace Moonwell.Build
                     continue;
                 }
 
-                var row = new Row(name, member, line, region, colour, round, bar, of.Length == 0 ? null : of);
+                var row = new Row(name, member, line, region, colour, round, bar, of.Length == 0 ? null : of, frames);
+                if (frames > 0 && (row.Of != null || region != null || bar))
+                {
+                    mistakes.Add(line, $"{where}: a row with Frames cuts the whole texture into that many equal columns, with a Name, Frames, and Color or Round only");
+                    continue;
+                }
+
                 if (row.Of != null && (!row.Round || row.Region != null || row.Color != null || row.Bar))
                 {
                     mistakes.Add(line, $"{where}: a row with Of makes round copies, with a Name, Of and Round set to yes only");
@@ -540,6 +590,22 @@ namespace Moonwell.Build
                     {
                         try
                         {
+                            if (row.Frames > 0)
+                            {
+                                if (source == null)
+                                {
+                                    throw new BuildException($@"{table.Where(row, "Name")}: a row with Frames cuts a sheet, and neither assets nor the game has {table.Base}.png or .blp");
+                                }
+
+                                for (var frame = 0; frame < row.Frames; frame++)
+                                {
+                                    var piece = row with { Region = new Region((double)frame / row.Frames, 0, (double)(frame + 1) / row.Frames, 1) };
+                                    Write(project, FramePath(table, row, frame), Look(source.Value, piece), made, table.Where(row, "Name"));
+                                }
+
+                                continue;
+                            }
+
                             var look = source == null ? Flat(table, row) : Look(source.Value, row);
                             Write(project, CopyPath(table, row), look, made, table.Where(row, "Name"));
                             if (row.Bar)
@@ -596,7 +662,7 @@ namespace Moonwell.Build
                 var file = Path.Combine(project.AssetsFolder, table.Base + extension);
                 if (File.Exists(file))
                 {
-                    var (width, height, pixels) = Images.Read(file, @"assets\" + table.Base + extension);
+                    var (width, height, pixels) = Images.Read(file, @"assets\" + table.Base + extension, anySize: true);
                     return new Picture(width, height, pixels);
                 }
             }
@@ -746,6 +812,17 @@ namespace Moonwell.Build
             return side;
         }
 
+        // A sheet's number of frames, a whole number of 2 to 256.
+        private static int FrameCount(string text, string where)
+        {
+            if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count < 2 || count > 256)
+            {
+                throw new BuildException($"{where}: {text} is not a whole number of frames from 2 to 256");
+            }
+
+            return count;
+        }
+
         private static double Fraction(string text, string where)
         {
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || value < 0 || value > 1)
@@ -803,8 +880,8 @@ namespace Moonwell.Build
             }
         }
 
-        /// <summary>A row of a looks table: one copy, or with <paramref name="Of"/> a round copy of each icon it names: a folder of the assets, or <c>objects</c>.</summary>
-        public sealed record Row(string Name, string Member, int Line, Region? Region, Rgb? Color, bool Round, bool Bar, string? Of = null);
+        /// <summary>A row of a looks table: one copy, with <paramref name="Frames"/> that many copies of equal columns of the texture, a sprite sheet cut into frames (the texture then is not packed, and its sides may be any size), or with <paramref name="Of"/> a round copy of each icon it names: a folder of the assets, or <c>objects</c>.</summary>
+        public sealed record Row(string Name, string Member, int Line, Region? Region, Rgb? Color, bool Round, bool Bar, string? Of = null, int Frames = 0);
 
         /// <summary>An icon with a round copy: its path without extension, the name that ends the copy's path, and the copy when a row with <c>Of</c> made it (null for its own table's, which is made with the table).</summary>
         public sealed record RoundCopy(string Icon, string Name, Picture? Look);
