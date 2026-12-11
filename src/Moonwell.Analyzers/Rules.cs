@@ -161,7 +161,7 @@ public static class Rules
         LuaCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "CSharp.lua writes the text of a /* */ comment between [[ and ]] (or [=[ and ]=]) into the script as Lua: a comment whose first [ starts such a pair puts what stands between the brackets in the script as code, so /* read t[[1]] here */ stops the script from loading (seen 2026-12-01: \"unexpected symbol near '1'\") and Lua that happens to be valid runs in the game and not in .NET. It does so for a comment before or after a statement, at a block's brace or a switch section's label, and outside every type (seen 2026-12-01); one between a type's members, inside an expression or in an expression-bodied member is not written, and the rule leaves it alone. A // comment, a /** */ documentation comment and a comment whose first [ is not followed by [ or [= are left as comments.");
+        description: "CSharp.lua writes the text of a /* */ comment between [[ and ]] (or [=[ and ]=]) into the script as Lua: a comment whose first [ starts such a pair puts what stands between the brackets in the script as code, so /* read t[[1]] here */ stops the script from loading (seen 2026-12-01: \"unexpected symbol near '1'\") and Lua that happens to be valid runs in the game and not in .NET. It does so for a comment before or after a statement, at a block's brace or a switch section's label, and outside every type (seen 2026-12-01); one between a type's members, inside an expression or in an expression-bodied member is not written, and the rule leaves it alone. A // comment, a /** */ documentation comment and a comment whose first [ is not followed by [ or [= are left as comments. Inline Lua written on purpose (/*[[ print(1) ]]*/, which the script runs and .NET skips) is a supported form under #pragma warning disable MW0062 around the comment: the build lists the pragma among what is turned off.");
 
     public static readonly DiagnosticDescriptor SelfNamedStatic = new(
         "MW0063",
@@ -429,8 +429,17 @@ public static class Rules
         description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game, and in construction order. A static field or static property it writes (an assignment, a compound assignment, ++ or --, a ref or out argument) keeps the build's value, and one that another declared constructor (or the same one) reads makes the fields baked into the map depend on that run: a count or a last object the build made. In the game the static starts fresh, so the two differ. A static only written, such as a hook a test reads after the game made the object, is left alone, as are a static written in a static constructor, a constant, a local, an instance member, and code in a lambda or a local function.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    public static readonly DiagnosticDescriptor GameInDeclaration = new(
+        "MW0070",
+        "A declared class's constructor that reaches the game",
+        "'{0}' {1}",
+        ObjectsCategory,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, on .NET and before there is a game, so a call that needs the game fails the build there. The rule follows the constructor's body, its base constructor call, and the methods, accessors and constructors of the map's own code it calls (a component it makes included, but no lambda or local function, which may run later in the game), and refuses a call of a native, and a call of a member of Moonwell marked [CreatesHandle], [ChangesState] or [Desyncs], which makes a handle or changes the game. A member marked [BuildSafe] does nothing with the game where there is none (a Stat made in a declared class's constructor), and is accepted. A live member of Unit, Hero, Item or Destructable is MW0012. Work that needs the game goes in the class's OnCreated, OnLearned, OnResearched or OnApply, or a component's OnAdded.");
+
     /// <summary>The rules for the constructor of a declared object class, and for a class's default object.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, LevelOutsideConstructor, DefaultKind, DefaultSet, StaticInDeclaration);
+    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, LevelOutsideConstructor, DefaultKind, DefaultSet, StaticInDeclaration, GameInDeclaration);
 
     public static readonly DiagnosticDescriptor NoId = new(
         "MW0013",

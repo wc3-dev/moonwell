@@ -483,6 +483,7 @@ namespace Moonwell
         }
 
         // Writes the window's own tooltip of a talent, or has TooltipFor make the map's when what it shows may have changed.
+        [InStep("writes the tooltip of a talent already added, of which there is none while the constructor runs; the frames it sets one on are the window's, not in the game until it is added to the screen")]
         private void ShowTip(int at, int rank)
         {
             var kind = kinds[at];
