@@ -644,6 +644,27 @@ namespace Moonwell.Testing
             Expect.Equal("", seen, "a gone unit whose name was only read");
         }
 
+        /// <summary>GivenName is the last name the map set, empty when none, readable on every machine (J491).</summary>
+        public static void GivenNameRead(FakeWorld world)
+        {
+            var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
+            var unit = Unit.Of(handle)!;
+            world.RenameUnit(handle, "Footman");
+            Expect.Equal("", unit.GivenName, "none set: the game's own name is not read");
+
+            unit.Name = "Guard";
+            Expect.Equal("Guard", unit.GivenName, "the name the map set");
+            var inside = "";
+            Local.For(Player.Get(0), () => inside = unit.GivenName);
+            Expect.Equal("Guard", inside, "readable in Local.For");
+
+            unit.Name = "Captain";
+            Expect.Equal("Captain", unit.GivenName, "the last one");
+
+            unit.Remove();
+            Expect.Equal("Captain", unit.GivenName, "a gone unit's last name set");
+        }
+
         /// <summary>A unit's icon is its type's, read inside Local.For: a morph changes it, a set on a unit in the game calls nothing, and a gone unit gives its last type's.</summary>
         public static void IconRead(FakeWorld world)
         {

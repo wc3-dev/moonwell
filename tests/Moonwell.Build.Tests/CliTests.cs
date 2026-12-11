@@ -14,7 +14,7 @@ namespace Moonwell.Build.Tests
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
             "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
-            "moonwell new           <name>\n" +
+            "moonwell new           <name> [--namespace <Name>]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
             "moonwell clean         [folder]\n" +
@@ -187,6 +187,8 @@ namespace Moonwell.Build.Tests
         [InlineData("new needs a name", "new")]
         [InlineData("unexpected argument 'Two'", "new", "One", "Two")]
         [InlineData("unknown option '--release' for new", "new", "One", "--release")]
+        [InlineData("--namespace needs a name", "new", "One", "--namespace")]
+        [InlineData("unknown option '--namespace' for build", "build", "--namespace", "X")]
         [InlineData("import needs a map and a name", "import")]
         [InlineData("import needs a map and a name", "import", "old.w3x")]
         [InlineData("unexpected argument 'Two'", "import", "old.w3x", "One", "Two")]
@@ -391,13 +393,57 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("My-Map")]
-        [InlineData("2Maps")]
-        public void new_refuses_a_name_that_is_no_namespace(string name)
+        [InlineData("peasant-life-moonwell", "PeasantLifeMoonwell")]
+        [InlineData("my.map name", "MyMapName")]
+        [InlineData("my_map", "My_map")]
+        [InlineData("MyMap", "MyMap")]
+        [InlineData("2Maps", "_2Maps")]
+        public void new_derives_the_project_name_and_namespace_from_the_folders_name(string name, string project)
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+
+            var folder = NewMap.Write(name, parent, "1.2.3");
+
+            Assert.Equal(Path.Combine(parent, name), folder);
+            Assert.True(File.Exists(Path.Combine(folder, project + ".csproj")));
+            Assert.Contains($"namespace {project}.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+            Assert.Contains($"Name = \"{project}\"", File.ReadAllText(Path.Combine(folder, "Map.cs")));
+        }
+
+        [Fact]
+        public void new_takes_the_namespace_it_is_given()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+
+            var folder = NewMap.Write("peasant-life-moonwell", parent, "1.2.3", "PeasantLife");
+
+            Assert.True(File.Exists(Path.Combine(folder, "PeasantLifeMoonwell.csproj")));
+            Assert.Contains("namespace PeasantLife.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+            Assert.Contains("using PeasantLife.Heroes;", File.ReadAllText(Path.Combine(folder, "Start.cs")));
+            Assert.Contains("Name = \"PeasantLifeMoonwell\"", File.ReadAllText(Path.Combine(folder, "Map.cs")));
+            Assert.DoesNotContain("MoonwellMap", File.ReadAllText(Path.Combine(folder, "Start.cs")));
+        }
+
+        [Theory]
+        [InlineData("My/Map")]
+        [InlineData("My$Map")]
+        [InlineData("---")]
+        public void new_refuses_a_name_that_gives_no_namespace(string name)
         {
             var error = Assert.Throws<BuildException>(() => NewMap.Write(name, folders.TemporaryFolderOutsideRepository(), "1.2.3"));
 
-            Assert.Equal($"\"{name}\" cannot be a map's name: it is the code's namespace too, so use letters, digits and _ only, not starting with a digit", error.Message);
+            Assert.Equal($"\"{name}\" cannot be a map's name: use letters, digits, _, - and . only (the code's namespace is made from it)", error.Message);
+        }
+
+        [Theory]
+        [InlineData("2Maps")]
+        [InlineData("My-Map")]
+        [InlineData("")]
+        public void new_refuses_a_namespace_that_is_none(string codeNamespace)
+        {
+            var error = Assert.Throws<BuildException>(() => NewMap.Write("MyMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", codeNamespace));
+
+            Assert.Equal($"\"{codeNamespace}\" cannot be a namespace: use letters, digits and _ only, not starting with a digit", error.Message);
         }
 
         [Fact]

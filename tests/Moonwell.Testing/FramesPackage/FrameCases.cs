@@ -460,6 +460,27 @@ namespace Moonwell.Testing
             Expect.Same(fake, catcher.Parent, "made under the panel");
         }
 
+        /// <summary>A panel's Inset is its template's border width, 0 for an empty one, and Slim picks the thin template (J539).</summary>
+        public static void PanelInset(FakeWorld world)
+        {
+            var frames = Installed();
+            var panel = Screen.Add(new Panel(), Game.Instance);
+            Expect.Near(Panel.WindowInset, panel.Inset, "the window's border");
+            Expect.True(!panel.Slim, "not slim unless asked");
+
+            var slim = Screen.Add(new Panel { Slim = true }, Game.Instance);
+            Expect.Equal("MoonwellSlimBackdrop", frames.FrameOf(slim.Handle!).Template, "the slim template");
+            Expect.Near(Panel.SlimInset, slim.Inset, "the slim border");
+            Expect.True(slim.Inset < panel.Inset, "thinner than the window's");
+
+            var named = new Panel { Template = Panel.SlimTemplate };
+            Expect.True(named.Slim, "the template makes it slim");
+
+            Expect.Near(0f, new Panel { Template = "" }.Inset, "an empty panel has no border");
+            Expect.Near(Panel.WindowInset, new Panel { Template = "ShopWindow" }.Inset, "a map's own template reads the window's unless set");
+            Expect.Near(0.005f, new Panel { Template = "ShopWindow", Inset = 0.005f }.Inset, "a map's own template can set it");
+        }
+
         /// <summary>An empty panel is a BACKDROP painted blank, which draws nothing and lets clicks through, as a FRAME by type takes them (seen 11-03).</summary>
         public static void PanelEmpty(FakeWorld world)
         {

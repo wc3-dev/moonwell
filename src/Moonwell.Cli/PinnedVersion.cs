@@ -89,6 +89,28 @@ namespace Moonwell.Tool
                 + $"or run dotnet tool update -g {ToolName} --version {pinned}");
         }
 
+        /// <summary>The note for a build run by a newer tool than the map's packages (J533): the guide it reads is the pinned version's, not this tool's.</summary>
+        /// <param name="project">The map's <c>.csproj</c> file.</param>
+        /// <param name="toolVersion">This tool's version.</param>
+        /// <returns>Null when the map is pinned to none, or to this version or a newer one; else the note.</returns>
+        public static string? NewerNote(string project, string toolVersion)
+        {
+            var pinned = Pinned(project);
+            if (pinned == null || !TryNumbers(pinned, out var pinnedNumbers) || !TryNumbers(toolVersion, out var toolNumbers) || toolNumbers <= pinnedNumbers)
+            {
+                return null;
+            }
+
+            return $"this moonwell is {toolVersion} and the map's Moonwell packages are {pinned}; the guide on GitHub's main branch may describe members the packages lack; the guide for {pinned} is at https://github.com/wc3-dev/moonwell/blob/v{pinned}/docs/guide.md";
+        }
+
+        // The version's numbers without a prerelease or build suffix.
+        private static bool TryNumbers(string text, out Version version)
+        {
+            var end = text.IndexOfAny(new[] { '-', '+' });
+            return Version.TryParse(end < 0 ? text : text[..end], out version!);
+        }
+
         /// <summary>Passes a command to the pinned version and waits for it.</summary>
         /// <param name="target">What <see cref="Find"/> found; its program is not null.</param>
         /// <param name="args">The command's arguments.</param>
