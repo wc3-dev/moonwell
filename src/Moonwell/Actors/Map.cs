@@ -106,6 +106,18 @@ namespace Moonwell
         /// </summary>
         public bool KeepPathing { get; protected set; }
 
+        /// <summary>
+        /// True to have a <c>Dictionary</c> list its entries in the order they were added, as .NET does (J245). The game's Lua walks the
+        /// table a <c>Dictionary</c> with string, number or object keys is by its hash, so a <c>foreach</c> over it, its <c>Keys</c>
+        /// and <c>Values</c>, <c>ToList</c> and <c>First</c> give an order that changes with the keys and with what is added, where
+        /// .NET gives the order of adding (a removed entry's place is the next added one's, as in .NET). The build then links
+        /// <c>moonwell.ordered.lua</c> after the core system, which replaces the <c>Dictionary</c> of such keys. It costs a little in
+        /// every <c>Dictionary</c> (the guide, "Dictionary order", has the times). False, the default, keeps the plain table, whose
+        /// order a map must not depend on (a dictionary with a comparer, or with keys that have their own <c>GetHashCode</c>, is
+        /// ordered either way).
+        /// </summary>
+        public bool OrderedDictionaries { get; protected set; }
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 

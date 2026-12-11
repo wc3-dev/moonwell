@@ -75,6 +75,7 @@ namespace Moonwell
   <ItemGroup>
     <EmbeddedResource Include="moonwell.lua" LogicalName="Moonwell.moonwell.lua" />
     <EmbeddedResource Include="moonwell.debug.lua" LogicalName="Moonwell.moonwell.debug.lua" />
+    <EmbeddedResource Include="moonwell.ordered.lua" LogicalName="Moonwell.moonwell.ordered.lua" />
   </ItemGroup>
 
   <!--

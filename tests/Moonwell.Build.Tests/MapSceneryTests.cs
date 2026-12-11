@@ -200,6 +200,7 @@ namespace Moonwell.Build.Tests
                 + "            HudRace = Moonwell.HudRace.Forsaken;\n"
                 + "            CooldownScale = 0.72f;\n"
                 + "            KeepPathing = true;\n"
+                + "            OrderedDictionaries = true;\n"
                 + "            Cliffs.Add(Cliff.AtLevel(-256, -128, 256, 128, 4, 1665950513));\n"
                 + "            Cliffs.Add(Cliff.OnRamp(0, 0, 128, 128));\n"
                 + "            StockAssets = Moonwell.StockAssets.Classic;\n"
@@ -217,6 +218,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(128, settings.HudRace);
             Assert.Equal(0.72f, settings.CooldownScale);
             Assert.True(settings.KeepPathing);
+            Assert.True(settings.OrderedDictionaries);
             Assert.Equal(new[] { new CliffSetting(-256, -128, 256, 128, 4, 1665950513, null), new CliffSetting(0, 0, 128, 128, -1, 0, true) }, settings.Cliffs);
             Assert.Equal(1, settings.StockAssets);
         }
