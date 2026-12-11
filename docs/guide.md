@@ -2668,6 +2668,89 @@ var stands = Paths.BuildPlace<Human.Units.Farm>(x, y);            // where a Far
   reads the table, and so do `CollisionOf` and `MovementOf`. `Refresh` and `Wall` change what every machine shares, and
   are not for `Local.For` either.
 
+### Grids and flow fields for mazing (since 0.40.0)
+
+A tower defense map lets players build towers that bend the creeps' way, and refuses a tower that closes it. `Grid2D`
+and `FlowField` (`Moonwell.Pathing`) are for that: a grid of open and blocked cells, and the shortest way from every
+cell to a goal, through waypoints if the map has them.
+
+```csharp
+// Once, at the start: the grid from the game's pathing over the lane's area, 64 wide cells.
+var grid = Grid2D.FromPathing(Bounds.FromCorners(new Vector2(-2048f, -2048f), new Vector2(2048f, 2048f)));
+var waypoints = new[] { grid.IndexAt(-1800f, 1800f), grid.IndexAt(1800f, 1800f), grid.IndexAt(1800f, -1800f) };
+var field = FlowField.Through(grid, waypoints);     // leg 0 to waypoint 1, leg 1 to waypoint 2, leg 2 to the goal
+var spawn = grid.IndexAt(-1800f, -1800f);
+
+// A creep: its leg is its own state; every half second it is ordered two cells along the field.
+var leg = 0;
+Every(0.5f, () =>
+{
+    var cell = grid.IndexAt(creep.X, creep.Y);
+    leg = field.Advance(cell, leg);                 // on waypoint 1's cell, go on to leg 1
+    var way = field.Direction(creep.X, creep.Y, leg);   // a vector of length 1; zero in the goal
+    if (way.X != 0f || way.Y != 0f) { creep.OrderAt(Orders.Move, creep.X + way.X * 128f, creep.Y + way.Y * 128f); }
+});
+
+// A building: refuse it when it would leave the spawn no path, else block its cells and make the field again.
+var footprint = Bounds.FromCenter(new Vector2(x, y), new Vector2(128f, 128f));
+if (field.WouldBlock(footprint, spawn))
+{
+    player.Print("That would close the maze.");
+}
+else
+{
+    Build(x, y);
+    grid.Block(footprint);
+    field = FlowField.Through(grid, waypoints);     // the old field says IsStale
+}
+```
+
+- `Grid2D.Empty(originX, originY, width, height, cellSize)` or `Empty(bounds, cellSize)` is open ground.
+  `Grid2D.FromPathing(bounds, cellSize, movement)` reads the game's pathing as `Paths.FindPath` sees it (terrain,
+  destructables, buildings and pathing set by code; not units): a grid cell is blocked when any of the game's 32 cells
+  in it is, so a creep is never sent through a gap too small for it. It asks the game about every 32 cell once, so make
+  it once and keep it. `Paths.Refresh(area)` first if something changed that Moonwell did not see.
+- A cell is a column and a row from the lower left corner, or an index, `row * Width + col` (`Index`, `ColOf`,
+  `RowOf`, `IndexAt(x, y)`, `CenterOf(index)`). Outside the grid every cell is blocked. `Block` and `Open` take a cell, a
+  rectangle of cells (`Block(col, row, cols, rows)`) or a `Bounds` (every cell it covers, not a cell it only touches).
+  `IsBlocked` tells; `Version` goes up at each change.
+- The default cell size is 64. A building takes 64 steps of the grid (`Paths.BuildPlace`), and a gap of 64 lets units
+  of collision size up to 31 through (see above), so one cell is one tower step and one unit width. Use 128 for a
+  big map where every lane is wider, which builds four times faster; use 32 only when towers sit on the 32 grid.
+- The field is 8 ways, a straight step costs 70 and a diagonal one 99 (the square root of 2 to within 0.01%), as
+  `FindPath` counts, and a diagonal step needs both cells beside it open: creeps do not squeeze between two towers
+  that touch at a corner. `Distance(cell, leg)` is the length in those units (`Length` in world units), -1 where no
+  way leads. The field is the exact shortest way, 8 ways with the diagonal cost, not a 4 way field smoothed after:
+  smoothing needs a line check for each cell and cuts corners the rule forbids. It needs a heap, not a plain queue.
+- Of equal ways a cell steps to the first of east, north, west, south, north east, north west, south west, south
+  east, on every machine. A field is whole numbers and arrays; `Next`, `Step`, `Distance` and `Reaches` allocate
+  nothing (`Direction` and `CenterOf` make a vector, which in Lua is a table).
+- `FlowField.To(grid, col, row)` is one goal; `To(grid, goalCells)` is several, each cell leading to the nearest;
+  `Through(grid, waypointCells)` is one leg for each waypoint, the last the goal, and costs one build each. A unit
+  keeps its own `leg` and gives it to `Next`, `Direction` and `Distance`; `Advance(cell, leg)` returns the next leg when
+  the cell is the leg's waypoint.
+- `Reaches(from)` is true when a way leads from the cell through every leg: O(1), it was found when the field was made.
+- `WouldBlock(footprint, from)` (or `WouldBlock(col, row, cols, rows, from)`) answers whether blocking the footprint
+  would leave no way from the cell through the legs, without changing the grid. It follows the field's own way from
+  the cell: when the footprint is not on it, the answer costs a step for each cell of the way and no search. When it
+  is, it searches the grid once for each leg with the footprint blocked, stopping at the leg's goal. A footprint on a
+  cell, the waypoint or the goal covers it, so that is a block. A map with several spawns asks once for each. A field
+  made before the grid changed (`IsStale`) is always searched.
+- A field is a picture of the grid when it was made: after `Block` or `Open`, make the field again. Doing it on each
+  building is the usual use; for many buildings at once, change the grid first and make one field.
+- The package runs in Lua and in .NET alike, and its answers are the same in both (the cases check it). Times, best
+  of five, an arena with one cell in eight blocked (a serpentine maze in brackets):
+
+  | | 64 by 64, .NET | 64 by 64, desktop Lua 5.4 | 128 by 128, .NET | 128 by 128, desktop Lua 5.4 |
+  |---|---|---|---|---|
+  | `To` (build the field) | 1.8 ms (0.9) | 34 ms (10) | 7.8 ms (3.5) | 141 ms (39) |
+  | `Through` three waypoints | 6.0 ms (2.0) | 106 ms (30) | 25 ms (8.7) | 444 ms (116) |
+  | `WouldBlock` off the way | 3 microseconds | 20 microseconds | 9 microseconds | 50 microseconds |
+  | `WouldBlock` on the way, a search | 0.9 ms | 10 ms | 5.2 ms | 43 ms |
+
+  Desktop Lua is not the game's Lua, which is slower: not checked in the game. Build the field when a building is
+  placed, not each frame, and for a big grid with many waypoints spread the builds over frames.
+
 ## Procedural terrain
 
 Add the `Moonwell.Procgen` package to make ground from a seed while the game runs: hills, the tiles on them, where
