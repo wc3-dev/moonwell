@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.38.0; the guide for 0.37.0 is at the
-[`v0.37.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.37.0/docs/guide.md).
+This guide describes Moonwell 0.39.0; the guide for 0.38.0 is at the
+[`v0.38.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.38.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -5633,7 +5633,7 @@ bool byId = market.Sell(ObjectTypes.FourCC("pman"), player); // an object known 
   A hired unit takes its food at once, a hire past the food cap is refused with nothing paid, and the unit stands beside
   the shop (seen 12-04). A simulation sells as the game does for what it knows: set a shop's
   own goods with `world.SetSold(shop, typeId, stock)` (`isUnit: true` for a mercenary) and prices with
-  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s.
+  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s. With several units of the buyer near, a simulation gives the good to the first made in reach; the game follows no simple rule there (of 1,260 pairs measured, the order was refused 451 times and where the units stood decided most, seen 12-11), so a test should keep one unit near.
 
 - The reactions run for a shop Moonwell knows: one of a class of the map's, or one with components.
 - `AddStock` works only on a shop with Sell Items, and only on goods it added: a good of the shop's own data (Items
