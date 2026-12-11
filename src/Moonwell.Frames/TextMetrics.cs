@@ -4,16 +4,16 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// How wide and tall a text is drawn, worked out from a width for each letter of its font: the game has no native that
-    /// measures a text, so Label.Measure, Tooltip.FitText and Label.Overflow add up letters. The game's own font has a table
-    /// built in, an estimate that is not checked in the game (the probe map p35-text-measure prints what the game draws, to
-    /// replace it); a font of the map's own has the game's table until it is given its own with Register. Widths are in
-    /// multiples of the text's height, so one table serves every size.
+    /// How wide and tall a text is drawn, worked out from a width for each letter of its font: Label.Measure, Tooltip.FitText
+    /// and Label.Overflow add up letters, which every machine works out alike (a frame's size read from the game is this
+    /// machine's own). The game's own font has a table of the widths the game draws (seen 12-11); a font of the map's own has
+    /// the game's table until it is given its own with Register. Widths are in multiples of the text's height, so one table
+    /// serves every size.
     /// </summary>
     public static class TextMetrics
     {
-        /// <summary>How tall a line is, in multiples of the text's height; 1.15 unless set (an estimate, not checked in the game).</summary>
-        public static float LineSpacing = 1.15f;
+        /// <summary>How tall a line is, in multiples of the text's height; 1 unless set (seen 12-11: a label of 1, 2 and 3 lines is 1, 2 and 3 times its text height).</summary>
+        public static float LineSpacing = 1.0f;
 
         /// <summary>The width of a letter a font's table does not list, and of the game's font's; in multiples of the text's height.</summary>
         private const float UnlistedWidth = 0.55f;
@@ -21,6 +21,22 @@ namespace Moonwell
         private static Dictionary<string, Dictionary<string, float>> tables = new Dictionary<string, Dictionary<string, float>>();
 
         private static Dictionary<string, float> unlisted = new Dictionary<string, float>();
+
+        /// <summary>The game's font's widths, of the letters 32 (a space) to 126, as the game draws them (seen 12-11 in 3.0.1.24371, the same at
+        /// two sizes and at once and 1 s later; a | is the width of one drawn by ||).</summary>
+        private static readonly float[] GameWidths =
+        {
+            0.312f, 0.435f, 0.681f, 0.681f, 0.560f, 0.747f, 0.870f, 0.435f, 0.369f, 0.369f,
+            0.681f, 0.681f, 0.306f, 0.432f, 0.306f, 0.436f, 0.681f, 0.569f, 0.681f, 0.681f,
+            0.681f, 0.681f, 0.681f, 0.625f, 0.681f, 0.681f, 0.306f, 0.306f, 0.557f, 0.681f,
+            0.557f, 0.558f, 0.930f, 0.806f, 0.680f, 0.684f, 0.747f, 0.560f, 0.496f, 0.808f,
+            0.808f, 0.311f, 0.309f, 0.683f, 0.560f, 1.054f, 0.808f, 0.871f, 0.619f, 0.871f,
+            0.680f, 0.619f, 0.559f, 0.804f, 0.682f, 1.054f, 0.745f, 0.681f, 0.682f, 0.370f,
+            0.374f, 0.369f, 0.557f, 0.557f, 0.557f, 0.559f, 0.620f, 0.557f, 0.623f, 0.619f,
+            0.370f, 0.623f, 0.620f, 0.306f, 0.306f, 0.558f, 0.306f, 0.934f, 0.620f, 0.680f,
+            0.680f, 0.623f, 0.371f, 0.495f, 0.371f, 0.620f, 0.618f, 0.868f, 0.560f, 0.561f,
+            0.556f, 0.370f, 0.552f, 0.370f, 0.743f,
+        };
 
         private static readonly Dictionary<string, float> game = Game();
 
@@ -61,31 +77,15 @@ namespace Moonwell
 
             return tables.ContainsKey(key) ? unlisted[key] : UnlistedWidth;
         }
-        /// <summary>The game's font's estimated widths.</summary>
         private static Dictionary<string, float> Game()
         {
             var table = new Dictionary<string, float>();
-            Give(table, " ", 0.28f);
-            Give(table, "ijl.,:;'!|", 0.27f);
-            Give(table, "tfIr", 0.36f);
-            Give(table, "()[]{}-/\\\"*", 0.37f);
-            Give(table, "abcdeghknopqsuvxyz", 0.52f);
-            Give(table, "0123456789#$?_~^=+<>", 0.56f);
-            Give(table, "w", 0.74f);
-            Give(table, "m", 0.82f);
-            Give(table, "%&@", 0.85f);
-            Give(table, "ABCDEGHKNOPQRSUVXYZ", 0.68f);
-            Give(table, "FLTJ", 0.58f);
-            Give(table, "MW", 0.9f);
-            return table;
-        }
-
-        private static void Give(Dictionary<string, float> table, string letters, float width)
-        {
-            for (var i = 0; i < letters.Length; i++)
+            for (var i = 0; i < GameWidths.Length; i++)
             {
-                table[letters.Substring(i, 1)] = width;
+                table[((char)(32 + i)).ToString()] = GameWidths[i];
             }
+
+            return table;
         }
 
         /// <summary>A piece of a text: a letter, a space, a colour code (|cAARRGGBB or |r, no width) or a line break.</summary>
@@ -158,8 +158,9 @@ namespace Moonwell
 
         /// <summary>
         /// Lays a text out in lines at a font and a text height: broken at its line breaks (a newline, or |n), and, when
-        /// <c>maxWidth</c> is above 0, wrapped at the last space before a letter would pass it, or in the word when it has none.
-        /// An empty text has no lines. The game's own wrapping is not checked, so a line may differ by a word.
+        /// <c>maxWidth</c> is above 0, wrapped at the last space before a letter, or a word's following space, would pass it, or in
+        /// the word when the line has no space. The game counts that space (seen 12-11: "aaaa bbbb cccc dddd" 0.05 wide is 3 lines,
+        /// "aaaa", "bbbb" and "cccc dddd"); seen for that one text only, so a line may still differ by a word. An empty text has no lines.
         /// </summary>
         internal static List<TextLine> Layout(string text, string font, float height, float maxWidth)
         {
@@ -197,7 +198,7 @@ namespace Moonwell
 
                 if (maxWidth > 0.0f && width > 0.0f && width + atom.Width > maxWidth + 0.00001f)
                 {
-                    if (atom.Kind == 1)
+                    if (atom.Kind == 1 && breakAt < 0)
                     {
                         lines.Add(Make(atoms, start, i, code));
                         code = running;

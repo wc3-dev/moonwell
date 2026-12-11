@@ -33,7 +33,7 @@ namespace Moonwell.Testing
             Expect.Near(4.0f * h, label.Measure("aaaa").X, "Scale makes the text bigger");
         }
 
-        /// <summary>Measure with a width wraps at the last space before a letter passes it, or in the word when there is none.</summary>
+        /// <summary>Measure with a width wraps at the last space before a letter, or a word's following space, passes it, or in the word when there is none; the game's font as the game wrapped it.</summary>
         public static void MeasureWraps(FakeWorld world)
         {
             FrameCases.Installed();
@@ -44,6 +44,10 @@ namespace Moonwell.Testing
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, wrapped.Y, "two lines");
             var long_ = label.Measure("aaaaaaaaaaaa", 3.0f * h);
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, long_.Y, "a word with no space breaks in the word: 6 and 6 letters");
+            var game = new Label { Size = 0.0095f };
+            var g = game.FontHeight();
+            var seen = game.Measure("aaaa bbbb cccc dddd", 0.05f * g / 0.0095f);
+            Expect.Near(3.0f * g, seen.Y, "the game's font wraps as the game did (12-11): aaaa, bbbb, cccc dddd, a word's following space counted");
         }
 
         /// <summary>FitText sizes the tooltip to its text with Padding round it, and Padding moves the text in from the edge.</summary>
