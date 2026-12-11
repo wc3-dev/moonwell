@@ -21,17 +21,12 @@ namespace Moonwell
         /// <summary>The game data set the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads Default.</summary>
         public DataSet DataSet
         {
-            get { return dataSet ?? DataSet.Default; }
-            protected set { dataSet = value; }
+            get { return DataSetSetting ?? DataSet.Default; }
+            protected set { DataSetSetting = value; }
         }
-
-        private DataSet? dataSet;
 
         /// <summary>The game data set the map's class set, null for none (the build keeps World Editor's).</summary>
-        internal DataSet? DataSetSetting
-        {
-            get { return dataSet; }
-        }
+        internal DataSet? DataSetSetting { get; private set; }
 
         /// <summary>The folder of CustomMapData the map's player files go in, letters, digits, hyphens and underscores; empty takes the map's name in letters and digits only, so set it to keep players' files when the name changes.</summary>
         public string SaveFolder { get; protected set; } = "";
@@ -103,17 +98,12 @@ namespace Moonwell
         /// <summary>The game data version the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads ForsakenKingdom.</summary>
         public DataVersion DataVersion
         {
-            get { return dataVersion ?? DataVersion.ForsakenKingdom; }
-            protected set { dataVersion = value; }
+            get { return DataVersionSetting ?? DataVersion.ForsakenKingdom; }
+            protected set { DataVersionSetting = value; }
         }
-
-        private DataVersion? dataVersion;
 
         /// <summary>The game data version the map's class set, null for none (the build keeps World Editor's).</summary>
-        internal DataVersion? DataVersionSetting
-        {
-            get { return dataVersion; }
-        }
+        internal DataVersion? DataVersionSetting { get; private set; }
 
         /// <summary>The components the game starts with, added in list order when the game starts; the constructor lists them, or assigns a new list.</summary>
         protected List<GameComponent> Components { get; set; } = new List<GameComponent>();
