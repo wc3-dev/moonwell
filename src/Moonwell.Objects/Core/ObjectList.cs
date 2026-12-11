@@ -4,7 +4,10 @@ using System.Linq;
 
 namespace Moonwell.Objects
 {
-    /// <summary>A list of declared classes a field holds, in order, each once; it starts as the standard object's list.</summary>
+    /// <summary>
+    /// A list of declared classes a field holds, in order; it starts as the standard object's list. <c>Add</c> and <c>Set</c> keep
+    /// each entry once, <c>Append</c> keeps a repeat where the game's data has one, and <c>At</c> changes the list of one level.
+    /// </summary>
     /// <remarks>
     /// The list remembers what was done to it, in order (<see cref="Changes"/>): where the standard object has a list for each
     /// level (an upgrade's requirements), the build does the same to each level's own list (decision 72), while the list read
@@ -23,6 +26,12 @@ namespace Moonwell.Objects
         // What was done to the list, in order: { "add", entry }, { "remove", entry }, { "set", entries... } or
         // { "replace", old, new }, each entry a Type or the id text of a standard object with no class.
         private readonly List<object[]> changes = new List<object[]>();
+
+        // The changes made to the list of one level (At(2).Set<A>()), by level; done after the changes of every level.
+        private readonly SortedDictionary<int, ObjectList<T>> levelLists = new SortedDictionary<int, ObjectList<T>>();
+
+        /// <summary>Gives the standard entries of a level, for a list that reads them; null starts a level's list as this one's.</summary>
+        internal Func<int, IReadOnlyList<object>>? StandardAt { get; set; }
 
         /// <summary>Called with the number of entries after the list grew, to check it against its field's rules; null for none.</summary>
         internal Action<int>? Grew { get; set; }
@@ -75,6 +84,18 @@ namespace Moonwell.Objects
             get { return changes; }
         }
 
+        /// <summary>The lists of the levels given to <see cref="At"/>, with what was done to each, by level.</summary>
+        internal IReadOnlyDictionary<int, ObjectList<T>> LevelLists
+        {
+            get { return levelLists; }
+        }
+
+        /// <summary>What was done to the list of each level given to <see cref="At"/>, in order, by level.</summary>
+        internal IReadOnlyDictionary<int, IReadOnlyList<object[]>> LevelChanges
+        {
+            get { return levelLists.ToDictionary(one => one.Key, one => one.Value.Changes); }
+        }
+
         /// <summary>Adds a class to the end of the list; one already there stays where it is.</summary>
         public void Add<TObject>()
             where TObject : T
@@ -88,11 +109,13 @@ namespace Moonwell.Objects
         }
 
         /// <summary>
-        /// Adds the standard object of an id with no standard class of the list's kind to the end; one already there stays
-        /// where it is. A standard class's constructor writes such an entry so; a map's class names classes.
+        /// Adds the object of an id to the end of the list, one that has no class to name it by (<c>Requires.Add("tec1")</c>); one
+        /// already there stays where it is. A standard class's constructor writes such an entry so.
         /// </summary>
-        internal void Add(string id)
+        /// <exception cref="ArgumentException">The id is empty.</exception>
+        public void Add(string id)
         {
+            CheckId(id);
             changes.Add(new object[] { "add", id });
             if (!entries.Contains(id))
             {
@@ -113,6 +136,60 @@ namespace Moonwell.Objects
         {
             changes.Add(new object[] { "remove", typeof(TObject) });
             entries.Remove(typeof(TObject));
+        }
+
+        /// <summary>Takes the object of an id out of the list, the first place it is; one not there changes nothing.</summary>
+        /// <exception cref="ArgumentException">The id is empty.</exception>
+        public void Remove(string id)
+        {
+            CheckId(id);
+            changes.Add(new object[] { "remove", id });
+            entries.Remove(id);
+        }
+
+        /// <summary>
+        /// Adds a class to the end of the list even when it is already there, as the game's data lists an ability on an item four
+        /// times; <c>Add</c> and <c>Set</c> keep each entry once. <c>Clear()</c> then <c>Append</c> for each makes a list with repeats.
+        /// </summary>
+        public void Append<TObject>()
+            where TObject : T
+        {
+            changes.Add(new object[] { "append", typeof(TObject) });
+            entries.Add(typeof(TObject));
+            Grew?.Invoke(entries.Count);
+        }
+
+        /// <summary>Adds the object of an id to the end of the list even when it is already there; see <see cref="Append{TObject}"/>.</summary>
+        /// <exception cref="ArgumentException">The id is empty.</exception>
+        public void Append(string id)
+        {
+            CheckId(id);
+            changes.Add(new object[] { "append", id });
+            entries.Add(id);
+            Grew?.Invoke(entries.Count);
+        }
+
+        /// <summary>
+        /// The list of one level, counted from 1, for a field the game has a list for each level of (an upgrade's requirements, a
+        /// spell book's spells): what is done to it is done to that level only, after what is done to this list, which is done to
+        /// every level. A field with no levels fails the build.
+        /// </summary>
+        /// <param name="level">The level, from 1.</param>
+        public ObjectList<T> At(int level)
+        {
+            if (level < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level), level, "Levels count from 1");
+            }
+
+            if (!levelLists.TryGetValue(level, out var found))
+            {
+                found = new ObjectList<T>(StandardAt != null ? StandardAt(level) : entries);
+                found.Grew = Grew;
+                levelLists[level] = found;
+            }
+
+            return found;
         }
 
         /// <summary>Replaces the whole list with this class.</summary>
@@ -310,6 +387,21 @@ namespace Moonwell.Objects
             where TObject : T
         {
             return entries.Contains(typeof(TObject));
+        }
+
+        /// <summary>Whether the list holds the object of this id.</summary>
+        [LocalSafe]
+        public bool Contains(string id)
+        {
+            return entries.Contains(id);
+        }
+
+        private static void CheckId(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                throw new ArgumentException("an object id is not empty", nameof(id));
+            }
         }
     }
 }

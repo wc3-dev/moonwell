@@ -4538,7 +4538,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.AltarOfKings, global::Moonwell.Objects.Human.Units.AltarOfKings, global::Moonwell.Objects.Human.Units.AltarOfKings, global::Moonwell.Objects.Human.Units.AltarOfKings>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.AltarOfKings>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.AltarOfKings>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.AltarOfKings>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.AltarOfKings>();
                     UnitSkinList = "halt,halt,halt,halt";
                     UseNewDefaultLevelCap = false;
                 }
@@ -4576,7 +4579,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.Barracks, global::Moonwell.Objects.Human.Units.Barracks, global::Moonwell.Objects.Human.Units.Barracks, global::Moonwell.Objects.Human.Units.Barracks>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Barracks>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Barracks>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Barracks>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Barracks>();
                     UnitSkinList = "hbar,hbar,hbar,hbar";
                     UseNewDefaultLevelCap = false;
                 }
@@ -4614,7 +4620,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.Blacksmith, global::Moonwell.Objects.Human.Units.Blacksmith, global::Moonwell.Objects.Human.Units.Blacksmith, global::Moonwell.Objects.Human.Units.Blacksmith>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Blacksmith>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Blacksmith>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Blacksmith>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Blacksmith>();
                     UnitSkinList = "hbla,hbla,hbla,hbla";
                     UseNewDefaultLevelCap = false;
                 }
@@ -4690,7 +4699,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.Farm, global::Moonwell.Objects.Human.Units.Farm, global::Moonwell.Objects.Human.Units.Farm, global::Moonwell.Objects.Human.Units.Farm>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Farm>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Farm>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Farm>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.Farm>();
                     UnitSkinList = "hhou,hhou,hhou,hhou";
                     UseNewDefaultLevelCap = false;
                 }
@@ -4766,7 +4778,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.LumberMill>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.LumberMill>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.LumberMill>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.LumberMill>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.LumberMill>();
                     UnitSkinList = "hlum,hlum,hlum,hlum";
                     UseNewDefaultLevelCap = false;
                 }
@@ -4804,7 +4819,10 @@ namespace Moonwell.Objects
                     Race = global::Moonwell.Objects.UnitRace.Other;
                     Range = Levels(100f);
                     RequiredLevel = 0;
-                    UnitCreatedPerPlayerRace.Set<global::Moonwell.Objects.Human.Units.ScoutTower, global::Moonwell.Objects.Human.Units.ScoutTower, global::Moonwell.Objects.Human.Units.ScoutTower, global::Moonwell.Objects.Human.Units.ScoutTower>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.ScoutTower>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.ScoutTower>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.ScoutTower>();
+                    UnitCreatedPerPlayerRace.Append<global::Moonwell.Objects.Human.Units.ScoutTower>();
                     UnitSkinList = "hwtw,hwtw,hwtw,hwtw";
                     UseNewDefaultLevelCap = false;
                 }

@@ -22,9 +22,9 @@ namespace Moonwell.Generator.Objects;
 /// (its <c>LevelCount</c>) are set, not the values an ability's table holds past it. A list (its entries trimmed, an empty one left
 /// out) is <c>Name.Set&lt;...&gt;()</c> of up to
 /// eight standard classes, then <c>Name.Add&lt;...&gt;()</c> for each further one; an id with no standard class of
-/// the list's kind is <c>Name.Add("id")</c> in its place. A reference is <c>Name.Set&lt;...&gt;()</c>, or
-/// <c>Name.Set("id")</c> for an id with no class. A list or reference with a value for each level has the one of level
-/// 1, which its property reads. Both id forms are internal to Moonwell.Objects: a map names classes.
+/// the list's kind is <c>Name.Add("id")</c> in its place; a list that repeats an entry is <c>Name.Append&lt;...&gt;()</c> for
+/// each entry, which keeps the repeat. A reference is <c>Name.Set&lt;...&gt;()</c>, or <c>Name.Set("id")</c> for an id with
+/// no class. A list or reference with a value for each level has the one of level 1, which its property reads.
 /// </para>
 /// <para>
 /// A shared field (<see cref="SharedFields"/>) is set by its live name (<c>MaxMana = 300;</c>), which puts it while the
@@ -225,6 +225,18 @@ public sealed class StandardConstructors
     private void AddList(List<string> lines, Field field, string text)
     {
         var entries = text.Split(',').Select(entry => entry.Trim()).Where(entry => entry.Length > 0).ToArray();
+        if (entries.Distinct(StringComparer.Ordinal).Count() != entries.Length)
+        {
+            // A list the game's data repeats an entry in (an item listing an ability four times) is built by Append, which keeps the repeat.
+            foreach (var entry in entries)
+            {
+                var repeated = ClassOf(entry, field);
+                lines.Add(repeated == null ? $"{field.Name}.Append({Text(entry)});" : $"{field.Name}.Append<{repeated}>();");
+            }
+
+            return;
+        }
+
         var first = entries.TakeWhile(entry => ClassOf(entry, field) != null).Take(MostInSet).Select(entry => ClassOf(entry, field)!).ToList();
         if (first.Count > 0)
         {
@@ -340,7 +352,8 @@ public sealed class StandardConstructors
     {
         if (text.Length == 0)
         {
-            return null;
+            // The member of the empty text, a choice's None, where the game's data may leave the field empty.
+            return choice.Members.FirstOrDefault(member => member.Text.Length == 0);
         }
 
         foreach (var member in choice.Members)
