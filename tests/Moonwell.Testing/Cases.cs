@@ -701,6 +701,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "save.no-plain-numbers", Run = SaveCases.NoPlainNumbers });
             list.Add(new Case { Name = "save.ids-take-four", Run = SaveCases.IdsTakeFour });
             list.Add(new Case { Name = "save.dashes", Run = SaveCases.Dashes });
+            list.Add(new Case { Name = "save.lines-of-a-save", Run = SaveCases.LinesOfASave });
+            list.Add(new Case { Name = "save.parts-join", Run = SaveCases.PartsJoin });
+            list.Add(new Case { Name = "save.parts-refused", Run = SaveCases.PartsRefused });
+            list.Add(new Case { Name = "save.parts-of-players", Run = SaveCases.PartsOfPlayers });
+            list.Add(new Case { Name = "save.parts-in-chat", Run = SaveCases.PartsInChat });
             list.Add(new Case { Name = "save.before-seals-loads", Run = SaveCases.BeforeSealsLoads });
             list.Add(new Case { Name = "save.load-from-file", Run = SaveCases.LoadFromFile });
             list.Add(new Case { Name = "save.load-missing", Run = SaveCases.LoadMissing });

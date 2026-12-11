@@ -15,15 +15,22 @@ namespace Moonwell.Tool
         /// <param name="parent">The folder to make it in.</param>
         /// <param name="version">The Moonwell version its packages reference.</param>
         /// <param name="codeNamespace">The code's namespace, or null to use the project's name.</param>
+        /// <param name="size">The ground's width and height in tiles (J532), as <c>moonwell resize</c> makes it, centered on 0, 0; null keeps the template's.</param>
         /// <returns>The project's folder.</returns>
-        /// <exception cref="BuildException">The name or namespace is not usable, or the folder exists and is not empty.</exception>
-        public static string Write(string name, string parent, string version, string? codeNamespace = null)
+        /// <exception cref="BuildException">The name or namespace is not usable, or the folder exists and is not empty, or the size is not one World Editor allows.</exception>
+        public static string Write(string name, string parent, string version, string? codeNamespace = null, (int Width, int Height)? size = null)
         {
             var project = ProjectName(name);
             codeNamespace ??= project;
             if (!IsNamespace(codeNamespace))
             {
                 throw new BuildException($"\"{codeNamespace}\" cannot be a namespace: use letters, digits and _ only, not starting with a digit");
+            }
+
+            if (size is { } wanted)
+            {
+                MapResize.CheckSize(wanted.Width, "width");
+                MapResize.CheckSize(wanted.Height, "height");
             }
 
             var folder = Path.Combine(Path.GetFullPath(parent), name);
@@ -53,6 +60,11 @@ namespace Moonwell.Tool
                     using var written = File.Create(target);
                     source.CopyTo(written);
                 }
+            }
+
+            if (size is { } resized)
+            {
+                MapResize.Run(MapProject.Find(folder), resized.Width, resized.Height, false, true, TextWriter.Null);
             }
 
             return folder;

@@ -79,6 +79,42 @@ namespace Moonwell
             return bits >= 5 || held != 0 ? null : bytes;
         }
 
+        /// <summary>The letters of typed text as the code writes them (capitals, O as 0, I and L as 1, no dashes or spaces); null for a letter the code has not.</summary>
+        internal static string? Canonical(string text)
+        {
+            var letters = new StringBuilder();
+            for (var i = 0; i < text.Length; i++)
+            {
+                var c = text[i];
+                if (c == '-' || c == ' ')
+                {
+                    continue;
+                }
+
+                var value = ValueOf(c);
+                if (value < 0)
+                {
+                    return null;
+                }
+
+                letters.Append(Letters[value]);
+            }
+
+            return letters.ToString();
+        }
+
+        /// <summary>The value 0 to 31 of a canonical letter.</summary>
+        internal static int Value(char letter)
+        {
+            return Letters.IndexOf(letter);
+        }
+
+        /// <summary>The letter of a value 0 to 31.</summary>
+        internal static char Letter(int value)
+        {
+            return Letters[value & 31];
+        }
+
         private static void Add(StringBuilder text, ref int written, bool dashes, int value)
         {
             if (dashes && written > 0 && written % 4 == 0)
