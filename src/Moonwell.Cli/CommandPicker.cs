@@ -11,6 +11,7 @@ namespace Moonwell.Tool
             ("run", "Build the map and start the game with it", Array.Empty<string>()),
             ("watch", "Build the map again after every change", Array.Empty<string>()),
             ("new", "Make a new map project", new[] { "Name of the map" }),
+            ("resize", "Make this map's ground another size", new[] { "Width in tiles (32 to 480, a multiple of 32)", "Height in tiles" }),
             ("import", "Make a map project from an old map", new[] { "The map to import (.w3x or .w3m)", "Name of the project" }),
             ("import --terrain", "Show what another map's ground would replace in this map", new[] { "The map whose ground to take (.w3x or .w3m)" }),
             ("clean", @"Delete build\", Array.Empty<string>()),

@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.38.0; the guide for 0.37.0 is at the
-[`v0.37.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.37.0/docs/guide.md).
+This guide describes Moonwell 0.39.0; the guide for 0.38.0 is at the
+[`v0.38.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.38.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -97,6 +97,10 @@ starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <
 (`moonwell new peasant-life-moonwell --namespace PeasantLife`); it takes letters, digits and `_`, not starting with a
 digit, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
 too; before it `moonwell new` refused a name that was no namespace.
+
+The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
+width and height in tiles, each a multiple of 32 from 32 to 480. To change the size of a map
+that exists, see [Another size for the ground](#another-size-for-the-ground).
 
 A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
 the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
@@ -219,7 +223,8 @@ StartHidden = true;                                            // black screen a
   else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
   edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
   higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
-  area's camera bounds.
+  area's camera bounds. `CameraBounds` cannot make the ground larger, as it stays inside the ground; `moonwell resize`
+  makes the ground itself another size ([Another size for the ground](#another-size-for-the-ground)).
 - **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
   at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
   after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
@@ -1612,7 +1617,7 @@ stage: the flat amounts added, the percents added, the multipliers multiplied, a
   Add a stat to the end of a set only, and never reorder one.
 
 A stat takes six floats, 24 bytes, in the save, and a code the player types holds about 60 bytes ([Saves](#saves)), so a
-save of more than two stats is too long to type in chat, though it loads from its file as any save does. A part class of
+save of more than two stats is typed in parts ([Saves](#saves)), though it loads from its file as any save does. A part class of
 Moonwell's own cannot be a saved member in place of the list: the build takes part classes from the map's own assemblies
 only.
 
@@ -5628,7 +5633,7 @@ bool byId = market.Sell(ObjectTypes.FourCC("pman"), player); // an object known 
   A hired unit takes its food at once, a hire past the food cap is refused with nothing paid, and the unit stands beside
   the shop (seen 12-04). A simulation sells as the game does for what it knows: set a shop's
   own goods with `world.SetSold(shop, typeId, stock)` (`isUnit: true` for a mercenary) and prices with
-  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s.
+  `world.SetCost(typeId, gold, lumber)`; it ignores the start delay and the first 2 s. With several units of the buyer near, a simulation gives the good to the first made in reach; the game follows no simple rule there (of 1,260 pairs measured, the order was refused 451 times and where the units stood decided most, seen 12-11), so a test should keep one unit near.
 
 - The reactions run for a shop Moonwell knows: one of a class of the map's, or one with components.
 - `AddStock` works only on a shop with Sell Items, and only on goods it added: a good of the shop's own data (Items
@@ -5913,10 +5918,40 @@ public sealed class Saving : PlayerComponent
 Slots keep several saves apart, one file each: `"paladin"` and `"mage"` are letters, digits, `-` and `_`, and with no
 slot named a save goes in one default slot. A code holds one save and can be loaded into any slot.
 
-The map hears `-load` with a chat command (under Players): `Command("load", (player, rest) => ...)` gives the code as
-`rest` for `FromCode`. A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of
-save, which a typical RPG save fits. A code longer than that drops its dashes. A development build reports a save
-too long for a chat line; it still loads from its file.
+The map hears `-load` with a chat command (under Players): `Command("load", (player, rest) => ...)` gives what was typed
+as `rest`. Prefer files: `Load` reads the slot's file and needs no typing. A typed code is for another computer, where the
+file is not.
+
+A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of save. A code that fits is one line, as
+before, and `FromCode(player, rest)` reads it. A longer code is typed in numbered parts, up to 8, which is about 565 bytes
+of save. `save.Lines` (since 0.39.0), set by `SaveGame.Save`, holds the lines to show the player, each one to type after
+`-load `: one line for a short code, `1/3 ...`, `2/3 ...`, `3/3 ...` for a long one, and none for a save that needs more
+than 8 parts (a development build reports it; it still loads from its file). A part line is the number and the count,
+then letters: 2 for the code's tag, 2 for the part's check and up to 113 of the code. `SaveGame.Typed(player, rest)`
+(since 0.39.0) takes each line the player types and says what it made:
+
+```csharp
+Command("load", (player, rest) =>
+{
+    var typed = SaveGame.Typed(player, rest);
+    if (typed.Status != TypedStatus.Code) { player.Print(typed.Message); return; }   // waiting, or refused
+    var save = SaveGame.FromCode<RpgSave>(player, typed.Code);
+    if (save == null) { player.Print("That is no save of yours."); return; }
+    // make the hero
+});
+
+SaveGame.Save(player, save, "paladin");
+foreach (var line in save.Lines) player.Print("-load " + line);                       // what to type
+```
+
+`Waiting` says which part comes next, as "Part 1/3 taken: type part 2/3". `Refused` says why: a letter is wrong or the
+part is cut off (its own check fails), the part is from another code than the ones before it (its tag differs), it was
+already typed, it comes too soon, there is no part 1 yet, or its numbers are no part (a count under 2 or over 8). A refused
+part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, and
+`SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
+checks it whole, so a code of another player, class or key gives null from `FromCode`. Parts are kept for each player.
+Typing parts is tested in .NET and in Lua; not checked in the game, nor that the game's chat event gives a 127-character
+line whole.
 
 A save is sealed under the map's `SaveKey` for the player's name and the save class: encrypted with ChaCha20, with a
 check of 8 bytes from HMAC-SHA256. Without the key a save cannot be read, changed or made, so a code is no use to
@@ -6387,6 +6422,44 @@ well, in place of the project's.
   (`moonwell import <map> Scratch`) to get them: files go into `assets/` at the same paths, and objects are declared
   with the same ids. A protected map may hide a file's name, so one it gives no name may be missing from the list.
 
+### Another size for the ground
+
+`moonwell resize <folder> <width> <height>` (since 0.39.0) makes the map's ground another size. The width and height are
+in tiles, each a multiple of 32 from 32 to 480. That is the rule in War3Net's map factory, and 480 by 480 is the largest map
+the game's notes here use; the limits are not checked in World Editor.
+The folder is the project's, and may be left out in the project's own folder. Close World Editor first: the command
+writes the map's files.
+
+The ground's size is in several files, and the command writes them all, so they stay the same size:
+
+| File in `map.w3x/` | What the command does |
+|---|---|
+| `war3map.w3e` | Keeps the corners that stay, byte for byte, but for the border mark, which follows the size. New corners are flat: height 0, no water, the map's first ground tile, cliff level 2, as War3Net makes a new map's ground |
+| `war3map.wpm` | Keeps the cells that stay. The border's cells (not walkable, flyable or buildable) and the open ground's are set again by the new size. New cells are open ground, or border |
+| `war3map.shd` | Keeps the shadows that stay. New cells have none |
+| `war3mapMap.blp` or `.tga` | Draws the old picture over the ground that stays, the picture's average colour over the new ground, and black outside the playable area. It is 256 by 256 as before. The picture is written anew, so a BLP is encoded again |
+| `war3map.mmp` | Moves each icon to the place of its start location or gold mine in the new picture, and removes one outside the playable area |
+| `war3map.w3i` | Sets the playable area and the camera bounds. Nothing else in it changes |
+
+- **The old ground stays at the bottom left, where it is in the world.** The ground's lower left corner does not move,
+  and the new ground grows to the right and up, or is cut from the right and the top. So what is placed in the map
+  stays at its place on the ground. A map made at the middle of the world, from 0, 0, is no longer in the middle after
+  it grows. `moonwell new --size` centres the ground, as World Editor does for a new map.
+- **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
+  in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
+  less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
+  from the margins. A `CameraBounds` in the map class still replaces the playable area at every build, so check it.
+- **Things the new ground leaves outside stop the command.** It lists the start locations, units, items, doodads,
+  destructables, cliff doodads, regions and cameras outside the new ground, and changes nothing. Move them in World
+  Editor, or run it again with `--drop-outside`: it removes them, and cuts a region the edge crosses to the edge. Those
+  inside stay. Positions in code (`Slot.Start`, a `Vector2`) and the start positions in `war3map.w3i` are not checked.
+- A map without `war3map.wpm` or `war3map.shd` gets none. A pathing or shadow file that is not the size of the ground
+  stops the command, naming it.
+- A ground of the same size is left as it is.
+- The command makes the files only. It is **not checked in the game**: a resized map loading, the camera, the minimap
+  and the border's pathing have not been seen there. Open the map in World Editor to see the ground and calculate the
+  shadows again if you want them to follow doodads.
+
 ## C# the game's Lua cannot run
 
 Moonwell turns your C# into Lua with CSharp.lua, and the game runs the Lua. A few C# forms stop the compiler, write
@@ -6639,6 +6712,8 @@ ends with 2.
 | Command | What it does |
 |---|---|
 | `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
+| `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
+| `moonwell resize [folder] <width> <height>` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
 | `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
