@@ -65,6 +65,7 @@ namespace Moonwell.Build
         /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
         /// <param name="terrainDds">True to write each terrain BLP of the assets also as a DXT5 DDS at the same path (<see cref="Images.WriteDds"/>).</param>
         /// <param name="cooldownScale">The map class's <c>CooldownScale</c>, for <see cref="CooldownSweep"/>; 1 writes no sweep model.</param>
+        /// <param name="stockAssets">The map class's <c>StockAssets</c> setting, for <see cref="ObjectFiles.Write"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -77,9 +78,9 @@ namespace Moonwell.Build
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
             LoadingScreenSetting? loadingScreen = null,
             IReadOnlyList<CommandButtonSetting>? commands = null,
-            string? minimapPicture = null, bool terrainDds = false, float cooldownScale = 1.0f)
+            string? minimapPicture = null, bool terrainDds = false, float cooldownScale = 1.0f, StockAssets? stockAssets = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings, stockAssets), log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
         }
 
         private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture, bool terrainDds, float cooldownScale)

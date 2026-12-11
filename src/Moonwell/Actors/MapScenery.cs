@@ -123,6 +123,16 @@ namespace Moonwell
         DefinitiveEdition = 4,
     }
 
+    /// <summary>Which graphics the game's own objects draw with, the map class's <c>StockAssets</c>.</summary>
+    public enum StockAssets
+    {
+        /// <summary>The graphics mode the player picked.</summary>
+        None = 0,
+
+        /// <summary>The Classic models, whatever the graphics mode: the build writes each stock object's model fields with a <c>war3.w3mod:</c> prefix.</summary>
+        Classic = 1,
+    }
+
     /// <summary>The HUD race of a map, its <c>HudRace</c>: which race's HUD the game draws, as World Editor's HUD race of the map's properties.</summary>
     public enum HudRace
     {

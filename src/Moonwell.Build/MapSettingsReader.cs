@@ -112,7 +112,8 @@ namespace Moonwell.Build
                 SettingOf(map, "HudRace").GetValue(map) is { } hud ? Convert.ToInt32(hud, CultureInfo.InvariantCulture) : null,
                 SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f,
                 ReadCliffs(map, name),
-                SettingOf(map, "KeepPathing").GetValue(map) is true);
+                SettingOf(map, "KeepPathing").GetValue(map) is true,
+                ReadNumber(map, "StockAssets"));
         }
 
         // The map's Cliffs, a protected list, each read across the load context by its properties.

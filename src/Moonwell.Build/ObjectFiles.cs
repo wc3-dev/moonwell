@@ -24,6 +24,7 @@ namespace Moonwell.Build
         /// <param name="stagedFolder">The staged map folder.</param>
         /// <param name="log">The build log; warnings start with <c>warning: </c>.</param>
         /// <param name="strings">The source map's trigger strings (<c>war3map.wts</c>); null when it has none.</param>
+        /// <param name="stock">The map class's <c>StockAssets</c> setting: when given, the Classic model paths are written last (<see cref="Build.StockAssets"/>); null writes none.</param>
         /// <exception cref="BuildException">A list or reference names a class that has no object, or a source file cannot be read.</exception>
         public static void Write(
             MapProject project,
@@ -33,7 +34,8 @@ namespace Moonwell.Build
             StandardData standard,
             string stagedFolder,
             TextWriter log,
-            TriggerStrings? strings = null)
+            TriggerStrings? strings = null,
+            StockAssets? stock = null)
         {
             var written = new List<DeclaredObject>(objects);
             written.AddRange(Carriers.Of(objects, ids));
@@ -43,6 +45,7 @@ namespace Moonwell.Build
             // An imported map keeps hundreds of objects in its files: one line counts them, and the log's detail names each.
             var imported = OldMapImport.IsImported(project);
             var keptAll = new List<string>();
+            var stockWritten = 0;
 
             Directory.CreateDirectory(stagedFolder);
             foreach (var fileKind in Kinds.All)
@@ -86,6 +89,7 @@ namespace Moonwell.Build
                 }
 
                 WarnDropped(dropped, declared, main, skin, texts, log);
+                stockWritten += stock?.Write(fileKind, standard, main, skin) ?? 0;
 
                 if (main.Existed || !main.IsEmpty)
                 {
@@ -96,6 +100,11 @@ namespace Moonwell.Build
                 {
                     skin.Write(Path.Combine(stagedFolder, skinName));
                 }
+            }
+
+            if (stock != null)
+            {
+                log.WriteLine(StockAssets.Note(stockWritten));
             }
 
             if (keptAll.Count > 0)

@@ -202,6 +202,7 @@ namespace Moonwell.Build.Tests
                 + "            KeepPathing = true;\n"
                 + "            Cliffs.Add(Cliff.AtLevel(-256, -128, 256, 128, 4, 1665950513));\n"
                 + "            Cliffs.Add(Cliff.OnRamp(0, 0, 128, 128));\n"
+                + "            StockAssets = Moonwell.StockAssets.Classic;\n"
                 + "        }\n    }\n}\n");
 
             var settings = MapSettingsReader.Read(DotnetBuild.Run(project, false, TextWriter.Null), project);
@@ -217,6 +218,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(0.72f, settings.CooldownScale);
             Assert.True(settings.KeepPathing);
             Assert.Equal(new[] { new CliffSetting(-256, -128, 256, 128, 4, 1665950513, null), new CliffSetting(0, 0, 128, 128, -1, 0, true) }, settings.Cliffs);
+            Assert.Equal(1, settings.StockAssets);
         }
 
         private static string ScriptMain(War3Net.Build.Map map)
