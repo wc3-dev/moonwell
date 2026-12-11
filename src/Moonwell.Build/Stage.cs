@@ -1,5 +1,6 @@
 using Moonwell.MapFiles;
 using War3Net.Build.Extensions;
+using MapEnvironment = War3Net.Build.Environment.MapEnvironment;
 
 namespace Moonwell.Build
 {
@@ -260,28 +261,57 @@ namespace Moonwell.Build
             CommandSkin.Write(project, commands, log);
         }
 
-        // The w3e is copied as it is unless the map class added tiles to its list (decision 283); then War3Net writes it, which
-        // keeps every corner's bytes.
+        // The w3e is copied as it is unless the map class changed it: added tiles to its list (decision 283), or changed corners or
+        // the cliff list with its Cliffs; then War3Net writes it, which keeps every corner's bytes. The wpm is written only when Cliffs
+        // changed a cell of it.
         private static void WriteGround(MapProject project, War3Net.Build.Map map)
         {
             var staged = Path.Combine(project.StagedFolder, "war3map.w3e");
-            if (map.Environment is not { } ground || !File.Exists(staged))
+            if (map.Environment is { } ground && File.Exists(staged))
             {
-                return;
-            }
-
-            using (var reader = new BinaryReader(File.OpenRead(staged)))
-            {
-                if (reader.ReadMapEnvironment().TerrainTypes.Count == ground.TerrainTypes.Count)
+                MapEnvironment held;
+                using (var reader = new BinaryReader(File.OpenRead(staged)))
                 {
-                    return;
+                    held = reader.ReadMapEnvironment();
+                }
+
+                if (!SameGround(held, ground))
+                {
+                    using var file = map.GetEnvironmentFile()!;
+                    using var stream = file.MpqStream;
+                    using var written = File.Create(staged);
+                    stream.CopyTo(written);
                 }
             }
 
-            using var file = map.GetEnvironmentFile()!;
-            using var stream = file.MpqStream;
-            using var written = File.Create(staged);
-            stream.CopyTo(written);
+            if (map.PathingMap is { } pathing)
+            {
+                using var file = map.GetPathingMapFile()!;
+                using var stream = file.MpqStream;
+                using var written = File.Create(Path.Combine(project.StagedFolder, "war3map.wpm"));
+                stream.CopyTo(written);
+            }
+        }
+
+        // Whether two readings of a ground list the same tiles and cliff types and give every corner the same cliff level, cliff type and flags.
+        private static bool SameGround(MapEnvironment held, MapEnvironment ground)
+        {
+            if (held.TerrainTypes.Count != ground.TerrainTypes.Count || !held.CliffTypes.SequenceEqual(ground.CliffTypes) || held.TerrainTiles.Count != ground.TerrainTiles.Count)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < held.TerrainTiles.Count; index++)
+            {
+                var a = held.TerrainTiles[index];
+                var b = ground.TerrainTiles[index];
+                if (a.CliffLevel != b.CliffLevel || a.CliffTexture != b.CliffTexture || a.Flags != b.Flags)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         // An icon named BTN or PASBTN gets the grey copy a disabled button shows, unless the map or its assets have one (decision 250).

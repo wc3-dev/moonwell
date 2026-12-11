@@ -97,6 +97,23 @@ namespace Moonwell.Engine
                 return;
             }
 
+            if (shape.Kind == AreaShape.ShapeKind.Cells)
+            {
+                for (var i = 0; i < shape.Rects.Length; i += 4)
+                {
+                    var minX = shape.Rects[i] - 16f;
+                    var minY = shape.Rects[i + 1] - 16f;
+                    var maxX = shape.Rects[i + 2] + 16f;
+                    var maxY = shape.Rects[i + 3] + 16f;
+                    draw.Line(DebugDraw.Neutral, minX, minY, maxX, minY);
+                    draw.Line(DebugDraw.Neutral, maxX, minY, maxX, maxY);
+                    draw.Line(DebugDraw.Neutral, maxX, maxY, minX, maxY);
+                    draw.Line(DebugDraw.Neutral, minX, maxY, minX, minY);
+                }
+
+                return;
+            }
+
             if (shape.Kind == AreaShape.ShapeKind.Circle)
             {
                 draw.Circle(DebugDraw.Neutral, shape.Centre.X, shape.Centre.Y, shape.Radius);

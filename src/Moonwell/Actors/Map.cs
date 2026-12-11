@@ -82,6 +82,14 @@ namespace Moonwell
         /// </summary>
         public float CooldownScale { get; protected set; } = 1.0f;
 
+        /// <summary>
+        /// True to have the build keep the map's starting pathing, the cells of <c>war3map.wpm</c> (4 by 4 to a tile, 32 across),
+        /// in the map's script, so <c>Terrain.StartingPathing</c> can say what the ground allowed before the game and before any
+        /// building or tree: it costs about 2 characters in every 3 cells, 175,000 for a 128 by 128 tile map and 2.5 million for
+        /// the largest. False, the default, keeps none, and <c>StartingPathing</c> fails.
+        /// </summary>
+        public bool KeepPathing { get; protected set; }
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 
@@ -110,6 +118,13 @@ namespace Moonwell
         /// listed stay where they are, and so does every painted corner.
         /// </summary>
         protected List<int> Tiles { get; set; } = new List<int>();
+
+        /// <summary>
+        /// The changes to the ground's cliffs the build makes to <c>war3map.w3e</c>, in list order, and to the cliffs' pathing in
+        /// <c>war3map.wpm</c> (<c>Cliff.AtLevel</c>, <c>Cliff.OnRamp</c>); a change made in World Editor stays where no change
+        /// reaches it.
+        /// </summary>
+        protected List<Cliff> Cliffs { get; set; } = new List<Cliff>();
 
         /// <summary>The slots the map sets up, in the order they were listed.</summary>
         internal List<Slot> StartSlots => Slots;

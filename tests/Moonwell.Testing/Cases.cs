@@ -1419,6 +1419,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "areas.shapes.circle", Run = AreaShapeCases.Circle });
             list.Add(new Case { Name = "areas.shapes.polygon", Run = AreaShapeCases.Polygon });
             list.Add(new Case { Name = "areas.shapes.of", Run = AreaShapeCases.Of });
+            list.Add(new Case { Name = "areas.shapes.cells", Run = CellShapeCases.Contents });
+            list.Add(new Case { Name = "areas.shapes.cells-as-rects", Run = CellShapeCases.GivenAsRects });
+            list.Add(new Case { Name = "areas.shapes.cells-runs", Run = CellShapeCases.Runs });
+            list.Add(new Case { Name = "areas.shapes.cells-refused", Run = CellShapeCases.Refused });
             list.Add(new Case { Name = "areas.shapes.not-installed", Run = AreaShapeCases.NotInstalled });
             list.Add(new Case { Name = "areas.shapes.wrong-length", Run = AreaShapeCases.WrongLength });
             list.Add(new Case { Name = "areas.area.enter-stay-leave", Run = AreaCases.EnterStayLeave });
@@ -1707,6 +1711,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.raycast.past-the-edge", Run = GroundClipCases.PastTheEdge });
             list.Add(new Case { Name = "terrain.raycast.long-ray-clipped", Run = GroundClipCases.LongRayClipped });
             list.Add(new Case { Name = "terrain.raycast.flat-under-start", Run = GroundClipCases.FlatUnderStart });
+            list.Add(new Case { Name = "terrain.starting-pathing.every-cell", Run = StartingPathingCases.EveryCell });
+            list.Add(new Case { Name = "terrain.starting-pathing.outside", Run = StartingPathingCases.Outside });
+            list.Add(new Case { Name = "terrain.starting-pathing.not-kept", Run = StartingPathingCases.NotKept });
             list.Add(new Case { Name = "terrain.pathing.every-cell", Run = PackedPathingCases.EveryCell });
             list.Add(new Case { Name = "terrain.pathing.full-grid-memory", Run = PackedPathingCases.FullGridMemory });
             list.Add(new Case { Name = "pathing.squares", Run = PathCases.Squares });
