@@ -188,6 +188,30 @@ namespace Moonwell.Testing
 #endif
         }
 
+        /// <summary>A map that starts hidden has the HUD hidden and the screen covered black from the start, until Game.Reveal shows the HUD and fades the cover out; a map that did not start hidden is not changed by it.</summary>
+        public static void StartHiddenReveal(FakeWorld world)
+        {
+            world.ScreenCalls.Clear();
+            Game.Reveal(1f);
+            Expect.Equal(0, world.ScreenCalls.Count, "nothing drawn: " + string.Join("|", world.ScreenCalls));
+
+            Game.Instance.Cover();
+            Expect.Equal("hud off|filter 255 to 255", string.Join("|", world.ScreenCalls), "hidden and covered at the start");
+            world.Advance(5f);
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "the cover stays until revealed");
+
+            world.ScreenCalls.Clear();
+            Game.Reveal(2f);
+            Expect.Equal("hud on|filter 255 to 0", string.Join("|", world.ScreenCalls), "the HUD shown and the cover fading out");
+            world.Advance(1f);
+            Expect.Equal(false, world.ScreenCalls.Contains("filter off"), "the cover not taken away yet");
+            world.Advance(1.1f);
+            Expect.True(world.ScreenCalls.Contains("filter off"), "the cover taken away after the fade");
+
+            world.ScreenCalls.Clear();
+            Game.Reveal(1f);
+            Expect.Equal(0, world.ScreenCalls.Count, "a second Reveal does nothing");
+        }
         /// <summary>A player's fade draws only on that player's machine.</summary>
         public static void PlayerFades(FakeWorld world)
         {

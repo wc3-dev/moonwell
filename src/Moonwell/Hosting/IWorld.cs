@@ -1160,6 +1160,9 @@ namespace Moonwell.Hosting
         /// <summary>On this machine: takes the screen's colour cover away.</summary>
         void EndScreenFilter();
 
+        /// <summary>On this machine: hides the game's HUD, or shows it (BlzHideOriginFrames).</summary>
+        void HideOriginFrames(bool hidden);
+
         /// <summary>Makes a multiboard, not displayed.</summary>
         multiboard MakeBoard();
 

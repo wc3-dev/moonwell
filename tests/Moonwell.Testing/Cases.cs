@@ -2490,6 +2490,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "effects.animation-by-type", Run = EffectCases.AnimationByType });
             list.Add(new Case { Name = "effects.animation-speed", Run = EffectCases.AnimationSpeed });
             list.Add(new Case { Name = "effects.tint", Run = EffectCases.Tint });
+            list.Add(new Case { Name = "effects.tint-for", Run = EffectCases.TintFor });
             list.Add(new Case { Name = "effects.team-color", Run = EffectCases.TeamColor });
             list.Add(new Case { Name = "effects.on-unit", Run = EffectCases.OnUnit });
             list.Add(new Case { Name = "effects.at-point-has-no-unit", Run = EffectCases.AtPointHasNoUnit });
@@ -2579,6 +2580,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "quests.undiscovered", Run = QuestCases.Undiscovered });
             list.Add(new Case { Name = "quests.shown-to", Run = QuestCases.ShownTo });
             list.Add(new Case { Name = "quests.ends-with-scope", Run = QuestCases.EndsWithScope });
+            list.Add(new Case { Name = "cinematics.start-hidden-reveal", Run = CinematicCases.StartHiddenReveal });
             list.Add(new Case { Name = "cinematics.scene-runs", Run = CinematicCases.SceneRuns });
             list.Add(new Case { Name = "cinematics.esc-skips-when-all-pressed", Run = CinematicCases.EscSkipsWhenAllPressed });
             list.Add(new Case { Name = "cinematics.not-skippable", Run = CinematicCases.NotSkippable });

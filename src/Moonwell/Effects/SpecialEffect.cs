@@ -164,6 +164,24 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Tints the model for one player only: the same call on every machine, and only that player's machine asks the game
+        /// for the colour (BlzSetSpecialEffectColor and BlzSetSpecialEffectAlpha, which the game draws and nothing reads
+        /// back), so the other players see the effect as it was and <c>Tint</c> (a property cannot share the name) keeps reading what was set for everyone.
+        /// Safe inside Local.For. A tint set for everyone afterwards is drawn over it. Does nothing once the effect has ended. Whether
+        /// the game draws a tint on the one machine only, and keeps every machine in step, has not been checked in the game.
+        /// </summary>
+        [LocalSafe]
+        [InStep("it only decides what this machine draws: the colour goes to the game on the viewer's machine alone, and no Moonwell state or handle changes")]
+        public void TintFor(Color color, Player viewer)
+        {
+            if (handle == null || HasEnded || !Runtime.World.IsLocal(viewer.Handle))
+            {
+                return;
+            }
+
+            Runtime.World.TintEffect(handle, color.R, color.G, color.B, color.A);
+        }
         /// <summary>The player whose colour the model's team-coloured parts are drawn in (BlzSetSpecialEffectColorByPlayer); null unless set. Setting null does nothing, as the game has no way back.</summary>
         [LocalSafe]
         public Player? TeamColor

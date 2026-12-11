@@ -107,7 +107,10 @@ namespace Moonwell.Build
                 ReadSetting(map, "MinimapPicture"),
                 ReadSetting(map, "CasterDummy"),
                 SettingOf(map, "SupportedGraphics").GetValue(map) is { } graphics ? Convert.ToInt32(graphics, CultureInfo.InvariantCulture) : null,
-                SettingOf(map, "TerrainDds").GetValue(map) is true);
+                SettingOf(map, "TerrainDds").GetValue(map) is true,
+                SettingOf(map, "MaskedPartlyVisible").GetValue(map) as bool?,
+                SettingOf(map, "HudRace").GetValue(map) is { } hud ? Convert.ToInt32(hud, CultureInfo.InvariantCulture) : null,
+                SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f);
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;

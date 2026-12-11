@@ -98,11 +98,11 @@ namespace Moonwell.Build
                 log.WriteLine($"note: the map's loading screen in World Editor ({string.Join(", ", held)}) is replaced by the map class's");
             }
 
-            // The HUD race picks the game's HUD too, so it stays as World Editor set it (decision 413). One race draws its
+            // The HUD race picks the game's HUD too, so the loading screen leaves it as the map class or World Editor set it (decision 413). One race draws its
             // emblem (Human and Forsaken seen); Selectable and none draw none.
             if (info.RaceHud != 0 && !info.RaceHud.HasFlag(PlayerRaceHud.Selectable))
             {
-                log.WriteLine($"note: the map's HUD race {info.RaceHud}, set in World Editor, draws its emblem over the loading screen; set the HUD race to none there for the picture alone");
+                log.WriteLine($"note: the map's HUD race {info.RaceHud} draws its emblem over the loading screen; set the map class's HudRace to Selectable or None (or the HUD race in World Editor) for the picture alone");
             }
 
             info.LoadingScreenBackgroundNumber = -1;

@@ -179,7 +179,7 @@ them empty and seats a computer in slot 1 instead; the build notes such a map.
 
 ### The playable area, lighting and sounds
 
-`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds` and `SupportedGraphics` set what World Editor's Scenario menu sets, with
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds`, `SupportedGraphics`, `MaskedPartlyVisible` and `HudRace` set what World Editor's Scenario menu sets, with
 no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
 build.
 
@@ -189,6 +189,9 @@ LightEnvironment = LightEnvironment.Dungeon;                   // the day and ni
 SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
 AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
 SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
+MaskedPartlyVisible = true;                                    // masked areas drawn part see-through
+HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken
+StartHidden = true;                                            // black screen and no HUD until Game.Reveal()
 ```
 
 - **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
@@ -221,7 +224,21 @@ SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic
   none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
   that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
   ([Objects](#objects)).
-- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+- **`MaskedPartlyVisible`** is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
+  draws the black of ground no unit has seen part see-through, `false` solid black. Left out, it keeps World Editor's, and
+  a value that replaces a different one is noted. How the game draws it has not been checked in the game.
+- **`HudRace`** is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
+  default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
+  writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
+  Selectable, no longer Forsaken). The build notes a value that replaces a different one. What each race's HUD looks like
+  in the game has not been checked in the game, apart from the emblem over a loading screen ([The loading
+  screen](#the-loading-screen)).
+- **`StartHidden`** (`StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
+  the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
+  runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
+  `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
+  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. Whether the first picture
+  the game draws is already black has not been checked in the game.- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
@@ -286,9 +303,9 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
 - A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
   line, and colour codes work.
-- A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
-  picture, above the texts; Selectable and none draw none (seen). The build notes it and leaves the HUD race as it is,
-  as it picks the game's HUD too; set the map's HUD race to none in World Editor for the picture alone.
+- A HUD race of one race, such as Forsaken, draws its emblem over the picture, above the texts; Selectable and none draw
+  none (seen). The build notes it and leaves the HUD race as the map class's `HudRace` (Selectable unless set) or World
+  Editor set it, as it picks the game's HUD too; set `HudRace` to `Selectable` or `None` for the picture alone.
 - Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
   build notes what it replaced.
 - The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
@@ -1947,6 +1964,7 @@ After(3f, mark.End);
 | `Facing`, `Pitch`, `Roll` | read and set, in degrees; `Facing` reads 0 to 360 as a unit's does, and a positive pitch noses it down |
 | `Scale`, `AnimationSpeed` | read and set, 1 unless set |
 | `Tint` | read and set, a `Color`; its alpha is the model's opacity; white unless set |
+| `TintFor(color, viewer)` | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. Whether the game draws it for that player only has not been checked in the game |
 | `TeamColor` | read and set, a `Player`: the model's team-coloured parts are drawn in that player's colour; null unless set, and setting null does nothing |
 | `PlayAnimation(name)`, `QueueAnimation(name)` | by name: `Animation.Stand`, `Animation.Attack`, or any name the model has (`"attack slam"`); the name picks exactly, so `"morph"` is the plain one and `"morph alternate"` the other |
 | `PlayAnimation(type)` | by kind: `AnimationType.Morph`, `AnimationType.Attack`; which of that kind plays goes by the effect's sub-animations, so with none it is the plain one |
@@ -4352,9 +4370,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
   or an item button (0.031) takes the size, but the game's cooldown sweep does not: it keeps drawing at the button's stock
   size (0.039) from its bottom left, over the bar and its neighbours, for a button put in a smaller slot with `Fill` and
-  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map that does this ships its own
-  `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx` in its `assets` folder, at that path, scaled down (one map scaled it
-  by 0.72). The minimap, which draws at one size, about 0.139 square, whatever size
+  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map says `CooldownScale = 0.72f;` in its
+  map class (0.028 over 0.039), and the build writes the game's sweep model, `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx`,
+  scaled by it about its origin, into the map; the default 1 leaves the game's sweep alone, and a value outside 0.1 to 4 or a model of the
+  same path in `assets` stops the build. A map can still ship its own scaled copy at that path instead, as one map did (by 0.72).
+  That the game draws the scaled sweep over a smaller slot is the one map's picture (seen 11-14); the build's own copy has not been checked in the game. The minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
   it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws

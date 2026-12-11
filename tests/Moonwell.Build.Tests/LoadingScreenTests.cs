@@ -223,7 +223,7 @@ namespace Moonwell.Build.Tests
             var info = SourceMap.Open(project, Settings(new LoadingScreenSetting("Siege.png")), log).Info!;
 
             Assert.Equal(PlayerRaceHud.Forsaken, info.RaceHud);
-            Assert.Contains("note: the map's HUD race Forsaken, set in World Editor, draws its emblem over the loading screen; set the HUD race to none there for the picture alone", log.ToString());
+            Assert.Contains("note: the map's HUD race Forsaken draws its emblem over the loading screen; set the map class's HudRace to Selectable or None (or the HUD race in World Editor) for the picture alone", log.ToString());
 
             var without = new StringWriter();
             SourceMap.Open(project, Settings(null), without);
