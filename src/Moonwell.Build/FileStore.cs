@@ -151,7 +151,7 @@ namespace Moonwell.Build
                 : Array.Empty<string>();
         }
 
-        /// <summary>The save folder: the map's SaveFolder, else its name, else the project's, in letters and digits only (a packed file named with Å was not found, 10-26).</summary>
+        /// <summary>The save folder: the map's SaveFolder, else its name, else the project's, in letters, digits, hyphens and underscores only (a packed file named with Å was not found, 10-26; hyphen and underscore folders read back equal, 12-11).</summary>
         public static string FolderOf(MapSettings settings, MapProject project)
         {
             foreach (var name in new[] { settings.SaveFolder, settings.Name, project.Name })
@@ -159,7 +159,7 @@ namespace Moonwell.Build
                 var folder = new StringBuilder();
                 foreach (var c in name)
                 {
-                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
                     {
                         folder.Append(c);
                     }
