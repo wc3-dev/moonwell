@@ -110,7 +110,39 @@ namespace Moonwell.Build
                 SettingOf(map, "TerrainDds").GetValue(map) is true,
                 SettingOf(map, "MaskedPartlyVisible").GetValue(map) as bool?,
                 SettingOf(map, "HudRace").GetValue(map) is { } hud ? Convert.ToInt32(hud, CultureInfo.InvariantCulture) : null,
-                SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f);
+                SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f,
+                ReadCliffs(map, name),
+                SettingOf(map, "KeepPathing").GetValue(map) is true);
+        }
+
+        // The map's Cliffs, a protected list, each read across the load context by its properties.
+        private static List<CliffSetting> ReadCliffs(object map, string name)
+        {
+            var cliffs = new List<CliffSetting>();
+            var list = (System.Collections.IEnumerable?)SettingOf(map, "Cliffs", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map);
+            if (list == null)
+            {
+                return cliffs;
+            }
+
+            foreach (var cliff in list)
+            {
+                if (cliff == null)
+                {
+                    throw new BuildException($"{name}.Cliffs holds a null cliff");
+                }
+
+                cliffs.Add(new CliffSetting(
+                    (float)Value(cliff, "Left")!,
+                    (float)Value(cliff, "Bottom")!,
+                    (float)Value(cliff, "Right")!,
+                    (float)Value(cliff, "Top")!,
+                    (int)Value(cliff, "Level")!,
+                    (int)Value(cliff, "Tile")!,
+                    (bool?)Value(cliff, "Ramp")));
+            }
+
+            return cliffs;
         }
 
         // The map's Commands, an object with one CommandButton property for each button, read across the load context by its properties;

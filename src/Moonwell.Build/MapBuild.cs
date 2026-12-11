@@ -169,7 +169,7 @@ namespace Moonwell.Build
                 !options.CheckUnused && OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
-            var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, log);
+            var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, settings.KeepPathing, log);
             installs.AddRange(FileStore.Installs(targetPath, settings, project));
             installs.AddRange(SaveCodecWriter.Write(targetPath, project, settings));
             var pathing = Declarations.Needs(targetPath, PathingAssemblyName);
@@ -334,7 +334,7 @@ namespace Moonwell.Build
             // Without the standard data the map's own constants still count, over the standard ones the runtime has.
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), HeroExperience.Standard);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
-            var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, log);
+            var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings.KeepPathing, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
@@ -380,7 +380,7 @@ namespace Moonwell.Build
         // areas' regions, the input's cameras and the physics' bridges are written here too, from the map's ground, regions, cameras and
         // placed destructables (with the destructable types the map declares and the standard ids, when it uses Moonwell.Objects),
         // and a file an earlier build wrote is removed when the map no longer uses the package.
-        private static List<string> Installs(MapProject project, War3Net.Build.Map map, string targetPath, IReadOnlyList<BridgeWriter.OwnType> declared, IReadOnlySet<string>? standardIds, HeroExperience experience, GameDay day, TextWriter log)
+        private static List<string> Installs(MapProject project, War3Net.Build.Map map, string targetPath, IReadOnlyList<BridgeWriter.OwnType> declared, IReadOnlySet<string>? standardIds, HeroExperience experience, GameDay day, bool keepPathing, TextWriter log)
         {
             var installs = new List<string>();
             var table = experience.Table();
@@ -435,13 +435,24 @@ namespace Moonwell.Build
             if (Declarations.Needs(targetPath, TerrainAssemblyName))
             {
                 // The fork's W2 fix refuses a map without a war3map.w3e, so there is always one here.
-                TerrainWriter.Write(project, map.Environment!);
+                // The map class's KeepPathing keeps the cells of war3map.wpm as they are after the map class's Cliffs.
+                var kept = keepPathing ? TerrainWriter.ReadPathing(project, map) : null;
+                TerrainWriter.Write(project, map.Environment!, kept);
                 const string Data = "global::Moonwell.Generated.TerrainData";
                 installs.Add($"global::Moonwell.Terrain.Install({Data}.Columns, {Data}.Rows, {Data}.Left, {Data}.Bottom, {Data}.Corners());");
                 installs.Add($"global::Moonwell.Terrain.InstallTiles({Data}.Tiles());");
+                if (kept != null)
+                {
+                    installs.Add($"global::Moonwell.Terrain.InstallStartingPathing({Data}.PathingColumns, {Data}.PathingRows, {Data}.StartingPathing());");
+                }
             }
             else
             {
+                if (keepPathing)
+                {
+                    log.WriteLine("note: the map class sets KeepPathing, but the map does not reference Moonwell.Terrain, which reads the kept pathing: none is written");
+                }
+
                 TerrainWriter.Delete(project);
             }
 

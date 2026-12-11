@@ -198,7 +198,7 @@ namespace Moonwell.Engine
 
         /// <summary>
         /// Adds the rects and the cells of a shape to a region: a rect or region part is a rect, a polygon or a circle part
-        /// its 32 cells; a union adds those of its parts. A rect is given to the game from the middle of its first cell to
+        /// its 32 cells; a cells shape its rects of cells; a union adds those of its parts. A rect is given to the game from the middle of its first cell to
         /// the middle of its last, the cells it touches: the game gives a rect every cell from the one holding its min corner
         /// to the one holding its max corner, so a max edge on the 32 grid given as it is would take the cell past it, and
         /// two areas that share an edge would share a column of cells (seen 10-26).
@@ -219,6 +219,17 @@ namespace Moonwell.Engine
             {
                 var bounds = shape.Bounds;
                 World.AddRect(made, FirstMiddle(bounds.Min.X), FirstMiddle(bounds.Min.Y), LastMiddle(bounds.Min.X, bounds.Max.X), LastMiddle(bounds.Min.Y, bounds.Max.Y));
+                return;
+            }
+
+            if (shape.Kind == AreaShape.ShapeKind.Cells)
+            {
+                var rects = shape.Rects;
+                for (var i = 0; i < rects.Length; i += 4)
+                {
+                    World.AddRect(made, rects[i], rects[i + 1], rects[i + 2], rects[i + 3]);
+                }
+
                 return;
             }
 

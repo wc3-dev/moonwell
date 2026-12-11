@@ -240,6 +240,26 @@ StartHidden = true;                                            // black screen a
   `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
   `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
   been checked in the game.
+- **`KeepPathing`** (`KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
+  `Terrain.StartingPathing` ([Terrain](#terrain)): it needs the map to reference the terrain package, and costs two
+  characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
+  the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
+  sets it without the package.
+- **`Cliffs`** (`Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
+  ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
+  raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
+  level (0 to 15; 2 is the ground at height 0, each level 128 higher, as `Terrain.CliffLevel` reads it) and, when `tile` is
+  given, a cliff type: the cliff `Tile` constants (`Tile.LordaeronSummerGrassCliff`, `cLc1`) are the ids the game's
+  scripts give a cliff's ground tile, and the build lists the cliff type war3map.w3e knows it by (`CLgr`, the id World
+  Editor's palette uses) in the map's cliff list, marked custom like a tile of another tileset, up to the 16 a corner can
+  name. `Cliff.OnRamp(left, bottom, right, top)` marks corners as ramp corners (`ramp: false` clears the mark). The
+  changes apply in list order; a corner is one of the points 128 apart from the ground's left and bottom edge, and the
+  build refuses a level outside 0 to 15 and a tile that is no cliff tile. A tile with corners on more than one level and no
+  ramp corner is a cliff, as `Terrain.IsCliff` reads it: the build blocks walking and building on its 4 by 4 cells of
+  `war3map.wpm` (flying stays), and opens the cells of a tile a change made level or a ramp. World Editor writes a
+  cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
+  what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
+  note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
 - **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
@@ -2349,6 +2369,12 @@ if (Terrain.Raycast(from, to, out var hit)) { /* the missile meets the ground at
   and costs one native call; the game's walkable read does not see a building's footprint (seen 10-01), and what it reads
   after a destructable is removed is not checked in the game. `CanStand` also sees trees and buildings and needs walkable ground, but it
   places a hidden item, so it changes game state and is not for `Local.For`.
+- `Terrain.StartingPathing` (`IsWalkable`, `IsFlyable`, `IsBuildable` and `IsWater`, as the others) reads what the map's
+  pathing file allowed before the game started: no tree, building, unit or change made in the game, and no game call, so
+  every machine reads the same. The map class sets `KeepPathing = true;` for the build to keep the file's cells (they cost
+  script length: see the map settings); a map that keeps none gets an `InvalidOperationException` that says so. It is not
+  `Terrain.Pathing`, as `Pathing` is the kinds `Block` and `Allow` take. A cell written walkable under a placed bridge
+  reads as the file has it, as `IsWalkable` does.
 - Pathing is read from the game a block of 16 by 16 cells of 32 at a time, the first time a cell in it is asked for
   (1,024 reads, about 0.3 ms), and kept: all of the largest map is about 8 MB of Lua's memory in the test host's Lua
   (not measured in the game).
@@ -4045,7 +4071,7 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
 }
 ```
 
-- A shape is a World Editor region by name, a rect, a polygon, a circle, or `AreaShape.Of(a, b)` for several. The build
+- A shape is a World Editor region by name, a rect, a polygon, a circle, `AreaShape.Cells(points)` for a set of whole 32 cells, or `AreaShape.Of(a, b)` for several. The build
   fails at the line of an `AreaShape.Region("Shop")` whose name the map does not have; a name it cannot read there (a
   variable, `using static`, an alias) throws when the area is added. `OnUnitStays` runs every `Tick` seconds; 0 never
   runs it.
@@ -4056,6 +4082,11 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
   refused: a no makes a unit leave (`OnUnitLeft`), a later yes lets it enter. An area whose answer for a unit never
   changes sets `RecheckAccepts = false;` in its constructor to save the calls; a refused unit is then asked again only
   when it next comes inside.
+- `AreaShape.Cells(points)` takes the 32 by 32 cells that hold the points (a flood fill's cells, a map's buildable ground)
+  and gives the game exactly those cells, as one region of rects: a run of cells in a row is one rect, and the same run on the
+  next row joins it. `Contains` is whole cells (a cell holds its lower left edge up to, not including, its upper right), and no
+  cell of its own centre is added, as a polygon's is. A set past 4,096 cells either side of 0, or with no point, throws
+  `ArgumentException`. Whether a region of many rects slows the game's enter and leave events has not been checked in the game.
 - The game sees an area in whole 32 cells: a rect or World Editor region is rounded out to the cells it touches (an
   edge on the 32 grid ends its cells, so two that share an edge do not overlap), a polygon or circle is the cells whose
   centre is inside, and always the cell its own centre is in (a polygon's centroid). So a small circle (a landmine) or a

@@ -31,7 +31,7 @@ namespace Moonwell.Engine
                 return;
             }
 
-            if (shape.Kind == AreaShape.ShapeKind.Rect)
+            if (shape.Kind == AreaShape.ShapeKind.Rect || shape.Kind == AreaShape.ShapeKind.Cells)
             {
                 return;
             }
