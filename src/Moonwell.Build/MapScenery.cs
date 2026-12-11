@@ -172,15 +172,35 @@ namespace Moonwell.Build
                 log.WriteLine($"note: the map's playable area {Number(held.Left)}, {Number(held.Bottom)} to {Number(held.Right)}, {Number(held.Top)} in World Editor is replaced by the map class's {Number(after.Left)}, {Number(after.Bottom)} to {Number(after.Right)}, {Number(after.Top)}");
             }
 
-            info.CameraBoundsComplements = new RectangleMargins(left.Value, right.Value, bottom.Value, top.Value);
-            info.PlayableMapAreaWidth = (int)((ground.Right - ground.Left) / Tile) - left.Value - right.Value;
-            info.PlayableMapAreaHeight = (int)((ground.Top - ground.Bottom) / Tile) - bottom.Value - top.Value;
-            info.CameraBounds = new Quadrilateral(
-                new Vector2(bounds.Left + SideMargin, bounds.Bottom + EdgeMargin),
-                new Vector2(bounds.Right - SideMargin, bounds.Top - EdgeMargin),
-                new Vector2(bounds.Left + SideMargin, bounds.Top - EdgeMargin),
-                new Vector2(bounds.Right - SideMargin, bounds.Bottom + EdgeMargin));
+            SetPlayableArea(info, ground.Left, ground.Bottom, (int)((ground.Right - ground.Left) / Tile), (int)((ground.Top - ground.Bottom) / Tile), new RectangleMargins(left.Value, right.Value, bottom.Value, top.Value));
         }
+
+        /// <summary>
+        /// Writes a playable area into the info as World Editor does: the margins between it and the ground's edges, its size in tiles,
+        /// and the camera bounds the game starts with, inside it by the camera's margins.
+        /// </summary>
+        /// <param name="info">The map's info.</param>
+        /// <param name="left">The ground's left edge.</param>
+        /// <param name="bottom">The ground's bottom edge.</param>
+        /// <param name="width">The ground's width in tiles.</param>
+        /// <param name="height">The ground's height in tiles.</param>
+        /// <param name="margins">The tiles of ground outside the playable area, on each side.</param>
+        internal static void SetPlayableArea(MapInfo info, float left, float bottom, int width, int height, RectangleMargins margins)
+        {
+            var right = left + (width * Tile);
+            var top = bottom + (height * Tile);
+            info.CameraBoundsComplements = margins;
+            info.PlayableMapAreaWidth = width - margins.Left - margins.Right;
+            info.PlayableMapAreaHeight = height - margins.Bottom - margins.Top;
+            info.CameraBounds = new Quadrilateral(
+                new Vector2(left + (margins.Left * Tile) + SideMargin, bottom + (margins.Bottom * Tile) + EdgeMargin),
+                new Vector2(right - (margins.Right * Tile) - SideMargin, top - (margins.Top * Tile) - EdgeMargin),
+                new Vector2(left + (margins.Left * Tile) + SideMargin, top - (margins.Top * Tile) - EdgeMargin),
+                new Vector2(right - (margins.Right * Tile) - SideMargin, bottom + (margins.Bottom * Tile) + EdgeMargin));
+        }
+
+        /// <summary>Whether a playable area of this many tiles is larger than the camera's margins, which the game keeps the camera inside it by.</summary>
+        internal static bool HoldsCamera(int tilesAcross, int tilesUp) => tilesAcross * Tile > 2 * SideMargin && tilesUp * Tile > 2 * EdgeMargin;
 
         // The playable area the info holds, as the script's main takes it; null for an info too old to say.
         private static (float Left, float Bottom, float Right, float Top)? Playable(War3Net.Build.Environment.MapEnvironment ground, MapInfo info)

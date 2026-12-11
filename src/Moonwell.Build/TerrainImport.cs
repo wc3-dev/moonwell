@@ -110,7 +110,7 @@ namespace Moonwell.Build
         }
 
         // The project's info file, refused when anything but the ground's fields would come out of War3Net changed.
-        private static MapInfo ReadInfo(MapProject project)
+        internal static MapInfo ReadInfo(MapProject project)
         {
             var bytes = File.ReadAllBytes(Path.Combine(project.MapFolder, MapInfo.FileName));
             MapInfo info;
