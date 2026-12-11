@@ -32,7 +32,7 @@ namespace Moonwell
 
         internal float? inset;
 
-        /// <summary>The width of the border the template draws along each edge, in screen units (since 0.38.0): 0.024 for the game's window (EscMenuBackdrop) and the Kit's, 0.008 for SlimTemplate, 0 for an empty template; a map's own template reads 0.024 unless Inset is set. Place children from it, at Inset from the edge, to keep them off the border. Setting it overrides the template's.</summary>
+        /// <summary>The width of the border the template draws along each edge, in screen units (since 0.38.0): 0.024 for the game's window (EscMenuBackdrop) and the Kit's, 0.01 for SlimTemplate, 0 for an empty template; a map's own template reads 0.024 unless Inset is set. Place children from it, at Inset from the edge, to keep them off the border. Setting it overrides the template's.</summary>
         [LocalSafe]
         public float Inset
         {
