@@ -4396,7 +4396,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   off the screen keeps the voice too, but there is no call that puts it back in its own place (heard, classic
   graphics). In a
   development build, `-frames` writes the game's frame tree to `CustomMapData\Moonwell\frames.txt`:
-  each frame's index under its parent, name, size, whether it shows and how many children it has.
+  each frame's index under its parent, name, size, whether it shows and how many children it has. It walks the game UI, the world frame, the simple UI's parent and ConsoleUI, and writes a frame it reaches twice once (the simple UI's parent is not checked in the game by this walk; the game has given it with 8 children since 11-29).
 - `Screen.AddTo(frame, gameFrame, scope)` adds a frame that shows only while one of the game's HUD frames shows, named
   as in the game's `.fdf` files (`"EscMenuMainPanel"`, the F10 menu; `"SimpleInfoPanelUnitDetail"`, one unit
   selected) or given as a piece (`player.GameUi().Portrait`). Under the F10 menu's panel, the minimap or the portrait
