@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The analyzer would stop the compile at the native call (MW0070); the fixture tests the build's own report of it. -->
+    <NoWarn>$(NoWarn);MW0070</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -3314,6 +3314,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.primary-parameter-non-literal-default", Run = CompilerCases.PrimaryParameterNonLiteralDefault });
             list.Add(new Case { Name = "compiler.static-method-read-as-delegate", Run = CompilerCases.StaticMethodReadAsDelegate });
             list.Add(new Case { Name = "compiler.nested-method-named-like-outer", Run = CompilerCases.NestedMethodNamedLikeOuter });
+            list.Add(new Case { Name = "compiler.growing-type-argument", Run = CompilerCases.GrowingTypeArgument });
+            list.Add(new Case { Name = "compiler.library.wide-char-letters", Run = CompilerCases.WideCharLetters });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });

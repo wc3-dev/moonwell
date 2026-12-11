@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.36.0; the guide for 0.35.0 is at the
-[`v0.35.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.35.0/docs/guide.md).
+This guide describes Moonwell 0.37.0; the guide for 0.36.0 is at the
+[`v0.36.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.36.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -6410,7 +6410,7 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | an `out` variable declared after the first test of a `||` chain and read by a later test of it (`if (a == null || !map.TryGetValue(k, out var v) || v > 3)`) | the later test reads nil, so the condition is true | the tests before it in a condition of their own |
 | `Length`, an index (`text[i]`), `IndexOf`, `Substring`, `ToUpper` or `ToLower` on text holding a letter from 0x80 up (`"café"`, `"ÄÖ"`) | they count and change bytes: `"café".Length` is 5, `"éa".IndexOf('a')` is 2, `"éa"[0]` is half a letter, and `ToUpper` and `ToLower` leave such letters as they are | keep such text whole (show it, join it, compare it whole), or work on ASCII text |
 | a `char` from 0x80 to 0xFF made from a number while the game runs (`(char)n`) and then made into text (joined, in a hole, `ToString()`, `StringBuilder.Append`, `string.Join`) | one byte that is no letter | a string; one from 256 up is written as its UTF-8 |
-| a `char` from 256 up made while the game runs and compared with one read from text (`text[i] == c`, a `switch` on `text[i]`, a dictionary keyed by the chars of a text), or given to `char.ToLower`, `char.ToUpper`, `char.IsLetter` or `char.Parse` | never equal, as a char read from text is a byte; `ToLower` and `ToUpper` leave it as it is, `IsLetter` is false, `Parse` throws | compare text with text (`text.Contains("→")`) |
+| a `char` from 256 up made while the game runs and compared with one read from text (`text[i] == c`, a `switch` on `text[i]`, a dictionary keyed by the chars of a text), or given to `char.Parse` | never equal, as a char read from text is a byte; `Parse` throws. `char.IsLetter`, `IsUpper`, `IsLower`, `ToUpper` and `ToLower` of a char made from a number are .NET's since Moonwell 0.37.0 | compare text with text (`text.Contains("→")`) |
 | half a surrogate pair in a string (`"\uD800"`) | the text is UTF-8 bytes, which cannot hold it: the length and the chars differ | whole pairs only (`"😀"` is fine) |
 | an anonymous object made into text (`new { X = 1 }.ToString()`, `$"{a}"`) | `System.AnonymousType` | text of your own (`$"{a.X} {a.Y}"`) or a `record` |
 | a record's `ToString` where the record has a public field, or a property that is not public or is static | the field is left out, and the other property is shown | properties for what `ToString` shows, or a `ToString` of your own |
