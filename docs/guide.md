@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.33.0; the guide for 0.32.0 is at the
-[`v0.32.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.32.0/docs/guide.md).
+This guide describes Moonwell 0.34.0; the guide for 0.33.0 is at the
+[`v0.33.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.33.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -490,7 +490,7 @@ public sealed class Champion : Human.Units.Paladin
   `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
   component's `OnGameStart` (the map class, a doodad). A live member with no declared
   field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
-  or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`.
+  or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
   `[ObjectId("B001", Carrier = "A002")]`. A `[Replaces]` buff needs no carrier: it is the game's own buff, which its
@@ -3611,7 +3611,7 @@ public class GuardTests
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
-  map project's name, in letters and digits only, so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
+  map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
@@ -4349,7 +4349,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
   menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
-  set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
+  set again once the game's menu frames are back after a load, within a fraction of a second (they are not found at the load event itself, and are the game's own when found, seen 12-11; Moonwell looks every 0.1 s for 5 s). A button the game has not in some game (Pause, say) takes the set and does nothing.
   A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
   not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
   the game stayed paused (seen); hiding it with `Visible = false` left Esc working, and the analyzer warns of a
@@ -5535,7 +5535,7 @@ Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (se
 `PlayerFile.Write(player, "settings.txt", text)` writes a file on that player's computer, in
 `Documents\Warcraft III\CustomMapData\` and the map's save folder, replacing what it held; no other machine writes
 anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.cs`), else its name, in letters and
-digits only. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
+digits only; a `SaveFolder` keeps hyphens and underscores too, where a folder taken from the name keeps the spelling it has had, so players' saves stay found. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
 back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
@@ -5543,13 +5543,13 @@ A map that has files of its own already, with its own layout, can read and write
 @"my-rpg\save-1.txt", texts)` writes the texts as they are, one `Preload` call each, and `PlayerFile.ReadPieces(path,
 "A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
 `call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
-pieces come back in order. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
+pieces come back in order. The ability must keep a tooltip for each level, as a multi-level ability such as `AHbz` does: one that keeps only level 0 (`Ahea`) gave the same piece at every level (seen 12-11), so the read returns null there and a development build reports it. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
 259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
 digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
 development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
 `Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
-map's `SaveFolder` is still letters and digits only; whether the game takes a hyphen in a folder is not yet tried in a
-game, so write a hyphen folder through these and check it on your machine first.
+map's `SaveFolder` keeps hyphens and underscores too (read back equal in the game, 12-11), and drops other
+characters.
 
 `ReadFile(player, "settings.txt", text => ...)` on a scope reads the file on that player's machine and hands its text to
 every machine once it has arrived, a moment later. The text is null when there is no file, when the player leaves first,
@@ -6603,7 +6603,7 @@ and in the log; a release build has neither.
 - A unit, item, destructable or component that ended more than a minute ago and is still held by code is reported at
   100 and at each doubling. In the game the report names the tables that hold them, found by a walk from the globals
   (`Map.Pages 300`). A reference the walk cannot see, a local or a closure's captured variable, shows as `untraced`:
-  the game's Lua has no `debug` library to read them with. A list a lambda holds, such as a `List<Unit>` captured by a
+  the game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
   timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
 
 Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
@@ -6672,3 +6672,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
+| MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |

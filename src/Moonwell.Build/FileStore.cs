@@ -151,15 +151,18 @@ namespace Moonwell.Build
                 : Array.Empty<string>();
         }
 
-        /// <summary>The save folder: the map's SaveFolder, else its name, else the project's, in letters and digits only (a packed file named with Å was not found, 10-26).</summary>
+        /// <summary>The save folder: the map's SaveFolder, else its name, else the project's, in letters and digits only, and hyphens and underscores in a SaveFolder the map sets (a packed file named with Å was not found, 10-26; hyphen and underscore folders read back equal, 12-11; a folder from the name keeps its pre-0.34.0 spelling, so saves are not lost).</summary>
         public static string FolderOf(MapSettings settings, MapProject project)
         {
-            foreach (var name in new[] { settings.SaveFolder, settings.Name, project.Name })
+            var names = new[] { settings.SaveFolder, settings.Name, project.Name };
+            for (var i = 0; i < names.Length; i++)
             {
+                var name = names[i];
                 var folder = new StringBuilder();
                 foreach (var c in name)
                 {
-                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+                    // Only a SaveFolder the map sets keeps hyphens and underscores: a folder taken from the name keeps the one it had before 0.34.0, and with it the players' saves.
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (i == 0 && (c == '-' || c == '_')))
                     {
                         folder.Append(c);
                     }

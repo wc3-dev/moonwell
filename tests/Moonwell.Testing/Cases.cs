@@ -1017,6 +1017,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.leaks.removed-owned-units-let-go", Run = ToolsCases.RemovedOwnedUnitsLetGo });
             list.Add(new Case { Name = "debug.leaks.own-timers-not-counted", Run = ToolsCases.OwnTimersNotCounted });
             list.Add(new Case { Name = "debug.leaks.held-names-holder", Run = ToolsCases.HeldNamesHolder });
+            list.Add(new Case { Name = "debug.leaks.held-names-closure-holder", Run = ToolsCases.HeldNamesClosureHolder });
             list.Add(new Case { Name = "debug.leaks.procgen-ground", Run = GrowingWorldCases.NoLeakReported });
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
             list.Add(new Case { Name = "debug.profile.reactions", Run = ToolsCases.ProfileReactions });
@@ -2251,6 +2252,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "menu.untouched-left-alone", Run = MenuCases.UntouchedLeftAlone });
             list.Add(new Case { Name = "menu.button-the-game-lacks", Run = MenuCases.ButtonTheGameLacks });
             list.Add(new Case { Name = "menu.after-load", Run = MenuCases.AfterLoad });
+            list.Add(new Case { Name = "menu.after-load-frames-late", Run = MenuCases.AfterLoadWhenFramesAreLate });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-over-minimap", Run = HudCases.FrameOverMinimap });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });

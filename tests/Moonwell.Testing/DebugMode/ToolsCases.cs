@@ -15,6 +15,9 @@ namespace Moonwell.Testing
     {
         /// <summary>The units kept.</summary>
         public static List<Unit>? Units;
+
+        /// <summary>A closure that keeps a list of units it captured.</summary>
+        public static Func<int>? Closure;
     }
 
     /// <summary>A page of units, each with a text, made in the component and ended with it, as survival-harmony's model viewer does (J184).</summary>
@@ -290,6 +293,28 @@ namespace Moonwell.Testing
             var holder = InLua() ? "; held by Moonwell.Testing.LeakKeeper.Units 100" : string.Empty;
             Expect.Equal(1, Logged(world, "still held by code (Unit 100" + holder + "); let go of what has ended"), "the report: " + Last(world));
             LeakKeeper.Units = null;
+        }
+
+        /// <summary>A unit kept by a closure's upvalue (a captured list) is named by the table that holds the closure, where the Lua has a debug library; in .NET there is no holder (J510).</summary>
+        public static void HeldNamesClosureHolder(FakeWorld world)
+        {
+            LeakKeeper.Closure = Capture(world, 100);
+            world.Advance(10.5f);
+            Collect();
+            world.Advance(50.0f);
+            Expect.Equal(100, Leaks.Held, "held a minute on");
+            var holder = InLua() ? "; held by Moonwell.Testing.LeakKeeper.Closure.(upvalue " : "); let go";
+            Expect.Equal(1, Logged(world, "still held by code (Unit 100" + holder), "the report: " + Last(world));
+            LeakKeeper.Closure = null;
+        }
+
+        /// <summary>Makes and removes units, keeping them in a list that a returned closure captures; out of line, so .NET keeps no reference to them in the case.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static Func<int> Capture(FakeWorld world, int count)
+        {
+            var kept = new List<Unit>();
+            MakeAndRemove(world, count, kept);
+            return () => kept.Count;
         }
 
         /// <summary>The profiler times a timer's runs and a map's section, shows them in the panel, and writes every line to profile.txt at its stop (decision 263).</summary>

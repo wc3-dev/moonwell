@@ -44,6 +44,7 @@ public class LuaInTheGameTests
         "debug.leaks.ended-pages-let-go",
         "debug.leaks.ended-pages-let-go-while-type-reads",
         "debug.leaks.held-names-holder",
+        "debug.leaks.held-names-closure-holder",
     };
 
     private static readonly Dictionary<string, Lazy<GameRunResult>> Runs = new()

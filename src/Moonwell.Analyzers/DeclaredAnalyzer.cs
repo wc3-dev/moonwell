@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
@@ -19,7 +20,8 @@ namespace Moonwell.Analyzers;
 /// what the constructor is making, and is reported too. Code in a lambda or a local function may run later in the game,
 /// and is left alone. Also MW0015: a unit's <c>Level</c>, which has no setter in the game, is set only in the constructor
 /// of its declared class. And MW0037: <c>Default&lt;T&gt;()</c>, declared on <c>Widget</c>, of a class that is not of the
-/// kind the call is written on, or of a destructable class, which has no default object.
+/// kind the call is written on, or of a destructable class, which has no default object. And MW0069: a static field or
+/// static property written in that constructor and read in a declared class's constructor, which the build's run would bake into the map.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
@@ -45,6 +47,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(LevelSet, OperationKind.PropertyReference);
         context.RegisterGameSyntaxNodeAction(DefaultOfKind, SyntaxKind.InvocationExpression);
         context.RegisterGameOperationAction(DefaultSet, OperationKind.PropertyReference, OperationKind.FieldReference);
+        context.RegisterCompilationStartAction(StaticsInConstructors);
     }
 
     // MW0054: unit.Default.MaxLife = 5, or Unit.Default<Champion>().Armor += 2; the class's own default in its constructor is MW0012.
@@ -185,6 +188,96 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         }
     }
 
+    // MW0069: a static the build's run of a declared class's constructor writes, and some declared class's constructor reads, so what is
+    // baked into the map depends on the build's order of construction; a write nobody reads (a test hook or a count only the game reads) is left alone.
+    // shortcut: a static written or read in a method the constructor calls, or in a field initializer, is not followed; revisit if a map shows one.
+    private static void StaticsInConstructors(CompilationStartAnalysisContext start)
+    {
+        var writes = new ConcurrentBag<(ISymbol Symbol, Location Where, string Text, string Type)>();
+        var reads = new ConcurrentDictionary<ISymbol, bool>(SymbolEqualityComparer.Default);
+        start.RegisterGameSyntaxNodeAction(context =>
+        {
+            var constructor = (ConstructorDeclarationSyntax)context.Node;
+            var type = context.SemanticModel.GetDeclaredSymbol(constructor, context.CancellationToken)?.ContainingType;
+            var body = (SyntaxNode?)constructor.Body ?? constructor.ExpressionBody;
+            if (constructor.Modifiers.Any(SyntaxKind.StaticKeyword) || type == null || body == null || !IsDeclared(type))
+            {
+                return;
+            }
+
+            foreach (var node in body.DescendantNodes(child => child is not AnonymousFunctionExpressionSyntax and not LocalFunctionStatementSyntax))
+            {
+                if (node is not SimpleNameSyntax name)
+                {
+                    continue;
+                }
+
+                var symbol = context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol;
+                if (symbol is not (IFieldSymbol { IsStatic: true, IsConst: false } or IPropertySymbol { IsStatic: true }))
+                {
+                    continue;
+                }
+
+                var target = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? (ExpressionSyntax)access : name;
+                var (isWrite, isRead) = Role(target);
+                if (isRead)
+                {
+                    reads[symbol] = true;
+                }
+
+                if (isWrite)
+                {
+                    writes.Add((symbol, target.GetLocation(), target.ToString(), type.Name));
+                }
+            }
+        }, SyntaxKind.ConstructorDeclaration);
+        start.RegisterCompilationEndAction(end =>
+        {
+            foreach (var (symbol, where, text, type) in writes)
+            {
+                if (reads.ContainsKey(symbol))
+                {
+                    end.ReportDiagnostic(Diagnostic.Create(Rules.StaticInDeclaration, where, text, type));
+                }
+            }
+        });
+    }
+
+    // Whether a use of a static is a write (an assignment's target or an element of a tuple's, ++ or --, a ref or out argument) and whether it reads
+    // the value: a compound assignment or ++ whose value nothing uses, or a plain assignment or out argument, reads nothing.
+    private static (bool Write, bool Read) Role(ExpressionSyntax target)
+    {
+        var parent = target.Parent;
+        switch (parent)
+        {
+            case AssignmentExpressionSyntax assignment when assignment.Left == target:
+                return (true, !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && parent.Parent is not ExpressionStatementSyntax);
+            case PrefixUnaryExpressionSyntax unary when unary.OperatorToken.IsKind(SyntaxKind.PlusPlusToken) || unary.OperatorToken.IsKind(SyntaxKind.MinusMinusToken):
+            case PostfixUnaryExpressionSyntax post when post.OperatorToken.IsKind(SyntaxKind.PlusPlusToken) || post.OperatorToken.IsKind(SyntaxKind.MinusMinusToken):
+                return (true, parent.Parent is not ExpressionStatementSyntax);
+            case ArgumentSyntax { RefKindKeyword: var keyword } when keyword.IsKind(SyntaxKind.OutKeyword):
+                return (true, false);
+            case ArgumentSyntax { RefKindKeyword: var keyword } when keyword.IsKind(SyntaxKind.RefKeyword):
+                return (true, true);
+            case ArgumentSyntax { Parent: TupleExpressionSyntax } element:
+                for (SyntaxNode? at = element.Parent; at != null; at = at.Parent)
+                {
+                    if (at is AssignmentExpressionSyntax deconstruction)
+                    {
+                        return (deconstruction.Left.Span.Contains(target.Span), !deconstruction.Left.Span.Contains(target.Span));
+                    }
+
+                    if (at is not (TupleExpressionSyntax or ArgumentSyntax))
+                    {
+                        break;
+                    }
+                }
+
+                return (false, true);
+            default:
+                return (false, true);
+        }
+    }
     private const string DefaultWhy = "reads the class's default object: a class's default object is what its constructor is making; read the field itself";
 
     // Unit.Default<T>() (Hero.Default<T>(), Item.Default<T>()) of the class, or of a class under it, whose default is made with this constructor.
