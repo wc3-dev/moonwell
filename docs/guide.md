@@ -4210,18 +4210,18 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
   them. A label with an `Outline` is nine texts and its own frame draws none, so use it for a few labels, such as an
   icon's count, not for a whole list.
-  The game gives no measure of a text, so `label.Measure(text)` adds up a width for each letter of the label's font at its
-  text height (a table of the game's font is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
+  `label.Measure(text)` adds up a width for each letter of the label's font at its text height, alike on every machine (a
+  table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
-  (`TextMetrics.LineSpacing` times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room, and `Measure(text, maxWidth)` wraps at the last space before a letter would pass `maxWidth`. It is an estimate:
-  the built-in table and the line height are not checked in the game (the probe `p35-text-measure` prints the game's own
-  to replace them), so leave a little room.
+  (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
+  room, and `Measure(text, maxWidth)` wraps at the last space before a letter, or a word's following space, would pass
+  `maxWidth`, as the game does. The table, the line height and the wrap were seen in the game (12-11); the wrap was seen for
+  one text only, so leave a little room.
   `Overflow` says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
   lines the text has and the box holds, for a scroll bar the map draws. The game cannot clip a text, so Moonwell cuts
-  the lines by `Measure`: the cut can differ from the game's wrapping by a word, which is not checked in the game. A label
+  the lines by `Measure`: the cut can differ from the game's wrapping by a word where the two disagree. A label
   with no `Width` shows it all, one with no `Height` is wrapped and not cut.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
@@ -4646,7 +4646,7 @@ heroes.Picked += (who, hero) => who.Select(hero);
   `Text`, 0.24 by 0.12 unless sized.
 - `tooltip.FitText()` sizes a `Tooltip` or `RichTooltip` to its text, as wide as the longest line and as tall as the lines
   (a rich tooltip's title, icon and cost too), and `FitText(maxWidth)` no wider than that, wrapping the text inside it.
-  The size comes from `Label.Measure`, so it is an estimate not checked in the game, and is set once: call it again
+  The size comes from `Label.Measure` and is set once: call it again
   after the text changes. `Padding` is how far the text, and a rich tooltip's icon, title and cost, sit in from the
   edge: 0.024 unless set, which clears the game's ornate border, and a thinner `Template` can take less.
 - A list, tabs and every other part keeps one set of values for everyone, as frames do: a click on a tab or the wheel
