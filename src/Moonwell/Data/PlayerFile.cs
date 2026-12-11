@@ -111,7 +111,9 @@ namespace Moonwell
         /// The pieces of a file on this machine's computer, read through the tooltips of an ability of the map's own, given by its
         /// id: the file's texts set them (<c>call BlzSetAbilityTooltip('A000', "piece", 0)</c>, the extended tooltips after the
         /// first 100 pieces), and the pieces come back in that order, up to the first level that no text set; null when there
-        /// is no file. The ability's tooltips are overwritten by the read, so use one that no unit shows. It differs between
+        /// is no file. The ability must keep a tooltip for each level, as a multi-level ability such as <c>AHbz</c> does: one that keeps
+        /// only level 0 (<c>Ahea</c>) gave the same piece for every level (seen 12-11), and the read then returns null and a
+        /// development build reports it. The ability's tooltips are overwritten by the read, so use one that no unit shows. It differs between
         /// machines, so it is read inside <c>Local.For</c>. The <paramref name="path"/> is as for <see cref="WriteTexts"/>.
         /// </summary>
         [MachineLocal]
@@ -129,7 +131,8 @@ namespace Moonwell
         /// <summary>
         /// Writes a text as <see cref="Write"/> does, in a file and through an ability of the map's own that the map already
         /// has, rather than the save folder and Moonwell's own store ability: the text is escaped and cut into pieces, and each
-        /// piece is a text that sets a tooltip of <paramref name="ability"/>. <see cref="ReadAs"/> reads it back. The
+        /// piece is a text that sets a tooltip of <paramref name="ability"/>, which must keep a tooltip for each level as
+        /// <see cref="ReadPieces"/> says. <see cref="ReadAs"/> reads it back. The
         /// <paramref name="path"/> is as for <see cref="WriteTexts"/>, and the limit of a file is the same, about 40,000 characters.
         /// </summary>
         [LocalSafe]

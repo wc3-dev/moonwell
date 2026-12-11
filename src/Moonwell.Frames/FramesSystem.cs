@@ -215,6 +215,54 @@ namespace Moonwell
             {
                 ui.Restore();
             }
+
+            MenuAgain();
+        }
+
+        /// <summary>How often the game's menu frames are looked for after a saved game loads, in seconds.</summary>
+        internal const float MenuEvery = 0.1f;
+
+        /// <summary>How many times they are looked for: 5 seconds, where the game had them back within 0.1 s (seen 12-11).</summary>
+        internal const int MenuSteps = 50;
+
+        /// <summary>The index of ReturnButton in HudFrames.MenuNames, the menu button every mode has, whose frame tells the menu's frames are back.</summary>
+        private const int MenuReturn = 7;
+
+        /// <summary>
+        /// After a load the game's menu frames are not found at the load event and are the game's own when they are (seen 12-11),
+        /// so the pieces of the menu are looked up and set again on a short timer, once the frames exist. The timer is made
+        /// on every machine and ends after the same steps, as a timer made on some machines only puts all their timers out of
+        /// step; only the lookup and the setting stop on a machine that has found them.
+        /// </summary>
+        private static void MenuAgain()
+        {
+            var left = MenuSteps;
+            var found = false;
+            Timer? again = null;
+            again = Game.Instance.OwnEvery(MenuEvery, () =>
+            {
+                if (--left <= 0)
+                {
+                    again?.End();
+                }
+
+                if (found)
+                {
+                    return;
+                }
+
+                var fresh = new HudFrames(World);
+                if (fresh.MenuButtons[MenuReturn] == null)
+                {
+                    return;
+                }
+
+                found = true;
+                foreach (var ui in gameUis.Values)
+                {
+                    ui.RestoreMenu(fresh);
+                }
+            });
         }
 
         /// <summary>The game frame a frame added to the screen is made under: its root; for one added with Screen.AddTo, its game frame when that keeps it as a child, else the over root, with the game frame followed.</summary>

@@ -4349,7 +4349,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   empty again it puts back the label this machine read before the first set. A set is made at once and kept: in single
   player the game left what was set as it was when the menu closed and opened again, and when a button was set while the
   menu was open (seen in classic graphics, by reads of the game's frames), so nothing is set again each second; it is
-  set again after a saved game loads. A button the game has not in some game (Pause, say) takes the set and does nothing.
+  set again once the game's menu frames are back after a load, within a fraction of a second (they are not found at the load event itself, and are the game's own when found, seen 12-11; Moonwell looks every 0.1 s for 5 s). A button the game has not in some game (Pause, say) takes the set and does nothing.
   A disabled or hidden button's hotkey does nothing (S for Save Game), and a relabelled one keeps its letter (seen). Do
   not disable `Return` without a way back: it holds Esc too, so in single player neither R nor Esc closed the menu and
   the game stayed paused (seen); hiding it with `Visible = false` left Esc working, and the analyzer warns of a
@@ -5543,7 +5543,7 @@ A map that has files of its own already, with its own layout, can read and write
 @"my-rpg\save-1.txt", texts)` writes the texts as they are, one `Preload` call each, and `PlayerFile.ReadPieces(path,
 "A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
 `call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
-pieces come back in order. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
+pieces come back in order. The ability must keep a tooltip for each level, as a multi-level ability such as `AHbz` does: one that keeps only level 0 (`Ahea`) gave the same piece at every level (seen 12-11), so the read returns null there and a development build reports it. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
 259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
 digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
 development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
