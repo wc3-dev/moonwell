@@ -4987,10 +4987,12 @@ cluster.Follow(player);                         // their minimap in a border, wi
   (`Ability.ButtonRow` times four plus `ButtonColumn`) as a share of the full cooldown when it was first seen running, or
   the longest left seen; an item button shows the charges of the item in that slot of that unit while it has any, else
   the `Count` the map set. The selection is read 20 times a second and when it changes. The game's own sweep, hotkey
-  letter and charges are not taken off its button, so they show under Kit's. Not checked in the game: whether Kit's
-  frames draw over the game's button, whether the game's own sweep and text can be hidden (the probe `p37-commandbtn`
-  lists the button's children and what hiding them reads back), which unit's card the game shows with several
-  selected (the first selected unit is used), the cooldown of an item, and the hotkey, which the map gives.
+  letter and charges are not taken off its button, so they show under Kit's. Seen 12-11: a shown command button has a
+  child of 0.015625 square (two on some), an item button with charges two; a cooldown starting adds two children of size
+  0, hidden; a child the map hides reads hidden 2 s later, and the game shows it again when the unit is selected again.
+  Not checked in the game: whether Kit's frames draw over the game's button, which child is the sweep, the hotkey or the
+  charges, which unit's card the game shows with several selected (the first selected unit is used), the cooldown of
+  an item, and the hotkey, which the map gives.
 - A key that presses an action button is the map's, from `Moonwell.Input`:
 
   ```csharp
