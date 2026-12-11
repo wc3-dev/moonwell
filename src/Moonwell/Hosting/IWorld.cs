@@ -1277,7 +1277,7 @@ namespace Moonwell.Hosting
         /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
         bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
 
-        /// <summary>Makes a ground image of a texture by its bottom-left corner and size, of an image type (CreateImage); the game makes it hidden, and a size of 0 fails.</summary>
+        /// <summary>Makes a ground image of a texture by its bottom-left corner and size, of an image type (CreateImage); the game makes it hidden; a size of 0 makes one (seen 12-11), and a texture it cannot read makes one with no handle id (-1) that draws nothing.</summary>
         image MakeImage(string file, float left, float bottom, float width, float height, int layer);
 
         /// <summary>Moves an image's bottom-left corner (SetImagePosition), at height 0.</summary>

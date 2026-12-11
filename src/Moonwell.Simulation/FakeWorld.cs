@@ -4749,12 +4749,12 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>A ground image, hidden as the game makes it; a size of 0 fails the case, as it fails in the game.</summary>
+        /// <summary>A ground image, hidden as the game makes it; a size below 0 fails the case, as the runtime refuses it.</summary>
         public image MakeImage(string file, float left, float bottom, float width, float height, int layer)
         {
-            if (width <= 0f || height <= 0f)
+            if (width < 0f || height < 0f)
             {
-                throw new ExpectationFailed("the runtime asked for an image of a size of " + width + " by " + height + " fails in the game");
+                throw new ExpectationFailed("the runtime asked for an image of a size of " + width + " by " + height + ", below 0");
             }
 
             var made = new image();

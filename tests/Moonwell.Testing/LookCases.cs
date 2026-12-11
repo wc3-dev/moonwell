@@ -236,12 +236,16 @@ namespace Moonwell.Testing
             Expect.Equal(1, world.Images.Count, "the game is not asked again");
         }
 
-        /// <summary>A world image of a size of 0 or less is refused and never made; Resize makes the game's image again with everything set on it.</summary>
+        /// <summary>A world image of a size below 0 is refused and never made, one of 0 is made; Resize makes the game's image again with everything set on it.</summary>
         public static void WorldImageSize(FakeWorld world)
         {
-            var none = WorldImage.Create("a.blp", 0f, 0f, 0f, 10f, Game.Instance);
+            var none = WorldImage.Create("a.blp", 0f, 0f, -1f, 10f, Game.Instance);
             Expect.Equal(true, none.HasEnded, "refused");
             Expect.Equal(0, world.Images.Count, "the game is not asked");
+            var flat = WorldImage.Create("a.blp", 0f, 0f, 0f, 10f, Game.Instance);
+            Expect.Equal(1, world.Images.Count, "a size of 0 is made, as the game makes it");
+            flat.End();
+            world.Images.Clear();
             var image = WorldImage.Create("a.blp", 10f, 10f, 20f, 20f, Game.Instance);
             image.SetColor(0, 0, 255);
             image.AboveWater = true;
@@ -255,8 +259,8 @@ namespace Moonwell.Testing
             Expect.Equal(255, made.Blue, "the colour set again");
             Expect.Equal(true, made.AboveWater, "above the water set again");
             Expect.Equal(true, made.Shown, "shown");
-            image.Resize(0f, 5f);
-            Expect.Equal(2, world.Images.Count, "a size of 0 changes nothing");
+            image.Resize(-1f, 5f);
+            Expect.Equal(2, world.Images.Count, "a size below 0 changes nothing");
             Expect.Near(40f, image.Width, "keeps the size");
             image.End();
             Expect.Equal(true, made.Ended, "ended");
