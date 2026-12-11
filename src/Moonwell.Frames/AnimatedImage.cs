@@ -11,7 +11,7 @@ namespace Moonwell
     /// (seen in the game 11-29); whether a texture set at once shows late or blank is not checked in the game, so this is the
     /// safe choice and not a measured one.
     /// </summary>
-    public class AnimatedImage : Image
+    public sealed class AnimatedImage : Image
     {
         /// <summary>How long the textures are drawn at alpha 1 before the first swap, as the map's own workaround did.</summary>
         internal const float PreloadSeconds = 0.25f;

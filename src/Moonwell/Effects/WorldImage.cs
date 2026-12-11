@@ -111,7 +111,7 @@ namespace Moonwell
                 renderAlways = value;
                 if (handle != null && !HasEnded)
                 {
-                    Runtime.World.SetImageRenderAlways(handle, renderAlways);
+                    Runtime.World.ImageRenderAlways(handle, renderAlways);
                 }
             }
         }
@@ -129,7 +129,7 @@ namespace Moonwell
                 aboveWater = value;
                 if (handle != null && !HasEnded)
                 {
-                    Runtime.World.SetImageAboveWater(handle, aboveWater);
+                    Runtime.World.ImageAboveWater(handle, aboveWater);
                 }
             }
         }
@@ -147,7 +147,7 @@ namespace Moonwell
                 shown = value;
                 if (handle != null && !HasEnded)
                 {
-                    Runtime.World.ShowImage(handle, Visible());
+                    Runtime.World.ImageShown(handle, Visible());
                 }
             }
         }
@@ -245,10 +245,10 @@ namespace Moonwell
         private void Make()
         {
             handle = Runtime.World.MakeImage(texture, x - width / 2.0f, y - height / 2.0f, width, height, (int)layer);
-            Runtime.World.SetImageRenderAlways(handle, renderAlways);
+            Runtime.World.ImageRenderAlways(handle, renderAlways);
             if (aboveWater)
             {
-                Runtime.World.SetImageAboveWater(handle, true);
+                Runtime.World.ImageAboveWater(handle, true);
             }
 
             if (!colour.Equals(Color.White))
@@ -256,7 +256,7 @@ namespace Moonwell
                 Runtime.World.ColourImage(handle, colour.R, colour.G, colour.B, colour.A);
             }
 
-            Runtime.World.ShowImage(handle, Visible());
+            Runtime.World.ImageShown(handle, Visible());
         }
 
         /// <summary>Removes the game's image.</summary>

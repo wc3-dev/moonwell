@@ -2973,7 +2973,7 @@ namespace Moonwell.Engine
         public void PlaceImage(image image, float left, float bottom) => Natives.SetImagePosition(image, left, bottom, 0.0f);
 
         /// <summary>ShowImage.</summary>
-        public void ShowImage(image image, bool shown) => Natives.ShowImage(image, shown);
+        public void ImageShown(image image, bool shown) => Natives.ShowImage(image, shown);
 
         /// <summary>SetImageColor.</summary>
         public void ColourImage(image image, int red, int green, int blue, int alpha) => Natives.SetImageColor(image, red, green, blue, alpha);
@@ -2982,10 +2982,10 @@ namespace Moonwell.Engine
         public void SetImageLayer(image image, int layer) => Natives.SetImageType(image, layer);
 
         /// <summary>SetImageRenderAlways.</summary>
-        public void SetImageRenderAlways(image image, bool always) => Natives.SetImageRenderAlways(image, always);
+        public void ImageRenderAlways(image image, bool always) => Natives.SetImageRenderAlways(image, always);
 
         /// <summary>SetImageAboveWater, with no water alpha.</summary>
-        public void SetImageAboveWater(image image, bool above) => Natives.SetImageAboveWater(image, above, false);
+        public void ImageAboveWater(image image, bool above) => Natives.SetImageAboveWater(image, above, false);
 
         /// <summary>DestroyImage.</summary>
         public void EndImage(image image) => Natives.DestroyImage(image);

@@ -4775,7 +4775,7 @@ namespace Moonwell
         }
 
         /// <summary>Shows or hides an image at this machine.</summary>
-        public void ShowImage(image image, bool shown)
+        public void ImageShown(image image, bool shown)
         {
             Live(images[image].Ended, "image");
             images[image].Shown = shown;
@@ -4801,14 +4801,14 @@ namespace Moonwell
         }
 
         /// <summary>Sets whether an image is drawn out of sight too.</summary>
-        public void SetImageRenderAlways(image image, bool always)
+        public void ImageRenderAlways(image image, bool always)
         {
             Live(images[image].Ended, "image");
             images[image].RenderAlways = always;
         }
 
         /// <summary>Sets whether an image is drawn above the water.</summary>
-        public void SetImageAboveWater(image image, bool above)
+        public void ImageAboveWater(image image, bool above)
         {
             Live(images[image].Ended, "image");
             images[image].AboveWater = above;
