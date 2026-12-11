@@ -3170,6 +3170,9 @@ namespace Moonwell.Engine
         /// <summary>DisplayCineFilter(false).</summary>
         public void EndScreenFilter() => Natives.DisplayCineFilter(false);
 
+        /// <summary>BlzHideOriginFrames.</summary>
+        public void HideOriginFrames(bool hidden) => Natives.BlzHideOriginFrames(hidden);
+
         /// <summary>CreateMultiboard.</summary>
         public multiboard MakeBoard() => Natives.CreateMultiboard();
 
