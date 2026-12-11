@@ -2152,6 +2152,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.image", Run = FrameCases.Image });
             list.Add(new Case { Name = "frames.panel-look", Run = FrameCases.PanelLook });
             list.Add(new Case { Name = "frames.panel-empty", Run = FrameCases.PanelEmpty });
+            list.Add(new Case { Name = "frames.panel-inset", Run = FrameCases.PanelInset });
             list.Add(new Case { Name = "frames.install-loads-toc", Run = FrameCases.InstallLoadsToc });
             list.Add(new Case { Name = "frames.row", Run = FrameCases.Row });
             list.Add(new Case { Name = "frames.column", Run = FrameCases.Column });
