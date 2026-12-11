@@ -192,6 +192,120 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void an_archive_with_no_file_list_gets_the_names_written_in_the_files_it_can_read_and_says_what_stays_hidden()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var project = NewMap.Write("Hidden", parent, "1.2.3");
+            var map = Path.Combine(TestFolders.Fixture("Sample"), "map");
+            var archive = Path.Combine(parent, "hidden.w3x");
+            var files = new[] { "war3map.w3i", "war3map.w3e", "war3map.wpm", "war3map.doo", "war3map.shd", "war3mapMap.blp", "war3map.lua" }.Select(name => MpqFile.New(File.OpenRead(Path.Combine(map, name)), name)).ToList();
+            // A table the game's names find, which names a model by the .mdl a map's data uses; the model names its texture; one model nothing names.
+            files.Add(MpqFile.New(new MemoryStream(System.Text.Encoding.ASCII.GetBytes("ID;P\nC;X1;Y1;K\"Units\\Foo\\Foo.mdl\"\n")), "Units\\UnitUI.slk"));
+            files.Add(MpqFile.New(new MemoryStream(System.Text.Encoding.ASCII.GetBytes("MDLX\0\0Textures\\Foo.blp\0\0")), "Units\\Foo\\Foo.mdx"));
+            files.Add(MpqFile.New(new MemoryStream(System.Text.Encoding.ASCII.GetBytes("BLP1\0\0\0\0")), "Textures\\Foo.blp"));
+            files.Add(MpqFile.New(new MemoryStream(System.Text.Encoding.ASCII.GetBytes("MDLX\0\0\0\0")), "Secret\\Nobody Names Me.mdx"));
+            using (MpqArchive.Create(archive, files, new MpqArchiveCreateOptions { ListFileCreateMode = MpqFileCreateMode.None, AttributesCreateMode = MpqFileCreateMode.None }))
+            {
+            }
+
+            var log = new StringWriter();
+            OldMapImport.Run(archive, project, log);
+
+            Assert.True(File.Exists(Path.Combine(project, "map.w3x", "Units", "UnitUI.slk")));
+            Assert.True(File.Exists(Path.Combine(project, "map.w3x", "Units", "Foo", "Foo.mdx")));
+            Assert.True(File.Exists(Path.Combine(project, "map.w3x", "Textures", "Foo.blp")));
+            Assert.False(Directory.Exists(Path.Combine(project, "map.w3x", "Secret")));
+            Assert.Contains("import found names for 3 more", log.ToString());
+            Assert.Contains("1 files of the map have no name in it or in any file import could read (1 model, 0 KB), so they are not in the project", log.ToString());
+        }
+
+        [Fact]
+        public void an_archive_that_names_all_its_files_says_nothing_of_hidden_ones()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var project = NewMap.Write("Open", parent, "1.2.3");
+            var map = Path.Combine(TestFolders.Fixture("Sample"), "map");
+            var archive = Path.Combine(parent, "open.w3x");
+            var files = new[] { "war3map.w3i", "war3map.w3e", "war3map.wpm", "war3map.doo", "war3map.shd", "war3mapMap.blp", "war3map.lua" }.Select(name => MpqFile.New(File.OpenRead(Path.Combine(map, name)), name)).ToList();
+            using (MpqArchive.Create(archive, files, new MpqArchiveCreateOptions { AttributesCreateMode = MpqFileCreateMode.None }))
+            {
+            }
+
+            var log = new StringWriter();
+            OldMapImport.Run(archive, project, log);
+
+            Assert.DoesNotContain("have no name", log.ToString());
+            Assert.DoesNotContain("import found names", log.ToString());
+        }
+
+        [Fact]
+        public void the_kind_of_a_file_is_told_by_its_first_bytes()
+        {
+            Assert.Equal("model", HiddenFiles.KindOf(System.Text.Encoding.ASCII.GetBytes("MDLX1234")));
+            Assert.Equal("texture", HiddenFiles.KindOf(System.Text.Encoding.ASCII.GetBytes("BLP1abcd")));
+            Assert.Equal("sound", HiddenFiles.KindOf(System.Text.Encoding.ASCII.GetBytes("RIFFabcd")));
+            Assert.Equal("table", HiddenFiles.KindOf(System.Text.Encoding.ASCII.GetBytes("ID;P\nC;X")));
+            Assert.Equal("text", HiddenFiles.KindOf(System.Text.Encoding.ASCII.GetBytes("[Foo]\r\nBar=1")));
+            Assert.Equal("other", HiddenFiles.KindOf(new byte[] { 1, 2, 3 }));
+            Assert.Equal("unreadable", HiddenFiles.KindOf(null));
+        }
+
+        [Fact]
+        public void paths_written_in_a_files_bytes_are_found_with_the_names_the_game_may_hold_them_by()
+        {
+            var bytes = System.Text.Encoding.ASCII.GetBytes("\0\0ReplaceableTextures\\CommandButtons\\BTNFoo.tga\0xx\0Units/Human/Foo/Foo.mdl\0no path here\0");
+
+            var paths = HiddenFiles.PathsIn(bytes).ToList();
+
+            Assert.Equal(new[] { "ReplaceableTextures\\CommandButtons\\BTNFoo.tga", "Units/Human/Foo/Foo.mdl" }, paths);
+            Assert.Contains("ReplaceableTextures\\CommandButtons\\BTNFoo.blp", HiddenFiles.Variants(paths[0]));
+            Assert.Contains("Units\\Human\\Foo\\Foo.mdx", HiddenFiles.Variants(paths[1]));
+            Assert.Contains("Units\\Human\\Foo\\Foo_Portrait.mdx", HiddenFiles.Variants(paths[1]));
+        }
+
+        [Fact]
+        public void the_calls_of_the_old_main_are_read_from_jass_and_from_lua()
+        {
+            Assert.Equal(new[] { "CreateAllUnits", "InitBlizzard", "InitGlobals", "InitCustomTriggers" }, OldMapImport.MainCalls(Jass, false));
+            var lua = "function main()\n    SetCameraBounds(1, 2)\n    if x then\n        StartWave(3)\n    end\n    InitGlobals()\nend\nfunction other()\n    NotMain()\nend\n";
+            Assert.Equal(new[] { "SetCameraBounds", "StartWave", "InitGlobals" }, OldMapImport.MainCalls(lua, true));
+            var indented = "do\n    function main()\n        Hidden()\n    end\n    function other()\n        Not()\n    end\nend\n";
+            Assert.Equal(new[] { "Hidden" }, OldMapImport.MainCalls(indented, true));
+        }
+
+        [Fact]
+        public void a_jass_main_that_calls_more_than_moonwells_does_is_warned_about_and_one_that_calls_no_start_says_so()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var project = NewMap.Write("Extra", parent, "1.2.3");
+            var map = Path.Combine(parent, "oldmap");
+            CopyFolder(Path.Combine(TestFolders.Fixture("Sample"), "map"), map);
+            File.Delete(Path.Combine(map, "war3map.lua"));
+            File.WriteAllText(Path.Combine(map, "war3map.j"), Jass.Replace("    call InitGlobals()\n", "    call InitGlobals()\n    call StartWaves()\n").Replace("function InitGlobals takes", "function StartWaves takes nothing returns nothing\nendfunction\n\nfunction InitGlobals takes"));
+            var log = new StringWriter();
+
+            OldMapImport.Run(map, project, log);
+
+            Assert.Contains("the old main also calls StartWaves, which Moonwell's main does not: they do not run", log.ToString());
+            Assert.DoesNotContain("defines none of InitGlobals", log.ToString());
+        }
+
+        [Fact]
+        public void a_lua_script_with_an_indented_main_and_no_start_function_warns_that_nothing_starts()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var project = NewMap.Write("Quiet", parent, "1.2.3");
+            var map = Path.Combine(parent, "oldmap");
+            CopyFolder(Path.Combine(TestFolders.Fixture("Sample"), "map"), map);
+            File.WriteAllText(Path.Combine(map, "war3map.lua"), "do\n    function main()\n        CreateAllUnits()\n    end\nend\n");
+            var log = new StringWriter();
+
+            OldMapImport.Run(map, project, log);
+
+            Assert.Contains("defines none of InitGlobals, InitCustomTriggers or RunInitializationTriggers, so OldScript.OnGameStart starts nothing", log.ToString());
+        }
+
+        [Fact]
         public void a_map_with_the_converted_script_builds_and_reaches_its_variable_from_csharp()
         {
             var project = folders.TemporaryCopyOf("Sample");

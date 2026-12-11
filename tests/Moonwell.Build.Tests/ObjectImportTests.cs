@@ -227,6 +227,30 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_with_tables_of_its_own_is_said_to_be_slk_optimised_in_one_note_for_the_objects_whose_base_is_none_of_the_games()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Directory.CreateDirectory(Path.Combine(map, "Units"));
+            File.WriteAllText(Path.Combine(map, "Units", "UnitData.slk"), "ID;P\n");
+            Add(map, Kind.Unit, file =>
+            {
+                file.AddCustom("h07W", "h000").Set("uhpm", 0, 0, new FieldValue.Int(500));
+                file.AddCustom("h07W", "h001").Set("uhpm", 0, 0, new FieldValue.Int(600));
+                file.AddCustom("hfoo", "h002").Set("uhpm", 0, 0, new FieldValue.Int(700));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: the map is SLK-optimised: it replaces Units\\UnitData.slk", told);
+            Assert.Contains("Import does not read the tables, so 2 objects whose base is none of the game's stay in the object files", told);
+            Assert.DoesNotContain("kept h000", told);
+            Assert.Contains("moonwell: 1 of 3 objects are C# classes in Objects", told);
+        }
+
+        [Fact]
         public void a_reference_naming_no_object_warns_with_the_object_the_field_and_the_id_and_the_object_stays_in_the_files()
         {
             var project = Project();
