@@ -10,7 +10,7 @@
 {"id":"idro","type":"bool","perLevel":false,"pointer":0,"skin":false,"store":"int"},
 {"id":"idrp","type":"bool","perLevel":false,"pointer":0,"skin":false,"store":"int"},
 {"id":"iequ","type":"choice","perLevel":false,"pointer":0,"skin":false,"store":"string","choice":"EquipmentType"},
-{"id":"ifil","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string"},
+{"id":"ifil","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string","asset":true},
 {"id":"igol","type":"int","perLevel":false,"pointer":0,"skin":false,"store":"int"},
 {"id":"ihtp","type":"int","perLevel":false,"pointer":0,"skin":false,"store":"int"},
 {"id":"iicd","type":"bool","perLevel":false,"pointer":0,"skin":false,"store":"int"},

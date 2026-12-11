@@ -266,6 +266,20 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
+- **`StockAssets`** (`StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
+  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
+  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
+  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
+  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
+  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
+  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
+  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
+  written. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
+  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
+  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
+  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
+  looked at.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
@@ -481,8 +495,10 @@ public sealed class Champion : Human.Units.Paladin
   15 mana per intelligence, or the map's own in `war3mapMisc.txt`) and writes the rest as the base field. A total the
   attributes alone pass fails the build with its line: `Champion.MaxLife is 400; its 30 strength already give 750
   (751 at least)`. A hero class that sets `Strength` but not `MaxLife` keeps its base, so its life follows the strength.
-  A hero starts at level 1: `Level = ...` or `Set("ulev", ...)` in a hero's constructor is error MW0012; use `SetLevel`
-  in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
+  A hero starts at level 1: `Level = ...` in a hero's constructor is error MW0012; use `SetLevel` in the game.
+  `Set("ulev", 1)` in a hero's constructor declares World Editor's Stats - Level of the type, which standard heroes
+  have as 5 and which the build writes into the object file as for any unit; what the game does with it for a hero
+  (the experience a kill of it gives, what `Level` reads) is not checked in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
   else it is error MW0015, and a build error too.
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
@@ -705,6 +721,15 @@ ability and upgrade names and for unit and ability icons. It can't for a buff's 
 destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an item's name and icon, and an upgrade's
 icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
 the type's declared values, and are empty for an id with neither.
+
+`ObjectTypes.TrainsOf(id)` gives the unit types a type trains, as its Techtree - Units Trained list holds them (a
+barracks' footman, rifleman and knight, an altar's heroes), in the list's order and empty for a type that trains none. The
+natives read no such list, and the runtime holds only the fields a map reads of a type's default object, so the build
+writes the whole table, every standard type's and every type of the map's own (a declared class's list, else its
+standard root's; World Editor's changes included), into a map whose own code calls `TrainsOf`. The same on every
+machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
+never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
+Not checked in the game.
 
 ## Components and reactions
 

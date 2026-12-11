@@ -50,6 +50,15 @@ namespace Moonwell
         /// </summary>
         public bool TerrainDds { get; protected set; }
 
+        /// <summary>
+        /// Which graphics the game's own units, heroes, abilities, buffs, items and destructables draw with, as the map's models.
+        /// <c>StockAssets.None</c>, the default, leaves them to the graphics mode the player picked. <c>StockAssets.Classic</c> has the
+        /// build write, for each of them and for each object of the map based on one, the Classic path of every model field the map
+        /// does not set (<c>war3.w3mod:</c> before the path), so the Reforged and Definitive Edition modes draw the Classic models.
+        /// Needs the map to use <c>Moonwell.Objects</c>.
+        /// </summary>
+        public StockAssets StockAssets { get; protected set; }
+
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
 

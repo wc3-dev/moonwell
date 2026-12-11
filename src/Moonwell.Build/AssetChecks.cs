@@ -94,9 +94,25 @@ namespace Moonwell.Build
         internal readonly record struct Reference(string User, string Path, int Variations = -1);
 
         // The paths a text holds: it may list several, split by commas (a buff's Target lists two models).
-        private static IEnumerable<string> PathsIn(string text)
+        internal static IEnumerable<string> PathsIn(string text)
         {
-            return text.Split(',').Select(piece => piece.Trim().Trim('"').Trim()).Where(IsPath);
+            return text.Split(',').Select(piece => WithoutStorage(piece.Trim().Trim('"').Trim())).Where(IsPath);
+        }
+
+        // A path the game reads from one of its storages (war3.w3mod:, war3.w3mod:_de.w3mod:, as StockAssets writes it)
+        // is checked as the path inside the storage.
+        private static string WithoutStorage(string path)
+        {
+            while (true)
+            {
+                var colon = path.IndexOf(':');
+                if (colon <= 0 || !path[..colon].EndsWith(".w3mod", StringComparison.OrdinalIgnoreCase) || path[..colon].IndexOfAny(new[] { '\\', '/' }) >= 0)
+                {
+                    return path;
+                }
+
+                path = path[(colon + 1)..];
+            }
         }
 
         // Each path the declared objects' values name, once for each class and field; the paths go into data too.
