@@ -21,6 +21,46 @@ namespace Moonwell
             Template = "EscMenuBackdrop";
         }
 
+        /// <summary>The template of the slim look, a thin border from the Kit's Human window art, written into every map that uses the frames package: <c>new Panel { Template = Panel.SlimTemplate }</c>, or Slim (since 0.38.0). Not checked in the game.</summary>
+        public const string SlimTemplate = "MoonwellSlimBackdrop";
+
+        /// <summary>The border width of EscMenuBackdrop, 0.024 (0.008 from the edge is covered, 0.024 clear, seen 10-14).</summary>
+        public const float WindowInset = 0.024f;
+
+        /// <summary>The border width of SlimTemplate, about 0.01 (not checked in the game).</summary>
+        public const float SlimInset = 0.01f;
+
+        internal float? inset;
+
+        /// <summary>The width of the border the template draws along each edge, in screen units (since 0.38.0): 0.024 for the game's window (EscMenuBackdrop) and the Kit's, 0.01 for SlimTemplate, 0 for an empty template; a map's own template reads 0.024 unless Inset is set. Place children from it, at Inset from the edge, to keep them off the border. Setting it overrides the template's.</summary>
+        [LocalSafe]
+        public float Inset
+        {
+            get
+            {
+                if (inset.HasValue)
+                {
+                    return inset.Value;
+                }
+
+                if (Template.Length == 0)
+                {
+                    return 0f;
+                }
+
+                return Template == SlimTemplate ? SlimInset : WindowInset;
+            }
+            set { inset = value; }
+        }
+
+        /// <summary>Whether the panel has the slim look (SlimTemplate) in place of the window's thick border (since 0.38.0). Setting it false returns to EscMenuBackdrop.</summary>
+        [LocalSafe]
+        public bool Slim
+        {
+            get { return Template == SlimTemplate; }
+            set { Template = value ? SlimTemplate : "EscMenuBackdrop"; }
+        }
+
         /// <summary>Whether an empty panel catches the clicks on it, so a panel of the map's own art (images on an empty panel) keeps them from the world under it; false unless set. A panel with a look catches them anyway, and the frames on it still take their own.</summary>
         [LocalSafe]
         public bool CatchesClicks

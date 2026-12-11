@@ -13,7 +13,8 @@ namespace Moonwell
     public class Window : Panel
     {
         /// <summary>How far the body sits in from the border, and the title bar's height.</summary>
-        internal const float Inset = 0.025f, BarHeight = 0.024f, BarTop = 0.014f;
+        internal new const float Inset = 0.025f;
+        internal const float BarHeight = 0.024f, BarTop = 0.014f;
 
         internal readonly Label title;
 

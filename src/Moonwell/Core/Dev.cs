@@ -15,6 +15,13 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Tells what a development build does that is no mistake, as a plain line shown once; a release build leaves it out.</summary>
+        [Conditional("DEBUG")]
+        internal static void Note(string message)
+        {
+            Errors.Note(message);
+        }
+
         /// <summary>Reports a mistake as an error raised at the call, without throwing, so the call goes on as the game does.</summary>
         [Conditional("DEBUG")]
         internal static void Report(string label, string message)

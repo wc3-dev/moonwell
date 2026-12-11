@@ -51,7 +51,7 @@ namespace Moonwell
 #if DEBUG
             if (command.Name == "debug" || command.Name == "step" || command.Name == "speed" || command.Name == "stats" || DebugTools.IsBuiltIn(command.Name))
             {
-                Dev.Report(Names.NameOf(scope) + ".Command", "-" + command.Name + " is also a debug command: in a development build this one runs and the debug one steps aside");
+                Dev.Note("-" + command.Name + " is the map's command; the debug -" + command.Name + " steps aside in this development build");
             }
 #endif
 

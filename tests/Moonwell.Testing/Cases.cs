@@ -2087,6 +2087,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.order-gone", Run = UnitCases.OrderGone });
             list.Add(new Case { Name = "units.use-item", Run = UnitCases.UseItem });
             list.Add(new Case { Name = "units.name", Run = UnitCases.NameReadAndSet });
+            list.Add(new Case { Name = "units.given-name", Run = UnitCases.GivenNameRead });
             list.Add(new Case { Name = "units.icon", Run = UnitCases.IconRead });
             list.Add(new Case { Name = "units.objectNameAndIconById", Run = UnitCases.ObjectNameAndIconById });
             list.Add(new Case { Name = "units.level-set-with-handle", Run = UnitCases.LevelSetWithHandleDoesNothing });
@@ -2152,6 +2153,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.image", Run = FrameCases.Image });
             list.Add(new Case { Name = "frames.panel-look", Run = FrameCases.PanelLook });
             list.Add(new Case { Name = "frames.panel-empty", Run = FrameCases.PanelEmpty });
+            list.Add(new Case { Name = "frames.panel-inset", Run = FrameCases.PanelInset });
             list.Add(new Case { Name = "frames.install-loads-toc", Run = FrameCases.InstallLoadsToc });
             list.Add(new Case { Name = "frames.row", Run = FrameCases.Row });
             list.Add(new Case { Name = "frames.column", Run = FrameCases.Column });
@@ -3316,6 +3318,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.nested-method-named-like-outer", Run = CompilerCases.NestedMethodNamedLikeOuter });
             list.Add(new Case { Name = "compiler.growing-type-argument", Run = CompilerCases.GrowingTypeArgument });
             list.Add(new Case { Name = "compiler.library.wide-char-letters", Run = CompilerCases.WideCharLetters });
+            list.Add(new Case { Name = "compiler.library.wide-char-classes", Run = CompilerCases.WideCharClasses });
             list.Add(new Case { Name = "compiler.forms.patterns", Run = FormCases.Patterns });
             list.Add(new Case { Name = "compiler.forms.struct-copies", Run = FormCases.StructCopies });
             list.Add(new Case { Name = "compiler.forms.struct-stores", Run = FormCases.StructStores });

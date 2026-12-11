@@ -15,7 +15,7 @@ namespace Moonwell.Tool
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
-            ("new", "<name>"),
+            ("new", "<name> [--namespace <Name>]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads] [--write]"),
             ("clean", "[folder]"),
@@ -100,10 +100,15 @@ namespace Moonwell.Tool
                     return;
                 }
 
+                if (options.Command is "build" or "run" or "watch" && NewerNote(options.Folder) is { } newer)
+                {
+                    say.Message("note", newer);
+                }
+
                 switch (options.Command)
                 {
                     case "new":
-                        var folder = NewMap.Write(options.Name, ".", Version());
+                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace);
                         say.Result($"Made {folder}");
                         break;
                     case "import" when options.Terrain:
@@ -159,6 +164,19 @@ namespace Moonwell.Tool
                         break;
                 }
             });
+        }
+
+        // The note for a map whose packages are older than this tool, if the folder has a project to read; the build says what is wrong with one that has not.
+        private static string? NewerNote(string folder)
+        {
+            try
+            {
+                return PinnedVersion.NewerNote(MapProject.Find(folder).ProjectFile, Version());
+            }
+            catch (BuildException)
+            {
+                return null;
+            }
         }
 
         // The exit code of the command run by the Moonwell version the map is pinned to; null when this one runs it: the command
@@ -686,6 +704,10 @@ namespace Moonwell.Tool
                 {
                     options.Write = true;
                 }
+                else if (argument == "--namespace" && options.Command == "new" && i + 1 < args.Length)
+                {
+                    options.Namespace = args[++i];
+                }
                 else if (argument == "--game" && options.Command is "run" or "watch" && i + 1 < args.Length)
                 {
                     options.Game = args[++i];
@@ -698,7 +720,8 @@ namespace Moonwell.Tool
                 }
                 else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : 1))
                 {
-                    problem = argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
+                    problem = argument == "--namespace" && options.Command == "new" ? "--namespace needs a name"
+                        : argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
                         : argument == "--graphics" && options.Command is "run" or "watch" ? "--graphics takes classic, reforged, 0 or 2"
                         : argument == "--out" && builds ? "--out needs a path"
                         : Unexpected(argument, options.Command);
@@ -771,6 +794,9 @@ namespace Moonwell.Tool
             public string Folder { get; set; } = ".";
 
             public string Name { get; set; } = string.Empty;
+
+            // new --namespace: the code's namespace, when it is not the one the name gives.
+            public string? Namespace { get; set; }
 
             // import: the map the project is made from, or whose ground it takes.
             public string Source { get; set; } = string.Empty;

@@ -831,6 +831,26 @@ public class LocalTests
     }
 
     [Fact]
+    public void given_name_is_read_anywhere()
+    {
+        Assert.Empty(MapCode.Check("""
+            var unit = Unit.Of(u)!;
+            var hero = (Hero)Unit.Of(u)!;
+            var outside = unit.GivenName + hero.GivenName;
+            Local.For(p, () => { var inside = unit.GivenName; });
+            """));
+    }
+
+    [Fact]
+    public void name_read_inside_local_for_is_accepted()
+    {
+        Assert.Empty(MapCode.Check("""
+            var unit = Unit.Of(u)!;
+            Local.For(p, () => { var inside = unit.Name; });
+            """));
+    }
+
+    [Fact]
     public void a_name_read_outside_local_for_names_the_declared_name()
     {
         // 0.2.2's Name read the declared value outside the constructor; the message says where that is now.

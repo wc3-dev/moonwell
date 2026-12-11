@@ -7,7 +7,7 @@ namespace Moonwell
     public class Tooltip : Panel
     {
         /// <summary>How far the text sits in from the border unless Padding is set, which covers 0.008 and leaves 0.024 clear (seen 10-14).</summary>
-        internal const float Inset = 0.024f;
+        internal new const float Inset = 0.024f;
 
         internal float padding = Inset;
 

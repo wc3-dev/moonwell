@@ -91,7 +91,26 @@ namespace Moonwell.Build
                 AddTextTemplates(text, FontKey(path), path);
             }
 
+            text.Append(SlimTemplate());
             return text.ToString();
+        }
+
+        /// <summary>The slim window look (J539), Panel.SlimTemplate: the Kit's Human window art (EscMenuBorder and EscMenuBackground) with a quarter of the border's size, BackdropCornerSize 0.0125 for 0.05, so its border takes about 0.01 (Panel.SlimInset); not checked in the game.</summary>
+        internal static string SlimTemplate()
+        {
+            const string art = @"UI\Widgets\EscMenu\Human\human-options-menu-";
+            return new StringBuilder()
+                .Append("Frame \"BACKDROP\" \"MoonwellSlimBackdrop\" {\r\n")
+                .Append("    BackdropTileBackground,\r\n")
+                .Append("    BackdropBackground  \"").Append(art).Append("background.blp\",\r\n")
+                .Append("    BackdropCornerFlags \"UL|UR|BL|BR|T|L|B|R\",\r\n")
+                .Append("    BackdropCornerSize  0.0125,\r\n")
+                .Append("    BackdropBackgroundSize  0.256,\r\n")
+                .Append("    BackdropBackgroundInsets 0.0025 0.0025 0.0025 0.0025,\r\n")
+                .Append("    BackdropEdgeFile  \"").Append(art).Append("border.blp\",\r\n")
+                .Append("    BackdropBlendAll,\r\n")
+                .Append("}\r\n\r\n")
+                .ToString();
         }
 
         private static void AddTextTemplates(StringBuilder text, string key, string path)
