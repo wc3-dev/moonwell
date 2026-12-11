@@ -52,7 +52,7 @@ namespace Moonwell.Tests
             return sim.World.Files.ContainsKey(folder + "\\settings.txt");
         }
 
-        /// <summary>Start(map) puts player files where the build would: the map's SaveFolder, else its name, else the project's, in letters and digits.</summary>
+        /// <summary>Start(map) puts player files where the build would: the map's SaveFolder, else its name, else the project's, in letters, digits, hyphens and underscores.</summary>
         [Fact]
         public void FilesGoInTheMapsSaveFolder()
         {

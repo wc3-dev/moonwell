@@ -387,6 +387,25 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Sample.Apothecary has the id hfoo, which a standard object has", error.Message);
         }
 
+        // J516 could not be reproduced: Batp and BUhf have no standard class, and a map's class adds its own buff to the list the standard
+        // class started with, so the field is written with the standard id kept and the added one after it (a map's class cannot name
+        // the standard id itself: MW0049 refuses Set("abuf", ...)).
+        [Fact]
+        public void a_replaced_ability_keeps_a_standard_buff_with_no_class_in_the_field_it_adds_a_buff_to()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(copy, "Frenzy.cs"),
+                "namespace Sample\n{\n    [Moonwell.Objects.Replaces]\n    public sealed class Prioritize : Moonwell.Objects.Undead.Abilities.Prioritize\n    {\n        public Prioritize()\n        {\n            Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.Replaces]\n    public sealed class Incite : Moonwell.Objects.Undead.Abilities.InciteUnholyFrenzy\n    {\n        public Incite()\n        {\n            Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.ObjectId(\"B0M1\", Carrier = \"A0M2\")]\n    public sealed class Marked : Moonwell.Objects.Undead.Buffs.UnholyFrenzy\n    {\n        public Marked()\n        {\n            TooltipExtended = \"Marked\";\n        }\n    }\n}\n");
+
+            MapBuild.Run(copy, new BuildOptions(), TextWriter.Null);
+
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(copy, "build", "Sample", "war3map.w3a")), Encoding.UTF8);
+            var replaced = reader.ReadAbilityObjectData().BaseAbilities.ToDictionary(one => one.OldId, one => one.Modifications);
+            Assert.Equal("Batp,B0M1", Assert.Single(replaced[IdOf("Aatp")], one => one.Id == IdOf("abuf")).Value);
+            Assert.Equal("BUhf,B0M1", Assert.Single(replaced[IdOf("Auuf")], one => one.Id == IdOf("abuf")).Value);
+        }
+
         [Fact]
         public void replaces_of_an_object_the_set_lacks_names_object_id_as_the_way()
         {

@@ -82,6 +82,23 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The game's menu frames are back after a load: the menu's pieces take them and, on the player's machine, set again what the map set.</summary>
+        internal void RestoreMenu(HudFrames fresh)
+        {
+            var made = new GameUi(player, fresh);
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                if (pieces[i] is MenuButton || pieces[i] is MenuText)
+                {
+                    pieces[i].Rebind(made.pieces[i]);
+                    if (Runtime.World.IsLocal(player.Handle))
+                    {
+                        pieces[i].Restore();
+                    }
+                }
+            }
+        }
+
         /// <summary>After the map's frames are made again, the player's machine sets the HUD again as the map left it, as the load may give it back as the game starts it; a piece tied to a frame follows the frame made again.</summary>
         internal void Restore()
         {
