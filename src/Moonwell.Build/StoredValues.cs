@@ -23,7 +23,8 @@ namespace Moonwell.Build
 
             if (field.Type == "objectRef" && value is string name)
             {
-                return (ObjectDataType.String, idOf(name));
+                // A cleared reference (ObjectRef.Clear) is the empty text.
+                return (ObjectDataType.String, name.Length == 0 ? string.Empty : idOf(name));
             }
 
             if (field.Choice != null)

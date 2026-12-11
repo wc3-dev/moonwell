@@ -13,7 +13,7 @@ end
 -- MoonwellField(obj, id, kind): the value of an object field of obj's class, read from MoonwellObjectValues, which the
 -- build appends to the script with the fields the map's code reads of each class it uses. Its getters in the objects'
 -- library call it. kind is "value"; "levels", a table with get(level) and getCount(); "list", a table with getCount(),
--- Contains(T) and an Add, Clear, Remove, Replace and Set that do nothing; "ref", a table with Is(T) and a Set that does nothing; or
+-- Contains(T) and an Add, Append, At, Clear, Remove, Replace and Set that do nothing; "ref", a table with Is(T), IsNone() and a Set and Clear that do nothing; or
 -- "reflevels", a table with get(level), which gives a "ref", and getCount(). A class's
 -- values are found by its full name, walking up its bases to the first class that has an entry; the build writes one
 -- for every class it uses, so that is the class itself. They are kept on the class table.
@@ -39,9 +39,22 @@ local listTable = { __index = {
     end
     return false
   end,
+  -- CSharp.lua numbers the overloads of a name in the order ObjectList declares them: Add<T> is Add, Add(id) Add1.
+  Contains1 = function (self, id)
+    for i = 1, #self do
+      if self[i] == id then return true end
+    end
+    return false
+  end,
   Add = nothing,
+  Add1 = nothing,
   Clear = nothing,
   Remove = nothing,
+  Remove1 = nothing,
+  Append = nothing,
+  Append1 = nothing,
+  -- A level's list: what the game's constructor does to it does nothing here either.
+  At = function (self) return self end,
   Replace = nothing,
   -- CSharp.lua names Set's overloads by their order in ObjectList: Set<T1> is Set, Set<T1, T2> Set1, up to Set11.
   Set = nothing,
@@ -60,7 +73,11 @@ local listTable = { __index = {
 
 local refTable = { __index = {
   Is = function (self, T) return self[1] == idOf(T) end,
+  Is1 = function (self, id) return self[1] == id end,
+  IsNone = function (self) return self[1] == nil or self[1] == 0 end,
   Set = nothing,
+  Set1 = nothing,
+  Clear = nothing,
 } }
 
 local function valuesOf(obj)

@@ -40,6 +40,7 @@ namespace Moonwell
             grid = made;
             pathing = new PathingGrid(host, columns, rows, left, bottom);
             mapTiles = null;
+            starting = null;
             Changes.Reset();
             Events.TerrainLoadListener = Changes.Loaded;
             Events.TerrainSaveListener = null;
@@ -375,6 +376,7 @@ namespace Moonwell
             grid = null;
             pathing = null;
             mapTiles = null;
+            starting = null;
             Changes.Reset();
             Events.TerrainLoadListener = null;
             Events.TerrainSaveListener = null;

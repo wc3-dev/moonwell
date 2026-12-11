@@ -63,14 +63,14 @@ public class EncapsulationTests
     }
 
     [Fact]
-    public void ObjectTypesOffersAMapOnlyItsIds()
+    public void ObjectTypesOffersAMapOnlyItsIdsAndWhatTheyTrain()
     {
         var shown = typeof(ObjectTypes).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => !Hidden(method))
             .Select(method => method.Name)
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToList();
-        Assert.Equal(new[] { "FourCC", "IconOf", "IdOf", "NameOf" }, shown);
+        Assert.Equal(new[] { "FourCC", "IconOf", "IdOf", "NameOf", "TrainsOf" }, shown);
     }
 
     [Fact]

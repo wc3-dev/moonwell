@@ -18,8 +18,15 @@ namespace Moonwell
         /// <summary>The players the map recommends, as free text such as "Any" or "2-4"; empty keeps the value World Editor set.</summary>
         public string RecommendedPlayers { get; protected set; } = "";
 
-        /// <summary>The game data set the map plays with; Default when the map sets none.</summary>
-        public DataSet DataSet { get; protected set; } = DataSet.Default;
+        /// <summary>The game data set the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads Default.</summary>
+        public DataSet DataSet
+        {
+            get { return DataSetSetting ?? DataSet.Default; }
+            protected set { DataSetSetting = value; }
+        }
+
+        /// <summary>The game data set the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal DataSet? DataSetSetting { get; private set; }
 
         /// <summary>The folder of CustomMapData the map's player files go in, letters, digits, hyphens and underscores; empty takes the map's name in letters and digits only, so set it to keep players' files when the name changes.</summary>
         public string SaveFolder { get; protected set; } = "";
@@ -49,6 +56,15 @@ namespace Moonwell
         /// the files as they are.
         /// </summary>
         public bool TerrainDds { get; protected set; }
+
+        /// <summary>
+        /// Which graphics the game's own units, heroes, abilities, buffs, items and destructables draw with, as the map's models.
+        /// <c>StockAssets.None</c>, the default, leaves them to the graphics mode the player picked. <c>StockAssets.Classic</c> has the
+        /// build write, for each of them and for each object of the map based on one, the Classic path of every model field the map
+        /// does not set (<c>war3.w3mod:</c> before the path), so the Reforged and Definitive Edition modes draw the Classic models.
+        /// Needs the map to use <c>Moonwell.Objects</c>.
+        /// </summary>
+        public StockAssets StockAssets { get; protected set; }
 
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
@@ -82,14 +98,29 @@ namespace Moonwell
         /// </summary>
         public float CooldownScale { get; protected set; } = 1.0f;
 
+        /// <summary>
+        /// True to have the build keep the map's starting pathing, the cells of <c>war3map.wpm</c> (4 by 4 to a tile, 32 across),
+        /// in the map's script, so <c>Terrain.StartingPathing</c> can say what the ground allowed before the game and before any
+        /// building or tree: it costs about 2 characters in every 3 cells, 175,000 for a 128 by 128 tile map and 2.5 million for
+        /// the largest. False, the default, keeps none, and <c>StartingPathing</c> fails.
+        /// </summary>
+        public bool KeepPathing { get; protected set; }
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 
         /// <summary>The command card's own buttons (<c>Commands.Rally = new CommandButton { Tip = "Sync", Column = 3, Row = 2 }</c>): their texts, places and art, which the build writes into the map's files; a button left null keeps the game's.</summary>
         public CommandButtons Commands { get; } = new CommandButtons();
 
-        /// <summary>The game data version the map plays with; ForsakenKingdom, World Editor's default, when the map sets none.</summary>
-        public DataVersion DataVersion { get; protected set; } = DataVersion.ForsakenKingdom;
+        /// <summary>The game data version the map plays with; a map that sets none keeps the one World Editor saved in the map, and this reads ForsakenKingdom.</summary>
+        public DataVersion DataVersion
+        {
+            get { return DataVersionSetting ?? DataVersion.ForsakenKingdom; }
+            protected set { DataVersionSetting = value; }
+        }
+
+        /// <summary>The game data version the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal DataVersion? DataVersionSetting { get; private set; }
 
         /// <summary>The components the game starts with, added in list order when the game starts; the constructor lists them, or assigns a new list.</summary>
         protected List<GameComponent> Components { get; set; } = new List<GameComponent>();
@@ -110,6 +141,13 @@ namespace Moonwell
         /// listed stay where they are, and so does every painted corner.
         /// </summary>
         protected List<int> Tiles { get; set; } = new List<int>();
+
+        /// <summary>
+        /// The changes to the ground's cliffs the build makes to <c>war3map.w3e</c>, in list order, and to the cliffs' pathing in
+        /// <c>war3map.wpm</c> (<c>Cliff.AtLevel</c>, <c>Cliff.OnRamp</c>); a change made in World Editor stays where no change
+        /// reaches it.
+        /// </summary>
+        protected List<Cliff> Cliffs { get; set; } = new List<Cliff>();
 
         /// <summary>The slots the map sets up, in the order they were listed.</summary>
         internal List<Slot> StartSlots => Slots;

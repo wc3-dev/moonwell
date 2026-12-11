@@ -164,6 +164,10 @@ namespace Moonwell.Objects
         /// <summary>Strength (STR).</summary>
         [global::Moonwell.Objects.GameValue("STR")]
         Strength = 2,
+
+        /// <summary>None: the game's data leaves the field empty, as it does for a standard object that has no value here.</summary>
+        [global::Moonwell.Objects.GameValue("")]
+        None = 3,
     }
 
     /// <summary>Any of the values of the metadata type <c>channelFlags</c>, as World Editor offers them; the object file holds the number whose bits they are, and 0 is none of them. Its numbers are Moonwell's, from World Editor's list, not the natives' (JASS's ATTACK_TYPE_MAGIC is 4, AttackType.Magic is 6): never cast one to or from a native's value.</summary>
@@ -585,6 +589,10 @@ namespace Moonwell.Objects
         /// <summary>Amphibious (amph).</summary>
         [global::Moonwell.Objects.GameValue("amph")]
         Amphibious = 5,
+
+        /// <summary>None: the game's data leaves the field empty, as it does for a standard object that has no value here.</summary>
+        [global::Moonwell.Objects.GameValue("")]
+        None = 6,
     }
 
     /// <summary>A value of the metadata type <c>occlusionType</c>, as World Editor offers it. Its numbers are Moonwell's, from World Editor's list, not the natives' (JASS's ATTACK_TYPE_MAGIC is 4, AttackType.Magic is 6): never cast one to or from a native's value.</summary>
@@ -756,6 +764,10 @@ namespace Moonwell.Objects
         /// <summary>Flyer.</summary>
         [global::Moonwell.Objects.GameValue("ShadowFlyer")]
         ShadowFlyer = 1,
+
+        /// <summary>None: the game's data leaves the field empty, as it does for a standard object that has no value here.</summary>
+        [global::Moonwell.Objects.GameValue("")]
+        None = 2,
     }
 
     /// <summary>Any of the values of the metadata type <c>silenceFlags</c>, as World Editor offers them; the object file holds the number whose bits they are, and 0 is none of them. Its numbers are Moonwell's, from World Editor's list, not the natives' (JASS's ATTACK_TYPE_MAGIC is 4, AttackType.Magic is 6): never cast one to or from a native's value.</summary>
@@ -1384,6 +1396,10 @@ namespace Moonwell.Objects
         /// <summary>Missile (Line) (mline).</summary>
         [global::Moonwell.Objects.GameValue("mline")]
         MissileLine = 7,
+
+        /// <summary>None: the game's data leaves the field empty, as it does for a standard object that has no value here.</summary>
+        [global::Moonwell.Objects.GameValue("")]
+        None = 8,
     }
 
     /// <summary>The game's texts of the members of the choice enums that are core Moonwell's, by the enum's name: the build and StandardValues read them here, and the map's Lua has none of them.</summary>

@@ -488,7 +488,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>The number, 0 to 63, a character of the text stands for: A to Z, a to z, 0 to 9, then + and /.</summary>
-        private static int Value(char character)
+        internal static int Value(char character)
         {
             var code = (int)character;
             if (code >= 65 && code <= 90)

@@ -54,6 +54,7 @@ namespace Moonwell.Build
             MapScenery.Apply(map, settings, log, project.MapName);
             MapSetup.Apply(map, settings, log, project.MapName);
             MapSetup.ApplyTiles(map, settings, project.MapName);
+            MapCliffs.Apply(map, settings, project.MapFolder, log, project.MapName);
             NoteEmptyComputers(info, log);
 
             return map;

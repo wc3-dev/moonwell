@@ -63,6 +63,15 @@ namespace Moonwell.Objects
         {
             if (text.Length == 0)
             {
+                // The member of the empty text (a choice's None), where the game's data leaves the field empty.
+                foreach (var member in members)
+                {
+                    if (member.Value[0].Length == 0)
+                    {
+                        return member.Key;
+                    }
+                }
+
                 return null;
             }
 

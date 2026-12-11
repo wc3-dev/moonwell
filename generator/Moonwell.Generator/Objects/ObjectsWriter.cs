@@ -490,6 +490,11 @@ public static class ObjectsWriter
             return $"{Xml(member.Label)}: the game's \"{Xml(member.Text)}\".";
         }
 
+        if (member.Text.Length == 0)
+        {
+            return "None: the game's data leaves the field empty, as it does for a standard object that has no value here.";
+        }
+
         var label = Xml(member.Label.Length > 0 ? member.Label : member.Text);
         var shown = label + ".";
         if (choice.IsCoded(member.Text) && !string.Equals(member.Name, member.Text, StringComparison.OrdinalIgnoreCase))
@@ -507,13 +512,32 @@ public static class ObjectsWriter
         return shown;
     }
 
+    // The Classic value of each asset key (a model path) the graphics modes read differently: the keys of obj.Modes that an asset
+    // field holds, whose Classic reading is not the values' own (the Definitive Edition's). A mode that has none leaves the key out.
+    private static Dictionary<string, string> ClassicAssets(StandardObject obj, HashSet<string> assets)
+    {
+        var classic = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, perMode) in obj.Modes)
+        {
+            var colon = key.IndexOf(':');
+            var id = colon < 0 ? key : key.Substring(0, colon);
+            if (assets.Contains(id) && perMode.TryGetValue("sd", out var sd) && sd.Length > 0 && sd != obj.Values.GetValueOrDefault(key))
+            {
+                classic[key] = sd;
+            }
+        }
+
+        return classic;
+    }
+
     /// <summary>
     /// The JSON of a kind's standard values: <c>fields</c> (id, type, perLevel, pointer, skin, store, and for a choice
-    /// the enum's name in <c>choice</c>), one per line, then, for abilities, <c>named</c> (the data fields that name each ability id or
+    /// the enum's name in <c>choice</c>, and <c>asset</c> true for a model path), one per line, then, for abilities, <c>named</c> (the data fields that name each ability id or
     /// code in their <c>useSpecific</c>, by that id) and <c>slots</c> (each ability's own data fields), then
     /// <c>objects</c> by id, one per line, each with its <c>values</c>, the <c>sets</c> that differ and, only when
     /// there are any, the <c>modes</c> (the keys whose value differs between the graphics modes, the <c>values</c> being
-    /// the Definitive Edition's), the <c>setModes</c> (for each set that differs between the modes in other keys than
+    /// the Definitive Edition's), the <c>classic</c> (only for an object with a model path that the Classic graphics read as another text: its key and that text),
+    /// the <c>setModes</c> (for each set that differs between the modes in other keys than
     /// <c>modes</c> holds, the set's own list of them) and the <c>missingFrom</c> sets. Keys are in ordinal order. A key whose value is the empty
     /// string in a set is a key the set has no value for.
     /// </summary>
@@ -535,6 +559,11 @@ public static class ObjectsWriter
                 text.Append(",\"choice\":").Append(Json(field.Choice.Name));
             }
 
+            if (field.Asset)
+            {
+                text.Append(",\"asset\":true");
+            }
+
             text.Append(i + 1 < fields.Count ? "},\n" : "}\n");
         }
 
@@ -544,6 +573,7 @@ public static class ObjectsWriter
             AppendDataSlots(text, objects, fields);
         }
 
+        var assets = fields.Where(field => field.Asset).Select(field => field.Id).ToHashSet(StringComparer.Ordinal);
         text.Append(",\"objects\":{\n");
         var ordered = objects.OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
         for (var i = 0; i < ordered.Count; i++)
@@ -566,6 +596,13 @@ public static class ObjectsWriter
                 text.Append(",\"modes\":[");
                 text.Append(string.Join(",", obj.Modes.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(Json)));
                 text.Append(']');
+            }
+
+            var classic = ClassicAssets(obj, assets);
+            if (classic.Count > 0)
+            {
+                text.Append(",\"classic\":");
+                AppendMap(text, classic);
             }
 
             if (obj.SetModes.Count > 0)
