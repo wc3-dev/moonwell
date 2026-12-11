@@ -4,8 +4,9 @@ namespace Moonwell
     /// A flat picture the game draws on the ground, from a texture: a marker, a shadow, a ring, a floor sign. It is in the
     /// scope it was made in and ends when that scope ends, or by End. Given shownTo, only that player sees it: it is made
     /// on every machine and shown at that player's alone. It is placed by its centre, and every read gives what was set,
-    /// the same on every machine. The game needs a texture with a transparent edge, and fails an image of a size of 0
-    /// (Moonwell refuses one); neither is checked in the game, nor which layer draws over which, nor whether an image
+    /// the same on every machine. The game makes an image of a size of 0, and one of a texture it cannot read that draws
+    /// nothing, with no error (seen 12-11); a texture needs a transparent edge, which is not checked in the game, nor which
+    /// layer draws over which, nor whether an image
     /// above the water is drawn there, nor whether a saved game's load keeps the game's image.
     /// </summary>
     public sealed class WorldImage : Scoped
@@ -154,16 +155,17 @@ namespace Moonwell
 
         /// <summary>
         /// Makes an image of a texture, centred on a place, as wide and tall as given, in a scope, which ends it when it ends,
-        /// and returns it. Given shownTo, only that player sees it. A width or height of 0 or less is refused and the image
-        /// ends at once, as it does in a scope that has ended; the game is not asked to make it.
+        /// and returns it. Given shownTo, only that player sees it. A width or height below 0 is refused and the image
+        /// ends at once, as it does in a scope that has ended; the game is not asked to make it. A size of 0 makes an image
+        /// that has no room to draw in (seen 12-11), and a texture the game cannot read makes one that draws nothing, with no error.
         /// </summary>
         public static WorldImage Create(string texture, float x, float y, float width, float height, Scope scope, Player? shownTo = null, WorldImageLayer layer = WorldImageLayer.Selection)
         {
             var image = new WorldImage(texture, x, y, width, height, layer, shownTo);
             scope.Adopt(image);
-            if (!image.HasEnded && (width <= 0.0f || height <= 0.0f))
+            if (!image.HasEnded && (width < 0.0f || height < 0.0f))
             {
-                Errors.Refuse("WorldImage.Create", "an image of a size of " + width + " by " + height + " fails in the game: give a width and a height above 0");
+                Errors.Refuse("WorldImage.Create", "an image of a size of " + width + " by " + height + " is below 0: give a width and a height of 0 or more");
                 image.End();
             }
 
@@ -191,7 +193,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Sets how wide and tall it is, about the same centre. The game has no call to size an image, so Moonwell ends the game's image and makes another, with everything set on it again, and Handle is the new one. A width or height of 0 or less is refused and nothing changes. Does nothing once it has ended.</summary>
+        /// <summary>Sets how wide and tall it is, about the same centre. The game has no call to size an image, so Moonwell ends the game's image and makes another, with everything set on it again, and Handle is the new one. A width or height below 0 is refused and nothing changes. Does nothing once it has ended.</summary>
         public void Resize(float width, float height)
         {
             if (HasEnded)
@@ -199,9 +201,9 @@ namespace Moonwell
                 return;
             }
 
-            if (width <= 0.0f || height <= 0.0f)
+            if (width < 0.0f || height < 0.0f)
             {
-                Errors.Refuse("WorldImage.Resize", "an image of a size of " + width + " by " + height + " fails in the game: give a width and a height above 0");
+                Errors.Refuse("WorldImage.Resize", "an image of a size of " + width + " by " + height + " is below 0: give a width and a height of 0 or more");
                 return;
             }
 

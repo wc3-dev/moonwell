@@ -237,8 +237,10 @@ StartHidden = true;                                            // black screen a
   the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
   runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
   `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
-  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. Whether the first picture
-  the game draws is already black has not been checked in the game.- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
+  `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
+  been checked in the game.
+- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
@@ -1964,7 +1966,7 @@ After(3f, mark.End);
 | `Facing`, `Pitch`, `Roll` | read and set, in degrees; `Facing` reads 0 to 360 as a unit's does, and a positive pitch noses it down |
 | `Scale`, `AnimationSpeed` | read and set, 1 unless set |
 | `Tint` | read and set, a `Color`; its alpha is the model's opacity; white unless set |
-| `TintFor(color, viewer)` | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. Whether the game draws it for that player only has not been checked in the game |
+| `TintFor(color, viewer)` | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. It makes no handle on any machine (seen 12-11); whether the game draws it for that player only has not been checked in the game |
 | `TeamColor` | read and set, a `Player`: the model's team-coloured parts are drawn in that player's colour; null unless set, and setting null does nothing |
 | `PlayAnimation(name)`, `QueueAnimation(name)` | by name: `Animation.Stand`, `Animation.Attack`, or any name the model has (`"attack slam"`); the name picks exactly, so `"morph"` is the plain one and `"morph alternate"` the other |
 | `PlayAnimation(type)` | by kind: `AnimationType.Morph`, `AnimationType.Attack`; which of that kind plays goes by the effect's sub-animations, so with none it is the plain one |
@@ -2125,10 +2127,11 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
   be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
   that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
-  game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height of 0 or less
-  is refused (the game fails it). The texture needs a transparent edge, which is the community's word and not checked
-  in the game, as are the layer numbers, which layer draws over which, `AboveWater` and whether a saved game's load
-  keeps an image; a path the game cannot read gives an image with handle id -1, and destroying it does not crash (game facts).
+  game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height below 0 is
+  refused; the game makes an image of a size of 0, and takes the four layers (seen 12-11). A path the game cannot read
+  gives an image that draws nothing, with no error, and showing or destroying it does not crash (seen 12-11): check the
+  path when nothing shows. The texture needs a transparent edge, which is the community's word and not checked in the
+  game, as are which layer draws over which, `AboveWater` and whether a saved game's load keeps an image.
 - Every player sees a lightning, in the fog and the black mask too (seen), so a link to a unit in the fog shows where
   it is. The game drew no colour set on a Drain Life bolt (`SetLightningColor` answered true and read the colour back, but
   the bolt looked the plain one beside it, 3.0.1.24371), so there is no shown-to for who sees it, and a colour is a
