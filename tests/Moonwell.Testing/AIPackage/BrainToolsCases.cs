@@ -876,7 +876,7 @@ namespace Moonwell.Testing
             DebugMode.Select(unit);
             var heard = 0;
             Game.Instance.Command("wake", (who, rest) => heard++);
-            Expect.Equal(1, Logged(world, "-wake is also a debug command"), "the clash is reported");
+            Expect.Equal(1, Logged(world, "-wake is the map's command"), "the clash is noted");
             debug.Chat(0, "-wake");
             Steps(debug, 2);
             Expect.Equal(0, brain.Thought.Count, "the debug -wake steps aside for the map's");
