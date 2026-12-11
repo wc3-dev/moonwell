@@ -1274,6 +1274,30 @@ namespace Moonwell.Hosting
         /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
         bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
 
+        /// <summary>Makes a ground image of a texture by its bottom-left corner and size, of an image type (CreateImage); the game makes it hidden, and a size of 0 fails.</summary>
+        image MakeImage(string file, float left, float bottom, float width, float height, int layer);
+
+        /// <summary>Moves an image's bottom-left corner (SetImagePosition), at height 0.</summary>
+        void PlaceImage(image image, float left, float bottom);
+
+        /// <summary>Shows or hides an image, on this machine (ShowImage).</summary>
+        void ShowImage(image image, bool shown);
+
+        /// <summary>Colours an image, each part 0 to 255, alpha 255 solid (SetImageColor).</summary>
+        void ColourImage(image image, int red, int green, int blue, int alpha);
+
+        /// <summary>Sets an image's type (SetImageType).</summary>
+        void SetImageLayer(image image, int layer);
+
+        /// <summary>Sets whether an image is drawn out of the camera's sight too (SetImageRenderAlways).</summary>
+        void SetImageRenderAlways(image image, bool always);
+
+        /// <summary>Sets whether an image is drawn above the water, with no water alpha (SetImageAboveWater).</summary>
+        void SetImageAboveWater(image image, bool above);
+
+        /// <summary>Destroys an image (DestroyImage).</summary>
+        void EndImage(image image);
+
         /// <summary>Opens a game cache by its file name (InitGameCache); every call makes a new handle, and a game holds at most 255.</summary>
         gamecache CacheOpen(string file);
 

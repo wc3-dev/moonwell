@@ -2101,6 +2101,16 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   Healing Wave, Spirit Link, Mana Burn, Mana Flare, Forked Lightning and Finger of Death fade at once by themselves
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
+- `WorldImage` is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
+  height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
+  alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
+  mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
+  be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
+  that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
+  game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height of 0 or less
+  is refused (the game fails it). The texture needs a transparent edge, which is the community's word and not checked
+  in the game, as are the layer numbers, which layer draws over which, `AboveWater` and whether a saved game's load
+  keeps an image; a path the game cannot read gives an image with handle id -1, and destroying it does not crash (game facts).
 - Every player sees a lightning, in the fog and the black mask too (seen), so a link to a unit in the fog shows where
   it is. The game drew no colour set on a Drain Life bolt (`SetLightningColor` answered true and read the colour back, but
   the bolt looked the plain one beside it, 3.0.1.24371), so there is no shown-to for who sees it, and a colour is a
@@ -4184,6 +4194,16 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   icon's count, not for a whole list.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
+  `AnimatedImage` is an `Image` that plays frames: `new AnimatedImage { Frames = Looks.Logo.Run, Interval = 0.1f }`,
+  then `Play()`, swaps its `Texture` for the next every `Interval` seconds on every machine, as a timer in its scope,
+  so it stops with it. `Loop` (true unless set) starts again after the last frame, `Index` reads or shows a frame,
+  `Stop()` stops on the one shown, and `IsPlaying` says whether it plays. The game's image has no cut of a texture, so
+  each frame is a texture of its own: a sprite sheet is cut into them by the build with a `Frames` column in a
+  `.looks.csv` ([Assets](#assets)), which names them. With `Preload` (true unless set) the image draws each texture once
+  at alpha 1 for 0.25 s when it is made, and the swaps wait for it, as a map did by hand to have its textures ready.
+  **Not checked in the game:** whether a texture set at once shows late or blank the first time, so the preload is the
+  safe choice and not a measured one (the map that did it by hand drew them, seen); `scratch\gate\p35-image-preload` is
+  the probe, to read by eye.
 - A panel with a look catches the clicks on it, so they do not reach the units under it, unless `Enabled` is false.
   Labels, images and empty panels let clicks through, until they are listened to for the mouse. `CatchesClicks = true`
   on an empty panel or an image catches them, by an empty text over it as a panel's look has, so a click on a panel of
@@ -6274,6 +6294,10 @@ names in it is warned of as missing, as for a file the map does not have.
     greater than right mirrors it, top greater than bottom turns it over. The piece is stretched to the next power of two
     of its size in pixels, so an image sized as the piece shows it as drawn. With none of them, the copy is the whole
     texture.
+  - `Frames` cuts a sprite sheet: a row `Run,7` makes 7 copies of equal columns of the texture, `Looks.Logo.Run0` to
+    `Run6`, and `Looks.Logo.Run` is the array of them, for an `AnimatedImage`'s `Frames`. The sheet may have any size
+    (1792 by 256 gives 7 frames of 256 by 256) and, being cut and not used as it is, is not packed into the map. The
+    row has a `Name`, `Frames` and `Color` or `Round` only; a frame is stretched to the next power of two of its size.
   - `Color` multiplies the copy by a colour, as WoW's `BarColor` does a grey bar: `00ff00` is green.
   - `Round` set to `yes` cuts it round, a circle inside the square with a soft edge one pixel wide, for an icon in a ring.
   - `Bar` set to `yes` also makes 63 copies of its left part, in 64ths: a `ProgressBar` given that look shows the one

@@ -2273,6 +2273,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.load-hud", Run = FramesLoadCases.Hud });
             list.Add(new Case { Name = "frames.load-over-minimap", Run = FramesLoadCases.OverMinimap });
             list.Add(new Case { Name = "frames.load-reaction", Run = FramesLoadCases.Reaction });
+            list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
+            list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
+            list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
             list.Add(new Case { Name = "frames.tween-new-stops-old", Run = TweenCases.NewStopsOld });
@@ -2492,6 +2495,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lightning.play-once", Run = LookCases.LightningPlayOnce });
             list.Add(new Case { Name = "lightning.colour", Run = LookCases.LightningColour });
             list.Add(new Case { Name = "lightning.after-load", Run = LookCases.LightningAfterLoad });
+            list.Add(new Case { Name = "world-image.basics", Run = LookCases.WorldImageBasics });
+            list.Add(new Case { Name = "world-image.size", Run = LookCases.WorldImageSize });
+            list.Add(new Case { Name = "world-image.shown-to", Run = LookCases.WorldImageShownTo });
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
             list.Add(new Case { Name = "vision.apart-adds-alone", Run = LookCases.VisionApartAddsAlone });
