@@ -475,8 +475,10 @@ public sealed class Champion : Human.Units.Paladin
   15 mana per intelligence, or the map's own in `war3mapMisc.txt`) and writes the rest as the base field. A total the
   attributes alone pass fails the build with its line: `Champion.MaxLife is 400; its 30 strength already give 750
   (751 at least)`. A hero class that sets `Strength` but not `MaxLife` keeps its base, so its life follows the strength.
-  A hero starts at level 1: `Level = ...` or `Set("ulev", ...)` in a hero's constructor is error MW0012; use `SetLevel`
-  in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
+  A hero starts at level 1: `Level = ...` in a hero's constructor is error MW0012; use `SetLevel` in the game.
+  `Set("ulev", 1)` in a hero's constructor declares World Editor's Stats - Level of the type, which standard heroes
+  have as 5 and which the build writes into the object file as for any unit; what the game does with it for a hero
+  (the experience a kill of it gives, what `Level` reads) is not checked in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
   else it is error MW0015, and a build error too.
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
@@ -707,7 +709,7 @@ writes the whole table, every standard type's and every type of the map's own (a
 standard root's; World Editor's changes included), into a map whose own code calls `TrainsOf`. The same on every
 machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
 never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
-Not checked in the game: what a type trains is the data's, and the game's own list is only read from the files.
+Not checked in the game.
 
 ## Components and reactions
 
