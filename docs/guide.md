@@ -87,6 +87,14 @@ moonwell run
 
 `dotnet new moonwell -n MyMap` makes the same project, after `dotnet new install Moonwell.Templates`.
 
+The folder keeps the name as you give it. The project file and the code's namespace come from it: the name is split at
+`-`, `.` and spaces, each part starts with a capital, and `_` stays, so `moonwell new peasant-life-moonwell` makes the
+folder `peasant-life-moonwell` with `PeasantLifeMoonwell.csproj` and the namespace `PeasantLifeMoonwell`. A name that
+starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <Name>` picks the namespace instead
+(`moonwell new peasant-life-moonwell --namespace PeasantLife`); it takes letters, digits and `_`, not starting with a
+digit, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
+too; before it `moonwell new` refused a name that was no namespace.
+
 A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
 the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
 version, when this machine has it, and say so. It finds that version in the map's local tool manifest
@@ -6607,7 +6615,7 @@ ends with 2.
 
 | Command | What it does |
 |---|---|
-| `moonwell new <name>` | Makes a map project in a new folder of that name, the name being its namespace too, and prints the folder's full path |
+| `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
 | `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
