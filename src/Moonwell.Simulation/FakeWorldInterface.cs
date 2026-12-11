@@ -166,6 +166,12 @@ namespace Moonwell
             ScreenCalls.Add("filter off");
         }
 
+        /// <summary>Records the game's HUD hidden or shown.</summary>
+        public void HideOriginFrames(bool hidden)
+        {
+            ScreenCalls.Add(hidden ? "hud off" : "hud on");
+        }
+
         private FakeQuest LiveQuest(quest quest)
         {
             var fake = quests[quest];
