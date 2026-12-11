@@ -3,8 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
-    <!-- The analyzer would stop the compile at RealTime.LocalNow (MW0002); the fixture tests the build's own report of it. -->
-    <NoWarn>$(NoWarn);MW0002</NoWarn>
+    <!-- The analyzer would stop the compile at RealTime.LocalNow (MW0002) and at a constructor that reaches the game (MW0070); the fixture tests the build's own report of it. -->
+    <NoWarn>$(NoWarn);MW0002;MW0070</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

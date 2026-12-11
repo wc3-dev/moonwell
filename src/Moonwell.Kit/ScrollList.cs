@@ -60,11 +60,7 @@ namespace Moonwell
                     rows.Add(row);
                 }
 
-                while (rows.Count > value && rows.Count > 0)
-                {
-                    rows[rows.Count - 1].End();
-                    rows.RemoveAt(rows.Count - 1);
-                }
+                Scoped.EndSurplus(rows, value);
 
                 Refresh();
             }

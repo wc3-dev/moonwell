@@ -64,7 +64,7 @@ keyboard through `tests/Moonwell.GameRun`; it is skipped, and says why, when any
 Such a test shows the game on the screen and gives it the focus for the length of its run. With
 `MOONWELL_LAUNCH_HIDDEN=1` as well (or `--hidden` for `tests/Moonwell.GameRun` itself), the game plays on a hidden
 Windows desktop instead: nothing shows, and no window on the screen can take its focus. A crash dialog there can't be
-seen or answered, so the run fails with the crash, and the game's picture can't be taken there.
+seen or answered, so the run fails with the crash, and the game's picture is black inside its frame there (game facts).
 
 `--hd <0|2>` (or `GameRunOptions.Hd`) starts the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (`_DE.w3mod`) in game version 3.0.1.24371. The game saves it, and
 `--hidden`'s `windowmode=0`, to `Documents\Warcraft III\War3Preferences.txt`, which is the person's own setting. A run with
@@ -75,6 +75,18 @@ written while a Warcraft III or its crash dialog is open; the runner waits up to
 the copy where it is, fails, and says where it is and the command that puts it back. The run prints what the game changed in
 the file (`hd=0 -> hd=2`) as `preferences:` lines before its verdict. A file that did not exist is left as the game made it,
 and that is said. `PreferencesTests` fakes the game and the files' states, so none of this starts a game.
+
+`--capture <start>` (or `GameRunOptions.Capture`, repeatable) saves a PNG of the game's own window, never of the screen, when the
+run's file gets a line that starts with it: beside the run's file, as `run.<start>.png` (`run.txt` and `--capture "shot a"` give
+`run.shot_a.png`), one for each start, taken on the turn the line is seen. The run prints a `capture:` line for each before its
+verdict, and says when no line started with a stage, when the window gave no picture, and when the picture is all black, as a hidden
+desktop's is. Not checked in the game.
+
+Every run that may change `War3Preferences.txt` holds one lock file around it, `%LOCALAPPDATA%\Moonwell\War3Preferences.lock`
+(`--lock <file>` or `GameRunOptions.PreferencesLockFile` for another), the same for every project's runs: a run that finds it held
+gives up at once, or waits as long as `--wait-free` says, and names the holder (the file's text). A program that is not this
+runner takes part by opening the file with no sharing for as long as it works on the settings file; the lock is the open handle, so
+a holder that was killed lets go of it, and the file is never deleted.
 
 `tests/Moonwell.GameRun` judges the lines the map writes to its run file. A scenario fails itself by writing a line that
 starts with `FAIL` (or `ERROR`; `--fail <start>` adds more starts). A scenario whose lines show a failure only in

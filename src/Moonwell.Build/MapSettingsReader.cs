@@ -114,7 +114,8 @@ namespace Moonwell.Build
                 SettingOf(map, "CooldownScale").GetValue(map) is float scale ? scale : 1.0f,
                 ReadCliffs(map, name),
                 SettingOf(map, "KeepPathing").GetValue(map) is true,
-                ReadNumber(map, "StockAssets"));
+                ReadNumber(map, "StockAssets"),
+                SettingOf(map, "OrderedDictionaries").GetValue(map) is true);
         }
 
         // The map's Cliffs, a protected list, each read across the load context by its properties.

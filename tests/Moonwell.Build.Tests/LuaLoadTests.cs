@@ -80,6 +80,49 @@ namespace Moonwell.Build.Tests
             Build(folders, 199);
         }
 
+        // The script of a map with one declared class, Map.Mage, whose constructor is CONSTRUCTOR; the start's call is where the build's run begins.
+        private const string Declared = """
+            --@mw 1:3
+            local InitCSharp = function ()
+            --@mw 1:4
+              Moonwell.Generated.MapMain.Main()
+            end
+            --@mw 1:5
+            Map = { Mage = setmetatable({}, { __call = function ()
+            --@mw 1:6
+              CONSTRUCTOR
+            end }) }
+            function main()
+              local settled = MAP_CONTROL_USER + 1
+              InitCSharp()
+            end
+            """;
+
+        private static readonly string[] GameNames = { "CreateTimer", "MAP_CONTROL_USER" };
+
+        [Fact]
+        public void a_declared_constructor_that_calls_a_native_in_lua_fails_at_its_line()
+        {
+            var error = Assert.Throws<BuildException>(() => LuaLoad.Construct(Declared.Replace("CONSTRUCTOR", "CreateTimer()"), GameNames, new[] { "Map.Mage" }, Files));
+
+            Assert.StartsWith("Probe.cs:6: Map.Mage calls the game while it is declared: CreateTimer needs the game", error.Message);
+        }
+
+        [Fact]
+        public void a_declared_constructor_that_fails_in_lua_fails_at_its_line()
+        {
+            var error = Assert.Throws<BuildException>(() => LuaLoad.Construct(Declared.Replace("CONSTRUCTOR", "local none = nil; return none.value"), GameNames, new[] { "Map.Mage" }, Files));
+
+            Assert.StartsWith("Probe.cs:6: Map.Mage fails in the game's Lua: attempt to index a nil value", error.Message);
+        }
+
+        [Fact]
+        public void a_declared_constructor_that_runs_in_lua_and_a_class_the_lua_lacks_pass()
+        {
+            LuaLoad.Construct(Declared.Replace("CONSTRUCTOR", "local value = 1 + 1"), GameNames, new[] { "Map.Mage", "Map.Missing" }, Files);
+            LuaLoad.Construct("local a = 1\n", GameNames, new[] { "Map.Mage" }, Files);
+        }
+
         private const int FirstAddLine = 17;
 
         // The NameClash fixture with a Probe whose static Fill takes one parameter and adds that many boxes, each an object

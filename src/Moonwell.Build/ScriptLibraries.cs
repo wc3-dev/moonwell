@@ -13,6 +13,7 @@ namespace Moonwell.Build
         private const string MoonwellLibrary = "Moonwell.dll";
         private const string MoonwellResource = "Moonwell.moonwell.lua";
         private const string DebugResource = "Moonwell.moonwell.debug.lua";
+        private const string OrderedResource = "Moonwell.moonwell.ordered.lua";
 
         /// <summary>
         /// The groups of CSharp.lua's core files a map rarely uses, which <see cref="Trim"/> leaves out when nothing names them:
@@ -64,6 +65,18 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">A library or its embedded Lua is missing.</exception>
         public static List<string> Extract(string targetPath, string folder, bool development)
         {
+            return Extract(targetPath, folder, development, false);
+        }
+
+        /// <summary>Writes the Lua files to link, as <see cref="Extract(string, string, bool)"/>; with <paramref name="orderedDictionaries"/> it also links <c>moonwell.ordered.lua</c>, the insertion-ordered <c>Dictionary</c>, after <c>moonwell.lua</c> (J245).</summary>
+        /// <param name="targetPath">The map's built assembly; the two Moonwell libraries are next to it.</param>
+        /// <param name="folder">The folder the Moonwell files are written to; it is created when missing.</param>
+        /// <param name="development">True for a development build.</param>
+        /// <param name="orderedDictionaries">True when the map class sets <c>OrderedDictionaries</c>.</param>
+        /// <returns>The paths of the files to link, in order.</returns>
+        /// <exception cref="BuildException">A library or its embedded Lua is missing.</exception>
+        public static List<string> Extract(string targetPath, string folder, bool development, bool orderedDictionaries)
+        {
             var beside = Path.GetDirectoryName(Path.GetFullPath(targetPath))!;
             var natives = ReadResource(Path.Combine(beside, NativesLibrary), NativesResource, targetPath);
             var moonwell = ReadResource(Path.Combine(beside, MoonwellLibrary), MoonwellResource, targetPath);
@@ -88,6 +101,11 @@ namespace Moonwell.Build
 
             files.Add(Write(folder, "types.lua", natives));
             files.Add(Write(folder, "moonwell.lua", moonwell));
+            if (orderedDictionaries)
+            {
+                files.Add(Write(folder, "moonwell.ordered.lua", ReadResource(Path.Combine(beside, MoonwellLibrary), OrderedResource, targetPath)));
+            }
+
             if (development)
             {
                 files.Add(Write(folder, "moonwell.debug.lua", ReadResource(Path.Combine(beside, MoonwellLibrary), DebugResource, targetPath)));

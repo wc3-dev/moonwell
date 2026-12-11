@@ -17,11 +17,12 @@ namespace Moonwell.Build
         /// <param name="targetPath">The map's built assembly; the Moonwell libraries are next to it.</param>
         /// <param name="release">True compiles with <c>RELEASE</c> in place of <c>DEBUG</c>, and drops comments.</param>
         /// <param name="log">Where the time of each part goes, as a line only a verbose build shows; none when null.</param>
+        /// <param name="orderedDictionaries">Whether the script is linked with the insertion-ordered <c>Dictionary</c> (the map class's <c>OrderedDictionaries</c>).</param>
         /// <returns>The script, also set on <paramref name="map"/>.</returns>
         /// <exception cref="BuildException">There is no game to read common.j and Blizzard.j from, the C# does not compile to Lua, or Lua does not load the script.</exception>
-        public static string Compile(MapProject project, War3Net.Build.Map map, string targetPath, bool release, TextWriter? log = null)
+        public static string Compile(MapProject project, War3Net.Build.Map map, string targetPath, bool release, TextWriter? log = null, bool orderedDictionaries = false)
         {
-            var script = Compile(project, map, targetPath, release, null, null, log, out var files);
+            var script = Compile(project, map, targetPath, release, null, null, log, orderedDictionaries, out var files, out _);
             script = Timed(log, "check that Lua loads the script", () =>
             {
                 LuaLoad.Check(script, files);
@@ -46,6 +47,7 @@ namespace Moonwell.Build
         /// <param name="set">The tables values are read from (<see cref="GameData.ValueSet"/>): null for the base tables.</param>
         /// <param name="trees">Whether the map calls IsTree or references the interactions package, so that the script gets the table of tree types.</param>
         /// <param name="log">Where the time of each part goes, as a line only a verbose build shows; none when null.</param>
+        /// <param name="orderedDictionaries">Whether the script is linked with the insertion-ordered <c>Dictionary</c> (the map class's <c>OrderedDictionaries</c>).</param>
         /// <returns>The script, also set on <paramref name="map"/>.</returns>
         /// <exception cref="BuildException">There is no game to read common.j and Blizzard.j from, the C# does not compile to Lua, a declared list names a class with no id, an object file cannot be read, or Lua does not load the script.</exception>
         public static string Compile(
@@ -58,7 +60,8 @@ namespace Moonwell.Build
             StandardData standard,
             string? set,
             bool trees = false,
-            TextWriter? log = null)
+            TextWriter? log = null,
+            bool orderedDictionaries = false)
         {
             ObjectStubs.Write(project, declarations.Used, declarations.Support);
 
@@ -69,7 +72,7 @@ namespace Moonwell.Build
             {
                 written = marked.LeftOut;
                 return ObjectLua.Definitions(declarations.Used, written);
-            }, log, out var files);
+            }, log, orderedDictionaries, out var files, out var gameNames);
             if (log != null)
             {
                 log.WriteLine($"time: {written.Count} of {declarations.Objects.Count} object classes only declare and are written without CSharp.lua");
@@ -91,6 +94,11 @@ namespace Moonwell.Build
             script = Timed(log, "check that Lua loads the script", () =>
             {
                 LuaLoad.Check(script, files);
+                return script;
+            });
+            Timed(log, "construct the declared classes in Lua", () =>
+            {
+                LuaLoad.Construct(script, gameNames, declarations.Objects.Select(declared => declared.ClassName).ToList(), files);
                 return script;
             });
             script = Timed(log, "line table", () => LineTable.Apply(script, files));
@@ -118,15 +126,18 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string>? leftOut,
             Func<MarkedProject, string>? objectsLibrary,
             TextWriter? log,
-            out IReadOnlyList<string> files)
+            bool orderedDictionaries,
+            out IReadOnlyList<string> files,
+            out IReadOnlyCollection<string> gameNames)
         {
             var fallback = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(GameScripts.Variable))
                 ? Path.Combine(project.BuildFolder, "scripts")
                 : null;
             var (commonJ, blizzardJ) = GameScripts.Find(null, GameScripts.CacheRoot, fallback, log);
+            gameNames = GameScripts.Names(commonJ, blizzardJ);
 
             var luaFolder = Path.Combine(project.GeneratedFolder, "lua");
-            var libraries = ScriptLibraries.Extract(targetPath, luaFolder, !release);
+            var libraries = ScriptLibraries.Extract(targetPath, luaFolder, !release, orderedDictionaries);
 
             // The symbols dotnet build compiled with, so the Lua runs the code the map's assembly has, and the line marks see it too.
             // A development build's loops call the loop guard, which only its moonwell.debug.lua defines.

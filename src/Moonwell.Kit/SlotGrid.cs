@@ -23,11 +23,6 @@ namespace Moonwell
         internal List<Action<Player, IconSlot, IconSlot>>? moved;
 
         /// <summary>Makes a grid of one slot, to be given Columns and Rows and added to a window or another frame.</summary>
-        // [ChangesState]: the check of Moonwell's own code reads Fit's ending of surplus slots (none while this constructor runs) through
-        // Scoped.End's ending of children, which it cannot tell apart: the same path as the four on OwnCodeTests.Left. Drop the mark once that
-        // path can be told apart. Making the slots draggable (Drags.Listen) does not need it: it does nothing inside Local.For, and the slots
-        // listen again when they are made, on every machine.
-        [ChangesState]
         public SlotGrid()
         {
             CellWidth = slotSize;
@@ -118,11 +113,7 @@ namespace Moonwell
                 slots.Add(slot);
             }
 
-            while (slots.Count > count)
-            {
-                slots[slots.Count - 1].End();
-                slots.RemoveAt(slots.Count - 1);
-            }
+            Scoped.EndSurplus(slots, count);
 
             var lines = (slots.Count + columns - 1) / columns;
             Width = 2.0f * padding + columns * slotSize + (columns - 1) * gap;

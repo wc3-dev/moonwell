@@ -33,6 +33,7 @@ public sealed class GameJob : IDisposable
     private const uint KeyDown = 0x100;
     private const uint KeyUp = 0x101;
     private const uint OwnerOf = 4;
+    private const uint RenderFullContent = 2;
 
     private readonly SafeFileHandle job;
     private readonly SafeProcessHandle process;
@@ -186,6 +187,97 @@ public sealed class GameJob : IDisposable
         }
 
         return posted;
+    }
+
+    /// <summary>
+    /// A picture of the game's own largest shown top window (<c>PrintWindow</c> with <c>PW_RENDERFULLCONTENT</c>), whole with its frame.
+    /// Only a window of the game's own process is ever drawn: never the screen or another program's window. On a hidden desktop
+    /// the game's picture is black inside its frame (game facts, 3.0.1.24371). Not checked in the game for this runner.
+    /// </summary>
+    /// <returns>The picture, or null when the game has no such window (yet, or any more) or Windows would not draw it.</returns>
+    public WindowPicture? Snapshot()
+    {
+        if (HasExited || !OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        nint best = 0;
+        var bestArea = 0L;
+        WindowVisitor visit = (window, _) =>
+        {
+            GetWindowThreadProcessId(window, out var owner);
+            if (owner == ProcessId && IsWindowVisible(window) && GetWindow(window, OwnerOf) == 0 && GetWindowRect(window, out var rect))
+            {
+                var area = (long)(rect.Right - rect.Left) * (rect.Bottom - rect.Top);
+                if (area > bestArea)
+                {
+                    best = window;
+                    bestArea = area;
+                }
+            }
+
+            return true;
+        };
+        if (desktop == null)
+        {
+            EnumWindows(visit, 0);
+        }
+        else
+        {
+            EnumDesktopWindows(desktop.Handle, visit, 0);
+        }
+
+        if (best == 0 || !GetWindowRect(best, out var size))
+        {
+            return null;
+        }
+
+        var width = size.Right - size.Left;
+        var height = size.Bottom - size.Top;
+        if (width <= 0 || height <= 0)
+        {
+            return null;
+        }
+
+        var header = new BitmapHeader { Size = Marshal.SizeOf<BitmapHeader>(), Width = width, Height = -height, Planes = 1, BitCount = 32 };
+        var memory = CreateCompatibleDC(0);
+        if (memory == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var bitmap = CreateDIBSection(memory, ref header, 0, out var bits, 0, 0);
+            if (bitmap == 0 || bits == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                var old = SelectObject(memory, bitmap);
+                var drawn = PrintWindow(best, memory, RenderFullContent);
+                SelectObject(memory, old);
+                if (!drawn)
+                {
+                    return null;
+                }
+
+                var pixels = new byte[width * height * 4];
+                Marshal.Copy(bits, pixels, 0, pixels.Length);
+                return new WindowPicture(width, height, pixels);
+            }
+            finally
+            {
+                DeleteObject(bitmap);
+            }
+        }
+        finally
+        {
+            DeleteDC(memory);
+        }
     }
 
     // Whether the process with the id runs the named program; false when it has ended or Windows does not say.
@@ -365,6 +457,45 @@ public sealed class GameJob : IDisposable
 
     [DllImport("user32.dll")]
     private static extern nint GetWindow(nint window, uint relation);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapHeader
+    {
+        public int Size, Width, Height;
+        public short Planes, BitCount;
+        public int Compression, ImageSize, XPixelsPerMeter, YPixelsPerMeter, ColorsUsed, ColorsImportant;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint window, out WindowRect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PrintWindow(nint window, nint deviceContext, uint flags);
+
+    [DllImport("gdi32.dll")]
+    private static extern nint CreateCompatibleDC(nint deviceContext);
+
+    [DllImport("gdi32.dll")]
+    private static extern nint CreateDIBSection(nint deviceContext, ref BitmapHeader header, uint usage, out nint bits, nint section, uint offset);
+
+    [DllImport("gdi32.dll")]
+    private static extern nint SelectObject(nint deviceContext, nint item);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteObject(nint item);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteDC(nint deviceContext);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]
