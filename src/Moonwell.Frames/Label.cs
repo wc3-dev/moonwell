@@ -38,7 +38,7 @@ namespace Moonwell
         internal int scrollLine;
 
         /// <summary>Whether Scrolled is listening to the wheel, as Overflow is Scroll.</summary>
-        private bool scrollsByWheel;
+        internal bool scrollsByWheel;
 
         internal bool shadow;
 
