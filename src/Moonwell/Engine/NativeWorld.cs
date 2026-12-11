@@ -573,7 +573,8 @@ namespace Moonwell.Engine
             var store = ObjectTypes.FourCC(ability);
             Natives.BlzSetAbilityTooltip(store, "\u0002", 0);
             Natives.BlzSetAbilityTooltip(store, "\u0003", 1);
-            if (Natives.BlzGetAbilityTooltip(store, 0) != "\u0002")
+            // Seen 12-11: Ahea then reads "\u0002" at both levels (level 1 reads level 0's), AHbz each its own.
+            if (Natives.BlzGetAbilityTooltip(store, 1) != "\u0003")
             {
                 Dev.Report("PlayerFile.ReadPieces", ability + " keeps one tooltip for every level (as Ahea does), so the pieces of a file cannot be told apart: use an ability with a tooltip for each level, such as AHbz");
                 return null;
