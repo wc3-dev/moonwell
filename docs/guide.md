@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.39.0; the guide for 0.38.0 is at the
-[`v0.38.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.38.0/docs/guide.md).
+This guide describes Moonwell 0.40.0; the guide for 0.39.0 is at the
+[`v0.39.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.39.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -982,7 +982,7 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
 
 **Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
 dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it
-in a scope, and it ends with the scope. Not checked in the game: the real drift of the master timer over a long game.
+in a scope, and it ends with the scope. In the game it ran 1,800 ticks in 60 s of `Game.Time` at 30 a second, with no drift (seen 12-11); longer games are not checked.
 
 - `Add(system, every: n, offset: k, name: "...")` runs the system at every n-th master tick, in the ticks whose number
   (from 0) leaves k when divided by n. `AddRate(system, perSecond)` says the same as a rate that divides the master's (10
@@ -2748,7 +2748,9 @@ else
   | `WouldBlock` off the way | 3 microseconds | 20 microseconds | 9 microseconds | 50 microseconds |
   | `WouldBlock` on the way, a search | 0.9 ms | 10 ms | 5.2 ms | 43 ms |
 
-  Desktop Lua is not the game's Lua, which is slower: not checked in the game. Build the field when a building is
+  The game's Lua is about 1.5 times slower than desktop Lua: on an open 64 by 64 grid in the game, `FromPathing` took
+  123 ms, `To` 49 ms, `Through` three waypoints 153 ms, `WouldBlock` 0.03 ms off the way and 15 ms on it (seen 12-12,
+  one run; 128 by 128 is not measured in the game). Build the field when a building is
   placed, not each frame, and for a big grid with many waypoints spread the builds over frames.
 
 ## Procedural terrain
