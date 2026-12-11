@@ -53,6 +53,14 @@ public class LuaCommentTests
     }
 
     [Fact]
+    public void a_block_comment_written_as_lua_on_purpose_passes_under_its_named_pragma()
+    {
+        var source = "namespace Map {\npublic static class Code { static void Go() {\n#pragma warning disable MW0062 // inline Lua on purpose\n/*[[print(1)]]*/ var a = 1;\n#pragma warning restore MW0062\n/*[[print(2)]]*/ var b = 2; } }\n}";
+
+        Assert.Equal(new[] { "MW0062: /*[[print(2)]]*/" }, MapCode.CheckFile(source).Where(found => found.StartsWith("MW0062", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void a_documentation_block_comment_passes()
     {
         Assert.DoesNotContain(MapCode.CheckFile("namespace Map { /** <summary>t[[1]]</summary> */ public static class Code { } }"), found => found.StartsWith("MW0062", StringComparison.Ordinal));
