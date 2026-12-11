@@ -677,6 +677,26 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
+        /// A char from 128 up made while the game runs is a digit, number, punctuation or symbol as on .NET, and has its
+        /// numeric value (CoreSystem 2.0.3-moonwell.20): they were Latin-1 lists, false from 256 up.
+        /// </summary>
+        public static void WideCharClasses(FakeWorld world)
+        {
+            var arabicSeven = 0x667;
+            var half = 0xBD;
+            var romanFive = 0x2164;
+            var dash = 0x2014;
+            var euro = 0x20AC;
+            Expect.Equal(true, char.IsDigit((char)arabicSeven), "an Arabic-Indic digit");
+            Expect.Near(7f, (float)char.GetNumericValue((char)arabicSeven), "its value");
+            Expect.Near(0.5f, (float)char.GetNumericValue((char)half), "one half");
+            Expect.Equal(true, char.IsNumber((char)romanFive), "a Roman numeral is a number");
+            Expect.Equal(false, char.IsDigit((char)romanFive), "and no digit");
+            Expect.Equal(true, char.IsPunctuation((char)dash), "an em dash");
+            Expect.Equal(true, char.IsSymbol((char)euro), "the euro sign");
+        }
+
+        /// <summary>
         /// A static method read as a delegate runs its class's static setup in Lua, where .NET does not (J372, CSharp.lua
         /// 2.0.4-moonwell.35): the compiled class holds its `static` function until its table is first indexed, and reading the
         /// method is such an index. Analyzer MW0067 follows a static method given as a delegate into its class for this. A
