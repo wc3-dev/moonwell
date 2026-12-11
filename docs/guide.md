@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.34.0; the guide for 0.33.0 is at the
-[`v0.33.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.33.0/docs/guide.md).
+This guide describes Moonwell 0.35.0; the guide for 0.34.0 is at the
+[`v0.34.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.34.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -179,7 +179,7 @@ them empty and seats a computer in slot 1 instead; the build notes such a map.
 
 ### The playable area, lighting and sounds
 
-`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds` and `SupportedGraphics` set what World Editor's Scenario menu sets, with
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds`, `SupportedGraphics`, `MaskedPartlyVisible` and `HudRace` set what World Editor's Scenario menu sets, with
 no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
 build.
 
@@ -189,6 +189,9 @@ LightEnvironment = LightEnvironment.Dungeon;                   // the day and ni
 SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
 AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
 SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
+MaskedPartlyVisible = true;                                    // masked areas drawn part see-through
+HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken
+StartHidden = true;                                            // black screen and no HUD until Game.Reveal()
 ```
 
 - **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
@@ -221,6 +224,22 @@ SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic
   none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
   that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
   ([Objects](#objects)).
+- **`MaskedPartlyVisible`** is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
+  draws the black of ground no unit has seen part see-through, `false` solid black. Left out, it keeps World Editor's, and
+  a value that replaces a different one is noted. How the game draws it has not been checked in the game.
+- **`HudRace`** is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
+  default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
+  writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
+  Selectable, no longer Forsaken). The build notes a value that replaces a different one. What each race's HUD looks like
+  in the game has not been checked in the game, apart from the emblem over a loading screen ([The loading
+  screen](#the-loading-screen)).
+- **`StartHidden`** (`StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
+  the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
+  runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
+  `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
+  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
+  `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
+  been checked in the game.
 - **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
@@ -286,9 +305,9 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
 - A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
   line, and colour codes work.
-- A HUD race set in World Editor, one race such as Forsaken in Moonwell's template map, draws its emblem over the
-  picture, above the texts; Selectable and none draw none (seen). The build notes it and leaves the HUD race as it is,
-  as it picks the game's HUD too; set the map's HUD race to none in World Editor for the picture alone.
+- A HUD race of one race, such as Forsaken, draws its emblem over the picture, above the texts; Selectable and none draw
+  none (seen). The build notes it and leaves the HUD race as the map class's `HudRace` (Selectable unless set) or World
+  Editor set it, as it picks the game's HUD too; set `HudRace` to `Selectable` or `None` for the picture alone.
 - Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
   build notes what it replaced.
 - The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
@@ -1947,6 +1966,7 @@ After(3f, mark.End);
 | `Facing`, `Pitch`, `Roll` | read and set, in degrees; `Facing` reads 0 to 360 as a unit's does, and a positive pitch noses it down |
 | `Scale`, `AnimationSpeed` | read and set, 1 unless set |
 | `Tint` | read and set, a `Color`; its alpha is the model's opacity; white unless set |
+| `TintFor(color, viewer)` | tints the model for one player: every machine makes the call, in `Local.For` too, and only the viewer's asks the game, so the others see the effect as it was; `Tint` does not change. It makes no handle on any machine (seen 12-11); whether the game draws it for that player only has not been checked in the game |
 | `TeamColor` | read and set, a `Player`: the model's team-coloured parts are drawn in that player's colour; null unless set, and setting null does nothing |
 | `PlayAnimation(name)`, `QueueAnimation(name)` | by name: `Animation.Stand`, `Animation.Attack`, or any name the model has (`"attack slam"`); the name picks exactly, so `"morph"` is the plain one and `"morph alternate"` the other |
 | `PlayAnimation(type)` | by kind: `AnimationType.Morph`, `AnimationType.Attack`; which of that kind plays goes by the effect's sub-animations, so with none it is the plain one |
@@ -2101,6 +2121,17 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   Healing Wave, Spirit Link, Mana Burn, Mana Flare, Forked Lightning and Finger of Death fade at once by themselves
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
+- `WorldImage` is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
+  height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
+  alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
+  mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
+  be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
+  that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
+  game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height below 0 is
+  refused; the game makes an image of a size of 0, and takes the four layers (seen 12-11). A path the game cannot read
+  gives an image that draws nothing, with no error, and showing or destroying it does not crash (seen 12-11): check the
+  path when nothing shows. The texture needs a transparent edge, which is the community's word and not checked in the
+  game, as are which layer draws over which, `AboveWater` and whether a saved game's load keeps an image.
 - Every player sees a lightning, in the fog and the black mask too (seen), so a link to a unit in the fog shows where
   it is. The game drew no colour set on a Drain Life bolt (`SetLightningColor` answered true and read the colour back, but
   the bolt looked the plain one beside it, 3.0.1.24371), so there is no shown-to for who sees it, and a colour is a
@@ -4182,8 +4213,31 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
   them. A label with an `Outline` is nine texts and its own frame draws none, so use it for a few labels, such as an
   icon's count, not for a whole list.
+  `label.Measure(text)` adds up a width for each letter of the label's font at its text height, alike on every machine (a
+  table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
+  map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
+  (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
+  room, and `Measure(text, maxWidth)` wraps at the last space before a letter, or a word's following space, would pass
+  `maxWidth`, as the game does. The table, the line height and the wrap were seen in the game (12-11); the wrap was seen for
+  one text only, so leave a little room.
+  `Overflow` says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
+  draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
+  from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
+  lines the text has and the box holds, for a scroll bar the map draws. The game cannot clip a text, so Moonwell cuts
+  the lines by `Measure`: the cut can differ from the game's wrapping by a word where the two disagree. A label
+  with no `Width` shows it all, one with no `Height` is wrapped and not cut.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
+  `AnimatedImage` is an `Image` that plays frames: `new AnimatedImage { Frames = Looks.Logo.Run, Interval = 0.1f }`,
+  then `Play()`, swaps its `Texture` for the next every `Interval` seconds on every machine, as a timer in its scope,
+  so it stops with it. `Loop` (true unless set) starts again after the last frame, `Index` reads or shows a frame,
+  `Stop()` stops on the one shown, and `IsPlaying` says whether it plays. The game's image has no cut of a texture, so
+  each frame is a texture of its own: a sprite sheet is cut into them by the build with a `Frames` column in a
+  `.looks.csv` ([Assets](#assets)), which names them. With `Preload` (true unless set) the image draws each texture once
+  at alpha 1 for 0.25 s when it is made, and the swaps wait for it, as a map did by hand to have its textures ready.
+  **Not checked in the game:** whether a texture set at once shows late or blank the first time, so the preload is the
+  safe choice and not a measured one (the map that did it by hand drew them, seen); `scratch\gate\p35-image-preload` is
+  the probe, to read by eye.
 - A panel with a look catches the clicks on it, so they do not reach the units under it, unless `Enabled` is false.
   Labels, images and empty panels let clicks through, until they are listened to for the mouse. `CatchesClicks = true`
   on an empty panel or an image catches them, by an empty text over it as a panel's look has, so a click on a panel of
@@ -4319,9 +4373,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Attach` points. `Fill(frame)` puts one centred on a map's frame at the frame's size: a command button (0.039 square)
   or an item button (0.031) takes the size, but the game's cooldown sweep does not: it keeps drawing at the button's stock
   size (0.039) from its bottom left, over the bar and its neighbours, for a button put in a smaller slot with `Fill` and
-  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map that does this ships its own
-  `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx` in its `assets` folder, at that path, scaled down (one map scaled it
-  by 0.72). The minimap, which draws at one size, about 0.139 square, whatever size
+  for one given a `Scale` (seen 11-14 and 12-07, Classic graphics). A map says `CooldownScale = 0.72f;` in its
+  map class (0.028 over 0.039), and the build writes the game's sweep model, `UI\Feedback\Cooldown\UI-Cooldown-Indicator.mdx`,
+  scaled by it about its origin, into the map; the default 1 leaves the game's sweep alone, and a value outside 0.1 to 4 or a model of the
+  same path in `assets` stops the build. A map can still ship its own scaled copy at that path instead, as one map did (by 0.72).
+  That the game draws the scaled sweep over a smaller slot is the one map's picture (seen 11-14); the build's own copy has not been checked in the game. The minimap, which draws at one size, about 0.139 square, whatever size
   it is given, is scaled to fit inside the frame (seen). A moved minimap is tied again every second, as one scaled in
   the instant it is tied draws only a white dot until a later tie (seen). One scaled in its own place is not drawn until
   it is given its size again, so Moonwell does that 0.1 s after each scale, back at 1 too, and every second. It then draws
@@ -4396,7 +4452,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   off the screen keeps the voice too, but there is no call that puts it back in its own place (heard, classic
   graphics). In a
   development build, `-frames` writes the game's frame tree to `CustomMapData\Moonwell\frames.txt`:
-  each frame's index under its parent, name, size, whether it shows and how many children it has.
+  each frame's index under its parent, name, size, whether it shows and how many children it has. It walks the game UI, the world frame, the simple UI's parent and ConsoleUI, and writes a frame it reaches twice once (the simple UI's parent is not checked in the game by this walk; the game has given it with 8 children since 11-29).
 - `Screen.AddTo(frame, gameFrame, scope)` adds a frame that shows only while one of the game's HUD frames shows, named
   as in the game's `.fdf` files (`"EscMenuMainPanel"`, the F10 menu; `"SimpleInfoPanelUnitDetail"`, one unit
   selected) or given as a piece (`player.GameUi().Portrait`). Under the F10 menu's panel, the minimap or the portrait
@@ -4591,6 +4647,11 @@ heroes.Picked += (who, hero) => who.Select(hero);
   slots as they were.
 - `RichTooltip` is a tooltip with an `Icon`, a `Title` and a `Cost` (written as the map likes, "150 gold") over its
   `Text`, 0.24 by 0.12 unless sized.
+- `tooltip.FitText()` sizes a `Tooltip` or `RichTooltip` to its text, as wide as the longest line and as tall as the lines
+  (a rich tooltip's title, icon and cost too), and `FitText(maxWidth)` no wider than that, wrapping the text inside it.
+  The size comes from `Label.Measure` and is set once: call it again
+  after the text changes. `Padding` is how far the text, and a rich tooltip's icon, title and cost, sit in from the
+  edge: 0.024 unless set, which clears the game's ornate border, and a thinner `Template` can take less.
 - A list, tabs and every other part keeps one set of values for everyone, as frames do: a click on a tab or the wheel
   over a list changes every player's view of it. Give each player a window of their own with `shownTo:`.
 - `Kit.Theme` sets the look of the windows and rich tooltips made from then on, and a window's `Theme` its own:
@@ -6274,6 +6335,10 @@ names in it is warned of as missing, as for a file the map does not have.
     greater than right mirrors it, top greater than bottom turns it over. The piece is stretched to the next power of two
     of its size in pixels, so an image sized as the piece shows it as drawn. With none of them, the copy is the whole
     texture.
+  - `Frames` cuts a sprite sheet: a row `Run,7` makes 7 copies of equal columns of the texture, `Looks.Logo.Run0` to
+    `Run6`, and `Looks.Logo.Run` is the array of them, for an `AnimatedImage`'s `Frames`. The sheet may have any size
+    (1792 by 256 gives 7 frames of 256 by 256) and, being cut and not used as it is, is not packed into the map. The
+    row has a `Name`, `Frames` and `Color` or `Round` only; a frame is stretched to the next power of two of its size.
   - `Color` multiplies the copy by a colour, as WoW's `BarColor` does a grey bar: `00ff00` is green.
   - `Round` set to `yes` cuts it round, a circle inside the square with a soft edge one pixel wide, for an icon in a ring.
   - `Bar` set to `yes` also makes 63 copies of its left part, in 64ths: a `ProgressBar` given that look shows the one

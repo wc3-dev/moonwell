@@ -2127,6 +2127,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.after-end", Run = FrameCases.AfterEnd });
             list.Add(new Case { Name = "frames.label", Run = FrameCases.Label });
             list.Add(new Case { Name = "frames.label-lets-clicks-through", Run = FrameCases.LabelLetsClicksThrough });
+            list.Add(new Case { Name = "frames.text.measure", Run = TextFitCases.Measure });
+            list.Add(new Case { Name = "frames.text.measure-wraps", Run = TextFitCases.MeasureWraps });
+            list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
+            list.Add(new Case { Name = "frames.text.rich-tooltip-fit-text", Run = TextFitCases.RichTooltipFitText });
+            list.Add(new Case { Name = "frames.text.overflow-clip", Run = TextFitCases.OverflowClip });
+            list.Add(new Case { Name = "frames.text.overflow-keeps-colour", Run = TextFitCases.OverflowKeepsColour });
+            list.Add(new Case { Name = "frames.text.overflow-scroll", Run = TextFitCases.OverflowScroll });
             list.Add(new Case { Name = "frames.show-local", Run = FrameCases.ShowLocal });
             list.Add(new Case { Name = "frames.visible-local", Run = FrameCases.VisibleLocal });
             list.Add(new Case { Name = "frames.show-name-of", Run = FrameCases.ShowNameOf });
@@ -2265,6 +2272,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hud.after-cinematic", Run = HudCases.AfterCinematic });
 #if DEBUG
             list.Add(new Case { Name = "debug.hud.frame-tree", Run = HudCases.FrameTreeCommand });
+            list.Add(new Case { Name = "debug.hud.frame-tree-simple-parent", Run = HudCases.FrameTreeSimpleParent });
 #endif
             list.Add(new Case { Name = "frames.load-makes-again", Run = FramesLoadCases.MakesAgain });
             list.Add(new Case { Name = "frames.load-events", Run = FramesLoadCases.Events });
@@ -2273,6 +2281,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.load-hud", Run = FramesLoadCases.Hud });
             list.Add(new Case { Name = "frames.load-over-minimap", Run = FramesLoadCases.OverMinimap });
             list.Add(new Case { Name = "frames.load-reaction", Run = FramesLoadCases.Reaction });
+            list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
+            list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
+            list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
             list.Add(new Case { Name = "frames.tween-new-stops-old", Run = TweenCases.NewStopsOld });
@@ -2479,6 +2490,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "effects.animation-by-type", Run = EffectCases.AnimationByType });
             list.Add(new Case { Name = "effects.animation-speed", Run = EffectCases.AnimationSpeed });
             list.Add(new Case { Name = "effects.tint", Run = EffectCases.Tint });
+            list.Add(new Case { Name = "effects.tint-for", Run = EffectCases.TintFor });
             list.Add(new Case { Name = "effects.team-color", Run = EffectCases.TeamColor });
             list.Add(new Case { Name = "effects.on-unit", Run = EffectCases.OnUnit });
             list.Add(new Case { Name = "effects.at-point-has-no-unit", Run = EffectCases.AtPointHasNoUnit });
@@ -2492,6 +2504,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lightning.play-once", Run = LookCases.LightningPlayOnce });
             list.Add(new Case { Name = "lightning.colour", Run = LookCases.LightningColour });
             list.Add(new Case { Name = "lightning.after-load", Run = LookCases.LightningAfterLoad });
+            list.Add(new Case { Name = "world-image.basics", Run = LookCases.WorldImageBasics });
+            list.Add(new Case { Name = "world-image.size", Run = LookCases.WorldImageSize });
+            list.Add(new Case { Name = "world-image.shown-to", Run = LookCases.WorldImageShownTo });
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
             list.Add(new Case { Name = "vision.apart-adds-alone", Run = LookCases.VisionApartAddsAlone });
@@ -2565,6 +2580,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "quests.undiscovered", Run = QuestCases.Undiscovered });
             list.Add(new Case { Name = "quests.shown-to", Run = QuestCases.ShownTo });
             list.Add(new Case { Name = "quests.ends-with-scope", Run = QuestCases.EndsWithScope });
+            list.Add(new Case { Name = "cinematics.start-hidden-reveal", Run = CinematicCases.StartHiddenReveal });
             list.Add(new Case { Name = "cinematics.scene-runs", Run = CinematicCases.SceneRuns });
             list.Add(new Case { Name = "cinematics.esc-skips-when-all-pressed", Run = CinematicCases.EscSkipsWhenAllPressed });
             list.Add(new Case { Name = "cinematics.not-skippable", Run = CinematicCases.NotSkippable });

@@ -72,6 +72,17 @@ namespace Moonwell.Build
                 info.SupportedModes = modes;
             }
 
+            if (settings.MaskedPartlyVisible is { } partly)
+            {
+                var held = info.MapFlags.HasFlag(MapFlags.MaskedAreasArePartiallyVisible);
+                if (held != partly)
+                {
+                    log.WriteLine($"note: the map's masked areas are partially visible: {held} in World Editor, replaced by the map class's {partly}");
+                }
+
+                info.MapFlags = partly ? info.MapFlags | MapFlags.MaskedAreasArePartiallyVisible : info.MapFlags & ~MapFlags.MaskedAreasArePartiallyVisible;
+            }
+
             if (settings.SoundEnvironment.Length > 0)
             {
                 var held = info.SoundEnvironment;
@@ -88,6 +99,34 @@ namespace Moonwell.Build
                 Ambient.AddOrUpdate(map, new[] { settings.AmbientDaySound, settings.AmbientNightSound });
             }
         }
+
+        /// <summary>Writes the settings' HUD race into the info file, before the loading screen reads it; keeps World Editor's when none is set.</summary>
+        /// <param name="info">The map's info file.</param>
+        /// <param name="settings">The map class's settings.</param>
+        /// <param name="log">The build log; a HUD race that replaces a different one is noted in it.</param>
+        /// <exception cref="BuildException">The number is no HUD race.</exception>
+        internal static void ApplyHud(MapInfo info, MapSettings settings, TextWriter log)
+        {
+            if (settings.HudRace is not { } number)
+            {
+                return;
+            }
+
+            var race = (PlayerRaceHud)number;
+            if (number != 0 && !Enum.IsDefined(race))
+            {
+                throw new BuildException($"{settings.TypeName}.HudRace is {number}, which is no HUD race this version of Moonwell knows");
+            }
+
+            if (info.RaceHud != race)
+            {
+                log.WriteLine($"note: the map's HUD race {Describe(info.RaceHud)} in World Editor is replaced by the map class's {Describe(race)}");
+            }
+
+            info.RaceHud = race;
+        }
+
+        private static string Describe(PlayerRaceHud race) => race == 0 ? "none" : race.ToString();
 
         /// <summary>The ambient sounds the map class set for the opened map: day, then night; an empty one keeps the tileset's.</summary>
         /// <param name="map">The opened map.</param>

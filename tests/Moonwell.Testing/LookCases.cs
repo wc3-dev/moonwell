@@ -197,6 +197,94 @@ namespace Moonwell.Testing
             Expect.Equal(2, again.Colourings, "nothing once ended");
         }
 
+        /// <summary>A world image is made by its centre, drawn always, shown, and moved, coloured, retyped and ended once.</summary>
+        public static void WorldImageBasics(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            var ring = WorldImage.Create("Textures\\Ring.blp", 100f, 200f, 64f, 32f, holder);
+            Expect.Equal(1, world.Images.Count, "made");
+            var made = world.Images[0];
+            Expect.Equal("Textures\\Ring.blp", made.Texture, "the texture given to the game");
+            Expect.Near(68f, made.Left, "placed by its corner: centre minus half the width");
+            Expect.Near(184f, made.Bottom, "centre minus half the height");
+            Expect.Near(64f, made.Width, "width");
+            Expect.Equal((int)WorldImageLayer.Selection, made.Layer, "the selection type unless set");
+            Expect.Equal(true, made.RenderAlways, "drawn always");
+            Expect.Equal(true, made.Shown, "shown");
+            Expect.Equal(0, made.Colourings, "no colour asked before one is set");
+            ring.MoveTo(0f, 0f);
+            Expect.Near(-32f, made.Left, "moved by its centre");
+            Expect.Near(-16f, made.Bottom, "moved by its centre");
+            Expect.Near(0f, ring.X, "reads the centre");
+            ring.SetColor(255, 0, 0, 128);
+            Expect.Equal(255, made.Red, "red");
+            Expect.Equal(128, made.Alpha, "alpha");
+            Expect.Equal(128, ring.Colour.A, "read back");
+            ring.Layer = WorldImageLayer.Indicator;
+            Expect.Equal(2, made.Layer, "retyped");
+            ring.AboveWater = true;
+            Expect.Equal(true, made.AboveWater, "above the water");
+            ring.Shown = false;
+            Expect.Equal(false, made.Shown, "hidden");
+            holder.End();
+            Expect.Equal(true, ring.HasEnded, "ended with its scope");
+            Expect.Equal(true, made.Ended, "destroyed in the game");
+            ring.MoveTo(5f, 5f);
+            ring.SetColor(Color.Green);
+            var late = WorldImage.Create("Textures\\Ring.blp", 0f, 0f, 1f, 1f, holder);
+            Expect.Equal(true, late.HasEnded, "ended at once in an ended scope");
+            Expect.Equal(1, world.Images.Count, "the game is not asked again");
+        }
+
+        /// <summary>A world image of a size below 0 is refused and never made, one of 0 is made; Resize makes the game's image again with everything set on it.</summary>
+        public static void WorldImageSize(FakeWorld world)
+        {
+            var none = WorldImage.Create("a.blp", 0f, 0f, -1f, 10f, Game.Instance);
+            Expect.Equal(true, none.HasEnded, "refused");
+            Expect.Equal(0, world.Images.Count, "the game is not asked");
+            var flat = WorldImage.Create("a.blp", 0f, 0f, 0f, 10f, Game.Instance);
+            Expect.Equal(1, world.Images.Count, "a size of 0 is made, as the game makes it");
+            flat.End();
+            world.Images.Clear();
+            var image = WorldImage.Create("a.blp", 10f, 10f, 20f, 20f, Game.Instance);
+            image.SetColor(0, 0, 255);
+            image.AboveWater = true;
+            image.Resize(40f, 10f);
+            Expect.Equal(2, world.Images.Count, "a new image: the game has no resize");
+            Expect.Equal(true, world.Images[0].Ended, "the old one is destroyed");
+            var made = world.Images[1];
+            Expect.Near(-10f, made.Left, "about the same centre");
+            Expect.Near(5f, made.Bottom, "about the same centre");
+            Expect.Near(40f, image.Width, "reads the size");
+            Expect.Equal(255, made.Blue, "the colour set again");
+            Expect.Equal(true, made.AboveWater, "above the water set again");
+            Expect.Equal(true, made.Shown, "shown");
+            image.Resize(-1f, 5f);
+            Expect.Equal(2, world.Images.Count, "a size below 0 changes nothing");
+            Expect.Near(40f, image.Width, "keeps the size");
+            image.End();
+            Expect.Equal(true, made.Ended, "ended");
+        }
+
+        /// <summary>A world image shown to one player is made on every machine and shown at that player's alone, also after it is turned off and on.</summary>
+        public static void WorldImageShownTo(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var other = WorldImage.Create("a.blp", 0f, 0f, 8f, 8f, Game.Instance, shownTo: Player.Two);
+            Expect.Equal(1, world.Images.Count, "made at this machine too");
+            Expect.Equal(false, world.Images[0].Shown, "left hidden here");
+            Expect.Equal(true, other.IsShownTo(Player.Two), "the player sees it");
+            Expect.Equal(false, other.IsShownTo(Player.One), "this player does not");
+            other.Shown = true;
+            Expect.Equal(false, world.Images[0].Shown, "still hidden here");
+            var mine = WorldImage.Create("a.blp", 0f, 0f, 8f, 8f, Game.Instance, shownTo: Player.One);
+            Expect.Equal(true, world.Images[1].Shown, "shown for this machine's player");
+            mine.Shown = false;
+            Expect.Equal(false, world.Images[1].Shown, "hidden");
+            mine.Shown = true;
+            Expect.Equal(true, world.Images[1].Shown, "shown again");
+        }
+
         /// <summary>Reveal and Hide start fog modifiers in their states, over a circle, a rect or the world, and end with their scope.</summary>
         public static void VisionModifiers(FakeWorld world)
         {

@@ -270,6 +270,23 @@ namespace Moonwell.Testing
             Expect.True(fx.Tint == new Color(255, 0, 0, 128), "the last tint after the end");
         }
 
+        /// <summary>TintFor gives the game the colour on the viewer's machine only, keeps no tint of its own, and asks nothing once the effect has ended.</summary>
+        public static void TintFor(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var fx = SpecialEffect.Create(Glow, 0f, 0f, Game.Instance);
+            fx.TintFor(new Color(0, 255, 0, 200), Player.Two);
+            Expect.True(world.Effects[0].Tint == null, "another player's tint is not asked on this machine");
+            fx.TintFor(new Color(0, 0, 255, 100), Player.One);
+            var given = world.Effects[0].Tint!;
+            Expect.Equal(255, given[2], "this player's blue");
+            Expect.Equal(100, given[3], "this player's alpha");
+            Expect.True(fx.Tint == Color.White, "Tint is still the one for everyone");
+            world.Effects[0].Tint = null;
+            fx.End();
+            fx.TintFor(Color.Red, Player.One);
+            Expect.True(world.Effects[0].Tint == null, "nothing once ended");
+        }
         /// <summary>TeamColor is null unless set, gives the game the player, and reads back what was set; null and a set after the end ask nothing.</summary>
         public static void TeamColor(FakeWorld world)
         {

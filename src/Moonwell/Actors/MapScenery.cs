@@ -123,6 +123,30 @@ namespace Moonwell
         DefinitiveEdition = 4,
     }
 
+    /// <summary>The HUD race of a map, its <c>HudRace</c>: which race's HUD the game draws, as World Editor's HUD race of the map's properties.</summary>
+    public enum HudRace
+    {
+        /// <summary>No HUD race: the game's own default HUD.</summary>
+        None = 0,
+
+        /// <summary>The Human HUD.</summary>
+        Human = 1,
+
+        /// <summary>The Orc HUD.</summary>
+        Orc = 2,
+
+        /// <summary>The Night Elf HUD.</summary>
+        NightElf = 4,
+
+        /// <summary>The Undead HUD.</summary>
+        Undead = 8,
+
+        /// <summary>World Editor's Selectable; draws no emblem over a loading screen (seen).</summary>
+        Selectable = 64,
+
+        /// <summary>The Forsaken HUD, which draws its emblem over a loading screen.</summary>
+        Forsaken = 128,
+    }
     /// <summary>World Editor's sound environment list, the map class's <c>SoundEnvironment</c>: how the game shapes sounds, as echo.</summary>
     public enum SoundEnvironment
     {

@@ -1052,6 +1052,25 @@ namespace Moonwell.Testing
         }
 
 #if DEBUG
+        /// <summary>The -frames command also walks the simple UI's parent, and writes a frame it reaches a second time once, where it first reached it.</summary>
+        public static void FrameTreeSimpleParent(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            var debug = FakeDebugWorld.Install(world);
+            var frames = FrameCases.Installed();
+            frames.GameChildCounts["origin 18 0"] = 2;
+            var parent = frames.FrameOf(frames.OriginFrame(18, 0)!);
+            var console = frames.FrameOf(frames.GameFrame("ConsoleUI")!);
+            console.Name = "ConsoleUI";
+            frames.ChildAt(frames.OriginFrame(18, 0)!, 1);
+            parent.Children[1].Name = "SimpleChild";
+            parent.Children.Add(console);
+            world.Chat(Player.Get(0), "-frames");
+            var file = debug.Files["Moonwell\\frames.txt"];
+            Expect.True(file.Contains("simple UI parent"), "the root named: " + string.Join(" | ", file));
+            Expect.True(file.Contains("    1 SimpleChild 0 by 0"), "its child written: " + string.Join(" | ", file));
+            Expect.Equal(1, file.FindAll(line => line.Contains(" ConsoleUI ")).Count, "ConsoleUI reached twice, written once: " + string.Join(" | ", file));
+        }
         /// <summary>The -frames command writes the game's frame tree to its own file, as the log keeps too few lines: each frame's index, name, size, whether it shows and its children; the typer is told where.</summary>
         public static void FrameTreeCommand(FakeWorld world)
         {

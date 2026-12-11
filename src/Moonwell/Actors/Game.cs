@@ -232,6 +232,29 @@ namespace Moonwell
             Runtime.World.Ping(x, y, seconds, red, color.G, color.B, style == PingStyle.Flashy);
         }
 
+        private bool covered;
+
+        /// <summary>Hides the game's HUD and covers the screen black, as the map class's StartHidden has the runtime do at its start, before the game has drawn; Reveal takes both away.</summary>
+        internal void Cover()
+        {
+            covered = true;
+            Runtime.World.HideOriginFrames(true);
+            ScreenFades.Begin(Color.Black, 255, 255, 0.0f, true);
+        }
+
+        /// <summary>Takes away what the map class's StartHidden put up: shows the game's whole HUD and uncovers every player's screen from black over the seconds (0 is at once). <c>yield return</c> waits for it. It does nothing when the map did not start hidden or has revealed already. Seconds must be 0 or more. A map that hides the HUD itself, with GameUi.Visible, does so again after it.</summary>
+        public static Wait Reveal(float seconds = 0.0f)
+        {
+            Dev.Check(seconds >= 0.0f, "Game.Reveal: seconds must be 0 or more");
+            if (!Instance.covered)
+            {
+                return Wait.Seconds(0.0f);
+            }
+
+            Instance.covered = false;
+            Runtime.World.HideOriginFrames(false);
+            return FadeIn(seconds);
+        }
         /// <summary>Covers every player's screen with a colour, black unless given (its alpha <c>Color.A</c> sets the end opacity from 0 clear to 255 solid), over the seconds (0 is at once), and it stays covered until FadeIn. It draws no letterbox or portrait, and the HUD stays over it. <c>yield return</c> waits for it. Seconds must be 0 or more. The game has one screen filter, shared with a cinematic's fades: the newest fade wins.</summary>
         public static Wait FadeOut(float seconds, Color? color = null)
         {

@@ -65,11 +65,11 @@ namespace Moonwell.Build
             Write(greyPath, width, height, pixels);
         }
 
-        /// <summary>A PNG's or a BLP's pixels as blue, green, red and alpha.</summary>
+        /// <summary>A PNG's or a BLP's pixels as blue, green, red and alpha; <paramref name="anySize"/> lets a PNG's sides be any size, as a sprite sheet's are, which the build only cuts.</summary>
         /// <exception cref="BuildException">The file cannot be read as one, or a PNG's side is not a power of two.</exception>
-        internal static (int Width, int Height, byte[] Pixels) Read(string path, string name)
+        internal static (int Width, int Height, byte[] Pixels) Read(string path, string name, bool anySize = false)
         {
-            return IsPng(path) ? ReadPng(path, name) : ReadBlp(File.ReadAllBytes(path), name);
+            return IsPng(path) ? ReadPng(path, name, anySize) : ReadBlp(File.ReadAllBytes(path), name);
         }
 
         /// <summary>Whether a file of the map is a terrain texture a Classic BLP: a <c>.blp</c> under <c>TerrainArt\</c>, where the game keeps its tiles' sheets.</summary>
@@ -165,7 +165,7 @@ namespace Moonwell.Build
         }
 
         // The image's pixels as blue, green, red and alpha.
-        private static (int Width, int Height, byte[] Pixels) ReadPng(string pngPath, string name)
+        private static (int Width, int Height, byte[] Pixels) ReadPng(string pngPath, string name, bool anySize = false)
         {
             ImageResult image;
             try
@@ -178,7 +178,7 @@ namespace Moonwell.Build
                 throw new BuildException($"{name} is not a PNG the build can read ({failure.Message})");
             }
 
-            if (!IsPowerOfTwo(image.Width) || !IsPowerOfTwo(image.Height))
+            if (!anySize && (!IsPowerOfTwo(image.Width) || !IsPowerOfTwo(image.Height)))
             {
                 throw new BuildException($"{name} is {image.Width}x{image.Height}; each side of a texture must be a power of two (32, 64, 128, 256...), so resize it");
             }

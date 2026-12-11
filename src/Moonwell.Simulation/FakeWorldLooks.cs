@@ -24,6 +24,26 @@ namespace Moonwell
         public int Colourings;
     }
 
+    /// <summary>A ground image the runtime asked the fake world for, as it was last placed.</summary>
+    public sealed class FakeImage
+    {
+        /// <summary>Its texture, its bottom-left corner and size, its image type, how many times it was moved, and whether it was removed.</summary>
+        public string Texture = "";
+        public float Left, Bottom, Width, Height;
+        public int Layer;
+        public int Moves;
+        public bool Ended;
+
+        /// <summary>Whether it is shown at this machine (hidden as the game makes it), drawn out of sight, and drawn above the water.</summary>
+        public bool Shown;
+        public bool RenderAlways;
+        public bool AboveWater;
+
+        /// <summary>The colour and alpha last set on it, each 0 to 255, and how many times it was set; white and opaque until set.</summary>
+        public int Red = 255, Green = 255, Blue = 255, Alpha = 255;
+        public int Colourings;
+    }
+
     /// <summary>A fog modifier the runtime asked the fake world for: a circle, or a rect when Radius is 0.</summary>
     public sealed class FakeVision
     {
