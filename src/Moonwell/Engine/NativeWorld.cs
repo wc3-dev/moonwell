@@ -565,12 +565,20 @@ namespace Moonwell.Engine
             Natives.PreloadGenEnd(path);
         }
 
-        /// <summary>Reads a file as <see cref="ReadPreload(string)"/> does, through the tooltips of another ability: every tooltip of the ability is set to a mark no piece holds first, so it should be one no unit shows.</summary>
+        /// <summary>Reads a file as <see cref="ReadPreload(string)"/> does, through the tooltips of another ability (null, reported in a development build, when the ability keeps one tooltip for all levels, as Ahea does: seen 12-11): every tooltip of the ability is set to a mark no piece holds first, so it should be one no unit shows.</summary>
         [InStep("writes and reads the tooltips of an ability of the map's own that nothing shows, as reading a file with Preloader needs, on this machine only")]
         public List<string>? ReadPreload(string path, string ability)
         {
             const string Mark = "\u0001";
             var store = ObjectTypes.FourCC(ability);
+            Natives.BlzSetAbilityTooltip(store, "\u0002", 0);
+            Natives.BlzSetAbilityTooltip(store, "\u0003", 1);
+            if (Natives.BlzGetAbilityTooltip(store, 0) != "\u0002")
+            {
+                Dev.Report("PlayerFile.ReadPieces", ability + " keeps one tooltip for every level (as Ahea does), so the pieces of a file cannot be told apart: use an ability with a tooltip for each level, such as AHbz");
+                return null;
+            }
+
             for (var level = 0; level < 100; level++)
             {
                 Natives.BlzSetAbilityTooltip(store, Mark, level);

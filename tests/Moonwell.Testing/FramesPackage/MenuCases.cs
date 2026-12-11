@@ -128,6 +128,56 @@ namespace Moonwell.Testing
             Expect.Equal("|CffffffffO|Rptions", frames.GameFrames[Label("OptionsButton")].Text, "the game's label back after a load too");
         }
 
+        /// <summary>The game's menu frames are not found at the load event (seen 12-11): nothing is set then, and once they are found, within 0.1 s here, every piece the map set is set again on the player's machine. The fake world cannot show the game's own values coming back over what was set, only that the sets are made after the frames exist.</summary>
+        public static void AfterLoadWhenFramesAreLate(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var menu = Player.One.GameUi().Menu;
+            menu.SaveGame.Enabled = false;
+            menu.Tips.Visible = false;
+            menu.Options.Text = "Settings";
+            menu.ConfirmTitle.Text = "Sure?";
+
+            frames.Load();
+            foreach (var name in Names())
+            {
+                frames.MissingGameFrames.Add(name);
+            }
+
+            Inbound.GameLoaded();
+            Expect.Equal(false, menu.SaveGame.Enabled, "reads what was set at the load");
+            world.Advance(0.25f);
+            Expect.Equal(false, frames.GameFrames.ContainsKey("SaveGameButton"), "the frames are still not there, and nothing was made of them");
+
+            frames.MissingGameFrames.Clear();
+            world.Advance(0.15f);
+            Expect.Equal(false, frames.GameFrames["SaveGameButton"].Enabled, "Save Game greyed once the frames exist");
+            Expect.Equal(false, frames.GameFrames["TipsButton"].Shown, "Tips hidden");
+            Expect.Equal("Settings", frames.GameFrames[Label("OptionsButton")].Text, "Options relabelled");
+            Expect.Equal("Sure?", frames.GameFrames["ConfirmQuitTitleText"].Text, "the confirm title");
+            Expect.Equal(true, frames.GameFrames["LoadGameButton"].Enabled, "another button left alone");
+
+            menu.Options.Text = "";
+            Expect.Equal("|CffffffffO|Rptions", frames.GameFrames[Label("OptionsButton")].Text, "the game's own label back, read fresh after the load");
+
+            frames.GameFrames["SaveGameButton"].Enabled = true;
+            world.Advance(6.0f);
+            Expect.Equal(true, frames.GameFrames["SaveGameButton"].Enabled, "set once, not every step: the retry ends after finding them");
+        }
+
+        private static System.Collections.Generic.IEnumerable<string> Names()
+        {
+            foreach (var name in new[] { "PauseButton", "SaveGameButton", "LoadGameButton", "OptionsButton", "HelpButton", "TipsButton", "EndGameButton", "ReturnButton", "RestartButton", "QuitButton", "ExitButton", "PreviousButton", "ConfirmQuitQuitButton", "ConfirmQuitCancelButton" })
+            {
+                yield return name;
+                yield return Label(name);
+            }
+
+            yield return "ConfirmQuitTitleText";
+            yield return "ConfirmQuitMessageText";
+        }
+
         /// <summary>A name of the frame that draws a button's label.</summary>
         private static string Label(string button)
         {

@@ -2252,6 +2252,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "menu.untouched-left-alone", Run = MenuCases.UntouchedLeftAlone });
             list.Add(new Case { Name = "menu.button-the-game-lacks", Run = MenuCases.ButtonTheGameLacks });
             list.Add(new Case { Name = "menu.after-load", Run = MenuCases.AfterLoad });
+            list.Add(new Case { Name = "menu.after-load-frames-late", Run = MenuCases.AfterLoadWhenFramesAreLate });
             list.Add(new Case { Name = "hud.add-to-game-frame", Run = HudCases.AddToGameFrame });
             list.Add(new Case { Name = "hud.frame-over-minimap", Run = HudCases.FrameOverMinimap });
             list.Add(new Case { Name = "hud.frame-to-piece", Run = HudCases.FrameToPiece });
