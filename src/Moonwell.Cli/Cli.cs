@@ -100,6 +100,11 @@ namespace Moonwell.Tool
                     return;
                 }
 
+                if (options.Command is "build" or "run" or "watch" && NewerNote(options.Folder) is { } newer)
+                {
+                    say.Message("note", newer);
+                }
+
                 switch (options.Command)
                 {
                     case "new":
@@ -159,6 +164,19 @@ namespace Moonwell.Tool
                         break;
                 }
             });
+        }
+
+        // The note for a map whose packages are older than this tool, if the folder has a project to read; the build says what is wrong with one that has not.
+        private static string? NewerNote(string folder)
+        {
+            try
+            {
+                return PinnedVersion.NewerNote(MapProject.Find(folder).ProjectFile, Version());
+            }
+            catch (BuildException)
+            {
+                return null;
+            }
         }
 
         // The exit code of the command run by the Moonwell version the map is pinned to; null when this one runs it: the command
