@@ -1,3 +1,5 @@
+using System;
+
 namespace Moonwell
 {
     /// <summary>
@@ -7,8 +9,8 @@ namespace Moonwell
     /// </summary>
     public class RichTooltip : Tooltip
     {
-        /// <summary>The icon's side, and the title's line.</summary>
-        internal const float IconSize = 0.032f, TitleLine = 0.016f;
+        /// <summary>The icon's side, and the title's line; the gap under the title or icon, and between the icon and the title.</summary>
+        internal const float IconSize = 0.032f, TitleLine = 0.016f, Gap = 0.006f;
 
         internal readonly Image icon;
 
@@ -87,14 +89,40 @@ namespace Moonwell
             theme.Style(words, theme.TextSize);
         }
 
-        /// <summary>Places the title beside the icon, or at the corner without one, and the text below whichever is lower.</summary>
+        /// <summary>Places the icon, the title beside it, or at the corner without one, the cost, and the text below whichever is lower, all Padding in.</summary>
         private void Lay()
         {
             var hasIcon = icon.Texture != "";
-            var left = Inset + (hasIcon ? IconSize + 0.006f : 0.0f);
-            title.Offset = new Vector2(left, -Inset);
-            var top = hasIcon ? IconSize + 0.006f : title.Text != "" ? TitleLine + 0.004f : 0.0f;
-            words.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, Inset, -Inset - top);
+            icon.Offset = new Vector2(padding, -padding);
+            cost.Offset = new Vector2(-padding, padding);
+            title.Offset = new Vector2(padding + (hasIcon ? IconSize + Gap : 0.0f), -padding);
+            words.ties = null;
+            words.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, padding, -padding - Above());
+            words.Attach(FramePoint.BottomRight, this, FramePoint.BottomRight, -padding, padding);
+        }
+
+        /// <summary>How far below the top of the content the text starts: under the icon or the title, or at the top without either.</summary>
+        private float Above()
+        {
+            return icon.Texture != "" ? IconSize + Gap : title.Text != "" ? TitleLine + 0.004f : 0.0f;
+        }
+
+        internal override void Laid()
+        {
+            Lay();
+        }
+
+        /// <summary>The icon, title, text and cost's size inside the Padding: as wide as the widest of the title (after the icon), the text (wrapped at <c>maxInner</c> when it is above 0) and the cost, and as tall as the icon or title, the text and the cost's line, stacked; the cost has a line of its own so the text does not run under it.</summary>
+        internal override Vector2 Content(float maxInner)
+        {
+            var hasIcon = icon.Texture != "";
+            var body = words.Measure(words.Text, maxInner);
+            var heading = title.Measure(title.Text);
+            var price = cost.Measure(cost.Text);
+            var width = Math.Max(body.X, Math.Max((hasIcon ? IconSize + Gap : 0.0f) + heading.X, price.X));
+            var top = Above();
+            var headingHeight = top > 0.0f ? top : 0.0f;
+            return new Vector2(width, headingHeight + body.Y + (price.Y > 0.0f ? price.Y + 0.004f : 0.0f));
         }
     }
 }
