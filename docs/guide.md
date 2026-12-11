@@ -3984,7 +3984,12 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   ground, nor a type with no deck Moonwell knows (an ice floe, or the map's own type with its model changed): the build
   warns of it. A pushed unit uses the deck, whatever the pathing under it; the game's own pathing (move orders) walks a
   deck only where the map's pathing file says so, which World Editor writes for a placed bridge, but not for a bridge
-  made at runtime or in a map whose pathing file a tool wrote.
+  made at runtime or in a map whose pathing file a tool wrote. The decks are Reforged's. In classic graphics a Long Stone Bridge's
+  deck is a little lower (274.6 at the middle against 286.5, and 416 of 833 points above the ground against 533), and what that does to
+  a landing or a push is not measured. A map that sets `SupportedGraphics = GraphicsModes.Classic` alone takes the classic shape of a
+  type from `Data/DecksClassic.txt` where the build has one, and that file holds none yet: the probe `p36-decks` that measures them
+  has not been run (not checked in the game). A map that supports Reforged too has Reforged's for every machine, as players in one
+  game can run different modes and every machine needs the same ground.
 - Everything runs on every machine. Reads are safe in `Local.For`; firing, pushing and every set are not.
 - In the debug mode, a selected missile's panel shows its speed, velocity and radius, and a pushed unit's its push;
   `-stats` counts the missiles (and how many rest) and the pushed units.

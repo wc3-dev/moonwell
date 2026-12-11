@@ -220,6 +220,36 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_that_supports_only_classic_graphics_takes_the_classic_table_where_it_has_a_type()
+        {
+            // Data/DecksClassic.txt holds no block until the probe's measure is put in it, so every type keeps Reforged's shape.
+            var project = folders.TemporaryCopyOf("Physics");
+            MapDoodads doodads;
+            using (var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "map", "war3map.doo"))))
+            {
+                doodads = reader.ReadMapDoodads();
+            }
+
+            doodads.Doodads.Clear();
+            doodads.Doodads.Add(new DoodadData
+            {
+                TypeId = BitConverter.ToInt32(System.Text.Encoding.ASCII.GetBytes("YT16")),
+                Position = new System.Numerics.Vector3(0f, 0f, 0f),
+                Rotation = 1.5f * MathF.PI,
+                Scale = new System.Numerics.Vector3(1f, 1f, 1f),
+                Life = 100,
+                MapItemTableId = -1,
+            });
+
+            var none = Array.Empty<BridgeWriter.OwnType>().ToList();
+            BridgeWriter.Encode(MapProject.Find(project), doodads, null, none, null, new StringWriter(), out var reforged);
+            BridgeWriter.Encode(MapProject.Find(project), doodads, null, none, null, new StringWriter(), out var classic, classicOnly: true);
+
+            Assert.StartsWith("32 13 41 6 20\n", reforged);
+            Assert.Equal(reforged, classic);
+        }
+
+        [Fact]
         public void a_bridge_id_with_a_quote_or_a_backslash_is_written_as_it_is()
         {
             // An object id is any sign from ! to ~ but the comma.
