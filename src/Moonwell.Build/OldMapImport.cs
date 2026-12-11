@@ -84,14 +84,15 @@ namespace Moonwell.Build
 
             File.Delete(Path.Combine(project.Folder, "Start.cs"));
 
-            var (scriptName, script) = Directory.Exists(source) ? CopyFolder(source, project.MapFolder) : CopyArchive(source, project.MapFolder);
-            if (!Regex.IsMatch(script, @"^\s*function\s+main\b", RegexOptions.Multiline))
+            var (scriptName, script) = Directory.Exists(source) ? CopyFolder(source, project.MapFolder) : CopyArchive(source, project.MapFolder, log);
+            var hasMain = Regex.IsMatch(script, @"^\s*function\s+main\b", RegexOptions.Multiline);
+            if (!hasMain)
             {
-                log.WriteLine($"moonwell: warning: {scriptName} defines no main on a line of its own, so it looks protected: it is kept as it is, and Moonwell's own script cannot be told apart from it");
+                log.WriteLine($"moonwell: warning: {scriptName} defines no main on a line of its own, so it looks protected: it is kept as it is, and Moonwell's own script cannot be told apart from it; its main is replaced by Moonwell's, so whatever its start did (its triggers, its placed units) does not run");
             }
 
             var map = OpenMap(project);
-            var (dropFunctions, dropGlobals) = MoonwellMakes(map);
+            var (dropFunctions, dropGlobals, moonwellCalls) = MoonwellMakes(map);
             var library = scriptName.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)
                 ? FromLua(script, dropFunctions, dropGlobals)
                 : FromJass(script, dropFunctions, dropGlobals, log);
@@ -102,6 +103,22 @@ namespace Moonwell.Build
                 .Where(name => Regex.IsMatch(library, @"^function " + name + @"\s*\(", RegexOptions.Multiline)).ToList();
             var destructables = Regex.Matches(library, @"^---@type destructable\r?\n(gg_dest_(\w+))\s*=", RegexOptions.Multiline)
                 .Select(found => (Global: found.Groups[1].Value, Name: found.Groups[2].Value)).ToList();
+            if (hasMain)
+            {
+                if (starts.Count == 0)
+                {
+                    log.WriteLine($"moonwell: warning: {scriptName} defines none of InitGlobals, InitCustomTriggers or RunInitializationTriggers, so OldScript.OnGameStart starts nothing: Moonwell's main replaces the old main, which started its triggers and placed units; read what the old main did in {scriptName} and move it to C# or call it from OldScript.OnGameStart");
+                }
+
+                var extra = MainCalls(script, scriptName.EndsWith(".lua", StringComparison.OrdinalIgnoreCase))
+                    .Where(name => !moonwellCalls.Contains(name) && !dropFunctions.Contains(name) && !starts.Contains(name) && name is not ("main" or "config") && !Regex.IsMatch(name, @"^(?:Create(?:Regions|Cameras|All\w+|Neutral\w+|Player\w+|BuildingsForPlayer\d+|UnitsForPlayer\d+)|InitSounds|InitBlizzard)$"))
+                    .Distinct().ToList();
+                if (extra.Count > 0)
+                {
+                    log.WriteLine($"moonwell: warning: the old main also calls {string.Join(", ", extra.Take(12))}{(extra.Count > 12 ? $" and {extra.Count - 12} more" : string.Empty)}, which Moonwell's main does not: they do not run, as Moonwell's main replaces the old one; move what they do to C# or call them from OldScript.OnGameStart");
+                }
+            }
+
             File.WriteAllText(Path.Combine(project.Folder, "OldScript.cs"), StartCode(project.Name, starts, destructables));
             File.WriteAllText(Path.Combine(project.Folder, "Map.cs"), SettingsCode(project.Name));
 
@@ -259,7 +276,7 @@ namespace Moonwell.Build
 
         // The functions and globals Moonwell's own script makes for this map, from the JASS War3Net's builder writes for it, as the build
         // does; main and config always.
-        private static (HashSet<string> Functions, HashSet<string> Globals) MoonwellMakes(War3Net.Build.Map map)
+        private static (HashSet<string> Functions, HashSet<string> Globals, HashSet<string> MainCalls) MoonwellMakes(War3Net.Build.Map map)
         {
             var jass = ScriptBuilder.WithScriptDestructables(map, () => new ScriptBuilder().Build(map));
             var functions = new HashSet<string>(StringComparer.Ordinal) { "main", "config" };
@@ -282,8 +299,39 @@ namespace Moonwell.Build
                 }
             }
 
-            return (functions, globals);
+            return (functions, globals, MainCalls(jass, false).ToHashSet(StringComparer.Ordinal));
         }
+
+        /// <summary>The names of the functions a script's main calls, in order: <c>call Name(</c> in the body of the JASS main, <c>Name(</c> in a Lua one's.</summary>
+        internal static IEnumerable<string> MainCalls(string script, bool lua)
+        {
+            var text = script.Replace("\r\n", "\n");
+            string body;
+            if (lua)
+            {
+                var start = Regex.Match(text, @"^(?<indent>[ \t]*)function\s+main\s*\(", RegexOptions.Multiline);
+                if (!start.Success)
+                {
+                    return Enumerable.Empty<string>();
+                }
+
+                var end = Regex.Match(text.Substring(start.Index + start.Length), @"^" + Regex.Escape(start.Groups["indent"].Value) + @"end\b", RegexOptions.Multiline);
+                body = end.Success ? text.Substring(start.Index + start.Length, end.Index) : text.Substring(start.Index + start.Length);
+                return Regex.Matches(body, @"(?<![\w.:])([A-Za-z_]\w*)\s*\(").Select(found => found.Groups[1].Value).Where(name => !LuaWords.Contains(name)).ToList();
+            }
+
+            var begin = Regex.Match(text, @"^\s*function\s+main\s+takes\b", RegexOptions.Multiline);
+            if (!begin.Success)
+            {
+                return Enumerable.Empty<string>();
+            }
+
+            var finish = Regex.Match(text.Substring(begin.Index + begin.Length), @"^\s*endfunction\b", RegexOptions.Multiline);
+            body = finish.Success ? text.Substring(begin.Index + begin.Length, finish.Index) : text.Substring(begin.Index + begin.Length);
+            return Regex.Matches(body, @"^\s*call\s+(\w+)\s*\(", RegexOptions.Multiline).Select(found => found.Groups[1].Value).ToList();
+        }
+
+        private static readonly HashSet<string> LuaWords = new HashSet<string>(StringComparer.Ordinal) { "if", "elseif", "while", "for", "function", "and", "or", "not", "return", "until", "repeat", "end", "then", "do", "else", "local" };
 
         private static War3Net.Build.Map OpenMap(MapProject project)
         {
@@ -357,11 +405,14 @@ namespace Moonwell.Build
             }
         }
 
-        private static (string Name, string Text) CopyArchive(string source, string mapFolder)
+        private static (string Name, string Text) CopyArchive(string source, string mapFolder, TextWriter log)
         {
             using var archive = OpenArchive(source);
             try
             {
+                // A protected map names few of its files: the names written in the files it can read, and the game's tables, open more.
+                var unnamedBefore = Enumerable.Range(0, archive.Count).Count(i => archive[i].FileName == null);
+                var revealed = HiddenFiles.Reveal(archive);
                 // Every name is checked before a file is written, so a map naming one outside the map folder writes nothing (J188).
                 var names = Enumerable.Range(0, archive.Count)
                     .Select(i => archive[i].FileName)
@@ -385,11 +436,29 @@ namespace Moonwell.Build
                     stream.CopyTo(written);
                 }
 
+                TellHidden(archive, unnamedBefore, revealed, log);
                 return script ?? throw new BuildException($"{source} has no war3map.j or war3map.lua it names; a protected map hides its script");
             }
             catch (Exception failure) when (failure is not BuildException)
             {
                 throw new BuildException($"cannot read {source}: {failure.Message}");
+            }
+        }
+
+        // What a map hides from import (J248): the files no name was found for are not in the project, and the log says how many, of what
+        // kind and how large, so that nothing missing is missed without a word.
+        private static void TellHidden(MpqArchive archive, int unnamedBefore, int revealed, TextWriter log)
+        {
+            if (revealed > 0)
+            {
+                log.WriteLine($"moonwell: the map names {(archive.Count - unnamedBefore).ToString(System.Globalization.CultureInfo.InvariantCulture)} of its {archive.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)} files; import found names for {revealed.ToString(System.Globalization.CultureInfo.InvariantCulture)} more in the paths its files and the game's tables hold, and copied them");
+            }
+
+            var unnamed = HiddenFiles.Unnamed(archive);
+            if (unnamed.Count > 0)
+            {
+                var count = unnamed.Sum(one => one.Count);
+                log.WriteLine($"moonwell: warning: {count.ToString(System.Globalization.CultureInfo.InvariantCulture)} files of the map have no name in it or in any file import could read ({string.Join(", ", unnamed.Select(one => $"{one.Count} {one.Kind}, {one.Bytes / 1024} KB"))}), so they are not in the project; the map keeps the only copy, and what it needs of them (models, textures, its own tables) is missing from the build");
             }
         }
 

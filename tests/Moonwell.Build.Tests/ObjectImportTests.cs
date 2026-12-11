@@ -57,7 +57,7 @@ namespace Moonwell.Build.Tests
             Assert.Contains("    [Replaces]\n    [BeyondLimits(\"MaxLife\")]\n    public sealed class Footman : global::Moonwell.Objects.Human.Units.Footman", units);
             var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
             Assert.Contains("            Set(\"Hbz2\", 2, 45.5f);", abilities);
-            Assert.Contains("            Buffs.Clear();", abilities);
+            Assert.Contains("            Buffs.At(1).Clear();", abilities);
 
             Build(project);
 
@@ -110,7 +110,7 @@ namespace Moonwell.Build.Tests
             var map = Path.Combine(project, "map");
             Add(map, Kind.Unit, file =>
             {
-                file.AddCustom("hfoo", "h000").Set("umvt", 0, 0, new FieldValue.Text(string.Empty));
+                file.AddCustom("hfoo", "h000").Set("zzzz", 0, 0, new FieldValue.Text("x"));
                 file.AddCustom("hfoo", "h001").Set("uhpm", 0, 0, new FieldValue.Int(500));
             });
             Add(map, Kind.Upgrade, file => file.AddCustom("Rhme", "R000").Set("greq", 1, 0, new FieldValue.Text("h000")));
@@ -118,14 +118,136 @@ namespace Moonwell.Build.Tests
 
             ObjectImport.Run(project, log);
 
-            Assert.Contains("moonwell: kept h000 in the object files: its field umvt holds \"\"", log.ToString());
-            Assert.Contains("moonwell: kept R000 in the object files", log.ToString());
-            Assert.Contains("moonwell: 1 of 3 objects are C# classes in Objects", log.ToString());
+            Assert.Contains("moonwell: kept h000 in the object files: Footman has no field zzzz", log.ToString());
+            Assert.Contains("moonwell: 2 of 3 objects are C# classes in Objects", log.ToString());
             Assert.NotNull(Entry(map, Kind.Unit, "h000"));
-            Assert.NotNull(Entry(map, Kind.Upgrade, "R000"));
+            Assert.Null(EntryOrNull(map, Kind.Upgrade, "R000"));
+            // An upgrade naming the kept object names it by its id, so it needs no file of its own.
+            Assert.Contains("Requires.At(1).Add(\"h000\");", File.ReadAllText(Path.Combine(project, "Objects", "Upgrades.cs")));
             Assert.Null(EntryOrNull(map, Kind.Unit, "h001"));
 
             Build(project);
+
+            Assert.Equal(new FieldValue.Text("h000"), Entry(Path.Combine(project, "build", "Sample"), Kind.Upgrade, "R000").Find("greq", 1)!.Value);
+        }
+
+        [Fact]
+        public void an_empty_choice_and_an_emptied_reference_come_across_as_none_and_clear_and_build_back_empty()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var unit = file.AddCustom("hfoo", "h000");
+                unit.Set("umvt", 0, 0, new FieldValue.Text(string.Empty));
+                unit.Set("ua1w", 0, 0, new FieldValue.Text(string.Empty));
+            });
+            Add(map, Kind.Ability, file => file.AddCustom("AHwe", "A000").Set("Hwe1", 2, 0, new FieldValue.Text(string.Empty)));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 2 of 2 objects are C# classes in Objects", log.ToString());
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Contains("Type = global::Moonwell.Objects.MoveType.None;", units);
+            Assert.Contains("Attack1WeaponType = global::Moonwell.Objects.WeaponType.None;", units);
+            Assert.Contains("SummonedUnitType[2].Clear();", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
+
+            Build(project);
+
+            var built = Path.Combine(project, "build", "Sample");
+            Assert.Equal(new FieldValue.Text(string.Empty), Entry(built, Kind.Unit, "h000").Find("umvt", 0)!.Value);
+            Assert.Equal(new FieldValue.Text(string.Empty), Entry(built, Kind.Unit, "h000").Find("ua1w", 0)!.Value);
+            Assert.Equal(new FieldValue.Text(string.Empty), Entry(built, Kind.Ability, "A000").Find("Hwe1", 2)!.Value);
+        }
+
+        [Fact]
+        public void a_list_naming_an_object_with_no_class_names_it_by_its_id()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                file.AddCustom("hfoo", "h000").Set("zzzz", 0, 0, new FieldValue.Text("x"));
+                file.AddCustom("hfoo", "h001").Set("uabi", 0, 0, new FieldValue.Text("Adef,h000"));
+            });
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Contains("Abilities.Set<global::Moonwell.Objects.Human.Abilities.Defend>();\n            Abilities.Add(\"h000\");", units.Replace("\r\n", "\n"));
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Text("Adef,h000"), Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "h001").Find("uabi", 0)!.Value);
+        }
+
+        [Fact]
+        public void a_list_that_repeats_an_entry_keeps_the_repeat()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Item, file => file.AddCustom("ratc", "I000").Set("iabi", 0, 0, new FieldValue.Text("Adef,Adef,AHbz,Adef")));
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var items = File.ReadAllText(Path.Combine(project, "Objects", "Items.cs")).Replace("\r\n", "\n");
+            Assert.Contains("Abilities.Clear();\n            Abilities.Append<global::Moonwell.Objects.Human.Abilities.Defend>();", items);
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Text("Adef,Adef,AHbz,Adef"), Entry(Path.Combine(project, "build", "Sample"), Kind.Item, "I000").Find("iabi", 0)!.Value);
+        }
+
+        [Fact]
+        public void a_list_of_each_level_is_imported_one_level_at_a_time()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Upgrade, file =>
+            {
+                var upgrade = file.AddCustom("Rhme", "R000");
+                upgrade.Set("greq", 1, 0, new FieldValue.Text("hfoo"));
+                upgrade.Set("greq", 2, 0, new FieldValue.Text("hkni"));
+                upgrade.Set("greq", 3, 0, new FieldValue.Text("hfoo,hkni"));
+            });
+
+            ObjectImport.Run(project, new StringWriter());
+
+            var upgrades = File.ReadAllText(Path.Combine(project, "Objects", "Upgrades.cs")).Replace("\r\n", "\n");
+            Assert.Contains("Requires.At(1).Set<global::Moonwell.Objects.Human.Units.Footman>();", upgrades);
+            Assert.Contains("Requires.At(2).Set<global::Moonwell.Objects.Human.Units.Knight>();", upgrades);
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Upgrade, "R000");
+            Assert.Equal(new FieldValue.Text("hfoo"), built.Find("greq", 1)!.Value);
+            Assert.Equal(new FieldValue.Text("hkni"), built.Find("greq", 2)!.Value);
+            Assert.Equal(new FieldValue.Text("hfoo,hkni"), built.Find("greq", 3)!.Value);
+        }
+
+        [Fact]
+        public void a_map_with_tables_of_its_own_is_said_to_be_slk_optimised_in_one_note_for_the_objects_whose_base_is_none_of_the_games()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Directory.CreateDirectory(Path.Combine(map, "Units"));
+            File.WriteAllText(Path.Combine(map, "Units", "UnitData.slk"), "ID;P\n");
+            Add(map, Kind.Unit, file =>
+            {
+                file.AddCustom("h07W", "h000").Set("uhpm", 0, 0, new FieldValue.Int(500));
+                file.AddCustom("h07W", "h001").Set("uhpm", 0, 0, new FieldValue.Int(600));
+                file.AddCustom("hfoo", "h002").Set("uhpm", 0, 0, new FieldValue.Int(700));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            var told = log.ToString();
+            Assert.Contains("moonwell: the map is SLK-optimised: it replaces Units\\UnitData.slk", told);
+            Assert.Contains("Import does not read the tables, so 2 objects whose base is none of the game's stay in the object files", told);
+            Assert.DoesNotContain("kept h000", told);
+            Assert.Contains("moonwell: 1 of 3 objects are C# classes in Objects", told);
         }
 
         [Fact]

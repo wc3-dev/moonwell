@@ -6,7 +6,7 @@ namespace Moonwell.Objects
     /// @CSharpLua.Ignore
     public sealed class ObjectRef<T>
     {
-        // A Type, or the id text of a standard object that has no standard class of the field's kind.
+        // A Type, the id text of an object that has no class of the field's kind, or "" for a reference cleared to none.
         private object? entry;
 
         /// <summary>The class the field points to; null when none was set, or when it points to an id.</summary>
@@ -29,10 +29,35 @@ namespace Moonwell.Objects
             entry = typeof(TObject);
         }
 
-        /// <summary>Points the field to the standard object of an id with no standard class of the field's kind, as a standard class's constructor writes it.</summary>
-        internal void Set(string id)
+        /// <summary>
+        /// Points the field to the object of an id that has no class of the field's kind to name it by (an object kept in the
+        /// object files), as a standard class's constructor writes it.
+        /// </summary>
+        /// <exception cref="ArgumentException">The id is empty.</exception>
+        public void Set(string id)
         {
+            if (string.IsNullOrEmpty(id))
+            {
+                throw new ArgumentException("an object id is not empty", nameof(id));
+            }
+
             entry = id;
+        }
+
+        /// <summary>
+        /// Points the field to no object, where the game's data has none and the standard object has one: a summoning ability that
+        /// summons nothing at a level, an item with no cooldown group.
+        /// </summary>
+        public void Clear()
+        {
+            entry = string.Empty;
+        }
+
+        /// <summary>Whether the field was cleared to no object.</summary>
+        [LocalSafe]
+        public bool IsNone()
+        {
+            return entry is string text && text.Length == 0;
         }
 
         /// <summary>Whether the field points to this class.</summary>
@@ -41,6 +66,13 @@ namespace Moonwell.Objects
             where TObject : T
         {
             return Type == typeof(TObject);
+        }
+
+        /// <summary>Whether the field points to the object of this id.</summary>
+        [LocalSafe]
+        public bool Is(string id)
+        {
+            return entry is string text && text == id;
         }
     }
 }

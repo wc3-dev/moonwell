@@ -27,7 +27,10 @@ namespace Moonwell.Build
     /// <param name="HudRace">The map's <c>Moonwell.HudRace</c> as its number, the info file's HUD race (0 none, 1 Human, 2 Orc, 4 NightElf, 8 Undead, 64 Selectable, 128 Forsaken); null keeps World Editor's.</param>
     /// <param name="CooldownScale">The map class's <c>CooldownScale</c>: the factor the build scales the game's cooldown sweep model by; 1 writes none.</param>
     /// <param name="TerrainDds">Whether the build also writes each terrain BLP of the assets as a DXT5 DDS (the map class's <c>TerrainDds</c>); off by default.</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "", string CasterDummy = "", int? SupportedGraphics = null, bool TerrainDds = false, bool? MaskedPartlyVisible = null, int? HudRace = null, float CooldownScale = 1.0f);
+    /// <param name="Cliffs">The cliff changes the map class lists, in its order; none changes no cliff.</param>
+    /// <param name="KeepPathing">Whether the build keeps the starting pathing of war3map.wpm in the script (the map class's <c>KeepPathing</c>); off by default.</param>
+    /// <param name="StockAssets">The map's <c>Moonwell.StockAssets</c> as its number: 0 None, 1 Classic (the build writes the Classic path of each stock object's model fields).</param>
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "", string CasterDummy = "", int? SupportedGraphics = null, bool TerrainDds = false, bool? MaskedPartlyVisible = null, int? HudRace = null, float CooldownScale = 1.0f, IReadOnlyList<CliffSetting>? Cliffs = null, bool KeepPathing = false, int StockAssets = 0);
 
     /// <summary>What the map class sets for one button of the command card, read on .NET.</summary>
     /// <param name="Name">The button's name in the map class's <c>Commands</c> (<c>Rally</c>).</param>
@@ -45,6 +48,16 @@ namespace Moonwell.Build
         /// <summary>Whether the button sets a place, or half of one.</summary>
         public bool HasPlace => Column != null || Row != null;
     }
+
+    /// <summary>One change of the map class's <c>Cliffs</c>, read on .NET.</summary>
+    /// <param name="Left">The rectangle's left edge, in world coordinates.</param>
+    /// <param name="Bottom">The bottom edge.</param>
+    /// <param name="Right">The right edge.</param>
+    /// <param name="Top">The top edge.</param>
+    /// <param name="Level">The cliff level the corners get, 0 to 15; -1 leaves them.</param>
+    /// <param name="Tile">The cliff <c>Tile</c> constant whose cliff type the corners get; 0 leaves theirs.</param>
+    /// <param name="Ramp">Whether the corners are ramp corners; null leaves them.</param>
+    public sealed record CliffSetting(float Left, float Bottom, float Right, float Top, int Level = -1, int Tile = 0, bool? Ramp = null);
 
     /// <summary>The playable area the map class sets, read on .NET.</summary>
     /// <param name="Left">The left edge, in world coordinates.</param>

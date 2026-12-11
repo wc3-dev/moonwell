@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.35.0; the guide for 0.34.0 is at the
-[`v0.34.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.34.0/docs/guide.md).
+This guide describes Moonwell 0.36.0; the guide for 0.35.0 is at the
+[`v0.35.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.35.0/docs/guide.md).
 
 - [Start a map](#start-a-map)
 - [The project](#the-project)
@@ -131,7 +131,8 @@ build, which names it.
 `Map.cs` holds the one class of the project that inherits `Map`. Its constructor sets `Name`, `Author`, `Description`
 and `RecommendedPlayers`; one left empty keeps World Editor's value, and one that replaces a different value there is
 noted by the build. `DataSet` and `DataVersion` pick the balance the
-map plays with, as World Editor's Data Set and Data Version. `Components` lists the game components the game
+map plays with, as World Editor's Data Set and Data Version; a map that sets neither keeps the ones World Editor saved in
+`war3map.w3i`, which is what an imported map plays with (the build notes a map that changes them). `Components` lists the game components the game
 starts with: `Components.Add(new Start(), new Rules());` adds them, and `Components = new() { new Start(), new Rules() };`
 replaces the list.
 
@@ -240,12 +241,46 @@ StartHidden = true;                                            // black screen a
   `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
   `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
   been checked in the game.
+- **`KeepPathing`** (`KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
+  `Terrain.StartingPathing` ([Terrain](#terrain)): it needs the map to reference the terrain package, and costs two
+  characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
+  the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
+  sets it without the package.
+- **`Cliffs`** (`Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
+  ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
+  raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
+  level (0 to 15; 2 is the ground at height 0, each level 128 higher, as `Terrain.CliffLevel` reads it) and, when `tile` is
+  given, a cliff type: the cliff `Tile` constants (`Tile.LordaeronSummerGrassCliff`, `cLc1`) are the ids the game's
+  scripts give a cliff's ground tile, and the build lists the cliff type war3map.w3e knows it by (`CLgr`, the id World
+  Editor's palette uses) in the map's cliff list, marked custom like a tile of another tileset, up to the 16 a corner can
+  name. `Cliff.OnRamp(left, bottom, right, top)` marks corners as ramp corners (`ramp: false` clears the mark). The
+  changes apply in list order; a corner is one of the points 128 apart from the ground's left and bottom edge, and the
+  build refuses a level outside 0 to 15 and a tile that is no cliff tile. A tile with corners on more than one level and no
+  ramp corner is a cliff, as `Terrain.IsCliff` reads it: the build blocks walking and building on its 4 by 4 cells of
+  `war3map.wpm` (flying stays), and opens the cells of a tile a change made level or a ramp. World Editor writes a
+  cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
+  what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
+  note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
 - **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
+- **`StockAssets`** (`StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
+  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
+  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
+  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
+  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
+  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
+  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
+  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
+  written. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
+  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
+  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
+  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
+  looked at.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](#sound-and-music)).
 
@@ -461,17 +496,34 @@ public sealed class Champion : Human.Units.Paladin
   15 mana per intelligence, or the map's own in `war3mapMisc.txt`) and writes the rest as the base field. A total the
   attributes alone pass fails the build with its line: `Champion.MaxLife is 400; its 30 strength already give 750
   (751 at least)`. A hero class that sets `Strength` but not `MaxLife` keeps its base, so its life follows the strength.
-  A hero starts at level 1: `Level = ...` or `Set("ulev", ...)` in a hero's constructor is error MW0012; use `SetLevel`
-  in the game. A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
+  A hero starts at level 1: `Level = ...` in a hero's constructor is error MW0012; use `SetLevel` in the game.
+  `Set("ulev", 1)` in a hero's constructor declares World Editor's Stats - Level of the type, which standard heroes
+  have as 5 and which the build writes into the object file as for any unit. The game reads it for the experience a
+  kill of the hero gives: a nearby level-1 Paladin gained 80 for a standard Paladin, 40 for one of `ulev` 1 and 27 for one
+  of `ulev` 9, each of hero level 1, while `Level` read the hero level, 1 (seen 12-11; the rule behind the numbers is not
+  known). A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
   else it is error MW0015, and a build error too.
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
   same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
-  Castle its later levels need. Read in C#, such a list is level 1's with the changes.
-- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`. A reference an ability has for each level, such as
+  Castle its later levels need. Read in C#, such a list is level 1's with the changes. `At(level)` changes the list of one
+  level only, after what is done to the list itself: `Requires.At(2).Set<Keep>()` changes level 2's requirements and
+  leaves the others, and a field with no list for each level fails the build. The list keeps each class once; where the
+  game's own data repeats an entry (an item listing one ability four times), `Clear()` and then `Append<T>()` for each
+  keeps the repeat, and the build counts it toward the field's most entries. An object no class names (one an imported
+  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id: `Requires.Add("tec1")`,
+  `Remove("tec1")`, `Append("tec1")`, `Contains("tec1")`. The id is not checked in the C#; the build writes it as it is.
+  Not checked in the game.
+- A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
+  `Clear()` for none, where the standard object has one and the map's has not (a summoning ability that summons nothing
+  at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
-  `SummonedUnitType[2].Set<Boss>()`, and levels you leave keep the game's own object. Levels count from 1. Read it with
-  `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability that has one.
+  `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
+  Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
+  that has one.
+- A choice the game's data leaves empty has a `None` member: a hero with no primary attribute (`AttributeType.None`), a
+  unit with no weapon (`WeaponType.None`), move type (`MoveType.None`) or shadow (`ShadowImage.None`). The object file
+  holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
   map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
@@ -685,6 +737,15 @@ ability and upgrade names and for unit and ability icons. It can't for a buff's 
 destructable's needs an instance, `Destructable.Name`) or a buff's icon, and an item's name and icon, and an upgrade's
 icon, were not seen to read. In the simulation both read what `FakeWorld.SetObjectName` and `SetIcon` were given, else
 the type's declared values, and are empty for an id with neither.
+
+`ObjectTypes.TrainsOf(id)` gives the unit types a type trains, as its Techtree - Units Trained list holds them (a
+barracks' footman, rifleman and knight, an altar's heroes), in the list's order and empty for a type that trains none. The
+natives read no such list, and the runtime holds only the fields a map reads of a type's default object, so the build
+writes the whole table, every standard type's and every type of the map's own (a declared class's list, else its
+standard root's; World Editor's changes included), into a map whose own code calls `TrainsOf`. The same on every
+machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
+never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
+Not checked in the game.
 
 ## Components and reactions
 
@@ -2349,6 +2410,12 @@ if (Terrain.Raycast(from, to, out var hit)) { /* the missile meets the ground at
   and costs one native call; the game's walkable read does not see a building's footprint (seen 10-01), and what it reads
   after a destructable is removed is not checked in the game. `CanStand` also sees trees and buildings and needs walkable ground, but it
   places a hidden item, so it changes game state and is not for `Local.For`.
+- `Terrain.StartingPathing` (`IsWalkable`, `IsFlyable`, `IsBuildable` and `IsWater`, as the others) reads what the map's
+  pathing file allowed before the game started: no tree, building, unit or change made in the game, and no game call, so
+  every machine reads the same. The map class sets `KeepPathing = true;` for the build to keep the file's cells (they cost
+  script length: see the map settings); a map that keeps none gets an `InvalidOperationException` that says so. It is not
+  `Terrain.Pathing`, as `Pathing` is the kinds `Block` and `Allow` take. A cell written walkable under a placed bridge
+  reads as the file has it, as `IsWalkable` does.
 - Pathing is read from the game a block of 16 by 16 cells of 32 at a time, the first time a cell in it is asked for
   (1,024 reads, about 0.3 ms), and kept: all of the largest map is about 8 MB of Lua's memory in the test host's Lua
   (not measured in the game).
@@ -3958,7 +4025,11 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   ground, nor a type with no deck Moonwell knows (an ice floe, or the map's own type with its model changed): the build
   warns of it. A pushed unit uses the deck, whatever the pathing under it; the game's own pathing (move orders) walks a
   deck only where the map's pathing file says so, which World Editor writes for a placed bridge, but not for a bridge
-  made at runtime or in a map whose pathing file a tool wrote.
+  made at runtime or in a map whose pathing file a tool wrote. The decks are Reforged's unless the map is classic only: in
+  classic graphics most decks differ a little (165 of 184 blocks; a Long Stone Bridge's middle is 274.6 against 286.5, seen
+  12-11), and a map that sets `SupportedGraphics = GraphicsModes.Classic` alone takes every block from `Data/DecksClassic.txt`,
+  measured in classic graphics as Reforged's were. A map that supports Reforged too has Reforged's for every machine, as
+  players in one game can run different modes and every machine needs the same ground.
 - Everything runs on every machine. Reads are safe in `Local.For`; firing, pushing and every set are not.
 - In the debug mode, a selected missile's panel shows its speed, velocity and radius, and a pushed unit's its push;
   `-stats` counts the missiles (and how many rest) and the pushed units.
@@ -4045,7 +4116,7 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
 }
 ```
 
-- A shape is a World Editor region by name, a rect, a polygon, a circle, or `AreaShape.Of(a, b)` for several. The build
+- A shape is a World Editor region by name, a rect, a polygon, a circle, `AreaShape.Cells(points)` for a set of whole 32 cells, or `AreaShape.Of(a, b)` for several. The build
   fails at the line of an `AreaShape.Region("Shop")` whose name the map does not have; a name it cannot read there (a
   variable, `using static`, an alias) throws when the area is added. `OnUnitStays` runs every `Tick` seconds; 0 never
   runs it.
@@ -4056,6 +4127,11 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
   refused: a no makes a unit leave (`OnUnitLeft`), a later yes lets it enter. An area whose answer for a unit never
   changes sets `RecheckAccepts = false;` in its constructor to save the calls; a refused unit is then asked again only
   when it next comes inside.
+- `AreaShape.Cells(points)` takes the 32 by 32 cells that hold the points (a flood fill's cells, a map's buildable ground)
+  and gives the game exactly those cells, as one region of rects: a run of cells in a row is one rect, and the same run on the
+  next row joins it. `Contains` is whole cells (a cell holds its lower left edge up to, not including, its upper right), and no
+  cell of its own centre is added, as a polygon's is. A set past 4,096 cells either side of 0, or with no point, throws
+  `ArgumentException`. Whether a region of many rects slows the game's enter and leave events has not been checked in the game.
 - The game sees an area in whole 32 cells: a rect or World Editor region is rounded out to the cells it touches (an
   edge on the 32 grid ends its cells, so two that share an edge do not overlap), a polygon or circle is the cells whose
   centre is inside, and always the cell its own centre is in (a polygon's centroid). So a small circle (a landmine) or a
@@ -6141,8 +6217,11 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
-  classes cannot say (a field Moonwell has no table of, an emptied reference, an empty choice) stays whole in the object
-  files, which the build keeps beside the classes, as does one naming such an object; `import` lists each with why.
+  classes cannot say (a field Moonwell has no table of, an empty choice that has no `None`) stays whole in the object
+  files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
+  files, or one of the game's that Moonwell has no class of, names it by its id (`Requires.Add("tec1")`). An emptied
+  reference is `Clear()` and an empty choice `None`; a list that repeats an entry is built by `Append`, and a list the
+  game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
   and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
@@ -6154,10 +6233,22 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
   shows, since the build refuses a comma there.
+- A map saved with its own tables (`Units\UnitData.slk` and the others, an SLK-optimised map) keeps its custom objects in
+  them, and its object files hold only what the tables leave out: `import` says so in one note and does not read the
+  tables, so the objects whose base is none of the game's stay in the object files (which need the tables, kept in the map
+  folder) and the others are read as changes to the game's objects. Not checked against a real map beyond the notes.
+- A protected map names few of its files (no `(listfile)`). `import` reads every file it can open, tries each path it
+  finds written in them (a model's textures, a table's models, a `.toc`'s frame files) and the names of the game's own
+  tables a map replaces, and copies what that names; it says how many files it found names for, and warns with the kinds
+  and sizes of the files that stay unnamed, which are not in the project (the map is the only copy). The game's own list
+  of file names is not used.
 - The script becomes the Lua library `lua/old_map.lua`, a JASS script turned into Lua once. What Moonwell's own script
   makes is taken out: `main`, `config`, the placed units, items, regions, cameras and sounds, and the map's setup.
 - `OldScript.cs` starts it when the game starts, as World Editor's `main` did: `InitGlobals`, `InitCustomTriggers`, then
-  `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads.
+  `RunInitializationTriggers`, so map initialization triggers run at the game's start, not while it loads. Moonwell's
+  `main` replaces the old one, so what the old `main` did besides those three does not run: `import` warns when the
+  script defines none of the three (a protected script, or a `main` inside an outer `do ... end`) and names the functions
+  the old `main` calls that Moonwell's does not, which are to be moved to C# or called from `OldScript.OnGameStart`.
 - A JASS name Lua cannot take is renamed, with every use of it, before the script is turned into Lua, and `import` lists
   each: `in` becomes `old_in` (`old2_in` if that name is taken). These are Lua's keywords JASS lacks (`do`, `end`,
   `for`, `in`, `nil`, `while`...), the globals of the game's Lua (`os`, `io`, `string`, `table`, `math`, `print`, `next`,

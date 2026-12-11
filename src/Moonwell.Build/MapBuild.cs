@@ -169,7 +169,7 @@ namespace Moonwell.Build
                 !options.CheckUnused && OldMapImport.OldScriptIsHidden(project));
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
-            var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, log);
+            var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, settings, log);
             installs.AddRange(FileStore.Installs(targetPath, settings, project));
             installs.AddRange(SaveCodecWriter.Write(targetPath, project, settings));
             var pathing = Declarations.Needs(targetPath, PathingAssemblyName);
@@ -256,19 +256,21 @@ namespace Moonwell.Build
                 .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities, casterDummy))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
+                .Concat(UnitTrains.Lines(UnitTrains.UsedBy(targetPath), standard, data, project, declarations.Objects, ids, declarations.StandardClassIds))
                 .ToList();
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log);
             options.Step?.Invoke("Pack the map");
             // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
-            if (written.Count == 0)
+            var stock = StockAssets.Of(settings.StockAssets, data.ValueSet, settings.TypeName);
+            if (written.Count == 0 && stock == null)
             {
                 StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
             }
             else
             {
-                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
+                StageWith(project, () => Stage.Write(project, map, written, writtenIds, declarations.StandardClassIds, standard, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale, stock));
             }
 
             return (declarations.Objects, standard, data.ValueSet);
@@ -325,6 +327,12 @@ namespace Moonwell.Build
             // The build reads no declarations, but a unit's Level is still set only in a declared class's constructor.
             Declarations.CheckSetters(targetPath);
 
+            // The Classic paths come from the standard data, which only Moonwell.Objects carries.
+            if (settings.StockAssets != 0)
+            {
+                throw new BuildException($"{settings.TypeName}.StockAssets needs Moonwell.Objects: its standard data holds the models' paths");
+            }
+
             // Player files are read back through the store ability, which only the object files Moonwell.Objects writes can hold.
             FileStore.CheckWithoutObjects(targetPath);
 
@@ -334,7 +342,7 @@ namespace Moonwell.Build
             // Without the standard data the map's own constants still count, over the standard ones the runtime has.
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), HeroExperience.Standard);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
-            var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, log);
+            var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
@@ -380,7 +388,7 @@ namespace Moonwell.Build
         // areas' regions, the input's cameras and the physics' bridges are written here too, from the map's ground, regions, cameras and
         // placed destructables (with the destructable types the map declares and the standard ids, when it uses Moonwell.Objects),
         // and a file an earlier build wrote is removed when the map no longer uses the package.
-        private static List<string> Installs(MapProject project, War3Net.Build.Map map, string targetPath, IReadOnlyList<BridgeWriter.OwnType> declared, IReadOnlySet<string>? standardIds, HeroExperience experience, GameDay day, TextWriter log)
+        private static List<string> Installs(MapProject project, War3Net.Build.Map map, string targetPath, IReadOnlyList<BridgeWriter.OwnType> declared, IReadOnlySet<string>? standardIds, HeroExperience experience, GameDay day, MapSettings settings, TextWriter log)
         {
             var installs = new List<string>();
             var table = experience.Table();
@@ -435,13 +443,24 @@ namespace Moonwell.Build
             if (Declarations.Needs(targetPath, TerrainAssemblyName))
             {
                 // The fork's W2 fix refuses a map without a war3map.w3e, so there is always one here.
-                TerrainWriter.Write(project, map.Environment!);
+                // The map class's KeepPathing keeps the cells of war3map.wpm as they are after the map class's Cliffs.
+                var kept = settings.KeepPathing ? TerrainWriter.ReadPathing(project, map) : null;
+                TerrainWriter.Write(project, map.Environment!, kept);
                 const string Data = "global::Moonwell.Generated.TerrainData";
                 installs.Add($"global::Moonwell.Terrain.Install({Data}.Columns, {Data}.Rows, {Data}.Left, {Data}.Bottom, {Data}.Corners());");
                 installs.Add($"global::Moonwell.Terrain.InstallTiles({Data}.Tiles());");
+                if (kept != null)
+                {
+                    installs.Add($"global::Moonwell.Terrain.InstallStartingPathing({Data}.PathingColumns, {Data}.PathingRows, {Data}.StartingPathing());");
+                }
             }
             else
             {
+                if (settings.KeepPathing)
+                {
+                    log.WriteLine("note: the map class sets KeepPathing, but the map does not reference Moonwell.Terrain, which reads the kept pathing: none is written");
+                }
+
                 TerrainWriter.Delete(project);
             }
 
@@ -494,7 +513,7 @@ namespace Moonwell.Build
             {
                 // A deck stands on the ground beneath any water at its bridge's place, which the terrain's grid does not keep: the
                 // bridges' text carries it.
-                BridgeWriter.Write(project, map.Doodads, map.Environment, declared, standardIds, log);
+                BridgeWriter.Write(project, map.Doodads, map.Environment, declared, standardIds, log, settings.SupportedGraphics == 1);
                 installs.Add("global::Moonwell.Physics.Install(global::Moonwell.Generated.PhysicsData.Bridges(), global::Moonwell.Generated.PhysicsData.Decks());");
             }
             else

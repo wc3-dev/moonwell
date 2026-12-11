@@ -188,7 +188,8 @@ namespace Moonwell.Build
         {
             if (text.Length == 0)
             {
-                return null;
+                // The member of the empty text (a choice's None), where the game's data leaves the field empty.
+                return Members.FirstOrDefault(member => member.Text.Length == 0);
             }
 
             foreach (var member in Members)

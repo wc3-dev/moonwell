@@ -15,7 +15,7 @@ namespace Moonwell.Analyzers;
 /// the build runs with no game. A member of <c>Unit</c>, <c>Hero</c>, <c>Item</c> or <c>Destructable</c> on the object
 /// itself is reported, except <c>Components</c> and the live members a declared field shares (<c>MaxMana</c>,
 /// <c>Name</c>, <c>Strength</c>, <c>Charges</c>, a destructable's <c>MaxLife</c>), which there are the
-/// class's declared values; a hero's <c>Level</c> (and <c>Set("ulev", ...)</c>) is not one, since a hero starts at level 1.
+/// class's declared values; a hero's <c>Level</c> is not one, since a hero starts at level 1 (its World Editor level, <c>ulev</c>, is <c>Set("ulev", ...)</c>).
 /// The class's own default object (<c>Default</c>, or <c>Unit.Default&lt;T&gt;()</c> of the class or a class under it) is
 /// what the constructor is making, and is reported too. Code in a lambda or a local function may run later in the game,
 /// and is left alone. Also MW0015: a unit's <c>Level</c>, which has no setter in the game, is set only in the constructor
@@ -180,10 +180,6 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
             else if (node is InvocationExpressionSyntax invocation)
             {
                 CheckClassDefault(context, invocation, type);
-                if (IsHero(type))
-                {
-                    CheckSetLevel(context, invocation);
-                }
             }
         }
     }
@@ -299,21 +295,6 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Set("ulev", ...) on the object itself in a hero class: the same declared level a hero does not have.
-    private static void CheckSetLevel(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)
-    {
-        if (invocation.Expression is not (IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax })
-            || invocation.ArgumentList.Arguments.Count != 2
-            || context.SemanticModel.GetConstantValue(invocation.ArgumentList.Arguments[0].Expression, context.CancellationToken).Value as string != "ulev"
-            || context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol { Name: "Set" } method
-            || method.ContainingType is not { Name: "StandardHero" } kind || !IsObjects(kind))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(Rules.LiveInDeclaration, invocation.GetLocation(), "Set(\"ulev\")", HeroLevelWhy));
-    }
-
     // MW0015: a unit's Level set anywhere but the constructor of its declared class (or a local function in it).
     private static void LevelSet(OperationAnalysisContext context)
     {
@@ -374,7 +355,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
     private static bool IsObjects(INamedTypeSymbol type) =>
         type.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } };
 
-    private const string HeroLevelWhy = "is the hero's level in the game: a hero starts at level 1; its level is not declared";
+    private const string HeroLevelWhy = "is the hero's level in the game: a hero starts at level 1; its level is not declared (Set(\"ulev\", n) declares World Editor's Stats - Level)";
 
     private static void Check(SyntaxNodeAnalysisContext context, SimpleNameSyntax name)
     {

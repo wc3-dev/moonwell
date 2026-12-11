@@ -61,6 +61,50 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void keep_pathing_and_cliffs_write_the_files_and_the_install()
+        {
+            var project = folders.TemporaryCopyOf("Terrain");
+            var map = File.ReadAllText(Path.Combine(project, "Map.cs")).Replace("            Name = \"Terrain\";", "            Name = \"Terrain\";\n            KeepPathing = true;\n            Cliffs.Add(Cliff.AtLevel(0, 0, 128, 128, 3, 1665950513));");
+            File.WriteAllText(Path.Combine(project, "Map.cs"), map);
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+
+            MapEnvironment source;
+            using (var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "map", "war3map.w3e"))))
+            {
+                source = reader.ReadMapEnvironment();
+            }
+
+            MapEnvironment written;
+            using (var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", "Terrain", "war3map.w3e"))))
+            {
+                written = reader.ReadMapEnvironment();
+            }
+
+            var raised = written.TerrainTiles.Select((tile, index) => (tile, index)).Where(pair => pair.tile.CliffLevel == 3 && source.TerrainTiles[pair.index].CliffLevel != 3).Select(pair => pair.index).ToList();
+            Assert.NotEmpty(raised);
+            Assert.Contains(CliffType.L_Grass, written.CliffTypes);
+            Assert.All(raised, index => Assert.Equal(written.CliffTypes.IndexOf(CliffType.L_Grass), written.TerrainTiles[index].CliffTexture));
+
+            MapPathingMap pathing;
+            using (var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", "Terrain", "war3map.wpm"))))
+            {
+                pathing = reader.ReadMapPathingMap();
+            }
+
+            Assert.Contains(pathing.Cells, cell => (cell & PathingType.Walk) != 0);
+
+            var generated = Path.Combine(project, "build", "generated");
+            var data = File.ReadAllText(Path.Combine(generated, "TerrainData.g.cs"));
+            Assert.Contains("public const int PathingColumns = " + pathing.Width + ";", data);
+            Assert.Matches(@"public static string StartingPathing\(\) => ""[A-Za-z0-9+/]+"";", data);
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            Assert.Contains("global::Moonwell.Terrain.InstallStartingPathing(global::Moonwell.Generated.TerrainData.PathingColumns, global::Moonwell.Generated.TerrainData.PathingRows, global::Moonwell.Generated.TerrainData.StartingPathing());", main);
+        }
+
+        [Fact]
         public void dropping_the_package_removes_the_grid()
         {
             var project = folders.TemporaryCopyOf("Maths");

@@ -331,12 +331,6 @@ namespace Moonwell.Build
             var references = new SortedSet<string>(StringComparer.Ordinal);
             var changed = comparer.Compute(name, kind, root, put, references);
 
-            // The game starts a hero at level 1; its ulev is the standard hero's (World Editor's Level), which only its Set reaches.
-            if (kind == "hero" && changed.ContainsKey("ulev"))
-            {
-                throw new BuildException($"{name} changes ulev: a hero starts at level 1; its level is not declared");
-            }
-
             return new DeclaredObject(
                 name,
                 kind,

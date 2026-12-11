@@ -674,9 +674,14 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_heros_level_set_by_id_is_an_error()
+        public void a_heros_level_set_by_id_is_declared_as_its_world_editor_level()
         {
-            AssertFails("HeroLevel", "HeroLevel.Veteran changes ulev: a hero starts at level 1; its level is not declared");
+            var project = MapProject.Find(Path.Combine(TestFolders.Fixture("ObjectErrors"), "HeroLevel"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            var declared = Declarations.Read(assembly, project, built.Standard, null);
+
+            Assert.Equal(3, Find(declared.Objects, "HeroLevel.Veteran").Changed["ulev"]);
         }
 
         [Fact]

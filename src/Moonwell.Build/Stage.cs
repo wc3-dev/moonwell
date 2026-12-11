@@ -1,5 +1,6 @@
 using Moonwell.MapFiles;
 using War3Net.Build.Extensions;
+using MapEnvironment = War3Net.Build.Environment.MapEnvironment;
 
 namespace Moonwell.Build
 {
@@ -64,6 +65,7 @@ namespace Moonwell.Build
         /// <param name="minimapPicture">The map class's minimap picture, for <see cref="MinimapPictures"/>; null or empty keeps the map's own.</param>
         /// <param name="terrainDds">True to write each terrain BLP of the assets also as a DXT5 DDS at the same path (<see cref="Images.WriteDds"/>).</param>
         /// <param name="cooldownScale">The map class's <c>CooldownScale</c>, for <see cref="CooldownSweep"/>; 1 writes no sweep model.</param>
+        /// <param name="stockAssets">The map class's <c>StockAssets</c> setting, for <see cref="ObjectFiles.Write"/>; null for none.</param>
         /// <exception cref="BuildException">The map has no script, or a declared list names a class that has no object.</exception>
         public static void Write(
             MapProject project,
@@ -76,9 +78,9 @@ namespace Moonwell.Build
             IReadOnlyList<LookFiles.RoundCopy>? rounds = null,
             LoadingScreenSetting? loadingScreen = null,
             IReadOnlyList<CommandButtonSetting>? commands = null,
-            string? minimapPicture = null, bool terrainDds = false, float cooldownScale = 1.0f)
+            string? minimapPicture = null, bool terrainDds = false, float cooldownScale = 1.0f, StockAssets? stockAssets = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings), log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings, stockAssets), log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
         }
 
         private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture, bool terrainDds, float cooldownScale)
@@ -260,28 +262,57 @@ namespace Moonwell.Build
             CommandSkin.Write(project, commands, log);
         }
 
-        // The w3e is copied as it is unless the map class added tiles to its list (decision 283); then War3Net writes it, which
-        // keeps every corner's bytes.
+        // The w3e is copied as it is unless the map class changed it: added tiles to its list (decision 283), or changed corners or
+        // the cliff list with its Cliffs; then War3Net writes it, which keeps every corner's bytes. The wpm is written only when Cliffs
+        // changed a cell of it.
         private static void WriteGround(MapProject project, War3Net.Build.Map map)
         {
             var staged = Path.Combine(project.StagedFolder, "war3map.w3e");
-            if (map.Environment is not { } ground || !File.Exists(staged))
+            if (map.Environment is { } ground && File.Exists(staged))
             {
-                return;
-            }
-
-            using (var reader = new BinaryReader(File.OpenRead(staged)))
-            {
-                if (reader.ReadMapEnvironment().TerrainTypes.Count == ground.TerrainTypes.Count)
+                MapEnvironment held;
+                using (var reader = new BinaryReader(File.OpenRead(staged)))
                 {
-                    return;
+                    held = reader.ReadMapEnvironment();
+                }
+
+                if (!SameGround(held, ground))
+                {
+                    using var file = map.GetEnvironmentFile()!;
+                    using var stream = file.MpqStream;
+                    using var written = File.Create(staged);
+                    stream.CopyTo(written);
                 }
             }
 
-            using var file = map.GetEnvironmentFile()!;
-            using var stream = file.MpqStream;
-            using var written = File.Create(staged);
-            stream.CopyTo(written);
+            if (map.PathingMap is { } pathing)
+            {
+                using var file = map.GetPathingMapFile()!;
+                using var stream = file.MpqStream;
+                using var written = File.Create(Path.Combine(project.StagedFolder, "war3map.wpm"));
+                stream.CopyTo(written);
+            }
+        }
+
+        // Whether two readings of a ground list the same tiles and cliff types and give every corner the same cliff level, cliff type and flags.
+        private static bool SameGround(MapEnvironment held, MapEnvironment ground)
+        {
+            if (held.TerrainTypes.Count != ground.TerrainTypes.Count || !held.CliffTypes.SequenceEqual(ground.CliffTypes) || held.TerrainTiles.Count != ground.TerrainTiles.Count)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < held.TerrainTiles.Count; index++)
+            {
+                var a = held.TerrainTiles[index];
+                var b = ground.TerrainTiles[index];
+                if (a.CliffLevel != b.CliffLevel || a.CliffTexture != b.CliffTexture || a.Flags != b.Flags)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         // An icon named BTN or PASBTN gets the grey copy a disabled button shows, unless the map or its assets have one (decision 250).

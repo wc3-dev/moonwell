@@ -27,6 +27,9 @@ namespace Moonwell
 
             /// <summary>Several shapes together.</summary>
             Union,
+
+            /// <summary>A set of whole 32 by 32 cells, given as rects.</summary>
+            Cells,
         }
 
         /// <summary>How the shape was made.</summary>
@@ -41,11 +44,26 @@ namespace Moonwell
         /// <summary>The radius of a circle.</summary>
         internal readonly float Radius;
 
+        /// <summary>The rects a cells shape is given to the game as, four numbers each (the middle of the first cell's x and y, then of the last's); empty otherwise.</summary>
+        internal readonly float[] Rects;
+
+        /// <summary>The keys of the cells of a cells shape, a row and a column in one number; null otherwise.</summary>
+        private readonly HashSet<int>? held;
+
         /// <summary>The shapes of a union, in the order given; empty otherwise.</summary>
         internal readonly AreaShape[] Parts;
 
         /// <summary>The World Editor region's name of a region shape; null for the others.</summary>
         private readonly string? regionName;
+
+        /// <summary>The side of a cell.</summary>
+        private const float CellSide = 32f;
+
+        /// <summary>The columns or rows either side of 0 that a cells shape holds; a cell's key is its row and column, each moved up by this, in one number.</summary>
+        private const int CellOffset = 4096;
+
+        /// <summary>The number a row is multiplied by in a cell's key: the columns there can be.</summary>
+        private const int CellKeys = 8192;
 
         /// <summary>The bounds, once known: made with the shape, except for a region and for shapes holding one, which are worked out on first use.</summary>
         [InStep("worked out at the first read from the region or the parts, the same on every machine, so bounds worked out first inside Local.For are those the others work out at their first read")]
@@ -55,8 +73,10 @@ namespace Moonwell
         [InStep("set with bounds, at their first read, which is the same on every machine")]
         private bool resolved;
 
-        private AreaShape(ShapeKind kind, Bounds bounds, bool resolved, string? regionName, Polygon? corners, Vector2 centre, float radius, AreaShape[] parts)
+        private AreaShape(ShapeKind kind, Bounds bounds, bool resolved, string? regionName, Polygon? corners, Vector2 centre, float radius, AreaShape[] parts, float[]? rects = null, HashSet<int>? held = null)
         {
+            Rects = rects ?? new float[0];
+            this.held = held;
             Kind = kind;
             this.bounds = bounds;
             this.resolved = resolved;
@@ -106,6 +126,81 @@ namespace Moonwell
 
             var bounds = Bounds.FromCorners(new Vector2(center.X - radius, center.Y - radius), new Vector2(center.X + radius, center.Y + radius));
             return new AreaShape(ShapeKind.Circle, bounds, true, null, null, center, radius, new AreaShape[0]);
+        }
+
+        /// <summary>
+        /// A set of whole 32 by 32 cells, each named by any point inside it (a cell is the one whose x and y run from a multiple of 32,
+        /// as a region's do). The game gives the area exactly those cells, as one region of rects: the cells of a row run are one rect,
+        /// and runs of the same columns on rows next to each other are one. <c>Contains</c> is true for a point inside any of the cells,
+        /// the cells' edges counted as for a rect. A shape of cells is only whole cells, so unlike a polygon or a circle it adds no cell
+        /// of its own centre. No point, or a point outside the world (past 131,072 either way), throws ArgumentException.
+        /// </summary>
+        [LocalSafe]
+        public static AreaShape Cells(IEnumerable<Vector2> points)
+        {
+            if (points == null)
+            {
+                throw new ArgumentException("Cells needs points.");
+            }
+
+            var held = new HashSet<int>();
+            foreach (var point in points)
+            {
+                var column = (int)MathF.Floor(point.X / CellSide);
+                var row = (int)MathF.Floor(point.Y / CellSide);
+                if (!(column >= -CellOffset && column < CellOffset && row >= -CellOffset && row < CellOffset))
+                {
+                    throw new ArgumentException("Cells was given the point " + point.X + ", " + point.Y + ", outside the world.");
+                }
+
+                held.Add((row + CellOffset) * CellKeys + column + CellOffset);
+            }
+
+            if (held.Count == 0)
+            {
+                throw new ArgumentException("Cells needs at least one point.");
+            }
+
+            var keys = new List<int>(held);
+            keys.Sort();
+            var rects = new List<float>();
+            var open = new Dictionary<int, int>();
+            var at = 0;
+            var minColumn = int.MaxValue;
+            var maxColumn = int.MinValue;
+            while (at < keys.Count)
+            {
+                var row = keys[at] / CellKeys;
+                var first = keys[at] % CellKeys;
+                var last = first;
+                at++;
+                while (at < keys.Count && keys[at] / CellKeys == row && keys[at] % CellKeys == last + 1)
+                {
+                    last++;
+                    at++;
+                }
+
+                minColumn = Math.Min(minColumn, first);
+                maxColumn = Math.Max(maxColumn, last);
+                var run = first * CellKeys + last;
+                if (open.TryGetValue(run, out var index) && rects[index + 3] == (row - 1 - CellOffset) * CellSide + CellSide / 2f)
+                {
+                    rects[index + 3] = (row - CellOffset) * CellSide + CellSide / 2f;
+                }
+                else
+                {
+                    open[run] = rects.Count;
+                    rects.Add((first - CellOffset) * CellSide + CellSide / 2f);
+                    rects.Add((row - CellOffset) * CellSide + CellSide / 2f);
+                    rects.Add((last - CellOffset) * CellSide + CellSide / 2f);
+                    rects.Add((row - CellOffset) * CellSide + CellSide / 2f);
+                }
+            }
+
+            var minRow = keys[0] / CellKeys - CellOffset;
+            var maxRow = keys[keys.Count - 1] / CellKeys - CellOffset;
+            var bounds = Bounds.FromCorners(new Vector2((minColumn - CellOffset) * CellSide, minRow * CellSide), new Vector2((maxColumn - CellOffset + 1) * CellSide, (maxRow + 1) * CellSide));
+            return new AreaShape(ShapeKind.Cells, bounds, true, null, null, bounds.Center, 0f, new AreaShape[0], rects.ToArray(), held);
         }
 
         /// <summary>The shapes together: a point is inside when it is inside any of them. At least one is needed, else ArgumentException.</summary>
@@ -202,6 +297,11 @@ namespace Moonwell
                 return Corners!.Contains(x, y);
             }
 
+            if (Kind == ShapeKind.Cells)
+            {
+                return CellHolds(x, y);
+            }
+
             if (Kind == ShapeKind.Circle)
             {
                 var dx = x - Centre.X;
@@ -218,6 +318,14 @@ namespace Moonwell
             }
 
             return false;
+        }
+
+        /// <summary>Whether the cell that holds a point is one of a cells shape's.</summary>
+        private bool CellHolds(float x, float y)
+        {
+            var column = (int)MathF.Floor(x / CellSide);
+            var row = (int)MathF.Floor(y / CellSide);
+            return column >= -CellOffset && column < CellOffset && row >= -CellOffset && row < CellOffset && held!.Contains((row + CellOffset) * CellKeys + column + CellOffset);
         }
 
         /// <summary>Whether a point is inside the true shape.</summary>

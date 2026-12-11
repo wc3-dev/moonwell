@@ -191,7 +191,8 @@ namespace Moonwell.Objects.Tests
                 {
                     var value = field.GetCustomAttribute<GameValueAttribute>();
                     Assert.True(value != null, $"{type.Name}.{field.Name} has no GameValue");
-                    Assert.NotEqual("", value!.Text);
+                    // Only the None of a single choice the game's data leaves empty has the empty text.
+                    Assert.True(value!.Text.Length > 0 || (!flags && field.Name == "None"), $"{type.Name}.{field.Name} has an empty game value");
                     if (flags)
                     {
                         var number = Convert.ToInt64(field.GetValue(null));
@@ -199,6 +200,33 @@ namespace Moonwell.Objects.Tests
                     }
                 }
             }
+        }
+
+        [Theory]
+        [InlineData(typeof(AttributeType))]
+        [InlineData(typeof(MoveType))]
+        [InlineData(typeof(ShadowImage))]
+        [InlineData(typeof(WeaponType))]
+        public void a_choice_the_data_leaves_empty_has_a_none_of_the_empty_text(Type type)
+        {
+            var none = type.GetField("None", BindingFlags.Public | BindingFlags.Static)!;
+
+            Assert.Equal(string.Empty, none.GetCustomAttribute<GameValueAttribute>()!.Text);
+            Assert.Equal(type.GetFields(BindingFlags.Public | BindingFlags.Static).Length - 1, (int)none.GetRawConstantValue()!);
+            Assert.Equal((int)none.GetRawConstantValue()!, ChoiceTextsFor(type, string.Empty));
+            Assert.Equal(0, ChoiceTextsFor(type, null));
+        }
+
+        private static int ChoiceTextsFor(Type type, string? text)
+        {
+            var number = typeof(StandardValues).Assembly.GetType("Moonwell.Objects.ChoiceTexts")!.GetMethod("Number", BindingFlags.Static | BindingFlags.NonPublic)!;
+            return (int)number.Invoke(null, new object?[] { type, text })!;
+        }
+
+        [Fact]
+        public void a_choice_with_no_none_reads_the_empty_text_as_its_first()
+        {
+            Assert.Equal(0, ChoiceTextsFor(typeof(ArmorType), string.Empty));
         }
 
         [Fact]

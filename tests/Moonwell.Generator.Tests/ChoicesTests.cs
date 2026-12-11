@@ -245,6 +245,20 @@ public class ChoicesTests
     }
 
     [Fact]
+    public void a_choice_the_data_leaves_empty_gets_a_none_member_of_the_empty_text_after_the_listed_ones()
+    {
+        var weapon = Choices.Make("weaponType", "string", new[] { Entry(0, "normal", "LABEL"), Entry(1, "missile", "LABEL") }, _ => "");
+        var armor = Choices.Make("armorType", "string", new[] { Entry(0, "Flesh", "LABEL") }, _ => "");
+
+        var result = Choices.WithEmptyChoice(new Dictionary<string, ChoiceType> { ["weaponType"] = weapon, ["armorType"] = armor });
+
+        Assert.Equal(new[] { ("Normal", 0, "normal"), ("Missile", 1, "missile"), ("None", 2, "") }, result["weaponType"].Members.Select(member => (member.Name, member.Value, member.Text)));
+        Assert.Single(result["armorType"].Members);
+        var source = ObjectsWriter.Choices(new[] { result["weaponType"] });
+        Assert.Contains("[global::Moonwell.Objects.GameValue(\"\")]\n        None = 2,", source);
+    }
+
+    [Fact]
     public void a_sound_is_a_part_of_core_weapon_sound_with_its_numbers_and_none_as_nothing()
     {
         var sound = Choices.Make("combatSound", "string", new[] { Entry(0, "MetalHeavySlice", "LABEL"), Entry(1, "WoodLightBash", "LABEL") }, _ => "");
