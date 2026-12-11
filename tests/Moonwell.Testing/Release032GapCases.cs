@@ -130,6 +130,21 @@ namespace Moonwell.Testing
             Expect.True(!Unit.Of(second)!.IsUnderConstruction, "cancelled");
         }
 
+        /// <summary>Notes whether the unit was hidden when a unit of the type was created.</summary>
+        private sealed class HiddenAtCreation : GameComponent
+        {
+            public Unit? Old;
+            public bool OldWasHidden;
+
+            public override void OnUnitCreated(Unit createdUnit)
+            {
+                if (createdUnit.TypeId == Knight)
+                {
+                    OldWasHidden = Old!.IsHidden;
+                }
+            }
+        }
+
         /// <summary>Replace makes the new unit at the old one's place for its owner, sets life by the state, moves a mine's gold and removes the old unit.</summary>
         public static void ReplaceUnit(FakeWorld world)
         {
@@ -142,7 +157,9 @@ namespace Moonwell.Testing
                 old.PlaceAt(120.0f, 240.0f);
                 old.FaceNow(90.0f);
                 old.Resources = 500;
+                var seen = Game.Instance.Add(new HiddenAtCreation { Old = old });
                 var made = old.Replace(Knight, Game.Instance, state);
+                Expect.True(seen.OldWasHidden, "the old one is hidden before the new one is made, as ReplaceUnitBJ does (the fake world does no pushing, so the place the game would push to is not shown here): " + state);
                 Expect.True(made != null, "a unit came: " + state);
                 Expect.True(made is BigKnight, "of the class: " + state);
                 Expect.True(!old.Exists, "the old one is removed: " + state);
