@@ -96,6 +96,10 @@ public static class Choices
         "attributeType", "lightningEffect", "moveType", "upgradeEffect", "weaponType",
     };
 
+    // The single choices the game's data leaves empty on some objects (decision 253): a hero with no primary attribute, a unit with
+    // no weapon, no move type or no shadow. Each has a None member for the empty text.
+    private static readonly HashSet<string> EmptyTypes = new(StringComparer.Ordinal) { "attributeType", "moveType", "shadowImage", "weaponType" };
+
     // The values that are codes in types whose other values read well (decision 96): World Editor calls standon Walkable.
     private static readonly HashSet<string> CodedValues = new(StringComparer.Ordinal) { "fort", "nonsapper", "peon", "sapper", "standon" };
 
@@ -312,6 +316,31 @@ public static class Choices
                 }
             }
 
+            result[type] = choice with { Members = members };
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The choice types whose standard values may be empty (<see cref="EmptyTypes"/>: a hero with no primary attribute, a unit with
+    /// no weapon, move type or shadow) with a member for the empty text, <c>None</c>, after the listed ones. The member's text is
+    /// empty and its number the next one after the others'. Other types are returned as they are.
+    /// </summary>
+    /// <param name="choices">The choice types by type.</param>
+    public static IReadOnlyDictionary<string, ChoiceType> WithEmptyChoice(IReadOnlyDictionary<string, ChoiceType> choices)
+    {
+        var result = new SortedDictionary<string, ChoiceType>(StringComparer.Ordinal);
+        foreach (var (type, choice) in choices)
+        {
+            if (!EmptyTypes.Contains(type) || choice.Flags || choice.Members.Any(member => member.Name == "None" || member.Text.Length == 0))
+            {
+                result[type] = choice;
+                continue;
+            }
+
+            var members = choice.Members.ToList();
+            members.Add(new ChoiceMember("None", choice.Members.Max(member => member.Value) + 1, string.Empty, Array.Empty<string>(), "None"));
             result[type] = choice with { Members = members };
         }
 

@@ -490,6 +490,11 @@ public static class ObjectsWriter
             return $"{Xml(member.Label)}: the game's \"{Xml(member.Text)}\".";
         }
 
+        if (member.Text.Length == 0)
+        {
+            return "None: the game's data leaves the field empty, as it does for a standard object that has no value here.";
+        }
+
         var label = Xml(member.Label.Length > 0 ? member.Label : member.Text);
         var shown = label + ".";
         if (choice.IsCoded(member.Text) && !string.Equals(member.Name, member.Text, StringComparison.OrdinalIgnoreCase))

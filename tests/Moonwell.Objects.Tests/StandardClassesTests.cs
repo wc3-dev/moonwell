@@ -716,7 +716,7 @@ namespace Moonwell.Objects.Tests
                         if (level <= 1)
                         {
                             var entries = (IReadOnlyList<object>)property.PropertyType.GetProperty("Entries", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(read)!;
-                            var ids = text.Split(',').Select(id => id.Trim()).Where(id => id.Length > 0).Distinct();
+                            var ids = text.Split(',').Select(id => id.Trim()).Where(id => id.Length > 0);
                             Assert.True(ids.SequenceEqual(entries.Select(Id)), where);
                         }
                     }

@@ -310,17 +310,19 @@ namespace Moonwell.Build
                     break;
                 case "Moonwell.Objects.ObjectList`1":
                     WholeList(
+                        className,
                         field,
                         (IReadOnlyList<object>)type.GetProperty("Entries", Internal)!.GetValue(value)!,
                         (IReadOnlyList<object>)type.GetProperty("Standard", Internal)!.GetValue(value)!,
                         (IReadOnlyList<object[]>)type.GetProperty("Changes", Internal)!.GetValue(value)!,
+                        (IReadOnlyDictionary<int, IReadOnlyList<object[]>>)type.GetProperty("LevelChanges", Internal)!.GetValue(value)!,
                         root,
                         levels,
                         changed,
                         references);
                     break;
                 case "Moonwell.Objects.ObjectRef`1":
-                    WholeReference(field, (Type?)type.GetProperty("Type", Internal)!.GetValue(value), root, levels, changed, references);
+                    WholeReference(field, type.GetProperty("Entry", Internal)!.GetValue(value), root, levels, changed, references);
                     break;
                 default:
                     var typed = InFieldsType(field, value);
@@ -374,15 +376,20 @@ namespace Moonwell.Build
         // The list as the constructor left it. A list the constructor did not change is not written. A field with levels has
         // a list for each level: what the constructor did to its list (added, removed, replaced, set) is done again to each
         // level's own standard list (decision 72), and every level is written when any one differs from its standard list.
-        private void WholeList(StandardData.ObjectField field, IReadOnlyList<object> entries, IReadOnlyList<object> started, IReadOnlyList<object[]> changes, string root, int levels, SortedDictionary<string, object?> changed, ISet<string> references)
+        private void WholeList(string className, StandardData.ObjectField field, IReadOnlyList<object> entries, IReadOnlyList<object> started, IReadOnlyList<object[]> changes, IReadOnlyDictionary<int, IReadOnlyList<object[]>> levelChanges, string root, int levels, SortedDictionary<string, object?> changed, ISet<string> references)
         {
             var classes = new HashSet<string>(classNames.Values, StringComparer.Ordinal);
-            foreach (var entry in entries.Concat(changes.SelectMany(change => change.Skip(1))))
+            foreach (var entry in entries.Concat(changes.Concat(levelChanges.Values.SelectMany(one => one)).SelectMany(change => change.Skip(1))))
             {
                 if (entry is Type type)
                 {
                     classes.Add(MapClasses.Describe(type));
                 }
+            }
+
+            if (!field.PerLevel && levelChanges.Count > 0)
+            {
+                throw new BuildException($"{className}: {field.Id} has no list for each level, so At({levelChanges.Keys.First()}) has no level to change; change the list itself");
             }
 
             if (!field.PerLevel)
@@ -403,7 +410,7 @@ namespace Moonwell.Build
             for (var level = 1; level <= levels; level++)
             {
                 var standardList = NamesOf(standard.Value(root, field.Id, level, set));
-                var list = Replayed(standardList, changes);
+                var list = Replayed(standardList, levelChanges.TryGetValue(level, out var own) ? changes.Concat(own).ToList() : changes);
                 differs |= !list.SequenceEqual(standardList);
                 lists.Add(list.ToArray());
             }
@@ -420,7 +427,7 @@ namespace Moonwell.Build
             }
         }
 
-        // A list's changes done again on another list, as ObjectList does them: add at the end unless there, remove the first,
+        // A list's changes done again on another list, as ObjectList does them: add at the end unless there (append: always), remove the first,
         // set the whole list, replace in the old one's place (or only take the old one out when the new one is there).
         private static List<string> Replayed(IReadOnlyList<string> start, IReadOnlyList<object[]> changes)
         {
@@ -436,6 +443,9 @@ namespace Moonwell.Build
                             list.Add(names[0]);
                         }
 
+                        break;
+                    case "append":
+                        list.Add(names[0]);
                         break;
                     case "remove":
                         list.Remove(names[0]);
@@ -500,38 +510,42 @@ namespace Moonwell.Build
             for (var i = 0; i < refs.Length; i++)
             {
                 var reference = refs.GetValue(i)!;
-                var target = (Type?)reference.GetType().GetProperty("Type", Internal)!.GetValue(reference);
+                var target = reference.GetType().GetProperty("Entry", Internal)!.GetValue(reference);
                 if (target == null)
                 {
                     continue;
                 }
 
-                var name = MapClasses.Describe(target);
+                var name = NameOf(target);
                 var names = NamesOf(standard.Value(root, field.Id, i + 1, set));
-                if (names.Count == 1 && names[0] == name)
+                if (SameReference(names, name))
                 {
                     continue;
                 }
 
                 changed[Key(field.Id, i + 1)] = name;
-                references.Add(name);
+                if (target is Type)
+                {
+                    references.Add(name);
+                }
             }
         }
 
-        private void WholeReference(StandardData.ObjectField field, Type? target, string root, int levels, SortedDictionary<string, object?> changed, ISet<string> references)
+        // The reference's entry: a class, the id of an object with no class, or "" for a reference cleared to none.
+        private void WholeReference(StandardData.ObjectField field, object? target, string root, int levels, SortedDictionary<string, object?> changed, ISet<string> references)
         {
             if (target == null)
             {
                 return;
             }
 
-            var name = MapClasses.Describe(target);
+            var name = NameOf(target);
             var levelKeys = field.PerLevel ? levels : 0;
             var differs = false;
             for (var level = field.PerLevel ? 1 : 0; level <= levelKeys; level++)
             {
                 var names = NamesOf(standard.Value(root, field.Id, level, set));
-                differs |= names.Count != 1 || names[0] != name;
+                differs |= !SameReference(names, name);
             }
 
             if (!differs)
@@ -544,7 +558,16 @@ namespace Moonwell.Build
                 changed[field.PerLevel ? Key(field.Id, level) : field.Id] = name;
             }
 
-            references.Add(name);
+            if (target is Type)
+            {
+                references.Add(name);
+            }
+        }
+
+        // Whether the standard object's names are what a reference of this name holds: one name, or none for a cleared reference.
+        private static bool SameReference(IReadOnlyList<string> names, string name)
+        {
+            return name.Length == 0 ? names.Count == 0 : names.Count == 1 && names[0] == name;
         }
 
         // The class names of a standard list's ids, each trimmed and an empty one left out (the Hydra's abilities are
@@ -628,7 +651,9 @@ namespace Moonwell.Build
             {
                 if (string.IsNullOrEmpty(text) && !field.Choice.Flags)
                 {
-                    return false;
+                    // An empty value is the choice's None where it has one, and no member's otherwise.
+                    var none = field.Choice.Members.FirstOrDefault(member => member.Text.Length == 0);
+                    return none != null && Convert.ToInt32(value, CultureInfo.InvariantCulture) == none.Number;
                 }
 
                 return Convert.ToInt32(value, CultureInfo.InvariantCulture) == field.Choice.Number(text);
