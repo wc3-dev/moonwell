@@ -833,8 +833,8 @@ public sealed class KillCounter : UnitComponent
   A game or player component added while the game starts, from an `OnGameStart` or an `OnAdded` that runs then, is
   started too: it hears `OnGameStart` once in that start, after the components there, in the order added, and so does a
   component that one adds. A component added after the start, from a timer or an event, hears none: do its work in
-  `OnAdded`. The one case left is a game component added by a player component's `OnGameStart`, which is not started
-  either (the game's components start first). A component put in `Components` is added before the start and runs as any
+  `OnAdded`. This holds wherever it is added from: the start goes round again, the game's new components first, then each
+  player's in slot order, until no component is new, and each starts once. A component put in `Components` is added before the start and runs as any
   other.
 - A hero's own reactions, `OnLevelUp(int reachedLevel)` and `OnSkillLearned(Ability learnedAbility)`, go on a hero
   class or a `UnitComponent`, where they run only for a hero. The game fires one event for a jump of several levels,
