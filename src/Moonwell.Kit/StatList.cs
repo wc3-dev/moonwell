@@ -157,8 +157,14 @@ namespace Moonwell
         /// <summary>A number as the list shows it: rounded to the decimals (0 to 2), with no trailing zeros, and a minus when it is below 0.</summary>
         internal static string Number(float value, int decimals)
         {
+            // A float of 2^24 or more has no fraction, and its scaled value could overflow an int: print its digits. Below it the scaling is done in doubles, as the game's Lua does it, so a float's own rounding cannot move a digit.
+            if (Math.Abs(value) >= 16777216.0f)
+            {
+                return Digits(value);
+            }
+
             var scale = decimals == 0 ? 1 : decimals == 1 ? 10 : 100;
-            var scaled = (int)Math.Floor(Math.Abs(value) * scale + 0.5f);
+            var scaled = (int)Math.Floor((double)Math.Abs(value) * scale + 0.5);
             var text = (scaled / scale).ToString();
             var part = scaled % scale;
             if (part != 0)
@@ -168,6 +174,26 @@ namespace Moonwell
             }
 
             return value < 0.0f && scaled != 0 ? "-" + text : text;
+        }
+
+        /// <summary>The digits of a float with no fraction, and a minus below 0. It divides doubles by ten and never converts a large number to an int or a long, so .NET and Lua print the same text. shortcut: a number past 15 digits holds at 999999999999999, and NaN prints as that too; the digits of a float that large are not all exact anyway.</summary>
+        private static string Digits(float value)
+        {
+            var left = Math.Floor((double)Math.Abs(value));
+            if (!(left < 1.0E15))
+            {
+                left = 999999999999999.0;
+            }
+
+            var text = "";
+            while (left >= 1.0)
+            {
+                var next = Math.Floor(left / 10.0);
+                text = (int)(left - next * 10.0) + text;
+                left = next;
+            }
+
+            return value < 0.0f ? "-" + text : text;
         }
 
         /// <summary>The name of what holds a modifier: an item's carry gives its item's class name, a buff or another component its class name, the game "Game", a player "Player" and its number. The names are the same on every machine.</summary>
