@@ -6060,7 +6060,8 @@ A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of 
 before, and `FromCode(player, rest)` reads it. A longer code is typed in numbered parts, up to 8, which is about 565 bytes
 of save. `save.Lines` (since 0.39.0), set by `SaveGame.Save`, holds the lines to show the player, each one to type after
 `-load `: one line for a short code, `1/3 ...`, `2/3 ...`, `3/3 ...` for a long one, and none for a save that needs more
-than 8 parts (a development build reports it; it still loads from its file). A part line is the number and the count,
+than 8 parts, which is too long to type: nothing is reported for it, as the save went to its file and loads from there
+as any save does, so a map shows the player a code only when `save.Lines` has lines. A part line is the number and the count,
 then letters: 2 for the code's tag, 2 for the part's check and up to 113 of the code. `SaveGame.Typed(player, rest)`
 (since 0.39.0) takes each line the player types and says what it made:
 

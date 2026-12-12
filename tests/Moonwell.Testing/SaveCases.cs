@@ -170,19 +170,18 @@ namespace Moonwell.Testing
             Expect.True(SaveGame.FromCode<CaseSettings>(Player.One, old) == null, "another key");
         }
 
-#if DEBUG
-        /// <summary>A save that needs more than 8 parts has no lines to type and is reported in a development build.</summary>
-        public static void TooLongReported(FakeWorld world)
+        /// <summary>A save too long for 8 parts goes to its named file and reads back, with no report of chat length and no lines to type: the code is for typing only when it fits.</summary>
+        public static void TooLongToTypeNotReported(FakeWorld world)
         {
             Register(world);
             var save = new CaseSettings { Note = Letters(600) };
-            SaveGame.Save(Player.One, save);
-            Expect.Equal(1, world.Logged.Count, "reported");
-            Expect.True(world.Logged[0].Contains("parts"), "the report: " + world.Logged[0]);
-            Expect.Equal(0, save.Lines.Count, "no lines");
+            SaveGame.Save(Player.One, save, "paladin");
+            Expect.Equal(0, world.Logged.Count, "nothing reported: " + (world.Logged.Count > 0 ? world.Logged[0] : ""));
+            Expect.Equal(0, save.Lines.Count, "no lines to type");
+            Expect.True(save.Code.Length > 904, "the code is past 8 parts: " + save.Code.Length);
+            Expect.True(world.Files.ContainsKey("Map\\paladin.pld"), "the file is written");
             Expect.Equal(save.Note, SaveGame.FromCode<CaseSettings>(Player.One, save.Code)!.Note, "it still reads back");
         }
-#endif
 
         /// <summary>A code that fits a chat line is one line, the code itself, as before; a longer one is numbered parts that each fit.</summary>
         public static void LinesOfASave(FakeWorld world)

@@ -43,7 +43,7 @@ namespace Moonwell
 
         /// <summary>
         /// What the player types to load the save on another computer, after <c>-load </c>, one line each; empty until the last
-        /// <see cref="Save"/>, and when the code needs more than 8 parts (it still loads from its file). A code that fits a chat
+        /// <see cref="Save"/>, and when the code needs more than 8 parts: it is too long to type, and nothing is reported, as it still loads from its file. A code that fits a chat
         /// line is one line, the code itself; a longer one is numbered parts, <c>1/3 ...</c>, <c>2/3 ...</c>, <c>3/3 ...</c>, typed
         /// in order and read with <see cref="Typed"/> (since 0.39.0).
         /// </summary>
@@ -177,13 +177,9 @@ namespace Moonwell
                 return lines;
             }
 
-            lines = SaveParts.Split(code);
-            if (lines.Count == 0)
-            {
-                Dev.Report("SaveGame.Save", Names.NameOf(save) + "'s code is " + code.Length + " letters, more than the " + SaveParts.MostParts + " parts of a chat line each hold: it still loads from its file, but cannot be typed");
-            }
-
-            return lines;
+            // No report when it needs more than 8 parts: the save went to its file, which has no limit, and Lines is empty, so a map
+            // that shows what to type shows nothing for it.
+            return SaveParts.Split(code);
         }
 
         private static SaveGame? Decode(Codec codec, Player player, string text)
