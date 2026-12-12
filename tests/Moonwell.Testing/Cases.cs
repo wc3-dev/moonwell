@@ -2326,6 +2326,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
             list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
             list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });
+            list.Add(new Case { Name = "frames.animated-image-cleared-frames-stop", Run = AnimatedImageCases.ClearedFramesStop });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
             list.Add(new Case { Name = "frames.tween-new-stops-old", Run = TweenCases.NewStopsOld });
