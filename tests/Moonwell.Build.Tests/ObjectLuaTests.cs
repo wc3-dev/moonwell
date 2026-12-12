@@ -972,7 +972,19 @@ namespace Moonwell.Build.Tests
                 var folder = folders.TemporaryCopyOf(fixture);
 
                 var project = MapProject.Find(folder);
-                var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+                var buildLog = new StringWriter();
+                string assembly;
+                try
+                {
+                    assembly = DotnetBuild.Run(project, false, buildLog);
+                }
+                catch (BuildException failure)
+                {
+                    var lines = buildLog.ToString().Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0).ToList();
+                    var errors = lines.Where(line => line.Contains(" error ", StringComparison.Ordinal)).Distinct().Take(20).ToList();
+                    throw new BuildException(failure.Message + " (fixture " + fixture + ")" + Environment.NewLine + string.Join(Environment.NewLine, errors.Count > 0 ? errors : lines.TakeLast(30)));
+                }
+
                 Standard = StandardData.Read(Path.Combine(Path.GetDirectoryName(assembly)!, "Moonwell.Objects.dll"));
                 var settings = MapSettingsReader.Read(assembly, project);
                 var map = SourceMap.Open(project, settings, TextWriter.Null);
