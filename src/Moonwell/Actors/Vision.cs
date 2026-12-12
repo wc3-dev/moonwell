@@ -83,9 +83,12 @@ namespace Moonwell
             // LiveVisions.All is in request order, and a vision made again keeps its place in it.
             var inGroup = new bool[LiveVisions.All.Count];
             var group = new List<Vision> { vision };
-            for (var next = 0; next < group.Count; next++)
+            // A while, not a for: CSharp.lua writes a for over a count as a numeric for, whose bound is read once, and the group grows in the loop.
+            var next = 0;
+            while (next < group.Count)
             {
                 var member = group[next];
+                next++;
                 for (var i = 0; i < LiveVisions.All.Count; i++)
                 {
                     var other = LiveVisions.All[i];
