@@ -3970,7 +3970,8 @@ public class GuardTests
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
   with no map, read the base field (100).
 - Every order holds the unit 0.16 s (8 steps) before it starts, a repeat of the same order too, as the game holds a
-  unit up at each order. Then a move walks straight at the move speed and ends on the point. An attack on a unit chases
+  unit up at each order. Then a move walks straight at the move speed and ends on the point; a speed set on the way is
+  the speed of the steps after it (the walk is planned again from where the unit stands). An attack on a unit chases
   to its range and swings at each cooldown, until the target is dead or gone. `smart` attacks an enemy and walks to
   anything else. An attack to a point fights the nearest enemy within acquisition range on the way, then walks on. Hold
   position never moves and swings at an enemy within range, its `CurrentOrder` reading "" as in the game. `stop` leaves
