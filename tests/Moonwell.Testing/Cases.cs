@@ -344,6 +344,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.loaded-do-not-fight", Run = SimulationReportedCases.LoadedUnitsDoNotFight });
             list.Add(new Case { Name = "simulation.attack-on-hidden-ends", Run = SimulationReportedCases.AttackOnAHiddenUnitWalksUpAndEnds });
             list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.arrow-in-the-air", Run = SimulationHideFightCases.HideWithTheArrowInTheAir });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.load-before-landing", Run = SimulationHideFightCases.LoadBeforeTheSwingLands });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-melee", Run = SimulationHideFightCases.HideWithAnOrderedAttack });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-arrow", Run = SimulationHideFightCases.HideWithAnOrderedShot });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.backswing", Run = SimulationHideFightCases.HideInTheBackswing });
         }
 
         /// <summary>Adds the cases for the AI package: brains, their loop, facts and blackboards, brain orders, full control, and utility AI.</summary>
