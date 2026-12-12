@@ -2565,6 +2565,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "vision.modifiers", Run = LookCases.VisionModifiers });
             list.Add(new Case { Name = "vision.newest-wins", Run = LookCases.VisionNewestWins });
             list.Add(new Case { Name = "vision.apart-adds-alone", Run = LookCases.VisionApartAddsAlone });
+            list.Add(new Case { Name = "vision.chain-keeps-order", Run = LookCases.VisionChainKeepsOrder });
             list.Add(new Case { Name = "vision.fog-toggles", Run = LookCases.FogToggles });
             list.Add(new Case { Name = "minimap.pings", Run = LookCases.Pings });
             list.Add(new Case { Name = "minimap.icon-at-place", Run = LookCases.IconAtPlace });

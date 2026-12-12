@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Moonwell.Testing
 {
     /// <summary>Cases that check weather, lightning, vision, pings and minimap icons: what the game is asked, and how each ends.</summary>
@@ -361,6 +363,30 @@ namespace Moonwell.Testing
             Expect.Equal(true, world.Visions[0].Ended, "the first ended");
             Player.Two.Reveal(0f, 0f, 100f, holder);
             Expect.Equal(9, world.Visions.Count, "another player's vision is made alone");
+        }
+
+        /// <summary>A reveal, a hide and a reveal in a chain: the newest still wins wherever two meet, though the first and the last share no ground.</summary>
+        public static void VisionChainKeepsOrder(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new Holder());
+            Player.One.Reveal(0f, 0f, 500f, holder);
+            Player.One.Hide(750f, 0f, 500f, holder);
+            Player.One.Reveal(1500f, 0f, 500f, holder);
+
+            // The game keeps the oldest modifier where two meet, so the live ones must be in the order newest first.
+            var live = new List<float>();
+            foreach (var vision in world.Visions)
+            {
+                if (!vision.Ended)
+                {
+                    live.Add(vision.X);
+                }
+            }
+
+            Expect.Equal(3, live.Count, "three live modifiers");
+            Expect.Near(1500f, live[0], "the newest reveal first");
+            Expect.Near(750f, live[1], "then the hide");
+            Expect.Near(0f, live[2], "then the oldest reveal");
         }
 
         /// <summary>Game.Fog and Game.BlackMask read and set the game's.</summary>
