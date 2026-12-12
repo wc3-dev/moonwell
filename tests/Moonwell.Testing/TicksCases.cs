@@ -113,6 +113,21 @@ namespace Moonwell.Testing
             Expect.Equal(1, ran, "in the next");
         }
 
+        /// <summary>A system a command adds first runs in the tick after the command, as one a system adds does.</summary>
+        public static void AddInCommand(FakeWorld world)
+        {
+            var ticks = Make(out _);
+            var seen = new List<int>();
+            ticks.Post(() => { ticks.Add(() => { seen.Add(ticks.Tick); }); });
+            ticks.Step(2);
+            Expect.Equal("1", string.Join(" ", seen), "not in the tick of the command");
+
+            var every = new List<int>();
+            ticks.Post(() => { ticks.Add(() => { every.Add(ticks.Tick); }, 3, 2); });
+            ticks.Step(6);
+            Expect.Equal("5", string.Join(" ", every), "tick 2 is the command's own, so the first turn is tick 5");
+        }
+
         /// <summary>An error in a command or a system is reported and the others still run; the failing one runs again next time.</summary>
         public static void ErrorsDoNotStopOthers(FakeWorld world)
         {

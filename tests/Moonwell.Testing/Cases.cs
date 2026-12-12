@@ -908,6 +908,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ticks.queue-order", Run = TicksCases.QueueOrder });
             list.Add(new Case { Name = "ticks.removal-during-tick", Run = TicksCases.RemovalDuringTick });
             list.Add(new Case { Name = "ticks.add-during-tick", Run = TicksCases.AddDuringTick });
+            list.Add(new Case { Name = "ticks.add-in-command", Run = TicksCases.AddInCommand });
             list.Add(new Case { Name = "ticks.errors-do-not-stop-others", Run = TicksCases.ErrorsDoNotStopOthers });
             list.Add(new Case { Name = "ticks.deterministic", Run = TicksCases.Deterministic });
             list.Add(new Case { Name = "ticks.master-timer", Run = TicksCases.MasterTimer });
