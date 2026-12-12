@@ -2725,6 +2725,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.stages", Run = StatCases.Stages });
             list.Add(new Case { Name = "stats.game-stages", Run = StatCases.GameStages });
             list.Add(new Case { Name = "stats.change", Run = StatCases.Change });
+            list.Add(new Case { Name = "stats.reset-least-announces", Run = StatCases.ResetLeastAnnounces });
             list.Add(new Case { Name = "stats.stacking-strongest", Run = StatCases.StackingStrongest });
             list.Add(new Case { Name = "stats.stacking-rules", Run = StatCases.StackingRules });
             list.Add(new Case { Name = "stats.reading", Run = StatCases.Reading });
