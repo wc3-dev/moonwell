@@ -38,7 +38,7 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void the_old_border_opens_on_plain_land_and_stays_blocked_on_a_cliff_a_ramp_water_and_blight()
+        public void the_old_border_opens_on_land_and_blight_and_stays_blocked_on_a_cliff_a_ramp_and_water()
         {
             var project = Ringed(folders.TemporaryCopyOfSample(), true);
 
@@ -52,10 +52,12 @@ namespace Moonwell.Build.Tests
             Assert.Equal(Border, cells[((32 + 29) * 4 * 512) + ((32 + 1) * 4)]);
             Assert.Equal(Border, cells[((32 + 60) * 4 * 512) + ((32 + 30) * 4) + 3]);
             Assert.Equal(Border, cells[((32 + 30) * 4 * 512) + ((32 + 60) * 4) + (3 * 512)]);
-            Assert.Equal(Border, cells[((32 + 61) * 4 * 512) + ((32 + 44) * 4)]);
-            Assert.Equal(46848 + 256, cells.Count(cell => cell == Border));
-            Assert.Contains("opened 22016 cells of the old border", output);
-            Assert.Contains("left 256 blocked: 64 cells of a cliff, 64 of a ramp, 64 of water, 64 of blight", output);
+
+            // Blight only stops building: the cell is open ground with the blight flag.
+            Assert.Equal(0x60, cells[((32 + 61) * 4 * 512) + ((32 + 44) * 4)]);
+            Assert.Equal(64, cells.Count(cell => cell == 0x60));
+            Assert.Equal(46848 + 192, cells.Count(cell => cell == Border));
+            Assert.Contains("opened 22080 cells of the old border (64 of them blighted: open for walking, with the blight flag), left 192 blocked: 64 cells of a cliff, 64 of a ramp, 64 of water", output);
         }
 
         [Fact]
@@ -102,6 +104,44 @@ namespace Moonwell.Build.Tests
             Assert.Equal(46848 + 22272, cells.Count(cell => cell == Border));
             Assert.Contains("--keep-border", output);
             Assert.Contains("22272 cells of the old border stay as they were", output);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void a_boundary_painted_inside_the_old_playable_area_is_the_maps_own_and_stays_with_its_cells(bool keepBorder)
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var ground = ReadGround(project);
+            ground.TerrainTiles[(30 * 65) + 30].IsBoundary = true;
+            ground.TerrainTiles[(20 * 65) + 20].IsEdgeTile = true;
+            Write(project, ground);
+            var map = Path.Combine(project, "map", "war3map.wpm");
+            var old = File.ReadAllBytes(map);
+            foreach (var (column, row) in new[] { (30, 30), (20, 20) })
+            {
+                for (var cell = 0; cell < 8; cell++)
+                {
+                    old[16 + (((row * 4) + (cell / 2)) * 256) + (column * 4) + (cell % 2)] = Border;
+                }
+            }
+
+            File.WriteAllBytes(map, old);
+
+            var (exitCode, output, error) = keepBorder
+                ? Run("resize", project, "128", "128", "--anchor", "center", "--keep-border")
+                : Run("resize", project, "128", "128", "--anchor", "center");
+
+            Assert.True(exitCode == 0, error);
+            var resized = ReadGround(project);
+            Assert.True(resized.TerrainTiles[((32 + 30) * 129) + 32 + 30].IsBoundary);
+            Assert.False(resized.TerrainTiles[((32 + 30) * 129) + 32 + 30].IsEdgeTile);
+            Assert.True(resized.TerrainTiles[((32 + 20) * 129) + 32 + 20].IsEdgeTile);
+            Assert.Equal(1, resized.TerrainTiles.Count(tile => tile.IsBoundary));
+            var cells = ReadCells(project, 512);
+            Assert.Equal(Border, cells[(((32 + 30) * 4) * 512) + ((32 + 30) * 4)]);
+            Assert.Equal(Border, cells[(((32 + 20) * 4 + 1) * 512) + ((32 + 20) * 4) + 1]);
+            Assert.Contains(keepBorder ? "1392 corners keep" : "cleared on 1392 corners, opened 22272 cells", output);
         }
 
         [Fact]
@@ -155,6 +195,17 @@ namespace Moonwell.Build.Tests
 
             File.WriteAllBytes(Path.Combine(project, "map", "war3map.w3e"), stream.ToArray());
             return project;
+        }
+
+        private static void Write(string project, MapEnvironment ground)
+        {
+            using var stream = new MemoryStream();
+            using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write(ground);
+            }
+
+            File.WriteAllBytes(Path.Combine(project, "map", "war3map.w3e"), stream.ToArray());
         }
 
         private static MapEnvironment ReadGround(string project)

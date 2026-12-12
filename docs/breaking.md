@@ -15,11 +15,14 @@ the notes of each release and from the guide's "since" remarks.
   new playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at
   the terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff
   or water. Now both marks are cleared and the cells opened where the old border lies inside the new playable area and
-  the terrain there is plain land; a cliff, a ramp, water and blight stay blocked, and the report counts what was
-  opened and what was left. The old border's pathing cells are no longer all set open: a tile that is not plain land
+  the terrain there is plain land; a cliff, a ramp and water stay blocked, blight is opened for walking and stays
+  unbuildable, and the report counts what was opened and what was left. The old border's pathing cells are no longer all set open: a tile that is not plain land
   keeps its blocked cells. To keep the old border whole where it lies inside the new ground (its marks and its cells,
   which the earlier version did not do either), run the command with `--keep-border`. A map resized with an earlier
   version keeps what that wrote; resize its earlier files again, or open the ring in World Editor.
+- **`moonwell resize` leaves a boundary inside the old playable area alone.** 0.42.0 cleared the corner's first border mark on
+  every corner outside the new margins, also a boundary the mapper painted inside the playable area; now only the old
+  ground's own margins lose their marks, and a painted boundary (either mark) stays, as its pathing cells do.
 
 ## 0.42.0
 

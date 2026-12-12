@@ -6681,11 +6681,13 @@ The ground's size is in several files, and the command writes them all, so they 
   area: its corners are marked as border in `war3map.w3e` (two marks: the edge mark, and the boundary flag of the
   corner's flags) and its pathing cells are blocked in `war3map.wpm`. When the new ground is larger, the old border
   lies inside the new playable area, as a ring that is not walkable, unless the command opens it. By default it
-  does, wherever the old border lies inside the new playable area: both marks are cleared on those corners, and a
+  does, wherever the old border lies inside the new playable area: both marks are cleared on those corners (only the old margins' corners: a boundary the mapper painted inside the
+  playable area stays, with its cells), and a
   cell is opened (set to open ground, as new ground's cells are) where the terrain under it is plain land. The new
   ground's own margins stay a border. The terrain tells a cell's pathing only roughly, so a tile of the old border
-  stays blocked where its corners lie on more than one cliff level (a cliff), carry a ramp, are water or are blighted:
-  it keeps the border's pathing, as Moonwell's `Cliffs` setting also leaves a cliff blocked, and walkable ground
+  stays blocked where its corners lie on more than one cliff level (a cliff), carry a ramp or are water: it keeps
+  the border's pathing, and a blighted tile is opened for walking with the blight flag (0x20, from the format, not seen
+  in a file), so the living cannot build on it, as Moonwell's `Cliffs` setting also leaves a cliff blocked, and walkable ground
   between a cliff and a ramp has to be opened in World Editor or with the map's own pathing code. The command's report
   says how many cells it opened and how many it left blocked, and why: `note: the old ground's border inside the new
   playable area: border marks cleared on 1392 corners, opened 22272 cells of the old border, left 0 blocked` (the
