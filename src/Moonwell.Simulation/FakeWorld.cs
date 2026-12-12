@@ -1201,11 +1201,18 @@ namespace Moonwell
         /// <summary>
         /// A file's pieces read through an ability's tooltips, as the game does: each kept text that sets a tooltip of the ability
         /// (<c>call BlzSetAbilityTooltip('A000', "piece", 3)</c>) puts its piece at its level, the extended tooltips after the
-        /// first 100; the pieces are read from the first until one is missing. A file the runtime wrote sets only the store
+        /// first 100; the pieces are read from the first until one is missing. An ability that keeps one tooltip for every level (Ahea) reads null, reported in a development build, as the game's reader does. A file the runtime wrote sets only the store
         /// ability's tooltips, so it is its own pieces for that ability and nothing for another. Null when there is no file or no piece.
         /// </summary>
         public List<string>? ReadPreload(string path, string ability)
         {
+            // shortcut: only Ahea is known to keep one tooltip for every level (seen 12-11); the object data of other abilities is not read, and the Lua build has none, so any other ability reads as one with a tooltip for each level.
+            if (ability == "Ahea")
+            {
+                Dev.Report("PlayerFile.ReadPieces", ability + " keeps one tooltip for every level (as Ahea does), so the pieces of a file cannot be told apart: use an ability with a tooltip for each level, such as AHbz");
+                return null;
+            }
+
             var writtenKey = KeyOf(Files, path);
             if (writtenKey != null)
             {
