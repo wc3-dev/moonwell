@@ -6712,22 +6712,6 @@ Moonwell builds with.
 | MW0063 | a private static field, property, event or method of a generic type named through the type with other type arguments than its own, inside it: `Pool<int>.count` or `Pool<string>.Take()` in `Pool<T>`: the Lua keeps it only in the code of the type's own, so the read, write or call stops the script | the member `internal`; through its own type parameters (`Pool<T>.count`) it is fine, and so is a constant |
 | MW0064 | an enum or `char` given to a type parameter of a generic method or type of the map's own whose code makes it into text (`static string Show<T>(T v) => "v=" + v;` called with `Color.Green` or `'a'`): there it shows its number (`v=5`, `v=97`), and with `where T : Enum` the script stops | the text given: `Show(Color.Green.ToString())`; .NET's own generic types and LINQ show the name |
 | MW0065 | an interpolated string given to a `StringBuilder`'s `Append` or `AppendLine` that reads that builder after other text (`sb.Append($"[{sb.Length}]")`): C# has appended the text before the hole when it reads it, the game's Lua makes the whole string first | the builder read into a local before the call; `Insert`, and a first hole, are fine |
-| MW0071 | a `for` loop whose body changes the size of the collection its condition reads (`for (var i = 0; i < list.Count; i++) { list.Add(x); }`, `RemoveAt(i)` with no `i--`): CSharp.lua writes it as a Lua `for`, which reads the bound once before the first pass, so an added element is never visited and a removal leaves the loop reading past the end (.NET reads the count on every pass) | a `while` that reads the count on each pass (`while (i < list.Count)`), or a loop over a copy (`foreach (var x in list.ToList())`); a call directly before `break`, `return` or `throw` is fine |
-
-MW0071 is about the `for` loop. CSharp.lua writes a `for` as a numeric Lua `for` when its condition is one comparison of
-the loop variable with the `Count` or `Length` of a collection the loop does not assign (`i < list.Count`), nothing in
-the body changes the loop variable (`i--`, `i = 3`, a `ref` argument) and no lambda uses it. A numeric Lua `for` reads
-its bound once, before the first pass, where .NET reads `list.Count` again on every pass. So in the game
-`for (var i = 0; i < list.Count; i++) { if (Wanted(list[i])) { list.Add(Other(list[i])); } }` never visits the elements
-it adds, and `list.RemoveAt(i)` without an `i--` leaves the loop reading past the end of the list. A condition of more than one comparison (`i < list.Count && more`), a bound that is a call
-(`i < Size()`), a changed loop variable or a lambda that uses it makes CSharp.lua write a `while`, which reads the bound
-on every pass, as .NET does; those are not reported. The rule reports a call of `Add`, `AddRange`, `Insert`,
-`InsertRange`, `Remove`, `RemoveAt`, `RemoveAll`, `RemoveRange`, `Clear`, `Enqueue`, `Dequeue`, `Push` or `Pop` in the
-loop's body on the collection the condition reads (the same local, parameter, field or property). It does not follow a
-call into another method, and a call directly before `break`, `return` or `throw` in its block is left alone, as the
-bound is not read again. Write a `while` that reads the count on each pass, or loop over a copy (`list.ToList()`). One
-loop the rule is wrong about is turned off with `#pragma warning disable MW0071` around it, which the build lists with
-what is turned off.
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
@@ -6749,6 +6733,7 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | Form | In the game | Write instead |
 |---|---|---|
 | a struct of your own that can change, copied with its collection (`ToArray()`, `Clone()`, `[.. list]`) and then changed in place (`copy[0].X = 9`), changed by a method called on a `foreach` variable or straight on a List's element or on what a call gives back (`list[0].Move()`, `list.First().Move()`), or changed in a named method the collection calls (`list.ForEach(Move)`) | not copied: both hold the same struct, so a change to one is a change to the other | a `readonly struct`, made new to change it, or a class; a copy in a variable of its own (`var c = list[0];`) and a lambda (`list.ForEach(p => ...)`) are safe |
+| a `for` bounded by a collection's `Count` whose body changes that collection's size through an alias (`var l = list; l.Add(x)`), through another method that adds or removes, or through `?.` (`list?.Add(x)`) | the compiler sees a call of `Add`, `Remove`, `RemoveAt`, `Clear`, `Enqueue`, `Dequeue`, `Push`, `Pop` and the like straight on the collection (or a key set on a dictionary) and writes a `while` that reads the bound on every pass, as .NET does; in these three it writes a numeric Lua `for`, which reads the bound once before the first pass: an added element is never visited and a removal without `i--` leaves the loop reading past the end | a `while` that reads the count on each pass, or a loop over a copy (`list.ToList()`) |
 | a `null` after a number, `bool` or `char` in a `+` chain: `"a" + true + null` | the build stops at its line: "CSharp.lua cannot compile this code" | leave the `null` out |
 | a later value in one `using` throwing while it is made (`using Res a = new Res(), b = Fail();`) | `a` is not disposed | a `using` of its own for each |
 | an `abstract` property read by its bare name or through `this.` in the class that declares it (`abstract string Kind { get; }`, then `Kind` in that class) | nil: the class's own override is never asked | a `virtual` property with a body (`virtual string Kind => "";`) |
@@ -7231,4 +7216,3 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
 | MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
 | MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |
-| MW0071 | [A for loop that changes the size of the collection it is bounded by](#c-the-games-lua-cannot-run) | `var list = new List<int>(); for (var i = 0; i < list.Count; i++) { list.Add(i); }` | `var list = new List<int>(); var i = 0; while (i < list.Count) { list.Add(i); i++; }` |
