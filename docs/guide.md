@@ -285,6 +285,10 @@ StartHidden = true;                                            // black screen a
   cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
   what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
   note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
+- **`ScopeLeakBudget`** (since 0.41.0; `ScopeLeakBudget = 5000;`, 500 by default) sets how many things a scope may hold, that
+  it has not ended, before a development build reports it as a leak ([The leak check](#the-leak-check)). Raise it for a
+  component that makes many things on purpose and keeps them, such as permanent scenery made at the start. A release build
+  reports no leaks, so the setting changes nothing there; a value under 1 is reported and the 500 stays.
 - **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
@@ -7041,7 +7045,9 @@ public override void OnTick(Pair pair) // in an interaction
 A development build watches for two kinds of leak and reports each as `Moonwell.Leak` or `<Class>.Leak` on the screen
 and in the log; a release build has neither.
 
-- A scope that holds 500 things it has not ended is reported, and again at each doubling. The report names what it
+- A scope that holds 500 things it has not ended is reported, and again at each doubling. The 500 is the map's
+  `ScopeLeakBudget` ([the map's settings](#the-maps-settings)): a map that makes more on purpose raises it, and the report is
+  then at the new number and at each doubling of it. The report names what it
   holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
   are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and
   `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the

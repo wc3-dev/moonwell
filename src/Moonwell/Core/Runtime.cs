@@ -241,6 +241,9 @@ namespace Moonwell
         internal static void Install(Map map, Action register, List<GameComponent>? startComponents = null)
         {
             SaveGame.Key = map.SaveKey;
+#if DEBUG
+            Leaks.SetScopeBudget(map.ScopeLeakBudget);
+#endif
             Team.Install(map.StartSlots);
             ObjectTypes.Registering(register);
             var components = startComponents ?? map.StartComponents;

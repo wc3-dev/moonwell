@@ -9,8 +9,11 @@ namespace Moonwell
     /// </summary>
     internal static class Leaks
     {
-        /// <summary>The children a scope holds when it is first reported; it is reported again at each doubling.</summary>
-        internal const int ScopeReportAt = 500;
+        /// <summary>The children a scope holds when it is first reported, unless the map sets another (Map.ScopeLeakBudget).</summary>
+        internal const int ScopeReportDefault = 500;
+
+        /// <summary>The children a scope holds when it is first reported; it is reported again at each doubling. Read at each add, not copied into a scope, so a scope made before the map's budget was installed uses it too.</summary>
+        internal static int ScopeReportAt { get; private set; } = ScopeReportDefault;
 
         /// <summary>The ended objects still held when they are first reported; again at each doubling.</summary>
         internal const int HeldReportAt = 100;
@@ -30,10 +33,23 @@ namespace Moonwell
         /// <summary>Forgets every count; Runtime.Reset calls it.</summary>
         internal static void Reset()
         {
+            ScopeReportAt = ScopeReportDefault;
             heldReportAt = HeldReportAt;
             sweeps = 0;
             Held = 0;
             HeldObjects.Reset();
+        }
+
+        /// <summary>Takes the map's budget for the scope report; a budget under 1 is reported and the 500 stays.</summary>
+        internal static void SetScopeBudget(int budget)
+        {
+            if (budget < 1)
+            {
+                Dev.Report("Map.ScopeLeakBudget", "is " + budget + ", which is under 1: the default " + ScopeReportDefault + " is kept");
+                return;
+            }
+
+            ScopeReportAt = budget;
         }
 
         /// <summary>Whether a child is a timer of Moonwell's own work (OwnAfter, OwnEvery, OwnClose), which the leak report does not count: they come and go with what Moonwell does for the map.</summary>
