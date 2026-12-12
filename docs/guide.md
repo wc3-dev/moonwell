@@ -5120,7 +5120,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
 - `StatList` is rows of a stat's name and value for one unit: `list.Show(hero, Stat.Armor, Stat.CritChance)`. A whole
   stat shows whole, another with at most one decimal, and a row is drawn again when its stat changes. A row's tooltip
   lists the base, then each modifier that counts (`+5`, `+20%`, `x1.5`, `+10 after` for a late flat) with what holds it,
-  then those a stacking rule leaves out under "Left out:". A modifier is named by its holder: an item's carry by its
+  then those a stacking rule leaves out under "Left out:", drawn again when any modifier's numbers change, also one
+  that is left out. A modifier is named by its holder: an item's carry by its
   item's class, a buff or a component by its class. `Show(null)` or no stats empties it.
 - `UnitFrame` has `Portrait`, `NameLabel`, `LevelLabel`, `Life`, `Mana`, `Buffs` (a `BuffRow` below the frame), `Stats`
   (a `StatList` below the buffs, empty until the map calls `frame.Stats.Show(...)`, and emptied when the frame shows

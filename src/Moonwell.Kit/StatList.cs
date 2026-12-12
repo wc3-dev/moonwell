@@ -224,8 +224,8 @@ namespace Moonwell
 
         internal Stat? stat;
 
-        /// <summary>How many modifiers the stat had, and how many of them counted, when the tooltip was last drawn; -1 before the first.</summary>
-        internal int shownMods = -1, shownCounting = -1;
+        /// <summary>The modifiers the tooltip last drew, four numbers and whether it counted for each, in order; empty before the first.</summary>
+        private readonly List<float> shownMods = new List<float>();
 
         internal StatRow()
         {
@@ -278,7 +278,7 @@ namespace Moonwell
             Visible = false;
         }
 
-        /// <summary>Draws again if the stat's modifiers or the number that count are not what the tooltip drew.</summary>
+        /// <summary>Draws again if a modifier of the stat, its numbers or whether it counts, is not what the tooltip drew.</summary>
         internal void Check(Unit of)
         {
             if (stat == null || HasEnded)
@@ -287,24 +287,28 @@ namespace Moonwell
             }
 
             var mods = of.Modifiers(stat);
-            if (mods.Count != shownMods || CountingOf(mods) != shownCounting)
+            if (mods.Count * Stride != shownMods.Count || Differs(mods))
             {
                 Draw(of);
             }
         }
 
-        private static int CountingOf(IReadOnlyList<Modifier> mods)
+        private const int Stride = 5;
+
+        /// <summary>Whether a modifier's numbers or its counting are not what the tooltip drew; no list is made.</summary>
+        private bool Differs(IReadOnlyList<Modifier> mods)
         {
-            var counting = 0;
             for (var i = 0; i < mods.Count; i++)
             {
-                if (mods[i].Counts)
+                var at = i * Stride;
+                var mod = mods[i];
+                if (shownMods[at] != (mod.Counts ? 1.0f : 0.0f) || shownMods[at + 1] != mod.Amount || shownMods[at + 2] != mod.Percent || shownMods[at + 3] != mod.Times || shownMods[at + 4] != mod.Late)
                 {
-                    counting++;
+                    return true;
                 }
             }
 
-            return counting;
+            return false;
         }
 
         /// <summary>Draws the value and the breakdown of the stat now.</summary>
@@ -319,8 +323,15 @@ namespace Moonwell
             value.Text = of.IsGone ? "" : StatList.Number(of.Get(stat), decimals);
             tip.Title = stat.Name;
             var mods = of.Modifiers(stat);
-            shownMods = mods.Count;
-            shownCounting = CountingOf(mods);
+            shownMods.Clear();
+            for (var i = 0; i < mods.Count; i++)
+            {
+                shownMods.Add(mods[i].Counts ? 1.0f : 0.0f);
+                shownMods.Add(mods[i].Amount);
+                shownMods.Add(mods[i].Percent);
+                shownMods.Add(mods[i].Times);
+                shownMods.Add(mods[i].Late);
+            }
             var lines = Breakdown(of, stat, decimals, mods);
             var text = "";
             for (var i = 0; i < lines.Count; i++)

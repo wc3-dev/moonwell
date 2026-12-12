@@ -374,5 +374,24 @@ namespace Moonwell.Testing
             world.Advance(0.5f);
             Expect.Near(0.0f, experience.Bar.Value, "a dead hero's experience reads 0");
         }
+
+        /// <summary>A row's tooltip lists the modifiers as they are, also when one that does not count changes.</summary>
+        public static void StatListLeftOutChanges(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var power = new Stat("Kit left out power", 2.0f);
+            var unit = Footman(world);
+            var holder = Game.Instance.Add(new FrostAura());
+            var list = Screen.Add(new StatList(), Game.Instance);
+            list.Show(unit, power);
+            unit.Modify(power, 10.0f, heldBy: holder, group: "ring");
+            var weak = unit.Modify(power, 3.0f, heldBy: holder, group: "ring");
+            world.Advance(0.06f);
+            var tip = RowOf(list, 0).tip;
+            Expect.True(tip.Text.EndsWith("Left out:\n+3 from FrostAura"), "the weaker one is left out");
+            weak.Amount = 7.0f;
+            world.Advance(0.5f);
+            Expect.True(tip.Text.EndsWith("Left out:\n+7 from FrostAura"), "its new number is listed");
+        }
     }
 }
