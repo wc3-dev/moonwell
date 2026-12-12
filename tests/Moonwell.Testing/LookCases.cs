@@ -387,6 +387,27 @@ namespace Moonwell.Testing
             Expect.Near(1500f, live[0], "the newest reveal first");
             Expect.Near(750f, live[1], "then the hide");
             Expect.Near(0f, live[2], "then the oldest reveal");
+
+            // Five in a row, each sharing ground with its neighbours only: the last one reaches the first through four steps.
+            for (var step = 0; step < 5; step++)
+            {
+                Player.Two.Hide(step * 750f, 0f, 500f, holder, black: step % 2 == 1);
+            }
+
+            var row = new List<float>();
+            foreach (var vision in world.Visions)
+            {
+                if (!vision.Ended && vision.Player == Player.Two.Handle)
+                {
+                    row.Add(vision.X);
+                }
+            }
+
+            Expect.Equal(5, row.Count, "five live modifiers");
+            for (var i = 0; i < 5; i++)
+            {
+                Expect.Near((4 - i) * 750f, row[i], "newest first, place " + (i + 1));
+            }
         }
 
         /// <summary>Game.Fog and Game.BlackMask read and set the game's.</summary>
