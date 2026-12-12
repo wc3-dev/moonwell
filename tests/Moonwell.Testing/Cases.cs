@@ -2198,6 +2198,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.measure-wraps", Run = TextFitCases.MeasureWraps });
             list.Add(new Case { Name = "frames.text.trailing-space", Run = TextFitCases.TrailingSpace });
             list.Add(new Case { Name = "frames.text.wrap-at-spaces", Run = TextFitCases.WrapAtSpaces });
+            list.Add(new Case { Name = "frames.text.game-widths", Run = TextFitCases.GameWidths });
+            list.Add(new Case { Name = "frames.text.game-letters", Run = TextFitCases.GameLetters });
+            list.Add(new Case { Name = "frames.text.game-wrap-counts", Run = TextFitCases.GameWrapCounts });
+            list.Add(new Case { Name = "frames.text.wrap-leading-spaces", Run = TextFitCases.WrapLeadingSpaces });
             list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
             list.Add(new Case { Name = "frames.text.rich-tooltip-fit-text", Run = TextFitCases.RichTooltipFitText });
             list.Add(new Case { Name = "frames.text.overflow-clip", Run = TextFitCases.OverflowClip });
