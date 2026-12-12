@@ -84,6 +84,13 @@ namespace Moonwell
             Fit();
         }
 
+        /// <summary>Gap or Padding set: the grid is sized again, so its size does not depend on the order they are set in.</summary>
+        internal override void SpacingSet()
+        {
+            base.SpacingSet();
+            Fit();
+        }
+
         /// <summary>Runs when a player drops a slot on one of this grid's, with the player, the slot dropped and the slot it was dropped on; the slot dropped may be another grid's. Synced: a handler may change the game. Not inside Local.For.</summary>
         public event Action<Player, IconSlot, IconSlot>? Moved
         {

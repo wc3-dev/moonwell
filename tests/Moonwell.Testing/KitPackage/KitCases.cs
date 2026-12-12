@@ -189,6 +189,22 @@ namespace Moonwell.Testing
             Expect.Equal(IconSlot.Empty, look.Texture, "emptied, it draws as an empty slot again");
         }
 
+        /// <summary>A grid's size is the same whatever order Columns, Rows, Gap and Padding are set in.</summary>
+        public static void SlotGridSizeIgnoresOrder(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var grid = Screen.Add(new SlotGrid(), Game.Instance);
+            grid.Columns = 3;
+            grid.Rows = 2;
+            grid.Gap = 0.02f;
+            grid.Padding = 0.01f;
+            Expect.Near(0.18f, grid.Width, "3 slots, 2 gaps and the padding either side");
+            Expect.Near(0.12f, grid.Height, "2 slots, a gap and the padding either side");
+            var other = Screen.Add(new SlotGrid { Padding = 0.01f, Gap = 0.02f, Rows = 2, Columns = 3 }, Game.Instance);
+            Expect.Near(grid.Width, other.Width, "the other order, the width");
+            Expect.Near(grid.Height, other.Height, "the other order, the height");
+        }
+
         /// <summary>
         /// A grid's Count and a slot, read inside Local.For right after each change of its size (made, Columns, Rows, SlotSize,
         /// Columns down), make nothing on that machine alone: every machine has made or ended the slots at the change.
