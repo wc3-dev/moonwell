@@ -190,6 +190,60 @@ namespace Moonwell.Testing
             Expect.True(wrong == null, "null through another ability");
         }
 
+        /// <summary>Write and WriteAs name one file when the path is the same: the last write replaces the file, and each reader sees only what its own ability's lines set.</summary>
+        public static void WriteAndWriteAsShareAFile(FakeWorld world)
+        {
+            People(world, 1);
+            SaveGame.Key = "the case key";
+            PlayerFile.Write(Player.One, "Test.txt", "old");
+            PlayerFile.WriteAs(Player.One, "Map\\Test.txt", "AHbz", "new");
+            string? through = null;
+            string? plain = "not read";
+            string? store = "not read";
+            Local.For(Player.One, () =>
+            {
+                through = PlayerFile.ReadAs("Map\\Test.txt", "AHbz");
+                plain = PlayerFile.Read("Test.txt");
+                store = PlayerFile.ReadAs("Map\\Test.txt", "AMWf");
+            });
+            Expect.Equal("new", through, "the later WriteAs is read through its ability");
+            Expect.True(plain == null, "Read finds no line for Moonwell's store ability in it");
+            Expect.True(store == null, "nor does ReadAs through the store ability");
+
+            PlayerFile.Write(Player.One, "Test.txt", "again");
+            Local.For(Player.One, () =>
+            {
+                through = PlayerFile.ReadAs("Map\\Test.txt", "AHbz");
+                plain = PlayerFile.Read("Test.txt");
+                store = PlayerFile.ReadAs("Map\\Test.txt", "AMWf");
+            });
+            Expect.True(through == null, "the later Write replaced the WriteAs file");
+            Expect.Equal("again", plain, "Read gives the later Write");
+            Expect.Equal("again", store, "the store ability reads it too");
+
+            PlayerFile.Write(Player.One, "Test.txt", "sealed", encrypted: true);
+            PlayerFile.WriteAs(Player.One, "Map\\Test.txt", "AHbz", "newer");
+            Local.For(Player.One, () =>
+            {
+                through = PlayerFile.ReadAs("Map\\Test.txt", "AHbz");
+                plain = PlayerFile.Read("Test.txt", encrypted: true);
+            });
+            Expect.Equal("newer", through, "a WriteAs after an encrypted Write");
+            Expect.True(plain == null, "the encrypted file is gone");
+            Expect.Equal(1, world.Files.Count + world.RawFiles.Count, "one file");
+
+            PlayerFile.WriteAs(Player.One, "Map\\Test.txt", "AHbz", "last");
+            PlayerFile.Write(Player.One, "Test.txt", "sealed", encrypted: true);
+            Local.For(Player.One, () =>
+            {
+                through = PlayerFile.ReadAs("Map\\Test.txt", "AHbz");
+                plain = PlayerFile.Read("Test.txt", encrypted: true);
+            });
+            Expect.True(through == null, "an encrypted Write after a WriteAs");
+            Expect.Equal("sealed", plain, "reads back sealed");
+            Expect.Equal(1, world.Files.Count + world.RawFiles.Count, "still one file");
+        }
+
         /// <summary>A path that leaves CustomMapData, is empty in a part, or has no ending the game reads, or an ability that is no id, writes nothing and is reported in development builds.</summary>
         public static void RawBadPath(FakeWorld world)
         {

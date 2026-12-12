@@ -1141,16 +1141,24 @@ namespace Moonwell
         /// <summary>This machine's player files, by their path in CustomMapData: the pieces written.</summary>
         public Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
 
-        /// <summary>Keeps a player file's pieces, replacing the file.</summary>
+        /// <summary>Keeps a player file's pieces, replacing the file: the game has one file at a path, whichever call wrote it last.</summary>
         public void WritePreload(string path, IReadOnlyList<string> pieces)
         {
+            Forget(path);
             Files[path] = new List<string>(pieces);
         }
 
-        /// <summary>A copy of a player file's pieces; null when there is none.</summary>
+        /// <summary>A copy of a player file's pieces; null when there is none. The game reads them through Moonwell's own store ability, so a file written through another ability has none.</summary>
         public List<string>? ReadPreload(string path)
         {
-            return Files.TryGetValue(path, out var pieces) ? new List<string>(pieces) : null;
+            return ReadPreload(path, "AMWf");
+        }
+
+        /// <summary>Drops the file at a path from both stores, as writing a file over it does.</summary>
+        private void Forget(string path)
+        {
+            Files.Remove(path);
+            RawFiles.Remove(path);
         }
 
         /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
@@ -1159,14 +1167,15 @@ namespace Moonwell
         /// <summary>Keeps a file's Preload texts as they are, replacing the file.</summary>
         public void WritePreloadTexts(string path, IReadOnlyList<string> texts)
         {
+            Forget(path);
             RawFiles[path] = new List<string>(texts);
         }
 
         /// <summary>
         /// A file's pieces read through an ability's tooltips, as the game does: each kept text that sets a tooltip of the ability
         /// (<c>call BlzSetAbilityTooltip('A000', "piece", 3)</c>) puts its piece at its level, the extended tooltips after the
-        /// first 100; the pieces are read from the first until one is missing. A file the runtime wrote is its own pieces for
-        /// the store ability. Null when there is no file or no piece.
+        /// first 100; the pieces are read from the first until one is missing. A file the runtime wrote sets only the store
+        /// ability's tooltips, so it is its own pieces for that ability and nothing for another. Null when there is no file or no piece.
         /// </summary>
         public List<string>? ReadPreload(string path, string ability)
         {
