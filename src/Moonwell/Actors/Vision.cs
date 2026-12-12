@@ -83,27 +83,16 @@ namespace Moonwell
             // LiveVisions.All is in request order, and a vision made again keeps its place in it.
             var inGroup = new bool[LiveVisions.All.Count];
             var group = new List<Vision> { vision };
-            var grew = true;
-            while (grew)
+            for (var next = 0; next < group.Count; next++)
             {
-                grew = false;
+                var member = group[next];
                 for (var i = 0; i < LiveVisions.All.Count; i++)
                 {
                     var other = LiveVisions.All[i];
-                    if (inGroup[i] || other.player != vision.player)
+                    if (!inGroup[i] && other.player == vision.player && other.Overlaps(member))
                     {
-                        continue;
-                    }
-
-                    for (var j = 0; j < group.Count; j++)
-                    {
-                        if (other.Overlaps(group[j]))
-                        {
-                            inGroup[i] = true;
-                            group.Add(other);
-                            grew = true;
-                            break;
-                        }
+                        inGroup[i] = true;
+                        group.Add(other);
                     }
                 }
             }
