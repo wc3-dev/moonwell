@@ -993,7 +993,7 @@ in a scope, and it ends with the scope. In the game it ran 1,800 ticks in 60 s o
 - A tick runs the commands first, then the systems in the order they were added. `Post(command)` queues a command from a
   chat line, a click or another system. It runs at the start of the next tick, in the order posted. A command a command
   posts waits one more tick.
-- A system added in a tick first runs in the next one. `system.Remove()` inside a tick takes effect after the tick: a
+- A system added in a tick, by a command or by a system, first runs in the next one. `system.Remove()` inside a tick takes effect after the tick: a
   system later in the order still runs once more in it. A scope that ends inside a tick stops the rest of that tick.
 - A command or system that throws is reported as `Ticks.Command` or `Ticks.<name>`, and the others still run. The one that
   threw runs again at its next turn.
