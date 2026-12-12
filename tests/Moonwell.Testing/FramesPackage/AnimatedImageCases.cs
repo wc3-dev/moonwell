@@ -76,5 +76,19 @@ namespace Moonwell.Testing
             Expect.Equal(true, none.Handle != null, "made");
             Expect.Equal(made + 1, frames.Frames.Count, "its own frame only, no frame drawn for a texture");
         }
+
+        /// <summary>Setting Frames to none while it plays ends the animation and clears the texture, with no error from the timer.</summary>
+        public static void ClearedFramesStop(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var image = Screen.Add(new AnimatedImage { Frames = new[] { "a.blp", "b.blp" }, Interval = 0.1f, Preload = false }, Game.Instance);
+            image.Play();
+            Expect.Equal(true, image.IsPlaying, "playing");
+            image.Frames = new string[0];
+            world.Advance(0.35f);
+            Expect.Equal(false, image.IsPlaying, "stopped with no frames");
+            Expect.Equal("", frames.FrameOf(image.Handle!).Texture, "nothing drawn");
+            Expect.Equal("", image.Texture, "the texture is empty");
+        }
     }
 }

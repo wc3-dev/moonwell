@@ -37,7 +37,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>The textures, in the order they play. Setting it shows the first and goes on playing, from the first.</summary>
+        /// <summary>The textures, in the order they play. Setting it shows the first and goes on playing, from the first. Setting none stops it and clears the Texture, which draws nothing.</summary>
         [LocalSafe]
         public IReadOnlyList<string> Frames
         {
@@ -52,6 +52,14 @@ namespace Moonwell
                 for (var i = 0; i < frames.Length; i++)
                 {
                     frames[i] = value[i];
+                }
+
+                if (frames.Length == 0)
+                {
+                    Stop();
+                    at = 0;
+                    Texture = string.Empty;
+                    return;
                 }
 
                 Show(0);
