@@ -4022,10 +4022,17 @@ public class GuardTests
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
   order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
   with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
-  An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too; that was not
-  seen in the game, only an order given on an already hidden unit was.
-  Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
-  order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
+  An attacker whose target is hidden or loaded in the middle of a fight makes no swing at it once in range, and its
+  order ends there (since 0.42.0; seen 12-12 on attackers that had acquired the target and on ones ordered to attack it,
+  where the game's ordered attacker walked up to the hidden unit's place and went on trying for seconds). A hidden unit
+  that is already fighting goes on swinging at its enemy, and hurts it (since 0.42.0; seen 12-12 in four fights, the first
+  hit 0.36 s to 1.02 s after the hide); a unit loaded in the middle of a fight is given the stop order and attacks no
+  more (since 0.42.0; seen 12-12). The simulation has no damage point and no missile flight: a swing's damage lands at the swing. The
+  game's lands a damage point later (a footman's 0.5 s) or when the arrow arrives, and a swing or arrow in the air
+  when its target is hidden or loaded does not land at all (seen 12-12), so the simulation's target has taken that last
+  hit, which the game's did not (since 0.42.0).
+  Not seen in the game, and played as for a shown unit: a unit unloaded again (the game's `unloadall` left the cargo
+  loaded for the three seconds read), and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss

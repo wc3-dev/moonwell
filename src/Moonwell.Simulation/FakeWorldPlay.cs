@@ -627,7 +627,7 @@ namespace Moonwell
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
             if (squared <= range * range + 1.0f)
             {
-                // shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it; only an order given on an already hidden unit was seen (12-12). An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too, and that was not seen in the game.
+                // shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it (an order given on an already hidden unit, seen 12-12) or kept walking up and trying for seconds (an attacker whose target was hidden in the middle of a fight, seen 12-12: acquired ones made no more swings, ordered ones went on with attack and move orders for 3 s or more). A swing deals its damage at once, so one in the air when the target is hidden has already landed, which the game's did not (seen 12-12); fixing that needs a damage point and a missile flight, which the play has not.
                 if (HiddenOrLoaded(target))
                 {
                     currentOrders[made] = 0;
