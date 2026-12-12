@@ -178,6 +178,16 @@ namespace Moonwell.Build.Tests
 
         [Theory]
         [InlineData("--out needs a path", "build", "--out")]
+        [InlineData("--out needs a path", "build", "--out", "--release")]
+        [InlineData("--out needs a path", "watch", "--out", "--run")]
+        [InlineData("--game needs the game's exe", "run", "--game", "--release")]
+        [InlineData("--graphics takes classic, reforged, 0 or 2", "run", "--graphics", "--release")]
+        [InlineData("--namespace needs a name", "new", "One", "--namespace", "--size", "128", "128")]
+        [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "--namespace", "X")]
+        [InlineData("--game needs the game's folder", "game", "find", "x", "--game", "--strict")]
+        [InlineData("--out needs a path", "game", "extract", "x", "--out", "--strict")]
+        [InlineData("--out needs a path", "game", "scripts", "--out", "--game", "x")]
+        [InlineData("--game needs the game's folder", "mdx", "x.mdx", "--game", "--mode")]
         [InlineData("unknown option '--check-unused' for run", "run", "--check-unused")]
         [InlineData("unknown option '--strict' for game scripts", "game", "scripts", "--strict")]
         [InlineData("unknown command 'deploy'", "deploy")]
@@ -740,6 +750,45 @@ namespace Moonwell.Build.Tests
                 typeof(FileSystemWatcher).GetMethod("OnError", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
                     .Invoke(watcher, new object[] { new ErrorEventArgs(new InternalBufferOverflowException()) });
                 Assert.Equal(before + 1, Volatile.Read(ref changes));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        // J583: with --out in the project's root, the pack's own writes reached the watcher and queued a build with no edit.
+        [Theory]
+        [InlineData("Export.w3x")]
+        [InlineData("out/Export.w3x")]
+        public void the_watcher_does_not_build_for_what_a_pack_wrote_to_the_output(string relative)
+        {
+            var folder = Directory.CreateTempSubdirectory("moonwell-watch-").FullName;
+            try
+            {
+                var staged = Directory.CreateDirectory(Path.Combine(folder, "build", "staged")).FullName;
+                File.WriteAllText(Path.Combine(staged, "sample.txt"), "sample");
+                var output = Path.GetFullPath(Path.Combine(folder, relative));
+                var changes = 0;
+                using var watcher = Cli.WatchFiles(
+                    folder,
+                    () => Interlocked.Increment(ref changes),
+                    path => Cli.IsOutputFile(output, path));
+
+                Archive.Pack(staged, output);
+                Archive.Pack(staged, output);
+                Thread.Sleep(1500);
+                Assert.Equal(0, Volatile.Read(ref changes));
+
+                // A source edit still counts.
+                File.WriteAllText(Path.Combine(folder, "Bolt.cs"), "// a spell");
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (Volatile.Read(ref changes) == 0 && waited.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    Thread.Sleep(50);
+                }
+
+                Assert.NotEqual(0, Volatile.Read(ref changes));
             }
             finally
             {

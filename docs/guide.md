@@ -4012,6 +4012,8 @@ public class GuardTests
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
   order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
   with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
+  An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too; that was not
+  seen in the game, only an order given on an already hidden unit was.
   Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
   order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
@@ -5110,11 +5112,13 @@ cluster.Follow(player);                         // their minimap in a border, wi
   before or after `Follow`, is kept: following life, then mana, or another `Theme` changes only a piece still in the
   theme's texture. `Follow(unit, Vital.Life)`, `Vital.Mana`
   or `Vital.Experience` follows a unit, read 20 times a second on one timer for every part, and drawn again only when it
-  changed; a dead or gone unit reads 0, and `null` empties the bar. `Text` is `BarText.Values` (`123 / 450`, life
+  changed; a dead or gone unit reads 0 (out of its most while it is dead, for mana and experience too), and `null` empties
+  the bar. `Text` is `BarText.Values` (`123 / 450`, life
   rounded up as the game shows it), `Percent` or `None`.
 - `Follow(unit, stat, outOf)` makes the bar any stat out of another stat or a number, as `bar.Follow(hero, Energy,
   MaxEnergy)`; the text works as for life. It is drawn again at once when either stat changes on that unit, not by the
-  20-a-second poll. Following something else, or `null`, drops the old following.
+  20-a-second poll, which only looks for the unit going: a removed unit reads 0 at once, though a removal changes no
+  stat. Following something else, or `null`, drops the old following.
 - `Overlay(stat)` draws a second layer over the bar for another stat of the followed unit, as a share of the bar's own
   most and never wider than the bar: `frame.Life.Overlay(Stat.Barrier)` fills a quarter of a life bar of 800 for a
   barrier of 200. `Overlay(null)` takes it off. `OverlayBar` is the layer's frame, in the theme's `OverlayBar` texture at
@@ -5123,9 +5127,11 @@ cluster.Follow(player);                         // their minimap in a border, wi
   experience past its level's out of what the next level needs (`300 / 600`); at the top level the last step shows
   full, and a unit that is no hero shows an empty bar.
 - `StatList` is rows of a stat's name and value for one unit: `list.Show(hero, Stat.Armor, Stat.CritChance)`. A whole
-  stat shows whole, another with at most one decimal, and a row is drawn again when its stat changes. A row's tooltip
+  stat shows whole, another with at most one decimal, a large number as its digits (`300000000`), and a row is drawn
+  again when its stat changes. A row's tooltip
   lists the base, then each modifier that counts (`+5`, `+20%`, `x1.5`, `+10 after` for a late flat) with what holds it,
-  then those a stacking rule leaves out under "Left out:". A modifier is named by its holder: an item's carry by its
+  then those a stacking rule leaves out under "Left out:", drawn again when any modifier's numbers change, also one
+  that is left out. A modifier is named by its holder: an item's carry by its
   item's class, a buff or a component by its class. `Show(null)` or no stats empties it.
 - `UnitFrame` has `Portrait`, `NameLabel`, `LevelLabel`, `Life`, `Mana`, `Buffs` (a `BuffRow` below the frame), `Stats`
   (a `StatList` below the buffs, empty until the map calls `frame.Stats.Show(...)`, and emptied when the frame shows
@@ -5292,7 +5298,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   lines show, and after that when the map calls it, as in `Every` above.
 - `Board.Create(title, columns, rows, scope)` makes a board of empty cells. `board[row, column]`, from 0, has `Text`,
   `Icon` (none unless set), `Color` (white unless set) and `Width`; `Title`, `Rows` and `Columns` are read and set. A cell
-  outside the board is reported. Colour codes work in a text.
+  outside the board is reported. A cell kept past a change of `Rows` or `Columns` that took its place away is not the
+  board's any more: writing to it shows nothing, even once the board grows again (a development build reports it), so
+  read `board[row, column]` again after a resize. Colour codes work in a text.
 - A player sees one multiboard, the newest shown to them; when it ends, or is set `Visible = false`, the one before
   shows again, and set `Visible` again it is the newest (seen). A board hides while the game's tooltip for a button
   shows, as it would cover it and no frame change puts it under (seen): `HidesForTooltips = false` keeps it.

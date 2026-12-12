@@ -157,8 +157,14 @@ namespace Moonwell
         /// <summary>A number as the list shows it: rounded to the decimals (0 to 2), with no trailing zeros, and a minus when it is below 0.</summary>
         internal static string Number(float value, int decimals)
         {
+            // A float of 2^24 or more has no fraction, and its scaled value could overflow an int: print its digits. Below it the scaling is done in doubles, as the game's Lua does it, so a float's own rounding cannot move a digit.
+            if (Math.Abs(value) >= 16777216.0f)
+            {
+                return Digits(value);
+            }
+
             var scale = decimals == 0 ? 1 : decimals == 1 ? 10 : 100;
-            var scaled = (int)Math.Floor(Math.Abs(value) * scale + 0.5f);
+            var scaled = (int)Math.Floor((double)Math.Abs(value) * scale + 0.5);
             var text = (scaled / scale).ToString();
             var part = scaled % scale;
             if (part != 0)
@@ -168,6 +174,26 @@ namespace Moonwell
             }
 
             return value < 0.0f && scaled != 0 ? "-" + text : text;
+        }
+
+        /// <summary>The digits of a float with no fraction, and a minus below 0. It divides doubles by ten and never converts a large number to an int or a long, so .NET and Lua print the same text. shortcut: a number past 15 digits holds at 999999999999999, and NaN prints as that too; the digits of a float that large are not all exact anyway.</summary>
+        private static string Digits(float value)
+        {
+            var left = Math.Floor((double)Math.Abs(value));
+            if (!(left < 1.0E15))
+            {
+                left = 999999999999999.0;
+            }
+
+            var text = "";
+            while (left >= 1.0)
+            {
+                var next = Math.Floor(left / 10.0);
+                text = (int)(left - next * 10.0) + text;
+                left = next;
+            }
+
+            return value < 0.0f ? "-" + text : text;
         }
 
         /// <summary>The name of what holds a modifier: an item's carry gives its item's class name, a buff or another component its class name, the game "Game", a player "Player" and its number. The names are the same on every machine.</summary>
@@ -224,8 +250,8 @@ namespace Moonwell
 
         internal Stat? stat;
 
-        /// <summary>How many modifiers the stat had, and how many of them counted, when the tooltip was last drawn; -1 before the first.</summary>
-        internal int shownMods = -1, shownCounting = -1;
+        /// <summary>The modifiers the tooltip last drew, four numbers and whether it counted for each, in order; empty before the first.</summary>
+        private readonly List<float> shownMods = new List<float>();
 
         internal StatRow()
         {
@@ -278,7 +304,7 @@ namespace Moonwell
             Visible = false;
         }
 
-        /// <summary>Draws again if the stat's modifiers or the number that count are not what the tooltip drew.</summary>
+        /// <summary>Draws again if a modifier of the stat, its numbers or whether it counts, is not what the tooltip drew.</summary>
         internal void Check(Unit of)
         {
             if (stat == null || HasEnded)
@@ -287,24 +313,28 @@ namespace Moonwell
             }
 
             var mods = of.Modifiers(stat);
-            if (mods.Count != shownMods || CountingOf(mods) != shownCounting)
+            if (mods.Count * Stride != shownMods.Count || Differs(mods))
             {
                 Draw(of);
             }
         }
 
-        private static int CountingOf(IReadOnlyList<Modifier> mods)
+        private const int Stride = 5;
+
+        /// <summary>Whether a modifier's numbers or its counting are not what the tooltip drew; no list is made.</summary>
+        private bool Differs(IReadOnlyList<Modifier> mods)
         {
-            var counting = 0;
             for (var i = 0; i < mods.Count; i++)
             {
-                if (mods[i].Counts)
+                var at = i * Stride;
+                var mod = mods[i];
+                if (shownMods[at] != (mod.Counts ? 1.0f : 0.0f) || shownMods[at + 1] != mod.Amount || shownMods[at + 2] != mod.Percent || shownMods[at + 3] != mod.Times || shownMods[at + 4] != mod.Late)
                 {
-                    counting++;
+                    return true;
                 }
             }
 
-            return counting;
+            return false;
         }
 
         /// <summary>Draws the value and the breakdown of the stat now.</summary>
@@ -319,8 +349,15 @@ namespace Moonwell
             value.Text = of.IsGone ? "" : StatList.Number(of.Get(stat), decimals);
             tip.Title = stat.Name;
             var mods = of.Modifiers(stat);
-            shownMods = mods.Count;
-            shownCounting = CountingOf(mods);
+            shownMods.Clear();
+            for (var i = 0; i < mods.Count; i++)
+            {
+                shownMods.Add(mods[i].Counts ? 1.0f : 0.0f);
+                shownMods.Add(mods[i].Amount);
+                shownMods.Add(mods[i].Percent);
+                shownMods.Add(mods[i].Times);
+                shownMods.Add(mods[i].Late);
+            }
             var lines = Breakdown(of, stat, decimals, mods);
             var text = "";
             for (var i = 0; i < lines.Count; i++)

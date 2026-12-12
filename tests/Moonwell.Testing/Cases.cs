@@ -1021,6 +1021,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lifecycle.kinds", Run = LifecycleCases.Kinds });
             list.Add(new Case { Name = "lifecycle.shared-component-refused", Run = LifecycleCases.SharedComponentRefused });
             list.Add(new Case { Name = "lifecycle.buff-reapplied-to-itself-refused", Run = LifecycleCases.BuffReappliedToItselfRefused });
+            list.Add(new Case { Name = "lifecycle.buff-on-other-unit-refused", Run = LifecycleCases.BuffOnOtherUnitRefused });
             list.Add(new Case { Name = "lifecycle.remove-others-component-refused", Run = LifecycleCases.RemoveOthersComponentRefused });
             list.Add(new Case { Name = "lifecycle.adopt-again-refused", Run = LifecycleCases.AdoptAgainRefused });
             list.Add(new Case { Name = "lifecycle.removed-hero-drop-makes-no-second", Run = LifecycleCases.RemovedHeroDropMakesNoSecond });
@@ -1860,6 +1861,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "maths.raycast.polygon-hit", Run = RaycastCases.PolygonHit });
             list.Add(new Case { Name = "maths.raycast.polygon-first-edge", Run = RaycastCases.PolygonFirstEdge });
             list.Add(new Case { Name = "maths.raycast.ray-at", Run = RaycastCases.RayAt });
+            list.Add(new Case { Name = "maths.raycast.circle-miss-long", Run = LongRayCases.CircleMissLong });
+            list.Add(new Case { Name = "maths.raycast.circle-hit-long", Run = LongRayCases.CircleHitLong });
+            list.Add(new Case { Name = "maths.raycast.circle-surface-long", Run = LongRayCases.CircleSurfaceLong });
             list.Add(new Case { Name = "maths.actors.position", Run = ActorMathsCases.Position });
             list.Add(new Case { Name = "maths.actors.place-and-move", Run = ActorMathsCases.PlaceAndMove });
             list.Add(new Case { Name = "maths.actors.vector-forms", Run = ActorMathsCases.VectorForms });
@@ -2394,6 +2398,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.status-bar-only-on-change", Run = KitHudCases.StatusBarOnlyOnChange });
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
             list.Add(new Case { Name = "kit.action-button-cooldown", Run = KitHudCases.ActionButtonCooldown });
+            list.Add(new Case { Name = "kit.selection-list-drops-hidden", Run = KitClockCases.SelectionListDropsHidden });
+            list.Add(new Case { Name = "kit.cooldown-ends-on-the-clock", Run = KitClockCases.CooldownEndsOnTheClock });
+            list.Add(new Case { Name = "kit.cooldown-not-early", Run = KitClockCases.CooldownNotEarly });
+            list.Add(new Case { Name = "kit.cast-ends-on-the-clock", Run = KitClockCases.CastEndsOnTheClock });
+            list.Add(new Case { Name = "kit.cast-not-early", Run = KitClockCases.CastNotEarly });
+            list.Add(new Case { Name = "kit.unit-frame-follows-rename", Run = KitClockCases.UnitFrameFollowsRename });
+            list.Add(new Case { Name = "kit.unit-frame-name-keeps-maps-text", Run = KitClockCases.UnitFrameNameKeepsMapsText });
+            list.Add(new Case { Name = "kit.unit-list-columns-fit", Run = KitClockCases.UnitListColumnsFit });
             list.Add(new Case { Name = "frames.label-outline", Run = FramesRowsCases.LabelOutline });
             list.Add(new Case { Name = "frames.label-without-outline", Run = FramesRowsCases.LabelWithoutOutline });
             list.Add(new Case { Name = "frames.panel-clicked", Run = FramesRowsCases.PanelClicked });
@@ -2412,6 +2424,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
             list.Add(new Case { Name = "kit.buff-row-shows", Run = KitHudCases.BuffRowShows });
             list.Add(new Case { Name = "kit.selection-list-follows", Run = KitHudCases.SelectionListFollows });
+            list.Add(new Case { Name = "kit.select-hidden-keeps-selection", Run = KitHudCases.SelectHiddenKeepsSelection });
             list.Add(new Case { Name = "kit.selection-list-entry", Run = KitHudCases.SelectionListEntry });
             list.Add(new Case { Name = "kit.round-portrait", Run = KitPartyCases.RoundPortrait });
             list.Add(new Case { Name = "kit.on-shown", Run = KitPartyCases.OnShown });
@@ -2534,6 +2547,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.stat-list-rows", Run = KitStatCases.StatListRows });
             list.Add(new Case { Name = "kit.stat-list-tooltip", Run = KitStatCases.StatListTooltip });
             list.Add(new Case { Name = "kit.unit-frame-stats", Run = KitStatCases.UnitFrameStats });
+            list.Add(new Case { Name = "kit.stat-bar-unit-removed", Run = KitStatCases.StatBarUnitRemoved });
+            list.Add(new Case { Name = "kit.vital-bars-dead-unit", Run = KitStatCases.VitalBarsDeadUnit });
+            list.Add(new Case { Name = "kit.stat-list-left-out-changes", Run = KitStatCases.StatListLeftOutChanges });
+            list.Add(new Case { Name = "kit.stat-list-large-number", Run = KitStatCases.StatListLargeNumber });
         }
 
         /// <summary>Adds the special effect cases.</summary>
@@ -2672,6 +2689,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "boards.cells", Run = BoardCases.Cells });
             list.Add(new Case { Name = "boards.rows", Run = BoardCases.Rows });
+            list.Add(new Case { Name = "boards.discarded-cell-writes-nothing", Run = BoardCases.DiscardedCellWritesNothing });
             list.Add(new Case { Name = "boards.newest", Run = BoardCases.Newest });
             list.Add(new Case { Name = "boards.shown-to", Run = BoardCases.ShownTo });
             list.Add(new Case { Name = "boards.tooltips", Run = BoardCases.Tooltips });
@@ -2726,6 +2744,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.stages", Run = StatCases.Stages });
             list.Add(new Case { Name = "stats.game-stages", Run = StatCases.GameStages });
             list.Add(new Case { Name = "stats.change", Run = StatCases.Change });
+            list.Add(new Case { Name = "stats.reset-least-announces", Run = StatCases.ResetLeastAnnounces });
             list.Add(new Case { Name = "stats.stacking-strongest", Run = StatCases.StackingStrongest });
             list.Add(new Case { Name = "stats.stacking-rules", Run = StatCases.StackingRules });
             list.Add(new Case { Name = "stats.reading", Run = StatCases.Reading });

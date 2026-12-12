@@ -79,7 +79,7 @@ namespace Moonwell.Testing
             Expect.Near(100.0f, bar.Bar.Max, "the most");
             Expect.Equal("50 / 100", TextOf(frames, bar.Label), "the text");
             Expect.Equal(Kit.Theme.StatBar, bar.Bar.Texture, "the theme's stat texture");
-            Expect.Equal(false, bar.ticking, "not read by the poll");
+            Expect.Equal(true, bar.ticking, "the poll only watches for the unit going");
             unit.Modify(energy, 20.0f, heldBy: holder);
             Expect.Near(70.0f, bar.Bar.Value, "redrawn when the stat changes, with no time passing");
             Expect.Equal("70 / 100", TextOf(frames, bar.Label), "and its text");
@@ -94,7 +94,7 @@ namespace Moonwell.Testing
             var calls = frames.FrameOf(bar.Label.Handle!).Calls;
             world.Advance(0.5f);
             Expect.Equal(calls, frames.FrameOf(bar.Label.Handle!).Calls, "nothing drawn again while time passes");
-            Expect.Equal(false, bar.ticking, "still no poll");
+            Expect.Equal(true, bar.ticking, "and still does");
             raise.End();
             Expect.Equal("70 / 100", TextOf(frames, bar.Label), "the other stat falling is a change too");
             bar.Follow(unit, energy, 80.0f);
@@ -330,6 +330,84 @@ namespace Moonwell.Testing
             Expect.Equal(true, frames.FrameOf(frame.Stats.rows[0].Handle!).Shown, "the same unit again keeps them");
             frame.Show(other);
             Expect.Equal(false, frames.FrameOf(frame.Stats.rows[0].Handle!).Shown, "another unit empties them");
+        }
+
+        /// <summary>A bar following a unit's stat reads 0 once the unit is removed, though a removal changes no stat.</summary>
+        public static void StatBarUnitRemoved(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var power = new Stat("Kit removed power", 2.0f);
+            var unit = Footman(world);
+            var bar = Screen.Add(new StatusBar(), Game.Instance);
+            bar.Follow(unit, power, 10.0f);
+            Expect.Near(2.0f, bar.Bar.Value, "the stat's base");
+            unit.Remove();
+            world.Advance(1.0f);
+            Expect.Near(0.0f, bar.Bar.Value, "a unit gone reads 0");
+            Expect.Equal("", TextOf(frames, bar.Label), "with no text");
+        }
+
+        /// <summary>A bar following a dead unit's mana or experience reads 0, as it does its life.</summary>
+        public static void VitalBarsDeadUnit(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var unit = Footman(world);
+            world.SetMaxMana(unit.Handle, 100.0f);
+            world.SetMana(unit.Handle, 60.0f);
+            var bar = Screen.Add(new StatusBar(), Game.Instance);
+            bar.Follow(unit, Vital.Mana);
+            Expect.Near(60.0f, bar.Bar.Value, "the mana");
+            unit.Kill();
+            world.Advance(0.5f);
+            Expect.Equal(false, unit.IsAlive, "dead");
+            Expect.Near(0.0f, bar.Bar.Value, "a dead unit's mana reads 0");
+            Expect.Equal("0 / 100", TextOf(frames, bar.Label), "out of its most");
+            bar.Follow(unit, Vital.Life);
+            Expect.Near(0.0f, bar.Bar.Value, "its life reads 0");
+            var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true))!;
+            hero.SetLevel(5);
+            hero.Experience = 1700;
+            var experience = Screen.Add(new StatusBar(), Game.Instance);
+            experience.Follow(hero, Vital.Experience);
+            Expect.Near(300.0f, experience.Bar.Value, "the hero's experience");
+            hero.Kill();
+            world.Advance(0.5f);
+            Expect.Near(0.0f, experience.Bar.Value, "a dead hero's experience reads 0");
+        }
+
+        /// <summary>A row's tooltip lists the modifiers as they are, also when one that does not count changes.</summary>
+        public static void StatListLeftOutChanges(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var power = new Stat("Kit left out power", 2.0f);
+            var unit = Footman(world);
+            var holder = Game.Instance.Add(new FrostAura());
+            var list = Screen.Add(new StatList(), Game.Instance);
+            list.Show(unit, power);
+            unit.Modify(power, 10.0f, heldBy: holder, group: "ring");
+            var weak = unit.Modify(power, 3.0f, heldBy: holder, group: "ring");
+            world.Advance(0.06f);
+            var tip = RowOf(list, 0).tip;
+            Expect.True(tip.Text.EndsWith("Left out:\n+3 from FrostAura"), "the weaker one is left out");
+            weak.Amount = 7.0f;
+            world.Advance(0.5f);
+            Expect.True(tip.Text.EndsWith("Left out:\n+7 from FrostAura"), "its new number is listed");
+        }
+
+        /// <summary>A large number prints as its digits, a negative one with a minus, and a small one as before.</summary>
+        public static void StatListLargeNumber(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var big = new Stat("Kit big", 300000000.0f);
+            var unit = Footman(world);
+            var list = Screen.Add(new StatList(), Game.Instance);
+            list.Show(unit, big);
+            Expect.Equal("300000000", TextOf(frames, RowOf(list, 0).ValueLabel), "the digits");
+            unit.SetBase(big, -300000000.0f);
+            Expect.Equal("-300000000", TextOf(frames, RowOf(list, 0).ValueLabel), "a minus");
+            Expect.Equal("1073741824", StatList.Number(1073741824.0f, 1), "a power of two");
+            Expect.Equal("12.5", StatList.Number(12.5f, 1), "a small one");
+            Expect.Equal("1234567.25", StatList.Number(1234567.25f, 2), "a large one keeps its decimals");
         }
     }
 }

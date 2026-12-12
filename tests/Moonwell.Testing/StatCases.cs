@@ -1291,6 +1291,22 @@ namespace Moonwell.Testing
             Expect.Near(-4.0f, world.RegenOf(drain.Handle, true), "a stat's Least set to none lets every unit go below 0 at its next change");
         }
 
+        /// <summary>ResetLeast announces the change it makes, with the total before: a least that held a stat up and is taken off logs the fall as SetLeast logged the rise.</summary>
+        public static void ResetLeastAnnounces(FakeWorld world)
+        {
+            var unit = Footman(world);
+            var log = unit.Add(new StatChangeLog());
+            var power = new Stat("Power", 2.0f);
+            Expect.Near(2.0f, unit.Get(power), "the base");
+            unit.SetLeast(power, 9.0f);
+            Expect.Near(9.0f, unit.Get(power), "held up to the least");
+            unit.ResetLeast(power);
+            Expect.Near(2.0f, unit.Get(power), "back to the base");
+            Expect.Equal("Power 2 to 9|Power 9 to 2", string.Join("|", log.Lines), "both changes heard");
+            unit.ResetLeast(power);
+            Expect.Equal(2, log.Lines.Count, "a reset with no least set announces nothing");
+        }
+
         /// <summary>A score is 0 until counted, adds and sets, and runs the Scoreboard's handlers only when it changes.</summary>
         public static void Scores(FakeWorld world)
         {

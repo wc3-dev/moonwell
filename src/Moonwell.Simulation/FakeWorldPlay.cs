@@ -627,7 +627,7 @@ namespace Moonwell
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
             if (squared <= range * range + 1.0f)
             {
-                // Shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it (seen 12-12); the same for a target hidden or loaded after the order was given, which was not seen.
+                // shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it; only an order given on an already hidden unit was seen (12-12). An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too, and that was not seen in the game.
                 if (HiddenOrLoaded(target))
                 {
                     currentOrders[made] = 0;

@@ -366,6 +366,27 @@ namespace Moonwell.Testing
             Expect.Equal(0, list.Entries.Count, "a unit that died leaves at once");
         }
 
+        /// <summary>Selecting a hidden, dead or Locust unit does nothing, as the docs say: the player's selection is not cleared first, and the list keeps its entry.</summary>
+        public static void SelectHiddenKeepsSelection(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var visible = Footman(world);
+            var hidden = Footman(world);
+            var list = Screen.Add(new SelectionList(), Game.Instance, Player.Get(0));
+            list.Follow(Player.Get(0));
+            world.PlayerSelects(visible.Handle, 0);
+            world.Advance(0.3f);
+            Expect.Equal(1, list.Entries.Count, "one selected");
+            hidden.IsHidden = true;
+            world.SelectionCalls.Clear();
+            Player.Get(0).Select(hidden);
+            world.Advance(0.3f);
+            Expect.Equal(1, list.Entries.Count, "still one selected");
+            Expect.Same(visible, list.Entries[0].Unit, "the same unit");
+            Expect.Equal(1, Player.Get(0).Selection.Count, "the player's selection");
+            Expect.Equal(0, world.SelectionCalls.Count, "no call to the game: " + string.Join(", ", world.SelectionCalls.ToArray()));
+        }
+
         /// <summary>Entry makes a map's own entry class.</summary>
         public static void SelectionListEntry(FakeWorld world)
         {
