@@ -37,7 +37,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>The textures, in the order they play. Setting it shows the first and goes on playing, from the first. Setting none stops it and clears the Texture, which draws nothing.</summary>
+        /// <summary>The textures, in the order they play. Setting it shows the first and goes on playing, from the first. Setting none clears the Texture, which draws nothing, and raises no error; it does not stop the timer, as the setter may run on one machine alone, so IsPlaying stays what Play and Stop made it.</summary>
         [LocalSafe]
         public IReadOnlyList<string> Frames
         {
@@ -56,7 +56,6 @@ namespace Moonwell
 
                 if (frames.Length == 0)
                 {
-                    Stop();
                     at = 0;
                     Texture = string.Empty;
                     return;
@@ -172,7 +171,7 @@ namespace Moonwell
 
         private void Advance()
         {
-            if (Game.Time < readyAt)
+            if (Game.Time < readyAt || frames.Length == 0)
             {
                 return;
             }
