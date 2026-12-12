@@ -11,6 +11,7 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.42.0
 
+- **MW0071 is gone.** A `for` loop bounded by a collection's `Count` whose body changes that collection's size is now written as a `while` by the compiler, so it runs in the game as it does in a test, and a `#pragma warning disable MW0071` can be deleted. A change through an alias, through another method or through `?.` is still not seen: write a `while` there.
 - **Text wrap:** `Label.Measure(text, maxWidth)`, `LineCount`, `Overflow` (`Clip` and `Scroll`) and `FitText` wrap as the
   game does at spaces. A text that ends in spaces past the width gets its extra line again, as in the game (0.41.0 left
   it off): `"aaaaa "` in the width of `"aaaaa"` is two lines. A space that passes the width where the line has no earlier
