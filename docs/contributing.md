@@ -121,7 +121,9 @@ Which to run:
 ## Tests on GitHub
 
 `.github/workflows/tests.yml` runs every test project on GitHub's Windows machines, each in its own job, on a push to
-`main` or a `release/` branch and on a pull request. The tests that need the game skip there: an `[InstallFact]` reads
+`main` or a `release/` branch and on a pull request. A pull request from a branch of this repository that the push
+already covers (`main` or `release/`) is not run again: its jobs are skipped, and the push's checks on the same commit
+are the ones to look at. A pull request from a fork or from any other branch runs. The tests that need the game skip there: an `[InstallFact]` reads
 the game's own storage, and the launch tests start the game (`MOONWELL_LAUNCH=1`). Run those on a machine with the game
 before a release.
 

@@ -20,6 +20,15 @@ concurrency:
 jobs:
   test:
     name: ${{ matrix.name }}
+    # A push to main or a release branch has run these tests on the branch's own commit already, so a pull request from such a
+    # branch of this repository (the release's, into main) does not run them again: it is skipped. A pull request from a fork,
+    # or from a branch the push trigger does not cover, runs; so does every push and every manual run. A skipped job counts as
+    # passed for a required check, but its check is named "${{ matrix.name }}" as written, so the push run's checks, on the same
+    # commit, are the ones to require. A pull request's run tests the merge with the base branch, the push's the branch's tip.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      !(github.head_ref == 'main' || startsWith(github.head_ref, 'release/'))
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
