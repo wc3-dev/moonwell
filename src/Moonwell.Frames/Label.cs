@@ -451,6 +451,22 @@ namespace Moonwell
             Write();
         }
 
+        /// <summary>Draws a unit's name again where ShowNameOf drew it and the unit has been renamed since, each machine by its own name; draws nothing when no name is showing (the text was set since) or it is the same. Only this machine's text changes, never the shared one.</summary>
+        internal void ShowNameAgain(Unit unit)
+        {
+            if (HasEnded || local == null)
+            {
+                return;
+            }
+
+            var now = unit is Hero hero ? hero.ProperName : unit.Name;
+            if (now != local)
+            {
+                local = now;
+                Write();
+            }
+        }
+
         /// <summary>Shows an ability's name, called anywhere outside Local.For: each machine shows its own, as the game gives it (GetObjectName) in each player's language, and Text reads empty, as no name is the same everywhere. Does nothing once the label has ended.</summary>
         public void ShowNameOf(Ability ability)
         {

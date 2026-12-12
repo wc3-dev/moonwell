@@ -144,7 +144,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The unit's name, each machine's own (a hero's proper name), as ShowNameOf shows it, in the theme's Title colour.</summary>
+        /// <summary>The unit's name, each machine's own (a hero's proper name), as ShowNameOf shows it, in the theme's Title colour; drawn again, on each machine, when the name changes.</summary>
         [LocalSafe]
         public Label NameLabel => nameLabel;
 
@@ -247,9 +247,14 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Draws the level when it changed; the bars and buffs read themselves.</summary>
+        /// <summary>Draws the level and the name when they changed; the bars and buffs read themselves.</summary>
         private void Read()
         {
+            if (!unit!.IsGone)
+            {
+                nameLabel.ShowNameAgain(unit);
+            }
+
             var now = unit!.IsGone ? shownLevel : unit.Level;
             if (now != shownLevel)
             {
