@@ -2841,6 +2841,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "upgrade.cancel-keeps-type", Run = UpgradeCases.CancelKeepsType });
             list.Add(new Case { Name = "upgrade.death-mid-upgrade", Run = UpgradeCases.DeathMidUpgrade });
             list.Add(new Case { Name = "upgrade.throwing-reaction-is-reported", Run = UpgradeCases.ThrowingReactionIsReported });
+            list.Add(new Case { Name = "typechange.morph-runs-once", Run = TypeChangeCases.MorphRunsOnce });
+            list.Add(new Case { Name = "typechange.sweep-catches-quiet-morph", Run = TypeChangeCases.SweepCatchesQuietMorph });
+            list.Add(new Case { Name = "typechange.spell-event-is-immediate", Run = TypeChangeCases.SpellEventIsImmediate });
+            list.Add(new Case { Name = "typechange.upgrade-finish-runs-both", Run = TypeChangeCases.UpgradeFinishRunsBoth });
+            list.Add(new Case { Name = "typechange.nothing-when-type-stays", Run = TypeChangeCases.NothingWhenTypeStays });
+            list.Add(new Case { Name = "typechange.removed-unit-runs-nothing", Run = TypeChangeCases.RemovedUnitRunsNothing });
+            list.Add(new Case { Name = "typechange.nothing-registered-without-hook", Run = TypeChangeCases.NothingRegisteredWithoutHook });
             list.Add(new Case { Name = "delivery.reaction-order", Run = DeliveryCases.ReactionOrder });
             list.Add(new Case { Name = "delivery.untaken-is-let-go", Run = DeliveryCases.UntakenIsLetGo });
             list.Add(new Case { Name = "delivery.nearest-building-and-own-player", Run = DeliveryCases.NearestBuildingAndOwnPlayer });

@@ -445,10 +445,28 @@ namespace Moonwell
             vanishedUnits.Add(u);
         }
 
-        /// <summary>Changes a unit's type id on the same handle, as a morph does when its morph time is up and a building's upgrade when it finishes: nothing is told (probe of 11-11).</summary>
+        /// <summary>Changes a unit's type id on the same handle, as a morph does when its morph time is up and a building's upgrade when it finishes: the game tells of it by no event of its own (probe of 11-11), and the unit is read at once as an event that already shows the new type would read it, so a type reaction runs now when a map declares one. ChangeTypeQuietly leaves it to the sweep.</summary>
         public void MorphUnit(unit u, int typeId)
         {
             unitTypes[u] = typeId;
+            TypeChanges.Note(KnownUnits.Find(u));
+        }
+
+        /// <summary>Changes a unit's type id on the same handle and tells nothing: Moonwell finds it at its next sweep, within a quarter of a second.</summary>
+        public void ChangeTypeQuietly(unit u, int typeId)
+        {
+            unitTypes[u] = typeId;
+        }
+
+        /// <summary>A unit's morph through a spell, as the game gives it: the type is the new one when the spell's finish and end events fire, which are delivered when the runtime listens for spells.</summary>
+        public void MorphBySpell(unit u, int typeId, int abilityId)
+        {
+            unitTypes[u] = typeId;
+            if (Listening.Contains(GameEvent.Spell))
+            {
+                Inbound.SpellFinished(u, abilityId);
+                Inbound.SpellEnded(u, abilityId);
+            }
         }
 
         /// <summary>A building starts construction, as the game's construct start event: the construction reactions run when something listens for them.</summary>
@@ -535,7 +553,7 @@ namespace Moonwell
         /// <summary>A building's upgrade finishes, as the game's upgrade finish event: its type id is the new type first (MorphUnit), on the same handle.</summary>
         public void FinishUpgrade(unit building, int newTypeId)
         {
-            MorphUnit(building, newTypeId);
+            unitTypes[building] = newTypeId;
             if (Listening.Contains(GameEvent.Upgrade))
             {
                 Upgrading.FromGame(building, Upgrading.Finished);

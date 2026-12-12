@@ -29,6 +29,23 @@ namespace Moonwell
             Stats.Retype(this, newTypeId, changing);
         }
 
+        /// <summary>Takes a type the game now reads in: the stats are made the new type's (Retyped), then the type reactions run with the type before. Run by the sweep and by the events that already read the new type; the type kept in typedFor makes one change run once.</summary>
+        internal void NoteType(int newTypeId)
+        {
+            TypeId = newTypeId;
+            if (newTypeId == typedFor)
+            {
+                return;
+            }
+
+            var previous = typedFor;
+            Retyped(newTypeId);
+            if (previous != 0)
+            {
+                TypeChanges.Run(this, previous);
+            }
+        }
+
         /// <summary>The unit's type id, as the game reads it now. A morph (Bear Form, Metamorphosis) changes it when its morph time is up, and a building's upgrade when it finishes. The unit keeps the class it came in as, with that class's reactions, components, declared fields and Default. Once the game has removed the unit, the type it last had.</summary>
         [LocalSafe]
         public int TypeId

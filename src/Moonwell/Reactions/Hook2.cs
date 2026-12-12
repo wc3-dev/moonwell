@@ -53,5 +53,8 @@ namespace Moonwell
 
         /// <summary>A unit's cast ends (the game's end-of-cast event): one bit for the unit's and its components' OnCastEnded and the map components' OnUnitCastEnded.</summary>
         internal const int OnCastEnd = 65536;
+
+        /// <summary>A unit's type changes (a morph, a building's upgrade): one bit for the unit's and its components' OnTypeChanged and the map components' OnUnitTypeChanged.</summary>
+        internal const int OnTypeChange = 131072;
     }
 }
