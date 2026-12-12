@@ -127,5 +127,29 @@ namespace Moonwell.Testing
             button.Selected = false;
             Expect.Equal(false, frames.FrameOf(button.Handle!).Children[before].Shown, "hidden again");
         }
+
+        /// <summary>An ability put in the place of another starts its own sweep: the cooldown the first one was a share of is not carried over.</summary>
+        public static void SweepRestartsForANewAbility(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var blizzard = ObjectTypes.FourCC("AHbz");
+            var unit = Footman(world);
+            unit.AddAbility(BoltId);
+            Ability.SetButtonPosition(BoltId, 1, 2);
+            var button = Screen.Add(new GameButton(), Game.Instance);
+            button.Follow(Player.One, 9);
+            world.PlayerSelects(unit.Handle, 0);
+            world.StartAbilityCooldown(unit.Handle, BoltId, 20f);
+            world.Advance(0.06f);
+            unit.RemoveAbility(BoltId);
+            unit.AddAbility(blizzard);
+            Ability.SetButtonPosition(blizzard, 1, 2);
+            world.StartAbilityCooldown(unit.Handle, blizzard, 5f);
+            world.Advance(0.06f);
+            var fresh = Screen.Add(new GameButton(), Game.Instance);
+            fresh.Follow(Player.One, 9);
+            world.Advance(0.06f);
+            Expect.Equal(frames.FrameOf(fresh.Sweep.Handle!).Texture, frames.FrameOf(button.Sweep.Handle!).Texture, "the same as a fresh overlay on that slot");
+        }
     }
 }
