@@ -15,7 +15,7 @@ namespace Moonwell.Build.Tests
             "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell new           <name> [--namespace <Name>] [--size <width> <height>]\n" +
-            "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]\n" +
+            "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads [--stock]] [--write]\n" +
             "moonwell clean         [folder]\n" +

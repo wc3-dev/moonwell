@@ -16,7 +16,7 @@ namespace Moonwell.Tool
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("new", "<name> [--namespace <Name>] [--size <width> <height>]"),
-            ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]"),
+            ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
             ("clean", "[folder]"),
@@ -496,7 +496,7 @@ namespace Moonwell.Tool
             IReadOnlyList<string> changed;
             using (var log = say.Log())
             {
-                changed = MapResize.Run(options.Folder, options.Width, options.Height, options.DropOutside, options.Anchor, options.OffsetX, options.OffsetY, log);
+                changed = MapResize.Run(options.Folder, options.Width, options.Height, options.DropOutside, options.Anchor, options.OffsetX, options.OffsetY, options.KeepBorder, log);
             }
 
             if (changed.Count > 0)
@@ -758,6 +758,10 @@ namespace Moonwell.Tool
                 {
                     options.DropOutside = true;
                 }
+                else if (argument == "--keep-border" && options.Command == "resize")
+                {
+                    options.KeepBorder = true;
+                }
                 else if (argument == "--anchor" && options.Command == "resize" && HasValue(args, i) && MapResize.AnchorNamed(args[i + 1]) is { } place)
                 {
                     options.Anchor = place;
@@ -927,6 +931,9 @@ namespace Moonwell.Tool
 
             // resize --drop-outside: remove the placed things the new ground leaves outside, not refuse.
             public bool DropOutside { get; set; }
+
+            // resize --keep-border: leave the old ground's border as it was where it lies inside the new playable area, not open it.
+            public bool KeepBorder { get; set; }
 
             public bool Release { get; set; }
 
