@@ -36,10 +36,18 @@ namespace Moonwell.Testing
             Expect.Equal(1, sim.OrdersOf(unit), "one order");
         }
 
+        /// <summary>Starts a simulation and gives the footman its numbers, which the Lua run has no object data for.</summary>
+        private static Simulation StartWithFootmen()
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Footman, new UnitNumbers { Life = 420.0f, MoveSpeed = 270.0f, AttackRange = 90.0f, AttackCooldown = 1.35f, Damage = 12, DamageDice = 1, DamageSides = 2, AcquisitionRange = 500.0f });
+            return sim;
+        }
+
         /// <summary>A hidden unit neither acquires nor is acquired: two idle enemy footmen 50 apart, one hidden, do nothing for 5 s (seen 12-12).</summary>
         public static void HiddenUnitsDoNotFight(FakeWorld world)
         {
-            var sim = Simulation.Start();
+            var sim = StartWithFootmen();
             var hidden = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
             var shown = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
             hidden.IsHidden = true;
@@ -53,7 +61,7 @@ namespace Moonwell.Testing
         /// <summary>A unit in a transport is as a hidden one: it neither acquires nor is acquired (seen 12-12). The transport is out of the enemy's range here.</summary>
         public static void LoadedUnitsDoNotFight(FakeWorld world)
         {
-            var sim = Simulation.Start();
+            var sim = StartWithFootmen();
             var cargo = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
             var transport = Unit.Create(Footman, Player.One, 2500.0f, 0.0f, Game.Instance);
             var enemy = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
@@ -68,7 +76,7 @@ namespace Moonwell.Testing
         /// <summary>An attack order on a hidden unit is taken, the unit walks up to it, and then the order is gone with no swing and no damage (seen 12-12). The unit stands at its range from the hidden one, and the order ends in the step it arrives (a choice: the game's drop was seen within half a second of arriving).</summary>
         public static void AttackOnAHiddenUnitWalksUpAndEnds(FakeWorld world)
         {
-            var sim = Simulation.Start();
+            var sim = StartWithFootmen();
             var attacker = Unit.Create(Footman, Player.One, 300.0f, 0.0f, Game.Instance);
             var hidden = Unit.Create(Footman, Player.Two, 0.0f, 0.0f, Game.Instance);
             hidden.IsHidden = true;
@@ -89,7 +97,7 @@ namespace Moonwell.Testing
         /// <summary>A hidden unit shown again is acquired and acquires, as any idle pair does (seen 12-12).</summary>
         public static void ShownAgainFights(FakeWorld world)
         {
-            var sim = Simulation.Start();
+            var sim = StartWithFootmen();
             var first = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
             var second = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
             first.IsHidden = true;
