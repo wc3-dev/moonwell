@@ -145,6 +145,13 @@ then cut the base64 of `scripts.tar.gz` in four and set each part with `gh secre
 machine with no install takes the scripts from `MOONWELL_SCRIPTS` when that folder holds the files of exactly one build
 of the game.
 
+`.github/workflows/release.yml` publishes on a pushed tag `v*`, and does not publish a commit whose run of `tests.yml`
+did not pass. The tag usually comes while the tests of the squash merge still run, so the release waits for them, up to
+45 minutes, and stops at once when the run on that commit failed, was cancelled, or was never made. Run by hand, it
+checks the same; its `skip_tests_check` input (off by default) skips the check for an emergency and says so in the log
+and the run's summary. It counts the projects of `Moonwell.slnx` whose `IsPackable` is true, and fails when the pack
+makes a different number of packages, so a new package needs no edit there.
+
 ## What is generated from the game
 
 `generator/Moonwell.Generator` writes the files that come from the game's own data. The C# and Lua files it writes
