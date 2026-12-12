@@ -24,7 +24,8 @@ namespace Moonwell
 
         internal float cooldown;
 
-        internal float left;
+        /// <summary>The game's time when the cooldown is up; the time counts on the game's clock, the same on every machine, whatever the ticker's phase.</summary>
+        internal float ends;
 
         /// <summary>The 64ths of dark drawn; -1 before the first.</summary>
         internal int step = -1;
@@ -165,9 +166,11 @@ namespace Moonwell
             return edges;
         }
 
-        /// <summary>The seconds of cooldown left; 0 when none runs.</summary>
+        /// <summary>The seconds of cooldown left, by the game's clock; 0 when none runs.</summary>
         [LocalSafe]
-        public float CooldownLeft => left;
+        public float CooldownLeft => Left;
+
+        private float Left => ends > Game.Time ? ends - Game.Time : 0.0f;
 
         /// <summary>The image the sweep draws in, covering the button.</summary>
         [LocalSafe]
@@ -190,9 +193,9 @@ namespace Moonwell
             }
 
             cooldown = seconds > 0.0f ? seconds : 0.0f;
-            left = cooldown;
+            ends = Game.Time + cooldown;
             Paint();
-            if (left > 0.0f && !ticking)
+            if (Left > 0.0f && !ticking)
             {
                 ticking = true;
                 KitTicks.Join(Tick);
@@ -201,15 +204,14 @@ namespace Moonwell
 
         private bool Tick()
         {
-            if (HasEnded || left <= 0.0f)
+            if (HasEnded)
             {
                 ticking = false;
                 return false;
             }
 
-            left = left > KitTicks.Interval ? left - KitTicks.Interval : 0.0f;
             Paint();
-            if (left > 0.0f)
+            if (Left > 0.0f)
             {
                 return true;
             }
@@ -221,7 +223,7 @@ namespace Moonwell
         /// <summary>Draws the sweep's image for the share left, only when its 64th changes.</summary>
         private void Paint()
         {
-            var now = SweepStep(left, cooldown);
+            var now = SweepStep(Left, cooldown);
             if (now == step)
             {
                 return;
