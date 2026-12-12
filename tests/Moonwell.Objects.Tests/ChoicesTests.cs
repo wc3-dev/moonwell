@@ -115,15 +115,25 @@ namespace Moonwell.Objects.Tests
         }
 
         [Fact]
-        public void set_by_id_takes_the_enum_and_names_it_otherwise()
+        public void set_by_id_takes_the_enum_and_the_games_text_and_names_anything_else()
         {
             var paladin = new OpenPaladin();
 
             paladin.Put("ua1t", AttackType.Chaos);
 
             Assert.Equal(AttackType.Chaos, paladin.AttackType);
-            var error = Assert.Throws<ArgumentException>(() => paladin.Put("ua1t", "chaos"));
-            Assert.StartsWith("StandardHero field ua1t holds AttackType, not string", error.Message);
+
+            // The game's own text of a choice is allowed and kept as given; the build reads it (StoredValues.NumberOf) and refuses
+            // a text that is none of the choice's values, which the constructor does not know.
+            paladin.Put("ua1t", "chaos");
+            Assert.Equal("chaos", paladin.Declared["ua1t"]);
+            paladin.Put("ua1w", "nonsense");
+            Assert.Equal("nonsense", paladin.Declared["ua1w"]);
+
+            Assert.StartsWith("StandardHero field ua1t holds AttackType, not int", Assert.Throws<ArgumentException>(() => paladin.Put("ua1t", 6)).Message);
+            Assert.StartsWith("StandardHero field ua1t holds AttackType, not Targets", Assert.Throws<ArgumentException>(() => paladin.Put("ua1t", Targets.Air)).Message);
+            Assert.StartsWith("StandardHero has no field zzzz", Assert.Throws<ArgumentException>(() => paladin.Put("zzzz", "chaos")).Message);
+            Assert.StartsWith("StandardHero field ua1b holds int, not string", Assert.Throws<ArgumentException>(() => paladin.Put("ua1b", "chaos")).Message);
         }
 
         [Theory]

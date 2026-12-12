@@ -548,7 +548,7 @@ namespace Moonwell.Objects.Tests
                     var value = parse.MakeGenericMethod(element).Invoke(null, new object?[] { text });
                     try
                     {
-                        check.Invoke(null, new[] { rules, level, value, null });
+                        check.Invoke(null, new[] { rules, level, value, null, false });
                     }
                     catch (TargetInvocationException error) when (error.InnerException is FieldRuleException rule)
                     {
