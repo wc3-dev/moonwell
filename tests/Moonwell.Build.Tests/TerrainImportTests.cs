@@ -53,6 +53,36 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void without_write_it_goes_on_with_a_warning_when_the_projects_packages_are_of_another_version()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            Pin(project, "0.1.0");
+            var other = Other(96, 64);
+            var before = Snapshot(project);
+
+            var (exitCode, output, error) = Run("import", other, "--terrain", project);
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("warning  the map's Moonwell packages are 0.1.0 and this moonwell is", output);
+            Assert.Contains(@"note     other.w3x has 96x64 tiles of ground, Ashenvale; map\ has 64x64, LordaeronSummer", output);
+            Assert.Equal(before, Snapshot(project));
+        }
+
+        [Fact]
+        public void with_write_it_still_stops_when_the_projects_packages_are_of_another_version()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            Pin(project, "0.1.0");
+            var before = Snapshot(project);
+
+            var (exitCode, _, error) = Run("import", Other(96, 64), "--terrain", project, "--write");
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("they must be one version", error);
+            Assert.Equal(before, Snapshot(project));
+        }
+
+        [Fact]
         public void the_ground_of_another_size_is_taken_and_the_rest_of_the_map_stays()
         {
             var project = folders.TemporaryCopyOfSample();
@@ -310,6 +340,14 @@ namespace Moonwell.Build.Tests
             Assert.Equal(1, exitCode);
             Assert.Contains(@"other.w3x's doodads have skin ids (the layout of 1.32 on), which the game does not read beside the older map\war3map.w3i", error);
             Assert.Equal(before, Snapshot(project));
+        }
+
+        // Makes the project name Moonwell packages of this version instead of Moonwell's projects.
+        private static void Pin(string project, string version)
+        {
+            File.WriteAllText(Path.Combine(project, "Sample.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>"
+                + $"<ItemGroup><PackageReference Include=\"Moonwell\" Version=\"{version}\" /><PackageReference Include=\"Moonwell.Objects\" Version=\"{version}\" /></ItemGroup></Project>");
         }
 
         private static (int ExitCode, string Output, string Error) Run(params string[] args)
