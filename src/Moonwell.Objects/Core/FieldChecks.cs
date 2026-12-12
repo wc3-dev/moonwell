@@ -13,6 +13,8 @@ namespace Moonwell.Objects
         /// <summary>The ids of the fields each class has as properties, by class.</summary>
         private static readonly Dictionary<Type, HashSet<string>> propertyFields = new Dictionary<Type, HashSet<string>>();
 
+        private static IReadOnlyDictionary<string, Type>? heroTable;
+
         /// <summary>Gives <paramref name="value"/> when <paramref name="target"/> has <paramref name="field"/> and it is of the type <paramref name="held"/> says the field holds; else throws naming the field.</summary>
         internal static object Value(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, object? value)
         {
@@ -22,7 +24,8 @@ namespace Moonwell.Objects
                 throw new ArgumentException(owner + " field " + field + " holds " + Describe(type) + ", not null", "value");
             }
 
-            if (!type.IsInstanceOfType(value))
+            // A choice may be put as the game's own text, written as given (an empty weapon sound is "", which no member says).
+            if (!type.IsInstanceOfType(value) && !(type.IsEnum && value is string))
             {
                 var hint = IsLevels(type) ? "; give the value of one level with Set(field, level, value)" : string.Empty;
                 throw new ArgumentException(owner + " field " + field + " holds " + Describe(type) + ", not " + Describe(value.GetType()) + hint, "value");
@@ -76,6 +79,12 @@ namespace Moonwell.Objects
         {
             if (!held.TryGetValue(field, out var type))
             {
+                // A unit file holds the hero's fields too: a unit that is no hero may carry one, as the file can.
+                if (owner == "StandardUnit" && HeroTable().TryGetValue(field, out var heroType))
+                {
+                    return heroType;
+                }
+
                 throw new ArgumentException(owner + " has no field " + field, "field");
             }
 
@@ -85,6 +94,16 @@ namespace Moonwell.Objects
             }
 
             return type;
+        }
+
+        /// <summary>The table of every unit field, the hero's among them: <c>StandardHero</c>'s.</summary>
+        private static IReadOnlyDictionary<string, Type> HeroTable()
+        {
+            lock (propertyFields)
+            {
+                return heroTable ??= (IReadOnlyDictionary<string, Type>)typeof(FieldChecks).Assembly.GetType("Moonwell.Objects.StandardHero")!
+                    .GetField("fieldTypes", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+            }
         }
 
         /// <summary>The ids of the fields that the standard classes in <paramref name="type"/>'s base chain have as properties, and of its shared fields.</summary>

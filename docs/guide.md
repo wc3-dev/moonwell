@@ -591,7 +591,12 @@ public sealed class Champion : Human.Units.Paladin
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
 - A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
-  id the class doesn't have are error MW0049. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
+  id the class doesn't have are error MW0049. Since 0.42.0 `Set` takes any field id the object's file kind has, so a
+  unit that is no hero may carry a hero's field (`Set("uhhd", true)` on a Footman class); an id no field of that kind
+  has is still MW0049. A choice may also be given as the game's text, which is written as given: `Set("ucs2", "")`
+  puts the empty text, which no member of `WeaponSound` says (`WeaponSound.None` writes `Nothing`). `Set("unam", "")`
+  puts an empty name, which `[Required]` (MW0009) allows only in this form, as the class then says in so many words
+  that the field is empty; `Name = ""` is still error MW0009. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
 - A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
   game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
@@ -6504,15 +6509,16 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
-  classes cannot say (a field Moonwell has no table of, an empty choice that has no `None`) stays whole in the object
+  classes cannot say (a field Moonwell has no table of) stays whole in the object
   files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
   files, or one of the game's that Moonwell has no class of, names it by its id (`Requires.Add("tec1")`). An emptied
-  reference is `Clear()` and an empty choice `None`; a list that repeats an entry is built by `Append`, and a list the
+  reference is `Clear()` and an empty choice `None`. Since 0.42.0 a field the typed member cannot say, such as an empty
+  text a choice has no member for (`ucs2`), an empty name, or a hero's field on a unit that is no hero's, is a raw
+  `Set("id", value)` line with a short comment saying why, instead of leaving the object in the files. A list that repeats an entry is built by `Append`, and a list the
   game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
-  and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
-  with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
+  and one it refuses even then (a choice World Editor does not list) keeps its object in the files, named with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
   that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
   object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
   level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes

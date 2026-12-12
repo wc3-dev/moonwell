@@ -184,7 +184,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range, a length or a negative; it never allows an empty name, a wrong choice or a part that is no number. It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
+        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range, a length or a negative; it never allows an empty name set by its member (Name = \"\"), a wrong choice or a part that is no number. Set(\"unam\", \"\") puts an empty name, as the class says in so many words that the field is empty (since 0.42.0). It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
 
     public static readonly DiagnosticDescriptor SetById = new(
         "MW0049",
@@ -193,7 +193,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Set(\"id\", value) takes any object, so the compiler lets through a value of another type than the field holds, and an id the class does not have; the build then stops on it. The message is the one the build gives. A value holds exactly the field's type: a whole number is no float, and a choice is its enum, never its number. A computed id, and a value typed object, are left to the build.");
+        description: "Set(\"id\", value) takes any object, so the compiler lets through a value of another type than the field holds, and an id the class does not have; the build then stops on it. The message is the one the build gives. A value holds exactly the field's type: a whole number is no float, and a choice is its enum, never its number. A choice may be given as the game's text (Set(\"ucs2\", \"\") puts the empty text, since 0.42.0). A unit class may put any field of a unit, a hero's too (since 0.42.0). A computed id, and a value typed object, are left to the build.");
 
     /// <summary>The rules for the values a map's classes put on object fields.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Objects { get; } = ImmutableArray.Create(FieldRule, SetById);

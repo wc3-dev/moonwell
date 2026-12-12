@@ -670,6 +670,12 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_set_of_an_id_no_unit_field_has_names_the_id()
+        {
+            AssertFails("RawUnknownId", "Objects.cs:13: RawUnknownId.Nobody's constructor threw: StandardUnit has no field zzzz (Parameter 'field')");
+        }
+
+        [Fact]
         public void a_heros_total_below_what_strength_gives_fails_with_its_line()
         {
             // The strength set after the life counts: 30 points give 750 life, so a total of 400 would need a base of -350.

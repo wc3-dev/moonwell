@@ -132,7 +132,7 @@ public static class ObjectsWriter
         text.Append($"            return new {Root}.Levels<T>(formula);\n        }}\n\n");
         text.Append("        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>\n");
         text.Append("        public void Set(string field, object value)\n        {\n");
-        text.Append($"            Fields.Put(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value));\n        }}\n\n");
+        text.Append($"            Fields.PutRaw(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value));\n        }}\n\n");
         text.Append("        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>\n");
         text.Append("        public void Set(string field, int level, object value)\n        {\n");
         text.Append($"            Fields.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(name)}, fieldTypes, this, field, level, value));\n        }}\n");

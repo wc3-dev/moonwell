@@ -6,6 +6,9 @@ namespace Moonwell.Build
     // How a declared value is written in an object file: by the field's store type, a number, a real or a text.
     internal static class StoredValues
     {
+        // Stands for the empty text of a choice's field between NumberOf and Of; no enum member has this number.
+        private const int EmptyText = int.MinValue;
+
         /// <summary>The type and value to write for a field's declared value.</summary>
         /// <param name="owner">The declared class, for messages.</param>
         /// <param name="field">The field.</param>
@@ -30,6 +33,11 @@ namespace Moonwell.Build
             if (field.Choice != null)
             {
                 var number = NumberOf(owner, field, field.Choice, value);
+                if (number == EmptyText)
+                {
+                    return (ObjectDataType.String, string.Empty);
+                }
+
                 return field.Store == "int" ? (ObjectDataType.Int, number) : (ObjectDataType.String, field.Choice.Text(owner, field.Id, number));
             }
 
@@ -57,6 +65,9 @@ namespace Moonwell.Build
                     return Convert.ToInt32(member, CultureInfo.InvariantCulture);
                 case string text when choice.ExactNumber(text) is int number:
                     return number;
+                case string { Length: 0 } when field.Store != "int":
+                    // The empty text a raw Set puts, which no member says (a weapon sound of none is "Nothing", not empty).
+                    return EmptyText;
                 default:
                     throw new BuildException($"{owner}: {field.Id} holds {Article(choice.Name)} {choice.Name}, and \"{value}\" is none of its values");
             }

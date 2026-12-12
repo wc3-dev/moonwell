@@ -119,6 +119,20 @@ namespace Moonwell.Objects
         /// <summary>Puts a value on a field; a value its rules do not allow throws a <see cref="FieldRuleException"/>, and a formula of levels is checked when its levels are counted.</summary>
         public void Put<T>(string field, T value)
         {
+            Store(field, value, false);
+        }
+
+        /// <summary>
+        /// Puts a value given by its field id (<c>Set("unam", "")</c>): checked as <see cref="Put{T}"/> checks, except that an empty text
+        /// satisfies <c>[Required]</c>, the class having said in so many words that the field is empty.
+        /// </summary>
+        public void PutRaw(string field, object value)
+        {
+            Store(field, value, true);
+        }
+
+        private void Store<T>(string field, T value, bool raw)
+        {
             if (FromStandard())
             {
                 standard[field] = value;
@@ -129,7 +143,7 @@ namespace Moonwell.Objects
 #if !MOONWELL_LUA
             if (owner != null)
             {
-                RuleChecks.Put(owner, field, null, value);
+                RuleChecks.Put(owner, field, null, value, raw);
             }
 #endif
 
