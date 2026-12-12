@@ -2532,6 +2532,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.stat-list-rows", Run = KitStatCases.StatListRows });
             list.Add(new Case { Name = "kit.stat-list-tooltip", Run = KitStatCases.StatListTooltip });
             list.Add(new Case { Name = "kit.unit-frame-stats", Run = KitStatCases.UnitFrameStats });
+            list.Add(new Case { Name = "kit.stat-bar-unit-removed", Run = KitStatCases.StatBarUnitRemoved });
         }
 
         /// <summary>Adds the special effect cases.</summary>

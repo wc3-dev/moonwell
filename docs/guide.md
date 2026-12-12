@@ -5107,7 +5107,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   rounded up as the game shows it), `Percent` or `None`.
 - `Follow(unit, stat, outOf)` makes the bar any stat out of another stat or a number, as `bar.Follow(hero, Energy,
   MaxEnergy)`; the text works as for life. It is drawn again at once when either stat changes on that unit, not by the
-  20-a-second poll. Following something else, or `null`, drops the old following.
+  20-a-second poll, which only looks for the unit going: a removed unit reads 0 at once, though a removal changes no
+  stat. Following something else, or `null`, drops the old following.
 - `Overlay(stat)` draws a second layer over the bar for another stat of the followed unit, as a share of the bar's own
   most and never wider than the bar: `frame.Life.Overlay(Stat.Barrier)` fills a quarter of a life bar of 800 for a
   barrier of 200. `Overlay(null)` takes it off. `OverlayBar` is the layer's frame, in the theme's `OverlayBar` texture at
