@@ -53,5 +53,34 @@ namespace Moonwell.Testing
             Expect.Near(0f, other.CooldownLeft, "up once 0.05 s have passed");
             Expect.Equal(Image.Blank, frames.FrameOf(other.Sweep.Handle!).Texture, "and the sweep drawn no more");
         }
+
+        /// <summary>A cast ends when its seconds have passed on the game's clock.</summary>
+        public static void CastEndsOnTheClock(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var cast = Screen.Add(new CastBar(), Game.Instance);
+            cast.Start("One", 1f);
+            world.Advance(1f);
+            Expect.Equal(false, cast.Casting, "the 1 s cast is over after 1 s");
+            cast.Start("Two", 2f);
+            world.Advance(2f);
+            Expect.Equal(false, cast.Casting, "the 2 s cast is over after 2 s");
+        }
+
+        /// <summary>A short cast started part way into a tick of the shared ticker is not over early.</summary>
+        public static void CastNotEarly(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var cast = Screen.Add(new CastBar(), Game.Instance);
+            var frame = Screen.Add(new UnitFrame(), Game.Instance);
+            frame.Show(Footman(world));
+            world.Advance(0.04f);
+            cast.Start("Short", 0.05f);
+            world.Advance(0.02f);
+            Expect.Equal(true, cast.Casting, "a 0.05 s cast is not over 0.02 s in");
+            Expect.True(cast.Bar.Value > 0.01f && cast.Bar.Value < 0.04f, "the bar at 0.02 s: " + cast.Bar.Value);
+            world.Advance(0.04f);
+            Expect.Equal(false, cast.Casting, "over 0.06 s in");
+        }
     }
 }
