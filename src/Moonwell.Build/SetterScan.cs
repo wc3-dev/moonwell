@@ -220,7 +220,8 @@ namespace Moonwell.Build
 
             var definition = owner.GetGenericTypeDefinition().FullName;
             return (definition == "Moonwell.Objects.ObjectList`1" && (target.Name == "Add" || target.Name == "Append" || target.Name == "Remove" || target.Name == "Set" || target.Name == "Replace" || target.Name == "Clear"))
-                || (definition == "Moonwell.Objects.ObjectRef`1" && (target.Name == "Set" || target.Name == "Clear"));
+                || (definition == "Moonwell.Objects.ObjectRef`1" && (target.Name == "Set" || target.Name == "Clear"))
+                || (definition == "Moonwell.Objects.Levels`1" && target.Name == "Set");
         }
 
         private static MethodBase? Resolve(MethodBase method, int token)
