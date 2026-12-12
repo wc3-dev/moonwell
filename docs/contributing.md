@@ -187,6 +187,9 @@ each workaround can go. When a workaround is added or removed, that list changes
 
 ## Conventions
 
+- A release that changes something a map must act on (a renamed or removed member, a new build error, a changed
+  default, a behaviour a map's code or tests can depend on) adds its entry to [breaking.md](breaking.md) in the same
+  change.
 - A deliberate limit in the code is marked with a `shortcut:` comment that says what it does not cover and when to
   revisit it, as in `src/Moonwell.Analyzers/LuaAnalyzer.cs`.
 - A commit message is one short line in the imperative, with no body: `Add squads that stand in spots and march

@@ -1,0 +1,495 @@
+# What a map has to change, by version
+
+Moonwell changes behaviour in minor versions, and what a map has to change is written only in each release's notes.
+This page gathers it, newest version first. To move a map from version A to version B, read every entry after A up to
+and including B, and check each bullet against the map's code and tests. A version with no heading has none recorded.
+The full notes of every release are on the [releases page](https://github.com/wc3-dev/moonwell/releases); the
+[guide](guide.md) marks what a version added with "since x.y.z".
+
+A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
+the notes of each release and from the guide's "since" remarks.
+
+## 0.41.0
+
+- A component added during the game's start is now started in the same start.
+- `unit.Apply(buff)` with a buff object that is on another unit is refused and reported.
+- `player.Select(unit)` on a dead, hidden or Locust unit no longer clears the selection.
+- `SaveGame.Typed` starts over on a part 1 with other letters, refuses a later part with other letters, and refuses
+  parts that do not join to one code.
+- `SummonedUnitType.Set<T>()` with no level sets every level again, as before 0.31.0, whether `LevelCount` is put
+  before or after it. The per-level form `SummonedUnitType[2].Set<T>()` still works.
+- `Grid2D.Empty(bounds)` always covers its bounds: a thin strip gets its own cell, and a very thin area gives one cell
+  where it threw.
+- A `StatusBar` on a dead unit's mana or a dead hero's experience reads 0.
+- `moonwell new --namespace` refuses a reserved C# keyword, and an option that needs a value refuses another option as
+  that value.
+- In a simulation:
+  - Hidden and loaded units no longer fight.
+  - A walking unit takes a new move speed at once.
+  - A player file is found in any letter case and holds what was written last.
+  - `ReadAs` through `Ahea` gives null.
+
+## 0.38.0
+
+- `char.IsDigit`, `IsNumber`, `IsPunctuation`, `IsSymbol` and `GetNumericValue` follow .NET's data for chars from 128
+  up. Until now they were Latin-1 lists and false from 256 up. This adds about 5.6 KB to every script.
+
+## 0.37.0
+
+- **MW0070** is a new error: an object class's constructor (a unit, ability, upgrade and so on) that reaches the game
+  through Moonwell. The build already refused this; the analyzer now names it in the editor. A setup call Moonwell
+  marks `[BuildSafe]` is allowed.
+- The build runs each object class's constructor in Lua. A constructor that runs in .NET but stops in Lua (a library
+  call the compiler gets wrong, say) now fails the build at its C# line, where it used to stop the map in the game.
+- `char.IsLetter`, `IsUpper`, `IsLower`, `ToUpper` and `ToLower` of a char from 128 up follow .NET's data:
+  `IsLetter` of é is true and a final sigma has its capital. This adds about 9 KB to every script.
+
+## 0.36.0
+
+- A map class that sets neither `DataSet` nor `DataVersion` now keeps the ones World Editor saved in the map, where the
+  build used to write its own defaults. Set them in the map class to choose.
+
+## 0.35.0
+
+- A map's `HudRace` is now always written, `Selectable` unless set. A map whose class sets none, and whose World Editor
+  HUD race is another, gets the selectable HUD; set `HudRace` to keep the old one.
+
+## 0.34.0
+
+- A map's `SaveFolder` may now hold hyphens and underscores, which it used to drop. A map whose `SaveFolder` holds one
+  writes its player files in another folder than before; set `SaveFolder` to the old spelling (letters and digits
+  only) to keep players' saves. A folder taken from the map's name is unchanged.
+- `PlayerFile.ReadAs` and `ReadPieces` through an ability that keeps one tooltip for every level (a standard `Ahea`)
+  returned the first piece again and again. Such a read now gives null, and a development build says why. The ability
+  must keep a tooltip per level (`AHbz` does).
+- **MW0069** comes back, narrowed: it refuses a static that declared classes' constructors both write and read, as its
+  value baked into the map then depends on the build's order. A static only written in a constructor is fine.
+- `Unit.Replace` hides the old unit before it makes the new one, as `ReplaceUnitBJ` does, so the new unit stands in
+  the old one's place.
+
+## 0.33.0
+
+- A type's base set with `SetBase(typeId, value)` or `SetBases` now follows the unit's type. A unit that morphs or is
+  upgraded into another type takes the new type's row, worked out again, put in the game for a game stat and
+  announced to `OnStatChanged`, within a quarter of a second of the game's change. A unit's own base still outranks
+  its type's.
+- A nested type's method named like an outer type's no longer hides it: `owner.Accepts(unit)` in the nested type ran
+  the nested type's own `Accepts`.
+
+## 0.32.0
+
+- `moonwell build`, `run`, `watch`, `clean`, `objects` and `import --terrain` pass the command on to the Moonwell
+  version the map is pinned to, from a local tool manifest or a side-by-side install, or name the command that
+  installs it.
+
+## 0.31.0
+
+- **Build error:** every per-level object reference of an ability (43 properties, such as
+  `SummonWaterElemental.SummonedUnitType`) is now `Levels<ObjectRef<T>>`. Write `SummonedUnitType[2].Set<Voidwalker>()`
+  per level where a map wrote `SummonedUnitType.Set<Voidwalker>()`. (0.41.0 sets every level again for the form with no
+  level.)
+- Timers due in the same millisecond run in the order they were started, a periodic timer keeping the place of its
+  start, as the game does. A periodic timer is moved on to its next run just before its action runs, so `Remaining`
+  inside it is the interval, and its next run is `start + n × interval`, with no drift.
+- `Game.Time` inside a timer's run is never less than the time the timer was due.
+- Undefend (852056) reaches `OnUnitOrdered` when the unit stays (alive, not paused, not in a transport), such as when
+  a player ends Defend.
+- `CanCast` reads false for an ability the map disabled with `Disable`.
+- `[BeyondLimits]` also lifts a negative on a field the game never lets go below 0 (a duration of -1).
+- `MW0004` no longer refuses a `HashSet` or `Dictionary` passed as a collection interface to a map method that only
+  calls `Contains`, `Count`, `Add`, `Remove`, `Clear` or `IsReadOnly`.
+- In a simulation: `Run` adds up exactly (27 × `Run(0.25f)` equals `Run(6.75f)`); `player.Select` raises the selection
+  reactions 0.1 s later, as the game does; using a simulation after a later `Simulation.Start` throws; `IsStructure`
+  on a unit of a type with no class, standard object or numbers throws naming the id.
+
+## 0.30.0
+
+- Default `TimerWindow` colours stay unset until the map specifies them. `TimerWindow.Open` no longer overwrites
+  them with `Color.White`.
+- `Unit.Apply<T>` calls `AddComponent` directly.
+- `MW0004` also checks `Dictionary.Keys` and `Dictionary.Values` and names `OrderedMap` as the ordered replacement.
+- `WeaponSound.None` writes `"Nothing"` instead of an empty string.
+- `Cast.Finish` clears `Caster.ActiveCast` and `Caster.Starting`.
+- The debug commands `-debug`, `-step`, `-speed` and `-stats` step aside when the map registers those commands with
+  `ChatCommand`.
+
+## 0.29.0
+
+Some tests of a map may give different results.
+
+- A timer window's `Handle` changes when the window at the right end of the row goes, as it is made anew.
+- `Item.Place`, `Item.Carry` and `Unit.Unequip` no longer ask the game `IsItemEquipped` or `IsItemInBag` for an item a
+  dying unit is dropping. In a simulation those two calls throw for such an item, as the game crashes there.
+- The stats package scales a worn or bagged item's ability once. It read a 6 s cooldown as 3.6 instead of 4.8 before.
+- In a simulation:
+  - `Queue`, `QueueAt` and `QueueOn` are false, with nothing queued and no event, for the order id 0, a paused or dead
+    unit, a spell's order to a played unit that has no ability for it, and a spell the unit has on cooldown or lacks
+    the mana for.
+  - A consumable in the bag keeps its ability instances (`FakeWorld.ConsumableTypes`), a worn item has its ability
+    instance, and `DropItem` drops a bagged item too.
+
+## 0.28.0
+
+Some code that built on 0.27.0 may stop building, and some calls give different results.
+
+- **Build error:** a custom ability under a standard id that the map's data set leaves out fails the build when the
+  game reads one of its data slots by other fields than its base's. The message names the slot, the fields and a free
+  id. Give the ability an id of its own.
+- **MW0067** also reports a static method given as a delegate (`Register(Spawner.Begin)`) when its class has a static
+  field or a static constructor that calls `ObjectTypes.IdOf<T>()`.
+- A map that sets `Commands.Build.Art` or `Commands.BuildHuman.Art` gets a build warning. The game keeps its own build
+  pictures there, while Move and Cancel take the map's.
+- The build no longer writes a value only because the base tables read it differently by graphics mode when the map's
+  balance set reads it alike (the Ice Troll's missile art). 0.27.0 wrote it.
+- `TimerWindow.Handle` is null while the window is hidden. Hiding a window with `Visible = false` now ends the game's
+  window, and showing it again makes a new one at the left end of the row.
+- The stats package scales an item's ability only while the item is carried. While a unit carries an item that gives
+  an ability, `ability.LiveCooldown`, `LiveManaCost` and `LiveRange` read and set the instance of the item carried
+  last.
+- `unit.MoveSpeed` reads the game's speed, with the part Moonwell's `Stats` put on, and reads 0 once the unit is gone.
+  Setting it calls `SetUnitMoveSpeed`.
+- A queued order from code goes in front, and the order the unit was on comes back after it. Of orders queued one
+  after another, the last runs first.
+- A map that names `GoldSpent` or `LumberSpent` now also has the game tell every unit order, not only point orders.
+- `unit.Explodes` changes only the death of a unit that leaves a corpse.
+- `Text.ToReal` reads long numbers as the game's `S2R` does.
+- `unit.LastOrder` is no longer null in a simulation whose map's code never read it.
+- A unit's melee and ranged kinds come from the union of its enabled attacks: a Gargoyle is both.
+
+## 0.27.0
+
+Some code that built on 0.26.0 may stop building, and some calls give different results.
+
+- **Build error:** `ItemBlueDrakeSummon` and `ItemBlueDragonspawnOverseerSummon` are now `ItemRedDrakeSummon` (`AIfd`)
+  and `ItemFurbolgSummon` (`AIff`). Code that names the old classes stops building.
+- **Build error:** an ability based on Item Dark Commander's Aura (`ADCa`) that sets `Cac1` (`AttackDamageIncrease`)
+  fails the build, as the game ignores that field there. Base the class on Command Aura (`ACac`).
+- **Build error:** a class that puts a field the game's metadata lacks on its kind (`Fields.Put("Oac1", ...)`) fails
+  with an error naming the field and the class. On the command card: a `Column` without a `Row` or the other way
+  round, a place off the card, a button the game's file has no section for, and different art on the four cancel
+  buttons.
+- **MW0068** (a warning): code that sets `Enabled` on `GameMenu.Return` to anything but the constant `true`. Use
+  `Visible = false`, which keeps Esc.
+- **MW0067** no longer follows a method given as a delegate (`Changed = Refresh`). A call is still followed.
+- Inside `Local.For`, `Frame.SetEnabledFor` and setting a `Menu` button are MW0001.
+- `CommandOptions.Exact` matches the name in any case, as the game's chat event does. In 0.26.0 it matched the case
+  typed. `ChatCommand.Name` is lower case for every command.
+- A route may take other cells of the same cost than in 0.26.0, so it can turn at other points.
+- The build writes a class's value when the game reads the standard object differently from its base's, not only when
+  it differs from the base tables.
+- An imported map's `lua/old_map.lua` starts with `---@bindings explicit` and carries `---@binding` only on the start
+  functions and the `gg_dest_` destructable globals. Put `---@binding` above any other function that C# should call.
+  Run `moonwell import` again on a map to get this; a map already imported keeps its `old_map.lua`.
+- A build reports every wrong row of a looks or models table's copy step in one list, and a mistake in a `data` file
+  names its column as well as its line.
+- In a simulation: a unit's `Explodes`, a by-id order and `Kill(true)` are recorded by the test world;
+  `sim.Click(frame, player)` throws for a frame turned off for that player; `Text.ToReal` and `Text.ToInt` follow what
+  the game was seen to do; a shop sells to the first-made unit with an inventory; a hired unit takes its food at once
+  and a hire past the cap is refused; a second `Unit.Expire` no longer restarts the time.
+- `Game.PauseOnResult = false` does not keep a single-player game running behind the person's own victory or defeat
+  box. Show the map's own result and then call `Win`.
+
+## 0.26.0
+
+Some code that built on 0.25.0 may stop building, and some calls give different results.
+
+- **MW0005** also reports a read of a member of .NET or a library whose own type is `long`, `ulong`, `uint`, `double`
+  or `decimal`: `Math.Sin(x)`, `Math.PI`, `long.Parse(s)`. The message names the member that gives the same in a type
+  the game carries (`MathF.Sin`, `int.Parse`, `float.MaxValue`).
+- **MW0067** is new: `ObjectTypes.IdOf<T>()` in a static field, property or static constructor that runs while the
+  game makes the map. The game threw, and the map never started with no error shown.
+- Inside `Local.For`, members of Spells, Procgen, Json, Pathing and Objects are refused unless marked as safe on one
+  machine. Reading `unit.Default` or `item.Default` checks the constructors of the map's classes the object may be.
+- The build stops for a loading screen picture that is missing, too small, not a PNG, JPG or DDS, or a DDS the game
+  doesn't show, and for a camera edge that is not a whole number of tiles from the ground's edge.
+- **MW0066** is gone. **MW0044** keeps only its checks of namespaces, types in no namespace and Moonwell's own names.
+  **MW0063** keeps one form: a generic type's private static member named through other type arguments than its own.
+  Make the member internal.
+- An ability that leaves a unit and comes back starts from its object data's cooldown, mana cost and range, times the
+  unit's ability stats. `LiveCooldown`, `LiveManaCost` and `LiveRange` set before the removal no longer come back.
+  Set them again after the return, in `OnLearned` or after `AddAbility`.
+- `Player.Win` and `Player.Lose` now take a computer that the map seats in an empty slot.
+- A powerup starts no carry and runs no `OnEquipped`. `Item.Carry` gives an ended scope for it, and `Item.Place` reads
+  `Ground`.
+- A frame's walk over a scope's children no longer visits a child added during that walk.
+- A `null` for a required Moonwell object, game handle, `string` or callback in a map's own Lua library throws an
+  `ArgumentNullException` that names the function. A rebuilt binding gives `= null` to an optional parameter only
+  when every parameter after it is optional.
+- A JSON data file's mistakes are named at their line, and one build names every missing `Of` folder and every file
+  the copy refuses. A map imported with `moonwell import` gets one warning that counts the objects its object files
+  keep. Run `moonwell import` again on a map to get the import fixes; a map already imported keeps its `old_map.lua`.
+- `Moonwell.CSharpLua` 2.0.4-moonwell.35 and `CoreSystem` 2.0.3-moonwell.18: `float.Parse`, `double.Parse`,
+  `TryParse` and `Convert` keep the sign of a negative zero; a char from 256 up joined to text is its UTF-8; an enum or
+  char cast to `object` and joined to text shows its name or letter; an invalid `StringComparison` throws
+  `ArgumentException`; `Trim`, `Split` and `IsNullOrWhiteSpace` take U+0085 and U+00A0 as white space.
+- In a simulation:
+  - `Simulation.Start(map)` seats every slot the map doesn't list as the game has it: slots 0 to 23 are `Empty` with
+    `Controller.None`, and slots 24 to 27 are `Playing` with `Controller.Creep`. They read `Controller.User` before.
+  - `World.Chat` throws `ExpectationFailed` for a slot no person plays. Seat the slot with `SetSlot`.
+  - `player.MaxAllowed` reads a negative limit back as `Player.NoLimit` (`int.MaxValue`), as the game does.
+  - `Simulation.Start<TMap>()` makes the map before its classes are registered, so `ObjectTypes.IdOf<T>()` in a static
+    field throws in a test too.
+  - Each `Simulation.Start` clears the links, readers and bases of every stat made so far, the map's own too. An AI
+    `Choice` kept in a static field reads `Current` as null in a new game.
+  - A project that linked the checkout's fake frame files into an assembly named `Moonwell.Testing` has two copies of
+    `FakeFramesWorld` now. Remove its own and use `sim.Frames`.
+
+## 0.25.0
+
+Some code that built on 0.24.0 may stop building, and some calls give different results. The guide's table "The
+analyzer's rules" shows a rejected line and what to write instead for every rule.
+
+- New errors: **MW0060** (a struct's field or auto-property given a value where it's declared, or a struct
+  constructor without parameters), **MW0061** (a constant `char` from 0x80 up), **MW0062** (a block comment that the
+  compiler would write into the script as Lua), **MW0063**, **MW0064**, **MW0065** and **MW0066**.
+- **MW0028** now covers almost every way an enum or `char` can become an `object`. **MW0030** also covers
+  `char.ConvertFromUtf32`, `Enum.ToObject`, the generic `Enum.IsDefined(value)` and `Enum.GetName(value)`.
+- Inside `Local.For`, making a brain, an `IconSlot`, a `SlotGrid` or a `Stat` is refused, and so are Kit members not
+  marked as safe there. A delegate given to `Stat.Formula` must follow the same rules as code inside `Local.For`.
+- Comparing or sorting strings without `Ordinal` now gives `a, A, b, B`. It gave `A, B, a, b` before.
+- `Split(',', ';')` and longer lists of chars split at every char, not only the first. `LastIndexOf` finds overlapping
+  matches. `Replace` throws if the old text is empty. `string.Join` keeps null items.
+- `Type.Name` is a nested type's short name. An int's `<<` takes its count mod 32. Named arguments run in the order
+  they're written.
+- Raised ground: each corner moves by its amount, rounded to the nearest quarter. At most 500 changes are sent to the
+  game at once, then 5,000 per second of game time, so the game's ground catches up after `Height` is right.
+  `Terrain.CratersWaiting` says how many changes are waiting. In `ITerrainWorld`, `RaiseCorner` and `SetRightCorner`
+  replace `Crater` and `StopCrater`.
+- Only a map whose code reads `GoldSpent` or `LumberSpent` listens for spending. Reads the build can't see, such as
+  reads in hand-written Lua, throw an error that says why.
+- In a simulation, each `Simulation.Start` resets the ready-made stats and `StatsSystem.ShowTexts`. Set up
+  ready-made stats in the map's start code. `Stat.Named` looks for a ready-made stat first.
+- 12 more core library files are left out of a script that uses none of them. A type name that a map builds from
+  pieces at run time isn't seen.
+
+## 0.24.0
+
+- A route ends at the reachable spot nearest the target, however far away it is. `Reaches` is still false.
+- Lane walkers, route followers, pull-backs and squad marches go by the nearest stretch of a route, so a unit that had
+  passed halfway to a corner no longer skips it.
+- After a letterbox cinematic, frames over the minimap appear about half a second later. Use `Screen.Add` or
+  `Screen.AddOver` for a frame that must show right away.
+- A minimap scaled in its own place is now drawn, growing up and right from its bottom left corner.
+- Talent windows are bigger by default.
+- `TreeExtensions` is gone: `destructable.IsTree()` compiles as before, but `TreeExtensions.IsTree(d)` doesn't.
+- `unit.CurrentOrder` and `order.Name` read the building's id (such as `"hhou"`) while a worker goes to build it. They
+  read `""` before.
+- An existing `unpacked` folder in a map's `assets/` is no longer packed into the map.
+
+## 0.23.0
+
+- A save is encrypted with ChaCha20 and carries an 8-byte HMAC-SHA256 check under the map's `SaveKey`, the player's
+  name and the save's id. Saves from before 0.23 still load, and saving again writes the new form. A chat code now
+  holds 67 bytes of save (70 before).
+- A map that encrypts a player file needs a `SaveKey`, and the build keeps its fingerprint in `moonwell-saves.txt`.
+- `moonwell run` and `watch --run` refuse a map path over 173 characters, which the game never loads.
+
+## 0.22.0
+
+- **Build error or warning:** `IconSlot.Grid` is null for a lone slot. Code that reads it on any slot should check. A
+  map brain with its own member named `Log` now hides `UnitBrain.Log`, with warning CS0108.
+- A fighter no longer meets Neutral Passive's units unless its `Fights` says so. Its `Fights` filter starts as
+  `unit => unit.Owner != Player.NeutralPassive`; set it to null to fight every unit.
+- The game rules (MW0004 and the rest) stay silent in a test project.
+
+## 0.21.5
+
+- Natives are called through `_G` (`_G.Cos(x)`). **MW0053** and MW0044's check of native names are gone, so a
+  suppression of either does nothing.
+- The debug mode's `-kill`, `-heal` and `-god` act on the units you have selected when no unit is Ctrl + clicked.
+- A unit's held text is hidden while the unit is inside a transport.
+
+## 0.21.0
+
+- **MW0052** refuses a saved enum wider than an int (`long`, `ulong`, `uint`), which was written as an int and could
+  come back wrong.
+
+## 0.20.5
+
+- `Destructable.Named` gives null for a destructable that was removed, where it could give a neighbour of its type.
+  A map that uses `Destructable.Named` or `Placed.Destructables` makes one pass over its destructables when the game
+  starts.
+
+## 0.20.1
+
+- The map folder is `map.w3x`, and the build takes the map from `map` when there is no `map.w3x`. World Editor saves
+  in place only into `map.w3x`. `moonwell new`, the template and `moonwell import` make `map.w3x`.
+- A map saved inside the map folder stops the build, which names the folder.
+
+## 0.15.0
+
+- Plans of one seed meet at their edges. Ground now follows the world, an area's ground depends on where it is, and
+  heights stay between `Lowest` and `Highest`. The same seed gives other ground than in 0.13.
+
+## 0.7.1
+
+- `Music.Play` plays a list one file at a time on Moonwell's clock, in order from the first (or shuffled once), and
+  loops. It played the list through the game's own playlist before.
+
+## 0.6.1
+
+- **MW0053:** a native used as a method group (`xs.Select(Natives.Cos)`) is an error. Write a lambda:
+  `x => Natives.Cos(x)`. (0.21.5 lifts this.)
+- **MW0054:** setting a field on a default object (`unit.Default.MaxLife = 5`) is an error.
+- Frames refuse and report misuse: adding a frame twice, `Attach` or `Fill` to an ended frame, a `Fill` loop,
+  `MaxLength = 0` once the game has a limit, and `Child` on an ended part.
+- A component added while its actor ends is ended at once.
+- A weapon sound of `None` is allowed, and written as an empty value.
+
+## 0.6.0
+
+- The multiplayer analyzer sees more. Code it missed before may now be error MW0001, MW0002, MW0039, MW0040 or
+  MW0048. Each error says what to change.
+- An item's carry lasts through a slot move: a drop the player makes ends the carry a moment later, if the unit has
+  let go of the item by then.
+- A watcher added to a player during a key or mouse event hears from the next event.
+- A grid's `Columns`, `CellWidth`, `CellHeight`, `Gap` and `Padding` set after its frames were added now lay them out.
+- A `Share` read runs as one machine's code, as `Local.For` does.
+- A nullable number's arithmetic compared with `null` and `&&` and `||` mixed with comparisons now give .NET's answer.
+- A failed map build keeps the old map; it deleted it before writing the new one.
+
+## 0.5.0
+
+Change all of Moonwell's packages and the `moonwell` tool to 0.5.0 together, then fix what the compiler reports.
+
+- **Renamed maths names:** `AngleTo` is `AngleToPoint` (on units, items, destructables and `Vector2`),
+  `Maths.AngleBetween` is `Maths.AngleToPoint`, `new Bounds(a, b)` is `Bounds.FromCorners(a, b)` (or
+  `Bounds.FromSize`), and `Expanded` is `Grown`.
+- **Renamed object data:** `Attack2DamageBase` is `Attack2Damage`, `Attack2DamageNumberOfDice` is `Attack2DamageDice`,
+  `Attack2DamageSidesPerDie` is `Attack2DamageSides`, `Attack2CooldownTime` is `Attack2Cooldown` and
+  `Attack2AttackType` is `Attack2Type`. 63 enum members that were game codes take World Editor's name, such as
+  `WeaponType.Msplash` to `MissileSplash`, `AttributeType.STR` to `Strength` and `UnitClass.Peon` to `Worker`.
+  `CombatSound` is gone: a unit's weapon sound fields hold `WeaponSound`. A destructable's `HitPoints` is `MaxLife`.
+- **Closed to a map:** the world interfaces, `GameEvent` and `PlayerState` are internal. Build-only members
+  (`ObjectTypes`, each package's `Install`, `Declare`, `DeclaredValue`) are error MW0045 outside the build's code.
+  `new` of a unit, item, destructable, ability, doodad or upgrade class is error MW0046: use `Unit.Create<T>`,
+  `Item.Create<T>` and the like. `new Game()` no longer compiles. `Scoped`, `Scope`, `Actor`, `Widget` and
+  `MapComponent` can't be inherited directly: a scope the map ends itself is a `GameComponent`.
+- **New rules:** MW0047 (calling a reaction, such as `unit.OnDeath()`, except `base.OnX(...)`), MW0048 (changing
+  inside `Local.For` what every machine shares; mark a field that is one machine's own `[MachineLocal]`), MW0049, MW0009
+  for a part of a number list that is no number, and MW0025 for a ref reassignment. MW0030 rejects `DateTime`,
+  `DateTimeOffset` and `TimeSpan`: use `RealTime`.
+- An object class is declared in the map's own project. One in a library project now fails the build. An abstract base
+  in a library still works.
+- A script Lua won't load stops the build, with the C# file and line.
+- The build reads `common.j` and `Blizzard.j` from the game's install. If the game isn't in
+  `C:\Program Files (x86)\Warcraft III`, set `MOONWELL_WAR3` to its folder.
+- While a unit holds an item, its `X` and `Y` are the unit's. An item belongs to whoever carries it. A unit with no
+  weapon sound reads `WeaponSound.None` (it read 0, which was `AxeMediumChop`).
+- The compiler's fixes change what some code does: an `int`'s `>>` keeps its sign, a struct set field by field in a
+  nested block or a `switch` section keeps its values, and an initializer's values convert to their member's type.
+- A buff class's own member named `Strength` now hides `Buff.Strength` (warning CS0108): rename it.
+
+## 0.4.1
+
+- **MW0044** is new: a name the game's Lua takes for another. It rejects a namespace's first name, or a type in no
+  namespace, named like a global of the game's (`namespace Rect`); a type with the full name of one of Moonwell's; and
+  a native called where a method, local, parameter or local function has its name.
+- **MW0036** follows a map's own interface.
+- A type's name in a pattern (`case Box when x:`, `Box =>`) checks the type. It was an equality with the class, which
+  is never true, so the code behind it did not run. It runs now.
+- Several values in one `using` are disposed last first, as C# does. MW0034 is gone.
+- `Unit.Damage` gives null for a dead or removed target.
+- `Spare` and the lethal check read the life as it is now.
+- A package used only from a library project of the map is now installed, so its reactions run.
+
+## 0.4.0
+
+Change all of Moonwell's packages and the `moonwell` tool to 0.4.0 together, then fix what the compiler reports.
+
+| In 0.3.3 | In 0.4.0 |
+|---|---|
+| `Timer.After(2f, Puff)` in a class | `After(2f, Puff)`, the class's own |
+| `Timer.Every(0.5f, Pulse, owner: cast)` | `cast.Every(0.5f, Pulse)` |
+| `Timer.After(30f, Respawn)` in a unit's own `OnDeath` | `Game.Instance.After(30f, Respawn)` |
+| `Game.Instance.Run(...)` in an area's reaction | `Game.Instance.After(...)` |
+| `unit.Player` | `unit.Owner` |
+| `Unit.Create<T>(player, x, y)` | `Unit.Create<T>(owner, x, y, scope)` |
+| `caster.Fire(missile, target)` | `caster.Fire(missile, target, scope)` |
+| `unit.Interact(aura)` | `unit.Interact(aura, scope)` |
+
+- `Owner` is `Scope`, `Owned` is `Scoped`, its `Owner` is `Parent`, and `OwnedCount` is `ChildCount`. `Owner.Current`
+  and `Owner.Run` are gone. `Item.Create`, `Gizmo.Create`, `Missile.Create`, `Wall.Create` and `Fire` take a required
+  scope.
+- The compiler may not report one change: in 0.3.3, `Owner` on a unit, item or gizmo was the scope it was in, and is
+  now the player it belongs to. A line such as `unit.Owner.End()` may still compile; write `Parent`.
+- **MW0043:** a player where a scope goes is an error. Write `Game.Instance`, or pass the player as the owner.
+- A comma in a map's own buff's extended tooltip fails the build. Write `‚` (U+201A) for a comma.
+
+## 0.3.3
+
+- A comma is no longer allowed in an id (MW0014 and the build).
+- A suggested id starts at `000`, as World Editor's do. When a class has no `[ObjectId]`, the build used to suggest
+  from `001`.
+
+## 0.3.0
+
+- Damage reactions are renamed: `IDamageTarget.OnLethal` is `OnDying`; the map-wide `IDamageWatch` reactions are
+  `OnUnitTaking` (was `OnBeforeArmor`), `OnUnitTaken` (was `OnAfterArmor`), `OnUnitDying` (was `OnLethal`),
+  `OnUnitHurt` (was `OnLanded`) and `OnUnitBurst` (was `OnBurst`).
+- What an ability's `OnCast` starts belongs to the ability. What a unit's own `OnDeath` starts belongs to the game.
+- A buff refreshed by a second apply takes the new buff's duration.
+- An illusion is a plain `Unit`, not its hero's class: it gets no starting components and no `OnCreated`.
+- Adding a component to a second actor, applying a buff that is already on its unit, adopting something by a second
+  owner and `Timer.Every` of 0 or less are refused and reported in every build.
+- MW0017 to MW0042 reject more C# at build time, with its line.
+- Moonwell's packages and the `moonwell` tool must be the same version.
+
+## 0.2.5
+
+- The Lua your map compiles to is different: whole-number floats are written with a point (4.0) and integers stay
+  integers. Rebuild the map. **MW0007** and **MW0016** are gone, so a suppression of either does nothing.
+
+## 0.2.4
+
+- A destructable removed with `Remove()` reacts to no death. `HasEnded` is false inside `OnRemoved`, `OnLeave` and
+  `OnEnd`.
+
+## 0.2.3
+
+- The declared fields named apart in 0.2.1 take the live names: `HitPoints` is `MaxLife`, `ManaPoints` `MaxMana`,
+  `ManaInitialAmount` `Mana`, `UnitLevel` `Level`, `ScalingValue` `Scale`, `Height` `FlyHeight`,
+  `StartingStrength`, `StartingAgility` and `StartingIntelligence` `Strength`, `Agility` and `Intelligence`,
+  `NumberOfCharges` `Charges`. `[BeyondLimits(nameof(HitPoints))]` becomes `[BeyondLimits(nameof(MaxLife))]`.
+- Outside a constructor the old names read the declared value and the new ones read this object. Write
+  `Default.MaxLife` for the declared value.
+- A hero's `MaxLife`, `MaxMana` and `Mana` are totals: a hero class that set `HitPoints = 800` started with 800 plus
+  what its strength gives; `MaxLife = 800` starts it at 800.
+- New errors: MW0015, MW0016.
+
+## 0.2.2
+
+- `OnUnitEnter` is `OnUnitCreated(Unit createdUnit)`, and a unit's, item's or destructable's `OnEnter()` is
+  `OnCreated()`.
+- Reaction parameters are named by role: `carrierUnit`, `dyingUnit`, `killerUnit`, `killedUnit`, `pickedItem`,
+  `droppedItem`, `leavingPlayer`. A call that passes them by name needs the new ones.
+- With the damage package, `source.Damage(...)` returns core's `Damage`, which is the package's `Hit`.
+- 361 standard item classes lose the colour codes in their names: `Cff6295E3SharpenedCleaverR` is `SharpenedCleaver`.
+- New errors: MW0013, MW0014.
+
+## 0.2.1
+
+- New errors: MW0011, MW0012.
+
+## 0.2.0
+
+- About 258 fields that held a string or a number now hold an enum. `Targets` is `TargetsAllowed`, the detection-type
+  fields are `Detects` and `StackFlags` is `StackingType`.
+- A value outside World Editor's limits stops the build until it is fixed or marked `[BeyondLimits]`.
+
+## 0.1.4
+
+- Standard classes are grouped by race, then kind, as nested classes (`Human.Units.Paladin`). Object ids are
+  written on the class (`[ObjectId("H001")]`); a class without an id fails the build, and `ids.json` is no longer
+  read. Tooltip fields follow World Editor's order: `TooltipExtended`, `TooltipLearn` and `TooltipLearnExtended`.
+  `IWorld` has six new members.
+
+## 0.1.2
+
+- `BlzSetTerrainFogStyleBJ` takes an `int` instead of a `fogstyle`, and `bj_destroyEffectAsyncEffect` and `Time` are
+  now `bj_destroyOrRemoveEffectAsyncEffect` and `Time`.
+- Standard object classes follow the game's names. `AIs2` is now `ItemAttackSpeedBonus`, and `AIsx` is
+  `ItemAttackSpeedBonusAIsx`, so a map that used `ItemAttackSpeedBonus` still compiles but now means `AIs2`. Also
+  renamed: `ItemBash10252` to `ItemBash10`, `ItemBash15251` to `ItemBash15`, `ItemAuraCommand8` to
+  `ItemAuraCommand5`, `ItemHugeFlailWS` to `ItemHugeFlailTC`; the doodad properties `IsADecal`, `DecalSortPriority`
+  and `IsWater` gain an `HD` at the end; the doodad `ArchwayNSra` is now `ArchwayNSr0`.

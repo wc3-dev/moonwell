@@ -110,6 +110,10 @@ own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --versi
 When it has neither, the build stops and the message names those commands. A map whose package references name
 different versions, or one in a property, is built by the installed version as before.
 
+To move a map to a newer version, change its `Moonwell.*` package references to that version, then read
+[What a map has to change, by version](breaking.md): every entry after the map's old version, up to the new one, is
+something to check in the map's code and tests. A map that skips versions has to read every entry in between.
+
 `moonwell import <map> --terrain` without `--write` only reads the ground files, so when this machine has no matching
 version it prints a warning and goes on (since 0.41.0); with `--write`, and for every command that builds, it stops.
 
