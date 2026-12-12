@@ -48,10 +48,41 @@ jobs:
             project: tests/Moonwell.Lua.Tests
             configuration: Debug
             scripts: true
-          - name: Build
+          # The Build tests take over 30 minutes on one machine, so six jobs run one slice each. MOONWELL_SHARD says which, as
+          # "2/6", and the test project runs only the test classes of that slice (tests/Moonwell.Build.Tests/BuildShards.cs). Every class
+          # is in exactly one slice with nothing listed here to keep up; BuildShardsTests fails if these jobs are not all the
+          # slices of one split. The other jobs set no slice and run everything. Each job runs its "Builds alone" classes alone,
+          # on a machine of its own.
+          - name: Build 1/6
             project: tests/Moonwell.Build.Tests
             configuration: Debug
             scripts: true
+            shard: 1/6
+          - name: Build 2/6
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
+            shard: 2/6
+          - name: Build 3/6
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
+            shard: 3/6
+          - name: Build 4/6
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
+            shard: 4/6
+          - name: Build 5/6
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
+            shard: 5/6
+          - name: Build 6/6
+            project: tests/Moonwell.Build.Tests
+            configuration: Debug
+            scripts: true
+            shard: 6/6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,4 +122,5 @@ jobs:
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
+          MOONWELL_SHARD: ${{ matrix.shard }}
         run: dotnet test ${{ matrix.project }} -c ${{ matrix.configuration }}
