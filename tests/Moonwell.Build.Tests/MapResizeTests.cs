@@ -152,6 +152,247 @@ namespace Moonwell.Build.Tests
             }
         }
 
+        [Theory]
+        [InlineData("32,0", 32, 0)]
+        [InlineData("0,32", 0, 32)]
+        [InlineData("64,32", 64, 32)]
+        public void an_offset_places_the_old_ground_in_the_new_one_in_every_file(string offset, int across, int up)
+        {
+            var project = Marked(folders.TemporaryCopyOfSample());
+            var map = Path.Combine(project, "map");
+            var old = ReadGround(map);
+
+            var (exitCode, output, error) = Run("resize", project, "128", "96", "--offset", offset);
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains($"the new ground's lower left corner is at {old.Left - (128f * across)}, {old.Bottom - (128f * up)}, with the old ground {across} tiles across and {up} up from it; the old ground and what is placed on it are where they were", output);
+            var ground = ReadGround(map);
+            Assert.Equal((128u, 96u, old.Left - (128f * across), old.Bottom - (128f * up)), (ground.Width, ground.Height, ground.Left, ground.Bottom));
+
+            // The marked corner, the pathing cell and the shadow cell are where the old ground is; the corner before it is new, flat ground.
+            var marked = ground.TerrainTiles[((10 + up) * 129) + 10 + across];
+            Assert.Equal((1.5f, 2), (marked.Height, marked.Texture));
+            if (across > 0)
+            {
+                Assert.Equal((0f, 2, 15), (ground.TerrainTiles[10 * 129].Height, ground.TerrainTiles[10 * 129].CliffLevel, ground.TerrainTiles[10 * 129].CliffTexture));
+            }
+
+            for (var row = 0; row <= 96; row++)
+            {
+                for (var column = 0; column <= 128; column++)
+                {
+                    var tile = ground.TerrainTiles[(row * 129) + column];
+                    Assert.Equal(IsEdge(column, row, 128, 96), tile.IsEdgeTile);
+                    var (oldColumn, oldRow) = (column - across, row - up);
+                    if (oldColumn is >= 0 and <= 64 && oldRow is >= 0 and <= 64)
+                    {
+                        Assert.Equal(WithoutEdge(old.TerrainTiles[(oldRow * 65) + oldColumn], old.FormatVersion), WithoutEdge(tile, ground.FormatVersion));
+                    }
+                    else
+                    {
+                        Assert.Equal((0f, 0f, 0, 2, 15), (tile.Height, tile.WaterHeight, tile.Texture, tile.CliffLevel, tile.CliffTexture));
+                    }
+                }
+            }
+
+            var pathing = File.ReadAllBytes(Path.Combine(map, "war3map.wpm"));
+            Assert.Equal(0x4A, pathing[16 + ((60 + (4 * up)) * 512) + 100 + (4 * across)]);
+            Assert.Equal(1, pathing.Skip(16).Count(cell => cell == 0x4A));
+            var shadows = File.ReadAllBytes(Path.Combine(map, "war3map.shd"));
+            Assert.Equal(0xff, shadows[((60 + (4 * up)) * 512) + 50 + (4 * across)]);
+            Assert.Equal(1, shadows.Count(shadow => shadow != 0));
+
+            // Every pathing cell is the border's or open ground by the tile it is in now, but the one marked.
+            for (var cell = 0; cell < 512 * 384; cell++)
+            {
+                if (pathing[16 + cell] != 0x4A)
+                {
+                    Assert.Equal(IsEdge((cell % 512) / 4, (cell / 512) / 4, 128, 96) ? Border : Open, pathing[16 + cell]);
+                }
+            }
+
+            // The start locations are where they were in the world, and each icon is where World Editor would put it for them.
+            var units = ReadUnits(map);
+            var wanted = MapFactory.PreviewIcons(ReadInfo(map), ground, units).Icons;
+            var icons = ReadIcons(map).Icons;
+            Assert.Equal(wanted.Count, icons.Count);
+            Assert.All(wanted, icon => Assert.Contains(icons, found => found.IconType == icon.IconType && Math.Abs(found.X - icon.X) <= 1 && Math.Abs(found.Y - icon.Y) <= 1));
+            var original = ReadUnits(Path.Combine(TestFolders.Fixture("Sample"), "map"));
+            Assert.Equal(original.Units.Select(unit => (unit.Position.X, unit.Position.Y)), units.Units.Select(unit => (unit.Position.X, unit.Position.Y)));
+            var originalInfo = ReadInfo(Path.Combine(TestFolders.Fixture("Sample"), "map"));
+            Assert.Equal(originalInfo.Players.Select(player => (player.StartPosition.X, player.StartPosition.Y)), ReadInfo(map).Players.Select(player => (player.StartPosition.X, player.StartPosition.Y)));
+
+            // The old picture lies where the old ground does in the new playable area: its middle is the picture's brown, which is dark blue-poor in the black bars.
+            var minimap = Images.ReadBlp(File.ReadAllBytes(Path.Combine(map, "war3mapMap.blp")), "minimap");
+            var (centerX, centerY) = ((26 + across) * 128f, (26 + up) * 128f);
+            var side = 116 * 128f;
+            var middleColumn = (int)(centerX / side * 256);
+            var middleRow = (int)((1f - ((centerY + (16 * 128f)) / side)) * 256);
+            Assert.True(minimap.Pixels[((middleRow * 256) + middleColumn) * 4 + 2] > 100, "the old ground's middle is the picture's brown");
+        }
+
+        [Fact]
+        public void what_is_placed_stays_where_it_is_in_the_world_and_cliff_doodads_follow_the_ground()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var map = Path.Combine(project, "map");
+            Place(map, 1000f, 500f, -1000f, -1500f);
+            AddCliff(map, 3, 5);
+            var before = Snapshot(map);
+
+            var (exitCode, _, error) = Run("resize", project, "128", "96", "--offset", "64,32");
+
+            Assert.True(exitCode == 0, error);
+            var after = Snapshot(map);
+            foreach (var name in new[] { "war3mapUnits.doo", "war3map.w3r", "war3map.w3c" })
+            {
+                Assert.Equal(before[name], after[name]);
+            }
+
+            var doodads = ReadDoodads(map);
+            Assert.Equal((1000f, 500f), (doodads.Doodads[0].Position.X, doodads.Doodads[0].Position.Y));
+            Assert.Equal((3 + 64, 5 + 32), (doodads.SpecialDoodads[0].Position.X, doodads.SpecialDoodads[0].Position.Y));
+        }
+
+        [Fact]
+        public void a_centred_ground_made_larger_with_the_center_anchor_stays_centred()
+        {
+            var project = Marked(folders.TemporaryCopyOfSample());
+            var map = Path.Combine(project, "map");
+            Place(map, 100f, 200f, 100f, 200f);
+
+            var (exitCode, _, error) = Run("resize", project, "128", "128", "--anchor", "center");
+
+            Assert.True(exitCode == 0, error);
+            var ground = ReadGround(map);
+            Assert.Equal((-8192f, -8192f), (ground.Left, ground.Bottom));
+            Assert.Equal((8192f, 8192f), (ground.Right, ground.Top));
+            Assert.Equal(1.5f, ground.TerrainTiles[(42 * 129) + 42].Height);
+            Assert.All(ReadUnits(map).Units, unit => Assert.Equal((100f, 200f), (unit.Position.X, unit.Position.Y)));
+        }
+
+        [Fact]
+        public void a_negative_offset_leaves_the_things_on_the_cropped_strip_outside_by_where_they_are()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var map = Path.Combine(project, "map");
+            Place(map, -3000f, -3000f, 3000f, 3000f);
+            var before = Snapshot(map);
+
+            var (exitCode, _, error) = Run("resize", project, "32", "32", "--offset", "-32,-32");
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("units (1): hfoo_0900 (-3000, -3000)", error);
+            Assert.DoesNotContain("hfoo_0903", error);
+            Assert.Equal(before, Snapshot(map));
+
+            (exitCode, _, error) = Run("resize", project, "32", "32", "--offset", "-32,-32", "--drop-outside");
+            Assert.True(exitCode == 0, error);
+            var kept = Assert.Single(ReadUnits(map).Units);
+            Assert.Equal((3000f, 3000f), (kept.Position.X, kept.Position.Y));
+        }
+
+        [Theory]
+        [InlineData("96,0", "must be 0 to 64 across and 0 to 32 up")]
+        [InlineData("0,-32", "must be 0 to 64 across and 0 to 32 up")]
+        [InlineData("16,0", "in multiples of 32 tiles")]
+        [InlineData("0,64", "from the lower left corner --offset may be 0 to 64 across and 0 to 32 up")]
+        public void an_offset_that_puts_the_old_ground_outside_the_new_one_is_refused_with_the_range_and_nothing_changes(string offset, string said)
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var before = Snapshot(Path.Combine(project, "map"));
+
+            var (exitCode, _, error) = Run("resize", project, "128", "96", "--offset", offset);
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains(said, error);
+            Assert.Equal(before, Snapshot(Path.Combine(project, "map")));
+        }
+
+        [Fact]
+        public void an_anchor_is_the_offset_of_that_corner_and_an_offset_adds_to_it()
+        {
+            var first = Marked(folders.TemporaryCopyOfSample());
+            var second = Marked(folders.TemporaryCopyOfSample());
+            var third = Marked(folders.TemporaryCopyOfSample());
+            var fourth = Marked(folders.TemporaryCopyOfSample());
+
+            Assert.Equal(0, Run("resize", first, "128", "96", "--anchor", "top-right").ExitCode);
+            Assert.Equal(0, Run("resize", second, "128", "96", "--offset", "64,32").ExitCode);
+            Assert.Equal(0, Run("resize", third, "192", "128", "--anchor", "center").ExitCode);
+            Assert.Equal(0, Run("resize", fourth, "192", "128", "--offset", "64,32").ExitCode);
+
+            Assert.Equal(Snapshot(Path.Combine(second, "map")), Snapshot(Path.Combine(first, "map")));
+            Assert.Equal(Snapshot(Path.Combine(fourth, "map")), Snapshot(Path.Combine(third, "map")));
+
+            var added = Marked(folders.TemporaryCopyOfSample());
+            Assert.Equal(0, Run("resize", added, "128", "96", "--anchor", "top-right", "--offset", "-32,-32").ExitCode);
+            var plain = Marked(folders.TemporaryCopyOfSample());
+            Assert.Equal(0, Run("resize", plain, "128", "96", "--offset", "32,0").ExitCode);
+            Assert.Equal(Snapshot(Path.Combine(plain, "map")), Snapshot(Path.Combine(added, "map")));
+        }
+
+        [Fact]
+        public void an_anchor_that_halves_a_difference_that_is_not_a_multiple_of_the_step_is_refused()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var before = Snapshot(Path.Combine(project, "map"));
+
+            var (exitCode, _, error) = Run("resize", project, "128", "96", "--anchor", "center");
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("in multiples of 32 tiles", error);
+            Assert.Contains("the anchor center", error);
+            Assert.Equal(before, Snapshot(Path.Combine(project, "map")));
+        }
+
+        [Fact]
+        public void the_default_and_the_lower_left_anchor_and_no_offset_are_the_same_placement()
+        {
+            var first = Marked(folders.TemporaryCopyOfSample());
+            var second = Marked(folders.TemporaryCopyOfSample());
+
+            Assert.Equal(0, Run("resize", first, "128", "96").ExitCode);
+            Assert.Equal(0, Run("resize", second, "128", "96", "--anchor", "bottom-left", "--offset", "0,0").ExitCode);
+
+            Assert.Equal(Snapshot(Path.Combine(first, "map")), Snapshot(Path.Combine(second, "map")));
+        }
+
+        [Fact]
+        public void a_smaller_ground_with_a_negative_offset_keeps_the_upper_right_of_the_old_one()
+        {
+            var project = Marked(folders.TemporaryCopyOfSample());
+            var map = Path.Combine(project, "map");
+            var old = ReadGround(map);
+            old.TerrainTiles[(40 * 65) + 40].Height = 2.5f;
+            File.WriteAllBytes(Path.Combine(map, "war3map.w3e"), Bytes(writer => writer.Write(old)));
+
+            var (exitCode, _, error) = Run("resize", project, "32", "32", "--offset", "-32,-32", "--drop-outside");
+
+            Assert.True(exitCode == 0, error);
+            var ground = ReadGround(map);
+            Assert.Equal((32u, 32u), (ground.Width, ground.Height));
+            Assert.Equal(2.5f, ground.TerrainTiles[(8 * 33) + 8].Height);
+            Assert.Equal(WithoutEdge(old.TerrainTiles[(40 * 65) + 40], old.FormatVersion), WithoutEdge(ground.TerrainTiles[(8 * 33) + 8], ground.FormatVersion));
+            Assert.Equal(16 * 32 * 32, File.ReadAllBytes(Path.Combine(map, "war3map.shd")).Length);
+
+            var (again, _, refused) = Run("resize", project, "32", "32", "--offset", "32,0");
+            Assert.Equal(1, again);
+            Assert.Contains("must be 0 to 0 across and 0 to 0 up", refused);
+        }
+
+        [Theory]
+        [InlineData("--anchor", "middle")]
+        [InlineData("--offset", "3")]
+        [InlineData("--offset", "a,b")]
+        public void a_place_that_is_not_one_is_a_mistake_in_the_arguments(string option, string value)
+        {
+            var (exitCode, _, error) = Run("resize", "128", "96", option, value);
+
+            Assert.Equal(2, exitCode);
+            Assert.Contains(option, error);
+        }
+
         [Fact]
         public void the_same_size_changes_nothing()
         {
@@ -407,6 +648,14 @@ namespace Moonwell.Build.Tests
             var cameras = ReadCameras(map);
             cameras.Cameras.Add(new War3Net.Build.Environment.Camera { Name = "Intro", TargetPosition = new System.Numerics.Vector2(x, y) });
             File.WriteAllBytes(Path.Combine(map, "war3map.w3c"), Bytes(writer => writer.Write(cameras)));
+        }
+
+        // Puts a cliff doodad at a ground cell.
+        private static void AddCliff(string map, int column, int row)
+        {
+            var doodads = ReadDoodads(map);
+            doodads.SpecialDoodads.Add(new SpecialDoodadData { TypeId = "LTe1".FromRawcode(), Variation = 0, Position = new System.Drawing.Point(column, row) });
+            File.WriteAllBytes(Path.Combine(map, "war3map.doo"), Bytes(writer => writer.Write(doodads)));
         }
 
         private static MapEnvironment ReadGround(string map)
