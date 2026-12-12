@@ -110,6 +110,9 @@ own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --versi
 When it has neither, the build stops and the message names those commands. A map whose package references name
 different versions, or one in a property, is built by the installed version as before.
 
+`moonwell import <map> --terrain` without `--write` only reads the ground files, so when this machine has no matching
+version it prints a warning and goes on (since 0.41.0); with `--write`, and for every command that builds, it stops.
+
 The game opens the map and shows the Moonwell version. Player 1 has a Champion, a Paladin of the map's own, with
 three footmen to fight. Learn Smite and cast it: the screen names the target. Each kill shows the Champion's count and heals it a tenth of its life.
 
@@ -6529,7 +6532,8 @@ To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` funct
 `moonwell import <map> --terrain`, in a project's folder (or with the folder after the options), tells what taking
 another map's ground would replace in `map.w3x/`. It changes nothing until you close World Editor and run it again with
 `--write`. A protected map works too, as its script is not read. `--doodads` takes its doodads and destructables as
-well, in place of the project's.
+well, in place of the project's. The preview does not need the project's Moonwell packages to be this `moonwell`'s
+version: it warns and goes on (since 0.41.0).
 
 | File in `map.w3x/` | What it holds | Taken |
 |---|---|---|
