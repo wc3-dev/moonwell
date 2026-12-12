@@ -59,6 +59,12 @@ machine: the packing, which rebuilds `src`, fixed waits, and process-wide settin
 `[Collection("...")]`, or "Builds alone" if it writes under `src`, waits a set time, or changes something of the whole
 process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
 
+`MOONWELL_SHARD=2/6` makes the project run only the second of six slices of its test classes, as the six Build jobs on
+GitHub do (`BuildShards.cs`): the classes of each collection, "Builds alone" too, are dealt out in turn by name, so a
+slice gets its share of each and a new class needs nothing said. Without the variable the whole project runs.
+`BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one split, or when a test case would run
+in no slice or in two.
+
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
 `MOONWELL_SCRIPTS` environment variable names; `moonwell game scripts` fills it. A test that starts the game (`MOONWELL_LAUNCH=1`) also needs Windows, and plays a map with nobody at the
@@ -118,6 +124,11 @@ Which to run:
 `main` or a `release/` branch and on a pull request. The tests that need the game skip there: an `[InstallFact]` reads
 the game's own storage, and the launch tests start the game (`MOONWELL_LAUNCH=1`). Run those on a machine with the game
 before a release.
+
+`Moonwell.Build.Tests` takes over 30 minutes on one machine, so it runs as six jobs, "Build 1/6" to "Build 6/6", each one
+slice of its test classes (`MOONWELL_SHARD`, above); the whole run takes as long as the slowest job. Each job builds
+Moonwell's projects for itself, as a run on one machine does once. A seventh slice is a seventh `shard:` line in
+the matrix with every other line's `/6` changed; `BuildShardsTests` checks that they agree.
 
 `Moonwell.Lua.Tests` and `Moonwell.Build.Tests` there compile with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
 come from four repository secrets, `GAME_SCRIPTS_1` to `GAME_SCRIPTS_4`: the two files in a `.tar.gz`, as base64, cut
