@@ -71,7 +71,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>Runs when the game starts.</summary>
+        /// <summary>Runs when the game starts, once, for a component on the game or on a player. A component added during the start, by another one's <c>OnGameStart</c> or <c>OnAdded</c>, runs it too, after those already there; one added after the start does not, so it does its work in <c>OnAdded</c>.</summary>
         public virtual void OnGameStart()
         {
         }

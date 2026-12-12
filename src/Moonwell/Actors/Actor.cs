@@ -184,6 +184,12 @@ namespace Moonwell
             return components.Count;
         }
 
+        /// <summary>How many slots the list has now, those of removed components too: a dispatch that also reaches what is added during it asks for this at each step.</summary>
+        internal int SlotCount()
+        {
+            return components.Count;
+        }
+
         /// <summary>The component at an index in add order, or null once it has been removed.</summary>
         internal Component? ComponentAt(int index)
         {

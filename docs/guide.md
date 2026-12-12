@@ -826,6 +826,12 @@ public sealed class KillCounter : UnitComponent
   when the entry arrives); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
   Moonwell has made the map's frames again (see Frames).
+  A game or player component added while the game starts, from an `OnGameStart` or an `OnAdded` that runs then, is
+  started too: it hears `OnGameStart` once in that start, after the components there, in the order added, and so does a
+  component that one adds. A component added after the start, from a timer or an event, hears none: do its work in
+  `OnAdded`. The one case left is a game component added by a player component's `OnGameStart`, which is not started
+  either (the game's components start first). A component put in `Components` is added before the start and runs as any
+  other.
 - A hero's own reactions, `OnLevelUp(int reachedLevel)` and `OnSkillLearned(Ability learnedAbility)`, go on a hero
   class or a `UnitComponent`, where they run only for a hero. The game fires one event for a jump of several levels,
   and `OnLevelUp` runs once for each level gained, in order, while `Level` already reads the last; levels taken away
