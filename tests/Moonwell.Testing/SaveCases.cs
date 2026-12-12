@@ -312,6 +312,63 @@ namespace Moonwell.Testing
             Expect.True(SaveGame.Typed(Player.One, la[1]).Status == TypedStatus.Refused, "forgotten");
         }
 
+        /// <summary>Parts of two saves that share a tag and a count are never joined into a code: a part 1 whose letters differ starts over, and a later part that differs from the one held is refused.</summary>
+        public static void PartsOfSavesWithOneTag(FakeWorld world)
+        {
+            Register(world);
+            var one = new CaseSettings { Note = Letters(80), Volume = 27 };
+            var two = new CaseSettings { Note = Letters(80), Volume = 30 };
+            SaveGame.Save(Player.One, one);
+            SaveGame.Save(Player.One, two);
+            Expect.Equal(2, one.Lines.Count, "two parts");
+            Expect.Equal(one.Lines[0].Substring(4, 2), two.Lines[0].Substring(4, 2), "the two saves share a tag");
+            Expect.True(one.Lines[0] != two.Lines[0], "though their parts differ");
+
+            Expect.True(SaveGame.Typed(Player.One, one.Lines[0]).Status == TypedStatus.Waiting, "part 1 of the first");
+            Expect.True(SaveGame.Typed(Player.One, two.Lines[0]).Status == TypedStatus.Waiting, "part 1 of the second starts over");
+            var mixed = SaveGame.Typed(Player.One, two.Lines[1]);
+            Expect.True(mixed.Status == TypedStatus.Code, "the second save's parts finish it");
+            Expect.Equal(30, SaveGame.FromCode<CaseSettings>(Player.One, mixed.Code)!.Volume, "the second save");
+
+            // A part 2 of the other save, after a part 1 of this one: the tags agree, so the joined letters are checked against the tag.
+            SaveGame.Typed(Player.One, one.Lines[0]);
+            var other = SaveGame.Typed(Player.One, two.Lines[1]);
+            Expect.True(other.Status == TypedStatus.Refused && other.Code == "", "no code from the parts of two saves: " + other.Status);
+            Expect.True(SaveGame.Typed(Player.One, one.Lines[1]).Status == TypedStatus.Refused, "what was held is forgotten: start again");
+            SaveGame.Typed(Player.One, one.Lines[0]);
+            Expect.Equal(27, SaveGame.FromCode<CaseSettings>(Player.One, SaveGame.Typed(Player.One, one.Lines[1]).Code)!.Volume, "typed again, the first save");
+
+            // Three parts of two saves with one tag: a part 2 that differs from the held part 2 is refused, and the held parts finish.
+            var made = new List<CaseSettings>();
+            CaseSettings? a = null;
+            CaseSettings? b = null;
+            for (var volume = 0; volume < 120 && b == null; volume++)
+            {
+                var next = new CaseSettings { Note = Letters(150), Volume = volume };
+                SaveGame.Save(Player.One, next);
+                foreach (var earlier in made)
+                {
+                    if (b == null && earlier.Lines[0].Substring(4, 2) == next.Lines[0].Substring(4, 2))
+                    {
+                        a = earlier;
+                        b = next;
+                    }
+                }
+
+                made.Add(next);
+            }
+
+            Expect.True(b != null, "a second save with the first one's tag");
+            Expect.Equal(3, a!.Lines.Count, "three parts");
+            SaveGame.Typed(Player.One, a.Lines[0]);
+            SaveGame.Typed(Player.One, a.Lines[1]);
+            var swapped = SaveGame.Typed(Player.One, b!.Lines[1]);
+            Expect.True(swapped.Status == TypedStatus.Refused && swapped.Message.Contains("another code"), "a part 2 that differs from the one held: " + swapped.Message);
+            var finished = SaveGame.Typed(Player.One, a.Lines[2]);
+            Expect.True(finished.Status == TypedStatus.Code, "the held parts still finish");
+            Expect.Equal(a.Volume, SaveGame.FromCode<CaseSettings>(Player.One, finished.Code)!.Volume, "the first save");
+        }
+
         /// <summary>Each player's parts are kept apart; parts typed by another player or under another key do not load.</summary>
         public static void PartsOfPlayers(FakeWorld world)
         {

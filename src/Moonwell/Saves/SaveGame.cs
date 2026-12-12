@@ -87,7 +87,8 @@ namespace Moonwell
         /// parts 1 to n have come in order; the last gives <see cref="TypedStatus.Code"/> with the joined code, to give
         /// <see cref="FromCode{T}"/>. A part with a wrong letter, from another code, repeated, out of order, or past 8 parts is
         /// <see cref="TypedStatus.Refused"/> with a message to show the player, and the parts before it stay. A part 1 of
-        /// another code starts over.
+        /// another code starts over, and so does a part 1 whose letters differ from the held part 1, though its tag and count are
+        /// the same (two codes can share a tag). Parts that were joined and do not match their tag are refused and forgotten.
         /// </summary>
         public static TypedCode Typed(Player player, string text)
         {

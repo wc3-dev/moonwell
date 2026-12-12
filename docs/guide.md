@@ -6071,8 +6071,10 @@ foreach (var line in save.Lines) player.Print("-load " + line);                 
 `Waiting` says which part comes next, as "Part 1/3 taken: type part 2/3". `Refused` says why: a letter is wrong or the
 part is cut off (its own check fails), the part is from another code than the ones before it (its tag differs), it was
 already typed, it comes too soon, there is no part 1 yet, or its numbers are no part (a count under 2 or over 8). A refused
-part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, and
-`SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
+part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, also one with the
+same tag and count whose letters differ (a tag is 10 bits, so two saves can share one); a later part whose letters differ
+from the held part of its number is refused as from another code. When the last part comes, the joined letters must give
+the tag, else the parts are refused and forgotten, and the player types them again from part 1. `SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
 checks it whole, so a code of another player, class or key gives null from `FromCode`. Parts are kept for each player.
 Typing parts is tested in .NET and in Lua; not checked in the game, nor that the game's chat event gives a 127-character
 line whole.
