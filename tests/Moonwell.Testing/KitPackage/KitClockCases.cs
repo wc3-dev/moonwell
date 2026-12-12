@@ -82,5 +82,19 @@ namespace Moonwell.Testing
             world.Advance(0.04f);
             Expect.Equal(false, cast.Casting, "over 0.06 s in");
         }
+
+        /// <summary>A unit frame shows a unit's new name within a reading or two, without Show again.</summary>
+        public static void UnitFrameFollowsRename(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var unit = Footman(world);
+            world.RenameUnit(unit.Handle, "start");
+            var frame = Screen.Add(new UnitFrame(), Game.Instance);
+            frame.Show(unit);
+            Expect.Equal("|cfffcd312start|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "the name at first");
+            world.RenameUnit(unit.Handle, "changed");
+            world.Advance(0.6f);
+            Expect.Equal("|cfffcd312changed|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "the new name");
+        }
     }
 }
