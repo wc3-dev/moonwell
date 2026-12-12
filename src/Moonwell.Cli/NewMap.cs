@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis.CSharp;
 using Moonwell.Build;
 
 namespace Moonwell.Tool
@@ -9,6 +11,9 @@ namespace Moonwell.Tool
         // The template's name, replaced by the map's in its file names and code, as dotnet new's sourceName.
         private const string TemplateName = "MoonwellMap";
         private const string Prefix = "template/";
+
+        // The template's name in quotes, the name alone, and the version's mark: the quoted one first, as it holds the second.
+        private static readonly Regex Placeholders = new Regex("\"" + TemplateName + "\"|" + TemplateName + "|MOONWELL_VERSION", RegexOptions.CultureInvariant);
 
         /// <summary>Writes the project into a new folder of the map's name in <paramref name="parent"/>.</summary>
         /// <param name="name">The map's name: the folder as given, and the project file's name and the code's namespace as <see cref="ProjectName"/> derives them.</param>
@@ -25,6 +30,11 @@ namespace Moonwell.Tool
             if (!IsNamespace(codeNamespace))
             {
                 throw new BuildException($"\"{codeNamespace}\" cannot be a namespace: use letters, digits and _ only, not starting with a digit");
+            }
+
+            if (codeNamespace.Split('.').FirstOrDefault(IsKeyword) is { } keyword)
+            {
+                throw new BuildException($"\"{keyword}\" cannot be a namespace: it is a reserved C# keyword");
             }
 
             if (size is { } wanted)
@@ -51,7 +61,13 @@ namespace Moonwell.Tool
                     using var reader = new StreamReader(source);
                     // The name in quotes (the map's name in its code, in the strings file) is the project's; the rest is namespace.
                     var isStrings = relative.EndsWith(".wts", StringComparison.Ordinal);
-                    var text = reader.ReadToEnd().Replace($"\"{TemplateName}\"", $"\"{project}\"", StringComparison.Ordinal).Replace(TemplateName, isStrings ? project : codeNamespace, StringComparison.Ordinal).Replace("MOONWELL_VERSION", version, StringComparison.Ordinal);
+                    // One pass, so a value put in is never read again as a placeholder.
+                    var text = Placeholders.Replace(reader.ReadToEnd(), match => match.Value switch
+                    {
+                        "\"" + TemplateName + "\"" => $"\"{project}\"",
+                        TemplateName => isStrings ? project : codeNamespace,
+                        _ => version,
+                    });
                     // World Editor's strings file keeps the byte order mark World Editor writes.
                     File.WriteAllText(target, text, isStrings ? new UTF8Encoding(true) : new UTF8Encoding(false));
                 }
@@ -84,6 +100,12 @@ namespace Moonwell.Tool
             }
 
             return char.IsAsciiDigit(derived[0]) ? "_" + derived : derived;
+        }
+
+        // Reserved keywords only: a contextual one, such as var or record, is a valid name.
+        private static bool IsKeyword(string name)
+        {
+            return SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None;
         }
 
         private static bool IsNamespace(string name)
