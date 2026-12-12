@@ -96,5 +96,19 @@ namespace Moonwell.Testing
             world.Advance(0.6f);
             Expect.Equal("|cfffcd312changed|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "the new name");
         }
+
+        /// <summary>A unit list is sized again when Columns changes.</summary>
+        public static void UnitListColumnsFit(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var list = Screen.Add(new UnitList(), Game.Instance);
+            list.Follow(new System.Collections.Generic.List<Unit> { Footman(world), Footman(world) });
+            Expect.Near(0.14f, list.Width, "one column wide");
+            Expect.Near(2f * 0.036f + 0.004f, list.Height, "two lines high");
+            list.Columns = 2;
+            world.Advance(0.5f);
+            Expect.Near(2f * 0.14f + 0.004f, list.Width, "two columns wide");
+            Expect.Near(0.036f, list.Height, "one line high");
+        }
     }
 }
