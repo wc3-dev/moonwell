@@ -97,6 +97,31 @@ namespace Moonwell.Testing
             Expect.Equal("|cfffcd312changed|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "the new name");
         }
 
+        /// <summary>A map's own text or an ability's name on a unit frame's name label stays through renames; showing the unit again brings its name back and renames are followed again.</summary>
+        public static void UnitFrameNameKeepsMapsText(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var unit = Footman(world);
+            world.RenameUnit(unit.Handle, "start");
+            var frame = Screen.Add(new UnitFrame(), Game.Instance);
+            frame.Show(unit);
+            Local.For(Player.Get(0), () => frame.NameLabel.ShowLocal("mine"));
+            world.RenameUnit(unit.Handle, "changed");
+            world.Advance(0.6f);
+            Expect.Equal("|cfffcd312mine|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "the map's local text stays");
+            var strike = ObjectTypes.FourCC("AHfs");
+            world.SetObjectName(strike, "Flame Strike");
+            frame.NameLabel.ShowNameOf(unit.AddAbility(strike));
+            world.RenameUnit(unit.Handle, "again");
+            world.Advance(0.6f);
+            Expect.Equal("|cfffcd312Flame Strike|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "an ability's name stays");
+            frame.Show(unit);
+            Expect.Equal("|cfffcd312again|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "showing the unit brings its name back");
+            world.RenameUnit(unit.Handle, "last");
+            world.Advance(0.6f);
+            Expect.Equal("|cfffcd312last|r", frames.FrameOf(frame.NameLabel.Handle!).Text, "and renames are followed again");
+        }
+
         /// <summary>A unit list is sized again when Columns changes.</summary>
         public static void UnitListColumnsFit(FakeWorld world)
         {
