@@ -26,8 +26,9 @@ namespace Moonwell.Build
 
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(archivePath))!);
 
-                // Written beside it first, so a save that fails keeps the old archive.
-                var written = archivePath + ".tmp";
+                // Written beside it first, so a save that fails keeps the old archive. The name is new, so no file of the
+                // user's is overwritten, and it is on the output's volume, so the move is a rename.
+                var written = TemporaryPath(archivePath);
                 try
                 {
                     builder.SaveTo(written, new MpqArchiveCreateOptions
@@ -36,14 +37,13 @@ namespace Moonwell.Build
                         AttributesCreateMode = MpqFileCreateMode.Prune,
                         BlockSize = 3,
                     });
+                    File.Move(written, archivePath, true);
                 }
                 catch
                 {
                     File.Delete(written);
                     throw;
                 }
-
-                File.Move(written, archivePath, true);
             }
             finally
             {
@@ -53,5 +53,25 @@ namespace Moonwell.Build
                 }
             }
         }
+
+        /// <summary>The name the pack writes to before it moves the archive into place: beside the archive, and never an existing file's.</summary>
+        private static string TemporaryPath(string archivePath)
+        {
+            var full = Path.GetFullPath(archivePath);
+            return Path.Combine(Path.GetDirectoryName(full)!, $"{Path.GetFileName(full)}.{Guid.NewGuid():N}{TemporarySuffix}");
+        }
+
+        /// <summary>Whether <paramref name="path"/> is a file the pack of <paramref name="archivePath"/> writes to before it moves it into place.</summary>
+        public static bool IsTemporaryOf(string archivePath, string path)
+        {
+            var full = Path.GetFullPath(archivePath);
+            var other = Path.GetFullPath(path);
+            var name = Path.GetFileName(full) + ".";
+            return string.Equals(Path.GetDirectoryName(full), Path.GetDirectoryName(other), StringComparison.OrdinalIgnoreCase)
+                && Path.GetFileName(other).StartsWith(name, StringComparison.OrdinalIgnoreCase)
+                && other.EndsWith(TemporarySuffix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private const string TemporarySuffix = ".moonwell-tmp";
     }
 }
