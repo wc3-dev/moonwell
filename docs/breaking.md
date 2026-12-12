@@ -9,6 +9,18 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.43.0
+
+- **`moonwell resize` opens the old ground's border.** A ground made larger put the old ground's border inside the
+  new playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at
+  the terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff
+  or water. Now both marks are cleared and the cells opened where the old border lies inside the new playable area and
+  the terrain there is plain land; a cliff, a ramp, water and blight stay blocked, and the report counts what was
+  opened and what was left. The old border's pathing cells are no longer all set open: a tile that is not plain land
+  keeps its blocked cells. To keep the old border whole where it lies inside the new ground (its marks and its cells,
+  which the earlier version did not do either), run the command with `--keep-border`. A map resized with an earlier
+  version keeps what that wrote; resize its earlier files again, or open the ring in World Editor.
+
 ## 0.42.0
 
 - **MW0071 is gone.** A `for` loop bounded by a collection's `Count` whose body changes that collection's size is now written as a `while` by the compiler, so it runs in the game as it does in a test, and a `#pragma warning disable MW0071` can be deleted. A change through an alias, through another method or through `?.` is still not seen: write a `while` there.

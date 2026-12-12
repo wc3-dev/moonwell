@@ -6645,8 +6645,8 @@ The ground's size is in several files, and the command writes them all, so they 
 
 | File in `map.w3x/` | What the command does |
 |---|---|
-| `war3map.w3e` | Keeps the corners that stay, byte for byte, but for the border mark, which follows the size. New corners are flat: height 0, no water, the map's first ground tile, cliff level 2, as War3Net makes a new map's ground |
-| `war3map.wpm` | Keeps the cells that stay. The border's cells (not walkable, flyable or buildable) and the open ground's are set again by the new size. New cells are open ground, or border |
+| `war3map.w3e` | Keeps the corners that stay, byte for byte, but for the border marks, which follow the size (the old ground's border opened inside the new playable area has them cleared, see below). New corners are flat: height 0, no water, the map's first ground tile, cliff level 2, as War3Net makes a new map's ground |
+| `war3map.wpm` | Keeps the cells that stay. The border's cells (not walkable, flyable or buildable) and the open ground's are set again by the new size. New cells are open ground, or border. The old ground's border inside the new playable area is opened by its terrain (see below) |
 | `war3map.shd` | Keeps the shadows that stay. New cells have none |
 | `war3mapMap.blp` or `.tga` | Draws the old picture over the ground that stays, the picture's average colour over the new ground, and black outside the playable area. It is 256 by 256 as before. The picture is written anew, so a BLP is encoded again |
 | `war3map.mmp` | Moves each icon to the place of its start location or gold mine in the new picture, and removes one outside the playable area |
@@ -6677,6 +6677,26 @@ The ground's size is in several files, and the command writes them all, so they 
   The new ground was flat and walkable, and its outermost cells were not. Not seen: the minimap's look, the shadows,
   and World Editor opening such a map.
   `moonwell resize map 480 480 --anchor center` for a map of 160 tiles is `--offset 160,160`.
+- **The old ground's border is opened (since 0.43.0).** A map's ground has an unplayable border around its playable
+  area: its corners are marked as border in `war3map.w3e` (two marks: the edge mark, and the boundary flag of the
+  corner's flags) and its pathing cells are blocked in `war3map.wpm`. When the new ground is larger, the old border
+  lies inside the new playable area, as a ring that is not walkable, unless the command opens it. By default it
+  does, wherever the old border lies inside the new playable area: both marks are cleared on those corners, and a
+  cell is opened (set to open ground, as new ground's cells are) where the terrain under it is plain land. The new
+  ground's own margins stay a border. The terrain tells a cell's pathing only roughly, so a tile of the old border
+  stays blocked where its corners lie on more than one cliff level (a cliff), carry a ramp, are water or are blighted:
+  it keeps the border's pathing, as Moonwell's `Cliffs` setting also leaves a cliff blocked, and walkable ground
+  between a cliff and a ramp has to be opened in World Editor or with the map's own pathing code. The command's report
+  says how many cells it opened and how many it left blocked, and why: `note: the old ground's border inside the new
+  playable area: border marks cleared on 1392 corners, opened 22272 cells of the old border, left 0 blocked` (the
+  template map, 64 by 64 tiles, made 128 by 128 with `--anchor center`). Where the old ground sits at the bottom left
+  (the default place), only its top and right border lie inside the new ground, and the left and the bottom stay the
+  new border. `--keep-border` leaves the old border as it was, marks and blocked cells, where it lies inside the new
+  playable area, for a map that wants the ring. **Placed things in the old border are not touched:** a doodad, a
+  destructable or a unit that blocks pathing there (a tree line, a gate, a pathing blocker) still blocks, and a
+  region or trigger that holds units in the old border is as it was; move or remove them in World Editor, or run the
+  command with `--drop-outside` only for what the new ground leaves outside. Not seen in the game yet: units walking
+  across the opened border.
 - **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
   in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
   less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
@@ -6947,7 +6967,7 @@ ends with 2.
 |---|---|
 | `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
 | `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
-| `moonwell resize [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0); `--anchor <place>` and `--offset <x>,<y>` place the old ground in the new one, in tiles from the lower left by default, the old ground staying where it is in the world (since 0.42.0; [Another size for the ground](#another-size-for-the-ground)) |
+| `moonwell resize [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0); `--anchor <place>` and `--offset <x>,<y>` place the old ground in the new one, in tiles from the lower left by default, the old ground staying where it is in the world (since 0.42.0); `--keep-border` leaves the old ground's border as a ring where it lies inside the new ground, where it is opened by default (since 0.43.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
 | `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too, and `--stock` with it gives custom doodads, destructables and drops their stock objects (since 0.42.0) ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
