@@ -557,6 +557,11 @@ namespace Moonwell
         /// <summary>A unit's spell runs to its end (the game's finish event): the cast ran to its end, and the ability's OnFinished runs, when the cast it is making is live, has taken effect and is for this ability.</summary>
         private static void HandleSpellFinished(unit caster, int abilityId)
         {
+            if (Events.Wants2(Hook2.OnTypeChange))
+            {
+                TypeChanges.Note(KnownUnits.Find(caster));
+            }
+
             var by = KnownUnits.Find(caster);
             var cast = by?.ActiveCast;
             if (cast == null || cast.HasEnded || cast.Ability.Id != abilityId)
@@ -591,6 +596,11 @@ namespace Moonwell
             }
 
             var ended = KnownUnits.Find(caster);
+            if (ended != null && Events.Wants2(Hook2.OnTypeChange))
+            {
+                TypeChanges.Note(ended);
+            }
+
             if (ended == null)
             {
                 return;

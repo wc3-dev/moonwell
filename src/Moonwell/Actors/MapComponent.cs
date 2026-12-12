@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnUnitCastEnded", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnUnitCastEnded", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived", "OnUnitTypeChanged" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive, Hook2.OnTypeChange });
                 }
 
                 return mapHooks;
@@ -59,6 +59,13 @@ namespace Moonwell
         /// <param name="building">The building upgraded.</param>
         /// <param name="previousTypeId">The type id the building had before the upgrade.</param>
         public virtual void OnUpgradeFinished(Unit building, int previousTypeId)
+        {
+        }
+
+        /// <summary>Runs when a unit's type changes (a morph, a building's upgrade), for the game's components, then the owner's player's, after the unit and its components saw it (see Unit.OnTypeChanged). It is the same object as before; its TypeId is the new type.</summary>
+        /// <param name="unit">The unit whose type changed.</param>
+        /// <param name="previousTypeId">The type id the unit had before.</param>
+        public virtual void OnUnitTypeChanged(Unit unit, int previousTypeId)
         {
         }
 

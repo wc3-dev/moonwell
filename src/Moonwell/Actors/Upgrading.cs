@@ -25,6 +25,7 @@ namespace Moonwell
             var before = building.upgradedFrom != 0 ? building.upgradedFrom : building.lastTypeId;
             var now = building.TypeId;
             building.upgradedFrom = kind == Started ? now : 0;
+            var typedBefore = building.typedFor;
             if (kind == Finished && now != 0 && now != building.typedFor)
             {
                 building.Retyped(now);
@@ -70,6 +71,12 @@ namespace Moonwell
             if (player != null)
             {
                 Map(player, building, kind, previous);
+            }
+
+            // The type reactions follow the upgrade's own, once: a sweep that had taken the type in earlier left nothing to run.
+            if (kind == Finished && typedBefore != 0 && now != 0 && now != typedBefore && !building.HasEnded)
+            {
+                TypeChanges.Run(building, typedBefore);
             }
         }
 

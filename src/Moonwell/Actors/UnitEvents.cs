@@ -147,6 +147,12 @@ namespace Moonwell
         {
         }
 
+        /// <summary>Runs when this unit's type changes: a morph (Bear Form, Metamorphosis, Burrow, Stone Form, a tech that swaps a type) or a building's upgrade. It runs on this same object, of the class the unit came in as, with its components, declared fields and stats carried over: no class for the new type is made or swapped in. TypeId is already the new type and the stats are the new type's (Stat.SetBase by type id). It runs before the unit's components and the map's components see it, once for a change, after OnUpgradeFinished when an upgrade finished. The game tells of some changes at once (a spell's end, an upgrade's finish) and Moonwell reads the rest within a quarter of a second. A unit the game has removed, and a skin change, are no type change.</summary>
+        /// <param name="previousTypeId">The type id the unit had before.</param>
+        public virtual void OnTypeChanged(int previousTypeId)
+        {
+        }
+
         /// <summary>Runs when this building finishes training a unit, before its components see it; the trained unit has come into the game (its OnCreated and the map's OnUnitCreated have run).</summary>
         /// <param name="trainedUnit">The unit trained.</param>
         public virtual void OnTrained(Unit trainedUnit)

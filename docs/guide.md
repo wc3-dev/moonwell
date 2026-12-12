@@ -640,7 +640,8 @@ public sealed class Champion : Human.Units.Paladin
   building's upgrade change the type of the same unit: a morph when its morph time is up, an upgrade when it finishes.
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has
   become a keep. Everything else stays the first class's: the object, its reactions and components, its declared
-  fields and its `Default`. The new type's class runs nothing for it, `OnCreated` neither; its declared values are
+  fields and its `Default`. The new type's class runs nothing for it, `OnCreated` neither, but the unit's own
+  `OnTypeChanged` does (since 0.43.0; [A unit's type changing](#a-units-type-changing)); its declared values are
   `Unit.Default<Keep>()`'s, and `unit.TypeDefault` is the default object of the type the unit has now, which is not
   always an object of the unit's own class (`Default` stays the first type's, as the class it came in as does). A unit
   of a `[Pooled]` class that has morphed is removed, not kept.
@@ -833,7 +834,8 @@ public sealed class KillCounter : UnitComponent
   `OnUnitSelected` and `OnUnitDeselected` go there too, and run for the selecting player's components ([Players](#players)),
   and so do a building's construction reactions and `OnDelivered` ([Construction, training and deliveries](#construction-training-and-deliveries))
   and `OnUnitPetChanged` ([Pets](#pets)). `OnUnitAttacked(attacker, target)`, `OnItemUsed(unit, item)`,
-  `OnUnitCasting(cast)`, `OnUnitOwnerChanged(unit, previous)` and `OnHeroRevived(hero)` go there too, with the unit's
+  `OnUnitCasting(cast)`, `OnUnitOwnerChanged(unit, previous)`, `OnHeroRevived(hero)` and `OnUnitTypeChanged(unit, previous)`
+  (since 0.43.0) go there too, with the unit's
   own versions below, and so do a building's `OnTrainStarted`, `OnTrainCancelled` and `OnTrained`
   ([Construction, training and deliveries](#construction-training-and-deliveries)).
   `OnItemPickedUp(Unit, Item)`, `OnItemDropped(Unit, Item)` and `OnItemSold(Item, Unit shop, Unit buyer)` run for any
@@ -5757,6 +5759,44 @@ public sealed class Tiers : GameComponent
   `OnDeath` on the class it came in as, a `Hall`'s and not the Keep's class's, with `TypeId` already the new type and
   `Default` the first type's, and the map's `OnUnitDied` gets the same object (seen 12-04). Not seen in the game: what the
   game gives as the new type at the start, so the start has no new type to give.
+
+### A unit's type changing
+
+A unit whose type the game changes (Bear Form and back, Metamorphosis, Burrow, Stone Form, Robo-Goblin, a tech that
+swaps a type such as the Berserker, a building's upgrade) runs a reaction on the same unit (since 0.43.0):
+
+```csharp
+public sealed class Druid : Unit
+{
+    public override void OnTypeChanged(int previousTypeId) { }
+}
+
+public sealed class Shapes : UnitComponent
+{
+    public override void OnTypeChanged(int previousTypeId) { }
+}
+
+public sealed class Forms : GameComponent
+{
+    public override void OnUnitTypeChanged(Unit unit, int previousTypeId) { }
+}
+```
+
+- It runs on the unit's class, then its components, then the game's components, then the owner's (a player component
+  hears it for its own player's units). The new type is `unit.TypeId`; the old one is the argument. It runs after the
+  unit's per-type stat bases (`Stat.SetBase` and `SetBases` by type id) are the new type's, so `GetBase` reads the new
+  row inside it.
+- The unit keeps its object, its class, its components, its declared fields and its stats: no object of a class for the
+  new type is made or swapped in, as for an upgrade ([A building's upgrade](#a-buildings-upgrade)).
+- It runs once for each change. A building's upgrade finish runs `OnUpgradeFinished` on all of them first, then this.
+  A change back (Bear Form ending) is a change of its own.
+- A unit the game has removed reads type 0, which is no change: nothing runs. A skin change (`BlzSetUnitSkin`) and a
+  cancelled upgrade change no type and run nothing (seen 12-12).
+- When it runs: at once at the game's event where the type already reads the new one (a spell's finish and its end
+  for Bear Form, Storm Crow, Burrow, Stone Form, Robo-Goblin and Metamorphosis; an upgrade's finish), and for every
+  other way (a Chaos ability added by code, a tech set by `SetPlayerTechResearched`, Metamorphosis ending) within a
+  quarter of a second, when Moonwell reads every unit's type. A map that declares none of these reactions listens for
+  nothing more and reads nothing more.
 
 ### The 3.0 bag and equipment slots
 
