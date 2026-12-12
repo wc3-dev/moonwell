@@ -174,6 +174,29 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>A player component that logs its name at the game's start and adds a game component.</summary>
+        private sealed class PlayerAdder : PlayerComponent
+        {
+            private readonly string name;
+            private readonly List<string> log;
+            private readonly GameComponent game;
+
+            /// <summary>Makes a player component that logs its name and adds a game component at the game's start.</summary>
+            public PlayerAdder(string name, List<string> log, GameComponent game)
+            {
+                this.name = name;
+                this.log = log;
+                this.game = game;
+            }
+
+            /// <summary>Logs the name and adds the game component.</summary>
+            public override void OnGameStart()
+            {
+                log.Add(name);
+                Game.Instance.Add(game);
+            }
+        }
+
         /// <summary>A player component that logs its name at the game's start.</summary>
         private sealed class PlayerStarter : PlayerComponent
         {
@@ -374,6 +397,21 @@ namespace Moonwell.Testing
             Inbound.GameStarted();
             ExpectLog(log, new string[] { "a", "b", "x", "deep", "deepest", "p0", "px" }, "the game's start with components added during it");
             Expect.Equal(5, Game.Instance.ComponentCount, "the game's components");
+        }
+
+        /// <summary>A player component whose start adds a game component, which adds a component to an earlier player: each starts once, the game's new ones first, then each player's, round by round.</summary>
+        public static void AddedByPlayerAtStart(FakeWorld world)
+        {
+            var log = new List<string>();
+            var late = new PlayerStarter("late", log);
+            var game = new Adder("game2", log, null, late);
+            Game.Instance.Add(new Starter("g", log));
+            Player.Get(0).Add(new PlayerStarter("p0", log));
+            Player.Get(2).Add(new PlayerAdder("p2", log, game));
+            Inbound.GameStarted();
+            ExpectLog(log, new string[] { "g", "p0", "p2", "game2", "late" }, "the start with components added across actors");
+            Expect.Equal(2, Game.Instance.ComponentCount, "the game's components");
+            Expect.Equal(1, Player.Get(1).ComponentCount, "the player the late one went to");
         }
 
         /// <summary>Player.Get makes one player per slot, and the handle's player is the same object.</summary>
