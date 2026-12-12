@@ -16,7 +16,7 @@ namespace Moonwell.Testing
         /// <summary>A move goes on at the move speed the unit has at each step: a speed set mid-walk, down or up, is the speed of the steps after it, from where the unit stands, and the walk still ends exactly on the point.</summary>
         public static void WalkFollowsSpeedChange(FakeWorld world)
         {
-            var sim = Simulation.Start();
+            var sim = StartWithFootmen();
             var unit = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
             unit.OrderAt("move", 2000.0f, 0.0f); // 270 a second: ceil(2000 x 50 / 270) = 371 steps, ready at 9
             Steps(sim, 50); // 42 walking steps

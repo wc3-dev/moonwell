@@ -4012,6 +4012,8 @@ public class GuardTests
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
   order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
   with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
+  An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too; that was not
+  seen in the game, only an order given on an already hidden unit was.
   Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
   order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
