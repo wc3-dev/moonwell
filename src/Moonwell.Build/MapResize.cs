@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Moonwell.MapFiles;
 using StbImageSharp;
@@ -51,6 +52,20 @@ namespace Moonwell.Build
 
         private const int NoCliffTexture = 15;
 
+        // How much of the difference in size lies before the old ground, by the anchor: 0, a half or all of it, across and up.
+        private static readonly Dictionary<string, (int X, int Y)> AnchorShares = new Dictionary<string, (int, int)>(StringComparer.Ordinal)
+        {
+            ["bottom-left"] = (0, 0),
+            ["bottom"] = (1, 0),
+            ["bottom-right"] = (2, 0),
+            ["left"] = (0, 1),
+            ["center"] = (1, 1),
+            ["right"] = (2, 1),
+            ["top-left"] = (0, 2),
+            ["top"] = (1, 2),
+            ["top-right"] = (2, 2),
+        };
+
         private const string Pathing = "war3map.wpm";
 
         private const string Shadows = "war3map.shd";
@@ -67,8 +82,27 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">The size is not allowed, the map's files cannot be resized, or placed things would be outside and <paramref name="dropOutside"/> is not set; nothing is changed.</exception>
         public static IReadOnlyList<string> Run(string projectFolder, int width, int height, bool dropOutside, TextWriter log)
         {
-            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, log);
+            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, null, 0, 0, log);
         }
+
+        /// <summary>Makes a project's ground another size, with the old ground placed in the new one.</summary>
+        /// <param name="projectFolder">The project's folder, or its <c>.csproj</c> file.</param>
+        /// <param name="width">The new width in tiles: a multiple of 32, 32 to 480.</param>
+        /// <param name="height">The new height in tiles.</param>
+        /// <param name="dropOutside">Whether to remove the placed things the new ground leaves outside, not refuse.</param>
+        /// <param name="anchor">Where the old ground sits in the new one: one of <see cref="Anchors"/>; null is <c>bottom-left</c>, where it stays today.</param>
+        /// <param name="offsetX">Tiles to the right, from the anchor; negative to the left.</param>
+        /// <param name="offsetY">Tiles up, from the anchor; negative down.</param>
+        /// <param name="log">Where what is done and dropped is told.</param>
+        /// <returns>The names of the files in the map folder that change.</returns>
+        /// <exception cref="BuildException">As for the other overload, and the place would leave the old ground outside the new one, or is not a multiple of 32 tiles.</exception>
+        public static IReadOnlyList<string> Run(string projectFolder, int width, int height, bool dropOutside, string? anchor, int offsetX, int offsetY, TextWriter log)
+        {
+            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, anchor, offsetX, offsetY, log);
+        }
+
+        /// <summary>The names <c>--anchor</c> takes, for where the old ground sits in the new one.</summary>
+        public static IReadOnlyList<string> Anchors { get; } = Array.AsReadOnly(AnchorShares.Keys.ToArray());
 
         /// <summary>Makes a project's ground another size.</summary>
         /// <param name="project">The map project.</param>
@@ -80,6 +114,11 @@ namespace Moonwell.Build
         /// <returns>The names of the files in the map folder that change.</returns>
         /// <exception cref="BuildException">See <see cref="Run(string, int, int, bool, TextWriter)"/>.</exception>
         internal static IReadOnlyList<string> Run(MapProject project, int width, int height, bool dropOutside, bool center, TextWriter log)
+        {
+            return Run(project, width, height, dropOutside, center, null, 0, 0, log);
+        }
+
+        private static IReadOnlyList<string> Run(MapProject project, int width, int height, bool dropOutside, bool center, string? anchor, int offsetX, int offsetY, TextWriter log)
         {
             CheckSize(width, "width");
             CheckSize(height, "height");
@@ -95,8 +134,11 @@ namespace Moonwell.Build
             var info = TerrainImport.ReadInfo(project);
             var margins = info.CameraBoundsComplements
                 ?? throw new BuildException($@"{mapName}\{MapInfo.FileName} is too old to say what of the ground is playable (format {(int)info.FormatVersion}); save the map in World Editor first");
-            var left = center ? -width * Tile / 2f : ground.Left;
-            var bottom = center ? -height * Tile / 2f : ground.Bottom;
+            var (shiftX, shiftY) = Place(anchor, offsetX, offsetY, ground, width, height);
+
+            // The old ground stays where it is in the world, so the new ground's corner is as far before it as the old ground sits in the new.
+            var left = center ? -width * Tile / 2f : ground.Left - (shiftX * Tile);
+            var bottom = center ? -height * Tile / 2f : ground.Bottom - (shiftY * Tile);
             if (ground.Width == width && ground.Height == height && left == ground.Left && bottom == ground.Bottom)
             {
                 log.WriteLine($@"note: {mapName}\ has {width}x{height} tiles of ground already");
@@ -112,15 +154,16 @@ namespace Moonwell.Build
 
             // Everything is made before any file is written, so a resize that cannot be done changes nothing.
             var files = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
-            var removed = Placed(project, new Area(left, bottom, left + (width * Tile), bottom + (height * Tile)), dropOutside, files, log);
+            var shift = new Vector2(shiftX * Tile, shiftY * Tile);
+            var removed = Placed(project, new Area(left, bottom, left + (width * Tile), bottom + (height * Tile)), shiftX, shiftY, dropOutside, files, log);
 
             var before = PlayableOf(ground.Left, ground.Bottom, ground.Width, ground.Height, margins);
             var after = PlayableOf(left, bottom, width, height, margins);
-            files[MapEnvironment.FileName] = ground.Resized(width, height, left, bottom, margins);
+            files[MapEnvironment.FileName] = ground.Resized(width, height, left, bottom, margins, shiftX, shiftY);
             var pathing = Path.Combine(folder, Pathing);
             if (File.Exists(pathing))
             {
-                files[Pathing] = ResizePathing(File.ReadAllBytes(pathing), ground, width, height, margins, mapName);
+                files[Pathing] = ResizePathing(File.ReadAllBytes(pathing), ground, width, height, margins, shiftX, shiftY, mapName);
             }
             else
             {
@@ -130,13 +173,13 @@ namespace Moonwell.Build
             var shadows = Path.Combine(folder, Shadows);
             if (File.Exists(shadows))
             {
-                files[Shadows] = ResizeShadows(File.ReadAllBytes(shadows), ground, width, height, mapName);
+                files[Shadows] = ResizeShadows(File.ReadAllBytes(shadows), ground, width, height, shiftX, shiftY, mapName);
             }
 
             var pictures = Minimaps.Where(picture => File.Exists(Path.Combine(folder, picture))).ToList();
             foreach (var picture in pictures)
             {
-                files[picture] = ResizeMinimap(picture, File.ReadAllBytes(Path.Combine(folder, picture)), before, after, mapName);
+                files[picture] = ResizeMinimap(picture, File.ReadAllBytes(Path.Combine(folder, picture)), before, after, shift, mapName);
             }
 
             if (pictures.Count == 0)
@@ -151,6 +194,7 @@ namespace Moonwell.Build
             }
 
             MapScenery.SetPlayableArea(info, left, bottom, width, height, margins);
+
             files[MapInfo.FileName] = Bytes(writer => writer.Write(info));
 
             var changes = files.Where(file => Differs(Path.Combine(folder, file.Key), file.Value)).ToList();
@@ -167,15 +211,49 @@ namespace Moonwell.Build
             }
 
             log.WriteLine($@"note: {mapName}\ has {width}x{height} tiles of ground, from {ground.Width}x{ground.Height}, and a playable area of {playableWidth}x{playableHeight} tiles, as its margins (left {margins.Left}, right {margins.Right}, bottom {margins.Bottom}, top {margins.Top}) leave it");
+            if (shiftX != 0 || shiftY != 0)
+            {
+                log.WriteLine($@"note: the new ground's lower left corner is at {Number(left)}, {Number(bottom)}, with the old ground {shiftX} tiles across and {shiftY} up from it; the old ground and what is placed on it are where they were");
+            }
+
             log.WriteLine(center
                 ? "note: the ground's middle is at 0, 0, as World Editor places a new map's"
-                : $"note: the old ground stays where it is in the world, its lower left corner at {Number(ground.Left)}, {Number(ground.Bottom)}; new ground is flat (height 0, no water, the map's first tile)");
+                : shiftX != 0 || shiftY != 0
+                    ? "note: new ground is flat (height 0, no water, the map's first tile)"
+                    : $"note: the old ground stays where it is in the world, its lower left corner at {Number(ground.Left)}, {Number(ground.Bottom)}; new ground is flat (height 0, no water, the map's first tile)");
             if (removed.Count > 0)
             {
                 log.WriteLine($@"note: removed from {mapName}\ as outside the new ground: {string.Join("; ", removed)}");
             }
 
             return changes.Select(change => change.Key).ToList();
+        }
+
+        /// <summary>The name of an anchor, or null for a word that is none.</summary>
+        /// <param name="name">What the user wrote.</param>
+        /// <returns>The name <see cref="Run(string, int, int, bool, string?, int, int, TextWriter)"/> takes.</returns>
+        internal static string? AnchorNamed(string name) => AnchorShares.ContainsKey(name) ? name : null;
+
+        // Where the old ground's lower left corner is in the new ground, in tiles from the new one's: the anchor's share of the difference in
+        // size, and the offset. Refused when it is not a multiple of the step, or leaves the old ground outside the new one (or, for a side
+        // that grows smaller, the new ground outside the old).
+        private static (int X, int Y) Place(string? anchor, int offsetX, int offsetY, Ground ground, int width, int height)
+        {
+            var (shareX, shareY) = AnchorShares[anchor ?? "bottom-left"];
+            var differenceX = width - ground.Width;
+            var differenceY = height - ground.Height;
+            var baseX = differenceX * shareX / 2;
+            var baseY = differenceY * shareY / 2;
+            var (x, y) = (baseX + offsetX, baseY + offsetY);
+            var (lowX, highX) = (Math.Min(0, differenceX), Math.Max(0, differenceX));
+            var (lowY, highY) = (Math.Min(0, differenceY), Math.Max(0, differenceY));
+            if (x % Step != 0 || y % Step != 0 || x < lowX || x > highX || y < lowY || y > highY)
+            {
+                var from = anchor == null || anchor == "bottom-left" ? "the lower left corner" : $"the anchor {anchor}";
+                throw new BuildException($"an offset of {offsetX}, {offsetY} tiles from {from} puts the old ground {x} tiles across and {y} up in the new one, but that must be {lowX} to {highX} across and {lowY} to {highY} up, in multiples of {Step} tiles, to keep the old ground inside the new one (a side that gets smaller keeps the new ground inside the old); from {from} --offset may be {lowX - baseX} to {highX - baseX} across and {lowY - baseY} to {highY - baseY} up");
+            }
+
+            return (x, y);
         }
 
         /// <summary>Refuses a side that World Editor does not allow.</summary>
@@ -204,7 +282,7 @@ namespace Moonwell.Build
         }
 
         // The pathing: the cells that stay, the margins' marks made again, and open ground (or border) in the new cells.
-        private static byte[] ResizePathing(byte[] old, Ground ground, int width, int height, RectangleMargins margins, string mapName)
+        private static byte[] ResizePathing(byte[] old, Ground ground, int width, int height, RectangleMargins margins, int shiftX, int shiftY, string mapName)
         {
             var cellsAcross = ground.Width * CellsPerTile;
             var cellsUp = ground.Height * CellsPerTile;
@@ -227,10 +305,14 @@ namespace Moonwell.Build
                     var tileRow = row / CellsPerTile;
                     var border = IsEdge(tileColumn, tileRow, width, height, margins);
                     var cell = border ? BorderCell : OpenCell;
-                    if (tileColumn < ground.Width && tileRow < ground.Height)
+
+                    // The cell of the old ground that lies here, when the old ground does.
+                    var oldColumn = column - (shiftX * CellsPerTile);
+                    var oldRow = row - (shiftY * CellsPerTile);
+                    if (oldColumn >= 0 && oldColumn < cellsAcross && oldRow >= 0 && oldRow < cellsUp)
                     {
-                        cell = old[16 + (row * cellsAcross) + column];
-                        if (IsEdge(tileColumn, tileRow, ground.Width, ground.Height, margins) != border)
+                        cell = old[16 + (oldRow * cellsAcross) + oldColumn];
+                        if (IsEdge(oldColumn / CellsPerTile, oldRow / CellsPerTile, ground.Width, ground.Height, margins) != border)
                         {
                             cell = border ? BorderCell : OpenCell;
                         }
@@ -244,7 +326,7 @@ namespace Moonwell.Build
         }
 
         // The shadows: no shadow in the new cells.
-        private static byte[] ResizeShadows(byte[] old, Ground ground, int width, int height, string mapName)
+        private static byte[] ResizeShadows(byte[] old, Ground ground, int width, int height, int shiftX, int shiftY, string mapName)
         {
             var cellsAcross = ground.Width * CellsPerTile;
             var cellsUp = ground.Height * CellsPerTile;
@@ -256,9 +338,16 @@ namespace Moonwell.Build
             var across = width * CellsPerTile;
             var up = height * CellsPerTile;
             var bytes = new byte[across * up];
-            for (var row = 0; row < Math.Min(up, cellsUp); row++)
+            for (var row = 0; row < cellsUp; row++)
             {
-                old.AsSpan(row * cellsAcross, Math.Min(across, cellsAcross)).CopyTo(bytes.AsSpan(row * across));
+                // The old row, shifted into the new ground, and the part of it that is inside.
+                var newRow = row + (shiftY * CellsPerTile);
+                var first = Math.Max(0, -shiftX * CellsPerTile);
+                var last = Math.Min(cellsAcross, across - (shiftX * CellsPerTile));
+                if (newRow >= 0 && newRow < up && last > first)
+                {
+                    old.AsSpan((row * cellsAcross) + first, last - first).CopyTo(bytes.AsSpan((newRow * across) + first + (shiftX * CellsPerTile)));
+                }
             }
 
             return bytes;
@@ -312,7 +401,7 @@ namespace Moonwell.Build
         }
 
         // The minimap's picture over the new playable area: what the old picture drew of ground that stays, the picture's average colour for new ground, and black outside the area.
-        private static byte[] ResizeMinimap(string picture, byte[] old, Playable before, Playable after, string mapName)
+        private static byte[] ResizeMinimap(string picture, byte[] old, Playable before, Playable after, Vector2 shift, string mapName)
         {
             var isTga = picture.EndsWith(".tga", StringComparison.OrdinalIgnoreCase);
             int width, height;
@@ -354,10 +443,12 @@ namespace Moonwell.Build
                     if (x >= 0 && y >= 0 && x < after.Width && y < after.Height)
                     {
                         color = fill;
-                        if (x < before.Width && y < before.Height)
+                        // The same place in the old playable area, whose corner is the shift from the new one's: the old ground stays where it is in the world.
+                        var (fromX, fromY) = (x - shift.X, y - shift.Y);
+                        if (fromX >= 0 && fromY >= 0 && fromX < before.Width && fromY < before.Height)
                         {
-                            var oldColumn = Math.Clamp((int)((x + before.OffsetX) / before.Size * width), 0, width - 1);
-                            var oldRow = Math.Clamp((int)((1f - ((y + before.OffsetY) / before.Size)) * height), 0, height - 1);
+                            var oldColumn = Math.Clamp((int)((fromX + before.OffsetX) / before.Size * width), 0, width - 1);
+                            var oldRow = Math.Clamp((int)((1f - ((fromY + before.OffsetY) / before.Size)) * height), 0, height - 1);
                             color = pixels.AsSpan((((oldRow * width) + oldColumn) * 4), 4).ToArray();
                         }
                     }
@@ -428,7 +519,7 @@ namespace Moonwell.Build
         }
 
         // Finds the placed things the new ground leaves outside; refuses them, or removes them when asked. The files that change go into files.
-        private static List<string> Placed(MapProject project, Area ground, bool drop, SortedDictionary<string, byte[]> files, TextWriter log)
+        private static List<string> Placed(MapProject project, Area ground, int shiftX, int shiftY, bool drop, SortedDictionary<string, byte[]> files, TextWriter log)
         {
             var mapName = project.MapName;
             var outside = new List<(string What, List<string> Names)>();
@@ -437,6 +528,13 @@ namespace Moonwell.Build
             var doodads = ReadFile(project, MapDoodads.FileName, reader => reader.ReadMapDoodads(), (writer, map) => writer.Write(map));
             var regions = ReadFile(project, MapRegions.FileName, reader => reader.ReadMapRegions(), (writer, map) => writer.Write(map));
             var cameras = ReadFile(project, MapCameras.FileName, reader => reader.ReadMapCameras(), (writer, map) => writer.Write(map));
+
+            // Cliff doodads are placed by the number of their ground cell, counted from the ground's corner, so they follow the old ground in the new one; everything else is placed in the world, where it stays.
+            var moves = shiftX != 0 || shiftY != 0;
+            if (moves)
+            {
+                doodads?.Map.SpecialDoodads.ForEach(cliff => cliff.Position = new System.Drawing.Point(cliff.Position.X + shiftX, cliff.Position.Y + shiftY));
+            }
 
             var gone = new List<UnitData>();
             if (units != null)
@@ -456,7 +554,7 @@ namespace Moonwell.Build
                 var tilesUp = (int)Math.Round((ground.Top - ground.Bottom) / Tile);
 
                 // A cliff doodad (War3Net's special doodad) is placed by the number of its ground cell, not by its x and y.
-                goneCliffs = doodads.Map.SpecialDoodads.Where(cliff => cliff.Position.X >= tilesAcross || cliff.Position.Y >= tilesUp).ToList();
+                goneCliffs = doodads.Map.SpecialDoodads.Where(cliff => cliff.Position.X < 0 || cliff.Position.Y < 0 || cliff.Position.X >= tilesAcross || cliff.Position.Y >= tilesUp).ToList();
                 Add("doodads and destructables", goneDoodads.Select(doodad => $"{NameOf(doodad)} ({At(doodad.Position.X, doodad.Position.Y)})"));
                 Add("cliff doodads", goneCliffs.Select(cliff => $"{Rawcodes.TextOf(cliff.TypeId)} (cell {cliff.Position.X}, {cliff.Position.Y})"));
             }
@@ -479,6 +577,7 @@ namespace Moonwell.Build
 
             if (outside.Count == 0)
             {
+                WriteChanged();
                 return removed;
             }
 
@@ -492,14 +591,12 @@ namespace Moonwell.Build
             {
                 var goneSet = gone.ToHashSet();
                 units.Map.Units.RemoveAll(unit => goneSet.Contains(unit));
-                files[MapUnits.FileName] = units.Write();
             }
 
             if ((goneDoodads.Count > 0 || goneCliffs.Count > 0) && doodads != null)
             {
                 doodads.Map.Doodads.RemoveAll(doodad => goneDoodads.Contains(doodad));
                 doodads.Map.SpecialDoodads.RemoveAll(cliff => goneCliffs.Contains(cliff));
-                files[MapDoodads.FileName] = doodads.Write();
             }
 
             if (partly.Count > 0 && regions != null)
@@ -512,18 +609,40 @@ namespace Moonwell.Build
                     region.Bottom = Math.Clamp(region.Bottom, ground.Bottom, ground.Top);
                     region.Top = Math.Clamp(region.Top, ground.Bottom, ground.Top);
                 }
-
-                files[MapRegions.FileName] = regions.Write();
             }
 
             if (goneCameras.Count > 0 && cameras != null)
             {
                 cameras.Map.Cameras.RemoveAll(camera => goneCameras.Contains(camera));
-                files[MapCameras.FileName] = cameras.Write();
             }
 
+            WriteChanged();
             removed.AddRange(outside.Select(kind => $"{kind.What} ({kind.Names.Count})"));
             return removed;
+
+            // Writes the files that something was removed from, or moved in.
+            void WriteChanged()
+            {
+                if (units != null && gone.Count > 0)
+                {
+                    files[MapUnits.FileName] = units.Write();
+                }
+
+                if (doodads != null && (moves || goneDoodads.Count > 0 || goneCliffs.Count > 0))
+                {
+                    files[MapDoodads.FileName] = doodads.Write();
+                }
+
+                if (regions != null && partly.Count > 0)
+                {
+                    files[MapRegions.FileName] = regions.Write();
+                }
+
+                if (cameras != null && goneCameras.Count > 0)
+                {
+                    files[MapCameras.FileName] = cameras.Write();
+                }
+            }
 
             void Add(string what, IEnumerable<string> names)
             {
@@ -607,7 +726,7 @@ namespace Moonwell.Build
                 {
                     if (!Bytes(writer => write(writer, read(reader))).AsSpan().SequenceEqual(original))
                     {
-                        throw new BuildException($"{shown} cannot be written with only things removed from it; save the map in World Editor and try again");
+                        throw new BuildException($"{shown} cannot be written with only things removed or moved in it; save the map in World Editor and try again");
                     }
                 }
 
@@ -698,7 +817,7 @@ namespace Moonwell.Build
             }
 
             // The file for a ground of this size and place: the corners that stay as they were, but for the border mark, and flat new ones.
-            public byte[] Resized(int width, int height, float left, float bottom, RectangleMargins margins)
+            public byte[] Resized(int width, int height, float left, float bottom, RectangleMargins margins, int shiftX, int shiftY)
             {
                 var columns = width + 1;
                 var rows = height + 1;
@@ -716,9 +835,10 @@ namespace Moonwell.Build
                     {
                         var edge = IsEdge(column, row, width, height, margins);
                         var target = result.AsSpan(sizeAt + 16 + (((row * columns) + column) * tileSize), tileSize);
-                        if (column <= Width && row <= Height)
+                        var (oldColumn, oldRow) = (column - shiftX, row - shiftY);
+                        if (oldColumn >= 0 && oldColumn <= Width && oldRow >= 0 && oldRow <= Height)
                         {
-                            bytes.AsSpan(sizeAt + 16 + (((row * oldColumns) + column) * tileSize), tileSize).CopyTo(target);
+                            bytes.AsSpan(sizeAt + 16 + (((oldRow * oldColumns) + oldColumn) * tileSize), tileSize).CopyTo(target);
 
                             // The border mark is the one thing about a corner that follows the size.
                             target[3] = (byte)(edge ? target[3] | EdgeBit : target[3] & ~EdgeBit);

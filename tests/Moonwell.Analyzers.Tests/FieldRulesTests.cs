@@ -301,13 +301,23 @@ public class FieldRulesTests
             {
                 "Giant.Name is \"\"; Name (unam) allows any text that is not empty",
                 "Giant.Name is null; Name (unam) allows any text that is not empty",
-                "Giant.Name is \"\"; Name (unam) allows any text that is not empty",
             },
             Messages(Footman("""
                 Name = "";
                 Name = null;
-                Set("unam", "");
                 """, "[BeyondLimits(nameof(Name))]")));
+    }
+
+    [Fact]
+    public void an_empty_name_put_by_its_id_is_the_class_saying_the_field_is_empty()
+    {
+        Assert.Empty(Found(Footman("""Set("unam", "");""")));
+        Assert.Equal(
+            new[] { "Giant.Name is \"\"; Name (unam) allows any text that is not empty" },
+            Messages(Footman("""
+                Name = "";
+                Set("unam", "");
+                """)));
     }
 
     [Fact]

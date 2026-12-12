@@ -66,6 +66,14 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
 
         // A whole-number field that its live member puts as a float: the build truncates the value first.
         public bool Whole;
+
+        /// <summary>The field as a put by id has it: an empty text satisfies <c>[Required]</c>, the class having said in so many words that the field is empty.</summary>
+        public Field Raw()
+        {
+            var raw = (Field)MemberwiseClone();
+            raw.Required = false;
+            return raw;
+        }
     }
 
     // The fields whose live member is a float, which their setter truncates.
@@ -138,6 +146,15 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         int? level = oneLevel && Argument(1).ConstantValue is { HasValue: true, Value: int at } ? at : null;
         var property = PropertyOf(holder, id);
         var shared = property == null ? SharedFieldOf(holder, id, null) : null;
+
+        // A unit file holds the hero's fields too, so a unit that is no hero may carry one by id.
+        if (property == null && shared == null && method.ContainingType.Name == "StandardUnit"
+            && method.ContainingType.ContainingNamespace.GetTypeMembers("StandardHero").FirstOrDefault() is { } hero)
+        {
+            property = PropertyOf(hero, id);
+            shared = property == null ? SharedFieldOf(hero, id, null) : null;
+        }
+
         var held = property != null ? property.Type : shared == null ? null : HeldByShared(shared);
         // A helper given a kind base (StandardAbility) sets a field its object may have, which only the build can tell.
         if (held == null && shared == null && holder.IsAbstract && IsObjects(holder, ""))
@@ -160,7 +177,7 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         var field = property != null ? ReadField(property, holder) : shared != null ? ReadShared(shared, holder) : null;
         if (field != null)
         {
-            Value(context, field, level, value);
+            Value(context, field.Raw(), level, value);
         }
     }
 
@@ -209,6 +226,12 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     {
         if (value.Type is not { } type || type.TypeKind == TypeKind.TypeParameter || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
             || SymbolEqualityComparer.Default.Equals(type, held))
+        {
+            return true;
+        }
+
+        // A choice may be put as the game's own text, written as given.
+        if (held.TypeKind == TypeKind.Enum && type.SpecialType == SpecialType.System_String)
         {
             return true;
         }

@@ -51,7 +51,7 @@ namespace Moonwell.Objects
         private static readonly Dictionary<Type, Dictionary<string, object?>> rulesByClass = new Dictionary<Type, Dictionary<string, object?>>();
 
         /// <summary>Checks a value put on a field, or on one level of it; for a formula of levels, each level is checked when its levels are counted.</summary>
-        internal static void Put(object owner, string field, int? level, object? value)
+        internal static void Put(object owner, string field, int? level, object? value, bool raw = false)
         {
             var rules = RulesOf(owner.GetType(), field);
             if (rules == null)
@@ -78,7 +78,7 @@ namespace Moonwell.Objects
                 return;
             }
 
-            Check(rules, level, value, null);
+            Check(rules, level, value, null, raw);
         }
 
         /// <summary>Checks the number of entries of an object list after it grew.</summary>
@@ -99,7 +99,7 @@ namespace Moonwell.Objects
             }
         }
 
-        private static void Check(Rules rules, int? level, object? value, StackTrace? putAt)
+        private static void Check(Rules rules, int? level, object? value, StackTrace? putAt, bool raw = false)
         {
             switch (value)
             {
@@ -113,7 +113,7 @@ namespace Moonwell.Objects
                     CheckNumber(rules, level, real, true, real.ToString(CultureInfo.InvariantCulture), string.Empty, putAt);
                     break;
                 case string text:
-                    CheckText(rules, level, text, putAt);
+                    CheckText(rules, level, text, putAt, raw);
                     break;
                 case null:
                     if (rules.Required)
@@ -148,10 +148,10 @@ namespace Moonwell.Objects
             }
         }
 
-        private static void CheckText(Rules rules, int? level, string text, StackTrace? putAt)
+        private static void CheckText(Rules rules, int? level, string text, StackTrace? putAt, bool raw = false)
         {
             var shown = "\"" + text + "\"";
-            if (rules.Required && text.Length == 0)
+            if (rules.Required && text.Length == 0 && !raw)
             {
                 throw rules.Error(shown, "any text that is not empty", level, putAt);
             }

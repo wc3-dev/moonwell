@@ -35,6 +35,20 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">A map cannot be read, or the project's cannot take the ground; nothing is changed.</exception>
         public static IReadOnlyList<string> Run(string source, string projectFolder, bool doodads, bool write, TextWriter log)
         {
+            return Run(source, projectFolder, doodads, false, write, log);
+        }
+
+        /// <summary>Tells what another map's ground replaces in a project's map, and replaces it when asked to.</summary>
+        /// <param name="source">The other map: a <c>.w3x</c> or <c>.w3m</c> archive, or a map saved as a folder.</param>
+        /// <param name="projectFolder">The project's folder, or its <c>.csproj</c> file.</param>
+        /// <param name="doodads">Whether its doodads and destructables replace the project's too.</param>
+        /// <param name="stock">Whether the doodads, destructables and dropped items that are custom objects of the other map are written with their stock base objects instead; needs <paramref name="doodads"/>.</param>
+        /// <param name="write">Whether to change the project's map, not only tell what would change.</param>
+        /// <param name="log">Where what is replaced, kept and missing is told.</param>
+        /// <returns>The names of the files in the map folder that change; none when it already has this ground.</returns>
+        /// <exception cref="BuildException">A map cannot be read, or the project's cannot take the ground; nothing is changed.</exception>
+        public static IReadOnlyList<string> Run(string source, string projectFolder, bool doodads, bool stock, bool write, TextWriter log)
+        {
             var project = MapProject.Find(projectFolder);
             using var from = OtherMap.Open(source);
             var ground = from.Parse(MapEnvironment.FileName, reader => reader.ReadMapEnvironment())
@@ -76,7 +90,9 @@ namespace Moonwell.Build
             {
                 taken = from.Parse(MapDoodads.FileName, reader => reader.ReadMapDoodads())
                     ?? throw new BuildException($"{source} has no {MapDoodads.FileName}, so it has no doodads to take");
-                files[MapDoodads.FileName] = FitDoodads(taken, info, from.Name, project.MapName, log) ? Bytes(writer => writer.Write(taken)) : from.Read(MapDoodads.FileName);
+                var stocked = stock && StockBases.Read(from, log).Apply(taken, log);
+                var fitted = FitDoodads(taken, info, from.Name, project.MapName, log);
+                files[MapDoodads.FileName] = fitted || stocked ? Bytes(writer => writer.Write(taken)) : from.Read(MapDoodads.FileName);
             }
 
             // War3Net writes this file back as it was (ReadInfo checks it), so only these fields can change.
@@ -95,7 +111,7 @@ namespace Moonwell.Build
 
             LogFiles(project, changes, from.Name, log);
             LogPlaced(project, placed, info, taken, before, Areas(ground, info), log);
-            TerrainNeeds.Log(from, project, taken, log);
+            TerrainNeeds.Log(from, project, taken, stock, log);
             if (taken == null && from.Has(MapDoodads.FileName))
             {
                 log.WriteLine($"note: {from.Name}'s doodads are not taken (--doodads takes them), but its {Pathing} and {Shadows} were made with them there; World Editor makes the pathing anew when it saves the map, and the shadows when it calculates them");

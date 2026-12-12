@@ -161,6 +161,113 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new FieldValue.Text(string.Empty), Entry(built, Kind.Ability, "A000").Find("Hwe1", 2)!.Value);
         }
 
+        // Each of the three reasons a unit of an old map was left in war3map.w3u: an empty weapon sound, an empty name, a field the base has no member for.
+        [Fact]
+        public void a_unit_with_an_empty_weapon_sound_becomes_a_class_and_builds_back_the_empty_field()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var unit = file.AddCustom("hfoo", "h000");
+                unit.Set("unam", 0, 0, new FieldValue.Text("Wave One"));
+                unit.Set("ucs2", 0, 0, new FieldValue.Text(string.Empty));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.True(log.ToString().Contains("moonwell: 1 of 1 objects are C# classes in Objects"), log.ToString());
+            Assert.Null(EntryOrNull(map, Kind.Unit, "h000"));
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Text(string.Empty), Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "h000").Find("ucs2", 0)!.Value);
+        }
+
+        [Fact]
+        public void a_unit_with_an_empty_name_becomes_a_class_and_builds_back_the_empty_name()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var unit = file.AddCustom("hfoo", "h000");
+                unit.Set("unam", 0, 0, new FieldValue.Text(string.Empty));
+                unit.Set("uhpm", 0, 0, new FieldValue.Int(700));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.True(log.ToString().Contains("moonwell: 1 of 1 objects are C# classes in Objects"), log.ToString());
+            Assert.Null(EntryOrNull(map, Kind.Unit, "h000"));
+
+            Build(project);
+
+            var built = Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "h000");
+            Assert.Equal(new FieldValue.Text(string.Empty), SkinEntry(Path.Combine(project, "build", "Sample"), Kind.Unit, "h000").Find("unam", 0)!.Value);
+            Assert.Equal(new FieldValue.Int(700), built.Find("uhpm", 0)!.Value);
+        }
+
+        [Fact]
+        public void a_unit_with_a_field_its_base_has_no_member_for_becomes_a_class_and_builds_back_the_field()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var unit = file.AddCustom("hfoo", "h000");
+                unit.Set("unam", 0, 0, new FieldValue.Text("Wave Two"));
+                unit.Set("uhhd", 0, 0, new FieldValue.Int(1));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.True(log.ToString().Contains("moonwell: 1 of 1 objects are C# classes in Objects"), log.ToString());
+            Assert.Null(EntryOrNull(map, Kind.Unit, "h000"));
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Int(1), Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "h000").Find("uhhd", 0)!.Value);
+        }
+
+        [Fact]
+        public void a_unit_with_all_three_reasons_and_an_ordinary_field_becomes_one_class_and_builds_back_every_field()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var unit = file.AddCustom("hfoo", "h000");
+                unit.Set("unam", 0, 0, new FieldValue.Text(string.Empty));
+                unit.Set("ucs2", 0, 0, new FieldValue.Text(string.Empty));
+                unit.Set("uhhd", 0, 0, new FieldValue.Int(1));
+                unit.Set("uhpm", 0, 0, new FieldValue.Int(700));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.True(log.ToString().Contains("moonwell: 1 of 1 objects are C# classes in Objects"), log.ToString());
+            Assert.Null(EntryOrNull(map, Kind.Unit, "h000"));
+            var written = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Contains("MaxLife = 700;", written);
+            Assert.Contains("Set(\"unam\", \"\"); // empty, the member refuses it", written);
+            Assert.Contains("Set(\"ucs2\", \"\"); // empty, the type cannot say it", written);
+            Assert.Contains("Set(\"uhhd\", true); // no member on Footman", written);
+
+            Build(project);
+
+            var built = Path.Combine(project, "build", "Sample");
+            var main = Entry(built, Kind.Unit, "h000");
+            Assert.Equal(new FieldValue.Text(string.Empty), SkinEntry(built, Kind.Unit, "h000").Find("unam", 0)!.Value);
+            Assert.Equal(new FieldValue.Text(string.Empty), main.Find("ucs2", 0)!.Value);
+            Assert.Equal(new FieldValue.Int(1), main.Find("uhhd", 0)!.Value);
+            Assert.Equal(new FieldValue.Int(700), main.Find("uhpm", 0)!.Value);
+        }
+
         [Fact]
         public void a_list_naming_an_object_with_no_class_names_it_by_its_id()
         {
@@ -374,7 +481,7 @@ namespace Moonwell.Build.Tests
             var map = Path.Combine(project, "map");
             Add(map, Kind.Ability, file =>
             {
-                file.AddCustom("Asal", "Asa2").Set("anam", 0, 0, new FieldValue.Text(string.Empty));
+                file.AddCustom("Asal", "Asa2").Set("arqa", 0, 0, new FieldValue.Text("one,two"));
                 file.AddCustom("Apiv", "A001").Set("anam", 0, 0, new FieldValue.Text("Fine"));
             });
             Add(map, Kind.Unit, file => file.AddCustom("hfoo", "h000").Set("uabi", 0, 0, new FieldValue.Text("A001")));
@@ -383,7 +490,7 @@ namespace Moonwell.Build.Tests
             ObjectImport.Run(project, log);
 
             var told = log.ToString();
-            Assert.Contains("moonwell: kept Asa2 in the object files: its field anam holds \"\", and the build allows any text that is not empty", told);
+            Assert.Contains("moonwell: kept Asa2 in the object files: its field arqa holds \"one,two\", and the build allows only numbers separated by commas", told);
             Assert.Matches("moonwell: [0-9] of 3 objects are C# classes in Objects", told);
             Assert.NotNull(Entry(map, Kind.Ability, "Asa2"));
 

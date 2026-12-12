@@ -956,18 +956,35 @@ namespace Moonwell.Build.Tests
         }
 
         /// <summary>The Objects fixture, copied and compiled to Lua with its objects' library, values and registry.</summary>
-        public sealed class CompiledObjects : IDisposable
+        public class CompiledObjects : IDisposable
         {
             private static readonly string[] Kinds = { "unit", "item", "destructable", "doodad", "ability", "buff", "upgrade" };
 
             private readonly TestFolders folders = new TestFolders();
 
             public CompiledObjects()
+                : this("Objects")
             {
-                var folder = folders.TemporaryCopyOf("Objects");
+            }
+
+            protected CompiledObjects(string fixture)
+            {
+                var folder = folders.TemporaryCopyOf(fixture);
 
                 var project = MapProject.Find(folder);
-                var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+                var buildLog = new StringWriter();
+                string assembly;
+                try
+                {
+                    assembly = DotnetBuild.Run(project, false, buildLog);
+                }
+                catch (BuildException failure)
+                {
+                    var lines = buildLog.ToString().Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0).ToList();
+                    var errors = lines.Where(line => line.Contains(" error ", StringComparison.Ordinal)).Distinct().Take(20).ToList();
+                    throw new BuildException(failure.Message + " (fixture " + fixture + ")" + Environment.NewLine + string.Join(Environment.NewLine, errors.Count > 0 ? errors : lines.TakeLast(30)));
+                }
+
                 Standard = StandardData.Read(Path.Combine(Path.GetDirectoryName(assembly)!, "Moonwell.Objects.dll"));
                 var settings = MapSettingsReader.Read(assembly, project);
                 var map = SourceMap.Open(project, settings, TextWriter.Null);

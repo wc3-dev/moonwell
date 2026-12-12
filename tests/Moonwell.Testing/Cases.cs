@@ -344,6 +344,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.loaded-do-not-fight", Run = SimulationReportedCases.LoadedUnitsDoNotFight });
             list.Add(new Case { Name = "simulation.attack-on-hidden-ends", Run = SimulationReportedCases.AttackOnAHiddenUnitWalksUpAndEnds });
             list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.arrow-in-the-air", Run = SimulationHideFightCases.HideWithTheArrowInTheAir });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.load-before-landing", Run = SimulationHideFightCases.LoadBeforeTheSwingLands });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-melee", Run = SimulationHideFightCases.HideWithAnOrderedAttack });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-arrow", Run = SimulationHideFightCases.HideWithAnOrderedShot });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.backswing", Run = SimulationHideFightCases.HideInTheBackswing });
         }
 
         /// <summary>Adds the cases for the AI package: brains, their loop, facts and blackboards, brain orders, full control, and utility AI.</summary>
@@ -2189,6 +2197,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.measure", Run = TextFitCases.Measure });
             list.Add(new Case { Name = "frames.text.measure-wraps", Run = TextFitCases.MeasureWraps });
             list.Add(new Case { Name = "frames.text.trailing-space", Run = TextFitCases.TrailingSpace });
+            list.Add(new Case { Name = "frames.text.wrap-at-spaces", Run = TextFitCases.WrapAtSpaces });
             list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
             list.Add(new Case { Name = "frames.text.rich-tooltip-fit-text", Run = TextFitCases.RichTooltipFitText });
             list.Add(new Case { Name = "frames.text.overflow-clip", Run = TextFitCases.OverflowClip });
@@ -3402,6 +3411,14 @@ namespace Moonwell.Testing
         private static void AddCompiler2(List<Case> list)
         {
             list.Add(new Case { Name = "compiler.forms.params", Run = FormCases.Params });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-list", Run = FormCases.ResizedBoundList });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-list-break", Run = FormCases.ResizedBoundListBreak });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-read-only", Run = FormCases.ResizedBoundReadOnly });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-queue", Run = FormCases.ResizedBoundQueue });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-stack", Run = FormCases.ResizedBoundStack });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-set", Run = FormCases.ResizedBoundSet });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-dictionary", Run = FormCases.ResizedBoundDictionary });
+            list.Add(new Case { Name = "compiler.forms.many-members", Run = FormCases.ManyMembers });
             list.Add(new Case { Name = "compiler.forms.strings", Run = FormCases.Strings });
             list.Add(new Case { Name = "compiler.forms.boxed-text", Run = FormCases.BoxedText });
             list.Add(new Case { Name = "compiler.forms.catches", Run = FormCases.Catches });

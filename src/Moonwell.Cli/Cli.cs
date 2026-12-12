@@ -16,9 +16,9 @@ namespace Moonwell.Tool
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("new", "<name> [--namespace <Name>] [--size <width> <height>]"),
-            ("resize", "[folder] <width> <height> [--drop-outside]"),
+            ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]"),
             ("import", "<map> <name>"),
-            ("import", "<map> --terrain [folder] [--doodads] [--write]"),
+            ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
@@ -473,7 +473,7 @@ namespace Moonwell.Tool
             IReadOnlyList<string> changed;
             using (var log = say.Log())
             {
-                changed = TerrainImport.Run(options.Source, options.Folder, options.Doodads, options.Write, log);
+                changed = TerrainImport.Run(options.Source, options.Folder, options.Doodads, options.Stock, options.Write, log);
             }
 
             var mapName = MapProject.Find(options.Folder).MapName;
@@ -496,7 +496,7 @@ namespace Moonwell.Tool
             IReadOnlyList<string> changed;
             using (var log = say.Log())
             {
-                changed = MapResize.Run(options.Folder, options.Width, options.Height, options.DropOutside, log);
+                changed = MapResize.Run(options.Folder, options.Width, options.Height, options.DropOutside, options.Anchor, options.OffsetX, options.OffsetY, log);
             }
 
             if (changed.Count > 0)
@@ -742,6 +742,10 @@ namespace Moonwell.Tool
                 {
                     options.Doodads = true;
                 }
+                else if (argument == "--stock" && options.Command == "import")
+                {
+                    options.Stock = true;
+                }
                 else if (argument == "--write" && options.Command == "import")
                 {
                     options.Write = true;
@@ -753,6 +757,17 @@ namespace Moonwell.Tool
                 else if (argument == "--drop-outside" && options.Command == "resize")
                 {
                     options.DropOutside = true;
+                }
+                else if (argument == "--anchor" && options.Command == "resize" && HasValue(args, i) && MapResize.AnchorNamed(args[i + 1]) is { } place)
+                {
+                    options.Anchor = place;
+                    i++;
+                }
+                else if (argument == "--offset" && options.Command == "resize" && i + 1 < args.Length && TryOffset(args[i + 1], out var offsetX, out var offsetY))
+                {
+                    options.OffsetX = offsetX;
+                    options.OffsetY = offsetY;
+                    i++;
                 }
                 else if (argument == "--size" && options.Command == "new" && i + 2 < args.Length && TryTiles(args[i + 1], out var across) && TryTiles(args[i + 2], out var up))
                 {
@@ -773,6 +788,8 @@ namespace Moonwell.Tool
                 else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : options.Command == "resize" ? 3 : 1))
                 {
                     problem = argument == "--namespace" && options.Command == "new" ? "--namespace needs a name"
+                        : argument == "--anchor" && options.Command == "resize" ? $"--anchor takes {string.Join(", ", MapResize.Anchors)}"
+                        : argument == "--offset" && options.Command == "resize" ? "--offset needs a number of tiles across and up, such as --offset 160,0 or --offset -32,64"
                         : argument == "--size" && options.Command == "new" ? "--size needs a width and a height in tiles, such as --size 128 128"
                         : argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
                         : argument == "--graphics" && options.Command is "run" or "watch" ? "--graphics takes classic, reforged, 0 or 2"
@@ -819,11 +836,24 @@ namespace Moonwell.Tool
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
                 : options.Command == "resize" && options.Width == 0 ? "resize needs a width and a height in tiles, after the folder when there is one"
                 : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
+                : options.Stock && !options.Terrain ? "--stock needs --terrain"
+                : options.Stock && !options.Doodads ? "--stock needs --doodads"
                 : options.Write && !options.Terrain ? "--write needs --terrain"
                 : options.Terrain && positionals.Count == 0 ? "import --terrain needs a map"
                 : options.Command == "import" && !options.Terrain && positionals.Count != 2 ? "import needs a map and a name"
                 : string.Empty;
             return problem.Length == 0;
+        }
+
+        // Tiles across and up, as 32,64 or -32,0; whether the old ground can sit there is the command's to say.
+        private static bool TryOffset(string text, out int across, out int up)
+        {
+            across = 0;
+            up = 0;
+            var parts = text.Split(',');
+            return parts.Length == 2
+                && int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out across)
+                && int.TryParse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out up);
         }
 
         // A whole number of tiles; whether World Editor allows it is the command's to say.
@@ -877,6 +907,9 @@ namespace Moonwell.Tool
             // import --terrain --doodads: its doodads and destructables too.
             public bool Doodads { get; set; }
 
+            // import --terrain --doodads --stock: the custom doodads, destructables and dropped items given their stock bases.
+            public bool Stock { get; set; }
+
             // import --terrain --write: change the map's files, not only tell what would change.
             public bool Write { get; set; }
 
@@ -884,6 +917,13 @@ namespace Moonwell.Tool
             public int Width { get; set; }
 
             public int Height { get; set; }
+
+            // resize --anchor, --offset: where the old ground sits in the new one; null and 0 are the lower left corner.
+            public string? Anchor { get; set; }
+
+            public int OffsetX { get; set; }
+
+            public int OffsetY { get; set; }
 
             // resize --drop-outside: remove the placed things the new ground leaves outside, not refuse.
             public bool DropOutside { get; set; }

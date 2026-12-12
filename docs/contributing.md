@@ -60,8 +60,9 @@ machine: the packing, which rebuilds `src`, fixed waits, and process-wide settin
 process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
 
 `MOONWELL_SHARD=2/6` makes the project run only the second of six slices of its test classes, as the six Build jobs on
-GitHub do (`BuildShards.cs`): the classes of each collection, "Builds alone" too, are dealt out in turn by name, so a
-slice gets its share of each and a new class needs nothing said. Without the variable the whole project runs.
+GitHub do (`BuildShards.cs`): the classes are dealt out longest first, each to the slice with the least so far, by the
+seconds in `ShardWeights.cs` (summed test durations of a `--logger trx` run of the slices), so the slices are about as
+long as each other. A new class counts 20 seconds until it has a weight, and `BuildShardsTests` names it. Without the variable the whole project runs.
 `BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one split, or when a test case would run
 in no slice or in two.
 

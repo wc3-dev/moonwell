@@ -58,6 +58,29 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void every_test_class_has_a_weight_and_none_is_left_for_a_class_that_is_gone()
+        {
+            var classes = TestClassNames();
+
+            var without = classes.Where(name => !ShardWeights.Table.ContainsKey(name)).OrderBy(name => name, StringComparer.Ordinal).ToList();
+            var gone = ShardWeights.Table.Keys.Except(classes, StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToList();
+
+            Assert.True(without.Count == 0, "no weight in ShardWeights.cs (until there is one, a class counts " + ShardWeights.DefaultWeight + " s when the slices are dealt; take its seconds from a trx run of its slice): " + string.Join(", ", without));
+            Assert.True(gone.Count == 0, "a weight in ShardWeights.cs for a class that is not a test class any more: " + string.Join(", ", gone));
+        }
+
+        [Fact]
+        public void the_slowest_slice_is_no_longer_than_an_even_share_and_the_longest_class_allow()
+        {
+            var workflow = File.ReadAllText(Path.Combine(Repository(), ".github", "workflows", "tests.yml"));
+            var count = int.Parse(InWorkflow.Match(workflow).Groups[2].Value);
+            var loads = Shard.Loads(count);
+            var longest = Shard.TestClasses(typeof(BuildShardsTests).Assembly).Max(type => ShardWeights.Cost(type.Name, type.Alone));
+
+            Assert.True(loads.Max() <= loads.Sum() / count + longest, "slices cost " + string.Join(", ", loads.Select(load => load.ToString("0"))) + " s: dealing the longest classes first never leaves one more than the longest class above an even share");
+        }
+
+        [Fact]
         public void a_slice_is_read_from_its_number_and_count()
         {
             Assert.Equal(new Shard(1, 6), Shard.Parse("2/6"));

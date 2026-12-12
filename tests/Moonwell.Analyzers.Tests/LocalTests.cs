@@ -1076,4 +1076,47 @@ public class LocalTests
 
         Assert.Equal(new[] { "MW0002: unit.Name", "MW0002: hero.ProperName", "MW0002: unit.Name" }, found);
     }
+
+    // AnimatedImage's Frames, Interval, Loop, Preload and Index decide when its timer is made, how long it runs and when it ends,
+    // which every machine must do alike, so none may be set on one machine; only the reads are local-safe. The [LocalSafe] on each
+    // property covers its getter only.
+    [Fact]
+    public void setting_an_animated_image_inside_local_for_is_refused_and_reading_it_is_not()
+    {
+        var found = MapCode.Check("""
+            var image = new AnimatedImage();
+            Local.For(p, () =>
+            {
+                image.Frames = new[] { "a.blp", "b.blp" };
+                image.Index = 1;
+                image.Loop = false;
+                image.Interval = 0.2f;
+                image.Preload = false;
+                var frames = image.Frames;
+                var index = image.Index;
+                var playing = image.IsPlaying;
+                var loop = image.Loop;
+                var interval = image.Interval;
+                var preload = image.Preload;
+            });
+            """);
+
+        Assert.Equal(new[] { "MW0001: image.Frames", "MW0001: image.Index", "MW0001: image.Loop", "MW0001: image.Interval", "MW0001: image.Preload" }, found);
+    }
+
+    [Fact]
+    public void playing_and_stopping_an_animated_image_inside_local_for_is_refused()
+    {
+        var found = MapCode.Check("""
+            var image = new AnimatedImage();
+            Local.For(p, () =>
+            {
+                image.Play();
+                image.Stop();
+                image.Visible = false;
+            });
+            """);
+
+        Assert.Equal(new[] { "MW0001: image.Play()", "MW0001: image.Stop()" }, found);
+    }
 }

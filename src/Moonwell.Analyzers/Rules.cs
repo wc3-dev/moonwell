@@ -184,7 +184,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range, a length or a negative; it never allows an empty name, a wrong choice or a part that is no number. It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
+        description: "A constant a class puts on a field of a standard object (an assignment, an argument of Levels, a Set by field id) is outside what World Editor allows: a number outside its range, a negative where none is allowed, an empty required name, a text or list that is too long, a choice that is no value of its enum, or a number list with a part that is no number. The message is the one the build gives. [BeyondLimits(nameof(Property))] on the class goes past a range, a length or a negative; it never allows an empty name set by its member (Name = \"\"), a wrong choice or a part that is no number. Set(\"unam\", \"\") puts an empty name, as the class says in so many words that the field is empty (since 0.42.0). It also reports a [BeyondLimits] name that is no property, which lifts nothing.");
 
     public static readonly DiagnosticDescriptor SetById = new(
         "MW0049",
@@ -193,7 +193,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Set(\"id\", value) takes any object, so the compiler lets through a value of another type than the field holds, and an id the class does not have; the build then stops on it. The message is the one the build gives. A value holds exactly the field's type: a whole number is no float, and a choice is its enum, never its number. A computed id, and a value typed object, are left to the build.");
+        description: "Set(\"id\", value) takes any object, so the compiler lets through a value of another type than the field holds, and an id the class does not have; the build then stops on it. The message is the one the build gives. A value holds exactly the field's type: a whole number is no float, and a choice is its enum, never its number. A choice may be given as the game's text (Set(\"ucs2\", \"\") puts the empty text, since 0.42.0). A unit class may put any field of a unit, a hero's too (since 0.42.0). A computed id, and a value typed object, are left to the build.");
 
     /// <summary>The rules for the values a map's classes put on object fields.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Objects { get; } = ImmutableArray.Create(FieldRule, SetById);
@@ -519,13 +519,10 @@ public static class Rules
         "'{0}' {1}",
         "C# gives an interpolated string to StringBuilder's Append and AppendLine through a handler, which appends each literal and hole to the builder in turn, so a hole that reads the builder (sb.Length, sb.ToString()) sees what was appended before it. The game's Lua makes the whole string and then appends it, so the hole sees the builder as it was before the call (seen 2026-12-01: sb.Append($\"[{sb.Length}]{sb.Length}\") on \"ab\" gives ab[3]5 in .NET, ab[2]2 there). The rule rejects such a hole after other text of the string; a first hole that reads it is read before anything is appended in both. Insert, and an interpolated string given to a string, are made whole in both.");
 
-    public static readonly DiagnosticDescriptor NumericForResize = Syntax(
-        "MW0071",
-        "A for loop that changes the size of the collection it is bounded by",
-        "'{0}' changes the size of '{1}', which this for loop reads once before its first pass in the game, where .NET reads it on every pass; write a while loop that reads {1}.Count on each pass, or loop over a copy (a ToList() or ToArray() of it)",
-        "CSharp.lua writes a C# for as a numeric Lua for when the condition is one comparison of the loop variable with the Count or Length of a collection that the loop does not assign, the loop variable is not changed in the body (i--, i = 3, a ref argument) and no lambda or local function in the body uses it. A numeric Lua for reads its bound once, before the first pass, so an Add, Insert or Enqueue in the body adds elements the loop never visits there (it does visit them on .NET), and a Remove, RemoveAt, RemoveAll, RemoveRange, Clear, Dequeue or Pop that is not matched by a change of the loop variable leaves the loop reading past the end of the collection. The rule reports a call of one of those methods in such a loop's body on the collection the bound reads (the same local, parameter, field or property, read the same way), and not one in a lambda or a local function, which may run later. It does not follow calls into other methods, so a method that changes the collection is not seen; and a call straight before a break, return or throw in its block is left alone, since the bound is not read again. A loop CSharp.lua keeps as a while, which reads the bound on every pass (a condition of more than one comparison, a bound that is a method call, the loop variable changed in the body or caught by a lambda, the collection assigned in the loop), is not reported. A while loop that reads the count on each pass is right on both, as is a loop over a copy.");
+    // Ids are never reused: MW0071 (a for loop that changes the size of the collection it is bounded by) was retired in 0.42.0,
+    // when the compiler began to write such a loop right. The next free id is the one after the highest MW number in this project.
 
     /// <summary>The rules for syntax and library CSharp.lua or its Lua core cannot do.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Syntaxes { get; } = ImmutableArray.Create(
-        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber, WideChar, GenericText, BuilderInHole, NumericForResize);
+        FormWrong, RefForm, BoxedValue, LuaMember, EnumText, NotANumber, WideChar, GenericText, BuilderInHole);
 }

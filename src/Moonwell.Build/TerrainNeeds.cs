@@ -27,8 +27,9 @@ namespace Moonwell.Build
         /// <param name="from">The other map.</param>
         /// <param name="project">The project that takes its ground.</param>
         /// <param name="taken">The doodads it takes; null when it takes the ground alone.</param>
+        /// <param name="stock">Whether the custom doodads, destructables and items were given their stock bases.</param>
         /// <param name="log">Where the warnings go.</param>
-        public static void Log(OtherMap from, MapProject project, MapDoodads? taken, TextWriter log)
+        public static void Log(OtherMap from, MapProject project, MapDoodads? taken, bool stock, TextWriter log)
         {
             var mine = ProjectFiles(project);
             Files("the ground", from.Names.Where(file => GroundArt.IsMatch(file)));
@@ -55,6 +56,10 @@ namespace Moonwell.Build
             var lacking = theirs.Where(one => !own.TryGetValue(one.Key, out var same) || !same.IsSame(one.Value)).ToList();
             Say("objects of {0} that are not taken; declare them with the same ids, or make them in World Editor", lacking.Where(one => !declared.Contains(one.Key.Id)).Select(Described));
             Say("objects of {0} whose ids the project has too, and the project's are used; check that they are the same", lacking.Where(one => declared.Contains(one.Key.Id)).Select(Described));
+            if (!stock && lacking.Any(one => one.Value.IsNew))
+            {
+                log.WriteLine("note: --stock places the stock base of each custom doodad, destructable and dropped item in place of the object, which the project then needs no declaration of");
+            }
 
             var imported = from.Names.Where(file => DoodadArt.IsMatch(file) && !GroundArt.IsMatch(file))
                 .Concat(theirs.SelectMany(one => one.Value.Values.Values).OfType<FieldValue.Text>().SelectMany(path => Imported(from, path.Value)))

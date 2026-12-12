@@ -1,0 +1,165 @@
+namespace Moonwell
+{
+    public partial class Unit
+    {
+        /// <summary>Orders the unit, a worker, to build a building of a class at a place, and returns the game's answer, which it gives at once: false where the building can't stand (<c>Paths.CanBuild</c> asks without ordering), for a type the unit can't build and for a paused unit, the unit staying on the order it had, and, with no call to the game, once the unit is gone. With too little gold the game answers true, but the worker doesn't go: its <c>CurrentOrder</c> reads "" just after (seen 11-29). The building stands on its grid, as <c>Paths.BuildPlace</c> gives. The order the game gives a human's worker to raise the building it laid down counts as from code too.</summary>
+        public bool Build<T>(float x, float y)
+            where T : Unit
+        {
+            return Build(ObjectTypes.IdOf<T>(), x, y);
+        }
+
+        /// <summary>Orders the unit, a worker, to build a building of a type, by its id, at a place; as <c>Build&lt;T&gt;</c>.</summary>
+        public bool Build(int typeId, float x, float y)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            // Marked first, as the order's event comes inside the call; a refused one leaves the unit on the order it had.
+            var type = buildType;
+            var wasX = buildX;
+            var wasY = buildY;
+            buildType = typeId;
+            buildX = x;
+            buildY = y;
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderBuild(Handle, typeId, x, y);
+            Inbound.CodeOrders--;
+            if (!taken)
+            {
+                buildType = type;
+                buildX = wasX;
+                buildY = wasY;
+            }
+
+            return taken;
+        }
+
+        /// <summary>Has the unit, a building, train a unit of a class, and returns the game's answer. Each order the game takes is one more unit in its queue, seven at most (seen 11-29). False with too little gold, a full queue or a type the building doesn't train, and, with no call to the game, once the building is gone. The building's <c>CurrentOrder</c> stays "" while it trains.</summary>
+        public bool Train<T>()
+            where T : Unit
+        {
+            return Train(ObjectTypes.IdOf<T>());
+        }
+
+        /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
+        public bool Train(int typeId)
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderById(Handle, typeId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Has the unit use an item it carries, with no place and no target, as a click on the item does, and returns the game's answer. False, and no call to the game, once the unit or the item is gone.</summary>
+        public bool UseItem(Item item)
+        {
+            if (IsGone || item.IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.UseItem(Handle, item.Handle);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Has the unit use an item it carries at a place, and returns the game's answer. False, and no call to the game, once the unit or the item is gone.</summary>
+        public bool UseItemAt(Item item, float x, float y)
+        {
+            if (IsGone || item.IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.UseItemAt(Handle, item.Handle, x, y);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>Has the unit use an item it carries on a unit, an item or a destructable, and returns the game's answer. False, and no call to the game, once the unit, the item or the target is gone.</summary>
+        public bool UseItemOn(Item item, Widget target)
+        {
+            if (IsGone || item.IsGone || target.IsGone)
+            {
+                return false;
+            }
+
+            var handle = WidgetHandle(target);
+            if (handle == null)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.UseItemOn(Handle, item.Handle, handle);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>The game's handle of a unit, an item or a destructable; null for any other widget.</summary>
+        private static widget? WidgetHandle(Widget target)
+        {
+            var unit = target as Unit;
+            if (unit != null)
+            {
+                return unit.Handle;
+            }
+
+            var item = target as Item;
+            if (item != null)
+            {
+                return item.Handle;
+            }
+
+            var destructable = target as Destructable;
+            return destructable != null ? destructable.Handle : null;
+        }
+
+        /// <summary>
+        /// Casts a spell of a registered class at a unit, item or destructable for this unit, through a hidden dummy that stands at
+        /// this unit (decision 169): none of this unit's mana, cooldown or animation is used, and it needn't have the spell. The
+        /// spell's buff, hits and kills are this unit's (decision 168), and the cast runs no cast reactions (decision 171). A
+        /// spell with no target is cast with the dummy standing at the target. A target in the player's fog is seen for the
+        /// instant; an invisible one is refused (decision 186). Ending the scope stops what the dummy still does, a channel.
+        /// Returns the game's answer: false for a target the spell can't take, a spell the player hasn't researched (decision
+        /// 185, reported in a development build), or a unit that is gone.
+        /// </summary>
+        public bool CastOn<T>(Widget target, Scope scope, int level = 1)
+            where T : Ability => CastOn(ObjectTypes.IdOf<T>(), target, scope, level);
+
+        /// <summary>Casts a spell by its ability id at a unit, item or destructable for this unit, as CastOn&lt;T&gt; does.</summary>
+        public bool CastOn(int abilityId, Widget target, Scope scope, int level = 1)
+        {
+            return !IsGone && Dummies.Cast(this, Owner, abilityId, target, 0.0f, 0.0f, scope, level);
+        }
+
+        /// <summary>
+        /// Casts a spell of a registered class at a place for this unit, through a hidden dummy that stands at this unit, as
+        /// CastOn&lt;T&gt; does; a spell with no target is cast with the dummy standing at the place.
+        /// </summary>
+        public bool CastAt<T>(float x, float y, Scope scope, int level = 1)
+            where T : Ability => CastAt(ObjectTypes.IdOf<T>(), x, y, scope, level);
+
+        /// <summary>Casts a spell by its ability id at a place for this unit, as CastAt&lt;T&gt; does.</summary>
+        public bool CastAt(int abilityId, float x, float y, Scope scope, int level = 1)
+        {
+            return !IsGone && Dummies.Cast(this, Owner, abilityId, null, x, y, scope, level);
+        }
+
+        /// <summary>The building's type of the Build the unit was given, until it is given another order or the game has it raise the building; 0 for none. The order to raise it counts as code's (J54).</summary>
+        internal int buildType;
+
+        /// <summary>The place Build asked for; read only while buildType is set.</summary>
+        internal float buildX, buildY;
+    }
+}

@@ -6,6 +6,7 @@ namespace Moonwell.Build.Tests
     public sealed class PreferencesLockTests : IDisposable
     {
         private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(5);
+        private static readonly TimeSpan Guard = TimeSpan.FromMinutes(2);
         private readonly string root = Path.Combine(Path.GetTempPath(), "moonwell-lock-" + Guid.NewGuid().ToString("N"));
 
         public void Dispose()
@@ -43,21 +44,40 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public async Task a_taker_that_waits_gets_it_when_the_holder_lets_go_and_says_it_waits()
+        public void a_taker_that_waits_gets_it_when_the_holder_lets_go_and_says_it_waits()
         {
             var said = new List<string>();
+            using var takerWaits = new ManualResetEventSlim();
             var first = PreferencesLock.Acquire(LockFile, TimeSpan.Zero, "first", poll: Poll);
-            var letGo = Task.Run(() =>
+
+            // The holder lets go once the taker has said it waits, and runs on a thread of its own: a pool thread can start late when
+            // other tests keep the pool busy, and a fixed sleep would race with the taker's deadline. The waits below only guard.
+            var letGo = new Thread(() =>
             {
-                Thread.Sleep(300);
+                takerWaits.Wait(Guard);
                 first.Dispose();
-            });
+            })
+            {
+                IsBackground = true,
+            };
+            letGo.Start();
 
-            using var second = PreferencesLock.Acquire(LockFile, TimeSpan.FromSeconds(30), "second", said.Add, Poll);
+            try
+            {
+                using var second = PreferencesLock.Acquire(LockFile, Guard, "second", text =>
+                {
+                    said.Add(text);
+                    takerWaits.Set();
+                }, Poll);
 
-            await letGo;
-            Assert.Single(said);
-            Assert.Contains("first", said[0]);
+                Assert.Single(said);
+                Assert.Contains("first", said[0]);
+            }
+            finally
+            {
+                takerWaits.Set();
+                Assert.True(letGo.Join(Guard), "the holder did not let go");
+            }
         }
 
         [Fact]
@@ -113,4 +133,4 @@ namespace Moonwell.Build.Tests
             Assert.False(Directory.Exists(options.PreferencesKeptIn));
         }
     }
-}
+}

@@ -21,7 +21,7 @@ namespace Moonwell.Build.Tests
             Directory.CreateDirectory(Feed);
 
             var repository = Path.GetFullPath(Path.Combine(TestFolders.Fixture("."), "..", "..", ".."));
-            var projects = new[] { "Moonwell.Natives", "Moonwell", "Moonwell.Objects", "Moonwell.Damage", "Moonwell.Stats", "Moonwell.Maths", "Moonwell.Interactions", "Moonwell.Terrain", "Moonwell.Pathing", "Moonwell.Procgen", "Moonwell.AI", "Moonwell.AI.Combat", "Moonwell.Physics", "Moonwell.Areas", "Moonwell.Input", "Moonwell.Frames", "Moonwell.Kit", "Moonwell.Spells", "Moonwell.Json", "Moonwell.Simulation", "Moonwell.BuildTime" }
+            var projects = MoonwellProjects.LuaPackages().Append("Moonwell.BuildTime")
                 .Select(name => Path.Combine("src", name, name + ".csproj"))
                 .Append(Path.Combine("template", "Moonwell.Templates.csproj"));
             var filter = Path.Combine(root, "packed.slnf");

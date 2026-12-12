@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.41.0; the guide for 0.40.0 is at the
-[`v0.40.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.40.0/docs/guide.md).
+This guide describes Moonwell 0.42.0; the guide for 0.41.0 is at the
+[`v0.41.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.41.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -501,8 +501,8 @@ public sealed class Champion : Human.Units.Paladin
   `HasFlag` and `CompareTo`, and show the number with `(int)`, `Convert.ToInt32` or `ToString("D")`.
 - `AttackType`, `DefenseType` and `WeaponSound` are core Moonwell's (`Moonwell.AttackType`), shared with hits and the
   damage package, and keep their names in the game. A file writes them with `using Moonwell;`; a name of the old
-  `Moonwell.Objects.AttackType` is error MW0011. `Attack1WeaponSound` takes the 13 sounds World Editor lists: `None` and
-  the stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
+  `Moonwell.Objects.AttackType` is error MW0011. `Attack1WeaponSound` takes `None` and the 13 sounds World Editor lists: the
+  stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
   unit is not known. In a unit's class the field goes straight into a hit:
   `this.Damage(target, 10f, sound: Attack1WeaponSound)`.
 - A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has one name for both. In the
@@ -591,7 +591,13 @@ public sealed class Champion : Human.Units.Paladin
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
 - A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
-  id the class doesn't have are error MW0049. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
+  id the class doesn't have are error MW0049. Since 0.42.0 `Set` takes any field id the object's file kind has, so a
+  unit that is no hero may carry a hero's field (`Set("uhhd", true)` on a Footman class); an id no field of that kind
+  has is still MW0049. A choice may also be given as the game's text (since 0.42.0), which is written as given, and the build refuses
+  a text that is none of the choice's values: `Set("ucs2", "")`
+  puts the empty text, which no member of `WeaponSound` says (`WeaponSound.None` writes `Nothing`). `Set("unam", "")`
+  (since 0.42.0) puts an empty name, which `[Required]` (MW0009) allows only in this form, as the class then says in so many words
+  that the field is empty; `Name = ""` is still error MW0009. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
 - A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
   game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
@@ -4017,10 +4023,17 @@ public class GuardTests
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
   order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
   with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
-  An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too; that was not
-  seen in the game, only an order given on an already hidden unit was.
-  Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
-  order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
+  An attacker whose target is hidden or loaded in the middle of a fight makes no swing at it once in range, and its
+  order ends there (seen 12-12 on attackers that had acquired the target and on ones ordered to attack it,
+  where the game's ordered attacker walked up to the hidden unit's place and went on trying for seconds). A hidden unit
+  that is already fighting goes on swinging at its enemy, and hurts it (seen 12-12 in four fights, the first
+  hit 0.36 s to 1.02 s after the hide); a unit loaded in the middle of a fight is given the stop order and attacks no
+  more (seen 12-12). The simulation has no damage point and no missile flight: a swing's damage lands at the swing. The
+  game's lands a damage point later (a footman's 0.5 s) or when the arrow arrives, and a swing or arrow in the air
+  when its target is hidden or loaded does not land at all (seen 12-12), so the simulation's target has taken that last
+  hit, which the game's did not.
+  Not seen in the game, and played as for a shown unit: a unit unloaded again (the game's `unloadall` left the cargo
+  loaded for the three seconds read), and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
@@ -4486,9 +4499,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room, and `Measure(text, maxWidth)` wraps at the last space before a letter, or a word's following space, would pass
-  `maxWidth`, as the game does. The table, the line height and the wrap were seen in the game (12-11); the wrap was seen for
-  one text only, so leave a little room.
+  room, and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
+  line, and when one passes `maxWidth` the line breaks at the last space on it, so a word only fits with the space after
+  it, and the spaces after that break are left off the next line (no new line when nothing is left). A line with no space
+  to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
+  lines, the second a space. The table, the line height and the wrap were seen in the game (12-11, 12-12). A predicted
+  width is within about 1.5% of the game's (the game's `"aaaaa aaaaa"` is 1.4% wider than the table's sum), so a width
+  chosen at exactly a predicted break may wrap one word earlier in the game: leave a little room.
   `Overflow` (since 0.35.0, with `ScrollLine`, `LineCount` and `VisibleLines`) says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
@@ -4504,6 +4521,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   each frame is a texture of its own: a sprite sheet is cut into them by the build with a `Frames` column in a
   `.looks.csv` ([Assets](#assets)), which names them. With `Preload` (true unless set) the image draws each texture once
   at alpha 1 for 0.25 s when it is made, and the swaps wait for it, as a map did by hand to have its textures ready.
+  What an `AnimatedImage` plays, and when its timer starts, ends and ticks, is the same on every machine, so `Frames`,
+  `Index`, `Loop`, `Interval`, `Preload`, `Play()` and `Stop()` are not for `Local.For` (MW0001); reading them is. To show
+  an animation to one player, make it on every machine and show it to that player with `Visible`, which is local inside
+  `Local.For`: `animation.Play();` outside it, then `Local.For(player, () => animation.Visible = true);`, with
+  `animation.Visible = false;` set before for everyone else.
   **Not checked in the game:** whether a texture set at once shows late or blank the first time, so the preload is the
   safe choice and not a measured one (the map that did it by hand drew them, seen); `scratch\gate\p35-image-preload` is
   the probe, to read by eye.
@@ -6499,15 +6521,16 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
-  classes cannot say (a field Moonwell has no table of, an empty choice that has no `None`) stays whole in the object
+  classes cannot say (a field Moonwell has no table of) stays whole in the object
   files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
   files, or one of the game's that Moonwell has no class of, names it by its id (`Requires.Add("tec1")`). An emptied
-  reference is `Clear()` and an empty choice `None`; a list that repeats an entry is built by `Append`, and a list the
+  reference is `Clear()` and an empty choice `None`. Since 0.42.0 a field the typed member cannot say, such as an empty
+  text a choice has no member for (`ucs2`), an empty name, or a hero's field on a unit that is no hero's, is a raw
+  `Set("id", value)` line with a short comment saying why, instead of leaving the object in the files. A list that repeats an entry is built by `Append`, and a list the
   game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
-  and one it refuses even then (an empty name, a choice World Editor does not list) keeps its object in the files, named
-  with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
+  and one it refuses even then (a choice World Editor does not list) keeps its object in the files, named with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
   that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
   object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
   level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
@@ -6556,7 +6579,8 @@ To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` funct
 `moonwell import <map> --terrain`, in a project's folder (or with the folder after the options), tells what taking
 another map's ground would replace in `map.w3x/`. It changes nothing until you close World Editor and run it again with
 `--write`. A protected map works too, as its script is not read. `--doodads` takes its doodads and destructables as
-well, in place of the project's. The preview does not need the project's Moonwell packages to be this `moonwell`'s
+well, in place of the project's. `--stock` (since 0.42.0), with `--doodads`, writes each custom doodad, destructable and
+dropped item with the stock object it is based on (see below). The preview does not need the project's Moonwell packages to be this `moonwell`'s
 version: it warns and goes on (since 0.41.0).
 
 | File in `map.w3x/` | What it holds | Taken |
@@ -6580,6 +6604,28 @@ version: it warns and goes on (since 0.41.0).
 - Doodads saved before 1.32 are written in the layout the project's `war3map.w3i` makes the game read. A destructable
   that drops from one of the other map's item tables drops nothing from it, as the tables stay behind; the command
   names each.
+- **`--stock` (since 0.42.0)** makes the doodads and destructables come without the objects they depend on. It needs
+  `--doodads`, as the placements are the doodads file's: this import takes no units or items, so there are none of
+  those to change. Each placed doodad and destructable that is a custom object of the other map (one in its
+  `war3map.w3d` or `war3map.w3b`) is written with the stock object its object data says it is based on, a custom object
+  based on another custom one followed down to the stock one. A drop table placed on a doodad or destructable that
+  names a custom item gets the item's stock base in the same way. A placement whose base cannot be found (an empty
+  base, or custom objects based on each other in a circle) is left out, and a drop whose item has none is removed, with
+  its table when that leaves it empty; neither is written with an id nothing has. The item tables of the other map
+  itself are not taken, with or without the option (see above). It tells, with or without `--write`:
+
+  ```
+  note     --stock doodads: 3 given a stock type, 0 left out
+  note     --stock destructables: 2 given a stock type, 0 left out
+  note     --stock item drops: 3 given a stock item, 0 removed
+  note     --stock doodad D001 -> LRrk (through D000): 2 placements
+  note     --stock item I000 -> ratc: 2 drops
+  warning  --stock doodad D002 has no base to give (its base is empty); 1 placement left out: D002_0001
+  ```
+
+  Only custom objects change: a stock object the other map changed keeps its id, and the report of what the project
+  lacks still names it. Stock objects have their own variations and sizes, so check a doodad whose model differed in
+  World Editor. Without `--stock` that report names the option.
 - The doodads' object data and imported files do not come along. The command names what the project lacks: each new or
   changed doodad, destructable and dropped item, each whose id the project already uses for something else, and the
   models and textures they name. It also names files that replace the game's own, for doodads and, with or without
@@ -6610,6 +6656,27 @@ The ground's size is in several files, and the command writes them all, so they 
   and the new ground grows to the right and up, or is cut from the right and the top. So what is placed in the map
   stays at its place on the ground. A map made at the middle of the world, from 0, 0, is no longer in the middle after
   it grows. `moonwell new --size` centres the ground, as World Editor does for a new map.
+- **`--anchor <place>` and `--offset <x>,<y>` (since 0.42.0) say where the old ground sits in the new one.** The
+  offset is in tiles across and up (negative for left and down), from the anchor, which is `bottom-left` when not
+  given, the placement above. The anchors are `bottom-left`, `bottom`, `bottom-right`, `left`, `center`, `right`,
+  `top-left`, `top` and `top-right`: the old ground at that side or corner of the new one, `center` half of the
+  difference in size from the corner. The old ground and everything placed on it stay where they are in the world,
+  whatever the place, so positions in the map's code and triggers stay right; the new ground's lower left corner moves
+  instead, by as many tiles as the old ground sits from it, and the ground, pathing and shadows are copied to their
+  new place. `--anchor center` keeps a map centred on 0, 0 centred, where the default grows it to the right and up. The
+  offset, with the anchor's share, is a multiple of 32 tiles, as the sides are, and may put the old ground only inside
+  the new one: from 0 to the growth of the side, or when a side gets smaller, from the shrink to 0 (cutting from the
+  left or the bottom, not from the right and the top). Anything else is refused, naming the allowed range, and
+  nothing changes. Things the new ground leaves outside stop the command or are removed as above. The cliff doodads
+  are placed by cells from the corner and follow the ground. Seen in the game (12-12, Warcraft III 3.0.1.24371, two
+  hidden runs that only printed): the template map (64 by 64 tiles, centred) with marks made in its files first, resized
+  to 128 by 128 with `--anchor center` and to 128 by 160 with `--anchor center --offset 32,-16`. The game loaded and
+  started both. The world bounds, the playable area and the camera bounds were as the command reported: the 128 by 128
+  stayed centred on 0, 0, and the other ran from -12288, -8192 to 4096, 12288. Raised ground corners, unwalkable cells,
+  a placed unit, a start location, a region and a camera were each at the world position they had before the resize.
+  The new ground was flat and walkable, and its outermost cells were not. Not seen: the minimap's look, the shadows,
+  and World Editor opening such a map.
+  `moonwell resize map 480 480 --anchor center` for a map of 160 tiles is `--offset 160,160`.
 - **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
   in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
   less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
@@ -6621,9 +6688,10 @@ The ground's size is in several files, and the command writes them all, so they 
 - A map without `war3map.wpm` or `war3map.shd` gets none. A pathing or shadow file that is not the size of the ground
   stops the command, naming it.
 - A ground of the same size is left as it is.
-- The command makes the files only. It is **not checked in the game**: a resized map loading, the camera, the minimap
-  and the border's pathing have not been seen there. Open the map in World Editor to see the ground and calculate the
-  shadows again if you want them to follow doodads.
+- The command makes the files only. A resized map loading, its bounds, the camera, the placed things and the border's
+  pathing were seen in the game (above). **Not checked:** the minimap's look, the shadows, and World Editor opening a
+  resized map. Open the map in World Editor to see the ground and calculate the shadows again if you want them to
+  follow doodads.
 
 ## C# the game's Lua cannot run
 
@@ -6652,22 +6720,6 @@ Moonwell builds with.
 | MW0063 | a private static field, property, event or method of a generic type named through the type with other type arguments than its own, inside it: `Pool<int>.count` or `Pool<string>.Take()` in `Pool<T>`: the Lua keeps it only in the code of the type's own, so the read, write or call stops the script | the member `internal`; through its own type parameters (`Pool<T>.count`) it is fine, and so is a constant |
 | MW0064 | an enum or `char` given to a type parameter of a generic method or type of the map's own whose code makes it into text (`static string Show<T>(T v) => "v=" + v;` called with `Color.Green` or `'a'`): there it shows its number (`v=5`, `v=97`), and with `where T : Enum` the script stops | the text given: `Show(Color.Green.ToString())`; .NET's own generic types and LINQ show the name |
 | MW0065 | an interpolated string given to a `StringBuilder`'s `Append` or `AppendLine` that reads that builder after other text (`sb.Append($"[{sb.Length}]")`): C# has appended the text before the hole when it reads it, the game's Lua makes the whole string first | the builder read into a local before the call; `Insert`, and a first hole, are fine |
-| MW0071 | a `for` loop whose body changes the size of the collection its condition reads (`for (var i = 0; i < list.Count; i++) { list.Add(x); }`, `RemoveAt(i)` with no `i--`): CSharp.lua writes it as a Lua `for`, which reads the bound once before the first pass, so an added element is never visited and a removal leaves the loop reading past the end (.NET reads the count on every pass) | a `while` that reads the count on each pass (`while (i < list.Count)`), or a loop over a copy (`foreach (var x in list.ToList())`); a call directly before `break`, `return` or `throw` is fine |
-
-MW0071 is about the `for` loop. CSharp.lua writes a `for` as a numeric Lua `for` when its condition is one comparison of
-the loop variable with the `Count` or `Length` of a collection the loop does not assign (`i < list.Count`), nothing in
-the body changes the loop variable (`i--`, `i = 3`, a `ref` argument) and no lambda uses it. A numeric Lua `for` reads
-its bound once, before the first pass, where .NET reads `list.Count` again on every pass. So in the game
-`for (var i = 0; i < list.Count; i++) { if (Wanted(list[i])) { list.Add(Other(list[i])); } }` never visits the elements
-it adds, and `list.RemoveAt(i)` without an `i--` leaves the loop reading past the end of the list. A condition of more than one comparison (`i < list.Count && more`), a bound that is a call
-(`i < Size()`), a changed loop variable or a lambda that uses it makes CSharp.lua write a `while`, which reads the bound
-on every pass, as .NET does; those are not reported. The rule reports a call of `Add`, `AddRange`, `Insert`,
-`InsertRange`, `Remove`, `RemoveAt`, `RemoveAll`, `RemoveRange`, `Clear`, `Enqueue`, `Dequeue`, `Push` or `Pop` in the
-loop's body on the collection the condition reads (the same local, parameter, field or property). It does not follow a
-call into another method, and a call directly before `break`, `return` or `throw` in its block is left alone, as the
-bound is not read again. Write a `while` that reads the count on each pass, or loop over a copy (`list.ToList()`). One
-loop the rule is wrong about is turned off with `#pragma warning disable MW0071` around it, which the build lists with
-what is turned off.
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
@@ -6689,6 +6741,7 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | Form | In the game | Write instead |
 |---|---|---|
 | a struct of your own that can change, copied with its collection (`ToArray()`, `Clone()`, `[.. list]`) and then changed in place (`copy[0].X = 9`), changed by a method called on a `foreach` variable or straight on a List's element or on what a call gives back (`list[0].Move()`, `list.First().Move()`), or changed in a named method the collection calls (`list.ForEach(Move)`) | not copied: both hold the same struct, so a change to one is a change to the other | a `readonly struct`, made new to change it, or a class; a copy in a variable of its own (`var c = list[0];`) and a lambda (`list.ForEach(p => ...)`) are safe |
+| a `for` bounded by a collection's `Count` whose body changes that collection's size through an alias (`var l = list; l.Add(x)`), through another method that adds or removes, or through `?.` (`list?.Add(x)`) | the compiler sees a call of `Add`, `Remove`, `RemoveAt`, `Clear`, `Enqueue`, `Dequeue`, `Push`, `Pop` and the like straight on the collection (or a key set on a dictionary) and writes a `while` that reads the bound on every pass, as .NET does; in these three it writes a numeric Lua `for`, which reads the bound once before the first pass: an added element is never visited and a removal without `i--` leaves the loop reading past the end | a `while` that reads the count on each pass, or a loop over a copy (`list.ToList()`) |
 | a `null` after a number, `bool` or `char` in a `+` chain: `"a" + true + null` | the build stops at its line: "CSharp.lua cannot compile this code" | leave the `null` out |
 | a later value in one `using` throwing while it is made (`using Res a = new Res(), b = Fail();`) | `a` is not disposed | a `using` of its own for each |
 | an `abstract` property read by its bare name or through `this.` in the class that declares it (`abstract string Kind { get; }`, then `Kind` in that class) | nil: the class's own override is never asked | a `virtual` property with a body (`virtual string Kind => "";`) |
@@ -6894,9 +6947,9 @@ ends with 2.
 |---|---|
 | `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
 | `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
-| `moonwell resize [folder] <width> <height>` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0; [Another size for the ground](#another-size-for-the-ground)) |
+| `moonwell resize [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0); `--anchor <place>` and `--offset <x>,<y>` place the old ground in the new one, in tiles from the lower left by default, the old ground staying where it is in the world (since 0.42.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
-| `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
+| `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too, and `--stock` with it gives custom doodads, destructables and drops their stock objects (since 0.42.0) ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
 | `moonwell watch --run` | The same, starting the game with the map after each build, and closing the game it started before the next |
 | `moonwell clean` | Deletes `build/` |
@@ -7171,4 +7224,3 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
 | MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
 | MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |
-| MW0071 | [A for loop that changes the size of the collection it is bounded by](#c-the-games-lua-cannot-run) | `var list = new List<int>(); for (var i = 0; i < list.Count; i++) { list.Add(i); }` | `var list = new List<int>(); var i = 0; while (i < list.Count) { list.Add(i); i++; }` |

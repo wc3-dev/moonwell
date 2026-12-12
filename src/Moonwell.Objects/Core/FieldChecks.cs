@@ -14,15 +14,16 @@ namespace Moonwell.Objects
         private static readonly Dictionary<Type, HashSet<string>> propertyFields = new Dictionary<Type, HashSet<string>>();
 
         /// <summary>Gives <paramref name="value"/> when <paramref name="target"/> has <paramref name="field"/> and it is of the type <paramref name="held"/> says the field holds; else throws naming the field.</summary>
-        internal static object Value(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, object? value)
+        internal static object Value(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, object? value, IReadOnlyDictionary<string, Type>? also = null)
         {
-            var type = HeldType(owner, held, target, field);
+            var type = HeldType(owner, held, target, field, also);
             if (value == null)
             {
                 throw new ArgumentException(owner + " field " + field + " holds " + Describe(type) + ", not null", "value");
             }
 
-            if (!type.IsInstanceOfType(value))
+            // A choice may be put as the game's own text, written as given (an empty weapon sound is "", which no member says).
+            if (!type.IsInstanceOfType(value) && !(type.IsEnum && value is string))
             {
                 var hint = IsLevels(type) ? "; give the value of one level with Set(field, level, value)" : string.Empty;
                 throw new ArgumentException(owner + " field " + field + " holds " + Describe(type) + ", not " + Describe(value.GetType()) + hint, "value");
@@ -46,9 +47,9 @@ namespace Moonwell.Objects
         }
 
         /// <summary>Gives <paramref name="value"/> when <paramref name="target"/> has <paramref name="field"/> and it is of the type one level of the field holds; else throws naming the field.</summary>
-        internal static object LevelValue(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, int level, object? value)
+        internal static object LevelValue(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, int level, object? value, IReadOnlyDictionary<string, Type>? also = null)
         {
-            var type = HeldType(owner, held, target, field);
+            var type = HeldType(owner, held, target, field, also);
             if (!IsLevels(type))
             {
                 throw new ArgumentException(owner + " field " + field + " holds " + Describe(type) + ", which has no levels", "field");
@@ -72,10 +73,16 @@ namespace Moonwell.Objects
         // The table of a kind base holds every field of its kind, and an ability's own fields are properties only of
         // the standard classes of the abilities they belong to: a field in the table that the object's classes do
         // not have is another ability's.
-        private static Type HeldType(string owner, IReadOnlyDictionary<string, Type> held, object target, string field)
+        private static Type HeldType(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, IReadOnlyDictionary<string, Type>? also)
         {
             if (!held.TryGetValue(field, out var type))
             {
+                // A unit file holds the hero's fields too: a unit that is no hero may carry one, as the file can.
+                if (also != null && also.TryGetValue(field, out var heroType))
+                {
+                    return heroType;
+                }
+
                 throw new ArgumentException(owner + " has no field " + field, "field");
             }
 

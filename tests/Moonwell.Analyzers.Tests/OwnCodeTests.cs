@@ -35,44 +35,18 @@ public class OwnCodeTests(ITestOutputHelper output)
         Assert.True(gone.Count == 0, "no longer reported, so take them off OwnCodeTests.Left: " + string.Join(", ", gone));
     }
 
-    /// <summary>
-    /// MW0071 over the projects compiled to Lua. The analyzer runs on none of them in the build, so a for loop that CSharp.lua
-    /// writes as a numeric for and whose body changes the size of the collection it is bounded by (a trap met in 0.41.0's
-    /// development) would pass unseen.
-    /// </summary>
-    [Fact]
-    public void no_for_loop_of_the_lua_projects_changes_the_collection_it_is_bounded_by()
-    {
-        var compilation = OwnCode.LuaProjects();
-
-        var loops = 0;
-        var found = new List<string>();
-        foreach (var tree in compilation.SyntaxTrees)
-        {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var loop in tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ForStatementSyntax>())
-            {
-                loops++;
-                foreach (var (call, collection) in NumericFor.Resizes(loop, model, default))
-                {
-                    found.Add(tree.FilePath + "(" + (tree.GetLineSpan(call.Span).StartLinePosition.Line + 1) + "): " + call + " changes " + collection);
-                }
-            }
-        }
-
-        output.WriteLine("checked " + loops + " for loops in " + compilation.SyntaxTrees.Length + " files");
-        Assert.True(found.Count == 0, found.Count + " places:\n" + string.Join("\n", found));
-        Assert.True(loops > 100, "read " + loops + " for loops: the check reads too little");
-    }
-
     [Fact]
     public void the_check_reads_every_package_under_src_but_the_tools()
     {
         // What runs on .NET only: the analyzer, the build and its parts, and the fake world of the tests.
         var tools = new[] { "Moonwell.Analyzers", "Moonwell.Build", "Moonwell.BuildTime", "Moonwell.Cli", "Moonwell.GameData", "Moonwell.MapFiles", "Moonwell.Simulation" };
-        var projects = Directory.GetDirectories(Path.Combine(OwnCode.Root(), "src")).Select(Path.GetFileName).Where(name => !tools.Contains(name));
+        var projects = Directory.GetDirectories(Path.Combine(OwnCode.Root(), "src")).Select(path => Path.GetFileName(path)!).Where(name => !tools.Contains(name)).ToList();
 
-        Assert.Equal(projects.OrderBy(name => name, StringComparer.Ordinal), OwnCode.Packages.OrderBy(name => name, StringComparer.Ordinal));
+        // OwnCode.Packages is read from MoonwellLuaProjects in Directory.Build.props: a project under src that is neither on it nor a tool above is named here.
+        var unread = projects.Except(OwnCode.Packages, StringComparer.Ordinal).ToList();
+        var gone = OwnCode.Packages.Except(projects, StringComparer.Ordinal).ToList();
+        Assert.True(unread.Count == 0, "under src, but neither a tool nor on MoonwellLuaProjects in Directory.Build.props: " + string.Join(", ", unread));
+        Assert.True(gone.Count == 0, "on MoonwellLuaProjects, but not under src or named a tool above: " + string.Join(", ", gone));
     }
 
     // The shape of GameUi() before 0.25.0: a [LocalSafe] member whose first call listened for loads through a private
@@ -554,5 +528,68 @@ public class OwnCodeTests(ITestOutputHelper output)
         var report = OwnCode.CheckPiece(Handlers.Replace("BODY", body));
 
         Assert.Contains(report.Faults, fault => fault.Contains(path));
+    }
+
+    // A setter a map may call inside Local.For that writes a field a timer's callback reads to end the timer: the machine that
+    // wrote it ends the timer and the others do not. The check reports the write itself, whatever reads the field.
+    private const string TimerReads = """
+        namespace Moonwell.Piece
+        {
+            public sealed class Player
+            {
+                private bool loop = true;
+
+                private timer? running;
+
+                SETTER
+
+                public void Play()
+                {
+                    running = Natives.CreateTimer();
+                    Natives.TimerStart(running, 0.1f, true, Tick);
+                }
+
+                private void Tick()
+                {
+                    if (!loop)
+                    {
+                        Natives.DestroyTimer(running!);
+                        running = null;
+                    }
+                }
+            }
+        }
+        """;
+
+    [Fact]
+    public void a_local_safe_setter_writing_a_field_that_a_timer_callback_reads_to_end_the_timer_is_reported()
+    {
+        var report = OwnCode.CheckPiece(TimerReads.Replace("SETTER", "public bool Loop { get { return loop; } [LocalSafe] set { loop = value; } }"));
+
+        Assert.Equal(new[] { "Piece.cs:9: Player.Loop.set > Player.loop is changed" }, report.Faults);
+    }
+
+    [Fact]
+    public void the_same_through_a_private_helper_the_setter_calls_is_reported()
+    {
+        var report = OwnCode.CheckPiece(TimerReads.Replace("SETTER", "public bool Loop { get { return loop; } [LocalSafe] set { Put(value); } } private void Put(bool value) { loop = value; }"));
+
+        Assert.Equal(new[] { "Piece.cs:9: Player.Loop.set > Player.Put > Player.loop is changed" }, report.Faults);
+    }
+
+    [Fact]
+    public void a_setter_a_map_may_not_call_inside_local_for_is_not_reported()
+    {
+        var report = OwnCode.CheckPiece(TimerReads.Replace("SETTER", "public bool Loop { get { return loop; } set { loop = value; } }"));
+
+        Assert.Empty(report.Faults);
+    }
+
+    [Fact]
+    public void a_mark_on_the_property_covers_the_getter_only_so_its_setter_is_not_read_as_a_block()
+    {
+        var report = OwnCode.CheckPiece(TimerReads.Replace("SETTER", "[LocalSafe] public bool Loop { get { return loop; } set { loop = value; } }"));
+
+        Assert.Empty(report.Faults);
     }
 }

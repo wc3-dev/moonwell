@@ -26,6 +26,8 @@ namespace Moonwell.Build.Tests
             folders.Dispose();
         }
 
+        public static IEnumerable<object[]> PackageIds => MoonwellProjects.LuaPackageData();
+
         [Fact]
         public void package_has_source()
         {
@@ -54,27 +56,21 @@ namespace Moonwell.Build.Tests
             Assert.Contains("public const string Version = \"" + packed.Version + "\";", reader.ReadToEnd());
         }
 
+        [Fact]
+        public void every_packable_project_is_a_checked_package_or_named_as_none()
+        {
+            var unlisted = MoonwellProjects.Packable()
+                .Except(MoonwellProjects.LuaPackages(), StringComparer.Ordinal)
+                .Except(MoonwellProjects.NotLuaPackages, StringComparer.Ordinal)
+                .ToList();
+            var stale = MoonwellProjects.NotLuaPackages.Except(MoonwellProjects.Packable(), StringComparer.Ordinal).ToList();
+
+            Assert.True(unlisted.Count == 0, "packed by the release, but on neither MoonwellLuaProjects (Directory.Build.props, whose packages are checked here for their docs) nor MoonwellProjects.NotLuaPackages: " + string.Join(", ", unlisted));
+            Assert.True(stale.Count == 0, "named in MoonwellProjects.NotLuaPackages, but not a packable project of Moonwell.slnx: " + string.Join(", ", stale));
+        }
+
         [Theory]
-        [InlineData("Moonwell")]
-        [InlineData("Moonwell.Natives")]
-        [InlineData("Moonwell.Objects")]
-        [InlineData("Moonwell.Damage")]
-        [InlineData("Moonwell.Stats")]
-        [InlineData("Moonwell.Maths")]
-        [InlineData("Moonwell.Interactions")]
-        [InlineData("Moonwell.Terrain")]
-        [InlineData("Moonwell.Pathing")]
-        [InlineData("Moonwell.Procgen")]
-        [InlineData("Moonwell.AI")]
-        [InlineData("Moonwell.AI.Combat")]
-        [InlineData("Moonwell.Physics")]
-        [InlineData("Moonwell.Areas")]
-        [InlineData("Moonwell.Input")]
-        [InlineData("Moonwell.Frames")]
-        [InlineData("Moonwell.Kit")]
-        [InlineData("Moonwell.Spells")]
-        [InlineData("Moonwell.Json")]
-        [InlineData("Moonwell.Simulation")]
+        [MemberData(nameof(PackageIds))]
         public void package_ships_xml_docs_beside_its_library(string id)
         {
             using var archive = ZipFile.OpenRead(Path.Combine(packed.Feed, id + "." + packed.Version + ".nupkg"));

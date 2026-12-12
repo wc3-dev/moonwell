@@ -39,7 +39,7 @@ public class LuaProjectsTests
         Assert.Empty(offered.Except(Listed(root), StringComparer.Ordinal));
     }
 
-    private static string Repository()
+    internal static string Repository()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
         {
@@ -53,7 +53,7 @@ public class LuaProjectsTests
     }
 
     /// <summary>The names MoonwellLuaProjects holds, the first property of that name in Directory.Build.props.</summary>
-    private static HashSet<string> Listed(string root)
+    internal static HashSet<string> Listed(string root)
     {
         var props = XDocument.Load(Path.Combine(root, "Directory.Build.props"));
         var list = props.Descendants("MoonwellLuaProjects").First().Value;
