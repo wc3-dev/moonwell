@@ -56,6 +56,20 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Columns set: the list is sized again to the entries showing.</summary>
+        internal override void ColumnsSet()
+        {
+            base.ColumnsSet();
+            KitTicks.Fit(this, shown.Count);
+        }
+
+        /// <summary>Gap or Padding set: the list is sized again to the entries showing, so its size does not depend on the order they are set in.</summary>
+        internal override void SpacingSet()
+        {
+            base.SpacingSet();
+            KitTicks.Fit(this, shown.Count);
+        }
+
         /// <summary>Reads the list again, 20 times a second while it follows something; false once it follows nothing.</summary>
         internal abstract bool Read();
 
