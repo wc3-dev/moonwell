@@ -593,9 +593,10 @@ public sealed class Champion : Human.Units.Paladin
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
   id the class doesn't have are error MW0049. Since 0.42.0 `Set` takes any field id the object's file kind has, so a
   unit that is no hero may carry a hero's field (`Set("uhhd", true)` on a Footman class); an id no field of that kind
-  has is still MW0049. A choice may also be given as the game's text, which is written as given: `Set("ucs2", "")`
+  has is still MW0049. A choice may also be given as the game's text (since 0.42.0), which is written as given, and the build refuses
+  a text that is none of the choice's values: `Set("ucs2", "")`
   puts the empty text, which no member of `WeaponSound` says (`WeaponSound.None` writes `Nothing`). `Set("unam", "")`
-  puts an empty name, which `[Required]` (MW0009) allows only in this form, as the class then says in so many words
+  (since 0.42.0) puts an empty name, which `[Required]` (MW0009) allows only in this form, as the class then says in so many words
   that the field is empty; `Name = ""` is still error MW0009. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
 - A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
@@ -6667,8 +6668,14 @@ The ground's size is in several files, and the command writes them all, so they 
   the new one: from 0 to the growth of the side, or when a side gets smaller, from the shrink to 0 (cutting from the
   left or the bottom, not from the right and the top). Anything else is refused, naming the allowed range, and
   nothing changes. Things the new ground leaves outside stop the command or are removed as above. The cliff doodads
-  are placed by cells from the corner and follow the ground. How the game shows a map resized with another place
-  has not been checked in the game.
+  are placed by cells from the corner and follow the ground. Seen in the game (12-12, Warcraft III 3.0.1.24371, two
+  hidden runs that only printed): the template map (64 by 64 tiles, centred) with marks made in its files first, resized
+  to 128 by 128 with `--anchor center` and to 128 by 160 with `--anchor center --offset 32,-16`. The game loaded and
+  started both. The world bounds, the playable area and the camera bounds were as the command reported: the 128 by 128
+  stayed centred on 0, 0, and the other ran from -12288, -8192 to 4096, 12288. Raised ground corners, unwalkable cells,
+  a placed unit, a start location, a region and a camera were each at the world position they had before the resize.
+  The new ground was flat and walkable, and its outermost cells were not. Not seen: the minimap's look, the shadows,
+  and World Editor opening such a map.
   `moonwell resize map 480 480 --anchor center` for a map of 160 tiles is `--offset 160,160`.
 - **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
   in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
@@ -6681,9 +6688,10 @@ The ground's size is in several files, and the command writes them all, so they 
 - A map without `war3map.wpm` or `war3map.shd` gets none. A pathing or shadow file that is not the size of the ground
   stops the command, naming it.
 - A ground of the same size is left as it is.
-- The command makes the files only. It is **not checked in the game**: a resized map loading, the camera, the minimap
-  and the border's pathing have not been seen there. Open the map in World Editor to see the ground and calculate the
-  shadows again if you want them to follow doodads.
+- The command makes the files only. A resized map loading, its bounds, the camera, the placed things and the border's
+  pathing were seen in the game (above). **Not checked:** the minimap's look, the shadows, and World Editor opening a
+  resized map. Open the map in World Editor to see the ground and calculate the shadows again if you want them to
+  follow doodads.
 
 ## C# the game's Lua cannot run
 
