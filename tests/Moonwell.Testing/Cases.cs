@@ -2389,6 +2389,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.game-button-places", Run = GameButtonCases.PlacesAreChecked });
             list.Add(new Case { Name = "kit.game-button-sweep", Run = GameButtonCases.SweepFollowsTheAbilityOnThatPlace });
             list.Add(new Case { Name = "kit.game-button-selection", Run = GameButtonCases.NothingSelectedDrawsNothing });
+            list.Add(new Case { Name = "kit.game-button-new-ability-sweep", Run = GameButtonCases.SweepRestartsForANewAbility });
             list.Add(new Case { Name = "kit.game-button-charges", Run = GameButtonCases.ItemButtonShowsCharges });
             list.Add(new Case { Name = "kit.game-button-corners", Run = GameButtonCases.HotkeyAndSelected });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
