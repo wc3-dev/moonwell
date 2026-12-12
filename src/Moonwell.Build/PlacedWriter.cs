@@ -177,6 +177,25 @@ namespace Moonwell.Build
         // its btar here if that is ever wanted.
         private static Dictionary<int, bool> Trees(MapProject project)
         {
+            var trees = StockDestructables();
+            foreach (var name in new[] { Kinds.MainName(Kind.Destructable), Kinds.SkinName(Kind.Destructable) })
+            {
+                var table = SourceObjectFile.Read(Path.Combine(project.MapFolder, name), Kind.Destructable);
+                foreach (var entry in table.Entries)
+                {
+                    if (entry.BaseId.Length == 4 && trees.TryGetValue(entry.BaseId.FromRawcode(), out var tree))
+                    {
+                        trees[SourceObjectFile.IdOf(entry).FromRawcode()] = tree;
+                    }
+                }
+            }
+
+            return trees;
+        }
+
+        /// <summary>The game's destructable types by id, and whether each is a tree.</summary>
+        internal static Dictionary<int, bool> StockDestructables()
+        {
             var trees = new Dictionary<int, bool>();
             using (var stream = typeof(PlacedWriter).Assembly.GetManifestResourceStream(TypesResource)
                 ?? throw new InvalidOperationException(TypesResource + " is not embedded"))
@@ -188,18 +207,6 @@ namespace Moonwell.Build
                     if (line.Length >= 4 && line[0] != '#')
                     {
                         trees[line.Substring(0, 4).FromRawcode()] = line.EndsWith(" tree", StringComparison.Ordinal);
-                    }
-                }
-            }
-
-            foreach (var name in new[] { Kinds.MainName(Kind.Destructable), Kinds.SkinName(Kind.Destructable) })
-            {
-                var table = SourceObjectFile.Read(Path.Combine(project.MapFolder, name), Kind.Destructable);
-                foreach (var entry in table.Entries)
-                {
-                    if (entry.BaseId.Length == 4 && trees.TryGetValue(entry.BaseId.FromRawcode(), out var tree))
-                    {
-                        trees[SourceObjectFile.IdOf(entry).FromRawcode()] = tree;
                     }
                 }
             }
