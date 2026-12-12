@@ -723,6 +723,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "save.ids-take-four", Run = SaveCases.IdsTakeFour });
             list.Add(new Case { Name = "save.dashes", Run = SaveCases.Dashes });
             list.Add(new Case { Name = "save.lines-of-a-save", Run = SaveCases.LinesOfASave });
+            list.Add(new Case { Name = "save.too-long-to-type-not-reported", Run = SaveCases.TooLongToTypeNotReported });
             list.Add(new Case { Name = "save.parts-join", Run = SaveCases.PartsJoin });
             list.Add(new Case { Name = "save.parts-refused", Run = SaveCases.PartsRefused });
             list.Add(new Case { Name = "save.parts-of-players", Run = SaveCases.PartsOfPlayers });
@@ -1092,7 +1093,6 @@ namespace Moonwell.Testing
 #if DEBUG
             list.Add(new Case { Name = "debug.realtime.now-early-reported", Run = RealTimeCases.NowEarlyReported });
             list.Add(new Case { Name = "debug.chat.debug-name-reported", Run = ChatCases.DebugNameReported });
-            list.Add(new Case { Name = "debug.save.too-long-reported", Run = SaveCases.TooLongReported });
             list.Add(new Case { Name = "debug.session.halt-free", Run = SessionCases.HaltFree });
             list.Add(new Case { Name = "debug.session.map-paused-stays", Run = SessionCases.MapPausedStays });
             list.Add(new Case { Name = "debug.session.new-unit-held", Run = SessionCases.NewUnitHeld });
