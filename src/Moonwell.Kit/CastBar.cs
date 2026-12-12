@@ -21,7 +21,10 @@ namespace Moonwell
 
         internal float seconds;
 
-        internal float elapsed;
+        /// <summary>The game's time the cast began and ends, on the game's clock, the same on every machine, whatever the ticker's phase.</summary>
+        internal float began;
+
+        internal float ends;
 
         internal bool casting;
 
@@ -108,13 +111,13 @@ namespace Moonwell
         [LocalSafe]
         public string InterruptedText { get; set; } = "Interrupted";
 
-        /// <summary>Whether a cast or a channel is on the bar.</summary>
+        /// <summary>Whether a cast or a channel is on the bar: one the map started is over when its seconds have passed on the game's clock.</summary>
         [LocalSafe]
-        public bool Casting => casting;
+        public bool Casting => casting && (holding || Game.Time < ends);
 
         /// <summary>Whether a channel is on the bar, draining it.</summary>
         [LocalSafe]
-        public bool Channeling => casting && channeling;
+        public bool Channeling => Casting && channeling;
 
         /// <summary>The unit whose casts the bar follows; null when it follows none.</summary>
         [LocalSafe]
@@ -179,7 +182,7 @@ namespace Moonwell
         /// <summary>Stops the cast or channel: the bar fills in the theme's Interrupted texture, says InterruptedText and fades out over half a second. Does nothing when none is on the bar.</summary>
         public void Interrupt()
         {
-            if (HasEnded || !casting)
+            if (HasEnded || !Casting)
             {
                 return;
             }
@@ -274,7 +277,8 @@ namespace Moonwell
             }
 
             seconds = showSeconds;
-            elapsed = 0.0f;
+            began = Game.Time;
+            ends = began + seconds;
             casting = true;
             channeling = drains;
             holding = holds;
@@ -306,9 +310,10 @@ namespace Moonwell
                 return false;
             }
 
-            elapsed += KitTicks.Interval;
-            if (elapsed < seconds)
+            var now = Game.Time;
+            if (now < ends)
             {
+                var elapsed = now - began;
                 bar.Value = channeling ? seconds - elapsed : elapsed;
                 return true;
             }
