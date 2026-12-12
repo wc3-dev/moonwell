@@ -484,10 +484,10 @@ namespace Moonwell
             return id >= 852055 && id <= 852762;
         }
 
-        /// <summary>An idle unit that can attack takes the nearest enemy within its acquisition range as its attack, silently: no order event, not counted, not held. A watched unit's acquire event comes first, its order still reading 0, as the game's does; an order given inside it (full control's hold) is kept instead.</summary>
+        /// <summary>An idle unit that can attack, and is not hidden or loaded (seen 12-12), takes the nearest enemy within its acquisition range as its attack, silently: no order event, not counted, not held. A watched unit's acquire event comes first, its order still reading 0, as the game's does; an order given inside it (full control's hold) is kept instead.</summary>
         private void Acquire(unit made, PlayedUnit unitPlay)
         {
-            if (!CanAcquire(unitPlay))
+            if (!CanAcquire(unitPlay) || HiddenOrLoaded(made))
             {
                 return;
             }
@@ -516,7 +516,7 @@ namespace Moonwell
         private void AttackMove(unit made, PlayedUnit unitPlay, int k)
         {
             unit? found = null;
-            if (CanAcquire(unitPlay))
+            if (CanAcquire(unitPlay) && !HiddenOrLoaded(made))
             {
                 found = Nearest(made, unitPlay.AcquisitionRange * unitPlay.AcquisitionRange);
             }
@@ -607,7 +607,7 @@ namespace Moonwell
             TellPlace(made);
         }
 
-        /// <summary>An attack on a unit: ended when the target is dead or gone; in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
+        /// <summary>An attack on a unit: ended when the target is dead or gone; in range of a hidden or loaded one, ended with no swing (seen 12-12); in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
         private void Fight(unit made, PlayedUnit unitPlay, unit target, int k)
         {
             if (Gone(target))
@@ -627,6 +627,13 @@ namespace Moonwell
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
             if (squared <= range * range + 1.0f)
             {
+                // Shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it (seen 12-12); the same for a target hidden or loaded after the order was given, which was not seen.
+                if (HiddenOrLoaded(target))
+                {
+                    currentOrders[made] = 0;
+                    return;
+                }
+
                 if (k >= unitPlay.NextSwing)
                 {
                     Swing(made, unitPlay, target, k);
@@ -718,7 +725,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a squared distance, centre to centre, among the units the play plays, never Neutral Passive or Moonwell's dummies and helper units; of two as near, the one made first.</summary>
+        /// <summary>The nearest living enemy of the unit within a squared distance, centre to centre, among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden or loaded unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float reachSquared)
         {
             var x = XOf(made);
@@ -729,7 +736,7 @@ namespace Moonwell
             for (var i = 0; i < madeUnits.Count; i++)
             {
                 var other = madeUnits[i];
-                if (other == made || !played.ContainsKey(other) || Gone(other) || IsHelperUnit(other))
+                if (other == made || !played.ContainsKey(other) || Gone(other) || IsHelperUnit(other) || HiddenOrLoaded(other))
                 {
                     continue;
                 }
@@ -751,6 +758,12 @@ namespace Moonwell
             }
 
             return nearest;
+        }
+
+        /// <summary>Whether a unit is hidden or loaded into a transport: it acquires nothing and is acquired or hit by nothing, and an attack order on it walks up and ends with no swing (seen 12-12).</summary>
+        private bool HiddenOrLoaded(unit unit)
+        {
+            return HiddenUnits.Contains(unit) || LoadedIn.ContainsKey(unit);
         }
 
         /// <summary>Whether a unit acquires enemies: it has an acquisition range and a damage.</summary>

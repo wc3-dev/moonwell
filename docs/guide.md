@@ -4007,6 +4007,13 @@ public class GuardTests
   unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
   within that range, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. A unit under
   a brain's full control is put on hold position at that moment instead, as in the game.
+- A hidden unit and a unit loaded into a transport are out of the play's fights (seen 12-12): an idle one acquires
+  nothing, no unit acquires it or holds position and swings at it, and an idle pair with one hidden does nothing for as
+  long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
+  order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
+  with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
+  Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
+  order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss

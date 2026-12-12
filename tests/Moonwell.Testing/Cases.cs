@@ -340,6 +340,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.hits.attack-speed", Run = SimulationHitCases.AttackSpeedRaisesTheSwings });
             list.Add(new Case { Name = "simulation.hits.quiet-map", Run = SimulationHitCases.QuietMapPlaysAsBefore });
             list.Add(new Case { Name = "simulation.walk-follows-speed-change", Run = SimulationReportedCases.WalkFollowsSpeedChange });
+            list.Add(new Case { Name = "simulation.hidden-do-not-fight", Run = SimulationReportedCases.HiddenUnitsDoNotFight });
+            list.Add(new Case { Name = "simulation.loaded-do-not-fight", Run = SimulationReportedCases.LoadedUnitsDoNotFight });
+            list.Add(new Case { Name = "simulation.attack-on-hidden-ends", Run = SimulationReportedCases.AttackOnAHiddenUnitWalksUpAndEnds });
+            list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
         }
 
         /// <summary>Adds the cases for the AI package: brains, their loop, facts and blackboards, brain orders, full control, and utility AI.</summary>
