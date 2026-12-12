@@ -546,10 +546,10 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A walking step toward a point: the plan is made at the first, from where the unit stands, in ceil(distance x 50 / speed) steps, and made again when the unit no longer stands where the play put it; at the last the unit stands exactly on the point, idle. A walk of 0 arrives at once; a unit with no speed stands.</summary>
+        /// <summary>A walking step toward a point: the plan is made at the first, from where the unit stands, in ceil(distance x 50 / speed) steps, and made again when the unit no longer stands where the play put it or its move speed is not the one planned at (the plan's own step then goes at the new speed); at the last the unit stands exactly on the point, idle. A walk of 0 arrives at once; a unit with no speed stands.</summary>
         private void Walk(unit made, PlayedUnit unitPlay, float toX, float toY)
         {
-            if (unitPlay.Walking && (XOf(made) != unitPlay.LastX || YOf(made) != unitPlay.LastY))
+            if (unitPlay.Walking && (XOf(made) != unitPlay.LastX || YOf(made) != unitPlay.LastY || SpeedOf(made) != unitPlay.PlanSpeed))
             {
                 unitPlay.Walking = false;
             }
@@ -574,6 +574,7 @@ namespace Moonwell
                 }
 
                 unitPlay.Walking = true;
+                unitPlay.PlanSpeed = speed;
                 unitPlay.FromX = fromX;
                 unitPlay.FromY = fromY;
                 unitPlay.Done = 0;
@@ -857,6 +858,9 @@ namespace Moonwell
 
         /// <summary>The y the walk started from.</summary>
         public float FromY;
+
+        /// <summary>The move speed the walk was planned at.</summary>
+        public float PlanSpeed;
 
         /// <summary>The walk's steps in all.</summary>
         public int Total;
