@@ -8,10 +8,9 @@ namespace Moonwell.Build.Tests
 {
     /// <summary>
     /// One slice of the project's test classes, for a run split over machines (tests.yml sets MOONWELL_SHARD to "2/6" for the second
-    /// of six). Every test class is in exactly one slice and none needs to be named: the classes of each collection (and of the
-    /// ones in none) are dealt out in turn, in the order of their names, so each slice gets its share of every Builds collection
-    /// and of "Builds alone", which were spread by how long they take. No variable, no slice: the whole project runs, as on a
-    /// machine of one's own.
+    /// of six). Every test class is in exactly one slice: the classes are dealt out longest first, each to the slice with the least
+    /// so far, by the weights of <see cref="ShardWeights"/>, so the slices take about as long as each other. A class with no weight
+    /// counts a default one and is dealt all the same. No variable, no slice: the whole project runs, as on a machine of one's own.
     /// </summary>
     /// <param name="Index">The slice, from 0.</param>
     /// <param name="Count">How many slices the run is split in.</param>
@@ -41,7 +40,7 @@ namespace Moonwell.Build.Tests
             return new Shard(number - 1, count);
         }
 
-        /// <summary>The slice, from 0, that a class is in when the run is split in <paramref name="count"/>. A class the plan does not know goes by a hash of its name, so none is in no slice.</summary>
+        /// <summary>The slice, from 0, that a class is in when the run is split in <paramref name="count"/>. A class the plan does not know (none of the project's) goes by a hash of its name.</summary>
         public static int Of(string className, int count)
         {
             Dictionary<string, int> plan;
@@ -62,22 +61,46 @@ namespace Moonwell.Build.Tests
             return Of(className, Count) == Index;
         }
 
-        // The classes with tests, group by group (a collection's, or those of no collection), each group's dealt out in turn from a
-        // place its name picks, so the groups do not all start on the first slice.
+        /// <summary>The summed cost (<see cref="ShardWeights.Cost"/>) of the classes each slice holds, when the run is split in <paramref name="count"/>.</summary>
+        public static double[] Loads(int count)
+        {
+            var loads = new double[count];
+            foreach (var (name, alone) in TestClasses(typeof(Shard).Assembly))
+            {
+                loads[Of(name, count)] += ShardWeights.Cost(name, alone);
+            }
+
+            return loads;
+        }
+
+        /// <summary>The classes with tests, by full name, and whether each runs in the collection that runs alone.</summary>
+        internal static List<(string Name, bool Alone)> TestClasses(System.Reflection.Assembly assembly)
+        {
+            return assembly.GetTypes()
+                .Where(type => type.GetMethods().Any(method => method.GetCustomAttributes(typeof(FactAttribute), true).Length > 0))
+                .Select(type => (type.FullName!, type.GetCustomAttributesData().Any(attribute => attribute.AttributeType == typeof(CollectionAttribute) && (string?)attribute.ConstructorArguments[0].Value == ShardWeights.AloneCollection)))
+                .ToList();
+        }
+
+        // The longest class first onto the slice with the least so far (the first of equals), so the slowest slice is as short as this
+        // dealing can make it. Ordered by cost and then name, so it is the same on every machine and run.
         private static Dictionary<string, int> Deal(System.Reflection.Assembly assembly, int count)
         {
             var plan = new Dictionary<string, int>(StringComparer.Ordinal);
-            var groups = assembly.GetTypes()
-                .Where(type => type.GetMethods().Any(method => method.GetCustomAttributes(typeof(FactAttribute), true).Length > 0))
-                .GroupBy(type => type.GetCustomAttributesData().Where(attribute => attribute.AttributeType == typeof(CollectionAttribute)).Select(attribute => (string?)attribute.ConstructorArguments[0].Value).SingleOrDefault() ?? string.Empty);
-            foreach (var group in groups)
+            var loads = new double[count];
+            foreach (var (name, alone) in TestClasses(assembly).OrderByDescending(type => ShardWeights.Cost(type.Name, type.Alone)).ThenBy(type => type.Name, StringComparer.Ordinal))
             {
-                var start = (int)(Hash(group.Key) % (uint)count);
-                var names = group.Select(type => type.FullName!).OrderBy(name => name, StringComparer.Ordinal).ToList();
-                for (var at = 0; at < names.Count; at++)
+                var slice = 0;
+                for (var index = 1; index < count; index++)
                 {
-                    plan[names[at]] = (start + at) % count;
+                    if (loads[index] < loads[slice])
+                    {
+                        slice = index;
+                    }
                 }
+
+                plan[name] = slice;
+                loads[slice] += ShardWeights.Cost(name, alone);
             }
 
             return plan;
