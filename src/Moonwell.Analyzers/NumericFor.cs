@@ -19,10 +19,10 @@ internal static class NumericFor
         "Add", "AddRange", "Insert", "InsertRange", "Remove", "RemoveAt", "RemoveAll", "RemoveRange", "Clear", "Enqueue", "Dequeue", "Push", "Pop",
     };
 
-    // shortcut: a bound that is a local or a constant holding a count read before the loop (var n = list.Count) is not read as
-    // the collection's, a `!=` condition and a step that is no constant are not read, and a call that changes the collection
-    // through another method, through ?. or through an indexer (dictionary[key] = value) is not seen. The fork also follows
-    // a call in the loop that assigns a field the bound reads and then keeps a while; this does not, so such a loop is reported.
+    // shortcut: a bound held in a local or a constant (var n = list.Count) is not read as the collection's, and a step that is
+    // not a constant (i += step) is not read, so such a loop is not reported. A call that changes the collection through another
+    // method, through ?. or through an indexer (dictionary[key] = value) is not seen. The fork also follows a call in the loop
+    // that assigns a field the bound reads and then keeps a while; this does not, so such a loop is reported.
 
     /// <summary>The calls in the body of a for statement that change the size of the collection its numeric Lua form reads once, each with the collection's text.</summary>
     public static List<(InvocationExpressionSyntax Call, string Collection)> Resizes(ForStatementSyntax node, SemanticModel model, CancellationToken cancel)
