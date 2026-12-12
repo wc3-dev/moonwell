@@ -2362,6 +2362,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.tabs", Run = KitCases.TabsPages });
             list.Add(new Case { Name = "kit.list", Run = KitCases.List });
             list.Add(new Case { Name = "kit.slots", Run = KitCases.Slots });
+            list.Add(new Case { Name = "kit.slot-grid-size-ignores-order", Run = KitCases.SlotGridSizeIgnoresOrder });
             list.Add(new Case { Name = "kit.slots-read-in-local-for", Run = KitCases.SlotsReadInLocalFor });
             list.Add(new Case { Name = "kit.swap-with", Run = KitCases.SwapWith });
             list.Add(new Case { Name = "kit.swap-with-keeps-alpha", Run = KitCases.SwapWithKeepsAlpha });
