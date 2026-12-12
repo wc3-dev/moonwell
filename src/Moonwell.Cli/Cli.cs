@@ -18,7 +18,7 @@ namespace Moonwell.Tool
             ("new", "<name> [--namespace <Name>] [--size <width> <height>]"),
             ("resize", "[folder] <width> <height> [--drop-outside]"),
             ("import", "<map> <name>"),
-            ("import", "<map> --terrain [folder] [--doodads] [--write]"),
+            ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
@@ -473,7 +473,7 @@ namespace Moonwell.Tool
             IReadOnlyList<string> changed;
             using (var log = say.Log())
             {
-                changed = TerrainImport.Run(options.Source, options.Folder, options.Doodads, options.Write, log);
+                changed = TerrainImport.Run(options.Source, options.Folder, options.Doodads, options.Stock, options.Write, log);
             }
 
             var mapName = MapProject.Find(options.Folder).MapName;
@@ -742,6 +742,10 @@ namespace Moonwell.Tool
                 {
                     options.Doodads = true;
                 }
+                else if (argument == "--stock" && options.Command == "import")
+                {
+                    options.Stock = true;
+                }
                 else if (argument == "--write" && options.Command == "import")
                 {
                     options.Write = true;
@@ -819,6 +823,8 @@ namespace Moonwell.Tool
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
                 : options.Command == "resize" && options.Width == 0 ? "resize needs a width and a height in tiles, after the folder when there is one"
                 : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
+                : options.Stock && !options.Terrain ? "--stock needs --terrain"
+                : options.Stock && !options.Doodads ? "--stock needs --doodads"
                 : options.Write && !options.Terrain ? "--write needs --terrain"
                 : options.Terrain && positionals.Count == 0 ? "import --terrain needs a map"
                 : options.Command == "import" && !options.Terrain && positionals.Count != 2 ? "import needs a map and a name"
@@ -876,6 +882,9 @@ namespace Moonwell.Tool
 
             // import --terrain --doodads: its doodads and destructables too.
             public bool Doodads { get; set; }
+
+            // import --terrain --doodads --stock: the custom doodads, destructables and dropped items given their stock bases.
+            public bool Stock { get; set; }
 
             // import --terrain --write: change the map's files, not only tell what would change.
             public bool Write { get; set; }

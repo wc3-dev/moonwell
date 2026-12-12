@@ -368,6 +368,136 @@ namespace Moonwell.Build.Tests
             Assert.Equal(before, Snapshot(project));
         }
 
+        [Fact]
+        public void stock_gives_custom_doodads_destructables_and_drops_their_stock_base_and_the_project_builds()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var other = StockOther();
+
+            var taken = Run("import", other, "--terrain", project, "--doodads", "--stock", "--write");
+            var (exitCode, output, error) = Run("build", project);
+
+            Assert.True(taken.ExitCode == 0, taken.Error);
+            Assert.Contains("note     --stock doodads: 3 given a stock type, 0 left out", taken.Output);
+            Assert.Contains("note     --stock destructables: 2 given a stock type, 0 left out", taken.Output);
+            Assert.Contains("note     --stock item drops: 3 given a stock item, 0 removed", taken.Output);
+            Assert.Contains("note     --stock doodad D000 -> LRrk: 1 placement", taken.Output);
+            Assert.Contains("note     --stock doodad D001 -> LRrk (through D000): 2 placements", taken.Output);
+            Assert.Contains("note     --stock destructable B000 -> LTlt: 2 placements", taken.Output);
+            Assert.Contains("note     --stock item I000 -> ratc: 2 drops", taken.Output);
+            Assert.Contains("note     --stock item I001 -> ratc (through I000): 1 drop", taken.Output);
+            Assert.DoesNotContain("the doodads use objects of other.w3x that are not taken", taken.Output);
+
+            var written = ReadDoodads(Path.Combine(project, "map"));
+            Assert.Equal(new[] { "LRrk", "LRrk", "LRrk", "LTlt", "LTlt", "LTlt" }, written.Doodads.Select(doodad => doodad.TypeId.ToRawcode()));
+            Assert.Equal(written.Doodads.Select(doodad => doodad.TypeId), written.Doodads.Select(doodad => doodad.SkinId));
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6 }, written.Doodads.Select(doodad => doodad.CreationNumber));
+            var drops = written.Doodads[3].ItemTableSets.Select(set => set.Items.Select(item => (item.ItemId.ToRawcode(), item.Chance)).ToList()).ToList();
+            Assert.Equal(2, drops.Count);
+            Assert.Equal(new[] { ("ratc", 50), ("ratc", 50) }, drops[0]);
+            Assert.Equal(new[] { ("ratc", 100) }, drops[1]);
+            Assert.Equal("ratc", Assert.Single(written.Doodads[4].ItemTableSets).Items[0].ItemId.ToRawcode());
+            Assert.True(exitCode == 0, error + output);
+        }
+
+        [Fact]
+        public void stock_leaves_out_a_placement_and_removes_a_drop_whose_base_is_not_found_and_says_so()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var other = Other(64, 64);
+            var lost = Doodad("D002", 1);
+            var cycle = Doodad("D003", 2);
+            var kept = Doodad("LTlt", 3);
+            kept.ItemTableSets.Add(new RandomItemSet { Items = { new RandomItemSetItem { ItemId = "I002".FromRawcode(), Chance = 100 } } });
+            kept.ItemTableSets.Add(new RandomItemSet { Items = { new RandomItemSetItem { ItemId = "I002".FromRawcode(), Chance = 40 }, new RandomItemSetItem { ItemId = "ratc".FromRawcode(), Chance = 60 } } });
+            WriteDoodads(other, Doodads(skins: true, lost, cycle, kept));
+            WriteObjects(other, Kind.Doodad, file =>
+            {
+                file.AddCustom("\0\0\0\0", "D002");
+                file.AddCustom("D004", "D003");
+                file.AddCustom("D003", "D004");
+            });
+            WriteObjects(other, Kind.Item, file => file.AddCustom("\0\0\0\0", "I002"));
+
+            var (exitCode, output, error) = Run("import", other, "--terrain", project, "--doodads", "--stock", "--write");
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("note     --stock doodads: 0 given a stock type, 2 left out", output);
+            Assert.Contains("note     --stock item drops: 0 given a stock item, 2 removed; 1 drop table left with no item was removed", output);
+            Assert.Contains("warning  --stock doodad D002 has no base to give (its base is empty); 1 placement left out: D002_0001", output);
+            Assert.Contains("warning  --stock doodad D003 has no base to give (its bases lead back to it: D003 -> D004 -> D003); 1 placement left out: D003_0002", output);
+            Assert.Contains("warning  --stock item I002 has no base to give (its base is empty); 2 drops removed", output);
+            var written = ReadDoodads(Path.Combine(project, "map"));
+            var tree = Assert.Single(written.Doodads);
+            Assert.Equal("LTlt", tree.TypeId.ToRawcode());
+            var set = Assert.Single(tree.ItemTableSets);
+            Assert.Equal(new[] { ("ratc", 60) }, set.Items.Select(item => (item.ItemId.ToRawcode(), item.Chance)));
+        }
+
+        [Fact]
+        public void stock_in_a_preview_says_what_it_would_do_and_changes_nothing()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var other = StockOther();
+            var before = Snapshot(project);
+
+            var (exitCode, output, error) = Run("import", other, "--terrain", project, "--doodads", "--stock");
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("note     --stock doodads: 3 given a stock type, 0 left out", output);
+            Assert.Contains("note     nothing is written yet", output);
+            Assert.Equal(before, Snapshot(project));
+        }
+
+        [Fact]
+        public void without_stock_the_doodads_are_taken_as_they_are_and_the_report_names_the_option()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            var other = StockOther();
+
+            var (exitCode, output, error) = Run("import", other, "--terrain", project, "--doodads", "--write");
+
+            Assert.True(exitCode == 0, error);
+            Assert.DoesNotContain("--stock doodads", output);
+            Assert.Contains("note     --stock places the stock base of each custom doodad, destructable and dropped item in place of the object, which the project then needs no declaration of", output);
+            Assert.Equal(File.ReadAllBytes(Path.Combine(other, "war3map.doo")), File.ReadAllBytes(Path.Combine(project, "map", "war3map.doo")));
+        }
+
+        [Theory]
+        [InlineData("--stock needs --doodads", "import", "old.w3x", "--terrain", "--stock")]
+        [InlineData("--stock needs --terrain", "import", "old.w3x", "One", "--stock")]
+        public void stock_needs_the_terrain_import_and_the_doodads(string problem, params string[] args)
+        {
+            var (exitCode, _, error) = Run(args);
+
+            Assert.Equal(2, exitCode);
+            Assert.Contains(problem, error);
+        }
+
+        // Another map whose doodads and drops name custom objects: doodads D000 and D001 (on D000), destructable B000 twice, with drops on custom items I000 and I001 (on I000).
+        private string StockOther()
+        {
+            var other = Other(64, 64);
+            var dropping = Doodad("B000", 4);
+            dropping.ItemTableSets.Add(new RandomItemSet { Items = { new RandomItemSetItem { ItemId = "I000".FromRawcode(), Chance = 50 }, new RandomItemSetItem { ItemId = "ratc".FromRawcode(), Chance = 50 } } });
+            dropping.ItemTableSets.Add(new RandomItemSet { Items = { new RandomItemSetItem { ItemId = "I001".FromRawcode(), Chance = 100 } } });
+            var second = Doodad("B000", 5);
+            second.ItemTableSets.Add(new RandomItemSet { Items = { new RandomItemSetItem { ItemId = "I000".FromRawcode(), Chance = 100 } } });
+            WriteDoodads(other, Doodads(skins: true, Doodad("D000", 1), Doodad("D001", 2), Doodad("D001", 3), dropping, second, Doodad("LTlt", 6)));
+            WriteObjects(other, Kind.Doodad, file =>
+            {
+                file.AddCustom("LRrk", "D000");
+                file.AddCustom("D000", "D001");
+            });
+            WriteObjects(other, Kind.Destructable, file => file.AddCustom("LTlt", "B000"));
+            WriteObjects(other, Kind.Item, file =>
+            {
+                file.AddCustom("ratc", "I000");
+                file.AddCustom("I000", "I001");
+            });
+            return other;
+        }
+
         // Makes the project name Moonwell packages of this version instead of Moonwell's projects.
         private static void Pin(string project, string version)
         {

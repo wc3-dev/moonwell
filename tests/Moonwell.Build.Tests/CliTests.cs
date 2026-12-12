@@ -17,7 +17,7 @@ namespace Moonwell.Build.Tests
             "moonwell new           <name> [--namespace <Name>] [--size <width> <height>]\n" +
             "moonwell resize        [folder] <width> <height> [--drop-outside]\n" +
             "moonwell import        <map> <name>\n" +
-            "moonwell import        <map> --terrain [folder] [--doodads] [--write]\n" +
+            "moonwell import        <map> --terrain [folder] [--doodads [--stock]] [--write]\n" +
             "moonwell clean         [folder]\n" +
             "moonwell objects       [folder] [--to-map]\n" +
             "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +

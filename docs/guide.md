@@ -6556,7 +6556,8 @@ To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` funct
 `moonwell import <map> --terrain`, in a project's folder (or with the folder after the options), tells what taking
 another map's ground would replace in `map.w3x/`. It changes nothing until you close World Editor and run it again with
 `--write`. A protected map works too, as its script is not read. `--doodads` takes its doodads and destructables as
-well, in place of the project's. The preview does not need the project's Moonwell packages to be this `moonwell`'s
+well, in place of the project's. `--stock` (since 0.42.0), with `--doodads`, writes each custom doodad, destructable and
+dropped item with the stock object it is based on (see below). The preview does not need the project's Moonwell packages to be this `moonwell`'s
 version: it warns and goes on (since 0.41.0).
 
 | File in `map.w3x/` | What it holds | Taken |
@@ -6580,6 +6581,28 @@ version: it warns and goes on (since 0.41.0).
 - Doodads saved before 1.32 are written in the layout the project's `war3map.w3i` makes the game read. A destructable
   that drops from one of the other map's item tables drops nothing from it, as the tables stay behind; the command
   names each.
+- **`--stock` (since 0.42.0)** makes the doodads and destructables come without the objects they depend on. It needs
+  `--doodads`, as the placements are the doodads file's: this import takes no units or items, so there are none of
+  those to change. Each placed doodad and destructable that is a custom object of the other map (one in its
+  `war3map.w3d` or `war3map.w3b`) is written with the stock object its object data says it is based on, a custom object
+  based on another custom one followed down to the stock one. A drop table placed on a doodad or destructable that
+  names a custom item gets the item's stock base in the same way. A placement whose base cannot be found (an empty
+  base, or custom objects based on each other in a circle) is left out, and a drop whose item has none is removed, with
+  its table when that leaves it empty; neither is written with an id nothing has. The item tables of the other map
+  itself are not taken, with or without the option (see above). It tells, with or without `--write`:
+
+  ```
+  note     --stock doodads: 3 given a stock type, 0 left out
+  note     --stock destructables: 2 given a stock type, 0 left out
+  note     --stock item drops: 3 given a stock item, 0 removed
+  note     --stock doodad D001 -> LRrk (through D000): 2 placements
+  note     --stock item I000 -> ratc: 2 drops
+  warning  --stock doodad D002 has no base to give (its base is empty); 1 placement left out: D002_0001
+  ```
+
+  Only custom objects change: a stock object the other map changed keeps its id, and the report of what the project
+  lacks still names it. Stock objects have their own variations and sizes, so check a doodad whose model differed in
+  World Editor. Without `--stock` that report names the option.
 - The doodads' object data and imported files do not come along. The command names what the project lacks: each new or
   changed doodad, destructable and dropped item, each whose id the project already uses for something else, and the
   models and textures they name. It also names files that replace the game's own, for doodads and, with or without
@@ -6896,7 +6919,7 @@ ends with 2.
 | `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
 | `moonwell resize [folder] <width> <height>` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
-| `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too ([Only another map's terrain](#only-another-maps-terrain)) |
+| `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too, and `--stock` with it gives custom doodads, destructables and drops their stock objects (since 0.42.0) ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
 | `moonwell watch --run` | The same, starting the game with the map after each build, and closing the game it started before the next |
 | `moonwell clean` | Deletes `build/` |
