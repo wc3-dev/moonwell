@@ -86,6 +86,7 @@ namespace Moonwell.Testing
             Expect.Equal(true, image.IsPlaying, "playing");
             image.Frames = new string[0];
             world.Advance(0.35f);
+            Expect.Equal(0, world.Logged.Count, "nothing logged: the timer raised no error");
             Expect.Equal(true, image.IsPlaying, "the timer is left running");
             Expect.Equal("", frames.FrameOf(image.Handle!).Texture, "nothing drawn");
             Expect.Equal("", image.Texture, "the texture is empty");
