@@ -182,6 +182,146 @@ namespace Moonwell.Testing
             Expect.Equal("abc", swallowed[0].Raw, "the first line");
         }
 
+        /// <summary>The widths the game drew unwrapped (12-13, probe p43-text-widths, 3.0.1.24371), in line heights of the game's font: a text is its letters' advances added up less the last letter's trail, so a lone letter is narrower than its advance and a run of them grows by the advance.</summary>
+        public static void GameWidths(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var texts = new[]
+            {
+                "a", "aaaaa", "aaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaa", "i", "iiiiiiiiii", "iiiiiiiiiiiiiiiiiiii",
+                "W", "WWWWW", "WWWWWWWWWWWWWWWWWWWW", "m", "mmmmmmmmmmmmmmmmmmmm", "e", "eeeeeeeeeeeeeeeeeeee",
+                "0", "0000000000", " ", "   ", "          ", "                    ",
+                "a ", "a  ", " a", "  a", " a ", "a a", "a   a", "aaaaa aaaaa", "aaaaa  aaaaa", "a a a a a", "aa aa",
+                "||", "||||||||||||||||||||", "||||||||||||||||||||||||||||||||||||||||",
+                "7", "7777777777", "1", "1111111111",
+                "ff", "fi", "ll", "AA", "WW", "yo", "ay", "rt", "y,",
+            };
+            var widths = new[]
+            {
+                0.5507f, 2.8246f, 5.6669f, 11.3516f, 0.2586f, 3.1009f, 6.2591f,
+                1.0126f, 5.3077f, 21.4143f, 0.9356f, 18.9371f, 0.5882f, 12.5892f,
+                0.6464f, 6.8996f, 0.2635f, 0.8951f, 3.1058f, 6.2640f,
+                0.8320f, 1.1478f, 0.8665f, 1.1823f, 1.1478f, 1.4350f, 2.0666f, 5.9827f, 6.2985f, 4.0878f, 2.5719f,
+                0.5270f, 5.6432f, 11.3279f,
+                0.6464f, 6.3311f, 0.6464f, 5.7627f,
+                0.7155f, 0.6376f, 0.5704f, 1.5959f, 2.0864f, 1.2060f, 1.1350f, 0.7293f, 0.8280f,
+            };
+            for (var i = 0; i < texts.Length; i++)
+            {
+                Expect.Near(widths[i], TextMetrics.Measure(texts[i], "", 1.0f, 0.0f).X, "'" + texts[i] + "' is " + widths[i] + " high wide");
+            }
+
+            Expect.Near(0.5507f * 0.0095f, TextMetrics.Measure("a", "", 0.0095f, 0.0f).X, "in a height of 0.0095");
+            Expect.Near(2.0f * 0.5507f, TextMetrics.Measure("a", "", 2.0f, 0.0f).X, "twice the height is twice the width");
+        }
+
+        /// <summary>A sample of the 95 printable letters, each alone and ten in a row, as the game drew them (12-13, probe p43-text-widths), in line heights: letters whose advance and trail differ most from each other.</summary>
+        public static void GameLetters(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var letters = "!$&(,-/1:AEJKLMTVYbgjkqtwxz~";
+            var alone = new[]
+            {
+                0.4303f, 0.5616f, 0.8606f, 0.3257f, 0.2595f, 0.3967f, 0.4342f, 0.6464f, 0.2595f, 0.7747f, 0.5556f, 0.2931f, 0.6642f, 0.5577f,
+                1.0135f, 0.5438f, 0.6622f, 0.6445f, 0.5941f, 0.6257f, 0.2566f, 0.5340f, 0.6317f, 0.3504f, 0.8418f, 0.5577f, 0.5221f, 0.7027f,
+            };
+            var ten = new[]
+            {
+                4.4096f, 5.6778f, 8.8192f, 3.7365f, 3.1019f, 4.3760f, 4.4135f, 5.7627f, 3.1019f, 8.1648f, 5.6719f, 3.1355f, 6.9173f, 5.6738f,
+                10.6775f, 5.6601f, 6.9154f, 6.8976f, 6.2788f, 6.3104f, 3.0990f, 5.6501f, 6.3163f, 3.7612f, 8.8004f, 5.6738f, 5.6383f, 7.5243f,
+            };
+            Expect.Equal(alone.Length, letters.Length, "one width alone for each letter");
+            Expect.Equal(ten.Length, letters.Length, "one width of ten for each letter");
+            for (var i = 0; i < letters.Length; i++)
+            {
+                var c = letters.Substring(i, 1);
+                Expect.Near(alone[i], TextMetrics.Measure(c, "", 1.0f, 0.0f).X, "'" + c + "' alone");
+                Expect.Near(ten[i], TextMetrics.Measure(c + c + c + c + c + c + c + c + c + c, "", 1.0f, 0.0f).X, "'" + c + "' ten times");
+            }
+        }
+
+        /// <summary>The line counts the game gave at the widths of the first round (12-12, probe p42-wrap-trailing-space, the width in line heights, 36 texts), 7 of which differed from a table that made each letter narrower: the game's font at one line height.</summary>
+        public static void GameWrapCounts(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var texts = new[]
+            {
+                "aaaaa", "aaaaa ", "aaaaa  ",
+                "aaaaa   ", "aaaaa", "aaaaa ",
+                "aaaaa  ", "aaaaa   ", "aaaaa aaaaa",
+                "aaaaa  aaaaa", "aaaaa   aaaaa", "aaaaa aaaaa",
+                "aaaaa  aaaaa", "aaaaa   aaaaa", "aaaaa aaaaa aaaaa",
+                "aaaaa aaaaa  aaaaa", "aaaaa aaaaa   aaaaa", "aaaaa  aaaaa aaaaa",
+                "aaaaa   aaaaa aaaaa", "aaaaa", "aaaaa ",
+                "aaaaa  ", "aaaaa aaaaa", "aaaaa aaaaa ",
+                "aaaaa aaaaa  ", "aaaaa aaaaa", "aaaaa aaaaa ",
+                "aaaaa aaaaa  ", "aaaaa aaaaa aaaaa", "aaaaa aaaaa aaaaa ",
+                "aaaaa aaaaa aaaaa  ", "aaaaa aaaaa\naaaaa ", " aaaaa",
+                "  aaaaa", " ", "   ",
+            };
+            var widths = new[]
+            {
+                2.805f, 2.805f, 2.805f, 2.805f, 3.117f, 3.117f,
+                3.117f, 3.117f, 4.178f, 4.178f, 4.178f, 2.805f,
+                2.805f, 2.805f, 5.902f, 5.902f, 5.902f, 5.902f,
+                5.902f, 8.355f, 8.355f, 8.355f, 8.355f, 8.355f,
+                8.355f, 5.902f, 5.902f, 5.902f, 5.902f, 5.902f,
+                5.902f, 5.902f, 2.805f, 2.805f, 2.805f, 2.805f,
+            };
+            var lines = new[]
+            {
+                1, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 3,
+                3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1,
+                1, 2, 2, 2, 3, 3, 3, 3, 2, 2, 1, 1,
+            };
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var laid = TextMetrics.Layout(texts[i], "", 1.0f, widths[i]);
+                Expect.Equal(lines[i], laid.Count, "#" + (i + 1) + " '" + texts[i] + "' in " + widths[i]);
+            }
+
+            var two = TextMetrics.Layout("aaaaa aaaaa", "", 1.0f, 5.902f);
+            Expect.Equal("aaaaa", two[0].Raw, "the first word: 5.983 does not fit 5.902");
+            Expect.Equal("aaaaa", two[1].Raw, "the second");
+        }
+
+        /// <summary>A line that starts with spaces breaks at them when the word does not fit after them (12-13, probe p43-text-widths): "_aaaaa" in 2.2 line heights is the space, aaa and aa, 3 lines, not 2; a word that fits on a line of its own does not wait for the spaces.</summary>
+        public static void WrapLeadingSpaces(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var texts = new[]
+            {
+                "aaaaa", " aaaaa", "  aaaaa", "   aaaaa",
+                "aaaaa", " aaaaa", "  aaaaa", "   aaaaa",
+                "aaaaa", " aaaaa", "  aaaaa", "   aaaaa",
+                "   aaa", "  aaaa", " aaaaa",
+            };
+            var widths = new[]
+            {
+                2.2f, 2.2f, 2.2f, 2.2f,
+                2.5f, 2.5f, 2.5f, 2.5f,
+                2.8f, 2.8f, 2.8f, 2.8f,
+                1.9f, 2.5f, 3.0f,
+            };
+            var lines = new[]
+            {
+                2, 3, 3, 3,
+                2, 3, 3, 3,
+                1, 2, 2, 2,
+                2, 2, 2,
+            };
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var laid = TextMetrics.Layout(texts[i], "", 1.0f, widths[i]);
+                Expect.Equal(lines[i], laid.Count, "'" + texts[i] + "' in " + widths[i]);
+            }
+
+            var spaced = TextMetrics.Layout(" aaaaa", "", 1.0f, 2.2f);
+            Expect.Equal(" ", spaced[0].Raw, "the space alone on the first line");
+            Expect.Equal("aaa", spaced[1].Raw, "the word breaks in itself where it does not fit a line: aaa");
+            Expect.Equal("aa", spaced[2].Raw, "and aa");
+        }
+
         /// <summary>The line counts the game gave at spaces (12-12, probe p42-wrap-trailing-space), in a font whose letters and space are one text height, the widths half a letter off a fit.</summary>
         public static void WrapAtSpaces(FakeWorld world)
         {
@@ -227,9 +367,10 @@ namespace Moonwell.Testing
             }
 
             var third = TextMetrics.Layout("aaaaa aaaaa", "test-mono.ttf", 1.0f, 5.5f);
+            Expect.Equal(3, third.Count, "a line that starts with a space breaks at it (12-13)");
             Expect.Equal("aaaaa", third[0].Raw, "the space that passes the width starts the second line");
-            Expect.Equal(" aaaa", third[1].Raw, "a leading space is not a place to break");
-            Expect.Equal("a", third[2].Raw, "the last letter");
+            Expect.Equal(" ", third[1].Raw, "the space alone");
+            Expect.Equal("aaaaa", third[2].Raw, "and the word");
             var swallowing = TextMetrics.Layout("aaaaa bbbbb", "test-mono.ttf", 1.0f, 8.5f);
             Expect.Equal("aaaaa", swallowing[0].Raw, "a break at a space leaves it off the line");
             Expect.Equal("bbbbb", swallowing[1].Raw, "and the spaces after it off the next");
