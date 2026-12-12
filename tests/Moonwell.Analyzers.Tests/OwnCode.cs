@@ -6,13 +6,22 @@ namespace Moonwell.Analyzers.Tests;
 /// <summary>Compiles Moonwell's own code, or a piece written as Moonwell's, and runs the check of Moonwell's own code on it.</summary>
 internal static class OwnCode
 {
-    /// <summary>The packages under src/ that a map references and whose code ends up in its Lua.</summary>
-    public static readonly string[] Packages =
+    /// <summary>
+    /// The packages under src/ that a map references and whose code ends up in its Lua: the projects Directory.Build.props compiles
+    /// to Lua that live under src/, but the fake world (Moonwell.Simulation, read beside them where a check needs it). Read from
+    /// that list, so a new package is checked without an edit here.
+    /// </summary>
+    public static IReadOnlyList<string> Packages => PackageList.Value;
+
+    private static readonly Lazy<IReadOnlyList<string>> PackageList = new(() =>
     {
-        "Moonwell", "Moonwell.Natives", "Moonwell.Objects", "Moonwell.Damage", "Moonwell.Stats", "Moonwell.Maths", "Moonwell.Interactions",
-        "Moonwell.Physics", "Moonwell.Terrain", "Moonwell.Pathing", "Moonwell.Areas", "Moonwell.Input", "Moonwell.Frames", "Moonwell.Kit",
-        "Moonwell.Spells", "Moonwell.Json", "Moonwell.Procgen", "Moonwell.AI", "Moonwell.AI.Combat",
-    };
+        var listed = LuaProjectsTests.Listed(LuaProjectsTests.Repository());
+        var src = Path.Combine(LuaProjectsTests.Repository(), "src");
+        return Directory.GetDirectories(src).Select(path => Path.GetFileName(path)!)
+            .Where(name => name != "Moonwell.Simulation" && listed.Contains(name))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+    });
 
     // What a map's Lua is compiled with (CompiledFiles.Symbols), for a debug build, which holds the most code.
     private static readonly CSharpParseOptions Parse = new(LanguageVersion.CSharp13, preprocessorSymbols: new[] { "TRACE", "DEBUG", "MOONWELL_LUA", "__CSharpLua__" });

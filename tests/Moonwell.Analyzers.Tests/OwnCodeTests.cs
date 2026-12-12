@@ -40,9 +40,13 @@ public class OwnCodeTests(ITestOutputHelper output)
     {
         // What runs on .NET only: the analyzer, the build and its parts, and the fake world of the tests.
         var tools = new[] { "Moonwell.Analyzers", "Moonwell.Build", "Moonwell.BuildTime", "Moonwell.Cli", "Moonwell.GameData", "Moonwell.MapFiles", "Moonwell.Simulation" };
-        var projects = Directory.GetDirectories(Path.Combine(OwnCode.Root(), "src")).Select(Path.GetFileName).Where(name => !tools.Contains(name));
+        var projects = Directory.GetDirectories(Path.Combine(OwnCode.Root(), "src")).Select(path => Path.GetFileName(path)!).Where(name => !tools.Contains(name)).ToList();
 
-        Assert.Equal(projects.OrderBy(name => name, StringComparer.Ordinal), OwnCode.Packages.OrderBy(name => name, StringComparer.Ordinal));
+        // OwnCode.Packages is read from MoonwellLuaProjects in Directory.Build.props: a project under src that is neither on it nor a tool above is named here.
+        var unread = projects.Except(OwnCode.Packages, StringComparer.Ordinal).ToList();
+        var gone = OwnCode.Packages.Except(projects, StringComparer.Ordinal).ToList();
+        Assert.True(unread.Count == 0, "under src, but neither a tool nor on MoonwellLuaProjects in Directory.Build.props: " + string.Join(", ", unread));
+        Assert.True(gone.Count == 0, "on MoonwellLuaProjects, but not under src or named a tool above: " + string.Join(", ", gone));
     }
 
     // The shape of GameUi() before 0.25.0: a [LocalSafe] member whose first call listened for loads through a private
