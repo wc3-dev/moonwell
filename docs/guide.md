@@ -5103,7 +5103,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   before or after `Follow`, is kept: following life, then mana, or another `Theme` changes only a piece still in the
   theme's texture. `Follow(unit, Vital.Life)`, `Vital.Mana`
   or `Vital.Experience` follows a unit, read 20 times a second on one timer for every part, and drawn again only when it
-  changed; a dead or gone unit reads 0, and `null` empties the bar. `Text` is `BarText.Values` (`123 / 450`, life
+  changed; a dead or gone unit reads 0 (out of its most while it is dead, for mana and experience too), and `null` empties
+  the bar. `Text` is `BarText.Values` (`123 / 450`, life
   rounded up as the game shows it), `Percent` or `None`.
 - `Follow(unit, stat, outOf)` makes the bar any stat out of another stat or a number, as `bar.Follow(hero, Energy,
   MaxEnergy)`; the text works as for life. It is drawn again at once when either stat changes on that unit, not by the
