@@ -29,6 +29,10 @@ namespace Moonwell
         [MachineLocal]
         internal string? local;
 
+        /// <summary>The unit whose name ShowNameOf(Unit) drew last, until another write to the label; null when the label shows anything else. It can differ by machine (ShowLocal runs on one), so it only says whether this machine's local text is drawn again, never anything shared.</summary>
+        [MachineLocal]
+        internal Unit? named;
+
         internal float size;
 
         internal string font = "";
@@ -83,6 +87,7 @@ namespace Moonwell
 
                 text = value;
                 local = null;
+                named = null;
                 Write();
             }
         }
@@ -434,6 +439,7 @@ namespace Moonwell
             if (handle != null && !HasEnded)
             {
                 local = localText;
+                named = null;
                 Write();
             }
         }
@@ -448,13 +454,14 @@ namespace Moonwell
 
             text = unit.Default.Name;
             local = unit is Hero hero ? hero.ProperName : unit.Name;
+            named = unit;
             Write();
         }
 
-        /// <summary>Draws a unit's name again where ShowNameOf drew it and the unit has been renamed since, each machine by its own name; draws nothing when no name is showing (the text was set since) or it is the same. Only this machine's text changes, never the shared one.</summary>
+        /// <summary>Draws a unit's name again where ShowNameOf drew it and the unit has been renamed since, each machine by its own name; draws nothing when this label shows anything else than that unit's name (its text, ShowLocal or an ability's name was set since) or the name is the same. Only this machine's text changes, never the shared one.</summary>
         internal void ShowNameAgain(Unit unit)
         {
-            if (HasEnded || local == null)
+            if (HasEnded || named != unit)
             {
                 return;
             }
@@ -477,6 +484,7 @@ namespace Moonwell
 
             text = "";
             local = Runtime.World.ObjectNameOf(ability.Id);
+            named = null;
             Write();
         }
 
