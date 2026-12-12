@@ -294,7 +294,7 @@ namespace Moonwell.Objects
         /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
         public void Set(string field, object value)
         {
-            Fields.Put(field, global::Moonwell.Objects.FieldChecks.Value("StandardBuff", fieldTypes, this, field, value));
+            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardBuff", fieldTypes, this, field, value));
         }
 
         /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>

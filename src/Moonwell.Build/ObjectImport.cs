@@ -275,8 +275,13 @@ namespace Moonwell.Build
                 var fieldId = FieldId(mod.Field);
                 if (!fields.TryGetValue(fieldId, out var field))
                 {
-                    why = $"{one.Base!.Name} has no field {fieldId}";
-                    return null;
+                    // A unit file holds the hero's fields too: a unit with no member for one sets it by its id.
+                    field = one.Kind == Kind.Unit ? standards.HeroOnlyField(one.Base!, fieldId) : null;
+                    if (field == null)
+                    {
+                        why = $"{one.Base!.Name} has no field {fieldId}";
+                        return null;
+                    }
                 }
 
                 // The game shows a buff's extended tooltip only up to its first comma, and the build refuses a text with one: a
@@ -334,7 +339,7 @@ namespace Moonwell.Build
                 else if (field.Held.IsGenericType && field.Held.GetGenericTypeDefinition().Name.StartsWith("Object", StringComparison.Ordinal))
                 {
                     line = field.Property == null
-                        ? ReferencesById(fieldId, mod.Level, given, classes, fileIds, standards)
+                        ? ReferencesById(fieldId, mod.Level, given, classes, fileIds, standards, one.Base!.Name)
                         : References(field, given, classes, standards, ref lifts, fileIds, mod.Level > 0 && field.Held.Name.StartsWith("ObjectList", StringComparison.Ordinal) ? mod.Level : 0);
                     if (line == null && Missing(given, classes, fileIds, standards) is { } absent)
                     {
@@ -370,9 +375,25 @@ namespace Moonwell.Build
                     }
 
                     line = Literal(field.Held, written, texts, standards) is { } value
-                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{fieldId}\", {value});"
+                        ? field.Property != null ? $"{field.Property} = {value};" : $"Set(\"{fieldId}\", {value}); // no member on {one.Base!.Name}"
                         : null;
-                    if (line != null && Refusal(field, field.Held, written, texts, standards, ref lifts) is { } refused)
+
+                    // An empty text the member cannot say: a choice no member of the enum is empty for, or the name a member refuses to
+                    // be empty. The raw Set puts it as the file has it.
+                    var empty = written is FieldValue.Text emptied && MapTypes.TextOf(emptied.Value, texts).Length == 0;
+                    var isRaw = false;
+                    if (empty && line == null && field.Held.IsEnum)
+                    {
+                        line = $"Set(\"{fieldId}\", \"\"); // empty, the type cannot say it";
+                        isRaw = true;
+                    }
+                    else if (empty && line != null && field.Property != null && field.Held == typeof(string) && field.Rules.Required)
+                    {
+                        line = $"Set(\"{fieldId}\", \"\"); // empty, the member refuses it";
+                        isRaw = true;
+                    }
+
+                    if (!isRaw && line != null && Refusal(field, field.Held, written, texts, standards, ref lifts) is { } refused)
                     {
                         why = $"its field {fieldId} holds {Show(given)}, and the build allows {refused}";
                         return null;
@@ -429,7 +450,7 @@ namespace Moonwell.Build
 
         // A list or reference of a field with no property, which a class can set only by its id: Set("icid", "A000"); null for an id no
         // object has.
-        private static string? ReferencesById(string fieldId, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, Standards standards)
+        private static string? ReferencesById(string fieldId, int level, FieldValue value, IReadOnlyDictionary<string, string> classes, ISet<string> fileIds, Standards standards, string baseName)
         {
             if (value is not FieldValue.Text text || Missing(value, classes, fileIds, standards) != null)
             {
@@ -437,7 +458,7 @@ namespace Moonwell.Build
             }
 
             var literal = Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(text.Value, true);
-            return level > 0 ? $"Set(\"{fieldId}\", {level.ToString(CultureInfo.InvariantCulture)}, {literal});" : $"Set(\"{fieldId}\", {literal});";
+            return (level > 0 ? $"Set(\"{fieldId}\", {level.ToString(CultureInfo.InvariantCulture)}, {literal});" : $"Set(\"{fieldId}\", {literal});") + $" // no member on {baseName}";
         }
 
         // A reference of one level: Name[level].Set<Class>(), Set("id") for an object no class names (kept in the files, or a standard
@@ -924,6 +945,21 @@ namespace Moonwell.Build
 
             /// <summary>Moonwell.Objects' own enum of an enum's name, whose members carry the game's texts; null when it has none.</summary>
             public Type? MirrorOf(Type type) => objects.GetTypes().FirstOrDefault(one => one.IsEnum && one != type && one.Name == type.Name);
+
+            /// <summary>
+            /// The field of a unit file that a unit class has no member for because the class is no hero's: the type a hero's class holds
+            /// for it, with no property. Null for another id, and for a list or a reference, which a raw Set cannot put as text.
+            /// </summary>
+            public Field? HeroOnlyField(Type type, string id)
+            {
+                if (objects.GetType("Moonwell.Objects.StandardHero") is not { } hero || IsHero(type) || !FieldsOf(hero).TryGetValue(id, out var field))
+                {
+                    return null;
+                }
+
+                var held = field.Held;
+                return held == typeof(string) || held == typeof(int) || held == typeof(float) || held == typeof(bool) || held.IsEnum ? new Field(held, null, Rules.None) : null;
+            }
 
             /// <summary>The standard class of an id; null for one Moonwell has none of.</summary>
             public Type? Find(string id) => byId.TryGetValue(id, out var type) ? type : null;

@@ -27,7 +27,8 @@ public class SetByIdTests
         yield return new object[] { "the wrong type at a level", StormBolt, "Set(\"acdn\", 2, 1);" };
         yield return new object[] { "null at a level", StormBolt, "Set(\"acdn\", 2, null);" };
         yield return new object[] { "an unknown id", Footman, "Set(\"zzzz\", 1);" };
-        yield return new object[] { "a hero's field on a unit", Footman, "Set(\"ustr\", 1);" };
+        yield return new object[] { "text on a hero's field on a unit", Footman, "Set(\"ustr\", \"many\");" };
+        yield return new object[] { "the empty text on an int", Footman, "Set(\"ua1b\", \"\");" };
         yield return new object[] { "an unknown id on an ability", StormBolt, "Set(\"zzzz\", 1);" };
         yield return new object[] { "a unit's id on an ability", StormBolt, "Set(\"uhpm\", 1);" };
         yield return new object[] { "another ability's field", StormBolt, "Set(\"Hhb1\", 1, 5f);" };
@@ -39,6 +40,10 @@ public class SetByIdTests
         yield return new object[] { "a float", Footman, "Set(\"uacq\", 5f);" };
         yield return new object[] { "a shared field", Footman, "Set(\"uhpm\", 500);" };
         yield return new object[] { "a hero's field on a hero", Paladin, "Set(\"ustr\", 20);" };
+        yield return new object[] { "a hero's field on a unit", Footman, "Set(\"ustr\", 1);" };
+        yield return new object[] { "a hero's flag on a unit", Footman, "Set(\"uhhd\", true);" };
+        yield return new object[] { "the empty text on a choice", Footman, "Set(\"ucs2\", \"\");" };
+        yield return new object[] { "the empty text on a required name", Footman, "Set(\"unam\", \"\");" };
         yield return new object[] { "a choice", Footman, "Set(\"ua1w\", WeaponType.Missile);" };
         yield return new object[] { "a core choice", Footman, "Set(\"ua1t\", AttackType.Magic);" };
         yield return new object[] { "flags", Footman, "Set(\"ua1g\", Targets.Air | Targets.Ground);" };

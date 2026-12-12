@@ -649,6 +649,13 @@ namespace Moonwell.Build
 
             if (field.Choice != null)
             {
+                // A text put by a raw Set: the empty one is its own value, which no member says and the standard's empty is not known to be
+                // the same as, so it is always written.
+                if (value is string given && given.Length == 0 && !field.Choice.Flags && field.Choice.ExactNumber(given) is null)
+                {
+                    return false;
+                }
+
                 if (string.IsNullOrEmpty(text) && !field.Choice.Flags)
                 {
                     // An empty value is the choice's None where it has one, and no member's otherwise.

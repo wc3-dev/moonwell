@@ -284,6 +284,39 @@ namespace Moonwell.Objects.Tests
         }
 
         [Fact]
+        public void set_puts_a_hero_field_on_a_unit_and_the_empty_texts_as_given()
+        {
+            var footman = new Moonwell.Objects.Human.Units.Footman();
+
+            footman.Set("uhhd", true);
+            footman.Set("unam", string.Empty);
+            footman.Set("ucs2", string.Empty);
+
+            Assert.Equal(true, footman.Declared["uhhd"]);
+            Assert.Equal(string.Empty, footman.Declared["unam"]);
+            Assert.Equal(string.Empty, footman.Declared["ucs2"]);
+        }
+
+        [Fact]
+        public void a_typed_empty_name_is_still_refused_and_set_of_a_hero_field_with_the_wrong_type_or_an_unknown_id_is_too()
+        {
+            var footman = new Moonwell.Objects.Human.Units.Footman();
+
+            Assert.StartsWith("StandardUnit field uhhd holds bool, not string", Assert.Throws<ArgumentException>(() => footman.Set("uhhd", "yes")).Message);
+            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Set("zzzz", 1)).Message);
+            Assert.StartsWith("StandardUnit field ua1b holds int, not string", Assert.Throws<ArgumentException>(() => footman.Set("ua1b", string.Empty)).Message);
+            Assert.Throws<FieldRuleException>(() => new TypedEmptyName());
+        }
+
+        private sealed class TypedEmptyName : Moonwell.Objects.Human.Units.Footman
+        {
+            public TypedEmptyName()
+            {
+                Name = string.Empty;
+            }
+        }
+
+        [Fact]
         public void set_of_another_abilitys_field_names_the_class_and_the_field()
         {
             var bolt = new OpenStormBolt();
