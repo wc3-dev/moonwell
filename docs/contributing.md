@@ -14,7 +14,11 @@ dotnet build Moonwell.slnx
 `Directory.Build.props` makes every warning an error, so a build with a warning fails. The projects whose code ends up
 inside a map (the runtime, the natives, the standard objects, the packages, and `tests/Moonwell.Testing`) are compiled
 to Lua by CSharp.lua, whose Roslyn reads C# 13: they are held to C# 13 and take no implicit usings, so every name they
-use is one the map's Lua must carry.
+use is one the map's Lua must carry. `Directory.Build.props` names those projects once, in `MoonwellLuaProjects`: a new
+package that a map references, or any other project whose code is compiled to Lua, goes on that list, and the one
+project of them that ships no XML docs (`tests/Moonwell.Testing`) is the exception named beside the docs rule. A
+project left off the list builds with C# 14 and implicit usings, so `LuaProjectsTests` in `tests/Moonwell.Analyzers.Tests`
+fails when a package that ships its source, or a project `tests/Moonwell.Testing` references, is not on it.
 
 On the machine this page was written on, the build took 50 s with some of the projects built before; a build from
 nothing was not timed.

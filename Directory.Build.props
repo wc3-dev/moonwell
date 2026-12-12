@@ -23,23 +23,55 @@
     packages) and tests/Moonwell.Testing (the cases the map runs, on the fake world of src/Moonwell.Simulation) are
     compiled to Lua by CSharp.lua, whose Roslyn reads C# 13.
     They take no implicit usings, so every name they use is one the map's Lua must carry.
+    This list is the one place that names them; a project not on it takes C# 14 and the implicit usings, and
+    tests/Moonwell.Analyzers.Tests/LuaProjectsTests.cs fails when a project the build compiles to Lua is left off it.
   -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Moonwell' Or '$(MSBuildProjectName)' == 'Moonwell.Natives' Or '$(MSBuildProjectName)' == 'Moonwell.Objects' Or '$(MSBuildProjectName)' == 'Moonwell.Damage' Or '$(MSBuildProjectName)' == 'Moonwell.Stats' Or '$(MSBuildProjectName)' == 'Moonwell.Maths' Or '$(MSBuildProjectName)' == 'Moonwell.Interactions' Or '$(MSBuildProjectName)' == 'Moonwell.Physics' Or '$(MSBuildProjectName)' == 'Moonwell.Terrain' Or '$(MSBuildProjectName)' == 'Moonwell.Pathing' Or '$(MSBuildProjectName)' == 'Moonwell.Areas' Or '$(MSBuildProjectName)' == 'Moonwell.Input' Or '$(MSBuildProjectName)' == 'Moonwell.Frames' Or '$(MSBuildProjectName)' == 'Moonwell.Kit' Or '$(MSBuildProjectName)' == 'Moonwell.Spells' Or '$(MSBuildProjectName)' == 'Moonwell.Json' Or '$(MSBuildProjectName)' == 'Moonwell.Procgen' Or '$(MSBuildProjectName)' == 'Moonwell.AI' Or '$(MSBuildProjectName)' == 'Moonwell.AI.Combat' Or '$(MSBuildProjectName)' == 'Moonwell.Simulation' Or '$(MSBuildProjectName)' == 'Moonwell.Testing'">
+  <PropertyGroup>
+    <MoonwellLuaProjects>;
+      Moonwell;
+      Moonwell.Natives;
+      Moonwell.Objects;
+      Moonwell.Damage;
+      Moonwell.Stats;
+      Moonwell.Maths;
+      Moonwell.Interactions;
+      Moonwell.Physics;
+      Moonwell.Terrain;
+      Moonwell.Pathing;
+      Moonwell.Areas;
+      Moonwell.Input;
+      Moonwell.Frames;
+      Moonwell.Kit;
+      Moonwell.Spells;
+      Moonwell.Json;
+      Moonwell.Procgen;
+      Moonwell.AI;
+      Moonwell.AI.Combat;
+      Moonwell.Simulation;
+      Moonwell.Testing;
+    </MoonwellLuaProjects>
+    <MoonwellLuaProjects>$([System.Text.RegularExpressions.Regex]::Replace('$(MoonwellLuaProjects)', '\s', ''))</MoonwellLuaProjects>
+    <MoonwellCompiledToLua>false</MoonwellCompiledToLua>
+    <MoonwellCompiledToLua Condition="$(MoonwellLuaProjects.Contains(';$(MSBuildProjectName);'))">true</MoonwellCompiledToLua>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MoonwellCompiledToLua)' == 'true'">
     <LangVersion>13</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
 
-  <!--
-    The libraries a map references ship their XML docs beside them, so an editor shows each member's summary on hover.
-    A member without one is not an error: the generated natives and objects do not all have one.
-  -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Moonwell' Or '$(MSBuildProjectName)' == 'Moonwell.Natives' Or '$(MSBuildProjectName)' == 'Moonwell.Objects' Or '$(MSBuildProjectName)' == 'Moonwell.Damage' Or '$(MSBuildProjectName)' == 'Moonwell.Stats' Or '$(MSBuildProjectName)' == 'Moonwell.Maths' Or '$(MSBuildProjectName)' == 'Moonwell.Interactions' Or '$(MSBuildProjectName)' == 'Moonwell.Physics' Or '$(MSBuildProjectName)' == 'Moonwell.Terrain' Or '$(MSBuildProjectName)' == 'Moonwell.Pathing' Or '$(MSBuildProjectName)' == 'Moonwell.Areas' Or '$(MSBuildProjectName)' == 'Moonwell.Input' Or '$(MSBuildProjectName)' == 'Moonwell.Frames' Or '$(MSBuildProjectName)' == 'Moonwell.Kit' Or '$(MSBuildProjectName)' == 'Moonwell.Spells' Or '$(MSBuildProjectName)' == 'Moonwell.Json' Or '$(MSBuildProjectName)' == 'Moonwell.Procgen' Or '$(MSBuildProjectName)' == 'Moonwell.AI' Or '$(MSBuildProjectName)' == 'Moonwell.AI.Combat' Or '$(MSBuildProjectName)' == 'Moonwell.Simulation'">
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  <PropertyGroup Condition="'$(MoonwellCompiledToLua)' != 'true'">
+    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Moonwell' And '$(MSBuildProjectName)' != 'Moonwell.Natives' And '$(MSBuildProjectName)' != 'Moonwell.Objects' And '$(MSBuildProjectName)' != 'Moonwell.Damage' And '$(MSBuildProjectName)' != 'Moonwell.Stats' And '$(MSBuildProjectName)' != 'Moonwell.Maths' And '$(MSBuildProjectName)' != 'Moonwell.Interactions' And '$(MSBuildProjectName)' != 'Moonwell.Physics' And '$(MSBuildProjectName)' != 'Moonwell.Terrain' And '$(MSBuildProjectName)' != 'Moonwell.Pathing' And '$(MSBuildProjectName)' != 'Moonwell.Areas' And '$(MSBuildProjectName)' != 'Moonwell.Input' And '$(MSBuildProjectName)' != 'Moonwell.Frames' And '$(MSBuildProjectName)' != 'Moonwell.Kit' And '$(MSBuildProjectName)' != 'Moonwell.Spells' And '$(MSBuildProjectName)' != 'Moonwell.Json' And '$(MSBuildProjectName)' != 'Moonwell.Procgen' And '$(MSBuildProjectName)' != 'Moonwell.AI' And '$(MSBuildProjectName)' != 'Moonwell.AI.Combat' And '$(MSBuildProjectName)' != 'Moonwell.Simulation' And '$(MSBuildProjectName)' != 'Moonwell.Testing'">
-    <ImplicitUsings>enable</ImplicitUsings>
+  <!--
+    The libraries a map references ship their XML docs beside them, so an editor shows each member's summary on hover:
+    every project compiled to Lua but Moonwell.Testing, whose cases are no library. A member without one is not an
+    error: the generated natives and objects do not all have one.
+  -->
+  <PropertyGroup Condition="'$(MoonwellCompiledToLua)' == 'true' And '$(MSBuildProjectName)' != 'Moonwell.Testing'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- Every dotnet test run ends: a test that stops making progress fails the run (tests/Tests.runsettings).
