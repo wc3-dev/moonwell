@@ -956,15 +956,20 @@ namespace Moonwell.Build.Tests
         }
 
         /// <summary>The Objects fixture, copied and compiled to Lua with its objects' library, values and registry.</summary>
-        public sealed class CompiledObjects : IDisposable
+        public class CompiledObjects : IDisposable
         {
             private static readonly string[] Kinds = { "unit", "item", "destructable", "doodad", "ability", "buff", "upgrade" };
 
             private readonly TestFolders folders = new TestFolders();
 
             public CompiledObjects()
+                : this("Objects")
             {
-                var folder = folders.TemporaryCopyOf("Objects");
+            }
+
+            protected CompiledObjects(string fixture)
+            {
+                var folder = folders.TemporaryCopyOf(fixture);
 
                 var project = MapProject.Find(folder);
                 var assembly = DotnetBuild.Run(project, false, TextWriter.Null);

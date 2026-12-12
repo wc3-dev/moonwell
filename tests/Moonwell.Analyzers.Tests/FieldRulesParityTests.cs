@@ -114,6 +114,7 @@ public class FieldRulesParityTests
         yield return new object[] { "listed choice", Footman, "", "Attack1WeaponSound = WeaponSound.MetalHeavySlice;", Allows };
         yield return new object[] { "choice World Editor does not list", Footman, "", "Attack1WeaponSound = WeaponSound.ClawLightSlice;", Stops };
         yield return new object[] { "choice World Editor does not list, lifted", Footman, "[BeyondLimits(nameof(Attack1WeaponSound))]", "Attack1WeaponSound = WeaponSound.ClawLightSlice;", Stops };
+        yield return new object[] { "choice of none on attack 1", Footman, "", "Attack1WeaponSound = WeaponSound.None;", Allows };
         yield return new object[] { "choice of none", Footman, "", "Attack2WeaponSound = WeaponSound.None;", Allows };
         yield return new object[] { "listed choice by id", Footman, "", "Set(\"ucs1\", WeaponSound.MetalHeavySlice);", Allows };
         yield return new object[] { "choice World Editor does not list, by id", Footman, "", "Set(\"ucs1\", WeaponSound.ClawLightSlice);", Stops };

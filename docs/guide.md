@@ -501,8 +501,8 @@ public sealed class Champion : Human.Units.Paladin
   `HasFlag` and `CompareTo`, and show the number with `(int)`, `Convert.ToInt32` or `ToString("D")`.
 - `AttackType`, `DefenseType` and `WeaponSound` are core Moonwell's (`Moonwell.AttackType`), shared with hits and the
   damage package, and keep their names in the game. A file writes them with `using Moonwell;`; a name of the old
-  `Moonwell.Objects.AttackType` is error MW0011. `Attack1WeaponSound` takes the 13 sounds World Editor lists: `None` and
-  the stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
+  `Moonwell.Objects.AttackType` is error MW0011. `Attack1WeaponSound` takes `None` and the 13 sounds World Editor lists: the
+  stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
   unit is not known. In a unit's class the field goes straight into a hit:
   `this.Damage(target, 10f, sound: Attack1WeaponSound)`.
 - A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has one name for both. In the

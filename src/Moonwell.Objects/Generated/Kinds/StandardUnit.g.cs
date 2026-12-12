@@ -2141,13 +2141,13 @@ namespace Moonwell.Objects
         /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
         public void Set(string field, object value)
         {
-            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardUnit", fieldTypes, this, field, value));
+            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardUnit", fieldTypes, this, field, value, global::Moonwell.Objects.StandardHero.FieldTypes));
         }
 
         /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
         public void Set(string field, int level, object value)
         {
-            Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardUnit", fieldTypes, this, field, level, value));
+            Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardUnit", fieldTypes, this, field, level, value, global::Moonwell.Objects.StandardHero.FieldTypes));
         }
     }
 }

@@ -285,6 +285,8 @@ public class ObjectsWriterTests
         var unit = MiniFiles.Value["Kinds/StandardUnit.g.cs"];
         var hero = MiniFiles.Value["Kinds/StandardHero.g.cs"];
 
+        Assert.Contains("internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes => fieldTypes;", hero);
+
         Assert.Contains(
             "        [global::Moonwell.Objects.Field(\"unsf\", Label = \"Name - Editor Suffix\")]\n"
             + "        [global::Moonwell.Objects.MaxLength(50)]\n"
@@ -432,8 +434,10 @@ public class ObjectsWriterTests
         Assert.Contains("public void Set(string field, object value)", unit);
         Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;", unit);
         Assert.Contains("public void Set(string field, int level, object value)", unit);
-        Assert.Contains("FieldChecks.Value(\"StandardUnit\", fieldTypes, this, field, value)", unit);
-        Assert.Contains("Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue(\"StandardUnit\", fieldTypes, this, field, level, value));", unit);
+        // A unit that is no hero's may be given a hero's field by its id: the hero's table is passed as also allowed.
+        Assert.Contains("Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value(\"StandardUnit\", fieldTypes, this, field, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
+        Assert.Contains("Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue(\"StandardUnit\", fieldTypes, this, field, level, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
+        Assert.DoesNotContain("internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes", unit);
         Assert.Contains("[\"uhpm\"] = typeof(int),", unit);
         Assert.Contains("[\"ua1b\"] = typeof(int),", unit);
 
