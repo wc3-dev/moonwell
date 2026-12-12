@@ -2276,8 +2276,9 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
   to cover what the player's units see there too: it beats a Reveal or Hide without it (seen). Of a player's visions on
   one place, the newest wins: the game itself keeps the oldest once it recomputes the fog, so each new vision makes the
-  player's older ones that share ground with it again after its own (seen). A vision that shares ground with none of
-  the player's others is added alone, with no fog modifier ended or made again.
+  player's older ones that share ground with it, or with one that does, and so on, again after its own, in the order
+  they were asked (seen for two that meet; a chain of three is not checked in the game). A vision that shares ground
+  with none of the player's others is added alone, with no fog modifier ended or made again.
 - `Game.Fog` and `Game.BlackMask` turn the fog of war and the black mask off and on for every player. With the fog off
   and the mask on, the ground a player has not explored is still black (seen). For one player, reveal the whole map:
   `player.Reveal(this)`.

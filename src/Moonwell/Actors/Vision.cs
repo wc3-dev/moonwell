@@ -71,7 +71,7 @@ namespace Moonwell
             return Start(new Vision(player, state, true, left, bottom, 0.0f, right, top, overUnits), scope);
         }
 
-        // Ends the player's older fog modifiers that share ground with the new one, makes the new one, then makes those again, newest first; ones that share none are left as they are, as the game's order only decides where they meet.
+        // Ends the player's older fog modifiers in the same connected group of overlaps as the new one, makes the new one, then makes those again, newest first, so the game's order is the request order reversed; groups that share no ground with it are left as they are, as the game's order only decides where they meet.
         private static Vision Start(Vision vision, Scope scope)
         {
             scope.Adopt(vision);
@@ -80,12 +80,40 @@ namespace Moonwell
                 return vision;
             }
 
-            var older = new List<Vision>();
-            foreach (var other in LiveVisions.All)
+            // LiveVisions.All is in request order, and a vision made again keeps its place in it.
+            var inGroup = new bool[LiveVisions.All.Count];
+            var group = new List<Vision> { vision };
+            var grew = true;
+            while (grew)
             {
-                if (other.player == vision.player && other.Overlaps(vision))
+                grew = false;
+                for (var i = 0; i < LiveVisions.All.Count; i++)
                 {
-                    older.Add(other);
+                    var other = LiveVisions.All[i];
+                    if (inGroup[i] || other.player != vision.player)
+                    {
+                        continue;
+                    }
+
+                    for (var j = 0; j < group.Count; j++)
+                    {
+                        if (other.Overlaps(group[j]))
+                        {
+                            inGroup[i] = true;
+                            group.Add(other);
+                            grew = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            var older = new List<Vision>();
+            for (var i = 0; i < LiveVisions.All.Count; i++)
+            {
+                if (inGroup[i])
+                {
+                    older.Add(LiveVisions.All[i]);
                 }
             }
 
