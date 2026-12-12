@@ -4504,6 +4504,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   each frame is a texture of its own: a sprite sheet is cut into them by the build with a `Frames` column in a
   `.looks.csv` ([Assets](#assets)), which names them. With `Preload` (true unless set) the image draws each texture once
   at alpha 1 for 0.25 s when it is made, and the swaps wait for it, as a map did by hand to have its textures ready.
+  What an `AnimatedImage` plays, and when its timer starts, ends and ticks, is the same on every machine, so `Frames`,
+  `Index`, `Loop`, `Interval`, `Preload`, `Play()` and `Stop()` are not for `Local.For` (MW0001); reading them is. To show
+  an animation to one player, make it on every machine and show it to that player with `Visible`, which is local inside
+  `Local.For`: `animation.Play();` outside it, then `Local.For(player, () => animation.Visible = true);`, with
+  `animation.Visible = false;` set before for everyone else.
   **Not checked in the game:** whether a texture set at once shows late or blank the first time, so the preload is the
   safe choice and not a measured one (the map that did it by hand drew them, seen); `scratch\gate\p35-image-preload` is
   the probe, to read by eye.
