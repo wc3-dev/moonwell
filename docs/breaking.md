@@ -20,6 +20,10 @@ the notes of each release and from the guide's "since" remarks.
   `"aaaaa  "` in the width of `"aaaaa "` is one line. A width made exactly as wide as a word now breaks before the
   space after it: give a label or tooltip that wraps a space of room, and update a test that reads a line count or a
   clipped text at such a width.
+- A raw `Set(id, "text")` on a choice field is no longer refused when the constructor runs, with "holds X, not
+  string". It is accepted there and the build refuses a text that is none of the choice's values, naming the field. A
+  test of the map's own that expected that `ArgumentException` from the constructor now gets it from the build. A
+  number or another enum given to a choice is refused at the constructor as before.
 
 ## 0.41.0
 
