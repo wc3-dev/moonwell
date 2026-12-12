@@ -7,6 +7,17 @@ namespace Moonwell.Testing
 
         private const int Wheel = 6;
 
+        /// <summary>The line height the game reads for its default text, 0.009375, which the probes' widths are in; the label's own text height 0.0095 draws on the same pixel size.</summary>
+        private const float GameHeight = 0.009375f;
+
+        private const float LabelHeight = 0.0095f;
+
+        /// <summary>A text's width in the game's font at a label's text height, in multiples of the game's line height 0.009375 as the probes print it.</summary>
+        private static float Wide(string text)
+        {
+            return TextMetrics.Measure(text, "", LabelHeight, 0.0f).X / GameHeight;
+        }
+
         /// <summary>A test font whose letters a to j and the space are half a text height wide and the rest, listed or not, a whole one.</summary>
         private static Label Plain()
         {
@@ -208,11 +219,8 @@ namespace Moonwell.Testing
             };
             for (var i = 0; i < texts.Length; i++)
             {
-                Expect.Near(widths[i], TextMetrics.Measure(texts[i], "", 1.0f, 0.0f).X, "'" + texts[i] + "' is " + widths[i] + " high wide");
+                Expect.Near(widths[i], Wide(texts[i]), "'" + texts[i] + "' is " + widths[i] + " high wide");
             }
-
-            Expect.Near(0.5507f * 0.0095f, TextMetrics.Measure("a", "", 0.0095f, 0.0f).X, "in a height of 0.0095");
-            Expect.Near(2.0f * 0.5507f, TextMetrics.Measure("a", "", 2.0f, 0.0f).X, "twice the height is twice the width");
         }
 
         /// <summary>A sample of the 95 printable letters, each alone and ten in a row, as the game drew them (12-13, probe p43-text-widths), in line heights: letters whose advance and trail differ most from each other.</summary>
@@ -235,9 +243,102 @@ namespace Moonwell.Testing
             for (var i = 0; i < letters.Length; i++)
             {
                 var c = letters.Substring(i, 1);
-                Expect.Near(alone[i], TextMetrics.Measure(c, "", 1.0f, 0.0f).X, "'" + c + "' alone");
-                Expect.Near(ten[i], TextMetrics.Measure(c + c + c + c + c + c + c + c + c + c, "", 1.0f, 0.0f).X, "'" + c + "' ten times");
+                Expect.Near(alone[i], Wide(c), "'" + c + "' alone");
+                Expect.Near(ten[i], Wide(c + c + c + c + c + c + c + c + c + c), "'" + c + "' ten times");
             }
+        }
+
+        /// <summary>The widths of pairs of letters the game drew (12-13, probe p43-text-kerning, every ordered pair of ASCII 32 to 126), in line heights of 0.009375: AV, To and 9 more pairs one step (0.0632) narrower than their letters' advances, Yo and PA two, AA, VV and 7 more not; the digit 1 against every digit; and a sample of 46 of the 378 pairs the probe found differing.</summary>
+        public static void GameKerning(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var control = new[]
+            {
+                "AV", "VA", "To", "oT", "Ty", "WA", "AW", "LT",
+                "r.", "Yo", "PA", "AA", "VV", "TT", "WW", "ff",
+                "fi", "ll", "yo", "av"
+            };
+            var controlWidth = new[]
+            {
+                1.4202f, 1.4064f, 1.1429f, 1.1754f, 1.0718f, 1.7853f, 1.7705f, 1.0491f,
+                0.5754f, 1.2060f, 1.2800f, 1.5959f, 1.3570f, 1.1123f, 2.0864f, 0.7155f,
+                0.6376f, 0.5704f, 1.2060f, 1.1429f
+            };
+            for (var i = 0; i < control.Length; i++)
+            {
+                Expect.Near(controlWidth[i], Wide(control[i]), "'" + control[i] + "' as the game drew it");
+            }
+
+            var digits = new[]
+            {
+                "10", "01", "11", "11", "12", "21", "13", "31",
+                "14", "41", "15", "51", "16", "61", "17", "71",
+                "18", "81", "19", "91", "70", "07", "71", "17",
+                "72", "27", "73", "37", "74", "47", "75", "57",
+                "76", "67", "77", "77", "78", "87", "79", "97"
+            };
+            var digitWidth = new[]
+            {
+                1.2781f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f,
+                1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f, 1.2149f,
+                1.2149f, 1.2781f, 1.2149f, 1.2781f, 1.3412f, 1.2781f, 1.2149f, 1.2149f,
+                1.2781f, 1.2781f, 1.2781f, 1.2781f, 1.2149f, 1.2781f, 1.2781f, 1.2781f,
+                1.2781f, 1.2781f, 1.2781f, 1.2781f, 1.2781f, 1.2781f, 1.3412f, 1.2781f
+            };
+            for (var i = 0; i < digits.Length; i++)
+            {
+                Expect.Near(digitWidth[i], Wide(digits[i]), "'" + digits[i] + "', the digit 1 against a digit");
+            }
+
+            var sampled = new[]
+            {
+                ",1", "1(", "10", "1A", "1I", "1Q", "1Y", "1a",
+                "1i", "1q", "1y", "31", "7(", "70", "7>", "7F",
+                "7N", "7V", "7^", "7f", "7n", "7v", "7~", "AO",
+                "Ad", "Aw", "F.", "KO", "Ly", "PJ", "RT", "Ry",
+                "Ta", "Tv", "V:", "Vo", "WG", "Wr", "Xu", "YC",
+                "Yp", "ew", "l1", "ox", "va", "wa"
+            };
+            var sampledWidth = new[]
+            {
+                0.8359f, 1.0205f, 1.2781f, 1.4695f, 1.0017f, 1.5593f, 1.3393f, 1.2455f,
+                0.9534f, 1.3264f, 1.2613f, 1.2149f, 1.0205f, 1.3412f, 1.2218f, 1.1685f,
+                1.4912f, 1.3570f, 1.2218f, 1.0313f, 1.2939f, 1.2692f, 1.3975f, 1.6235f,
+                1.3886f, 1.5998f, 0.7017f, 1.4972f, 1.0718f, 0.8616f, 1.1754f, 1.1981f,
+                1.0560f, 1.0797f, 0.8912f, 1.2692f, 1.8120f, 1.3629f, 1.2899f, 1.3087f,
+                1.2652f, 1.4103f, 1.0254f, 1.1892f, 1.1192f, 1.3718f
+            };
+            for (var i = 0; i < sampled.Length; i++)
+            {
+                Expect.Near(sampledWidth[i], Wide(sampled[i]), "'" + sampled[i] + "' of the kerned sample");
+            }
+        }
+
+        /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): the game draws a text at a whole number of screen pixels, the em of the size rounded to 0.00059215 and every letter a number of sixteenths of it, so a label's width is its letters' steps times a pixel size, not a multiple of the height; 0.0095 and 0.019 (16 and 32 pixels) match exactly, the other two within a few percent for runs of letters.</summary>
+        public static void GameSizes(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var texts = new[] { "a", "aaaaa", "aaaaaaaaaa", "W", "WWWWWWWWWW", "a a", "AV", "To" };
+            var heights = new[] { 0.0095f, 0.014f, 0.019f, 0.03f };
+            var widths = new[]
+            {
+                new[] { 0.005163f, 0.026480f, 0.053127f, 0.009493f, 0.100093f, 0.013453f, 0.013314f, 0.010714f },
+                new[] { 0.007744f, 0.040905f, 0.082356f, 0.014239f, 0.147474f, 0.020179f, 0.019375f, 0.016071f },
+                new[] { 0.010326f, 0.052961f, 0.106255f, 0.018986f, 0.194856f, 0.026314f, 0.026027f, 0.021429f },
+                new[] { 0.016460f, 0.082781f, 0.165683f, 0.030265f, 0.307393f, 0.041330f, 0.041099f, 0.033272f },
+            };
+            for (var s = 0; s < heights.Length; s++)
+            {
+                for (var t = 0; t < texts.Length; t++)
+                {
+                    var predicted = TextMetrics.Measure(texts[t], "", heights[s], 0.0f).X;
+                    var exact = s == 0 || s == 2 || texts[t] == "a" || texts[t] == "W" || texts[t] == "To";
+                    var off = System.Math.Abs((predicted / widths[s][t]) - 1.0f);
+                    Expect.True(off <= (exact ? 0.0005f : 0.04f), "'" + texts[t] + "' at " + heights[s] + (exact ? " as drawn" : " within 4%") + ", off by " + off);
+                }
+            }
+
+            Expect.Near(1.0f, TextMetrics.Measure("a", "", 0.009375f, 0.0f).X / 0.005163f, "the default's 0.009375 is drawn on the same pixel size as 0.0095");
         }
 
         /// <summary>The line counts the game gave at the widths of the first round (12-12, probe p42-wrap-trailing-space, the width in line heights, 36 texts), 7 of which differed from a table that made each letter narrower: the game's font at one line height.</summary>
@@ -276,11 +377,11 @@ namespace Moonwell.Testing
             };
             for (var i = 0; i < texts.Length; i++)
             {
-                var laid = TextMetrics.Layout(texts[i], "", 1.0f, widths[i]);
+                var laid = TextMetrics.Layout(texts[i], "", LabelHeight, widths[i] * GameHeight);
                 Expect.Equal(lines[i], laid.Count, "#" + (i + 1) + " '" + texts[i] + "' in " + widths[i]);
             }
 
-            var two = TextMetrics.Layout("aaaaa aaaaa", "", 1.0f, 5.902f);
+            var two = TextMetrics.Layout("aaaaa aaaaa", "", LabelHeight, 5.902f * GameHeight);
             Expect.Equal("aaaaa", two[0].Raw, "the first word: 5.983 does not fit 5.902");
             Expect.Equal("aaaaa", two[1].Raw, "the second");
         }
@@ -312,11 +413,11 @@ namespace Moonwell.Testing
             };
             for (var i = 0; i < texts.Length; i++)
             {
-                var laid = TextMetrics.Layout(texts[i], "", 1.0f, widths[i]);
+                var laid = TextMetrics.Layout(texts[i], "", LabelHeight, widths[i] * GameHeight);
                 Expect.Equal(lines[i], laid.Count, "'" + texts[i] + "' in " + widths[i]);
             }
 
-            var spaced = TextMetrics.Layout(" aaaaa", "", 1.0f, 2.2f);
+            var spaced = TextMetrics.Layout(" aaaaa", "", LabelHeight, 2.2f * GameHeight);
             Expect.Equal(" ", spaced[0].Raw, "the space alone on the first line");
             Expect.Equal("aaa", spaced[1].Raw, "the word breaks in itself where it does not fit a line: aaa");
             Expect.Equal("aa", spaced[2].Raw, "and aa");
