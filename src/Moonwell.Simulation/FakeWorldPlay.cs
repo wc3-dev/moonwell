@@ -33,6 +33,15 @@ namespace Moonwell
         /// <summary>The most 1 + attack speed bonus the game's attack rate keeps: a swing comes at most five times faster (game facts, the attack rate).</summary>
         private const float MostAttackSpeedFactor = 5.0f;
 
+        /// <summary>A way of this or less (the missile's flight less its launch Y) lands with the launch, with no flight: an archer's 88 did, an Archmage's 100 flew (seen 11-19).</summary>
+        private const float LandsAtLaunch = 90.0f;
+
+        /// <summary>The missiles in the air, in the order launched.</summary>
+        private readonly List<Flight> flights = new List<Flight>();
+
+        /// <summary>How many played units have a swing under way, so that a step with none skips the pass over them.</summary>
+        private int swinging;
+
         /// <summary>The play's own dice, which the damage of each swing is drawn from.</summary>
         private Dice playDice = null!;
 
@@ -114,6 +123,7 @@ namespace Moonwell
             nextPlay = k;
             AdvanceTo(k / 50.0f);
             nextPlay = k + 1;
+            LandHits(k);
             var count = madeUnits.Count;
             for (var i = 0; i < count; i++)
             {
@@ -233,6 +243,10 @@ namespace Moonwell
             unitPlay.DamageDice = numbers.DamageDice;
             unitPlay.DamageSides = numbers.DamageSides;
             unitPlay.AcquisitionRange = numbers.AcquisitionRange;
+            unitPlay.DamagePoint = numbers.AttackDamagePoint;
+            unitPlay.MissileSpeed = numbers.AttackMissileSpeed;
+            unitPlay.LaunchY = numbers.AttackLaunchY;
+            unitPlay.RangeBuffer = numbers.AttackRangeBuffer;
             played[made] = unitPlay;
         }
 
@@ -273,6 +287,8 @@ namespace Moonwell
                 return;
             }
 
+            // Any order, a stop or a move or the same attack again, drops a swing that has not reached its damage point; the cooldown it began is not spent (seen 12-13).
+            DropSwing(unitPlay, true);
             unitPlay.Orders++;
             unitPlay.ReadyStep = nextPlay + 8;
             unitPlay.Walking = false;
@@ -295,6 +311,12 @@ namespace Moonwell
         /// <summary>A ready unit's step, by its current order. A cast goes off at the unit's first ready step and ends there, leaving it idle, as the game leaves it at the cast's end (seen 11-14); any other order the play does not carry out (attackground, one on an item) ends there too; patrol stands. Hold position reads 0, as the game's does (seen 11-14), so the play keeps it apart from idle.</summary>
         private void Act(unit made, PlayedUnit unitPlay, int k)
         {
+            if (unitPlay.Swinging)
+            {
+                // A unit stands through its swing until the damage point.
+                return;
+            }
+
             var id = CurrentOrderOf(made);
             if (id == 851993 || (id == 0 && unitPlay.Holding))
             {
@@ -607,7 +629,7 @@ namespace Moonwell
             TellPlace(made);
         }
 
-        /// <summary>An attack on a unit: ended when the target is dead or gone; in range of a hidden or loaded one, ended with no swing (seen 12-12); in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
+        /// <summary>An attack on a unit: ended when the target is dead or gone; in range of a hidden, loaded or invulnerable one, ended with no swing (seen 12-12, 12-13); in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
         private void Fight(unit made, PlayedUnit unitPlay, unit target, int k)
         {
             if (Gone(target))
@@ -627,8 +649,8 @@ namespace Moonwell
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
             if (squared <= range * range + 1.0f)
             {
-                // shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it (an order given on an already hidden unit, seen 12-12) or kept walking up and trying for seconds (an attacker whose target was hidden in the middle of a fight, seen 12-12: acquired ones made no more swings, ordered ones went on with attack and move orders for 3 s or more). A swing deals its damage at once, so one in the air when the target is hidden has already landed, which the game's did not (seen 12-12); fixing that needs a damage point and a missile flight, which the play has not.
-                if (HiddenOrLoaded(target))
+                // shortcut: the order ends in the step the unit stands in range, where the game's ended within half a second of it (an order given on an already hidden unit, seen 12-12) or kept walking up and trying for seconds (an attacker whose target was hidden in the middle of a fight, seen 12-12: acquired ones made no more swings, ordered ones went on with attack and move orders for 3 s or more; a footman's went on for 12 s, an archer's gave up after 3 s, seen 12-13).
+                if (HiddenOrLoaded(target) || IsInvulnerable(target))
                 {
                     currentOrders[made] = 0;
                     return;
@@ -662,7 +684,13 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A swing: the damage plus a draw of the play's dice for each die plus the green damage bonus the unit has now, dealt before armor as an attack of damage type normal, which the fake's play of the hit cuts by the armor then. The next swing comes a cooldown later: the base over 1 + the unit's attack speed bonus now.</summary>
+        /// <summary>
+        /// A swing: the damage plus a draw of the play's dice for each die plus the green damage bonus the unit has now, dealt
+        /// before armor as an attack of damage type normal, which the fake's play of the hit cuts by the armor then. The attacked
+        /// event comes at the swing and the next swing a cooldown later: the base over 1 + the unit's attack speed bonus now. The hit
+        /// comes a damage point after the swing (divided by the same factor), as a melee hit lands or a ranged unit's missile
+        /// leaves (seen 12-13); a type with no damage point lands it in the swing's own step.
+        /// </summary>
         private void Swing(unit made, PlayedUnit unitPlay, unit target, int k)
         {
             // The middle of the white damage as the world has it now: one set since the unit was made (an owned damage stat) moves every swing by the same amount.
@@ -678,9 +706,140 @@ namespace Moonwell
             var amount = raw + BonusNow(made, damageBonusAbility);
             var factor = 1.0f + BonusNow(made, attackSpeedBonusAbility);
             factor = factor < LeastAttackSpeedFactor ? LeastAttackSpeedFactor : factor > MostAttackSpeedFactor ? MostAttackSpeedFactor : factor;
+            var refund = unitPlay.NextSwing;
             unitPlay.NextSwing = k + Simulation.StepsOf(unitPlay.AttackCooldown / factor);
+            amount = amount < 0.0f ? 0.0f : amount;
+            var wait = Simulation.StepsOf(unitPlay.DamagePoint / factor);
+            if (wait > 0)
+            {
+                unitPlay.Swinging = true;
+                unitPlay.SwingTarget = target;
+                unitPlay.SwingAmount = amount;
+                unitPlay.SwingLands = k + wait;
+                unitPlay.SwingRefund = refund;
+                swinging++;
+            }
+
             StartAttack(made, target);
-            Hurt(made, target, amount < 0.0f ? 0.0f : amount, true, SwingAttackType, NormalDamageType, 0);
+            if (wait == 0)
+            {
+                Release(made, unitPlay, target, amount);
+            }
+        }
+
+        /// <summary>Drops a swing that has not reached its damage point, with nothing dealt; the cooldown it began is given back when asked.</summary>
+        private void DropSwing(PlayedUnit unitPlay, bool giveBack)
+        {
+            if (!unitPlay.Swinging)
+            {
+                return;
+            }
+
+            unitPlay.Swinging = false;
+            unitPlay.SwingTarget = null;
+            swinging--;
+            if (giveBack)
+            {
+                unitPlay.NextSwing = unitPlay.SwingRefund;
+            }
+        }
+
+        /// <summary>
+        /// The hits that land in step k: each swing that reaches its damage point, then each missile in the air. A swing is dropped
+        /// when its attacker is paused (the cooldown not spent), dead or removed before the damage point; at the damage point it is
+        /// dropped, with nothing dealt and the cooldown not spent, when the target is dead, hidden, loaded, invulnerable or farther than the
+        /// attack range and its buffer (seen 12-13). A missile launched is not the attacker's any more: it lands whatever happens to
+        /// the attacker, a dead one's with the attacker as source and killer, a removed one's with none.
+        /// </summary>
+        private void LandHits(int k)
+        {
+            // The missiles first: one launched below flies from the next step on.
+            for (var i = 0; i < flights.Count; i++)
+            {
+                var flight = flights[i];
+                if (Gone(flight.Target) || HiddenOrLoaded(flight.Target))
+                {
+                    flights.RemoveAt(i);
+                    i--;
+                    continue;
+                }
+
+                var dx = XOf(flight.Target) - flight.X;
+                var dy = YOf(flight.Target) - flight.Y;
+                var distance = Maths.Sqrt(dx * dx + dy * dy);
+                var step = flight.Speed / 50.0f;
+                if (distance > step)
+                {
+                    flight.X += dx / distance * step;
+                    flight.Y += dy / distance * step;
+                    continue;
+                }
+
+                flights.RemoveAt(i);
+                i--;
+                var removed = vanishedUnits.Contains(flight.Source) || pendingRemovals.Contains(flight.Source);
+                Hurt(removed ? null : flight.Source, flight.Target, IsInvulnerable(flight.Target) ? 0.0f : flight.Amount, true, SwingAttackType, NormalDamageType, 0);
+                RunDamageZero();
+            }
+
+            if (swinging > 0)
+            {
+                var count = madeUnits.Count;
+                for (var i = 0; i < count; i++)
+                {
+                    var made = madeUnits[i];
+                    if (!played.TryGetValue(made, out var unitPlay) || !unitPlay.Swinging)
+                    {
+                        continue;
+                    }
+
+                    if (Gone(made) || PausedUnits.Contains(made))
+                    {
+                        DropSwing(unitPlay, !Gone(made));
+                        continue;
+                    }
+
+                    if (k < unitPlay.SwingLands)
+                    {
+                        continue;
+                    }
+
+                    var target = unitPlay.SwingTarget!;
+                    var amount = unitPlay.SwingAmount;
+                    var reach = unitPlay.AttackRange + unitPlay.RangeBuffer;
+                    var dx = XOf(target) - XOf(made);
+                    var dy = YOf(target) - YOf(made);
+                    var hits = !Gone(target) && !HiddenOrLoaded(target) && !IsInvulnerable(target) && dx * dx + dy * dy <= reach * reach + 1.0f;
+                    DropSwing(unitPlay, !hits);
+                    if (hits)
+                    {
+                        Release(made, unitPlay, target, amount);
+                        RunDamageZero();
+                    }
+                }
+            }
+        }
+
+        /// <summary>A swing's hit: a hit with no missile, or one whose way (the distance less the launch Y) is short, lands now; else the missile leaves, from the launch Y in front of the attacker, and turns after its target all the way (seen 11-19).</summary>
+        private void Release(unit made, PlayedUnit unitPlay, unit target, float amount)
+        {
+            var dx = XOf(target) - XOf(made);
+            var dy = YOf(target) - YOf(made);
+            var distance = Maths.Sqrt(dx * dx + dy * dy);
+            if (!(unitPlay.MissileSpeed > 0.0f) || distance - unitPlay.LaunchY <= LandsAtLaunch)
+            {
+                Hurt(made, target, amount, true, SwingAttackType, NormalDamageType, 0);
+                return;
+            }
+
+            var flight = new Flight();
+            flight.Source = made;
+            flight.Target = target;
+            flight.Amount = amount;
+            flight.Speed = unitPlay.MissileSpeed;
+            flight.X = XOf(made) + dx / distance * unitPlay.LaunchY;
+            flight.Y = YOf(made) + dy / distance * unitPlay.LaunchY;
+            flights.Add(flight);
         }
 
         /// <summary>How far the middle of a unit's white damage has moved from the number it was made with; 0 when it has not.</summary>
@@ -725,7 +884,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a squared distance, centre to centre, among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden or loaded unit; of two as near, the one made first.</summary>
+        /// <summary>The nearest living enemy of the unit within a squared distance, centre to centre, among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float reachSquared)
         {
             var x = XOf(made);
@@ -736,7 +895,7 @@ namespace Moonwell
             for (var i = 0; i < madeUnits.Count; i++)
             {
                 var other = madeUnits[i];
-                if (other == made || !played.ContainsKey(other) || Gone(other) || IsHelperUnit(other) || HiddenOrLoaded(other))
+                if (other == made || !played.ContainsKey(other) || Gone(other) || IsHelperUnit(other) || HiddenOrLoaded(other) || IsInvulnerable(other))
                 {
                     continue;
                 }
@@ -764,6 +923,17 @@ namespace Moonwell
         private bool HiddenOrLoaded(unit unit)
         {
             return HiddenUnits.Contains(unit) || LoadedIn.ContainsKey(unit);
+        }
+
+        /// <summary>A missile in the air: who loosed it, whom it follows, the damage it deals on landing and where it is.</summary>
+        private sealed class Flight
+        {
+            public unit Source = null!;
+            public unit Target = null!;
+            public float Amount;
+            public float Speed;
+            public float X;
+            public float Y;
         }
 
         /// <summary>Whether a unit acquires enemies: it has an acquisition range and a damage.</summary>
@@ -841,6 +1011,33 @@ namespace Moonwell
 
         /// <summary>The first step it may swing at again.</summary>
         public int NextSwing;
+
+        /// <summary>The seconds from a swing's start to its hit, or to the missile's launch; 0 lands the hit in the swing's own step.</summary>
+        public float DamagePoint;
+
+        /// <summary>The speed of its attack's missile; 0 for a hit with no flight.</summary>
+        public float MissileSpeed;
+
+        /// <summary>How far in front of it the missile starts.</summary>
+        public float LaunchY;
+
+        /// <summary>How far past its range a target may stand at the damage point and still be hit.</summary>
+        public float RangeBuffer;
+
+        /// <summary>Whether a swing is under way: started, its damage point not reached.</summary>
+        public bool Swinging;
+
+        /// <summary>The unit the swing under way aims at.</summary>
+        public unit? SwingTarget;
+
+        /// <summary>The damage the swing under way deals, drawn at its start.</summary>
+        public float SwingAmount;
+
+        /// <summary>The step the swing under way reaches its damage point at.</summary>
+        public int SwingLands;
+
+        /// <summary>The step the unit could swing at before the swing under way, which a dropped swing gives back.</summary>
+        public int SwingRefund;
 
         /// <summary>The unit its order or its acquiring aims at; null for none.</summary>
         public unit? Target;

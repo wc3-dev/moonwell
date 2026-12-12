@@ -24,6 +24,18 @@ namespace Moonwell
         /// <summary>The seconds from one swing to the next, rounded to whole steps.</summary>
         public float AttackCooldown;
 
+        /// <summary>The seconds from the start of a swing (the attacked event) to its hit, or to the missile's launch for a ranged unit; on .NET the object data's Attack 1 - Animation Damage Point. 0, which numbers a test gives and a type with no object data keeps, lands the hit in the swing's own step. Divided by 1 + the attack speed bonus as the cooldown is.</summary>
+        public float AttackDamagePoint;
+
+        /// <summary>The speed of the attack's missile, a second; 0 for a hit with no flight (a melee or an instant weapon, whatever the object data's speed reads), which lands at the damage point. On .NET the object data's Attack 1 - Projectile Speed for a weapon that is neither normal nor instant.</summary>
+        public float AttackMissileSpeed;
+
+        /// <summary>How far in front of the attacker the missile starts, taken off the way it flies; on .NET the object data's Projectile Launch - Y. A way of 90 or less lands with the launch (seen 11-19).</summary>
+        public float AttackLaunchY;
+
+        /// <summary>How far past the attack range, centre to centre, a target may stand when the hit would land and still be hit; on .NET the object data's Attack 1 - Range Motion Buffer. Not checked in the game beyond a footman's hit landing at 300 and not at 500.</summary>
+        public float AttackRangeBuffer = 250.0f;
+
         /// <summary>How far an idle unit looks for an enemy to attack; 0 looks for none.</summary>
         public float AcquisitionRange;
 

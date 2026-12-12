@@ -94,6 +94,7 @@ namespace Moonwell.Testing
             AddCombat(list);
             AddAITools(list);
             AddSimulation(list);
+            AddAttackTiming(list);
             AddAbilitiesAndControl(list);
             AddUnitPlayerReads(list);
             AddCatchAndOpen(list);
@@ -352,9 +353,36 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-melee", Run = SimulationHideFightCases.HideWithAnOrderedAttack });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-arrow", Run = SimulationHideFightCases.HideWithAnOrderedShot });
             list.Add(new Case { Name = "simulation.hide-mid-fight.backswing", Run = SimulationHideFightCases.HideInTheBackswing });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.unload-fights-again", Run = SimulationHideFightCases.UnloadedUnitFightsAgain });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.shown-fights-within-acquisition-range", Run = SimulationHideFightCases.ShownAgainFightsOnlyWithinAcquisitionRange });
         }
 
         /// <summary>Adds the cases for the AI package: brains, their loop, facts and blackboards, brain orders, full control, and utility AI.</summary>
+        private static void AddAttackTiming(List<Case> list)
+        {
+            list.Add(new Case { Name = "simulation.attack-timing.melee-hit-after-the-damage-point", Run = SimulationAttackTimingCases.MeleeHitLandsADamagePointAfterTheSwing });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-after-the-flight", Run = SimulationAttackTimingCases.ArrowLandsAfterTheFlight });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-close-lands-at-once-far-flies", Run = SimulationAttackTimingCases.ArrowFromCloseLandsAtOnceAndFromFarFlies });
+            list.Add(new Case { Name = "simulation.attack-timing.instant-weapon-no-flight", Run = SimulationAttackTimingCases.InstantWeaponHasNoFlight });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-follows-a-walking-target", Run = SimulationAttackTimingCases.ArrowFollowsATargetThatWalksAway });
+            list.Add(new Case { Name = "simulation.attack-timing.swing-on-a-target-moved-away", Run = SimulationAttackTimingCases.SwingFollowsATargetMovedAwayToAPoint });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-not-loosed-at-a-far-target", Run = SimulationAttackTimingCases.ArrowNotLoosedAtATargetMovedFarAway });
+            list.Add(new Case { Name = "simulation.attack-timing.target-killed-before-the-hit", Run = SimulationAttackTimingCases.TargetKilledBeforeTheHitTakesNone });
+            list.Add(new Case { Name = "simulation.attack-timing.target-killed-in-flight", Run = SimulationAttackTimingCases.TargetKilledInFlightTakesNoArrow });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-before-the-hit", Run = SimulationAttackTimingCases.InvulnerableTargetIsLetAloneBeforeTheHit });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight", Run = SimulationAttackTimingCases.InvulnerableInFlightTheArrowLandsForNothing });
+            list.Add(new Case { Name = "simulation.attack-timing.hidden-target-takes-no-hit", Run = SimulationAttackTimingCases.HiddenTargetTakesNoSwingNorArrow });
+            list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
+            list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });
+            list.Add(new Case { Name = "simulation.attack-timing.paused-before-the-hit", Run = SimulationAttackTimingCases.PausedBeforeTheHitDealsNoneAndSwingsAgainWhenFreed });
+            list.Add(new Case { Name = "simulation.attack-timing.attacker-killed-or-removed-before-the-hit", Run = SimulationAttackTimingCases.AttackerKilledOrRemovedBeforeTheHitDealsNone });
+            list.Add(new Case { Name = "simulation.attack-timing.hidden-attacker-swing-lands", Run = SimulationAttackTimingCases.HiddenAttackerSwingLands });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-whatever-the-archer-does", Run = SimulationAttackTimingCases.ArrowInTheAirLandsWhateverTheArcherDoes });
+            list.Add(new Case { Name = "simulation.attack-timing.dead-archers-arrow-keeps-its-credit", Run = SimulationAttackTimingCases.ArrowOfADeadArcherKeepsItsCredit });
+            list.Add(new Case { Name = "simulation.attack-timing.kill-credit", Run = SimulationAttackTimingCases.HitThatKillsGivesTheAttackerTheKill });
+            list.Add(new Case { Name = "simulation.attack-timing.attack-speed-divides-the-damage-point", Run = SimulationAttackTimingCases.AttackSpeedDividesTheDamagePoint });
+        }
+
         private static void AddAI(List<Case> list)
         {
             list.Add(new Case { Name = "ai.brains.think-on-each-actor", Run = BrainCases.ThinkOnEachActor });

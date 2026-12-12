@@ -26,7 +26,9 @@ namespace Moonwell.Testing
     /// <summary>
     /// Cases for what the simulation does with a unit hidden or loaded in the middle of a fight, on the run p42-hide-mid-fight of
     /// 12-12: H is hidden (ShowUnit false) or loaded while it and its attacker T are already hitting each other. Each case asks
-    /// what the run showed of its twin (c1 to c8), with the times of the run: the hide comes after T's second attack on H.
+    /// what the run showed of its twin (c1 to c8), with the times of the run: the hide comes after T's second attack on H. The
+    /// types play by the numbers the game read for them (the damage point, the archer's missile), so a swing or arrow in the air
+    /// at the hide is in the air here too; the last cases are what the runs p43-fight-a and p43-fight-b of 12-13 showed.
     /// </summary>
     public static class SimulationHideFightCases
     {
@@ -64,8 +66,8 @@ namespace Moonwell.Testing
         {
             var pair = new Pair();
             var sim = Simulation.Start();
-            sim.SetNumbers(Footman, new UnitNumbers { Life = 420.0f, MoveSpeed = 270.0f, AttackRange = 90.0f, AttackCooldown = 1.35f, Damage = 12, DamageDice = 1, DamageSides = 2, AcquisitionRange = 500.0f });
-            sim.SetNumbers(Archer, new UnitNumbers { Life = 275.0f, MoveSpeed = 270.0f, AttackRange = 500.0f, AttackCooldown = 1.5f, Damage = 9, DamageDice = 1, DamageSides = 2, AcquisitionRange = 800.0f });
+            sim.SetNumbers(Footman, new UnitNumbers { Life = 420.0f, MoveSpeed = 270.0f, AttackRange = 90.0f, AttackCooldown = 1.35f, Damage = 12, DamageDice = 1, DamageSides = 2, AcquisitionRange = 500.0f, AttackDamagePoint = 0.5f });
+            sim.SetNumbers(Archer, new UnitNumbers { Life = 275.0f, MoveSpeed = 270.0f, AttackRange = 500.0f, AttackCooldown = 1.5f, Damage = 9, DamageDice = 1, DamageSides = 2, AcquisitionRange = 800.0f, AttackDamagePoint = 0.72f, AttackMissileSpeed = 900.0f, AttackLaunchY = 62.0f });
             var type = ranged ? Archer : Footman;
             pair.Sim = sim;
             pair.Hit = ranged ? ArcherHit : FootmanHit;
@@ -92,11 +94,12 @@ namespace Moonwell.Testing
             Steps(pair.Sim, steps);
         }
 
-        /// <summary>The checks every hide case shares, from the run: H's life does not fall after the hide, and T attacks H no more while H is gone. Not checked here: the game's swing or arrow in the air at the hide (c3, c4, c5, c6, c7) did not land, so H kept one hit less than the simulation's H has, which deals a swing's damage at the swing and has no damage point or flight (an open point in the guide).</summary>
-        private static void AfterTheHide(Pair pair, float hLifeAtHide)
+        /// <summary>The checks every hide case shares, from the run: H's life does not fall after the hide, and T attacks H no more while H is gone. The swing or arrow in the air at the hide (c3, c4, c5, c6, c7) did not land, so H keeps only the hits that had landed before it: the given number, each within half a point of the middle of a hit.</summary>
+        private static void AfterTheHide(Pair pair, float hLifeAtHide, int landed)
         {
             Steps(pair.Sim, 250);
             Expect.True(pair.H.Life >= hLifeAtHide - 0.001f, "H lost no life after the hide");
+            Expect.True(System.Math.Abs(pair.H.Life - (pair.FullLife - landed * pair.Hit)) <= landed * 0.5f + 0.01f, "H kept " + landed + " hit(s) and not the swing or arrow in the air: its life " + pair.H.Life + " of " + pair.FullLife);
             Expect.Equal(2, pair.TSwings.OnIt, "T made no third attack on H while it was gone");
         }
 
@@ -127,7 +130,7 @@ namespace Moonwell.Testing
             var hSwings = pair.HSwings.Swings;
             pair.H.IsHidden = true;
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 1);
             Expect.True(pair.HSwings.OnIt > hSwings || pair.HSwings.Swings > hSwings, "the hidden H went on attacking T");
             Expect.True(pair.T.Life < tLife, "and T lost life after the hide");
         }
@@ -140,7 +143,7 @@ namespace Moonwell.Testing
             var tLife = pair.T.Life;
             pair.H.IsHidden = true;
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 1);
             Expect.True(pair.T.Life < tLife, "the hidden H went on shooting T");
         }
 
@@ -154,7 +157,7 @@ namespace Moonwell.Testing
             var hSwings = pair.HSwings.Swings;
             pair.Sim.World.Load(pair.H.Handle, transport.Handle);
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 1);
             Expect.Equal(hSwings, pair.HSwings.Swings, "loaded H attacked no more");
             Expect.Near(tLife, pair.T.Life, "T lost no life after the load");
             Expect.Near(50.0f, pair.T.X, "T stood where it was");
@@ -169,7 +172,7 @@ namespace Moonwell.Testing
             var tLife = pair.T.Life;
             pair.H.IsHidden = true;
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 1);
             Expect.True(pair.T.Life < tLife, "the hidden H went on attacking T");
             pair.H.IsHidden = false;
             Steps(pair.Sim, 50);
@@ -184,7 +187,7 @@ namespace Moonwell.Testing
             var tLife = pair.T.Life;
             pair.H.IsHidden = true;
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 1);
             Expect.True(pair.T.Life < tLife, "the hidden H went on shooting T");
         }
 
@@ -196,12 +199,51 @@ namespace Moonwell.Testing
             var tLife = pair.T.Life;
             pair.H.IsHidden = true;
             var hLife = pair.H.Life;
-            AfterTheHide(pair, hLife);
+            AfterTheHide(pair, hLife, 2);
             Expect.Near(pair.FullLife - 2.0f * pair.Hit, pair.H.Life, "H keeps both hits, the second had landed");
             Expect.True(pair.T.Life < tLife, "the hidden H went on attacking T");
             pair.H.IsHidden = false;
             Steps(pair.Sim, 50);
             Expect.True(pair.TSwings.OnIt > 2, "T attacks H again within a second of the show");
+        }
+
+        /// <summary>A unit unloaded in the middle of a fight fights again (seen 12-13, p43-fight-a, U8 to U10: out of the zeppelin, it acquired T 0.02 s later, T acquired it 0.08 s after that, and both swung within 0.2 s): H loaded 0.2 s after T's second swing, let out 3.5 s later, and T and H hit each other within a second.</summary>
+        public static void UnloadedUnitFightsAgain(FakeWorld world)
+        {
+            var pair = Fighters(false, false);
+            var transport = Unit.Create(Footman, Player.One, 2500.0f, 0.0f, Game.Instance);
+            WaitAfterSecondAttack(pair, 10);
+            pair.Sim.World.Load(pair.H.Handle, transport.Handle);
+            Steps(pair.Sim, 175);
+            var tSwings = pair.TSwings.OnIt;
+            var hSwings = pair.HSwings.Swings;
+            Expect.Equal(2, tSwings, "T swung no more while H was aboard");
+            pair.Sim.World.LetOut(pair.H.Handle);
+            Steps(pair.Sim, 50);
+            Expect.True(pair.TSwings.OnIt > tSwings, "T attacked H within a second of the unload");
+            Expect.True(pair.HSwings.Swings > hSwings, "and H attacked within a second of it");
+        }
+
+        /// <summary>Shown again, T acquires H where H stands within its acquisition range and fights on, and does not where it is beyond it (seen 12-13, p43-fight-a, A4 and A6: T walked 300 and 600 from H and acquired it 0.4 and 0.1 s after the show; A7: 1100 from H, acquisition range 800, nothing came). Footmen, acquisition range 500, 300 and 800 away.</summary>
+        public static void ShownAgainFightsOnlyWithinAcquisitionRange(FakeWorld world)
+        {
+            var near = Fighters(false, false);
+            near.H.IsHidden = true;
+            near.T.OrderAt("move", 300.0f, 0.0f);
+            Steps(near.Sim, 150);
+            var before = near.TSwings.OnIt;
+            near.H.IsHidden = false;
+            Steps(near.Sim, 100);
+            Expect.True(near.TSwings.OnIt > before, "T, 250 from H, acquired it and attacked it");
+            var far = Fighters(false, false);
+            far.H.IsHidden = true;
+            far.H.Stop();
+            far.T.OrderAt("move", 800.0f, 0.0f);
+            Steps(far.Sim, 250);
+            var kept = far.TSwings.OnIt;
+            far.H.IsHidden = false;
+            Steps(far.Sim, 100);
+            Expect.Equal(kept, far.TSwings.OnIt, "T, 750 from H, did not attack it");
         }
     }
 }
