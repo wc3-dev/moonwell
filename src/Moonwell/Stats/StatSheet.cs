@@ -1047,9 +1047,11 @@ namespace Moonwell
         /// <summary>Takes this holder's own least of the stat off, so the stat's own holds again.</summary>
         internal void ResetLeast(Stat stat)
         {
-            if (leasts != null && leasts.Remove(stat))
+            if (leasts != null && leasts.ContainsKey(stat))
             {
+                // The total before is read while the least still holds.
                 var before = Before(stat);
+                leasts.Remove(stat);
                 Changed(stat, before);
             }
         }
