@@ -2670,6 +2670,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "boards.cells", Run = BoardCases.Cells });
             list.Add(new Case { Name = "boards.rows", Run = BoardCases.Rows });
+            list.Add(new Case { Name = "boards.discarded-cell-writes-nothing", Run = BoardCases.DiscardedCellWritesNothing });
             list.Add(new Case { Name = "boards.newest", Run = BoardCases.Newest });
             list.Add(new Case { Name = "boards.shown-to", Run = BoardCases.ShownTo });
             list.Add(new Case { Name = "boards.tooltips", Run = BoardCases.Tooltips });

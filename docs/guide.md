@@ -5285,7 +5285,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   lines show, and after that when the map calls it, as in `Every` above.
 - `Board.Create(title, columns, rows, scope)` makes a board of empty cells. `board[row, column]`, from 0, has `Text`,
   `Icon` (none unless set), `Color` (white unless set) and `Width`; `Title`, `Rows` and `Columns` are read and set. A cell
-  outside the board is reported. Colour codes work in a text.
+  outside the board is reported. A cell kept past a change of `Rows` or `Columns` that took its place away is not the
+  board's any more: writing to it shows nothing, even once the board grows again (a development build reports it), so
+  read `board[row, column]` again after a resize. Colour codes work in a text.
 - A player sees one multiboard, the newest shown to them; when it ends, or is set `Visible = false`, the one before
   shows again, and set `Visible` again it is the newest (seen). A board hides while the game's tooltip for a button
   shows, as it would cover it and no frame change puts it under (seen): `HidesForTooltips = false` keeps it.
