@@ -2664,8 +2664,8 @@ namespace Moonwell
                 return AddComponent(buff, heldBy);
             }
 
-            // An ended buff is reported and left as it is, also where it would refresh one on the unit.
-            if (buff.HasEnded && Refuses(buff, "Apply"))
+            // An ended buff, or one on another unit, is reported and left as it is, also where it would refresh one on this unit. One on this unit that applies itself again refreshes itself.
+            if ((buff.HasEnded || (buff.actor != null && buff.actor != this)) && Refuses(buff, "Apply"))
             {
                 return buff;
             }
