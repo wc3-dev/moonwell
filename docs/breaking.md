@@ -11,6 +11,11 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.41.0
 
+- **Build error:** **MW0071** is a new error. A `for` loop bounded by a collection's `Count` or `Length` whose body
+  changes that collection's size (`Add`, `RemoveAt`, `Clear`, `Enqueue` and the like) is refused, because the game's
+  Lua reads the bound once, before the first pass, where .NET reads it on every pass. Write a `while` that reads the
+  count on each pass, or loop over a copy (`list.ToList()`); `#pragma warning disable MW0071` around one loop turns it
+  off there. A call directly before `break`, `return` or `throw` is not reported.
 - A component added during the game's start is now started in the same start.
 - `unit.Apply(buff)` with a buff object that is on another unit is refused and reported.
 - `player.Select(unit)` on a dead, hidden or Locust unit no longer clears the selection.
@@ -78,6 +83,9 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.32.0
 
+- An Ankh of Reincarnation's revive now runs `Hero.OnRevived`, `UnitComponent.OnRevived` and
+  `MapComponent.OnHeroRevived`: the game fires no revive event for it, so Moonwell watches a hero that used one until
+  it is alive again (up to 12 s). A map's handlers run where they did not before.
 - `moonwell build`, `run`, `watch`, `clean`, `objects` and `import --terrain` pass the command on to the Moonwell
   version the map is pinned to, from a local tool manifest or a side-by-side install, or name the command that
   installs it.
@@ -291,6 +299,12 @@ analyzer's rules" shows a rejected line and what to write instead for every rule
 - A fighter no longer meets Neutral Passive's units unless its `Fights` says so. Its `Fights` filter starts as
   `unit => unit.Owner != Player.NeutralPassive`; set it to null to fight every unit.
 - The game rules (MW0004 and the rest) stay silent in a test project.
+
+## 0.21.6
+
+- `transport.Load(unit)` called for several units in one instant boarded only one. `Load` now orders the unit to
+  board the transport, so every unit asked for goes in, a zeppelin fetching them one after another and a burrow taking
+  them as they arrive.
 
 ## 0.21.5
 
