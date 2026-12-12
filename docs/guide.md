@@ -4020,6 +4020,34 @@ public class GuardTests
   unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
   within that range, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. A unit under
   a brain's full control is put on hold position at that moment instead, as in the game.
+- A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
+  the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
+  a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
+  rounded to whole steps. A melee unit's hit lands then. A ranged unit's missile leaves then (a weapon type other than
+  normal or instant, at `Attack1ProjectileSpeed`, starting `ProjectileLaunchY` in front of the unit) and turns after its
+  target all the way, landing when it gets there: an archer's 300 away lands 50 steps, 1.00 s, after the swing where the
+  game's read 0.99 s. A way (the distance less the launch Y) of 90 or less lands with the damage point, no flight;
+  a rifleman's instant weapon has none. A type with no damage point (numbers a test gives without
+  `UnitNumbers.AttackDamagePoint`, which is 0) lands its hit in the swing's own step and has no flight, as every
+  swing did before 0.43.0; `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` are the other numbers, read from
+  the object data on .NET. Only the first weapon is played, and the backswing is not: nothing the game showed depended
+  on it (not checked in the game: a move or stop in the backswing).
+  - A swing that has not reached its damage point is dropped, nothing dealt, when its attacker is given any order (a
+    stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
+    a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
+    which the game showed for a stop, a move, a pause and a storm bolt's stun (the stun is not simulated). A hidden
+    attacker's swing lands: the game's did.
+  - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
+    when the target is dead, hidden, loaded, invulnerable, or farther than the attack range and the buffer (`AttackRangeBuffer`,
+    the object data's Range Motion Buffer, 250 for a footman: its hit landed on a target put 300 away and not on one put 500
+    away; not checked in the game between those, nor for ranged units except an archer's target put 900 away). The attack
+    order then ends, as it does against a hidden unit, unless the target is only out of reach: the attacker chases.
+  - A missile in the air is not its attacker's any more: it lands whatever the attacker is then given, a stop, a move,
+    a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
+    killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
+    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 with its damage events. A missile that
+    follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
+    not checked in the game: a target put away while the missile flies.
 - A hidden unit and a unit loaded into a transport are out of the play's fights (seen 12-12): an idle one acquires
   nothing, no unit acquires it or holds position and swings at it, and an idle pair with one hidden does nothing for as
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
@@ -4030,25 +4058,31 @@ public class GuardTests
   where the game's ordered attacker walked up to the hidden unit's place and went on trying for seconds). A hidden unit
   that is already fighting goes on swinging at its enemy, and hurts it (seen 12-12 in four fights, the first
   hit 0.36 s to 1.02 s after the hide); a unit loaded in the middle of a fight is given the stop order and attacks no
-  more (seen 12-12). The simulation has no damage point and no missile flight: a swing's damage lands at the swing. The
-  game's lands a damage point later (a footman's 0.5 s) or when the arrow arrives, and a swing or arrow in the air
-  when its target is hidden or loaded does not land at all (seen 12-12), so the simulation's target has taken that last
-  hit, which the game's did not.
-  Not seen in the game, and played as for a shown unit: a unit unloaded again (the game's `unloadall` left the cargo
-  loaded for the three seconds read), and hold position or the other orders against a hidden target.
+  more (seen 12-12). A swing or arrow in the air when its target is hidden or loaded does not land (seen 12-12 and 12-13),
+  and since 0.43.0 the simulation's does not either: the target keeps the hits that had landed before. A loaded unit's
+  own swing is dropped by the stop order it is given. A unit let out of its transport (`sim.World.LetOut`) is
+  an idle unit again, and it and its enemy acquire each other and fight on (seen 12-13: the game's zeppelin let the cargo out
+  0.05 s after a target order or an `unloadall` at a point, and both acquired within 0.1 s). The simulation has no unload
+  orders; the game's `IssueImmediateOrder` of `unloadall` and `unloadallinstant` left the cargo loaded (seen 12-13). Shown again,
+  an attacker that walked away acquires its enemy again within its acquisition range and not beyond it (seen 12-13).
+  Not checked in the game, and played as for a shown unit: hold position and the other orders against a hidden target.
+  Not played as the game's: a hidden attacker's next swings come at the cooldown, where the game's came 1.5 s to 1.9 s apart
+  for a footman, and it chases at its speed to any distance, where the game's followed to 800 and not to 1200; an
+  ordered attacker's give-up on a hidden target (a footman's went on for 12 s, an archer's gave up after 3 s) is the
+  order ending in range; an acquired archer pair did not fight in the game's run at 400 apart where the simulation's does.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
   takes no life, and `healer.Heal(target, amount)` runs its two stages. The armor is the game's: it cuts only damage
   type normal, so a before-armor reaction that changes `hit.Armor` or `hit.DamageKind` changes the hit. Attack types,
-  defense types and weapon types are carried through the reactions and change no amount, and a hit lands at its swing,
-  with no damage point or flight. A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
+  defense types and weapon types are carried through the reactions and change no amount, and a hit lands at its damage
+  point or when its missile arrives (since 0.43.0). A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
   reaction to damage plays as it did before, apart from damage from code: a hit of damage type normal now loses armor,
   where magic, the default, never did.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
-  3.0.1.24371); turning, vision, buffs, and what spells do; an attack's damage point and a missile's flight
-  (a swing lands at once); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
+  3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
+  not follow (an artillery shell), and a stun; what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
   evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not

@@ -30,6 +30,20 @@ the notes of each release and from the guide's "since" remarks.
 - **`moonwell resize` leaves a boundary inside the old playable area alone.** 0.42.0 cleared the corner's first border mark on
   every corner outside the new margins, also a boundary the mapper painted inside the playable area; now only the old
   ground's own margins lose their marks, and a painted boundary (either mark) stays, as its pathing cells do.
+- **A simulated attack lands a damage point after the swing, and an arrow flies.** A swing dealt its damage in the step the
+  attacked event came in; the game's lands it a damage point later for a melee unit (a footman's 0.50 s) and, for a ranged
+  one, when the missile arrives (an archer's 0.72 s, then the way less its launch over 900 a second: 1.00 s at 300 away).
+  A simulation now plays a unit type by its object data's damage point, weapon type, missile speed and launch Y, and
+  `UnitNumbers` has `AttackDamagePoint`, `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` for numbers a test
+  gives. There is no switch for the whole simulation. For a map's own simulation tests this changes: a hit lands
+  later by the damage point or the flight, so a test that waits a fixed time for it may find none yet, and a count of
+  hits over a fixed time may be one less; a unit that dies, is
+  removed, is paused or is given another order (a stop, a move, an attack again) before its damage point deals no hit; a
+  target that is hidden, loaded, dead or invulnerable before the hit takes none; an arrow in the air lands whatever its
+  archer is then given, with the archer as the killer even if it died. To wait for a hit, run until its effect shows
+  (`sim.RunUntil(() => target.Life < before, 3.0f)`) or the reaction hears it (`OnDamaged`), rather than a number of
+  steps after the swing (`OnAttacking`). A type given numbers with `AttackDamagePoint` left at 0 (the default) lands its
+  hit in the swing's own step as before, with no flight.
 
 ## 0.42.0
 
