@@ -1141,16 +1141,51 @@ namespace Moonwell
         /// <summary>This machine's player files, by their path in CustomMapData: the pieces written.</summary>
         public Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
 
-        /// <summary>Keeps a player file's pieces, replacing the file.</summary>
+        /// <summary>Keeps a player file's pieces, replacing the file: the game has one file at a path, whichever call wrote it last.</summary>
         public void WritePreload(string path, IReadOnlyList<string> pieces)
         {
+            Forget(path);
             Files[path] = new List<string>(pieces);
         }
 
-        /// <summary>A copy of a player file's pieces; null when there is none.</summary>
+        /// <summary>A copy of a player file's pieces; null when there is none. The game reads them through Moonwell's own store ability, so a file written through another ability has none.</summary>
         public List<string>? ReadPreload(string path)
         {
-            return Files.TryGetValue(path, out var pieces) ? new List<string>(pieces) : null;
+            return ReadPreload(path, "AMWf");
+        }
+
+        /// <summary>
+        /// The key a path is kept under in a store, found as Windows finds a file: in any case, with / and \ the same; null when
+        /// the store has none.
+        /// </summary>
+        private static string? KeyOf(Dictionary<string, List<string>> store, string path)
+        {
+            var wanted = path.Replace('/', '\\').ToLower();
+            foreach (var key in store.Keys)
+            {
+                if (key.Replace('/', '\\').ToLower() == wanted)
+                {
+                    return key;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Drops the file at a path from both stores, as writing a file over it does.</summary>
+        private void Forget(string path)
+        {
+            var kept = KeyOf(Files, path);
+            if (kept != null)
+            {
+                Files.Remove(kept);
+            }
+
+            var raw = KeyOf(RawFiles, path);
+            if (raw != null)
+            {
+                RawFiles.Remove(raw);
+            }
         }
 
         /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
@@ -1159,26 +1194,38 @@ namespace Moonwell
         /// <summary>Keeps a file's Preload texts as they are, replacing the file.</summary>
         public void WritePreloadTexts(string path, IReadOnlyList<string> texts)
         {
+            Forget(path);
             RawFiles[path] = new List<string>(texts);
         }
 
         /// <summary>
         /// A file's pieces read through an ability's tooltips, as the game does: each kept text that sets a tooltip of the ability
         /// (<c>call BlzSetAbilityTooltip('A000', "piece", 3)</c>) puts its piece at its level, the extended tooltips after the
-        /// first 100; the pieces are read from the first until one is missing. A file the runtime wrote is its own pieces for
-        /// the store ability. Null when there is no file or no piece.
+        /// first 100; the pieces are read from the first until one is missing. An ability that keeps one tooltip for every level (Ahea) reads null, reported in a development build, as the game's reader does. A file the runtime wrote sets only the store
+        /// ability's tooltips, so it is its own pieces for that ability and nothing for another. Null when there is no file or no piece.
         /// </summary>
         public List<string>? ReadPreload(string path, string ability)
         {
-            if (Files.TryGetValue(path, out var written))
+            // shortcut: only Ahea is known to keep one tooltip for every level (seen 12-11); the object data of other abilities is not read, and the Lua build has none, so any other ability reads as one with a tooltip for each level.
+            if (ability == "Ahea")
             {
-                return ability == "AMWf" ? new List<string>(written) : null;
+                Dev.Report("PlayerFile.ReadPieces", ability + " keeps one tooltip for every level (as Ahea does), so the pieces of a file cannot be told apart: use an ability with a tooltip for each level, such as AHbz");
+                return null;
             }
 
-            if (!RawFiles.TryGetValue(path, out var texts))
+            var writtenKey = KeyOf(Files, path);
+            if (writtenKey != null)
+            {
+                return ability == "AMWf" ? new List<string>(Files[writtenKey]) : null;
+            }
+
+            var rawKey = KeyOf(RawFiles, path);
+            if (rawKey == null)
             {
                 return null;
             }
+
+            var texts = RawFiles[rawKey];
 
             var set = new Dictionary<int, string>();
             foreach (var text in texts)

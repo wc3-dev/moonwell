@@ -74,7 +74,12 @@ namespace Moonwell
 
                 // Where it crosses the circle, or at its start if that is inside: then on the circle beside it, so a map that
                 // moves its object to the hit's point keeps it on the surface, however a float rounds its steps.
-                var at = c > 0f ? (-b - Trig.Sqrt(b * b - 4f * a * c)) / (2f * a) : 0f;
+                var at = 0f;
+                if (c > 0f && !Entry(fx, fy, dx, dy, a, radius, out at))
+                {
+                    at = 0f;
+                }
+
                 var px = fx + dx * at;
                 var py = fy + dy * at;
                 var length = Trig.Sqrt(px * px + py * py);
@@ -91,22 +96,35 @@ namespace Moonwell
                 return false;
             }
 
-            var discriminant = b * b - 4f * a * c;
-            if (discriminant < 0f)
-            {
-                hit = Miss();
-                return false;
-            }
-
-            var t = (-b - Trig.Sqrt(discriminant)) / (2f * a);
-            if (t < 0f || t > 1f)
+            var reaches = Entry(fx, fy, dx, dy, a, radius, out var t);
+            if (!reaches || t < 0f || t > 1f)
             {
                 hit = Miss();
                 return false;
             }
 
             var point = new Vector2(from.X + dx * t, from.Y + dy * t);
-            hit = new RayHit(point, new Vector2((point.X - center.X) / radius, (point.Y - center.Y) / radius), t);
+            hit = new RayHit(point, new Vector2(point.X - center.X, point.Y - center.Y).Normalized(), t);
+            return true;
+        }
+
+        /// <summary>
+        /// The fraction where a line from (fx, fy) from the center, along (dx, dy) of length squared <paramref name="a"/>,
+        /// first meets the circle, and whether it does. Worked from the line's closest point to the center, whose
+        /// distance comes from a cross product, not from the quadratic's discriminant: a float loses the small difference of
+        /// that on a ray tens of thousands long (a ray 0.4 outside a circle of 32 hit it).
+        /// </summary>
+        private static bool Entry(float fx, float fy, float dx, float dy, float a, float radius, out float t)
+        {
+            var cross = fx * dy - fy * dx;
+            var half = radius * radius - cross * cross / a;
+            if (!(half >= 0f))
+            {
+                t = 0f;
+                return false;
+            }
+
+            t = -(fx * dx + fy * dy) / a - Trig.Sqrt(half / a);
             return true;
         }
 

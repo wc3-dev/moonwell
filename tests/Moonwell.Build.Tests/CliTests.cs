@@ -178,6 +178,16 @@ namespace Moonwell.Build.Tests
 
         [Theory]
         [InlineData("--out needs a path", "build", "--out")]
+        [InlineData("--out needs a path", "build", "--out", "--release")]
+        [InlineData("--out needs a path", "watch", "--out", "--run")]
+        [InlineData("--game needs the game's exe", "run", "--game", "--release")]
+        [InlineData("--graphics takes classic, reforged, 0 or 2", "run", "--graphics", "--release")]
+        [InlineData("--namespace needs a name", "new", "One", "--namespace", "--size", "128", "128")]
+        [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "--namespace", "X")]
+        [InlineData("--game needs the game's folder", "game", "find", "x", "--game", "--strict")]
+        [InlineData("--out needs a path", "game", "extract", "x", "--out", "--strict")]
+        [InlineData("--out needs a path", "game", "scripts", "--out", "--game", "x")]
+        [InlineData("--game needs the game's folder", "mdx", "x.mdx", "--game", "--mode")]
         [InlineData("unknown option '--check-unused' for run", "run", "--check-unused")]
         [InlineData("unknown option '--strict' for game scripts", "game", "scripts", "--strict")]
         [InlineData("unknown command 'deploy'", "deploy")]
@@ -454,6 +464,71 @@ namespace Moonwell.Build.Tests
             Assert.Equal($"\"{codeNamespace}\" cannot be a namespace: use letters, digits and _ only, not starting with a digit", error.Message);
         }
 
+        [Theory]
+        [InlineData("class")]
+        [InlineData("namespace")]
+        [InlineData("int")]
+        [InlineData("null")]
+        public void new_refuses_a_reserved_keyword_as_the_namespace(string codeNamespace)
+        {
+            var error = Assert.Throws<BuildException>(() => NewMap.Write("MyMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", codeNamespace));
+
+            Assert.Equal($"\"{codeNamespace}\" cannot be a namespace: it is a reserved C# keyword", error.Message);
+        }
+
+        [Theory]
+        [InlineData("var")]
+        [InlineData("record")]
+        [InlineData("async")]
+        [InlineData("Class")]
+        public void new_takes_a_contextual_keyword_or_a_capitalized_keyword_as_the_namespace(string codeNamespace)
+        {
+            var folder = NewMap.Write("MyMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", codeNamespace);
+
+            Assert.Contains($"namespace {codeNamespace}.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+        }
+
+        [Theory]
+        [InlineData("class")]
+        [InlineData("int")]
+        public void new_makes_a_namespace_from_a_name_that_is_a_keyword_in_lower_case(string name)
+        {
+            var folder = NewMap.Write(name, folders.TemporaryFolderOutsideRepository(), "1.2.3");
+
+            var project = char.ToUpperInvariant(name[0]) + name[1..];
+            Assert.Contains($"namespace {project}.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+        }
+
+        [Fact]
+        public void new_keeps_a_name_that_holds_the_templates_name_as_it_is_given()
+        {
+            var folder = NewMap.Write("MyMoonwellMap", folders.TemporaryFolderOutsideRepository(), "1.2.3");
+
+            Assert.True(File.Exists(Path.Combine(folder, "MyMoonwellMap.csproj")));
+            Assert.Contains("Name = \"MyMoonwellMap\"", File.ReadAllText(Path.Combine(folder, "Map.cs")));
+            Assert.Contains("namespace MyMoonwellMap.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+            Assert.Contains("using MyMoonwellMap.Heroes;", File.ReadAllText(Path.Combine(folder, "Start.cs")));
+        }
+
+        [Fact]
+        public void new_keeps_the_templates_name_in_the_name_and_the_namespace_apart()
+        {
+            var folder = NewMap.Write("MoonwellMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", "Example");
+
+            Assert.Contains("Name = \"MoonwellMap\"", File.ReadAllText(Path.Combine(folder, "Map.cs")));
+            Assert.Matches(@"namespace Example\s", File.ReadAllText(Path.Combine(folder, "Map.cs")));
+            Assert.Contains("namespace Example.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+        }
+
+        [Fact]
+        public void new_does_not_read_the_version_placeholder_in_a_namespace()
+        {
+            var folder = NewMap.Write("TestMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", "MOONWELL_VERSION");
+
+            Assert.Contains("namespace MOONWELL_VERSION.Heroes", File.ReadAllText(Path.Combine(folder, "Heroes", "Champion.cs")));
+            Assert.Contains("Include=\"Moonwell.Objects\" Version=\"1.2.3\"", File.ReadAllText(Path.Combine(folder, "TestMap.csproj")));
+        }
+
         [Fact]
         public void new_refuses_a_folder_with_files()
         {
@@ -675,6 +750,45 @@ namespace Moonwell.Build.Tests
                 typeof(FileSystemWatcher).GetMethod("OnError", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
                     .Invoke(watcher, new object[] { new ErrorEventArgs(new InternalBufferOverflowException()) });
                 Assert.Equal(before + 1, Volatile.Read(ref changes));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        // J583: with --out in the project's root, the pack's own writes reached the watcher and queued a build with no edit.
+        [Theory]
+        [InlineData("Export.w3x")]
+        [InlineData("out/Export.w3x")]
+        public void the_watcher_does_not_build_for_what_a_pack_wrote_to_the_output(string relative)
+        {
+            var folder = Directory.CreateTempSubdirectory("moonwell-watch-").FullName;
+            try
+            {
+                var staged = Directory.CreateDirectory(Path.Combine(folder, "build", "staged")).FullName;
+                File.WriteAllText(Path.Combine(staged, "sample.txt"), "sample");
+                var output = Path.GetFullPath(Path.Combine(folder, relative));
+                var changes = 0;
+                using var watcher = Cli.WatchFiles(
+                    folder,
+                    () => Interlocked.Increment(ref changes),
+                    path => Cli.IsOutputFile(output, path));
+
+                Archive.Pack(staged, output);
+                Archive.Pack(staged, output);
+                Thread.Sleep(1500);
+                Assert.Equal(0, Volatile.Read(ref changes));
+
+                // A source edit still counts.
+                File.WriteAllText(Path.Combine(folder, "Bolt.cs"), "// a spell");
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (Volatile.Read(ref changes) == 0 && waited.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    Thread.Sleep(50);
+                }
+
+                Assert.NotEqual(0, Volatile.Read(ref changes));
             }
             finally
             {

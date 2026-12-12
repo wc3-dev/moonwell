@@ -255,17 +255,29 @@ namespace Moonwell
             Relayout();
         }
 
-        /// <summary>Writes a cell to the game's board; a new width or icon also lays the board out again.</summary>
+        /// <summary>Writes a cell to the game's board; a new width or icon also lays the board out again. A cell a resize has discarded writes nothing, and a development build reports it.</summary>
         internal void Write(BoardCell cell, bool layout)
         {
             if (handle != null && !HasEnded)
             {
+                if (!IsCurrent(cell))
+                {
+                    Dev.Report("Board[" + cell.Row + ", " + cell.Column + "]", "the cell was discarded by a resize of the board, so what was written to it is not shown: read the cell from the board again");
+                    return;
+                }
+
                 Runtime.World.WriteCell(handle, cell.Row, cell.Column, cell.Text, cell.Icon, cell.Color, cell.Width);
                 if (layout)
                 {
                     Relayout();
                 }
             }
+        }
+
+        /// <summary>Whether a cell is the one the board holds at its row and column now, not one a resize left behind.</summary>
+        private bool IsCurrent(BoardCell cell)
+        {
+            return cell.Row < cells.Count && cell.Column < cells[cell.Row].Count && cells[cell.Row][cell.Column] == cell;
         }
 
         // A displayed board keeps the layout it was displayed with: a new column, or a width, shows only once it is displayed
@@ -300,7 +312,7 @@ namespace Moonwell
         }
     }
 
-    /// <summary>A cell of a board: a text, an icon on its left, the text's colour and the cell's width. It lasts as long as its board has its row and column.</summary>
+    /// <summary>A cell of a board: a text, an icon on its left, the text's colour and the cell's width. It lasts as long as its board has its row and column: a cell kept past a resize that took its place away is discarded, and what is written to it is not shown (a development build reports it), even when the board grows into the place again.</summary>
     public sealed class BoardCell
     {
         private readonly Board? board;

@@ -184,13 +184,13 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Follows a unit's life, mana or experience from now on, giving the fill the theme's texture for it unless the map gave it its own; null follows nothing and empties the bar. Read 20 times a second. A unit gone or dead reads 0.</summary>
+        /// <summary>Follows a unit's life, mana or experience from now on, giving the fill the theme's texture for it unless the map gave it its own; null follows nothing and empties the bar. Read 20 times a second. A unit gone or dead reads 0, out of its most while it is dead.</summary>
         public void Follow(Unit? followed, Vital what = Vital.Life)
         {
             Take(followed, what, null, null, 0.0f);
         }
 
-        /// <summary>Follows a unit's stat out of another of its stats from now on, as an energy bar does: Follow(hero, Energy, MaxEnergy). The fill takes the theme's StatBar texture, and the text shows the stat out of the other as it does for life. It is redrawn when either stat changes on the unit, not by the 20-a-second poll. Null follows nothing and empties the bar; a unit gone reads 0.</summary>
+        /// <summary>Follows a unit's stat out of another of its stats from now on, as an energy bar does: Follow(hero, Energy, MaxEnergy). The fill takes the theme's StatBar texture, and the text shows the stat out of the other as it does for life. It is redrawn when either stat changes on the unit, not by the 20-a-second poll, which only looks for the unit going. Null follows nothing and empties the bar; a unit gone reads 0.</summary>
         public void Follow(Unit? followed, Stat followedStat, Stat outOf)
         {
             Take(followed, Vital.Life, followedStat, outOf, 0.0f);
@@ -227,7 +227,7 @@ namespace Moonwell
                 Watch();
             }
 
-            if (followedStat == null && !ticking)
+            if (!ticking)
             {
                 ticking = true;
                 KitTicks.Join(Tick);
@@ -288,11 +288,23 @@ namespace Moonwell
 
         private bool Tick()
         {
-            // A stat followed is redrawn by its changes, not by the poll.
-            if (HasEnded || unit == null || stat != null)
+            if (HasEnded || unit == null)
             {
                 ticking = false;
                 return false;
+            }
+
+            // A stat followed is redrawn by its changes, not by the poll; the poll only sees the unit go, which changes no stat.
+            if (stat != null)
+            {
+                if (unit.IsGone)
+                {
+                    Read();
+                    ticking = false;
+                    return false;
+                }
+
+                return true;
             }
 
             Read();
@@ -324,6 +336,12 @@ namespace Moonwell
                 {
                     value = vital == Vital.Mana ? unit.Mana : unit.Life;
                     max = vital == Vital.Mana ? unit.MaxMana : unit.MaxLife;
+                }
+
+                // A dead unit's vitals read 0, though the game keeps its mana and its experience.
+                if (stat == null && !unit.IsAlive)
+                {
+                    value = 0.0f;
                 }
             }
 

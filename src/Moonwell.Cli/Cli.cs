@@ -211,6 +211,14 @@ namespace Moonwell.Tool
 
             if (target.Program == null)
             {
+                // import --terrain without --write only reads the ground files, which no package's version changes: it goes on here.
+                if (options is { Command: "import", Terrain: true, Write: false })
+                {
+                    say.Message("warning", $"the map's Moonwell packages are {target.Version} and this moonwell is {Version()}; the preview only reads the ground files, so it goes on; --write and every build need one version"
+                        + (PinnedVersion.BreakingLine(target.Version, Version()) is { } breaking ? "\n" + breaking : string.Empty));
+                    return null;
+                }
+
                 throw new BuildException(target.Missing);
             }
 
@@ -354,9 +362,10 @@ namespace Moonwell.Tool
 
         /// <summary>
         /// Watches a project's files: <paramref name="changed"/> runs for a change outside <see cref="Unwatched"/>, and when the
-        /// watcher loses events, but not for a folder made or touched with no file in it changing.
+        /// watcher loses events, but not for a folder made or touched with no file in it changing, nor for a file that
+        /// <paramref name="isOwn"/> says the build itself writes (the output and its temporary file).
         /// </summary>
-        public static FileSystemWatcher WatchFiles(string folder, Action changed)
+        public static FileSystemWatcher WatchFiles(string folder, Action changed, Func<string, bool>? isOwn = null)
         {
             var watcher = new FileSystemWatcher(folder)
             {
@@ -373,7 +382,7 @@ namespace Moonwell.Tool
                 }
 
                 var first = Path.GetRelativePath(folder, change.FullPath).Split(Path.DirectorySeparatorChar)[0];
-                if (!Unwatched.Contains(first, StringComparer.OrdinalIgnoreCase))
+                if (!Unwatched.Contains(first, StringComparer.OrdinalIgnoreCase) && isOwn?.Invoke(change.FullPath) != true)
                 {
                     changed();
                 }
@@ -388,6 +397,10 @@ namespace Moonwell.Tool
             return watcher;
         }
 
+        /// <summary>Whether <paramref name="path"/> is the map archive a build writes, or the temporary file it writes it through.</summary>
+        public static bool IsOutputFile(string archivePath, string path) =>
+            string.Equals(Path.GetFullPath(path), Path.GetFullPath(archivePath), StringComparison.OrdinalIgnoreCase) || Archive.IsTemporaryOf(archivePath, path);
+
         // Builds now and again after each change to the project, until cancelled; a failed build is reported and the watch goes on.
         private static void Watch(Options options, TextWriter output, TextWriter error, Action<string, string> start, Action stop, CancellationToken cancel)
         {
@@ -398,7 +411,13 @@ namespace Moonwell.Tool
             }
 
             using var changed = new SemaphoreSlim(0);
-            using var watcher = WatchFiles(project.Folder, () => changed.Release());
+
+            // The build writes the output wherever --out points, and that may be inside the project: it is not an edit.
+            var archivePath = string.IsNullOrWhiteSpace(options.Out) ? project.ArchivePath : Path.GetFullPath(options.Out);
+            using var watcher = WatchFiles(
+                project.Folder,
+                () => changed.Release(),
+                path => IsOutputFile(archivePath, path));
             while (true)
             {
                 Report(error, () => Build(options, output, error, start));
@@ -616,7 +635,7 @@ namespace Moonwell.Tool
             for (var i = model ? 1 : 2; i < args.Length; i++)
             {
                 var argument = args[i];
-                var next = i + 1 < args.Length ? args[i + 1] : null;
+                var next = i + 1 < args.Length && IsValue(args[i + 1]) ? args[i + 1] : null;
                 if (argument == "--mode" && !options.Scripts && next is "sd" or "hd" or "de")
                 {
                     options.Mode = args[++i];
@@ -653,6 +672,11 @@ namespace Moonwell.Tool
             problem = options.Scripts || options.Path.Length > 0 ? string.Empty : $"{command} needs a {(model ? "model" : "path")}";
             return problem.Length == 0;
         }
+
+        // A value is not another option: shortcut: a path that starts with -- is not taken as a value.
+        private static bool IsValue(string argument) => !argument.StartsWith("--", StringComparison.Ordinal);
+
+        private static bool HasValue(string[] args, int i) => i + 1 < args.Length && IsValue(args[i + 1]);
 
         private static string Unexpected(string argument, string command) =>
             argument.StartsWith("--", StringComparison.Ordinal) ? $"unknown option '{argument}' for {command}" : $"unexpected argument '{argument}'";
@@ -694,7 +718,7 @@ namespace Moonwell.Tool
                 {
                     options.Verbose = true;
                 }
-                else if (argument == "--out" && builds && i + 1 < args.Length)
+                else if (argument == "--out" && builds && HasValue(args, i))
                 {
                     options.Out = args[++i];
                 }
@@ -722,7 +746,7 @@ namespace Moonwell.Tool
                 {
                     options.Write = true;
                 }
-                else if (argument == "--namespace" && options.Command == "new" && i + 1 < args.Length)
+                else if (argument == "--namespace" && options.Command == "new" && HasValue(args, i))
                 {
                     options.Namespace = args[++i];
                 }
@@ -736,7 +760,7 @@ namespace Moonwell.Tool
                     options.Height = up;
                     i += 2;
                 }
-                else if (argument == "--game" && options.Command is "run" or "watch" && i + 1 < args.Length)
+                else if (argument == "--game" && options.Command is "run" or "watch" && HasValue(args, i))
                 {
                     options.Game = args[++i];
                     gameGiven = true;

@@ -43,7 +43,7 @@ namespace Moonwell
 
         /// <summary>
         /// What the player types to load the save on another computer, after <c>-load </c>, one line each; empty until the last
-        /// <see cref="Save"/>, and when the code needs more than 8 parts (it still loads from its file). A code that fits a chat
+        /// <see cref="Save"/>, and when the code needs more than 8 parts: it is too long to type, and nothing is reported, as it still loads from its file. A code that fits a chat
         /// line is one line, the code itself; a longer one is numbered parts, <c>1/3 ...</c>, <c>2/3 ...</c>, <c>3/3 ...</c>, typed
         /// in order and read with <see cref="Typed"/> (since 0.39.0).
         /// </summary>
@@ -87,7 +87,8 @@ namespace Moonwell
         /// parts 1 to n have come in order; the last gives <see cref="TypedStatus.Code"/> with the joined code, to give
         /// <see cref="FromCode{T}"/>. A part with a wrong letter, from another code, repeated, out of order, or past 8 parts is
         /// <see cref="TypedStatus.Refused"/> with a message to show the player, and the parts before it stay. A part 1 of
-        /// another code starts over.
+        /// another code starts over, and so does a part 1 whose letters differ from the held part 1, though its tag and count are
+        /// the same (two codes can share a tag). Parts that were joined and do not match their tag are refused and forgotten.
         /// </summary>
         public static TypedCode Typed(Player player, string text)
         {
@@ -176,13 +177,9 @@ namespace Moonwell
                 return lines;
             }
 
-            lines = SaveParts.Split(code);
-            if (lines.Count == 0)
-            {
-                Dev.Report("SaveGame.Save", Names.NameOf(save) + "'s code is " + code.Length + " letters, more than the " + SaveParts.MostParts + " parts of a chat line each hold: it still loads from its file, but cannot be typed");
-            }
-
-            return lines;
+            // No report when it needs more than 8 parts: the save went to its file, which has no limit, and Lines is empty, so a map
+            // that shows what to type shows nothing for it.
+            return SaveParts.Split(code);
         }
 
         private static SaveGame? Decode(Codec codec, Player player, string text)

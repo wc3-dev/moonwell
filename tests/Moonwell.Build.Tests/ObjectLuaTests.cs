@@ -414,7 +414,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 new[]
                 {
-                    "Objects.Burn", "Objects.Claws", "Objects.DarkArthas", "Objects.Drilled", "Objects.Elemental", "Objects.Forge", "Objects.Mage",
+                    "Objects.Burn", "Objects.Claws", "Objects.DarkArthas", "Objects.Drilled", "Objects.Elemental", "Objects.Forge", "Objects.Horde", "Objects.Legion", "Objects.Mage",
                     "Objects.Portal", "Objects.Rock", "Objects.Steady", "Objects.StrongFootman", "Objects.Tuned", "Objects.Zap",
                 },
                 leftOut.Keys.OrderBy(name => name, StringComparer.Ordinal));
@@ -524,6 +524,19 @@ namespace Moonwell.Build.Tests
             Assert.False(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(2):Is(Objects.Arthas)"));
             Assert.True(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(3):Is(Objects.Arthas)"));
             Assert.Equal("3", Query(game, "return tostring(Objects.Elemental():getSummonedUnitType():getCount())"));
+        }
+
+        [Fact]
+        public void a_reference_set_for_every_level_runs_in_lua_and_reads_what_the_build_wrote()
+        {
+            using var game = compiled.Start();
+
+            // The constructors' Set<T>() with no level does nothing in Lua, as a level's own does; the levels are the build's.
+            Assert.Equal("4", Query(game, "return tostring(Objects.Horde():getSummonedUnitType():getCount())"));
+            Assert.True(Truth(game, "return Objects.Horde():getSummonedUnitType():get(4):Is(Objects.Arthas)"));
+            Assert.True(Truth(game, "return Objects.Horde():getSummonedUnitType():get(2):Is(Objects.Mage)"));
+            Assert.Equal("5", Query(game, "return tostring(Objects.Legion():getSummonedUnitType():getCount())"));
+            Assert.True(Truth(game, "return Objects.Legion():getSummonedUnitType():get(5):Is(Objects.Arthas)"));
         }
 
         [Fact]

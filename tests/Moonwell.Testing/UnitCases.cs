@@ -1683,6 +1683,24 @@ namespace Moonwell.Testing
             Expect.Equal(1, world.LevelOf(handle), "the game's level");
         }
 
+        /// <summary>A replace whose new unit cannot be made leaves the unit as it was, shown or hidden, and the failure still reaches the caller.</summary>
+        public static void ReplaceThatFailsKeepsTheUnit(FakeWorld world)
+        {
+            var unmade = ObjectTypes.FourCC("zzzz");
+            world.Unmakeable.Add(unmade);
+            var shown = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 10.0f, 20.0f, Player.One);
+            Expect.Throws<MoonwellException>(() => shown.Replace(unmade, Player.One), "no unit of the type");
+            Expect.Equal(false, shown.HasEnded, "the unit is still there");
+            Expect.Equal(false, shown.IsHidden, "and shown");
+            Expect.Equal(false, world.HiddenUnits.Contains(shown.Handle), "the game does not hold it hidden");
+
+            var hidden = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 10.0f, 20.0f, Player.One);
+            hidden.IsHidden = true;
+            Expect.Throws<MoonwellException>(() => hidden.Replace(unmade, Player.One), "no unit of the type for a hidden one");
+            Expect.Equal(true, hidden.IsHidden, "a hidden unit stays hidden");
+            Expect.Equal(false, hidden.HasEnded, "and there");
+        }
+
         /// <summary>The values SetAndRead left, as a unit the game removed gives them.</summary>
         private static void ExpectLastValues(Unit unit, string what)
         {

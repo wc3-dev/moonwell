@@ -898,14 +898,20 @@ namespace Moonwell
             return !same;
         }
 
-        /// <summary>Selects only this unit for the player, as a click does: the player's machine clears its selection and selects the unit, and the game's events then reach every machine, with OnDeselected and OnSelected, a moment later. Does nothing for a unit that is gone, dead, hidden or has Locust (seen 11-06). A change to the game: not for Local.For.</summary>
+        /// <summary>Selects only this unit for the player, as a click does: the player's machine clears its selection and selects the unit, and the game's events then reach every machine, with OnDeselected and OnSelected, a moment later. Does nothing for a unit that is gone, dead, hidden or has Locust (seen 11-06), and the player's selection stays as it was. A change to the game: not for Local.For.</summary>
         public void Select(Unit unit)
         {
-            if (unit.InGame())
+            if (unit.InGame() && Selectable(unit))
             {
                 Runtime.World.ClearSelectionFor(Handle);
                 Runtime.World.SelectFor(Handle, unit.Handle, true);
             }
+        }
+
+        /// <summary>Whether the game would select the unit: it is alive, shown and has no Locust. Select checks it first so the selection is not cleared for a unit that is then not selected.</summary>
+        private static bool Selectable(Unit unit)
+        {
+            return unit.IsAlive && !Runtime.World.IsHidden(unit.Handle) && !unit.HasAbility(LocustId);
         }
 
         /// <summary>Adds a unit to the player's selection, as a Shift-click does; one already selected is selected again, with its OnSelected (seen 11-06). As Select otherwise.</summary>

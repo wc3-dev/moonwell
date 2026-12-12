@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Moonwell
 {
@@ -7,16 +8,25 @@ namespace Moonwell
     {
         /// <summary>The damage Unit.Damage is dealing, whose event keeps the damage it makes; null outside the call.</summary>
         private static Dealing? dealing;
-        /// <summary>Runs OnGameStart on the game's components, then on each existing player's, in slot order.</summary>
+        /// <summary>
+        /// Runs OnGameStart on the game's components, then on each existing player's, in slot order; then, while that added
+        /// components to any of them, goes round again with the new ones only, in the same order, so a component added during the
+        /// start is started once wherever it was added from.
+        /// </summary>
         internal static void GameStarted()
         {
-            StartComponents(Game.Instance);
-            for (var slot = 0; slot < Player.MaxSlots; slot++)
+            var started = new HashSet<MapComponent>();
+            var again = true;
+            while (again)
             {
-                var existing = Player.Existing(slot);
-                if (existing != null)
+                again = StartComponents(Game.Instance, started);
+                for (var slot = 0; slot < Player.MaxSlots; slot++)
                 {
-                    StartComponents(existing);
+                    var existing = Player.Existing(slot);
+                    if (existing != null && StartComponents(existing, started))
+                    {
+                        again = true;
+                    }
                 }
             }
         }
@@ -1471,11 +1481,17 @@ namespace Moonwell
             actor.EndDispatch();
         }
 
-        /// <summary>Runs OnGameStart on the map components of an actor, in add order.</summary>
-        private static void StartComponents(Actor actor)
+        /// <summary>
+        /// Runs OnGameStart on the map components of an actor, in add order, those added during the dispatch too, as they come:
+        /// every other dispatch leaves them to the next, as they did not exist when the event happened, but a component added
+        /// at the start is part of it. Those already started (the set) are passed over, so each is started once however many
+        /// rounds GameStarted makes. True when it started any.
+        /// </summary>
+        private static bool StartComponents(Actor actor, HashSet<MapComponent> started)
         {
-            var count = actor.BeginDispatch();
-            for (var i = 0; i < count; i++)
+            var any = false;
+            actor.BeginDispatch();
+            for (var i = 0; i < actor.SlotCount(); i++)
             {
                 var component = actor.ComponentAt(i) as MapComponent;
                 if (component == null || component.HasEnded || (component.Mask & Hook.OnGameStart) == 0)
@@ -1483,6 +1499,12 @@ namespace Moonwell
                     continue;
                 }
 
+                if (!started.Add(component))
+                {
+                    continue;
+                }
+
+                any = true;
                 try
                 {
                     component.OnGameStart();
@@ -1494,6 +1516,7 @@ namespace Moonwell
             }
 
             actor.EndDispatch();
+            return any;
         }
     }
 }

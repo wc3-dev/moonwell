@@ -222,6 +222,23 @@ namespace Moonwell.Testing
             Expect.Equal("2 False 1", ran + " " + b.HasEnded + " " + b.ChildCount, "runs of the second unit's timer after the first was removed, whether it ended, and what it owns");
         }
 
+        /// <summary>A buff that is on one unit and is applied to another is refused, in every build, though the other unit has a buff of its class: it is reported, and neither unit's buff changes (decision 74).</summary>
+        public static void BuffOnOtherUnitRefused(FakeWorld world)
+        {
+            var a = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            var b = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            var buffOnA = a.Apply(new RotBuff(), a);
+            var buffOnB = b.Apply(new RotBuff(), b);
+            world.Advance(2.0f);
+            var result = b.Apply(buffOnA, a);
+            Expect.Equal(1, Logged(world, "Unit.Apply failed: RotBuff is already on an actor or has ended"), "the reports of the apply: " + string.Join(" | ", world.Logged));
+            Expect.True(result == buffOnA, "the buff is returned as it was");
+            Expect.Near(8.0f, buffOnB.Remaining, "the other unit's buff is not refreshed");
+            Expect.True(buffOnB.Source == b, "the other unit's buff keeps its source");
+            Expect.Near(8.0f, buffOnA.Remaining, "the buff on its own unit is as it was");
+            Expect.True(buffOnA.Actor == a && a.Has<RotBuff>(), "the buff stays on its unit");
+        }
+
         /// <summary>A Separate buff that applies itself again in OnExpire is refused, in every build: it is reported, the buff starts nothing again and ends at its expiry, and its unit ends (in a release build it used to be linked twice, and its unit's end never returned) (decision 74).</summary>
         public static void BuffReappliedToItselfRefused(FakeWorld world)
         {

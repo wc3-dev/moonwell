@@ -122,6 +122,12 @@ namespace Moonwell.Build.Tests
         /// <summary>Runs dotnet in a folder, and fails with its output when it fails.</summary>
         public static void Dotnet(string folder, params string[] arguments)
         {
+            _ = DotnetOutput(folder, arguments);
+        }
+
+        /// <summary>Runs dotnet as <see cref="Dotnet"/> does and returns what it printed.</summary>
+        public static string DotnetOutput(string folder, params string[] arguments)
+        {
             var start = new ProcessStartInfo("dotnet")
             {
                 WorkingDirectory = folder,
@@ -143,6 +149,8 @@ namespace Moonwell.Build.Tests
             {
                 throw new InvalidOperationException($"dotnet {string.Join(' ', arguments)} failed:\n{output.Result}\n{error.Result}");
             }
+
+            return output.Result;
         }
     }
 }

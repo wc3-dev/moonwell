@@ -89,6 +89,24 @@ namespace Moonwell.Build.Tests
             Assert.Contains("this moonwell is 0.28.0", target.Missing);
         }
 
+        [Fact]
+        public void a_map_older_than_the_tool_is_pointed_to_the_page_of_what_it_has_to_change()
+        {
+            var target = PinnedVersion.Find(Project("0.27.0"), "0.28.0", Path.Combine(folder, "home"))!;
+
+            Assert.EndsWith("\nWhat a map has to change between 0.27.0 and 0.28.0: https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md", target.Missing);
+        }
+
+        [Fact]
+        public void a_map_newer_than_the_tool_is_not_pointed_to_the_page()
+        {
+            var target = PinnedVersion.Find(Project("0.29.0"), "0.28.0", Path.Combine(folder, "home"))!;
+
+            Assert.Null(target.Program);
+            Assert.Contains("this moonwell is 0.28.0", target.Missing);
+            Assert.DoesNotContain("What a map has to change", target.Missing);
+        }
+
         private string Project(params string[] versions)
         {
             var references = string.Concat(versions.Select((version, index) => $"<PackageReference Include=\"{(index == 0 ? "Moonwell" : "Moonwell.Objects")}\" Version=\"{version}\" />"));

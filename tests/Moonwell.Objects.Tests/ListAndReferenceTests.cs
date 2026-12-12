@@ -181,5 +181,83 @@ namespace Moonwell.Objects.Tests
 
             Assert.True(reference.IsNone());
         }
+
+        [Fact]
+        public void a_reference_of_each_level_set_with_no_level_sets_every_level()
+        {
+            var summon = new SummonsEveryLevel();
+
+            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(summon.SummonedUnitType[level].Is<Footman>()));
+        }
+
+        [Fact]
+        public void a_level_set_after_the_call_wins_and_a_call_after_a_level_wins_over_it()
+        {
+            var after = new SummonsEveryLevelThenOne();
+            Assert.True(after.SummonedUnitType[1].Is<Footman>());
+            Assert.True(after.SummonedUnitType[2].Is<Arthas>());
+            Assert.True(after.SummonedUnitType[3].Is<Footman>());
+
+            var before = new SummonsOneThenEveryLevel();
+            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(before.SummonedUnitType[level].Is<Footman>()));
+        }
+
+        [Fact]
+        public void every_level_follows_the_level_count_whenever_it_is_set()
+        {
+            var counted = new SummonsEveryLevelThenCounts();
+
+            counted.SummonedUnitType.Resolve(counted.LevelCount);
+
+            Assert.Equal(5, counted.SummonedUnitType.Count);
+            Assert.All(new[] { 1, 2, 3, 4, 5 }, level => Assert.True(counted.SummonedUnitType[level].Is<Footman>()));
+        }
+
+        [Fact]
+        public void a_set_of_every_level_takes_only_a_reference_of_the_fields_kind()
+        {
+            var summon = new Moonwell.Objects.Human.Abilities.SummonWaterElemental();
+
+            Assert.Throws<ArgumentException>(() => summon.SummonedUnitType.Set<SomeAbility>());
+        }
+
+        private sealed class SomeAbility
+        {
+        }
+
+        private sealed class SummonsEveryLevel : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+        {
+            public SummonsEveryLevel()
+            {
+                SummonedUnitType.Set<Footman>();
+            }
+        }
+
+        private sealed class SummonsEveryLevelThenOne : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+        {
+            public SummonsEveryLevelThenOne()
+            {
+                SummonedUnitType.Set<Footman>();
+                SummonedUnitType[2].Set<Arthas>();
+            }
+        }
+
+        private sealed class SummonsOneThenEveryLevel : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+        {
+            public SummonsOneThenEveryLevel()
+            {
+                SummonedUnitType[2].Set<Arthas>();
+                SummonedUnitType.Set<Footman>();
+            }
+        }
+
+        private sealed class SummonsEveryLevelThenCounts : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+        {
+            public SummonsEveryLevelThenCounts()
+            {
+                SummonedUnitType.Set<Footman>();
+                LevelCount = 5;
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.40.0; the guide for 0.39.0 is at the
-[`v0.39.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.39.0/docs/guide.md).
+This guide describes Moonwell 0.41.0; the guide for 0.40.0 is at the
+[`v0.40.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.40.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -95,7 +95,7 @@ The folder keeps the name as you give it. The project file and the code's namesp
 folder `peasant-life-moonwell` with `PeasantLifeMoonwell.csproj` and the namespace `PeasantLifeMoonwell`. A name that
 starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <Name>` picks the namespace instead
 (`moonwell new peasant-life-moonwell --namespace PeasantLife`); it takes letters, digits and `_`, not starting with a
-digit, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
+digit and not a reserved C# keyword such as `class`, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
 too; before it `moonwell new` refused a name that was no namespace.
 
 The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
@@ -107,8 +107,16 @@ the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` 
 version, when this machine has it, and say so. It finds that version in the map's local tool manifest
 (`dotnet new tool-manifest`, then `dotnet tool install Moonwell.Cli --version 0.27.0 --local`), or in a folder of its
 own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --version 0.27.0 --tool-path %USERPROFILE%\.moonwell\0.27.0`).
-When it has neither, the build stops and the message names those commands. A map whose package references name
+When it has neither, the build stops and the message names those commands and, when the map's version is the older one
+(since 0.41.0), the [page of what a map has to change](breaking.md) between the two. A map whose package references name
 different versions, or one in a property, is built by the installed version as before.
+
+To move a map to a newer version, change its `Moonwell.*` package references to that version, then read
+[What a map has to change, by version](breaking.md): every entry after the map's old version, up to the new one, is
+something to check in the map's code and tests. A map that skips versions has to read every entry in between.
+
+`moonwell import <map> --terrain` without `--write` only reads the ground files, so when this machine has no matching
+version it prints a warning and goes on (since 0.41.0); with `--write`, and for every command that builds, it stops.
 
 The game opens the map and shows the Moonwell version. Player 1 has a Champion, a Paladin of the map's own, with
 three footmen to fight. Learn Smite and cast it: the screen names the target. Each kill shows the Champion's count and heals it a tenth of its life.
@@ -285,6 +293,10 @@ StartHidden = true;                                            // black screen a
   cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
   what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
   note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
+- **`ScopeLeakBudget`** (since 0.41.0; `ScopeLeakBudget = 5000;`, 500 by default) sets how many things a scope may hold, that
+  it has not ended, before a development build reports it as a leak ([The leak check](#the-leak-check)). Raise it for a
+  component that makes many things on purpose and keeps them, such as permanent scenery made at the start. A release build
+  reports no leaks, so the setting changes nothing there; a value under 1 is reported and the 500 stays.
 - **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
   `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
   terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
@@ -544,7 +556,10 @@ public sealed class Champion : Human.Units.Paladin
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
-  that has one.
+  that has one. Since 0.31.0 `SummonedUnitType.Set<Boss>()` with no level did not compile; since 0.41.0 it sets every level,
+  as before 0.31.0, whether the ability's `LevelCount` is put before or after it, and a level set by itself after it wins
+  at that level. The compiler does not check that the class fits the field (a unit for `SummonedUnitType`): the build's run of the
+  constructor stops with the class named. `Clear()` and `Set("tec1")` have no every-level form: put them on each level.
 - A choice the game's data leaves empty has a `None` member (since 0.36.0): a hero with no primary attribute (`AttributeType.None`), a
   unit with no weapon (`WeaponType.None`), move type (`MoveType.None`) or shadow (`ShadowImage.None`). The object file
   holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.
@@ -826,6 +841,12 @@ public sealed class KillCounter : UnitComponent
   when the entry arrives); a unit's own is `OnCreated`. `OnDawn` and `OnDusk` go on a game component only (see the time of day
   below), and so does `OnGameLoaded`, which runs once when a game saved with the game's own Save Game is loaded, after
   Moonwell has made the map's frames again (see Frames).
+  A game or player component added while the game starts, from an `OnGameStart` or an `OnAdded` that runs then, is
+  started too: it hears `OnGameStart` once in that start, after the components there, in the order added, and so does a
+  component that one adds. A component added after the start, from a timer or an event, hears none: do its work in
+  `OnAdded`. This holds wherever it is added from: the start goes round again, the game's new components first, then each
+  player's in slot order, until no component is new, and each starts once. A component put in `Components` is added before the start and runs as any
+  other.
 - A hero's own reactions, `OnLevelUp(int reachedLevel)` and `OnSkillLearned(Ability learnedAbility)`, go on a hero
   class or a `UnitComponent`, where they run only for a hero. The game fires one event for a jump of several levels,
   and `OnLevelUp` runs once for each level gained, in order, while `Level` already reads the last; levels taken away
@@ -993,7 +1014,7 @@ in a scope, and it ends with the scope. In the game it ran 1,800 ticks in 60 s o
 - A tick runs the commands first, then the systems in the order they were added. `Post(command)` queues a command from a
   chat line, a click or another system. It runs at the start of the next tick, in the order posted. A command a command
   posts waits one more tick.
-- A system added in a tick first runs in the next one. `system.Remove()` inside a tick takes effect after the tick: a
+- A system added in a tick, by a command or by a system, first runs in the next one. `system.Remove()` inside a tick takes effect after the tick: a
   system later in the order still runs once more in it. A scope that ends inside a tick stops the rest of that tick.
 - A command or system that throws is reported as `Ticks.Command` or `Ticks.<name>`, and the others still run. The one that
   threw runs again at its next turn.
@@ -2276,8 +2297,9 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   after. `player.Hide` covers a place in fog, or in the black mask with `black: true`; `overUnits: true` asks the game
   to cover what the player's units see there too: it beats a Reveal or Hide without it (seen). Of a player's visions on
   one place, the newest wins: the game itself keeps the oldest once it recomputes the fog, so each new vision makes the
-  player's older ones that share ground with it again after its own (seen). A vision that shares ground with none of
-  the player's others is added alone, with no fog modifier ended or made again.
+  player's older ones that share ground with it, or with one that does, and so on, again after its own, in the order
+  they were asked (seen for two that meet; a chain of three is not checked in the game). A vision that shares ground
+  with none of the player's others is added alone, with no fog modifier ended or made again.
 - `Game.Fog` and `Game.BlackMask` turn the fog of war and the black mask off and on for every player. With the fog off
   and the mask on, the ground a player has not explored is still black (seen). For one player, reveal the whole map:
   `player.Reveal(this)`.
@@ -2729,6 +2751,8 @@ else
   `Through(grid, waypointCells)` is one leg for each waypoint, the last the goal, and costs one build each. A unit
   keeps its own `leg` and gives it to `Next`, `Direction` and `Distance`; `Advance(cell, leg)` returns the next leg when
   the cell is the leg's waypoint.
+  A goal or waypoint that is blocked or outside the grid reaches nothing: `Reaches` is false from every cell that
+  needs it, and no call throws.
 - `Reaches(from)` is true when a way leads from the cell through every leg: O(1), it was found when the field was made.
 - `WouldBlock(footprint, from)` (or `WouldBlock(col, row, cols, rows, from)`) answers whether blocking the footprint
   would leave no way from the cell through the legs, without changing the grid. It follows the field's own way from
@@ -3951,7 +3975,8 @@ public class GuardTests
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
   with no map, read the base field (100).
 - Every order holds the unit 0.16 s (8 steps) before it starts, a repeat of the same order too, as the game holds a
-  unit up at each order. Then a move walks straight at the move speed and ends on the point. An attack on a unit chases
+  unit up at each order. Then a move walks straight at the move speed and ends on the point; a speed set on the way is
+  the speed of the steps after it (the walk is planned again from where the unit stands). An attack on a unit chases
   to its range and swings at each cooldown, until the target is dead or gone. `smart` attacks an enemy and walks to
   anything else. An attack to a point fights the nearest enemy within acquisition range on the way, then walks on. Hold
   position never moves and swings at an enemy within range, its `CurrentOrder` reading "" as in the game. `stop` leaves
@@ -3987,6 +4012,15 @@ public class GuardTests
   unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
   within that range, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. A unit under
   a brain's full control is put on hold position at that moment instead, as in the game.
+- A hidden unit and a unit loaded into a transport are out of the play's fights (seen 12-12): an idle one acquires
+  nothing, no unit acquires it or holds position and swings at it, and an idle pair with one hidden does nothing for as
+  long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
+  order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
+  with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
+  An attacker whose target is hidden or loaded in the middle of a fight drops its order once in range too; that was not
+  seen in the game, only an order given on an already hidden unit was.
+  Not seen in the game, and played as for a shown unit: a hidden unit that is already fighting or is given an attack
+  order itself, a unit unloaded again, and hold position or the other orders against a hidden target.
 - The [Damage](#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
@@ -5083,11 +5117,13 @@ cluster.Follow(player);                         // their minimap in a border, wi
   before or after `Follow`, is kept: following life, then mana, or another `Theme` changes only a piece still in the
   theme's texture. `Follow(unit, Vital.Life)`, `Vital.Mana`
   or `Vital.Experience` follows a unit, read 20 times a second on one timer for every part, and drawn again only when it
-  changed; a dead or gone unit reads 0, and `null` empties the bar. `Text` is `BarText.Values` (`123 / 450`, life
+  changed; a dead or gone unit reads 0 (out of its most while it is dead, for mana and experience too), and `null` empties
+  the bar. `Text` is `BarText.Values` (`123 / 450`, life
   rounded up as the game shows it), `Percent` or `None`.
 - `Follow(unit, stat, outOf)` makes the bar any stat out of another stat or a number, as `bar.Follow(hero, Energy,
   MaxEnergy)`; the text works as for life. It is drawn again at once when either stat changes on that unit, not by the
-  20-a-second poll. Following something else, or `null`, drops the old following.
+  20-a-second poll, which only looks for the unit going: a removed unit reads 0 at once, though a removal changes no
+  stat. Following something else, or `null`, drops the old following.
 - `Overlay(stat)` draws a second layer over the bar for another stat of the followed unit, as a share of the bar's own
   most and never wider than the bar: `frame.Life.Overlay(Stat.Barrier)` fills a quarter of a life bar of 800 for a
   barrier of 200. `Overlay(null)` takes it off. `OverlayBar` is the layer's frame, in the theme's `OverlayBar` texture at
@@ -5096,9 +5132,11 @@ cluster.Follow(player);                         // their minimap in a border, wi
   experience past its level's out of what the next level needs (`300 / 600`); at the top level the last step shows
   full, and a unit that is no hero shows an empty bar.
 - `StatList` is rows of a stat's name and value for one unit: `list.Show(hero, Stat.Armor, Stat.CritChance)`. A whole
-  stat shows whole, another with at most one decimal, and a row is drawn again when its stat changes. A row's tooltip
+  stat shows whole, another with at most one decimal, a large number as its digits (`300000000`), and a row is drawn
+  again when its stat changes. A row's tooltip
   lists the base, then each modifier that counts (`+5`, `+20%`, `x1.5`, `+10 after` for a late flat) with what holds it,
-  then those a stacking rule leaves out under "Left out:". A modifier is named by its holder: an item's carry by its
+  then those a stacking rule leaves out under "Left out:", drawn again when any modifier's numbers change, also one
+  that is left out. A modifier is named by its holder: an item's carry by its
   item's class, a buff or a component by its class. `Show(null)` or no stats empties it.
 - `UnitFrame` has `Portrait`, `NameLabel`, `LevelLabel`, `Life`, `Mana`, `Buffs` (a `BuffRow` below the frame), `Stats`
   (a `StatList` below the buffs, empty until the map calls `frame.Stats.Show(...)`, and emptied when the frame shows
@@ -5265,7 +5303,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   lines show, and after that when the map calls it, as in `Every` above.
 - `Board.Create(title, columns, rows, scope)` makes a board of empty cells. `board[row, column]`, from 0, has `Text`,
   `Icon` (none unless set), `Color` (white unless set) and `Width`; `Title`, `Rows` and `Columns` are read and set. A cell
-  outside the board is reported. Colour codes work in a text.
+  outside the board is reported. A cell kept past a change of `Rows` or `Columns` that took its place away is not the
+  board's any more: writing to it shows nothing, even once the board grows again (a development build reports it), so
+  read `board[row, column]` again after a resize. Colour codes work in a text.
 - A player sees one multiboard, the newest shown to them; when it ends, or is set `Visible = false`, the one before
   shows again, and set `Visible` again it is the newest (seen). A board hides while the game's tooltip for a button
   shows, as it would cover it and no frame change puts it under (seen): `HidesForTooltips = false` keeps it.
@@ -6047,7 +6087,8 @@ A chat line holds 127 characters, so after `-load ` a code has 121: 67 bytes of 
 before, and `FromCode(player, rest)` reads it. A longer code is typed in numbered parts, up to 8, which is about 565 bytes
 of save. `save.Lines` (since 0.39.0), set by `SaveGame.Save`, holds the lines to show the player, each one to type after
 `-load `: one line for a short code, `1/3 ...`, `2/3 ...`, `3/3 ...` for a long one, and none for a save that needs more
-than 8 parts (a development build reports it; it still loads from its file). A part line is the number and the count,
+than 8 parts, which is too long to type: nothing is reported for it, as the save went to its file and loads from there
+as any save does, so a map shows the player a code only when `save.Lines` has lines. A part line is the number and the count,
 then letters: 2 for the code's tag, 2 for the part's check and up to 113 of the code. `SaveGame.Typed(player, rest)`
 (since 0.39.0) takes each line the player types and says what it made:
 
@@ -6068,8 +6109,10 @@ foreach (var line in save.Lines) player.Print("-load " + line);                 
 `Waiting` says which part comes next, as "Part 1/3 taken: type part 2/3". `Refused` says why: a letter is wrong or the
 part is cut off (its own check fails), the part is from another code than the ones before it (its tag differs), it was
 already typed, it comes too soon, there is no part 1 yet, or its numbers are no part (a count under 2 or over 8). A refused
-part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, and
-`SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
+part leaves the earlier parts as they were, so the player types it again. A part 1 of another code starts over, also one with the
+same tag and count whose letters differ (a tag is 10 bits, so two saves can share one); a later part whose letters differ
+from the held part of its number is refused as from another code. When the last part comes, the joined letters must give
+the tag, else the parts are refused and forgotten, and the player types them again from part 1. `SaveGame.ForgetTyped(player)` forgets the parts. After the last part the joined code is read as any code: the seal below
 checks it whole, so a code of another player, class or key gives null from `FromCode`. Parts are kept for each player.
 Typing parts is tested in .NET and in Lua; not checked in the game, nor that the game's chat event gives a 127-character
 line whole.
@@ -6513,7 +6556,8 @@ To move a trigger, write it in C#, then delete its `Trig_` and `InitTrig_` funct
 `moonwell import <map> --terrain`, in a project's folder (or with the folder after the options), tells what taking
 another map's ground would replace in `map.w3x/`. It changes nothing until you close World Editor and run it again with
 `--write`. A protected map works too, as its script is not read. `--doodads` takes its doodads and destructables as
-well, in place of the project's.
+well, in place of the project's. The preview does not need the project's Moonwell packages to be this `moonwell`'s
+version: it warns and goes on (since 0.41.0).
 
 | File in `map.w3x/` | What it holds | Taken |
 |---|---|---|
@@ -6608,6 +6652,22 @@ Moonwell builds with.
 | MW0063 | a private static field, property, event or method of a generic type named through the type with other type arguments than its own, inside it: `Pool<int>.count` or `Pool<string>.Take()` in `Pool<T>`: the Lua keeps it only in the code of the type's own, so the read, write or call stops the script | the member `internal`; through its own type parameters (`Pool<T>.count`) it is fine, and so is a constant |
 | MW0064 | an enum or `char` given to a type parameter of a generic method or type of the map's own whose code makes it into text (`static string Show<T>(T v) => "v=" + v;` called with `Color.Green` or `'a'`): there it shows its number (`v=5`, `v=97`), and with `where T : Enum` the script stops | the text given: `Show(Color.Green.ToString())`; .NET's own generic types and LINQ show the name |
 | MW0065 | an interpolated string given to a `StringBuilder`'s `Append` or `AppendLine` that reads that builder after other text (`sb.Append($"[{sb.Length}]")`): C# has appended the text before the hole when it reads it, the game's Lua makes the whole string first | the builder read into a local before the call; `Insert`, and a first hole, are fine |
+| MW0071 | a `for` loop whose body changes the size of the collection its condition reads (`for (var i = 0; i < list.Count; i++) { list.Add(x); }`, `RemoveAt(i)` with no `i--`): CSharp.lua writes it as a Lua `for`, which reads the bound once before the first pass, so an added element is never visited and a removal leaves the loop reading past the end (.NET reads the count on every pass) | a `while` that reads the count on each pass (`while (i < list.Count)`), or a loop over a copy (`foreach (var x in list.ToList())`); a call directly before `break`, `return` or `throw` is fine |
+
+MW0071 is about the `for` loop. CSharp.lua writes a `for` as a numeric Lua `for` when its condition is one comparison of
+the loop variable with the `Count` or `Length` of a collection the loop does not assign (`i < list.Count`), nothing in
+the body changes the loop variable (`i--`, `i = 3`, a `ref` argument) and no lambda uses it. A numeric Lua `for` reads
+its bound once, before the first pass, where .NET reads `list.Count` again on every pass. So in the game
+`for (var i = 0; i < list.Count; i++) { if (Wanted(list[i])) { list.Add(Other(list[i])); } }` never visits the elements
+it adds, and `list.RemoveAt(i)` without an `i--` leaves the loop reading past the end of the list. A condition of more than one comparison (`i < list.Count && more`), a bound that is a call
+(`i < Size()`), a changed loop variable or a lambda that uses it makes CSharp.lua write a `while`, which reads the bound
+on every pass, as .NET does; those are not reported. The rule reports a call of `Add`, `AddRange`, `Insert`,
+`InsertRange`, `Remove`, `RemoveAt`, `RemoveAll`, `RemoveRange`, `Clear`, `Enqueue`, `Dequeue`, `Push` or `Pop` in the
+loop's body on the collection the condition reads (the same local, parameter, field or property). It does not follow a
+call into another method, and a call directly before `break`, `return` or `throw` in its block is left alone, as the
+bound is not read again. Write a `while` that reads the count on each pass, or loop over a copy (`list.ToList()`). One
+loop the rule is wrong about is turned off with `#pragma warning disable MW0071` around it, which the build lists with
+what is turned off.
 
 MW0044 is about names, and the Lua is why: there a namespace's first name and a type in no namespace are globals, beside
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
@@ -7030,7 +7090,9 @@ public override void OnTick(Pair pair) // in an interaction
 A development build watches for two kinds of leak and reports each as `Moonwell.Leak` or `<Class>.Leak` on the screen
 and in the log; a release build has neither.
 
-- A scope that holds 500 things it has not ended is reported, and again at each doubling. The report names what it
+- A scope that holds 500 things it has not ended is reported, and again at each doubling. The 500 is the map's
+  `ScopeLeakBudget` ([the map's settings](#the-maps-settings)): a map that makes more on purpose raises it, and the report is
+  then at the new number and at each doubling of it. The report names what it
   holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
   are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and
   `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the
@@ -7109,3 +7171,4 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
 | MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
 | MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |
+| MW0071 | [A for loop that changes the size of the collection it is bounded by](#c-the-games-lua-cannot-run) | `var list = new List<int>(); for (var i = 0; i < list.Count; i++) { list.Add(i); }` | `var list = new List<int>(); var i = 0; while (i < list.Count) { list.Add(i); i++; }` |

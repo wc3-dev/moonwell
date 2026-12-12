@@ -16,14 +16,14 @@ namespace Moonwell.Build.Tests
         // The SHA-256 of each object file the build stages, so a change to what they hold shows as the file that changed.
         private static readonly Dictionary<string, string> FixtureHashes = new Dictionary<string, string>
         {
-            ["war3map.w3a"] = "afae0404a6d3a7c35e37942890e84b036b1503d9e7ed2e383a81adcb3a0341f3",
+            ["war3map.w3a"] = "2421aba9b99168d3488edda047455dc9a6b1b38b7d314f9332c96bcabd05aa10",
             ["war3map.w3b"] = "f47d9276d36742d373ce0fb8d6b7b7b45934777be2e824b61d3f64e7a4c11e70",
             ["war3map.w3d"] = "55fb9284c404f90d28d6db807d87ee09a0f15859a33efbe22acdfb8a312a9cc0",
             ["war3map.w3h"] = "e5e03195a88dd495e0718d6502efbce27bb8ca0bf36ce284f84ae0a487d5c4ed",
             ["war3map.w3q"] = "ede92a5ca93bd260130c56a5eef7f5aa44cb3a6136995d3e16c94c743e11cd01",
             ["war3map.w3t"] = "ff4f21ae379ca8b3adcc435fac2181f1f88f58ba9c0ec8c6fed06d790f827a8d",
             ["war3map.w3u"] = "37888b0591f7ff94fbe9002ddc7256fbe14e9910f4feff3d224f05e41e92f4ec",
-            ["war3mapSkin.w3a"] = "7d025a1db02802493db311d5e918b7a499ef2a69eac8a5fdd8a78fceb670f15c",
+            ["war3mapSkin.w3a"] = "0bd60716d63fefa4bf6bffc348239a8b393e0cfba3f9778bfc08736c3b1ad3de",
             ["war3mapSkin.w3b"] = "1e09f66800e468e9b145b642423f38fdd0d9fff5b9575b97251e5d7fc88368dc",
             ["war3mapSkin.w3d"] = "ac5105e2d58b3f1a6cecb9eb2922decc953d1d375e027fac90d70ad23e586e42",
             ["war3mapSkin.w3h"] = "584cf5532514eb169d2454c5fdc075a1a7a2a0f4c50486dfc732ad7a62322b50",
@@ -34,13 +34,13 @@ namespace Moonwell.Build.Tests
 
         private static readonly Dictionary<string, string> MergedHashes = new Dictionary<string, string>
         {
-            ["war3map.w3a"] = "103a4c93fef1e9034578e49d2c37637f85a27d27d79e4c89314bbb25ef7fdd0e",
+            ["war3map.w3a"] = "27da9a01f2c4ba618e3f12703483abd571310dd87018f7007f5197cbf8acb0a9",
             ["war3map.w3b"] = "e779dd8667410a94eda71b2183bc97b1a848005ab11066e1ad4467a6139e1e41",
             ["war3map.w3d"] = "a645cdb1fe9016f921bd5e35b9f2d951d3b7ac2035c8330c343279056a2bb489",
             ["war3map.w3h"] = "b3b1b3b9208f6e8f766f79ca6805aa0de3c50cc048455f24661756407726cca1",
             ["war3map.w3t"] = "54ceddff3165f0517c377cafb29921d8105a798269e906a8b70217fbf67c6c99",
             ["war3map.w3u"] = "8f9056ea3000f885404d930a5a18537a4a0e1bfeb60a9ad77bc11de61e30aa0b",
-            ["war3mapSkin.w3a"] = "75fbe3d8c56c4a85210a06ff6607d62e00ba63c3dbef2b50b6332fb620ec8dd0",
+            ["war3mapSkin.w3a"] = "170913ed255324d29c9c925e210da673835e195a354040c8de81d13e61ab9ac1",
             ["war3mapSkin.w3b"] = "e555e3082c6e69aeda19090f33954a648182265949988b4ae5c2d371e51d5371",
             ["war3mapSkin.w3d"] = "a09315902285e7a3c589d037694222e9b0745326cbf6d35adebb2fcb4c9cc92a",
             ["war3mapSkin.w3h"] = "458f0f21b8d8e53bb702f7b61682a04d3b75093e2d3fec50750e242facadbe2a",

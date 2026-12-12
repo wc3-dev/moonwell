@@ -86,7 +86,22 @@ namespace Moonwell.Tool
                 $"the map's Moonwell packages are {pinned} and this moonwell is {toolVersion}, and they must be one version. Install {pinned} next to this one with "
                 + $"dotnet tool install {ToolName} --version {pinned} --tool-path \"{folder}\" and run the command again (moonwell then passes it on to that version), "
                 + $"or add it to the map's tool manifest with dotnet tool install {ToolName} --version {pinned} --local and run dotnet tool run moonwell, "
-                + $"or run dotnet tool update -g {ToolName} --version {pinned}");
+                + $"or run dotnet tool update -g {ToolName} --version {pinned}"
+                + (BreakingLine(pinned, toolVersion) is { } breaking ? "\n" + breaking : string.Empty));
+        }
+
+        /// <summary>The line that names the page of what a map has to change between two versions, for a map older than the tool.</summary>
+        /// <param name="pinned">The version the map's packages have.</param>
+        /// <param name="toolVersion">This tool's version.</param>
+        /// <returns>Null when the map's version is not the older one, or either is no version; else the line.</returns>
+        public static string? BreakingLine(string pinned, string toolVersion)
+        {
+            if (!TryNumbers(pinned, out var pinnedNumbers) || !TryNumbers(toolVersion, out var toolNumbers) || pinnedNumbers >= toolNumbers)
+            {
+                return null;
+            }
+
+            return $"What a map has to change between {pinned} and {toolVersion}: https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md";
         }
 
         /// <summary>The note for a build run by a newer tool than the map's packages (J533): the guide it reads is the pinned version's, not this tool's.</summary>

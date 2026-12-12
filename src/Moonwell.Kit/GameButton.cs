@@ -44,6 +44,9 @@ namespace Moonwell
         /// <summary>The cooldown the sweep is a share of: the ability's full one when it was first seen running, or the longest left seen since; 0 when none runs.</summary>
         internal float total;
 
+        /// <summary>The id of the ability the total was taken from; 0 when none.</summary>
+        internal int totalOf;
+
         internal int? countValue;
 
         internal bool ticking;
@@ -302,6 +305,14 @@ namespace Moonwell
 
             var ability = unit == null ? null : OnCard(unit);
             var left = ability == null ? 0.0f : ability.CooldownLeft;
+            var id = ability == null ? 0 : ability.Id;
+            if (id != totalOf)
+            {
+                // Another ability on this place: the old one's cooldown is not its total (shortcut: a different unit with the same ability keeps the total).
+                totalOf = id;
+                total = 0.0f;
+            }
+
             if (left <= 0.0f)
             {
                 total = 0.0f;

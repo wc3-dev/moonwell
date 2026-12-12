@@ -164,5 +164,18 @@ namespace Moonwell.Testing
             frames.Fire(fake, Wheel, 1, -120.0f);
             Expect.Equal("aaaaa\nbbbbb", fake.Text, "and the wheel no longer scrolls it");
         }
+
+        /// <summary>A space that passes the width at the end of a text starts no empty line; a word still needs its following space to fit (the game, 12-11).</summary>
+        public static void TrailingSpace(FakeWorld world)
+        {
+            FrameCases.Installed();
+            TextMetrics.Register("test-mono.ttf", "abcd ", new[] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }, 1.0f);
+            var wrapped = TextMetrics.Layout("a b c d", "test-mono.ttf", 1.0f, 3.0f);
+            Expect.Equal(3, wrapped.Count, "a word needs its following space: a, b, c d");
+            Expect.Equal("c d", wrapped[2].Raw, "the last line");
+            var trailing = TextMetrics.Layout("abc ", "test-mono.ttf", 1.0f, 3.0f);
+            Expect.Equal(1, trailing.Count, "no empty second line");
+            Expect.Equal("abc", trailing[0].Raw, "the space that does not fit hangs off");
+        }
     }
 }

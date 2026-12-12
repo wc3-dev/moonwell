@@ -1,8 +1,8 @@
 # Publishes Moonwell's packages to nuget.org by trusted publishing: nuget.org trusts this workflow file (policy owner
 # wc3-dev, repository moonwell, workflow file release.yml) and gives it a key for one hour, so no API key is stored.
 # A pushed tag v<version> publishes that tag; run the workflow by hand to publish a tag pushed before it existed.
-# The tests do not run here: tests.yml runs every test project on each push; the ones that need the game skip there, so run
-# them on a machine with the game before tagging.
+# The tests do not run here: tests.yml runs every test project on each push, and this workflow refuses to publish a commit
+# whose run of it did not pass. The tests that need the game skip there, so run them on a machine with the game before tagging.
 name: Release
 
 on:
@@ -13,6 +13,10 @@ on:
       tag:
         description: The tag to publish, such as v0.1.0
         required: true
+      skip_tests_check:
+        description: Publish without checking that the commit's tests passed (an emergency only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,6 +27,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # Only to read the runs of tests.yml, for the check before the pack.
+      actions: read
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -41,12 +47,95 @@ jobs:
           $version = dotnet msbuild src/Moonwell/Moonwell.csproj -getProperty:Version
           if ("v$version" -ne $env:TAG) { throw "The tag $env:TAG is not v$version, the version in Directory.Build.props" }
 
+      # The squash merge pushes main and starts the tests, and the tag usually follows while they still run: wait for them, for
+      # up to 45 minutes, then go on only if the run on this very commit passed. A run still under way, or one not yet made
+      # (it is made within seconds of the push), is waited for; one that finished without passing stops the release, and so
+      # does a commit that no run was made for in 5 minutes.
+      - name: Check that the tests passed on this commit
+        timeout-minutes: 50
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SKIP_TESTS_CHECK: ${{ inputs.skip_tests_check }}
+        run: |
+          $sha = (git rev-parse HEAD).Trim()
+          if ($env:SKIP_TESTS_CHECK -eq 'true') {
+            $message = "THE TESTS WERE NOT CHECKED: skip_tests_check was set, so nothing says that the tests passed on $sha ($env:TAG)."
+            Write-Host ('!' * 100)
+            Write-Host $message
+            Write-Host ('!' * 100)
+            Write-Host "::warning title=Tests not checked::$message"
+            "### Tests not checked`n`n$message" >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$sha&per_page=100"
+          $limit = 45 * 60
+          $grace = 5 * 60
+          $step = 60
+          $waited = 0
+          $failures = 0
+          while ($true) {
+            $runs = $null
+            try {
+              $runs = @((Invoke-RestMethod -Uri $uri -Headers $headers).workflow_runs)
+              $failures = 0
+            } catch {
+              # A reply that is an error now and then is waited out; one that always is, such as a missing permission, is not.
+              $failures++
+              Write-Host "The runs could not be read ($failures): $($_.Exception.Message)"
+              if ($failures -ge 5) { throw "The runs of tests.yml could not be read 5 times in a row: $($_.Exception.Message)" }
+            }
+
+            if ($null -ne $runs) {
+              $passed = @($runs | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' })
+              if ($passed.Count -gt 0) {
+                Write-Host "The tests passed on $sha ($env:TAG): $($passed[0].html_url)"
+                break
+              }
+
+              $open = @($runs | Where-Object { $_.status -ne 'completed' })
+              if ($runs.Count -gt 0 -and $open.Count -eq 0) {
+                $list = ($runs | ForEach-Object { "run $($_.id) ($($_.event)) $($_.conclusion): $($_.html_url)" }) -join "`n"
+                throw "The tests did not pass on $sha ($env:TAG):`n$list`nFix it or run the tests again, and then run this workflow again."
+              }
+
+              if ($runs.Count -eq 0 -and $waited -ge $grace) {
+                throw "No run of tests.yml was made for $sha ($env:TAG) in $($grace / 60) minutes: tests.yml runs on a push to main or a release branch, so tag a commit that was pushed there."
+              }
+
+              if ($waited % 300 -eq 0) {
+                if ($runs.Count -gt 0) { Write-Host "The tests are still running on $sha ($($waited / 60) of $($limit / 60) minutes waited)." }
+                else { Write-Host "No run of tests.yml on $sha yet ($($waited / 60) minutes waited)." }
+              }
+            }
+
+            if ($waited -ge $limit) {
+              throw "The tests did not finish on $sha ($env:TAG) in $($limit / 60) minutes."
+            }
+
+            Start-Sleep -Seconds $step
+            $waited += $step
+          }
+
+      # Every project the solution packs, by the same decision dotnet pack makes: its IsPackable, evaluated here, so a new
+      # package is counted without an edit. The pack must make a package for each, and no other.
       - name: Pack
         shell: pwsh
         run: |
+          $projects = @(([xml](Get-Content Moonwell.slnx -Raw)).Solution.SelectNodes('//Project') | ForEach-Object { $_.GetAttribute('Path') } | Where-Object { $_ -like '*.csproj' })
+          $answers = @($projects | ForEach-Object -Parallel {
+            $answer = (dotnet msbuild $_ -getProperty:IsPackable -p:Configuration=Release -nologo) -join ''
+            if ($LASTEXITCODE -ne 0 -or $answer -notin 'true', 'false') { throw "Could not read IsPackable of ${_}: $answer" }
+            [pscustomobject]@{ Project = $_; Packable = $answer -eq 'true' }
+          } -ThrottleLimit 4)
+          $expected = @($answers | Where-Object Packable).Count
+          if ($answers.Count -ne $projects.Count -or $expected -lt 1) { throw "Read IsPackable of $($answers.Count) of $($projects.Count) projects, $expected packable" }
+          Write-Host "$expected of $($projects.Count) projects in Moonwell.slnx are packable"
           dotnet pack Moonwell.slnx -c Release -o feed
           $packages = @(Get-ChildItem feed -Filter *.nupkg)
-          if ($packages.Count -ne 25) { throw "Pack made $($packages.Count) packages, not 25" }
+          if ($packages.Count -ne $expected) { throw "Pack made $($packages.Count) packages, not $expected" }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
