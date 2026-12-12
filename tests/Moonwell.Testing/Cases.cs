@@ -659,6 +659,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "file.write-as", Run = FileCases.WriteAs });
             list.Add(new Case { Name = "file.write-and-write-as-share-a-file", Run = FileCases.WriteAndWriteAsShareAFile });
             list.Add(new Case { Name = "file.paths-fold-case-and-slashes", Run = FileCases.PathsFoldCaseAndSlashes });
+            list.Add(new Case { Name = "file.read-as-one-tooltip", Run = FileCases.ReadAsOneTooltip });
             list.Add(new Case { Name = "file.raw-bad-path", Run = FileCases.RawBadPath });
             list.Add(new Case { Name = "file.write-waits-for-echo", Run = FileCases.WriteWaitsForEcho });
             list.Add(new Case { Name = "file.replay-writes-nothing", Run = FileCases.ReplayWritesNothing });

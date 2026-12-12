@@ -270,6 +270,30 @@ namespace Moonwell.Testing
             Expect.Equal(2, world.Files.Count + world.RawFiles.Count, "two files");
         }
 
+        /// <summary>An ability that keeps one tooltip for every level (Ahea, seen 12-11) reads nothing, as in the game, and a development build reports it.</summary>
+        public static void ReadAsOneTooltip(FakeWorld world)
+        {
+            People(world, 1);
+            PlayerFile.WriteAs(Player.One, "single.txt", "Ahea", "one");
+            PlayerFile.WriteAs(Player.One, "several.txt", "AHbz", "two");
+            string? single = "not read";
+            string? several = null;
+            List<string>? pieces = new List<string>();
+            Local.For(Player.One, () =>
+            {
+                single = PlayerFile.ReadAs("single.txt", "Ahea");
+                pieces = PlayerFile.ReadPieces("single.txt", "Ahea");
+                several = PlayerFile.ReadAs("several.txt", "AHbz");
+            });
+            Expect.True(single == null, "Ahea gives null");
+            Expect.True(pieces == null, "ReadPieces too");
+            Expect.Equal("two", several, "AHbz reads");
+#if DEBUG
+            Expect.Equal(1, world.Logged.Count, "reported once, as a repeated report is");
+            Expect.True(world.Logged[0].Contains("PlayerFile.ReadPieces") && world.Logged[0].Contains("Ahea"), "the report: " + world.Logged[0]);
+#endif
+        }
+
         /// <summary>A path that leaves CustomMapData, is empty in a part, or has no ending the game reads, or an ability that is no id, writes nothing and is reported in development builds.</summary>
         public static void RawBadPath(FakeWorld world)
         {
