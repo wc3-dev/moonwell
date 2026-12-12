@@ -79,7 +79,7 @@ namespace Moonwell.Testing
             Expect.Near(100.0f, bar.Bar.Max, "the most");
             Expect.Equal("50 / 100", TextOf(frames, bar.Label), "the text");
             Expect.Equal(Kit.Theme.StatBar, bar.Bar.Texture, "the theme's stat texture");
-            Expect.Equal(false, bar.ticking, "not read by the poll");
+            Expect.Equal(true, bar.ticking, "the poll only watches for the unit going");
             unit.Modify(energy, 20.0f, heldBy: holder);
             Expect.Near(70.0f, bar.Bar.Value, "redrawn when the stat changes, with no time passing");
             Expect.Equal("70 / 100", TextOf(frames, bar.Label), "and its text");
@@ -94,7 +94,7 @@ namespace Moonwell.Testing
             var calls = frames.FrameOf(bar.Label.Handle!).Calls;
             world.Advance(0.5f);
             Expect.Equal(calls, frames.FrameOf(bar.Label.Handle!).Calls, "nothing drawn again while time passes");
-            Expect.Equal(false, bar.ticking, "still no poll");
+            Expect.Equal(true, bar.ticking, "and still does");
             raise.End();
             Expect.Equal("70 / 100", TextOf(frames, bar.Label), "the other stat falling is a change too");
             bar.Follow(unit, energy, 80.0f);
@@ -330,6 +330,21 @@ namespace Moonwell.Testing
             Expect.Equal(true, frames.FrameOf(frame.Stats.rows[0].Handle!).Shown, "the same unit again keeps them");
             frame.Show(other);
             Expect.Equal(false, frames.FrameOf(frame.Stats.rows[0].Handle!).Shown, "another unit empties them");
+        }
+
+        /// <summary>A bar following a unit's stat reads 0 once the unit is removed, though a removal changes no stat.</summary>
+        public static void StatBarUnitRemoved(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var power = new Stat("Kit removed power", 2.0f);
+            var unit = Footman(world);
+            var bar = Screen.Add(new StatusBar(), Game.Instance);
+            bar.Follow(unit, power, 10.0f);
+            Expect.Near(2.0f, bar.Bar.Value, "the stat's base");
+            unit.Remove();
+            world.Advance(1.0f);
+            Expect.Near(0.0f, bar.Bar.Value, "a unit gone reads 0");
+            Expect.Equal("", TextOf(frames, bar.Label), "with no text");
         }
     }
 }
