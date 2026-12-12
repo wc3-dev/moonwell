@@ -26,5 +26,32 @@ namespace Moonwell.Testing
             world.Advance(0.5f);
             Expect.Equal(0, list.Entries.Count, "showing it does not select it again");
         }
+
+        /// <summary>A cooldown is up when its time has passed on the game's clock: none left after exactly its seconds.</summary>
+        public static void CooldownEndsOnTheClock(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var button = Screen.Add(new ActionButton(), Game.Instance);
+            button.Cooldown(2f);
+            world.Advance(2f);
+            Expect.Near(0f, button.CooldownLeft, "none left after 2 s");
+            Expect.Equal(Image.Blank, frames.FrameOf(button.Sweep.Handle!).Texture, "no sweep after 2 s");
+        }
+
+        /// <summary>A short cooldown started part way into a tick of the shared ticker is not up early.</summary>
+        public static void CooldownNotEarly(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var other = Screen.Add(new ActionButton(), Game.Instance);
+            var phase = Screen.Add(new ActionButton(), Game.Instance);
+            phase.Cooldown(10f);
+            world.Advance(0.04f);
+            other.Cooldown(0.05f);
+            world.Advance(0.02f);
+            Expect.True(other.CooldownLeft > 0.02f && other.CooldownLeft < 0.04f, "0.03 s left 0.02 s into 0.05, not up: " + other.CooldownLeft);
+            world.Advance(0.04f);
+            Expect.Near(0f, other.CooldownLeft, "up once 0.05 s have passed");
+            Expect.Equal(Image.Blank, frames.FrameOf(other.Sweep.Handle!).Texture, "and the sweep drawn no more");
+        }
     }
 }

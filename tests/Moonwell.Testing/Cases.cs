@@ -2392,6 +2392,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
             list.Add(new Case { Name = "kit.action-button-cooldown", Run = KitHudCases.ActionButtonCooldown });
             list.Add(new Case { Name = "kit.selection-list-drops-hidden", Run = KitClockCases.SelectionListDropsHidden });
+            list.Add(new Case { Name = "kit.cooldown-ends-on-the-clock", Run = KitClockCases.CooldownEndsOnTheClock });
+            list.Add(new Case { Name = "kit.cooldown-not-early", Run = KitClockCases.CooldownNotEarly });
             list.Add(new Case { Name = "frames.label-outline", Run = FramesRowsCases.LabelOutline });
             list.Add(new Case { Name = "frames.label-without-outline", Run = FramesRowsCases.LabelWithoutOutline });
             list.Add(new Case { Name = "frames.panel-clicked", Run = FramesRowsCases.PanelClicked });
