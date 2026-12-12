@@ -44,6 +44,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         context.RegisterGameSyntaxNodeAction(Pointer, SyntaxKind.PointerType);
         context.RegisterGameSyntaxNodeAction(EnumInvocation, SyntaxKind.InvocationExpression);
         context.RegisterGameSyntaxNodeAction(BuilderReadInHole, SyntaxKind.InvocationExpression);
+        context.RegisterGameSyntaxNodeAction(ResizeInNumericFor, SyntaxKind.ForStatement);
         context.RegisterCompilationStartAction(start =>
         {
             var madeText = new ConcurrentDictionary<ITypeParameterSymbol, bool>(SymbolEqualityComparer.Default);
@@ -648,6 +649,17 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         }
 
         return SymbolEqualityComparer.Default.Equals(type, parameter);
+    }
+
+    // ---- MW0071 ----
+
+    /// <summary>A for loop the compiler writes as a numeric Lua for, which reads its bound once, whose body changes the size of the collection the bound reads.</summary>
+    private static void ResizeInNumericFor(SyntaxNodeAnalysisContext context)
+    {
+        foreach (var (call, collection) in NumericFor.Resizes((ForStatementSyntax)context.Node, context.SemanticModel, context.CancellationToken))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.NumericForResize, call.GetLocation(), call.ToString(), collection));
+        }
     }
 
     // ---- MW0065 ----

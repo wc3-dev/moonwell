@@ -35,6 +35,36 @@ public class OwnCodeTests(ITestOutputHelper output)
         Assert.True(gone.Count == 0, "no longer reported, so take them off OwnCodeTests.Left: " + string.Join(", ", gone));
     }
 
+    /// <summary>
+    /// MW0071 over the projects compiled to Lua. The analyzer runs on none of them in the build, so a for loop that CSharp.lua
+    /// writes as a numeric for and whose body changes the size of the collection it is bounded by (a trap met in 0.41.0's
+    /// development) would pass unseen.
+    /// </summary>
+    [Fact]
+    public void no_for_loop_of_the_lua_projects_changes_the_collection_it_is_bounded_by()
+    {
+        var compilation = OwnCode.LuaProjects();
+
+        var loops = 0;
+        var found = new List<string>();
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var model = compilation.GetSemanticModel(tree);
+            foreach (var loop in tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ForStatementSyntax>())
+            {
+                loops++;
+                foreach (var (call, collection) in NumericFor.Resizes(loop, model, default))
+                {
+                    found.Add(tree.FilePath + "(" + (tree.GetLineSpan(call.Span).StartLinePosition.Line + 1) + "): " + call + " changes " + collection);
+                }
+            }
+        }
+
+        output.WriteLine("checked " + loops + " for loops in " + compilation.SyntaxTrees.Length + " files");
+        Assert.True(found.Count == 0, found.Count + " places:\n" + string.Join("\n", found));
+        Assert.True(loops > 100, "read " + loops + " for loops: the check reads too little");
+    }
+
     [Fact]
     public void the_check_reads_every_package_under_src_but_the_tools()
     {
