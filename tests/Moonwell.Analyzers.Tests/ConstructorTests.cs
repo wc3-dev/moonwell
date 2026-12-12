@@ -65,6 +65,33 @@ public class ConstructorTests
     }
 
     [Fact]
+    public void a_reference_of_every_level_is_set_in_a_constructor_as_one_level_is()
+    {
+        // SummonedUnitType.Set<T>() sets every level; no rule reports it, and none that reports SummonedUnitType[1].Set<T>().
+        Assert.Empty(MapCode.CheckFile("""
+            using Moonwell;
+            using Moonwell.Objects;
+
+            namespace Map
+            {
+                public class Boss : Human.Units.Footman
+                {
+                }
+
+                public class Summon : Human.Abilities.SummonWaterElemental
+                {
+                    public Summon()
+                    {
+                        SummonedUnitType.Set<Boss>();
+                        SummonedUnitType[2].Set<Boss>();
+                        LevelCount = 4;
+                    }
+                }
+            }
+            """));
+    }
+
+    [Fact]
     public void a_live_member_in_a_declared_destructable_class_constructor_is_an_error()
     {
         // MaxLife is the class's declared most life there, as a unit's is.

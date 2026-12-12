@@ -304,7 +304,8 @@ namespace Moonwell.Objects
         private Levels<ObjectRef<T>> RefLevels<T>(object owner, string field, bool building)
         {
             var made = new Dictionary<int, ObjectRef<T>>();
-            return new Levels<ObjectRef<T>>(level =>
+            Type? every = null;
+            var levels = new Levels<ObjectRef<T>>(level =>
             {
                 if (!made.TryGetValue(level, out var reference))
                 {
@@ -319,11 +320,32 @@ namespace Moonwell.Objects
                         reference.Entry = ((Levels<ObjectRef<T>>)constructed!)[level].Entry;
                     }
 
+                    if (every != null)
+                    {
+                        reference.Entry = every;
+                    }
+
                     made[level] = reference;
                 }
 
                 return reference;
             });
+
+            // Every level: the ones made already, and each made after (the number of levels may be put after the call).
+            levels.EveryLevel = type =>
+            {
+                if (!typeof(T).IsAssignableFrom(type))
+                {
+                    throw new ArgumentException(type.Name + " is not a " + typeof(T).Name + ", which the field points to", nameof(type));
+                }
+
+                every = type;
+                foreach (var reference in made.Values)
+                {
+                    reference.Entry = type;
+                }
+            };
+            return levels;
         }
 
         // Counts one put, and tells whether it is the standard class's constructors'.

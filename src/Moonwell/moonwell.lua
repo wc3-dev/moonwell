@@ -106,6 +106,8 @@ local refLevelsTable = { __index = {
     return setmetatable({ self[level] or 0 }, refTable)
   end,
   getCount = function (self) return #self end,
+  -- Set<T>() for every level: CSharp.lua's name for Levels' only Set; it does nothing here, as a level's own Set does.
+  Set = nothing,
 } }
 
 function MoonwellField(obj, id, kind)

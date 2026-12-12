@@ -63,6 +63,28 @@ namespace Objects
         }
     }
 
+    // One call for every level, before the level count is put and after it; a level put by itself after the call wins.
+    [Moonwell.Objects.ObjectId("A008")]
+    public class Horde : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+    {
+        public Horde()
+        {
+            SummonedUnitType.Set<Arthas>();
+            SummonedUnitType[2].Set<Mage>();
+            LevelCount = 4;
+        }
+    }
+
+    [Moonwell.Objects.ObjectId("A009")]
+    public class Legion : Moonwell.Objects.Human.Abilities.SummonWaterElemental
+    {
+        public Legion()
+        {
+            LevelCount = 5;
+            SummonedUnitType.Set<Arthas>();
+        }
+    }
+
     [Moonwell.Objects.ObjectId("A003")]
     public class Portal : Moonwell.Objects.Creeps.Abilities.DarkPortal
     {

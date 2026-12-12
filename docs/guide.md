@@ -551,7 +551,10 @@ public sealed class Champion : Human.Units.Paladin
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
-  that has one.
+  that has one. Since 0.31.0 `SummonedUnitType.Set<Boss>()` with no level did not compile; since 0.41.0 it sets every level,
+  as before 0.31.0, whether the ability's `LevelCount` is put before or after it, and a level set by itself after it wins
+  at that level. The compiler does not check that the class fits the field (a unit for `SummonedUnitType`): the build's run of the
+  constructor stops with the class named. `Clear()` and `Set("tec1")` have no every-level form: put them on each level.
 - A choice the game's data leaves empty has a `None` member (since 0.36.0): a hero with no primary attribute (`AttributeType.None`), a
   unit with no weapon (`WeaponType.None`), move type (`MoveType.None`) or shadow (`ShadowImage.None`). The object file
   holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.

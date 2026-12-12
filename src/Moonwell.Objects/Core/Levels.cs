@@ -36,6 +36,28 @@ namespace Moonwell.Objects
             return new Levels<T>(level => value);
         }
 
+        /// <summary>Points every level of a reference field to a class; set by the field's owner, and null for values that are no such field's.</summary>
+        internal Action<Type>? EveryLevel { get; set; }
+
+        /// <summary>
+        /// Points the reference of every level of the field to this class, whatever the number of levels is, as <c>SummonedUnitType.Set&lt;Boss&gt;()</c>
+        /// (since 0.41.0); <c>SummonedUnitType[2].Set&lt;Boss&gt;()</c> sets one level. The call that comes last wins at a level.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The values are not the references of a field.</exception>
+        /// <exception cref="ArgumentException">The class is not of the kind the field points to.</exception>
+        // shortcut: the class is checked when the call runs, in the build's run of the constructor, not by the compiler: a constraint
+        // cannot name the kind inside ObjectRef<T> of Levels<ObjectRef<T>>. A call on Levels of anything else compiles and throws.
+        public void Set<TObject>()
+            where TObject : class
+        {
+            if (EveryLevel == null)
+            {
+                throw new InvalidOperationException("Set<T>() sets every level of a field that points to an object; these values are not one");
+            }
+
+            EveryLevel(typeof(TObject));
+        }
+
         /// <summary>The number of levels; 0 for a formula that has not been resolved.</summary>
         [LocalSafe]
         public int Count
