@@ -63,22 +63,7 @@ internal static class OwnCode
         var trees = new List<SyntaxTree>();
         foreach (var package in Packages)
         {
-            var folder = Path.Combine(root, "src", package);
-            foreach (var file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
-            {
-                var inside = Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar)[0];
-                if (inside is "obj" or "bin")
-                {
-                    continue;
-                }
-
-                // The build gives CSharp.lua stubs for Moonwell.Objects' files inside #if !MOONWELL_LUA; their real classes,
-                // compiled without it, stand in for them here, and the check leaves them out.
-                var path = Path.GetRelativePath(root, file).Replace('\\', '/');
-                var text = File.ReadAllText(file);
-                var options = package == "Moonwell.Objects" && text.Contains("#if !MOONWELL_LUA", StringComparison.Ordinal) ? DotNetParse : Parse;
-                trees.Add(CSharpSyntaxTree.ParseText(text, options, path));
-            }
+            AddTrees(trees, root, Path.Combine(root, "src", package), package);
         }
 
         // Moonwell.csproj writes this into obj/ at each build.
@@ -86,6 +71,52 @@ internal static class OwnCode
         return Check(trees, DotNet);
     }
 
+    /// <summary>
+    /// Every project Directory.Build.props compiles to Lua (the packages, the fake world they run on in the tests, and the cases
+    /// the map runs) as one compilation, with no errors in the code of the map's Lua. The analyzer does not run on any of them
+    /// in the build, so a rule about the Lua they become is run over this.
+    /// </summary>
+    public static CSharpCompilation LuaProjects()
+    {
+        var root = Root();
+        var trees = new List<SyntaxTree>();
+        foreach (var package in Packages)
+        {
+            AddTrees(trees, root, Path.Combine(root, "src", package), package);
+        }
+
+        AddTrees(trees, root, Path.Combine(root, "src", "Moonwell.Simulation"), "Moonwell.Simulation");
+        AddTrees(trees, root, Path.Combine(root, "tests", "Moonwell.Testing"), "Moonwell.Testing");
+        trees.Add(CSharpSyntaxTree.ParseText("namespace Moonwell { public static class Package { public const string Version = \"0.0.0\"; } }", Parse, "src/Moonwell/obj/Package.g.cs"));
+        var compilation = CSharpCompilation.Create("Moonwell.OwnCode", trees, DotNet,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: false));
+        // The cases name a few types of the test project that runs them in Lua (Lua), so they are not checked for errors, only read.
+        var errors = trees.Where(tree => tree.Options.PreprocessorSymbolNames.Contains("MOONWELL_LUA") && !tree.FilePath.StartsWith("tests/", StringComparison.Ordinal))
+            .AsParallel()
+            .SelectMany(tree => compilation.GetSemanticModel(tree).GetDiagnostics())
+            .Where(d => d.Severity == DiagnosticSeverity.Error).Take(20).ToList();
+        Assert.True(errors.Count == 0, string.Join("\n", errors));
+        return compilation;
+    }
+
+    private static void AddTrees(List<SyntaxTree> trees, string root, string folder, string package)
+    {
+        foreach (var file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
+        {
+            var inside = Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar)[0];
+            if (inside is "obj" or "bin")
+            {
+                continue;
+            }
+
+            // The build gives CSharp.lua stubs for Moonwell.Objects' files inside #if !MOONWELL_LUA; their real classes,
+            // compiled without it, stand in for them here, and the check leaves them out.
+            var path = Path.GetRelativePath(root, file).Replace('\\', '/');
+            var text = File.ReadAllText(file);
+            var options = package == "Moonwell.Objects" && text.Contains("#if !MOONWELL_LUA", StringComparison.Ordinal) ? DotNetParse : Parse;
+            trees.Add(CSharpSyntaxTree.ParseText(text, options, path));
+        }
+    }
 
     /// <summary>The check of a piece of code written as Moonwell's own, compiled against Moonwell as a map is.</summary>
     public static OwnCodeReport CheckPiece(string source)

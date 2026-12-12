@@ -14,7 +14,11 @@ dotnet build Moonwell.slnx
 `Directory.Build.props` makes every warning an error, so a build with a warning fails. The projects whose code ends up
 inside a map (the runtime, the natives, the standard objects, the packages, and `tests/Moonwell.Testing`) are compiled
 to Lua by CSharp.lua, whose Roslyn reads C# 13: they are held to C# 13 and take no implicit usings, so every name they
-use is one the map's Lua must carry.
+use is one the map's Lua must carry. `Directory.Build.props` names those projects once, in `MoonwellLuaProjects`: a new
+package that a map references, or any other project whose code is compiled to Lua, goes on that list, and the one
+project of them that ships no XML docs (`tests/Moonwell.Testing`) is the exception named beside the docs rule. A
+project left off the list builds with C# 14 and implicit usings, so `LuaProjectsTests` in `tests/Moonwell.Analyzers.Tests`
+fails when a package that ships its source, or a project `tests/Moonwell.Testing` references, is not on it.
 
 On the machine this page was written on, the build took 50 s with some of the projects built before; a build from
 nothing was not timed.
@@ -54,6 +58,12 @@ machine: the packing, which rebuilds `src`, fixed waits, and process-wide settin
 `tests/Moonwell.Build.Tests/SampleBuilds.cs`. A new class that builds a fixture names one of the five in
 `[Collection("...")]`, or "Builds alone" if it writes under `src`, waits a set time, or changes something of the whole
 process such as its default cultures; `BuildCollectionsTests` fails for a class that builds a fixture in no collection.
+
+`MOONWELL_SHARD=2/6` makes the project run only the second of six slices of its test classes, as the six Build jobs on
+GitHub do (`BuildShards.cs`): the classes of each collection, "Builds alone" too, are dealt out in turn by name, so a
+slice gets its share of each and a new class needs nothing said. Without the variable the whole project runs.
+`BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one split, or when a test case would run
+in no slice or in two.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
@@ -111,9 +121,16 @@ Which to run:
 ## Tests on GitHub
 
 `.github/workflows/tests.yml` runs every test project on GitHub's Windows machines, each in its own job, on a push to
-`main` or a `release/` branch and on a pull request. The tests that need the game skip there: an `[InstallFact]` reads
+`main` or a `release/` branch and on a pull request. A pull request from a branch of this repository that the push
+already covers (`main` or `release/`) is not run again: its jobs are skipped, and the push's checks on the same commit
+are the ones to look at. A pull request from a fork or from any other branch runs. The tests that need the game skip there: an `[InstallFact]` reads
 the game's own storage, and the launch tests start the game (`MOONWELL_LAUNCH=1`). Run those on a machine with the game
 before a release.
+
+`Moonwell.Build.Tests` takes over 30 minutes on one machine, so it runs as six jobs, "Build 1/6" to "Build 6/6", each one
+slice of its test classes (`MOONWELL_SHARD`, above); the whole run takes as long as the slowest job. Each job builds
+Moonwell's projects for itself, as a run on one machine does once. A seventh slice is a seventh `shard:` line in
+the matrix with every other line's `/6` changed; `BuildShardsTests` checks that they agree.
 
 `Moonwell.Lua.Tests` and `Moonwell.Build.Tests` there compile with the game's `common.j` and `Blizzard.j`, which the repository cannot carry. They
 come from four repository secrets, `GAME_SCRIPTS_1` to `GAME_SCRIPTS_4`: the two files in a `.tar.gz`, as base64, cut
@@ -127,6 +144,13 @@ tar -czf scripts.tar.gz -C scripts/<the one folder> common.j Blizzard.j
 then cut the base64 of `scripts.tar.gz` in four and set each part with `gh secret set GAME_SCRIPTS_<n>`. A build on a
 machine with no install takes the scripts from `MOONWELL_SCRIPTS` when that folder holds the files of exactly one build
 of the game.
+
+`.github/workflows/release.yml` publishes on a pushed tag `v*`, and does not publish a commit whose run of `tests.yml`
+did not pass. The tag usually comes while the tests of the squash merge still run, so the release waits for them, up to
+45 minutes, and stops at once when the run on that commit failed, was cancelled, or was never made. Run by hand, it
+checks the same; its `skip_tests_check` input (off by default) skips the check for an emergency and says so in the log
+and the run's summary. It counts the projects of `Moonwell.slnx` whose `IsPackable` is true, and fails when the pack
+makes a different number of packages, so a new package needs no edit there.
 
 ## What is generated from the game
 
@@ -163,6 +187,9 @@ each workaround can go. When a workaround is added or removed, that list changes
 
 ## Conventions
 
+- A release that changes something a map must act on (a renamed or removed member, a new build error, a changed
+  default, a behaviour a map's code or tests can depend on) adds its entry to [breaking.md](breaking.md) in the same
+  change.
 - A deliberate limit in the code is marked with a `shortcut:` comment that says what it does not cover and when to
   revisit it, as in `src/Moonwell.Analyzers/LuaAnalyzer.cs`.
 - A commit message is one short line in the imperative, with no body: `Add squads that stand in spots and march

@@ -372,7 +372,14 @@ namespace Moonwell.Build.Tests
             var props = File.ReadAllText(Path.Combine(repository, "Directory.Build.props"));
             var version = Regex.Match(props, "<Version>([^<-]+)").Groups[1].Value;
             var workflow = File.ReadAllText(Path.Combine(repository, ".github", "workflows", "release.yml"));
-            var expected = int.Parse(Regex.Match(workflow, @"\$packages\.Count -ne (\d+)").Groups[1].Value);
+
+            // The workflow counts the packable projects of the solution itself (their IsPackable, as dotnet pack decides) and
+            // expects as many packages: no number is written in it, so this works the same count out and checks the workflow still does.
+            Assert.DoesNotMatch(@"\$packages\.Count -ne \d", workflow);
+            Assert.Contains("$packages.Count -ne $expected", workflow, StringComparison.Ordinal);
+            Assert.Contains("-getProperty:IsPackable", workflow, StringComparison.Ordinal);
+            var projects = XDocument.Load(Path.Combine(repository, "Moonwell.slnx")).Descendants("Project").Select(project => (string)project.Attribute("Path")!).Where(path => path.EndsWith(".csproj", StringComparison.Ordinal)).ToList();
+            var expected = projects.Count(project => PackedMoonwell.DotnetOutput(repository, "msbuild", project, "-getProperty:IsPackable", "-p:Configuration=Release", "-nologo").Trim() == "true");
             var feed = folders.TemporaryFolderOutsideRepository();
 
             PackedMoonwell.Dotnet(repository, "pack", "Moonwell.slnx", "-c", "Release", "-o", feed, "-p:Version=" + version, "--disable-build-servers");

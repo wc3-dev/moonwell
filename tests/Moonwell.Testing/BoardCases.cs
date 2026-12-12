@@ -52,6 +52,29 @@ namespace Moonwell.Testing
             Expect.Equal("Round 4", made.Title, "retitled");
         }
 
+        /// <summary>A cell kept from before a resize that took its place away writes nothing: not while the place is gone (no index error) and not once the board has grown into the place again, where it would overwrite the new cell.</summary>
+        public static void DiscardedCellWritesNothing(FakeWorld world)
+        {
+            var board = Board.Create("test", 1, 2, Game.Instance);
+            var made = world.Boards[0];
+            var old = board[1, 0];
+            board.Rows = 1;
+            var writes = made.Writes;
+            old.Text = "early";
+            Expect.Equal(1, made.Rows, "the board has one row");
+            Expect.Equal(writes, made.Writes, "the early write reached the board");
+            board.Rows = 2;
+            board[1, 0].Text = "live";
+            old.Text = "ghost";
+            old.Color = Color.TooltipGold;
+            old.Icon = "ghost.blp";
+            old.Width = 0.2f;
+            Expect.Equal("live", board[1, 0].Text, "the accessor");
+            Expect.Equal("live", made.Text(1, 0), "the board");
+            Expect.True(made.Cells["1,0"].Color == Color.White && made.Cells["1,0"].Icon == "" && made.Cells["1,0"].Width == Board.DefaultWidth, "the replacement's colour, icon and width");
+            Expect.Equal("ghost", old.Text, "the old cell keeps what it was given");
+        }
+
         /// <summary>A board of rows fills itself in the instant after it is made, a header row of the columns' names first, and Refresh writes what changed.</summary>
         public static void Rows(FakeWorld world)
         {

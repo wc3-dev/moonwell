@@ -160,7 +160,8 @@ namespace Moonwell
         /// Lays a text out in lines at a font and a text height: broken at its line breaks (a newline, or |n), and, when
         /// <c>maxWidth</c> is above 0, wrapped at the last space before a letter, or a word's following space, would pass it, or in
         /// the word when the line has no space. The game counts that space (seen 12-11: "aaaa bbbb cccc dddd" 0.05 wide is 3 lines,
-        /// "aaaa", "bbbb" and "cccc dddd"); seen for that one text only, so a line may still differ by a word. An empty text has no lines.
+        /// "aaaa", "bbbb" and "cccc dddd"); seen for that one text only, so a line may still differ by a word. Spaces at the end of the text that pass the
+        /// width add no empty line (shortcut: the game's wrap at a trailing space was not seen). An empty text has no lines.
         /// </summary>
         internal static List<TextLine> Layout(string text, string font, float height, float maxWidth)
         {
@@ -200,6 +201,12 @@ namespace Moonwell
                 {
                     if (atom.Kind == 1 && breakAt < 0)
                     {
+                        if (OnlySpacesFrom(atoms, i))
+                        {
+                            lines.Add(Make(atoms, start, i, code));
+                            return lines;
+                        }
+
                         lines.Add(Make(atoms, start, i, code));
                         code = running;
                         start = i + 1;
@@ -235,6 +242,20 @@ namespace Moonwell
             }
 
             return lines;
+        }
+
+        /// <summary>Whether nothing but spaces and colour codes is left from an atom to the end of the text.</summary>
+        private static bool OnlySpacesFrom(List<Atom> atoms, int from)
+        {
+            for (var i = from; i < atoms.Count; i++)
+            {
+                if (atoms[i].Kind != 1 && atoms[i].Kind != 2)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static TextLine Make(List<Atom> atoms, int start, int end, string code)

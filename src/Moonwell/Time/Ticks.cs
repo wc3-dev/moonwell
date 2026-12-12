@@ -125,7 +125,7 @@ namespace Moonwell
         /// Adds a system that runs at every <paramref name="every"/>th master tick, in the tick whose number leaves
         /// <paramref name="offset"/>. Without an offset (-1) the systems of the same cadence are spread over the cycle in the order
         /// they are added: the first at 0, the next at 1 and so on, round again after <paramref name="every"/>. A system added in a
-        /// tick first runs in the next. The name labels its errors.
+        /// tick, by a command or a system, first runs in the next. The name labels its errors.
         /// </summary>
         public TickSystem Add(Action system, int every = 1, int offset = -1, string? name = null)
         {
@@ -233,13 +233,14 @@ namespace Moonwell
             try
             {
                 var commands = queue.Count;
+                // The systems before the commands run, so one a command adds first runs in the next tick.
+                var count = systems.Count;
                 for (var i = 0; i < commands && !over; i++)
                 {
                     Call(queue[i], "Ticks.Command");
                 }
 
                 queue.RemoveRange(0, commands < queue.Count ? commands : queue.Count);
-                var count = systems.Count;
                 for (var i = 0; i < count && !over; i++)
                 {
                     var system = systems[i];

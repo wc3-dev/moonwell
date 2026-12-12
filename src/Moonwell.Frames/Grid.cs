@@ -98,7 +98,7 @@ namespace Moonwell
                 }
 
                 gap = value;
-                LayFrom(0);
+                SpacingSet();
             }
         }
 
@@ -115,8 +115,14 @@ namespace Moonwell
                 }
 
                 padding = value;
-                LayFrom(0);
+                SpacingSet();
             }
+        }
+
+        /// <summary>Lays the frames out again after Gap or Padding is set; a slot grid also sizes itself then.</summary>
+        internal virtual void SpacingSet()
+        {
+            LayFrom(0);
         }
 
         internal override void Adopted(Frame child)

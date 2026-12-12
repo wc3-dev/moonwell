@@ -99,6 +99,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_reference_set_for_every_level_is_set_at_each_level_of_the_count_put_after_it()
+        {
+            var horde = Find(built.Read(null).Objects, "Objects.Horde");
+
+            // The count is put after the call: level 4 is past the standard object's 3. A level put by itself after the call wins.
+            Assert.Equal(new[] { "Hwe1:1", "Hwe1:2", "Hwe1:3", "Hwe1:4" }, horde.Changed.Keys.Where(key => key.StartsWith("Hwe1:", StringComparison.Ordinal)));
+            Assert.Equal(new object?[] { "Objects.Arthas", "Objects.Mage", "Objects.Arthas", "Objects.Arthas" }, horde.Changed.Where(one => one.Key.StartsWith("Hwe1:", StringComparison.Ordinal)).Select(one => one.Value));
+            Assert.Equal(new[] { "Objects.Arthas", "Objects.Mage" }, horde.References.OrderBy(name => name, StringComparer.Ordinal));
+        }
+
+        [Fact]
+        public void a_reference_set_for_every_level_is_set_at_each_level_of_the_count_put_before_it()
+        {
+            var legion = Find(built.Read(null).Objects, "Objects.Legion");
+
+            Assert.Equal(new[] { "Hwe1:1", "Hwe1:2", "Hwe1:3", "Hwe1:4", "Hwe1:5" }, legion.Changed.Keys.Where(key => key.StartsWith("Hwe1:", StringComparison.Ordinal)));
+            Assert.All(legion.Changed.Where(one => one.Key.StartsWith("Hwe1:", StringComparison.Ordinal)), one => Assert.Equal("Objects.Arthas", one.Value));
+            Assert.Equal(new[] { "Objects.Arthas" }, legion.References);
+        }
+
+        [Fact]
         public void a_list_of_each_level_is_one_list()
         {
             var portal = Find(built.Read(null).Objects, "Objects.Portal");
@@ -264,7 +285,7 @@ namespace Moonwell.Build.Tests
                 new[]
                 {
                     "Objects.Arthas", "Objects.Burn", "Objects.Claws", "Objects.DarkArthas", "Objects.Drilled", "Objects.Duelist",
-                    "Objects.Elemental", "Objects.Firebolt", "Objects.Flask", "Objects.Forge", "Objects.Gate", "Objects.Mage", "Objects.Portal",
+                    "Objects.Elemental", "Objects.Firebolt", "Objects.Flask", "Objects.Forge", "Objects.Gate", "Objects.Horde", "Objects.Legion", "Objects.Mage", "Objects.Portal",
                     "Objects.Recruiter", "Objects.Rock", "Objects.Sentinel", "Objects.Steady", "Objects.StrongFootman", "Objects.Tuned", "Objects.Veteran", "Objects.Zap",
                 },
                 names);
@@ -489,6 +510,14 @@ namespace Moonwell.Build.Tests
             AssertFails(
                 "SetListOutsideCtor",
                 "SetListOutsideCtor.Grow.Learn changes Abilities; declared fields are set only in the constructor, or in a method that only constructors call");
+        }
+
+        [Fact]
+        public void reference_set_for_every_level_outside_ctor()
+        {
+            AssertFails(
+                "SetEveryLevelOutsideCtor",
+                "SetEveryLevelOutsideCtor.Summon.Learn changes SummonedUnitType; declared fields are set only in the constructor, or in a method that only constructors call");
         }
 
         [Fact]
