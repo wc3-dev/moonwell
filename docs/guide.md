@@ -4491,9 +4491,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room, and `Measure(text, maxWidth)` wraps at the last space before a letter, or a word's following space, would pass
-  `maxWidth`, as the game does. The table, the line height and the wrap were seen in the game (12-11); the wrap was seen for
-  one text only, so leave a little room.
+  room, and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
+  line, and when one passes `maxWidth` the line breaks at the last space on it, so a word only fits with the space after
+  it, and the spaces after that break are left off the next line (no new line when nothing is left). A line with no space
+  to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
+  lines, the second a space. The table, the line height and the wrap were seen in the game (12-11, 12-12). A predicted
+  width is within about 1.5% of the game's (the game's `"aaaaa aaaaa"` is 1.4% wider than the table's sum), so a width
+  chosen at exactly a predicted break may wrap one word earlier in the game: leave a little room.
   `Overflow` (since 0.35.0, with `ScrollLine`, `LineCount` and `VisibleLines`) says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the

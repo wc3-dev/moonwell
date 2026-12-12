@@ -9,6 +9,17 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.42.0
+
+- **Text wrap:** `Label.Measure(text, maxWidth)`, `LineCount`, `Overflow` (`Clip` and `Scroll`) and `FitText` wrap as the
+  game does at spaces. A text that ends in spaces past the width gets its extra line again, as in the game (0.41.0 left
+  it off): `"aaaaa "` in the width of `"aaaaa"` is two lines. A space that passes the width where the line has no earlier
+  space starts a new line, also in the middle of a text (`"aaaaa aaaaa"` in the width of one word is three lines, the
+  second a space and the first letters), and the spaces after a break at a space are left off the next line, so
+  `"aaaaa  "` in the width of `"aaaaa "` is one line. A width made exactly as wide as a word now breaks before the
+  space after it: give a label or tooltip that wraps a space of room, and update a test that reads a line count or a
+  clipped text at such a width.
+
 ## 0.41.0
 
 - **Build error:** **MW0071** is a new error. A `for` loop bounded by a collection's `Count` or `Length` whose body

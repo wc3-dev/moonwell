@@ -158,10 +158,14 @@ namespace Moonwell
 
         /// <summary>
         /// Lays a text out in lines at a font and a text height: broken at its line breaks (a newline, or |n), and, when
-        /// <c>maxWidth</c> is above 0, wrapped at the last space before a letter, or a word's following space, would pass it, or in
-        /// the word when the line has no space. The game counts that space (seen 12-11: "aaaa bbbb cccc dddd" 0.05 wide is 3 lines,
-        /// "aaaa", "bbbb" and "cccc dddd"); seen for that one text only, so a line may still differ by a word. Spaces at the end of the text that pass the
-        /// width add no empty line (shortcut: the game's wrap at a trailing space was not seen). An empty text has no lines.
+        /// <c>maxWidth</c> is above 0, wrapped as the game wraps (seen 12-11 and 12-12): letters, spaces included, are laid on a
+        /// line, and when one passes the width the line breaks at the last space on it (a word only fits with the space after
+        /// it: "aaaa bbbb cccc dddd" 0.05 wide is 3 lines, "aaaa", "bbbb" and "cccc dddd"), and the spaces after that break are
+        /// left off the next line, which is no line at all when nothing else is left. A line with no space to break at, other
+        /// than leading ones, breaks before the letter that passes the width, a space too: "aaaaa " in a width of five letters
+        /// is 2 lines, the second a space. The game's width for a text can be a little more than the table's sum (about 1.5%),
+        /// so a line may still break one word earlier in the game when the width is exactly the predicted one. An empty text
+        /// has no lines.
         /// </summary>
         internal static List<TextLine> Layout(string text, string font, float height, float maxWidth)
         {
@@ -174,88 +178,128 @@ namespace Moonwell
 
             var code = "";
             var running = "";
-            var runAtBreak = "";
+            var before = new List<string>();
             var start = 0;
             var breakAt = -1;
+            var letters = false;
+            var skipping = false;
             var width = 0.0f;
             for (var i = 0; i <= atoms.Count; i++)
             {
                 if (i == atoms.Count || atoms[i].Kind == 3)
                 {
-                    lines.Add(Make(atoms, start, i, code));
+                    if (!(skipping && start >= i))
+                    {
+                        lines.Add(Make(atoms, start, i, code));
+                    }
+
                     code = running;
                     start = i + 1;
                     width = 0.0f;
                     breakAt = -1;
+                    letters = false;
+                    skipping = false;
+                    if (i < atoms.Count)
+                    {
+                        before.Add(running);
+                    }
+
                     continue;
                 }
 
+                before.Add(running);
                 var atom = atoms[i];
                 if (atom.Kind == 2)
                 {
                     running = atom.Raw == "|r" ? "" : atom.Raw;
+                    if (skipping)
+                    {
+                        start = i + 1;
+                        code = running;
+                    }
+
                     continue;
                 }
 
-                if (maxWidth > 0.0f && width > 0.0f && width + atom.Width > maxWidth + 0.00001f)
+                if (skipping)
                 {
-                    if (atom.Kind == 1 && breakAt < 0)
+                    if (atom.Kind == 1)
                     {
-                        if (OnlySpacesFrom(atoms, i))
-                        {
-                            lines.Add(Make(atoms, start, i, code));
-                            return lines;
-                        }
-
-                        lines.Add(Make(atoms, start, i, code));
-                        code = running;
                         start = i + 1;
-                        width = 0.0f;
-                        breakAt = -1;
+                        code = running;
                         continue;
                     }
 
-                    var end = breakAt >= 0 ? breakAt : i;
-                    lines.Add(Make(atoms, start, end, code));
+                    skipping = false;
+                }
+
+                while (maxWidth > 0.0f && width > 0.0f && width + atom.Width > maxWidth + 0.00001f)
+                {
                     if (breakAt >= 0)
                     {
-                        code = runAtBreak;
+                        lines.Add(Make(atoms, start, breakAt, code));
+                        code = before[breakAt];
                         start = breakAt + 1;
+                        while (start <= i && atoms[start].Kind == 1)
+                        {
+                            start++;
+                        }
+
+                        breakAt = -1;
+                        letters = false;
+                        for (var j = start; j < i; j++)
+                        {
+                            if (atoms[j].Kind == 1 && letters)
+                            {
+                                breakAt = j;
+                            }
+                            else if (atoms[j].Kind == 0)
+                            {
+                                letters = true;
+                            }
+                        }
+
+                        if (start > i)
+                        {
+                            width = 0.0f;
+                            skipping = true;
+                            code = running;
+                            break;
+                        }
+
+                        width = Sum(atoms, start, i);
                     }
                     else
                     {
+                        lines.Add(Make(atoms, start, i, code));
                         code = running;
                         start = i;
+                        width = 0.0f;
+                        letters = false;
                     }
+                }
 
-                    breakAt = -1;
-                    width = Sum(atoms, start, i);
+                if (skipping)
+                {
+                    continue;
                 }
 
                 if (atom.Kind == 1)
                 {
-                    breakAt = i;
-                    runAtBreak = running;
+                    if (letters)
+                    {
+                        breakAt = i;
+                    }
+                }
+                else
+                {
+                    letters = true;
                 }
 
                 width += atom.Width;
             }
 
             return lines;
-        }
-
-        /// <summary>Whether nothing but spaces and colour codes is left from an atom to the end of the text.</summary>
-        private static bool OnlySpacesFrom(List<Atom> atoms, int from)
-        {
-            for (var i = from; i < atoms.Count; i++)
-            {
-                if (atoms[i].Kind != 1 && atoms[i].Kind != 2)
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private static TextLine Make(List<Atom> atoms, int start, int end, string code)

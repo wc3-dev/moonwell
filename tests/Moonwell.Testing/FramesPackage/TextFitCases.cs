@@ -108,7 +108,7 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             var plain = Plain();
             var h = plain.FontHeight();
-            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 2.5f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc" }, Game.Instance);
+            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 3.2f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc" }, Game.Instance);
             var fake = frames.FrameOf(label.Handle!);
             Expect.Equal("aaaaa bbbbb ccccc", fake.Text, "Show: all of it, as set");
             Expect.True(label.Overflow == TextOverflow.Show, "Show unless set");
@@ -134,7 +134,7 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             var plain = Plain();
             var h = plain.FontHeight();
-            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 2.5f * h, Height = 1.2f * h * TextMetrics.LineSpacing, Overflow = TextOverflow.Scroll, Text = "|cffff0000aaaaa bbbbb|r" }, Game.Instance);
+            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 3.2f * h, Height = 1.2f * h * TextMetrics.LineSpacing, Overflow = TextOverflow.Scroll, Text = "|cffff0000aaaaa bbbbb|r" }, Game.Instance);
             var fake = frames.FrameOf(label.Handle!);
             Expect.Equal("|cffff0000aaaaa", fake.Text, "the first line");
             label.ScrollLine = 1;
@@ -147,7 +147,7 @@ namespace Moonwell.Testing
             var frames = FrameCases.Installed();
             var plain = Plain();
             var h = plain.FontHeight();
-            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 2.5f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc ddddd", Overflow = TextOverflow.Scroll }, Game.Instance);
+            var label = Screen.Add(new Label { Font = Font, Size = 12, Width = 3.2f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc ddddd", Overflow = TextOverflow.Scroll }, Game.Instance);
             var fake = frames.FrameOf(label.Handle!);
             Expect.Equal("aaaaa\nbbbbb", fake.Text, "from the first line");
             label.ScrollLine = 1;
@@ -165,7 +165,7 @@ namespace Moonwell.Testing
             Expect.Equal("aaaaa\nbbbbb", fake.Text, "and the wheel no longer scrolls it");
         }
 
-        /// <summary>A space that passes the width at the end of a text starts no empty line; a word still needs its following space to fit (the game, 12-11).</summary>
+        /// <summary>A space that passes the width where the line has no space before it starts a new line, as in the game (12-12); a word still needs its following space to fit (12-11), and "a b c d" in three letters is a, b, c d (12-11).</summary>
         public static void TrailingSpace(FakeWorld world)
         {
             FrameCases.Installed();
@@ -174,8 +174,65 @@ namespace Moonwell.Testing
             Expect.Equal(3, wrapped.Count, "a word needs its following space: a, b, c d");
             Expect.Equal("c d", wrapped[2].Raw, "the last line");
             var trailing = TextMetrics.Layout("abc ", "test-mono.ttf", 1.0f, 3.0f);
-            Expect.Equal(1, trailing.Count, "no empty second line");
-            Expect.Equal("abc", trailing[0].Raw, "the space that does not fit hangs off");
+            Expect.Equal(2, trailing.Count, "the space that passes the width, with no space before it on the line, starts a line");
+            Expect.Equal("abc", trailing[0].Raw, "the first line");
+            Expect.Equal(" ", trailing[1].Raw, "the second line is the space");
+            var swallowed = TextMetrics.Layout("abc  ", "test-mono.ttf", 1.0f, 4.0f);
+            Expect.Equal(1, swallowed.Count, "a break at a space swallows the spaces after it: no new line when nothing is left");
+            Expect.Equal("abc", swallowed[0].Raw, "the first line");
+        }
+
+        /// <summary>The line counts the game gave at spaces (12-12, probe p42-wrap-trailing-space), in a font whose letters and space are one text height, the widths half a letter off a fit.</summary>
+        public static void WrapAtSpaces(FakeWorld world)
+        {
+            FrameCases.Installed();
+            TextMetrics.Register("test-mono.ttf", "abcd ", new[] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }, 1.0f);
+            var texts = new[]
+            {
+                "aaaaa", "aaaaa ", "aaaaa  ", "aaaaa   ",
+                "aaaaa", "aaaaa ", "aaaaa  ", "aaaaa   ",
+                "aaaaa aaaaa", "aaaaa  aaaaa", "aaaaa   aaaaa",
+                "aaaaa aaaaa", "aaaaa  aaaaa", "aaaaa   aaaaa",
+                "aaaaa", "aaaaa  ", "aaaaa aaaaa ", "aaaaa aaaaa  ",
+                " aaaaa", "  aaaaa", " ", "   ",
+                "aaaaa aaaaa\naaaaa ",
+                "aaaa bbbb cccc dddd",
+            };
+            var widths = new[]
+            {
+                5.5f, 5.5f, 5.5f, 5.5f,
+                6.5f, 6.5f, 6.5f, 6.5f,
+                8.5f, 8.5f, 8.5f,
+                5.5f, 5.5f, 5.5f,
+                16.0f, 16.0f, 16.0f, 16.0f,
+                5.5f, 5.5f, 5.5f, 5.5f,
+                8.5f,
+                9.5f,
+            };
+            var lines = new[]
+            {
+                1, 2, 2, 2,
+                1, 1, 1, 1,
+                2, 2, 2,
+                3, 3, 3,
+                1, 1, 1, 1,
+                2, 2, 1, 1,
+                3,
+                3,
+            };
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var laid = TextMetrics.Layout(texts[i], "test-mono.ttf", 1.0f, widths[i]);
+                Expect.Equal(lines[i], laid.Count, "'" + texts[i] + "' in " + widths[i] + " letters");
+            }
+
+            var third = TextMetrics.Layout("aaaaa aaaaa", "test-mono.ttf", 1.0f, 5.5f);
+            Expect.Equal("aaaaa", third[0].Raw, "the space that passes the width starts the second line");
+            Expect.Equal(" aaaa", third[1].Raw, "a leading space is not a place to break");
+            Expect.Equal("a", third[2].Raw, "the last letter");
+            var swallowing = TextMetrics.Layout("aaaaa bbbbb", "test-mono.ttf", 1.0f, 8.5f);
+            Expect.Equal("aaaaa", swallowing[0].Raw, "a break at a space leaves it off the line");
+            Expect.Equal("bbbbb", swallowing[1].Raw, "and the spaces after it off the next");
         }
     }
 }
