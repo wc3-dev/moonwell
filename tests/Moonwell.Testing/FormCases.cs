@@ -15,7 +15,7 @@ namespace Moonwell.Testing
     /// of another switch section, break and continue after a using declaration, a private indexer and LINQ that stops
     /// early.
     /// </summary>
-    public static class FormCases
+    public static partial class FormCases
     {
         /// <summary>Positional patterns on a value that can be null, inside another pattern and with names; and switch arms of every kind (MW0017, MW0018).</summary>
         public static void Patterns(FakeWorld world)
