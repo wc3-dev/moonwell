@@ -214,7 +214,8 @@ namespace Moonwell.Tool
                 // import --terrain without --write only reads the ground files, which no package's version changes: it goes on here.
                 if (options is { Command: "import", Terrain: true, Write: false })
                 {
-                    say.Message("warning", $"the map's Moonwell packages are {target.Version} and this moonwell is {Version()}; the preview only reads the ground files, so it goes on; --write and every build need one version");
+                    say.Message("warning", $"the map's Moonwell packages are {target.Version} and this moonwell is {Version()}; the preview only reads the ground files, so it goes on; --write and every build need one version"
+                        + (PinnedVersion.BreakingLine(target.Version, Version()) is { } breaking ? "\n" + breaking : string.Empty));
                     return null;
                 }
 

@@ -107,7 +107,8 @@ the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` 
 version, when this machine has it, and say so. It finds that version in the map's local tool manifest
 (`dotnet new tool-manifest`, then `dotnet tool install Moonwell.Cli --version 0.27.0 --local`), or in a folder of its
 own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --version 0.27.0 --tool-path %USERPROFILE%\.moonwell\0.27.0`).
-When it has neither, the build stops and the message names those commands. A map whose package references name
+When it has neither, the build stops and the message names those commands and, when the map's version is the older one
+(since 0.41.0), the [page of what a map has to change](breaking.md) between the two. A map whose package references name
 different versions, or one in a property, is built by the installed version as before.
 
 To move a map to a newer version, change its `Moonwell.*` package references to that version, then read

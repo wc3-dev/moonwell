@@ -69,6 +69,32 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_warning_for_an_older_map_names_the_page_of_what_it_has_to_change()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            Pin(project, "0.1.0");
+
+            var (exitCode, output, error) = Run("import", Other(96, 64), "--terrain", project);
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("What a map has to change between 0.1.0 and ", output);
+            Assert.Contains("https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md", output);
+        }
+
+        [Fact]
+        public void the_warning_for_a_newer_map_does_not_name_the_page()
+        {
+            var project = folders.TemporaryCopyOfSample();
+            Pin(project, "99.0.0");
+
+            var (exitCode, output, error) = Run("import", Other(96, 64), "--terrain", project);
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("warning  the map's Moonwell packages are 99.0.0 and this moonwell is", output);
+            Assert.DoesNotContain("What a map has to change", output);
+        }
+
+        [Fact]
         public void with_write_it_still_stops_when_the_projects_packages_are_of_another_version()
         {
             var project = folders.TemporaryCopyOfSample();
