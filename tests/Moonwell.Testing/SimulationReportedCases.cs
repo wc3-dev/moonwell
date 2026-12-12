@@ -35,5 +35,70 @@ namespace Moonwell.Testing
             Expect.True(unit.X == 2000.0f && unit.Y == 0.0f, "on the point, not " + unit.X + ", " + unit.Y);
             Expect.Equal(1, sim.OrdersOf(unit), "one order");
         }
+
+        /// <summary>A hidden unit neither acquires nor is acquired: two idle enemy footmen 50 apart, one hidden, do nothing for 5 s (seen 12-12).</summary>
+        public static void HiddenUnitsDoNotFight(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var hidden = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var shown = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
+            hidden.IsHidden = true;
+            Steps(sim, 250);
+            Expect.Near(420.0f, hidden.Life, "the hidden one is not hit");
+            Expect.Near(420.0f, shown.Life, "the shown one is not hit");
+            Expect.Equal("", shown.CurrentOrder, "the shown one acquired nothing");
+            Expect.Equal(0, sim.OrdersOf(shown), "and was given no order");
+        }
+
+        /// <summary>A unit in a transport is as a hidden one: it neither acquires nor is acquired (seen 12-12). The transport is out of the enemy's range here.</summary>
+        public static void LoadedUnitsDoNotFight(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var cargo = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var transport = Unit.Create(Footman, Player.One, 2500.0f, 0.0f, Game.Instance);
+            var enemy = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
+            sim.World.Load(cargo.Handle, transport.Handle);
+            Expect.True(sim.World.IsLoaded(cargo.Handle), "it is loaded");
+            Steps(sim, 250);
+            Expect.Near(420.0f, cargo.Life, "the loaded one is not hit");
+            Expect.Near(420.0f, enemy.Life, "the enemy is not hit");
+            Expect.Equal(0, sim.OrdersOf(enemy), "the enemy was given no order");
+        }
+
+        /// <summary>An attack order on a hidden unit is taken, the unit walks up to it, and then the order is gone with no swing and no damage (seen 12-12). The unit stands at its range from the hidden one, and the order ends in the step it arrives (a choice: the game's drop was seen within half a second of arriving).</summary>
+        public static void AttackOnAHiddenUnitWalksUpAndEnds(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var attacker = Unit.Create(Footman, Player.One, 300.0f, 0.0f, Game.Instance);
+            var hidden = Unit.Create(Footman, Player.Two, 0.0f, 0.0f, Game.Instance);
+            hidden.IsHidden = true;
+            Expect.True(attacker.OrderOn("attack", hidden), "the order is taken");
+            Expect.Equal("attack", attacker.CurrentOrder, "and reads attack at once");
+            Steps(sim, 20);
+            Expect.True(attacker.X < 300.0f && attacker.X > 90.0f, "it walks up, at " + attacker.X);
+            Expect.Equal("attack", attacker.CurrentOrder, "still on the order on the way");
+            Expect.True(sim.RunUntil(() => attacker.CurrentOrder == "", 5.0f), "the order ends");
+            Expect.Near(90.0f, attacker.X, "at its range from the hidden one");
+            Steps(sim, 150);
+            Expect.Near(420.0f, hidden.Life, "no damage");
+            Expect.Near(420.0f, attacker.Life, "none back");
+            Expect.Equal("", attacker.CurrentOrder, "no order after");
+            Expect.Equal(1, sim.OrdersOf(attacker), "and none given again");
+        }
+
+        /// <summary>A hidden unit shown again is acquired and acquires, as any idle pair does (seen 12-12).</summary>
+        public static void ShownAgainFights(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var first = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var second = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
+            first.IsHidden = true;
+            Steps(sim, 125);
+            Expect.Near(420.0f, second.Life, "nothing while hidden");
+            first.IsHidden = false;
+            Steps(sim, 150);
+            Expect.True(first.Life < 420.0f, "the first is hit once shown");
+            Expect.True(second.Life < 420.0f, "and the second");
+        }
     }
 }
