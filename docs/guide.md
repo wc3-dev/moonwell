@@ -2729,6 +2729,8 @@ else
   `Through(grid, waypointCells)` is one leg for each waypoint, the last the goal, and costs one build each. A unit
   keeps its own `leg` and gives it to `Next`, `Direction` and `Distance`; `Advance(cell, leg)` returns the next leg when
   the cell is the leg's waypoint.
+  A goal or waypoint that is blocked or outside the grid reaches nothing: `Reaches` is false from every cell that
+  needs it, and no call throws.
 - `Reaches(from)` is true when a way leads from the cell through every leg: O(1), it was found when the field was made.
 - `WouldBlock(footprint, from)` (or `WouldBlock(col, row, cols, rows, from)`) answers whether blocking the footprint
   would leave no way from the cell through the legs, without changing the grid. It follows the field's own way from
