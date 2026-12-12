@@ -2409,6 +2409,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
             list.Add(new Case { Name = "kit.buff-row-shows", Run = KitHudCases.BuffRowShows });
             list.Add(new Case { Name = "kit.selection-list-follows", Run = KitHudCases.SelectionListFollows });
+            list.Add(new Case { Name = "kit.select-hidden-keeps-selection", Run = KitHudCases.SelectHiddenKeepsSelection });
             list.Add(new Case { Name = "kit.selection-list-entry", Run = KitHudCases.SelectionListEntry });
             list.Add(new Case { Name = "kit.round-portrait", Run = KitPartyCases.RoundPortrait });
             list.Add(new Case { Name = "kit.on-shown", Run = KitPartyCases.OnShown });
