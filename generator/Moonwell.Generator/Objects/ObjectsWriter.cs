@@ -107,6 +107,12 @@ public static class ObjectsWriter
         }
 
         text.Append("            };\n\n");
+        if (hero)
+        {
+            text.Append("        /// <summary>The type each unit field holds, a hero's among them: what a unit that is no hero's may also be given by its id.</summary>\n");
+            text.Append("        internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes => fieldTypes;\n\n");
+        }
+
         text.Append($"        private {Root}.Declared? declared;\n\n");
         text.Append("        /// <summary>The declared values of this object, created on first use.</summary>\n");
         text.Append($"        protected {Root}.Declared Fields => declared ??= new {Root}.Declared(this);\n\n");
@@ -130,12 +136,14 @@ public static class ObjectsWriter
         text.Append("        /// <summary>Makes the values of a field that has one for each level from a formula of the level.</summary>\n");
         text.Append($"        protected static {Root}.Levels<T> PerLevel<T>(global::System.Func<int, T> formula)\n        {{\n");
         text.Append($"            return new {Root}.Levels<T>(formula);\n        }}\n\n");
+        // A unit that is no hero's may be given any unit field by its id, a hero's too: the hero's table is also allowed.
+        var also = kind == ObjectKind.Unit && !hero ? $", {Root}.StandardHero.FieldTypes" : string.Empty;
         text.Append("        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>\n");
         text.Append("        public void Set(string field, object value)\n        {\n");
-        text.Append($"            Fields.PutRaw(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value));\n        }}\n\n");
+        text.Append($"            Fields.PutRaw(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value{also}));\n        }}\n\n");
         text.Append("        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>\n");
         text.Append("        public void Set(string field, int level, object value)\n        {\n");
-        text.Append($"            Fields.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(name)}, fieldTypes, this, field, level, value));\n        }}\n");
+        text.Append($"            Fields.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(name)}, fieldTypes, this, field, level, value{also}));\n        }}\n");
         text.Append(Describe(kind));
         text.Append("    }\n}\n");
         return text.ToString();

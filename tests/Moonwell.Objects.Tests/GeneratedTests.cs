@@ -305,6 +305,8 @@ namespace Moonwell.Objects.Tests
             Assert.StartsWith("StandardUnit field uhhd holds bool, not string", Assert.Throws<ArgumentException>(() => footman.Set("uhhd", "yes")).Message);
             Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Set("zzzz", 1)).Message);
             Assert.StartsWith("StandardUnit field ua1b holds int, not string", Assert.Throws<ArgumentException>(() => footman.Set("ua1b", string.Empty)).Message);
+            Assert.StartsWith("StandardUnit field uhhd holds bool, which has no levels", Assert.Throws<ArgumentException>(() => footman.Set("uhhd", 1, true)).Message);
+            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Set("zzzz", 1, 1)).Message);
             Assert.Throws<FieldRuleException>(() => new TypedEmptyName());
         }
 

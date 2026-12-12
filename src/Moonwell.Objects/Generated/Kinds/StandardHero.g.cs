@@ -274,6 +274,9 @@ namespace Moonwell.Objects
                 ["uwu2"] = typeof(bool),
             };
 
+        /// <summary>The type each unit field holds, a hero's among them: what a unit that is no hero's may also be given by its id.</summary>
+        internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes => fieldTypes;
+
         private global::Moonwell.Objects.Declared? declared;
 
         /// <summary>The declared values of this object, created on first use.</summary>
