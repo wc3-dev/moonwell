@@ -222,7 +222,7 @@ namespace Moonwell.Testing
             Expect.Equal("again", store, "the store ability reads it too");
 
             PlayerFile.Write(Player.One, "Test.txt", "sealed", encrypted: true);
-            PlayerFile.WriteAs(Player.One, "Map\\Test.txt", "AHbz", "newer");
+            PlayerFile.WriteAs(Player.One, "Map/Test.txt", "AHbz", "newer");
             Local.For(Player.One, () =>
             {
                 through = PlayerFile.ReadAs("Map\\Test.txt", "AHbz");
@@ -242,6 +242,32 @@ namespace Moonwell.Testing
             Expect.True(through == null, "an encrypted Write after a WriteAs");
             Expect.Equal("sealed", plain, "reads back sealed");
             Expect.Equal(1, world.Files.Count + world.RawFiles.Count, "still one file");
+        }
+
+        /// <summary>A file is found in any case, and with / and \ the same, as Windows finds it.</summary>
+        public static void PathsFoldCaseAndSlashes(FakeWorld world)
+        {
+            People(world, 1);
+            SaveGame.Key = "the case key";
+            PlayerFile.Write(Player.One, "Test.txt", "sealed", encrypted: true);
+            PlayerFile.WriteAs(Player.One, "a/b.txt", "AHbz", "slashed");
+            string? lower = null;
+            string? slashed = null;
+            string? upper = null;
+            Local.For(Player.One, () =>
+            {
+                lower = PlayerFile.Read("test.txt", encrypted: true);
+                slashed = PlayerFile.ReadAs("a\\b.txt", "AHbz");
+                upper = PlayerFile.ReadAs("A/B.txt", "AHbz");
+            });
+            Expect.Equal("sealed", lower, "a lower case name");
+            Expect.Equal("slashed", slashed, "a backslash for a slash");
+            Expect.Equal("slashed", upper, "upper case");
+
+            PlayerFile.WriteAs(Player.One, "A\\B.txt", "AHbz", "second");
+            Local.For(Player.One, () => { slashed = PlayerFile.ReadAs("a/b.txt", "AHbz"); });
+            Expect.Equal("second", slashed, "one file under both spellings");
+            Expect.Equal(2, world.Files.Count + world.RawFiles.Count, "two files");
         }
 
         /// <summary>A path that leaves CustomMapData, is empty in a part, or has no ending the game reads, or an ability that is no id, writes nothing and is reported in development builds.</summary>
@@ -403,12 +429,7 @@ namespace Moonwell.Testing
             Expect.Equal(Awkward, got, "the text read back");
             Expect.Equal(kept, plain, "read plain, it is the letters");
 
-            // The game finds a file in any case; the fake world's files are found by their exact name, so the copy stands for it.
-            if (world.Files.TryGetValue("Map\\unlocks.txt", out var pieces))
-            {
-                world.Files["Map\\Unlocks.txt"] = new List<string>(pieces);
-            }
-
+            // The game finds a file in any case, and so does the fake world.
             Local.For(Player.One, () => { got = PlayerFile.Read("Unlocks.txt", encrypted: true); });
             Expect.Equal(Awkward, got, "read under its name in another case");
             Expect.Equal(0, world.Logged.Count, "nothing logged");

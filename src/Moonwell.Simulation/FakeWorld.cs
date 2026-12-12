@@ -1154,11 +1154,38 @@ namespace Moonwell
             return ReadPreload(path, "AMWf");
         }
 
+        /// <summary>
+        /// The key a path is kept under in a store, found as Windows finds a file: in any case, with / and \ the same; null when
+        /// the store has none.
+        /// </summary>
+        private static string? KeyOf(Dictionary<string, List<string>> store, string path)
+        {
+            var wanted = path.Replace('/', '\\').ToLower();
+            foreach (var key in store.Keys)
+            {
+                if (key.Replace('/', '\\').ToLower() == wanted)
+                {
+                    return key;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Drops the file at a path from both stores, as writing a file over it does.</summary>
         private void Forget(string path)
         {
-            Files.Remove(path);
-            RawFiles.Remove(path);
+            var kept = KeyOf(Files, path);
+            if (kept != null)
+            {
+                Files.Remove(kept);
+            }
+
+            var raw = KeyOf(RawFiles, path);
+            if (raw != null)
+            {
+                RawFiles.Remove(raw);
+            }
         }
 
         /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
@@ -1179,15 +1206,19 @@ namespace Moonwell
         /// </summary>
         public List<string>? ReadPreload(string path, string ability)
         {
-            if (Files.TryGetValue(path, out var written))
+            var writtenKey = KeyOf(Files, path);
+            if (writtenKey != null)
             {
-                return ability == "AMWf" ? new List<string>(written) : null;
+                return ability == "AMWf" ? new List<string>(Files[writtenKey]) : null;
             }
 
-            if (!RawFiles.TryGetValue(path, out var texts))
+            var rawKey = KeyOf(RawFiles, path);
+            if (rawKey == null)
             {
                 return null;
             }
+
+            var texts = RawFiles[rawKey];
 
             var set = new Dictionary<int, string>();
             foreach (var text in texts)
