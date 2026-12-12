@@ -60,7 +60,7 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>A unit the game drops with no event (it died, went, was hidden) leaves at once, not at the next change.</summary>
+        /// <summary>A unit the game drops with no event (it died, went, was hidden) leaves at once, not at the next change: the list shows what the selection is, whatever the reason it changed.</summary>
         internal override bool Read()
         {
             if (followed == null)
@@ -68,13 +68,17 @@ namespace Moonwell
                 return false;
             }
 
-            for (var i = 0; i < shown.Count; i++)
+            var selection = followed.Selection;
+            var count = selection.Count < Most ? selection.Count : Most;
+            var same = count == shown.Count;
+            for (var i = 0; same && i < count; i++)
             {
-                if (!shown[i].IsAlive)
-                {
-                    Sync();
-                    break;
-                }
+                same = selection[i] == shown[i];
+            }
+
+            if (!same)
+            {
+                Sync();
             }
 
             return true;
