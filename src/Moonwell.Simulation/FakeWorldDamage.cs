@@ -52,7 +52,7 @@ namespace Moonwell
         }
 
         /// <summary>Plays a hit as the game does, whether or not the package listens: the events only when it does.</summary>
-        private void PlayHit(unit source, unit target, float amount, bool isAttack, int attackType, int damageType, int weaponType)
+        private void PlayHit(unit? source, unit target, float amount, bool isAttack, int attackType, int damageType, int weaponType)
         {
             var current = new DamageEvent { Source = source, Target = target, Amount = amount, AttackType = attackType, DamageType = damageType, WeaponType = weaponType, IsAttack = isAttack };
             damageEvents.Add(current);
