@@ -10,6 +10,17 @@ namespace Moonwell.Testing
     {
     }
 
+    /// <summary>A map that sets how many children a scope may hold before the leak report, and starts a leak holder.</summary>
+    public sealed class BudgetMap : Map
+    {
+        /// <summary>Makes the map with a budget.</summary>
+        public BudgetMap(int budget)
+        {
+            ScopeLeakBudget = budget;
+            Components.Add(new LeakHolder());
+        }
+    }
+
     /// <summary>A list in a static field, which the leak report names as what holds the units in it.</summary>
     public static class LeakKeeper
     {
@@ -178,6 +189,51 @@ namespace Moonwell.Testing
             Expect.Equal(1, Logged(world, "LeakHolder.Leak"), "reports at 999");
             holder.After(1000.0f, Nothing);
             Expect.Equal(1, Logged(world, "holds 1,000 things it has not ended (Timer 1,000)"), "the report at 1,000");
+        }
+
+        /// <summary>A map's ScopeLeakBudget moves the first report, and the doubling follows it; a new game has the 500 again, and a budget under 1 is reported and leaves it.</summary>
+        public static void ScopeLeakBudgetRaised(FakeWorld world)
+        {
+            var raised = Simulation.Start(new BudgetMap(1000));
+            var holder = Game.Instance.Get<LeakHolder>()!;
+            for (var i = 0; i < 999; i++)
+            {
+                holder.After(1000.0f, Nothing);
+            }
+
+            Expect.Equal(0, Logged(raised.World, "LeakHolder.Leak"), "no report at 999, past the 500 of before: " + Last(raised.World));
+            holder.After(1000.0f, Nothing);
+            Expect.Equal(1, Logged(raised.World, "Moonwell: LeakHolder.Leak failed: holds 1,000 things it has not ended (Timer 1,000)"), "the report at the budget: " + Last(raised.World));
+
+            var lowered = Simulation.Start(new BudgetMap(20));
+            holder = Game.Instance.Get<LeakHolder>()!;
+            for (var i = 0; i < 19; i++)
+            {
+                holder.After(1000.0f, Nothing);
+            }
+
+            Expect.Equal(0, Logged(lowered.World, "LeakHolder.Leak"), "none at 19");
+            holder.After(1000.0f, Nothing);
+            Expect.Equal(1, Logged(lowered.World, "holds 20 things it has not ended"), "the report at 20");
+
+            var plain = Simulation.Start(new BudgetMap(500));
+            holder = Game.Instance.Get<LeakHolder>()!;
+            for (var i = 0; i < 500; i++)
+            {
+                holder.After(1000.0f, Nothing);
+            }
+
+            Expect.Equal(1, Logged(plain.World, "holds 500 things it has not ended"), "the default is 500");
+
+            var bad = Simulation.Start(new BudgetMap(0));
+            Expect.Equal(1, Logged(bad.World, "Map.ScopeLeakBudget"), "a budget under 1 is reported: " + Last(bad.World));
+            holder = Game.Instance.Get<LeakHolder>()!;
+            for (var i = 0; i < 500; i++)
+            {
+                holder.After(1000.0f, Nothing);
+            }
+
+            Expect.Equal(1, Logged(bad.World, "holds 500 things it has not ended"), "and the 500 stays");
         }
 
         /// <summary>

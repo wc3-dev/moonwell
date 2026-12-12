@@ -118,6 +118,14 @@ namespace Moonwell
         /// </summary>
         public bool OrderedDictionaries { get; protected set; }
 
+        /// <summary>
+        /// The children a scope may hold before a development build reports a scope leak (<c>holds 500 things it has not ended</c>), and
+        /// again at each doubling: 500, the default, suits most maps. A map that makes thousands of things on purpose in one component, such as
+        /// permanent scenery at its start, raises it (<c>ScopeLeakBudget = 5000;</c>); a release build reports nothing, whatever it says. A value
+        /// under 1 is reported and leaves the 500.
+        /// </summary>
+        public int ScopeLeakBudget { get; protected set; } = 500;
+
         /// <summary>The ambient sounds of the day and the night, which the script's main sets; null keeps the tileset's.</summary>
         public AmbientSounds? AmbientSounds { get; protected set; }
 

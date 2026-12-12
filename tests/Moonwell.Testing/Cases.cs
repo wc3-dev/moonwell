@@ -1049,6 +1049,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.session.toggle", Run = SessionCases.Toggle });
             list.Add(new Case { Name = "debug.session.error-halts", Run = SessionCases.ErrorHalts });
             list.Add(new Case { Name = "debug.leaks.scope-grows", Run = ToolsCases.ScopeGrows });
+            list.Add(new Case { Name = "debug.leaks.scope-budget-raised", Run = ToolsCases.ScopeLeakBudgetRaised });
             list.Add(new Case { Name = "debug.leaks.held", Run = ToolsCases.HeldCounted });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go", Run = ToolsCases.EndedPagesLetGo });
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go-while-type-reads", Run = ToolsCases.EndedPagesLetGoWhileTypeReads });

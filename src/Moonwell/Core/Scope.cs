@@ -30,8 +30,8 @@ namespace Moonwell
         internal int count;
 
 #if DEBUG
-        /// <summary>The children at which a development build next reports this scope as growing (decision 262).</summary>
-        internal int leakAt = Leaks.ScopeReportAt;
+        /// <summary>The children at which a development build next reports this scope as growing (decision 262); 0 until the first report, which is the map's ScopeLeakBudget.</summary>
+        internal int leakAt;
 
         /// <summary>How many of the children are timers of Moonwell's own work, which the leak report does not count.</summary>
         internal int ownCount;
@@ -237,7 +237,7 @@ namespace Moonwell
                 ownCount++;
             }
 
-            if (count - ownCount >= leakAt)
+            if (count - ownCount >= (leakAt > 0 ? leakAt : Leaks.ScopeReportAt))
             {
                 Leaks.ScopeGrew(this);
             }
