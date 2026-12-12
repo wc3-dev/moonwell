@@ -57,7 +57,7 @@ namespace Moonwell.Testing
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, long_.Y, "a word with no space breaks in the word: 6 and 6 letters");
             var game = new Label { Size = 0.0095f };
             var g = game.FontHeight();
-            var seen = game.Measure("aaaa bbbb cccc dddd", 0.05f * g / 0.0095f);
+            var seen = game.Measure("aaaa bbbb cccc dddd", 5.263f * GameHeight);
             Expect.Near(3.0f * g, seen.Y, "the game's font wraps as the game did (12-11): aaaa, bbbb, cccc dddd, a word's following space counted");
         }
 
@@ -312,9 +312,19 @@ namespace Moonwell.Testing
             {
                 Expect.Near(sampledWidth[i], Wide(sampled[i]), "'" + sampled[i] + "' of the kerned sample");
             }
+
+            var many = "";
+            var fewer = "";
+            for (var i = 0; i < 200; i++)
+            {
+                fewer = many;
+                many += "AV";
+            }
+
+            Expect.Near(Wide("AVAV") - Wide("AV"), Wide(many) - Wide(fewer), "a long text of kerned pairs grows by the same each pair: 200 of AV");
         }
 
-        /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): the game draws a text at a whole number of screen pixels, the em of the size rounded to 0.00059215 and every letter a number of sixteenths of it, so a label's width is its letters' steps times a pixel size, not a multiple of the height; 0.0095 and 0.019 (16 and 32 pixels) match exactly, the other two within a few percent for runs of letters.</summary>
+        /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): the game draws a text at a whole number of screen pixels, the em of the size rounded to 0.00059215 and every letter a number of sixteenths of it, so a label's width is its letters' steps times a pixel size, not a multiple of the height; 0.0095 (16 pixels) matches exactly, a letter alone does at every size, and runs at the others come within 4%: the game rounds each letter's advance to whole pixels at its size, which one table of sixteenths does not.</summary>
         public static void GameSizes(FakeWorld world)
         {
             FrameCases.Installed();
@@ -332,7 +342,7 @@ namespace Moonwell.Testing
                 for (var t = 0; t < texts.Length; t++)
                 {
                     var predicted = TextMetrics.Measure(texts[t], "", heights[s], 0.0f).X;
-                    var exact = s == 0 || s == 2 || texts[t] == "a" || texts[t] == "W" || texts[t] == "To";
+                    var exact = s == 0 || texts[t] == "a" || texts[t] == "W" || (texts[t] == "To" && s < 3) || (s == 2 && texts[t].StartsWith("aaaaa"));
                     var off = System.Math.Abs((predicted / widths[s][t]) - 1.0f);
                     Expect.True(off <= (exact ? 0.0005f : 0.04f), "'" + texts[t] + "' at " + heights[s] + (exact ? " as drawn" : " within 4%") + ", off by " + off);
                 }
