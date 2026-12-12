@@ -393,5 +393,21 @@ namespace Moonwell.Testing
             world.Advance(0.5f);
             Expect.True(tip.Text.EndsWith("Left out:\n+7 from FrostAura"), "its new number is listed");
         }
+
+        /// <summary>A large number prints as its digits, a negative one with a minus, and a small one as before.</summary>
+        public static void StatListLargeNumber(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var big = new Stat("Kit big", 300000000.0f);
+            var unit = Footman(world);
+            var list = Screen.Add(new StatList(), Game.Instance);
+            list.Show(unit, big);
+            Expect.Equal("300000000", TextOf(frames, RowOf(list, 0).ValueLabel), "the digits");
+            unit.SetBase(big, -300000000.0f);
+            Expect.Equal("-300000000", TextOf(frames, RowOf(list, 0).ValueLabel), "a minus");
+            Expect.Equal("1073741824", StatList.Number(1073741824.0f, 1), "a power of two");
+            Expect.Equal("12.5", StatList.Number(12.5f, 1), "a small one");
+            Expect.Equal("1234567.25", StatList.Number(1234567.25f, 2), "a large one keeps its decimals");
+        }
     }
 }

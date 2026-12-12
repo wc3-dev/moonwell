@@ -2535,6 +2535,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.stat-bar-unit-removed", Run = KitStatCases.StatBarUnitRemoved });
             list.Add(new Case { Name = "kit.vital-bars-dead-unit", Run = KitStatCases.VitalBarsDeadUnit });
             list.Add(new Case { Name = "kit.stat-list-left-out-changes", Run = KitStatCases.StatListLeftOutChanges });
+            list.Add(new Case { Name = "kit.stat-list-large-number", Run = KitStatCases.StatListLargeNumber });
         }
 
         /// <summary>Adds the special effect cases.</summary>

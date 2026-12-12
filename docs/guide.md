@@ -5118,7 +5118,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   experience past its level's out of what the next level needs (`300 / 600`); at the top level the last step shows
   full, and a unit that is no hero shows an empty bar.
 - `StatList` is rows of a stat's name and value for one unit: `list.Show(hero, Stat.Armor, Stat.CritChance)`. A whole
-  stat shows whole, another with at most one decimal, and a row is drawn again when its stat changes. A row's tooltip
+  stat shows whole, another with at most one decimal, a large number as its digits (`300000000`), and a row is drawn
+  again when its stat changes. A row's tooltip
   lists the base, then each modifier that counts (`+5`, `+20%`, `x1.5`, `+10 after` for a late flat) with what holds it,
   then those a stacking rule leaves out under "Left out:", drawn again when any modifier's numbers change, also one
   that is left out. A modifier is named by its holder: an item's carry by its
