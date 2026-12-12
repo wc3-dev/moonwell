@@ -75,7 +75,7 @@ namespace Moonwell
         /// <exception cref="ArgumentException">The area is empty, or the cell size is not above 0.</exception>
         public static Grid2D Empty(Bounds area, float cellSize = DefaultCellSize)
         {
-            return new Grid2D(area.Min.X, area.Min.Y, CellsAcross(area.Max.X - area.Min.X, cellSize), CellsAcross(area.Max.Y - area.Min.Y, cellSize), cellSize);
+            return new Grid2D(area.Min.X, area.Min.Y, CellsAcross(area.Min.X, area.Max.X, cellSize), CellsAcross(area.Min.Y, area.Max.Y, cellSize), cellSize);
         }
 
         /// <summary>
@@ -285,14 +285,30 @@ namespace Moonwell
             Version++;
         }
 
-        private static int CellsAcross(float length, float cellSize)
+        // The cells from a lower edge to cover an upper one. The length over the cell size rounds up, then the answer is
+        // checked in the grid's own sums, never by a margin: a length that float fuzz makes a hair over a whole number of
+        // cells (a bound far from 0) loses the cell that is not needed, and a strip of any width past the last edge keeps
+        // its cell. shortcut: a corner given a float step off the cell edge, as a literal such as 2048.6616 for a sum that
+        // rounds to 2048.6615, still takes the extra cell.
+        private static int CellsAcross(float min, float max, float cellSize)
         {
             if (!(cellSize > 0f))
             {
                 throw new ArgumentException("a cell needs a size above 0", nameof(cellSize));
             }
 
-            return (int)MathF.Ceiling(length / cellSize - 0.0001f);
+            var cells = (int)MathF.Ceiling((max - min) / cellSize);
+            while (cells > 1 && min + (cells - 1) * cellSize >= max)
+            {
+                cells--;
+            }
+
+            while (cells > 0 && min + cells * cellSize < max)
+            {
+                cells++;
+            }
+
+            return cells;
         }
     }
 }

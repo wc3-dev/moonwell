@@ -42,6 +42,18 @@ namespace Moonwell.Testing
             Expect.True(grid.IsBlocked(0, 0) && grid.IsBlocked(1, 0), "bounds cover two cells along x");
             Expect.True(!grid.IsBlocked(2, 0), "and not the one the edge touches");
             Expect.True(!grid.IsBlocked(0, 1), "or the row above");
+            // Empty over bounds covers all of them: a strip past a whole cell takes one more, an exact multiple takes none.
+            var exact = Grid2D.Empty(Bounds.FromCorners(new Vector2(0.0f, 0.0f), new Vector2(128.0f, 64.0f)), 64.0f);
+            Expect.Equal(2, exact.Width, "128 across is exactly 2 cells");
+            Expect.Equal(1, exact.Height, "64 up is exactly 1 cell");
+            var strip = Grid2D.Empty(Bounds.FromCorners(new Vector2(0.0f, 0.0f), new Vector2(64.005f, 64.0f)), 64.0f);
+            Expect.Equal(2, strip.Width, "a strip of 0.005 past one cell needs a second");
+            Expect.True(strip.IndexAt(64.002f, 32.0f) >= 0, "a point in the strip is inside the grid");
+            // Far from 0 a float sum of whole cells is a hair over: the grid must not take a cell more for it.
+            var far = 1952.6615f;
+            var fuzzy = Grid2D.Empty(Bounds.FromCorners(new Vector2(far, 0.0f), new Vector2(far + 4 * 32.0f, 32.0f)), 32.0f);
+            Expect.Equal(4, fuzzy.Width, "four cells of 32 from a bound far from 0");
+            Expect.True(fuzzy.IndexAt(far + 127.0f, 16.0f) >= 0, "and the last of them covers its edge");
         }
 
         /// <summary>On open ground the field is the octile distance, a unit steps diagonally first, and the goal has no step.</summary>
@@ -176,6 +188,17 @@ namespace Moonwell.Testing
             Expect.Equal(S, cut.Distance(grid.Index(0, 1), 0), "but the first leg's field is there");
             Expect.True(!cut.Reaches(grid.Index(3, 1), 0), "from beyond the wall the waypoint is out of reach");
             Expect.True(cut.Reaches(grid.Index(4, 1), 1), "in the goal cell on the last leg");
+            // A waypoint outside the grid reaches nothing, as a last goal does; it is no error.
+            var line = Grid2D.Empty(0.0f, 0.0f, 3, 1, 64.0f);
+            var lost = FlowField.Through(line, new[] { 3, 1 });
+            Expect.True(!lost.Reaches(0), "no path through a waypoint outside the grid");
+            Expect.True(!lost.Reaches(0, 0), "not from the first leg");
+            Expect.True(lost.Reaches(1, 1), "the last leg on its own still leads to its goal");
+            Expect.True(!lost.Reaches(2, 0), "nor from another cell");
+            Expect.Equal(FlowField.None, lost.Distance(0, 0), "the first leg has no goal");
+            Expect.Equal(0, lost.Advance(0, 0), "a unit stays on a leg whose waypoint cannot be reached");
+            Expect.True(lost.WouldBlock(2, 0, 1, 1, 0), "a path that was never there is blocked");
+            Expect.True(!FlowField.To(line, 3).Reaches(0), "as an invalid last goal");
         }
 
         /// <summary>WouldBlock: a footprint far from the way is allowed, one on the only gap closes the maze, one on one of two ways is allowed, and the grid is not touched.</summary>
@@ -213,6 +236,14 @@ namespace Moonwell.Testing
             Expect.True(narrowed.IsStale, "stale after the grid changed");
             Expect.True(narrowed.WouldBlock(3, 1, 1, 1, from), "a stale field is still answered, by search");
             Expect.True(!narrowed.WouldBlock(5, 6, 1, 1, from), "and allowed where it is");
+            // A goal that was blocked when the field was made and is open again: the stale field still finds it.
+            var reopened = Grid2D.Empty(0.0f, 0.0f, 3, 2, 64.0f);
+            reopened.Block(2, 0);
+            var old = FlowField.To(reopened, 2);
+            reopened.Open(2, 0);
+            Expect.True(!old.WouldBlock(1, 1, 1, 1, 0), "a footprint that leaves a straight path to the reopened goal");
+            Expect.True(!FlowField.To(reopened, 2).WouldBlock(1, 1, 1, 1, 0), "as a fresh field says");
+            Expect.True(old.WouldBlock(1, 0, 1, 2, 0), "a footprint across the grid still closes it");
         }
 
         /// <summary>WouldBlock through waypoints checks every leg: closing the way from waypoint 1 to the goal closes the maze.</summary>

@@ -45,6 +45,7 @@ namespace Moonwell
         private int[] heapCell = new int[0];
         private int[] queue = new int[0];
         private int[] seen = new int[0];
+        private int[] goalSeen = new int[0];
         private int mark;
 
         private FlowField(Grid2D grid, int[][] goals)
@@ -64,7 +65,8 @@ namespace Moonwell
             tail[goals.Length] = true;
             for (var leg = goals.Length - 1; leg >= 1; leg--)
             {
-                tail[leg] = tail[leg + 1] && distances[leg * cells + goals[leg - 1][0]] >= 0;
+                var waypoint = goals[leg - 1][0];
+                tail[leg] = tail[leg + 1] && waypoint >= 0 && waypoint < cells && distances[leg * cells + waypoint] >= 0;
             }
         }
 
@@ -110,7 +112,8 @@ namespace Moonwell
         /// <summary>
         /// The fields for a path through places in order: a leg for each cell, the last the goal. A unit starts on leg 0,
         /// follows <see cref="Next"/> with its leg, and asks <see cref="Advance"/> to go on to the next leg when it stands
-        /// in the waypoint's cell.
+        /// in the waypoint's cell. A waypoint that is blocked or outside the grid reaches nothing, as a goal does: no cell
+        /// <see cref="Reaches(int, int)"/> through it, and its own leg has no distance.
         /// </summary>
         /// <exception cref="ArgumentException">There are no waypoints.</exception>
         public static FlowField Through(Grid2D grid, IReadOnlyList<int> waypoints)
@@ -289,6 +292,7 @@ namespace Moonwell
             {
                 queue = new int[cells];
                 seen = new int[cells];
+                goalSeen = new int[cells];
                 mark = 0;
             }
 
@@ -308,6 +312,7 @@ namespace Moonwell
         }
 
         // The goal of a leg a breadth-first search from a cell reaches around a footprint, or -1. Cells are visited in a fixed order.
+        // A goal is a cell of the leg's goals as the grid is now, not a cell the field gave the distance 0 when it was made.
         private int Search(int col, int row, int cols, int rows, int start, int leg)
         {
             if (Inside(grid.ColOf(start), grid.RowOf(start), col, row, cols, rows) || grid.IsBlockedIndex(start))
@@ -316,6 +321,14 @@ namespace Moonwell
             }
 
             mark++;
+            foreach (var goal in goals[leg])
+            {
+                if (goal >= 0 && goal < cells)
+                {
+                    goalSeen[goal] = mark;
+                }
+            }
+
             var head = 0;
             var tailAt = 0;
             queue[tailAt++] = start;
@@ -323,7 +336,7 @@ namespace Moonwell
             while (head < tailAt)
             {
                 var cell = queue[head++];
-                if (distances[leg * cells + cell] == 0)
+                if (goalSeen[cell] == mark)
                 {
                     return cell;
                 }
