@@ -2763,7 +2763,8 @@ namespace Moonwell
         /// one aside (it stood at 368,528 instead of 300,600 when this one was still shown, seen 12-11); its life and mana are set by <paramref name="state"/>;
         /// a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
         /// hero and picked up by the new one in slot order; and this unit is removed. Returns the new unit, which is also the one
-        /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. Nothing else is kept: the game's own answer for a
+        /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. When the new unit cannot be made, the exception of
+        /// <c>Create</c> reaches the caller and this unit is left as it was, shown or hidden. Nothing else is kept: the game's own answer for a
         /// non-hero replaced by a hero was its life percentage only, with abilities, items, damage, armor and move speed those of
         /// the new type (seen 12-06). The blighted gold mine's special case of ReplaceUnitBJ ('ugol') is not made, and a hidden
         /// unit is removed as any other (the BJ kills it first): neither is checked in the game.
@@ -2783,13 +2784,29 @@ namespace Moonwell
             var y = Y;
             var facing = Facing;
             var owner = Owner;
+            var wasHidden = IsHidden;
             if (InGame())
             {
                 // As ReplaceUnitBJ: hidden first, so the new unit is not pushed aside by this one (seen 12-11).
                 Runtime.World.SetUnitShown(Handle, false);
             }
 
-            var made = Create(typeId, owner, x, y, scope, facing);
+            Unit made;
+            try
+            {
+                made = Create(typeId, owner, x, y, scope, facing);
+            }
+            catch
+            {
+                // The game made no unit, which is nil from CreateUnit for a type it cannot make: this one stays, shown or hidden as it was.
+                if (InGame())
+                {
+                    Runtime.World.SetUnitShown(Handle, !wasHidden);
+                }
+
+                throw;
+            }
+
             if (state == ReplaceState.Relative)
             {
                 if (mostLife > 0.0f)
