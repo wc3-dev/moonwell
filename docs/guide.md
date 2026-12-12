@@ -6633,6 +6633,21 @@ The ground's size is in several files, and the command writes them all, so they 
   and the new ground grows to the right and up, or is cut from the right and the top. So what is placed in the map
   stays at its place on the ground. A map made at the middle of the world, from 0, 0, is no longer in the middle after
   it grows. `moonwell new --size` centres the ground, as World Editor does for a new map.
+- **`--anchor <place>` and `--offset <x>,<y>` (since 0.42.0) say where the old ground sits in the new one.** The
+  offset is in tiles across and up (negative for left and down), from the anchor, which is `bottom-left` when not
+  given, the placement above. The anchors are `bottom-left`, `bottom`, `bottom-right`, `left`, `center`, `right`,
+  `top-left`, `top` and `top-right`: the old ground at that side or corner of the new one, `center` half of the
+  difference in size from the corner. The old ground and everything placed on it stay where they are in the world,
+  whatever the place, so positions in the map's code and triggers stay right; the new ground's lower left corner moves
+  instead, by as many tiles as the old ground sits from it, and the ground, pathing and shadows are copied to their
+  new place. `--anchor center` keeps a map centred on 0, 0 centred, where the default grows it to the right and up. The
+  offset, with the anchor's share, is a multiple of 32 tiles, as the sides are, and may put the old ground only inside
+  the new one: from 0 to the growth of the side, or when a side gets smaller, from the shrink to 0 (cutting from the
+  left or the bottom, not from the right and the top). Anything else is refused, naming the allowed range, and
+  nothing changes. Things the new ground leaves outside stop the command or are removed as above. The cliff doodads
+  are placed by cells from the corner and follow the ground. How the game shows a map resized with another place
+  has not been checked in the game.
+  `moonwell resize map 480 480 --anchor center` for a map of 160 tiles is `--offset 160,160`.
 - **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
   in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
   less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
@@ -6917,7 +6932,7 @@ ends with 2.
 |---|---|
 | `moonwell new <name> [--namespace <Name>]` | Makes a map project in a new folder of that name; the project file's name and the code's namespace come from the name (`peasant-life-moonwell` gives `PeasantLifeMoonwell`), or `--namespace` gives the namespace (since 0.38.0); prints the folder's full path |
 | `moonwell new <name> --size <width> <height>` | The same, with the ground that size in tiles, 32 to 480 in steps of 32, centred (since 0.39.0) |
-| `moonwell resize [folder] <width> <height>` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0; [Another size for the ground](#another-size-for-the-ground)) |
+| `moonwell resize [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>]` | Makes the project's ground another size, in its ground, pathing, shadows, minimap and bounds together; `--drop-outside` removes placed things the new ground leaves outside, where it stops without it (since 0.39.0); `--anchor <place>` and `--offset <x>,<y>` place the old ground in the new one, in tiles from the lower left by default, the old ground staying where it is in the world (since 0.42.0; [Another size for the ground](#another-size-for-the-ground)) |
 | `moonwell import <map> <name>` | Makes a map project from an existing map ([Old maps](#old-maps)) |
 | `moonwell import <map> --terrain` | Tells what another map's ground would replace in `map.w3x/`, and replaces it with `--write`; `--doodads` takes the doodads too, and `--stock` with it gives custom doodads, destructables and drops their stock objects (since 0.42.0) ([Only another map's terrain](#only-another-maps-terrain)) |
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
