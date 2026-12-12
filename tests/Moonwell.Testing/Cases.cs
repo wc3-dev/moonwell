@@ -1017,6 +1017,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "lifecycle.kinds", Run = LifecycleCases.Kinds });
             list.Add(new Case { Name = "lifecycle.shared-component-refused", Run = LifecycleCases.SharedComponentRefused });
             list.Add(new Case { Name = "lifecycle.buff-reapplied-to-itself-refused", Run = LifecycleCases.BuffReappliedToItselfRefused });
+            list.Add(new Case { Name = "lifecycle.buff-on-other-unit-refused", Run = LifecycleCases.BuffOnOtherUnitRefused });
             list.Add(new Case { Name = "lifecycle.remove-others-component-refused", Run = LifecycleCases.RemoveOthersComponentRefused });
             list.Add(new Case { Name = "lifecycle.adopt-again-refused", Run = LifecycleCases.AdoptAgainRefused });
             list.Add(new Case { Name = "lifecycle.removed-hero-drop-makes-no-second", Run = LifecycleCases.RemovedHeroDropMakesNoSecond });
