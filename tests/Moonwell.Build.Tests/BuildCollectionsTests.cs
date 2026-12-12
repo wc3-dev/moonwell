@@ -45,7 +45,8 @@ namespace Moonwell.Build.Tests
             }
 
             Assert.All(TestClasses, type => Assert.True(declared.ContainsKey(type.Name), type.Name + " is declared in no file of the project's folder"));
-            var building = TestClasses.Where(type => Builds.IsMatch(declared[type.Name])).ToList();
+            var building = TestClasses.Where(type => Builds.IsMatch(declared[type.Name]) || FixtureTypes(type).Any(fixture => declared.TryGetValue(fixture, out var text) && Builds.IsMatch(text))).ToList();
+            Assert.Contains(typeof(RawSetLuaTests), building);
             Assert.Contains(typeof(CliTests), building);
             Assert.Contains(typeof(LocalGuardTests), building);
 
@@ -60,6 +61,18 @@ namespace Moonwell.Build.Tests
             var undefined = TestClasses.Where(type => CollectionOf(type) is { } name && !Defined.Contains(name)).Select(type => type.Name + ": " + CollectionOf(type)).ToList();
 
             Assert.True(undefined.Count == 0, "in a collection nobody defines: " + string.Join(", ", undefined));
+        }
+
+        // The top-level classes of a class's fixtures and of their base classes: a class that takes a fixture another file builds builds with it.
+        private static IEnumerable<string> FixtureTypes(Type type)
+        {
+            foreach (var fixture in type.GetInterfaces().Where(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IClassFixture<>)).Select(face => face.GetGenericArguments()[0]))
+            {
+                for (Type? at = fixture; at is not null && at != typeof(object); at = at.BaseType)
+                {
+                    yield return (at.DeclaringType ?? at).Name;
+                }
+            }
         }
 
         private static string? CollectionOf(Type type)

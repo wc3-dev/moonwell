@@ -4,6 +4,7 @@ using Xunit;
 namespace Moonwell.Build.Tests
 {
     /// <summary>A raw Set of a hero's field on a unit, of an empty choice text and of an empty name, in the compiled script.</summary>
+    [Collection("Builds 5")]
     public sealed class RawSetLuaTests : IClassFixture<RawSetLuaTests.CompiledRawSets>
     {
         private readonly CompiledRawSets compiled;
