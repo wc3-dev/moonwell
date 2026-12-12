@@ -125,9 +125,9 @@ namespace Moonwell
             }
 
             pending.TryGetValue(player, out var held);
-            if (held != null && number == 1 && (held.Tag != tag || held.Count != count))
+            if (held != null && number == 1 && (held.Tag != tag || held.Count != count || (held.Bodies.Count > 0 && held.Bodies[0] != body)))
             {
-                // A part 1 of another code starts over.
+                // A part 1 of another code starts over, one with the same tag and count too if its letters differ: two codes can share a tag.
                 held = null;
             }
 
@@ -144,6 +144,10 @@ namespace Moonwell
             else if (held.Tag != tag || held.Count != count)
             {
                 return Refuse(result, "Part " + number + "/" + count + " is from another code than the parts before it: type part " + (held.Bodies.Count + 1) + "/" + held.Count + " of the first code, or start another code with its part 1");
+            }
+            else if (number <= held.Bodies.Count && held.Bodies[number - 1] != body)
+            {
+                return Refuse(result, "Part " + number + "/" + count + " is from another code than the parts before it, though it looks the same: type part " + (held.Bodies.Count + 1) + "/" + count + " of the first code, or start another code with its part 1");
             }
             else if (number <= held.Bodies.Count)
             {
@@ -167,6 +171,12 @@ namespace Moonwell
             for (var i = 0; i < held.Bodies.Count; i++)
             {
                 joined.Append(held.Bodies[i]);
+            }
+
+            // shortcut: the tag is 10 bits, so parts of two codes can share it and only the next part can differ; the tag of the joined letters is the last check, and the seal in FromCode still decides whether the code is a save. A mix whose tag happens to agree too (about 1 in 1000 of the mixes) is left to the seal.
+            if (TagOf(joined.ToString()) != tag)
+            {
+                return Refuse(result, "The parts are not of one code: type them again, from part 1/" + count);
             }
 
             result.Status = TypedStatus.Code;
