@@ -361,9 +361,10 @@ namespace Moonwell.Tool
 
         /// <summary>
         /// Watches a project's files: <paramref name="changed"/> runs for a change outside <see cref="Unwatched"/>, and when the
-        /// watcher loses events, but not for a folder made or touched with no file in it changing.
+        /// watcher loses events, but not for a folder made or touched with no file in it changing, nor for a file that
+        /// <paramref name="isOwn"/> says the build itself writes (the output and its temporary file).
         /// </summary>
-        public static FileSystemWatcher WatchFiles(string folder, Action changed)
+        public static FileSystemWatcher WatchFiles(string folder, Action changed, Func<string, bool>? isOwn = null)
         {
             var watcher = new FileSystemWatcher(folder)
             {
@@ -380,7 +381,7 @@ namespace Moonwell.Tool
                 }
 
                 var first = Path.GetRelativePath(folder, change.FullPath).Split(Path.DirectorySeparatorChar)[0];
-                if (!Unwatched.Contains(first, StringComparer.OrdinalIgnoreCase))
+                if (!Unwatched.Contains(first, StringComparer.OrdinalIgnoreCase) && isOwn?.Invoke(change.FullPath) != true)
                 {
                     changed();
                 }
@@ -395,6 +396,10 @@ namespace Moonwell.Tool
             return watcher;
         }
 
+        /// <summary>Whether <paramref name="path"/> is the map archive a build writes, or the temporary file it writes it through.</summary>
+        public static bool IsOutputFile(string archivePath, string path) =>
+            string.Equals(Path.GetFullPath(path), Path.GetFullPath(archivePath), StringComparison.OrdinalIgnoreCase) || Archive.IsTemporaryOf(archivePath, path);
+
         // Builds now and again after each change to the project, until cancelled; a failed build is reported and the watch goes on.
         private static void Watch(Options options, TextWriter output, TextWriter error, Action<string, string> start, Action stop, CancellationToken cancel)
         {
@@ -405,7 +410,13 @@ namespace Moonwell.Tool
             }
 
             using var changed = new SemaphoreSlim(0);
-            using var watcher = WatchFiles(project.Folder, () => changed.Release());
+
+            // The build writes the output wherever --out points, and that may be inside the project: it is not an edit.
+            var archivePath = string.IsNullOrWhiteSpace(options.Out) ? project.ArchivePath : Path.GetFullPath(options.Out);
+            using var watcher = WatchFiles(
+                project.Folder,
+                () => changed.Release(),
+                path => IsOutputFile(archivePath, path));
             while (true)
             {
                 Report(error, () => Build(options, output, error, start));

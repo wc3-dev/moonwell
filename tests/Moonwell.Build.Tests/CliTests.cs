@@ -747,6 +747,45 @@ namespace Moonwell.Build.Tests
             }
         }
 
+        // J583: with --out in the project's root, the pack's own writes reached the watcher and queued a build with no edit.
+        [Theory]
+        [InlineData("Export.w3x")]
+        [InlineData("out/Export.w3x")]
+        public void the_watcher_does_not_build_for_what_a_pack_wrote_to_the_output(string relative)
+        {
+            var folder = Directory.CreateTempSubdirectory("moonwell-watch-").FullName;
+            try
+            {
+                var staged = Directory.CreateDirectory(Path.Combine(folder, "build", "staged")).FullName;
+                File.WriteAllText(Path.Combine(staged, "sample.txt"), "sample");
+                var output = Path.GetFullPath(Path.Combine(folder, relative));
+                var changes = 0;
+                using var watcher = Cli.WatchFiles(
+                    folder,
+                    () => Interlocked.Increment(ref changes),
+                    path => Cli.IsOutputFile(output, path));
+
+                Archive.Pack(staged, output);
+                Archive.Pack(staged, output);
+                Thread.Sleep(1500);
+                Assert.Equal(0, Volatile.Read(ref changes));
+
+                // A source edit still counts.
+                File.WriteAllText(Path.Combine(folder, "Bolt.cs"), "// a spell");
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (Volatile.Read(ref changes) == 0 && waited.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    Thread.Sleep(50);
+                }
+
+                Assert.NotEqual(0, Volatile.Read(ref changes));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
         [InstallFact]
         public void game_find_names_the_storage_path_and_lists_a_folder()
         {
