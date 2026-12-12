@@ -1969,6 +1969,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "actors.error-in-onadded", Run = ActorCases.ErrorInOnAdded });
             list.Add(new Case { Name = "game.start-order", Run = ActorCases.GameStartOrder });
             list.Add(new Case { Name = "game.dispatch-removal", Run = ActorCases.GameDispatchRemoval });
+            list.Add(new Case { Name = "game.start-added-during", Run = ActorCases.AddedDuringStart });
             list.Add(new Case { Name = "players.get", Run = ActorCases.PlayersGet });
             list.Add(new Case { Name = "players.named", Run = ActorCases.PlayersNamed });
             list.Add(new Case { Name = "players.neutral", Run = ActorCases.PlayersNeutral });

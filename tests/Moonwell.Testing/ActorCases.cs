@@ -141,6 +141,39 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>A game component that logs its name at the game's start and adds what it was given: a game component, a player component, or both.</summary>
+        private sealed class Adder : GameComponent
+        {
+            private readonly string name;
+            private readonly List<string> log;
+            private readonly GameComponent? game;
+            private readonly PlayerComponent? player;
+
+            /// <summary>Makes a component that logs its name and adds a game component and a player component at the game's start.</summary>
+            public Adder(string name, List<string> log, GameComponent? game, PlayerComponent? player)
+            {
+                this.name = name;
+                this.log = log;
+                this.game = game;
+                this.player = player;
+            }
+
+            /// <summary>Logs the name and adds what it holds.</summary>
+            public override void OnGameStart()
+            {
+                log.Add(name);
+                if (game != null)
+                {
+                    Game.Add(game);
+                }
+
+                if (player != null)
+                {
+                    Player.Get(1).Add(player);
+                }
+            }
+        }
+
         /// <summary>A player component that logs its name at the game's start.</summary>
         private sealed class PlayerStarter : PlayerComponent
         {
@@ -315,7 +348,7 @@ namespace Moonwell.Testing
             ExpectLog(log, new string[] { "game", "p0", "p2" }, "the order of OnGameStart");
         }
 
-        /// <summary>A component removed earlier in the game's start does not run; one added during it runs at the next start.</summary>
+        /// <summary>A component removed earlier in the game's start does not run; one added during it runs in the same start, after the ones there, and again at each start after.</summary>
         public static void GameDispatchRemoval(FakeWorld world)
         {
             var log = new List<string>();
@@ -324,10 +357,23 @@ namespace Moonwell.Testing
             Game.Instance.Add(new Starter("b", log));
             Game.Instance.Add(c);
             Inbound.GameStarted();
-            ExpectLog(log, new string[] { "a", "b" }, "log of the first game start");
+            ExpectLog(log, new string[] { "a", "b", "d" }, "log of the first game start");
             log.Clear();
             Inbound.GameStarted();
-            ExpectLog(log, new string[] { "a", "b", "d" }, "log of the second game start");
+            ExpectLog(log, new string[] { "a", "b", "d", "d" }, "log of the second game start");
+        }
+
+        /// <summary>A component added during the start hears its OnGameStart once, in the order added, those it adds in turn too; a player component added then runs in the players' turn.</summary>
+        public static void AddedDuringStart(FakeWorld world)
+        {
+            var log = new List<string>();
+            var deep = new Adder("deep", log, new Starter("deepest", log), null);
+            Game.Instance.Add(new Adder("a", log, new Starter("x", log), new PlayerStarter("px", log)));
+            Game.Instance.Add(new Adder("b", log, deep, null));
+            Player.Get(0).Add(new PlayerStarter("p0", log));
+            Inbound.GameStarted();
+            ExpectLog(log, new string[] { "a", "b", "x", "deep", "deepest", "p0", "px" }, "the game's start with components added during it");
+            Expect.Equal(5, Game.Instance.ComponentCount, "the game's components");
         }
 
         /// <summary>Player.Get makes one player per slot, and the handle's player is the same object.</summary>

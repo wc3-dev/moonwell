@@ -1471,11 +1471,17 @@ namespace Moonwell
             actor.EndDispatch();
         }
 
-        /// <summary>Runs OnGameStart on the map components of an actor, in add order.</summary>
+        /// <summary>
+        /// Runs OnGameStart on the map components of an actor, in add order, those added during the dispatch too, as they come:
+        /// every other dispatch leaves them to the next, as they did not exist when the event happened, but a component added
+        /// at the start is part of it. A component sits in one slot, so it is started once.
+        /// shortcut: a component added to an actor after that actor's dispatch ended (a game component added by a player
+        /// component's OnGameStart) is not started.
+        /// </summary>
         private static void StartComponents(Actor actor)
         {
-            var count = actor.BeginDispatch();
-            for (var i = 0; i < count; i++)
+            actor.BeginDispatch();
+            for (var i = 0; i < actor.SlotCount(); i++)
             {
                 var component = actor.ComponentAt(i) as MapComponent;
                 if (component == null || component.HasEnded || (component.Mask & Hook.OnGameStart) == 0)
