@@ -634,7 +634,7 @@ namespace Moonwell.Tool
             for (var i = model ? 1 : 2; i < args.Length; i++)
             {
                 var argument = args[i];
-                var next = i + 1 < args.Length ? args[i + 1] : null;
+                var next = i + 1 < args.Length && IsValue(args[i + 1]) ? args[i + 1] : null;
                 if (argument == "--mode" && !options.Scripts && next is "sd" or "hd" or "de")
                 {
                     options.Mode = args[++i];
@@ -671,6 +671,11 @@ namespace Moonwell.Tool
             problem = options.Scripts || options.Path.Length > 0 ? string.Empty : $"{command} needs a {(model ? "model" : "path")}";
             return problem.Length == 0;
         }
+
+        // A value is not another option: shortcut: a path that starts with -- is not taken as a value.
+        private static bool IsValue(string argument) => !argument.StartsWith("--", StringComparison.Ordinal);
+
+        private static bool HasValue(string[] args, int i) => i + 1 < args.Length && IsValue(args[i + 1]);
 
         private static string Unexpected(string argument, string command) =>
             argument.StartsWith("--", StringComparison.Ordinal) ? $"unknown option '{argument}' for {command}" : $"unexpected argument '{argument}'";
@@ -712,7 +717,7 @@ namespace Moonwell.Tool
                 {
                     options.Verbose = true;
                 }
-                else if (argument == "--out" && builds && i + 1 < args.Length)
+                else if (argument == "--out" && builds && HasValue(args, i))
                 {
                     options.Out = args[++i];
                 }
@@ -740,7 +745,7 @@ namespace Moonwell.Tool
                 {
                     options.Write = true;
                 }
-                else if (argument == "--namespace" && options.Command == "new" && i + 1 < args.Length)
+                else if (argument == "--namespace" && options.Command == "new" && HasValue(args, i))
                 {
                     options.Namespace = args[++i];
                 }
@@ -754,7 +759,7 @@ namespace Moonwell.Tool
                     options.Height = up;
                     i += 2;
                 }
-                else if (argument == "--game" && options.Command is "run" or "watch" && i + 1 < args.Length)
+                else if (argument == "--game" && options.Command is "run" or "watch" && HasValue(args, i))
                 {
                     options.Game = args[++i];
                     gameGiven = true;
