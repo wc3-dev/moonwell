@@ -184,7 +184,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Follows a unit's life, mana or experience from now on, giving the fill the theme's texture for it unless the map gave it its own; null follows nothing and empties the bar. Read 20 times a second. A unit gone or dead reads 0.</summary>
+        /// <summary>Follows a unit's life, mana or experience from now on, giving the fill the theme's texture for it unless the map gave it its own; null follows nothing and empties the bar. Read 20 times a second. A unit gone or dead reads 0, out of its most while it is dead.</summary>
         public void Follow(Unit? followed, Vital what = Vital.Life)
         {
             Take(followed, what, null, null, 0.0f);
@@ -336,6 +336,12 @@ namespace Moonwell
                 {
                     value = vital == Vital.Mana ? unit.Mana : unit.Life;
                     max = vital == Vital.Mana ? unit.MaxMana : unit.MaxLife;
+                }
+
+                // A dead unit's vitals read 0, though the game keeps its mana and its experience.
+                if (stat == null && !unit.IsAlive)
+                {
+                    value = 0.0f;
                 }
             }
 

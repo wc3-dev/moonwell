@@ -346,5 +346,33 @@ namespace Moonwell.Testing
             Expect.Near(0.0f, bar.Bar.Value, "a unit gone reads 0");
             Expect.Equal("", TextOf(frames, bar.Label), "with no text");
         }
+
+        /// <summary>A bar following a dead unit's mana or experience reads 0, as it does its life.</summary>
+        public static void VitalBarsDeadUnit(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var unit = Footman(world);
+            world.SetMaxMana(unit.Handle, 100.0f);
+            world.SetMana(unit.Handle, 60.0f);
+            var bar = Screen.Add(new StatusBar(), Game.Instance);
+            bar.Follow(unit, Vital.Mana);
+            Expect.Near(60.0f, bar.Bar.Value, "the mana");
+            unit.Kill();
+            world.Advance(0.5f);
+            Expect.Equal(false, unit.IsAlive, "dead");
+            Expect.Near(0.0f, bar.Bar.Value, "a dead unit's mana reads 0");
+            Expect.Equal("0 / 100", TextOf(frames, bar.Label), "out of its most");
+            bar.Follow(unit, Vital.Life);
+            Expect.Near(0.0f, bar.Bar.Value, "its life reads 0");
+            var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true))!;
+            hero.SetLevel(5);
+            hero.Experience = 1700;
+            var experience = Screen.Add(new StatusBar(), Game.Instance);
+            experience.Follow(hero, Vital.Experience);
+            Expect.Near(300.0f, experience.Bar.Value, "the hero's experience");
+            hero.Kill();
+            world.Advance(0.5f);
+            Expect.Near(0.0f, experience.Bar.Value, "a dead hero's experience reads 0");
+        }
     }
 }
