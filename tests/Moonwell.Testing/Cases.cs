@@ -3411,6 +3411,14 @@ namespace Moonwell.Testing
         private static void AddCompiler2(List<Case> list)
         {
             list.Add(new Case { Name = "compiler.forms.params", Run = FormCases.Params });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-list", Run = FormCases.ResizedBoundList });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-list-break", Run = FormCases.ResizedBoundListBreak });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-read-only", Run = FormCases.ResizedBoundReadOnly });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-queue", Run = FormCases.ResizedBoundQueue });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-stack", Run = FormCases.ResizedBoundStack });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-set", Run = FormCases.ResizedBoundSet });
+            list.Add(new Case { Name = "compiler.forms.resized-bound-dictionary", Run = FormCases.ResizedBoundDictionary });
+            list.Add(new Case { Name = "compiler.forms.many-members", Run = FormCases.ManyMembers });
             list.Add(new Case { Name = "compiler.forms.strings", Run = FormCases.Strings });
             list.Add(new Case { Name = "compiler.forms.boxed-text", Run = FormCases.BoxedText });
             list.Add(new Case { Name = "compiler.forms.catches", Run = FormCases.Catches });
