@@ -44,6 +44,9 @@ namespace Moonwell.Build
 
         private const byte OpenCell = 0x40;
 
+        // Open ground with the format's blight flag (PathingType.Blight, 0x20): walkable, and what the living cannot build on. From the format, not from a file seen.
+        private const byte BlightedCell = OpenCell | 0x20;
+
         // The ground's tile at a corner holds the border mark in the water's two bytes.
         private const int EdgeBit = 0x40;
 
@@ -319,6 +322,7 @@ namespace Moonwell.Build
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(12), up);
             var why = new string?[ground.Width * ground.Height];
             var judged = new bool[why.Length];
+            var blighted = new bool[why.Length];
             for (var row = 0; row < up; row++)
             {
                 for (var column = 0; column < across; column++)
@@ -335,7 +339,7 @@ namespace Moonwell.Build
                     {
                         cell = old[16 + (oldRow * cellsAcross) + oldColumn];
                         var (oldTileColumn, oldTileRow) = (oldColumn / CellsPerTile, oldRow / CellsPerTile);
-                        var oldBorder = IsOldBorder(terrain, oldTileColumn, oldTileRow, ground.Width, ground.Height, margins);
+                        var oldBorder = IsOldBorder(oldTileColumn, oldTileRow, ground.Width, ground.Height, margins);
                         if (border)
                         {
                             cell = oldBorder ? cell : BorderCell;
@@ -352,10 +356,11 @@ namespace Moonwell.Build
 
                             if (why[at] == null)
                             {
-                                cell = OpenCell;
+                                blighted[at] = !keepBorder && IsBlighted(terrain, oldTileColumn, oldTileRow);
+                                cell = blighted[at] ? BlightedCell : OpenCell;
                             }
 
-                            report.Count(why[at]);
+                            report.Count(why[at], blighted[at]);
                         }
                     }
 
@@ -366,20 +371,23 @@ namespace Moonwell.Build
             return bytes;
         }
 
-        // Whether a tile is the old ground's border: in the margins, or with its lower left corner marked as the border by the file.
-        private static bool IsOldBorder(MapEnvironment terrain, int column, int row, int width, int height, RectangleMargins margins)
+        // Whether a tile is the old ground's border: in the margins. A boundary the mapper painted inside the playable area is the map's own, not the border.
+        private static bool IsOldBorder(int column, int row, int width, int height, RectangleMargins margins)
         {
-            if (IsEdge(column, row, width, height, margins))
-            {
-                return true;
-            }
+            return IsEdge(column, row, width, height, margins);
+        }
 
-            var corner = terrain.TerrainTiles[(row * (width + 1)) + column];
-            return corner.IsEdgeTile || corner.IsBoundary;
+        private static bool IsBlighted(MapEnvironment terrain, int column, int row)
+        {
+            var columns = (int)terrain.Width + 1;
+            return terrain.TerrainTiles[(row * columns) + column].IsBlighted
+                || terrain.TerrainTiles[(row * columns) + column + 1].IsBlighted
+                || terrain.TerrainTiles[((row + 1) * columns) + column].IsBlighted
+                || terrain.TerrainTiles[((row + 1) * columns) + column + 1].IsBlighted;
         }
 
         // Why the ground of a tile is not plain land, which is all the terrain tells of its pathing here: a cliff (corners on more than one
-        // level), a ramp, water or blight; null when it is plain land. What the game's cliff, ramp and water pathing blocks is finer than the tile.
+        // level), a ramp or water; null when it is land, where blight only stops building. What the game's cliff, ramp and water pathing blocks is finer than the tile.
         private static string? Unplain(MapEnvironment terrain, int column, int row)
         {
             var columns = (int)terrain.Width + 1;
@@ -393,7 +401,6 @@ namespace Moonwell.Build
             return corners.Any(corner => corner.IsRamp) ? "ramp"
                 : corners.Any(corner => corner.CliffLevel != corners[0].CliffLevel) ? "cliff"
                 : corners.Any(corner => corner.IsWater) ? "water"
-                : corners.Any(corner => corner.IsBlighted) ? "blight"
                 : null;
         }
 
@@ -831,13 +838,15 @@ namespace Moonwell.Build
         private sealed class BorderReport
         {
             private int opened;
+            private int openedBlighted;
             private readonly SortedDictionary<string, int> blocked = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
-            public void Count(string? why)
+            public void Count(string? why, bool blighted)
             {
                 if (why == null)
                 {
                     opened++;
+                    openedBlighted += blighted ? 1 : 0;
                 }
                 else
                 {
@@ -865,10 +874,10 @@ namespace Moonwell.Build
                     return;
                 }
 
-                var reasons = new[] { ("cliff", "of a cliff"), ("ramp", "of a ramp"), ("water", "of water"), ("blight", "of blight") };
+                var reasons = new[] { ("cliff", "of a cliff"), ("ramp", "of a ramp"), ("water", "of water") };
                 var parts = reasons.Where(reason => blocked.ContainsKey(reason.Item1)).Select((reason, index) => $"{blocked[reason.Item1]}{(index == 0 ? " cells" : string.Empty)} {reason.Item2}");
                 var why = left == 0 ? string.Empty : $": {string.Join(", ", parts)}, which the terrain does not tell are open, so they keep the border's pathing (--keep-border leaves the whole border as it was)";
-                log.WriteLine($"note: the old ground's border inside the new playable area: border marks cleared on {cleared} corners, opened {opened} cells of the old border, left {left} blocked{why}");
+                log.WriteLine($"note: the old ground's border inside the new playable area: border marks cleared on {cleared} corners, opened {opened} cells of the old border{(openedBlighted > 0 ? $" ({openedBlighted} of them blighted: open for walking, with the blight flag)" : string.Empty)}, left {left} blocked{why}");
             }
         }
 
@@ -958,22 +967,22 @@ namespace Moonwell.Build
                         {
                             bytes.AsSpan(sizeAt + 16 + (((oldRow * oldColumns) + oldColumn) * tileSize), tileSize).CopyTo(target);
 
-                            // The border marks follow the size: the corner's own, and the second (boundary) mark, which the old border's corners may carry
-                            // too. A kept border keeps what it has.
+                            // The new margins are marked as border. The old ground's border (its margins) that lies inside the new playable area has both marks
+                            // cleared, unless it is kept; a mark anywhere else in the old ground is the mapper's own boundary paint and stays.
                             var marked = (target[3] & EdgeBit) != 0 || IsBoundary(target);
+                            var oldBorder = IsEdge(oldColumn, oldRow, Width, Height, margins);
                             if (edge)
                             {
                                 target[3] |= EdgeBit;
                             }
-                            else if (!keepBorder)
+                            else if (oldBorder)
                             {
-                                target[3] &= unchecked((byte)~EdgeBit);
-                                ClearBoundary(target);
                                 cleared += marked ? 1 : 0;
-                            }
-                            else if (marked)
-                            {
-                                cleared++;
+                                if (!keepBorder)
+                                {
+                                    target[3] &= unchecked((byte)~EdgeBit);
+                                    ClearBoundary(target);
+                                }
                             }
                         }
                         else
