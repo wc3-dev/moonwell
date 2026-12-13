@@ -52,6 +52,7 @@ namespace Moonwell.Build
             LoadingScreens.Apply(info, settings.LoadingScreen, texts, log);
 
             MapScenery.Apply(map, settings, log, project.MapName);
+            MapScenery.ApplyCustomLight(map, settings, project.MapFolder, log, project.MapName);
             MapSetup.Apply(map, settings, log, project.MapName);
             MapSetup.ApplyTiles(map, settings, project.MapName);
             MapCliffs.Apply(map, settings, project.MapFolder, log, project.MapName);
