@@ -58,7 +58,7 @@ namespace Moonwell
 
         /// <summary>The default of a hero's type as <c>Hero.DefaultOf&lt;Champion&gt;()</c> gives it, a HeroDefault (see Unit.DefaultOf).</summary>
         [LocalSafe]
-        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new, for a class with no [ObjectId] (SyncAnalyzer.DefaultMade)")]
         public static new HeroDefault DefaultOf<T>()
             where T : Hero, new()
         {

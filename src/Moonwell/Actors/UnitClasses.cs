@@ -212,9 +212,9 @@ namespace Moonwell
         [LocalSafe]
         public UnitDefault TypeDefault => ObjectTypes.DefaultOf(this, DeclaredTypeId);
 
-        /// <summary>The default of a unit's type as <c>Unit.DefaultOf&lt;Champion&gt;()</c> gives it: the values the class declares, the same as the Default of each of its units. One per class, made on first use by the class's maker; the class's constructor runs once, on an object that is not kept. A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
+        /// <summary>The default of a unit's type as <c>Unit.DefaultOf&lt;Champion&gt;()</c> gives it: the values the class declares, the same as the Default of each of its units. One per class, read from the object the class's constructor ran on when the class was registered: a read runs no constructor (a class that is never registered has its constructor run once, at the first read). A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
         [LocalSafe]
-        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new, for a class with no [ObjectId] (SyncAnalyzer.DefaultMade)")]
         public static UnitDefault DefaultOf<T>()
             where T : Unit, new()
         {

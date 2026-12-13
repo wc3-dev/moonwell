@@ -2179,7 +2179,14 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.shared-without-handle", Run = UnitCases.SharedWithoutHandle });
             list.Add(new Case { Name = "defaults.reads-type-values", Run = UnitCases.DefaultReadsTypeValues });
             list.Add(new Case { Name = "defaults.once-per-type", Run = UnitCases.DefaultOncePerType });
-            list.Add(new Case { Name = "defaults.constructor-runs", Run = UnitCases.DefaultConstructorRuns });
+            list.Add(new Case { Name = "defaults.runs-default-first", Run = DefaultRunCases.DefaultFirst });
+            list.Add(new Case { Name = "defaults.runs-unit-first", Run = DefaultRunCases.UnitFirst });
+            list.Add(new Case { Name = "defaults.runs-under-a-base", Run = DefaultRunCases.DefaultsUnderABase });
+            list.Add(new Case { Name = "defaults.runs-kind-base", Run = DefaultRunCases.DefaultsOfAKindBase });
+            list.Add(new Case { Name = "defaults.runs-read-before-registration", Run = DefaultRunCases.DefaultReadBeforeItsRegistration });
+            list.Add(new Case { Name = "defaults.runs-class-never-registered", Run = DefaultRunCases.DefaultOfAClassNeverRegistered });
+            list.Add(new Case { Name = "defaults.runs-item", Run = DefaultRunCases.ItemDefaults });
+            list.Add(new Case { Name = "defaults.runs-hero", Run = DefaultRunCases.HeroDefaults });
             list.Add(new Case { Name = "defaults.of-one-class-are-equal", Run = UnitCases.DefaultsOfOneClassAreEqual });
             list.Add(new Case { Name = "defaults.removed-unit", Run = UnitCases.DefaultOfRemovedUnit });
             list.Add(new Case { Name = "defaults.make-no-unit", Run = UnitCases.DefaultMakesNoUnit });
