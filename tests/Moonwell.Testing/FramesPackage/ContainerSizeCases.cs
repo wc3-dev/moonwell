@@ -151,34 +151,44 @@ namespace Moonwell.Testing
             Expect.Near(0.4f, grid.Height, "and its height");
         }
 
-        /// <summary>A container with frames in it that take no size from them warns once, naming what to do; an empty one, one whose sides the map set, and one whose frames have a size do not.</summary>
-        public static void NoSizeWarns(FakeWorld world)
+        /// <summary>A container with frames in it that bring no size on a side gives the game 0.0001 there, as the game draws a container's frames whole only with some size on both sides (seen 12-13); no warning; an empty one is given none, and a side the frames size is exact.</summary>
+        public static void FramesOfNoSizeGetATinySize(FakeWorld world)
         {
-            FrameCases.Installed();
+            var frames = FrameCases.Installed();
             var row = Screen.Add(new Row(), Game.Instance);
+            Expect.Near(0.0f, frames.FrameOf(row.Handle!).Width, "empty: none given");
             row.Add(new Button());
             row.Add(new Button());
-            Expect.True(!world.Logged.Exists(line => line.Contains("takes no")), "not at once, as the frames may be sized next");
+            Expect.Near(Frame.TinySize, row.Width, "a row of frames with no size: the tiny width");
+            Expect.Near(Frame.TinySize, row.Height, "and height");
+            Expect.Near(Frame.TinySize, frames.FrameOf(row.Handle!).Width, "given to the game");
+            Expect.Near(Frame.TinySize, frames.FrameOf(row.Handle!).Height, "both sides");
             world.Advance(0.1f);
-            var warnings = world.Logged.FindAll(line => line.Contains("takes no width or height"));
-            Expect.Equal(1, warnings.Count, "once: " + string.Join(" | ", world.Logged));
-            Expect.True(warnings[0].Contains("give its frames a size"), "says what to do");
-            row.Add(new Button());
-            world.Advance(0.1f);
-            Expect.Equal(1, world.Logged.FindAll(line => line.Contains("takes no width or height")).Count, "and not again");
+            Expect.True(!world.Logged.Exists(line => line.Contains("takes no")), "and nothing reported: " + string.Join(" | ", world.Logged));
 
-            world.Logged.Clear();
-            Screen.Add(new Row(), Game.Instance);
-            Screen.Add(new Column { Width = 0.2f, Height = 0.2f }, Game.Instance).Add(new Button());
-            var sized = Screen.Add(new Grid { Columns = 2, CellWidth = 0.1f, CellHeight = 0.05f }, Game.Instance);
+            var gap = Screen.Add(new Row { Gap = 0.01f }, Game.Instance);
+            gap.Add(new Button());
+            gap.Add(new Button());
+            Expect.Near(0.01f, gap.Width, "the gaps still count");
+            Expect.Near(Frame.TinySize, gap.Height, "and a height of nothing is tiny");
+
+            var width = Screen.Add(new Row { Width = 0.02f }, Game.Instance);
+            width.Add(new Button());
+            Expect.Near(0.02f, width.Width, "a width the map set stays");
+            Expect.Near(Frame.TinySize, width.Height, "and the height is tiny");
+
+            var column = Screen.Add(new Column(), Game.Instance);
+            column.Add(new Button());
+            Expect.Near(Frame.TinySize, column.Width, "a column too");
+            var grid = Screen.Add(new Grid { Columns = 2 }, Game.Instance);
+            grid.Add(new Button());
+            Expect.Near(Frame.TinySize, grid.Width, "and a grid of no cells");
+
+            var sized = Screen.Add(new Row(), Game.Instance);
+            sized.Add(new Panel { Width = 0.1f, Height = 0.04f });
+            Expect.Near(0.1f, sized.Width, "frames with a size give it exactly");
             sized.Add(new Button());
-            var late = Screen.Add(new Row(), Game.Instance);
-            late.Add(new Button { Width = 0.1f, Height = 0.04f });
-            var after = late.Add(new Button());
-            after.Width = 0.1f;
-            after.Height = 0.04f;
-            world.Advance(0.1f);
-            Expect.True(!world.Logged.Exists(line => line.Contains("takes no")), "none for an empty container, one the map sized, a grid of cells, or frames sized: " + string.Join(" | ", world.Logged));
+            Expect.Near(0.1f, sized.Width, "a frame of no size adds nothing");
         }
     }
 }
