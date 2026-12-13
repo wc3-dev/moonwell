@@ -4,7 +4,7 @@ namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
 /// The object classes of the template and of some Build fixtures as 0.42.0 had them (MigrationSources), migrated, then compiled against
-/// the new assemblies with the analyzers: no compiler error and no MW diagnostic is left but what the migration reported for the hand.
+/// the new assemblies with the analyzers: no compiler error and no MW diagnostic is left, and nothing is left for the hand.
 /// </summary>
 public class ObjectMigrationEndToEndTests
 {
@@ -25,8 +25,8 @@ public class ObjectMigrationEndToEndTests
         var migrated = files.Select(file => (file.Path, outcome.Texts.TryGetValue(file.Path, out var text) ? text : file.Text)).ToArray();
         var diagnostics = MapCode.CheckFiles(migrated);
 
-        Assert.Equal(Expected.GetValueOrDefault(name) ?? new List<string>(), diagnostics);
-        Assert.Equal(HandPlaces.GetValueOrDefault(name) ?? new List<string>(), outcome.LeftForHand.Select(left => left.File + ":" + left.Line).ToList());
+        Assert.Empty(diagnostics);
+        Assert.Empty(outcome.LeftForHand);
 
         // A second run changes nothing.
         var again = ObjectMigrationTests.Run(migrated);
@@ -45,16 +45,4 @@ public class ObjectMigrationEndToEndTests
             return true;
         }
     }
-
-    // What the Objects fixture does on purpose and the migration leaves for the hand: a field set in a lambda in a constructor (MW0054 says so
-    // once it is written through Default), and a default compared with another read of the same type's default, which are two views now.
-    private static readonly Dictionary<string, List<string>> HandPlaces = new()
-    {
-        ["Objects"] = new() { "Objects.cs:131", "Objects.cs:271", "Objects.cs:290", "Report.cs:38", "Report.cs:38" },
-    };
-
-    private static readonly Dictionary<string, List<string>> Expected = new()
-    {
-        ["Objects"] = new() { "Objects.cs: MW0054: Default.Abilities.Add<Firebolt>()" },
-    };
 }

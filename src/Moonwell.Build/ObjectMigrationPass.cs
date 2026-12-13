@@ -411,7 +411,8 @@ namespace Moonwell.Build
                     }
 
                     Prefix(tree, id, whole, "Default.", "declared value");
-                    if ((call || IsMutated(whole)) && whole.Ancestors().TakeWhile(up => up is not ConstructorDeclarationSyntax).Any(up => up is AnonymousFunctionExpressionSyntax))
+                    if ((call || IsMutated(whole)) && whole.Ancestors().TakeWhile(up => up is not ConstructorDeclarationSyntax).FirstOrDefault(up => up is AnonymousFunctionExpressionSyntax) is AnonymousFunctionExpressionSyntax lambda
+                        && !LocalFunctionOf(tree, lambda))
                     {
                         Hand(tree, id.SpanStart, $"{Show(whole)} changes a declared value in a lambda, which MW0054 reports even in a constructor: write the lambda as a local function");
                     }
@@ -425,13 +426,38 @@ namespace Moonwell.Build
                     return;
                 }
 
+                // The old code set it in a method, which the build refused: it is written on Default, where MW0054 refuses it.
+                Prefix(tree, id, whole, "Default.", "declared value");
                 if (call || IsMutated(whole))
                 {
-                    Hand(tree, id.SpanStart, $"{Show(whole)} changes a declared value outside the constructor: put it in the constructor on Default, or write a helper that takes the class's Fields type and call it with Default from there");
-                    return;
+                    Hand(tree, id.SpanStart, $"{Show(whole)} changes a declared value outside the constructor, which MW0054 reports on Default: put it in the constructor, or write a helper that takes the class's Fields type and call it with Default from there");
+                }
+            }
+
+            // A lambda that is the whole of a local variable's value, with no parameters, becomes a local function of the same name: a lambda that sets a declared value is MW0054 in a constructor, a local function is not.
+            private bool LocalFunctionOf(SyntaxTree tree, AnonymousFunctionExpressionSyntax lambda)
+            {
+                if (lambda is not ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0, AsyncKeyword.RawKind: 0 } parenthesized
+                    || lambda.Modifiers.Count > 0
+                    || lambda.Parent is not EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Variables.Count: 1, Parent: LocalDeclarationStatementSyntax statement } declaration } declarator }
+                    || statement.Modifiers.Count > 0
+                    || declaration.Type.ToString() is not ("Action" or "System.Action" or "var"))
+                {
+                    return false;
                 }
 
-                Prefix(tree, id, whole, "Default.", "declared value");
+                var body = parenthesized.Body;
+                var header = $"void {declarator.Identifier.Text}() " + (body is BlockSyntax ? string.Empty : "=> ");
+                var shown = Show(statement);
+                var old = shown.Substring(0, Math.Max(0, shown.IndexOf("=>", StringComparison.Ordinal))).TrimEnd() + " =>";
+                var change = new Change(tree.FilePath, Line(tree, statement.SpanStart), "lambda to local function", old, $"void {declarator.Identifier.Text}() =>");
+                Put(tree, statement.SpanStart, body.SpanStart - statement.SpanStart, header, change);
+                if (body is BlockSyntax)
+                {
+                    Put(tree, statement.SemicolonToken.SpanStart, statement.SemicolonToken.Span.Length, string.Empty, null);
+                }
+
+                return true;
             }
 
             private void Prefix(SyntaxTree tree, SimpleNameSyntax id, SyntaxNode whole, string prefix, string kind)
@@ -523,7 +549,8 @@ namespace Moonwell.Build
                         return;
                     }
 
-                    Hand(tree, id.SpanStart, $"{Show(member)} changes another object's declared value: set it in that class's constructor, or take its Fields type in a helper");
+                    Prefix(tree, id, member, "Default.", "other object's value");
+                    Hand(tree, id.SpanStart, $"{Show(member)} changes another object's declared value, which MW0054 reports on its Default: set it in that class's constructor, or take its Fields type in a helper");
                     return;
                 }
 
@@ -549,7 +576,11 @@ namespace Moonwell.Build
                 {
                     var own = OwnFields(model, where);
                     var symbol = Sym(model, id);
-                    if (own != null && own.Names.Contains(id.Identifier.ValueText) && !InSource(symbol) && (symbol == null || inLimits))
+                    if (own != null && id.Identifier.ValueText is "Set" or "Describe" && symbol == null)
+                    {
+                        Insert(tree, id.SpanStart, "Default.", "nameof", Show(call), Show(call).Replace("(" + id.Identifier.ValueText + ")", "(Default." + id.Identifier.ValueText + ")"));
+                    }
+                    else if (own != null && own.Names.Contains(id.Identifier.ValueText) && !InSource(symbol) && (symbol == null || inLimits))
                     {
                         Insert(tree, id.SpanStart, "Fields.", "nameof", Show(call), Show(call).Replace("(" + id.Identifier.ValueText + ")", "(Fields." + id.Identifier.ValueText + ")"));
                     }
@@ -596,8 +627,8 @@ namespace Moonwell.Build
                         Put(tree, access.Expression.SpanStart, access.Expression.Span.Length, receiverText, null);
                     }
                 }
-                else if (!(call.Parent is BinaryExpressionSyntax comparison && (comparison.IsKind(SyntaxKind.EqualsExpression) || comparison.IsKind(SyntaxKind.NotEqualsExpression))
-                    && IsDefaultName(comparison.Left == call ? comparison.Right : comparison.Left)))
+                // A default compared with another is equal when they are the same class's: it stays as it is.
+                else if (!(call.Parent is BinaryExpressionSyntax comparison && (comparison.IsKind(SyntaxKind.EqualsExpression) || comparison.IsKind(SyntaxKind.NotEqualsExpression))))
                 {
                     Hand(tree, generic.SpanStart, $"{old} is a values-only default now, not a unit: where its fields are read, call StandardUnit.DefaultOf<T>() (StandardHero, StandardItem) for the class that has them");
                 }
@@ -622,14 +653,6 @@ namespace Moonwell.Build
                         }
 
                         break;
-                    case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.EqualsExpression) || binary.IsKind(SyntaxKind.NotEqualsExpression):
-                        // The object's own default against itself is true as it was.
-                        if (!IsDefaultOfSelf(binary.Left == value ? binary.Right : binary.Left))
-                        {
-                            Hand(tree, binary.SpanStart, $"{Show(binary)}: a default is a view of values, not a unit that two reads share; compare TypeId, or the values");
-                        }
-
-                        break;
                     case ArgumentSyntax or AssignmentExpressionSyntax or EqualsValueClauseSyntax or ReturnStatementSyntax:
                         if (TargetType(model, value) is { } target && model.GetTypeInfo(value).Type is { } given && !compilation.ClassifyConversion(given, target).Exists)
                         {
@@ -642,9 +665,6 @@ namespace Moonwell.Build
 
             private static bool IsDefaultName(ExpressionSyntax expression) =>
                 expression is IdentifierNameSyntax { Identifier.ValueText: "Default" } or MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Default" };
-
-            private static bool IsDefaultOfSelf(ExpressionSyntax expression) =>
-                expression is IdentifierNameSyntax { Identifier.ValueText: "Default" } or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax, Name.Identifier.ValueText: "Default" };
 
             // The type a value is given to: the parameter an argument is for, what is assigned to, the declared type of a variable, the return type.
             private ITypeSymbol? TargetType(SemanticModel model, ExpressionSyntax value)
@@ -836,7 +856,12 @@ namespace Moonwell.Build
                     var where = $"line {Line(site.Tree, site.Name.SpanStart)} of {Path.GetFileName(site.Tree.FilePath)}";
                     if (site.Call == null)
                     {
-                        return $"it is used as a method group, {where}";
+                        if (DelegateTypeArgument(site, p) == null)
+                        {
+                            return $"it is used as a method group, {where}";
+                        }
+
+                        continue;
                     }
 
                     var argument = Argument(site.Call, p.MethodSymbol, p.Index);
@@ -894,12 +919,47 @@ namespace Moonwell.Build
                 Put(p.Tree, p.Syntax.Type!.Span.End, 0, ".Fields", new Change(p.Tree.FilePath, Line(p.Tree, p.Syntax.SpanStart), "helper parameter", old, old.Replace(p.Syntax.Type.ToString(), p.Syntax.Type + ".Fields")));
                 foreach (var site in p.Sites)
                 {
+                    if (site.Call == null)
+                    {
+                        // The delegate that holds the helper takes the fields type too.
+                        var type = DelegateTypeArgument(site, p)!;
+                        Put(type.SyntaxTree, type.Span.End, 0, ".Fields", new Change(type.SyntaxTree.FilePath, Line(type.SyntaxTree, type.SpanStart), "delegate type", Show(type.Parent!), Show(type.Parent!).Replace(type.ToString(), type + ".Fields")));
+                        continue;
+                    }
+
                     var argument = Argument(site.Call!, p.MethodSymbol, p.Index)!;
                     if (argument.Expression is ThisExpressionSyntax)
                     {
                         Put(site.Tree, argument.Expression.SpanStart, argument.Expression.Span.Length, "Default", new Change(site.Tree.FilePath, Line(site.Tree, argument.SpanStart), "helper call", Show(site.Call!), Show(site.Call!).Replace("this", "Default")));
                     }
                 }
+            }
+
+            // The type argument that stands for the parameter in the declared type of the field or variable a helper is assigned to as a delegate (Action<StandardUnit, int>).
+            private TypeSyntax? DelegateTypeArgument(Site site, Param p)
+            {
+                ExpressionSyntax use = site.Name.Parent is MemberAccessExpressionSyntax access && access.Name == site.Name ? access : site.Name;
+                if (use.Parent is not AssignmentExpressionSyntax { Left: var target } assignment || assignment.Right != use || !editable.Contains(site.Tree))
+                {
+                    return null;
+                }
+
+                var declaration = Sym(Model(site.Tree), target)?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as VariableDeclaratorSyntax;
+                var type = (declaration?.Parent as VariableDeclarationSyntax)?.Type;
+                type = type is NullableTypeSyntax nullable ? nullable.ElementType : type;
+                var generic = type switch
+                {
+                    GenericNameSyntax name => name,
+                    QualifiedNameSyntax { Right: GenericNameSyntax name } => name,
+                    _ => null,
+                };
+                if (generic == null || p.Index >= generic.TypeArgumentList.Arguments.Count || !editable.Contains(generic.SyntaxTree))
+                {
+                    return null;
+                }
+
+                var argument = generic.TypeArgumentList.Arguments[p.Index];
+                return argument.ToString() == p.Syntax.Type!.ToString() ? argument : null;
             }
 
             private static ArgumentSyntax? Argument(InvocationExpressionSyntax call, IMethodSymbol method, int index)

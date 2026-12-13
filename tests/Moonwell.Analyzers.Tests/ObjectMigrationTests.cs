@@ -138,7 +138,12 @@ public class ObjectMigrationTests
             "a lambda in a constructor",
             Footman,
             "System.Action learn = () => Abilities.Add<Human.Abilities.StormBolt>();\nlearn();",
-            "System.Action learn = () => Default.Abilities.Add<Human.Abilities.StormBolt>();\nlearn();"),
+            "void learn() => Default.Abilities.Add<Human.Abilities.StormBolt>();\nlearn();"),
+        new(
+            "nameof of a method of the fields",
+            Footman,
+            "var method = nameof(Set);",
+            "var method = nameof(Default.Set);"),
     };
 
     private static string Wrap(string baseClass, string constructor, string members, string attributes, string extra) =>
@@ -223,6 +228,19 @@ public class ObjectMigrationTests
     }
 
     [Fact]
+    public void a_helper_held_as_a_delegate_gives_the_fields_type_to_the_delegates_type_too()
+    {
+        var source = Wrap(Footman, "Later = Cost;", "public static System.Action<StandardUnit, int>? Later;\n\n        private static void Cost(StandardUnit unit, int gold) { unit.GoldCost = gold; }", string.Empty, string.Empty);
+        var outcome = Run(("Test.cs", source));
+
+        var text = outcome.Texts["Test.cs"];
+        Assert.Contains("System.Action<StandardUnit.Fields, int>? Later;", text);
+        Assert.Contains("Cost(StandardUnit.Fields unit, int gold) { unit.GoldCost = gold; }", text);
+        Assert.Empty(outcome.LeftForHand);
+        Assert.Empty(Errors(text));
+    }
+
+    [Fact]
     public void a_set_outside_a_constructor_is_left_for_the_hand()
     {
         var source = Wrap(Footman, string.Empty, "private void Setup() { GoldCost = 5; Abilities.Add<Human.Abilities.Defend>(); var read = GoldCost; }", string.Empty, string.Empty);
@@ -231,8 +249,8 @@ public class ObjectMigrationTests
         Assert.Equal(new[] { "GoldCost", "Abilities" }, outcome.LeftForHand.Select(left => left.What.Split(" changes")[0]));
         Assert.All(outcome.LeftForHand, left => Assert.Contains("outside the constructor", left.What));
 
-        // The read in the same method is a value of the class and is rewritten.
-        Assert.Contains("var read = Default.GoldCost;", outcome.Texts["Test.cs"]);
+        // The set is written on Default too, where MW0054 reports it, and the read in the same method is a value of the class.
+        Assert.Contains("Default.GoldCost = 5; Default.Abilities.Add<Human.Abilities.Defend>(); var read = Default.GoldCost;", outcome.Texts["Test.cs"]);
     }
 
     [Fact]
@@ -241,11 +259,10 @@ public class ObjectMigrationTests
         var source = Wrap(Footman, string.Empty, "private static void Take(Unit unit) { }\n\n        public void Use() { Take(Default); var same = Default == Unit.Default<Mine>(); Default.Damage(null!, 1f); }", string.Empty, string.Empty);
         var outcome = Run(("Test.cs", source));
 
-        Assert.Equal(3, outcome.LeftForHand.Count(left => left.Line >= 13));
+        Assert.Equal(2, outcome.LeftForHand.Count(left => left.Line >= 13));
         Assert.Contains(outcome.LeftForHand, left => left.What.Contains("Take(Default)", StringComparison.Ordinal));
-        Assert.Contains(outcome.LeftForHand, left => left.What.Contains("compare TypeId", StringComparison.Ordinal));
         Assert.Contains(outcome.LeftForHand, left => left.What.Contains("it has no Damage", StringComparison.Ordinal));
-        Assert.Contains("Unit.DefaultOf<Mine>()", outcome.Texts["Test.cs"]);
+        Assert.Contains("Default == Unit.DefaultOf<Mine>()", outcome.Texts["Test.cs"]);
     }
 
     [Fact]
