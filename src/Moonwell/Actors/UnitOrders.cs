@@ -127,7 +127,7 @@ namespace Moonwell
         public bool Order<T>()
             where T : Ability
         {
-            var order = OrderOfOwn<T>("Order");
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "Order");
             return order != null && Order(order);
         }
 
@@ -135,7 +135,7 @@ namespace Moonwell
         public bool OrderAt<T>(float x, float y)
             where T : Ability
         {
-            var order = OrderOfOwn<T>("OrderAt");
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "OrderAt");
             return order != null && OrderAt(order, x, y);
         }
 
@@ -143,20 +143,18 @@ namespace Moonwell
         public bool OrderOn<T>(Widget target)
             where T : Ability
         {
-            var order = OrderOfOwn<T>("OrderOn");
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "OrderOn");
             return order != null && OrderOn(order, target);
         }
 
-        /// <summary>The order string of an ability class the unit has; null once the unit is gone, when it lacks the ability or when no order is known.</summary>
-        private string? OrderOfOwn<T>(string label)
-            where T : Ability
+        /// <summary>The order string of an ability the unit has (a non-generic helper: the compiler to Lua calls a private generic method as a global); null once the unit is gone, when it lacks the ability or when no order is known.</summary>
+        private string? OrderOfOwn(int id, string label)
         {
             if (IsGone)
             {
                 return null;
             }
 
-            var id = ObjectTypes.IdOf<T>();
             if (!HasAbility(id))
             {
                 return null;

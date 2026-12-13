@@ -373,7 +373,8 @@ namespace Moonwell
         }
 
         /// <summary>The order string a unit is given to cast an ability: the one registered for its class (<see cref="AbilityOrder"/>), else the one a dummy casts it with; null when none is known.</summary>
-        internal static string? OrderFor(int abilityId)
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static string? OrderFor(int abilityId)
         {
             return abilityOrders.TryGetValue(abilityId, out var order) ? order : OrderOf(abilityId);
         }
