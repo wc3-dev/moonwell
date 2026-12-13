@@ -296,6 +296,7 @@ namespace Moonwell
             unitPlay.Cast = IsSpell(id) ? AbilityFor(ordered, id) : 0;
             unitPlay.Target = target;
             unitPlay.TargetIsEnemy = false;
+            unitPlay.Acquired = false;
             unitPlay.HasPoint = kind == OrderKind.Place;
             unitPlay.PointX = x;
             unitPlay.PointY = y;
@@ -352,6 +353,14 @@ namespace Moonwell
             {
                 if (unitPlay.Target != null)
                 {
+                    // An attack taken on its own ends when its target is no longer an enemy; one ordered goes on (documented).
+                    if (unitPlay.Acquired && !IsEnemyOf(PlayerAt(UnitSlot(made)), PlayerAt(UnitSlot(unitPlay.Target))))
+                    {
+                        unitPlay.Acquired = false;
+                        currentOrders[made] = 0;
+                        return;
+                    }
+
                     Fight(made, unitPlay, unitPlay.Target, k);
                 }
                 else if (unitPlay.HasPoint)
@@ -530,6 +539,7 @@ namespace Moonwell
             currentOrders[made] = 851983;
             unitPlay.Target = found;
             unitPlay.TargetIsEnemy = true;
+            unitPlay.Acquired = true;
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
         }
@@ -1044,6 +1054,9 @@ namespace Moonwell
 
         /// <summary>Whether Target was an enemy when ordered, or acquired.</summary>
         public bool TargetIsEnemy;
+
+        /// <summary>Whether the unit took its attack on Target on its own, with no order; it ends when Target is no longer an enemy, which an ordered attack's does not.</summary>
+        public bool Acquired;
 
         /// <summary>Whether its order has a point: the place ordered, or where the target stood.</summary>
         public bool HasPoint;
