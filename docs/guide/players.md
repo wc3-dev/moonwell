@@ -293,8 +293,11 @@ public sealed class Tally : GameComponent
   `OnTrainCancelled(building, unitTypeId)` and `OnTrained(building, trainedUnit)`, for any building, with or without a
   class, after the building's own. The unit type of a start and a cancel is the type being trained; the unit comes
   into the game at the finish.
-- A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
-  building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
+- A building a worker starts comes into the game before its construction start (the game's enter event comes first;
+  seen on 0.45.0), so the building's `OnCreated` and the map's `OnUnitCreated` run first, and `IsUnderConstruction` reads
+  false there and true from `OnConstructionStarted` on (read a tick later or in `OnConstructionStarted`, not in
+  `OnCreated`). How long the two events are apart was not measured; a game probe would log the game time and
+  `IsUnderConstruction` in `OnUnitCreated`, in `OnConstructionStarted` and every 0.1 s after. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.
   Upgrading a Town Hall to a Keep is no construction and runs none of the three; it has its own reactions (below).
 - `OnTrained`'s unit has come into the game: its `OnCreated` and the map's `OnUnitCreated` have run.
