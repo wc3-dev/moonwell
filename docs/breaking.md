@@ -31,6 +31,10 @@ the notes of each release and from the guide's "since" remarks.
   held to the level 1 most. A hero now ends at the state asked for: `Relative` keeps the share, `Absolute` the old
   numbers up to the new most. A map that set life and mana again after `Replace` to correct this can drop it; a map
   that relied on the drifted numbers reads different ones. A unit that is not a hero is unchanged.
+- **`Terrain.Blight(Bounds)` and `Cleanse(Bounds)` change every 128 tile the rect touches.** A rect that covers no tile's
+  centre (one under 128 wide on a tile corner, say) changed nothing in the game, and one of 128 there changed one tile of the four; it now changes the
+  tiles it touches, so a map that used a small rect as a no-op, or one that counted on a rect changing only the tiles
+  whose centre it covered, sees more ground blighted or cleansed. The round form is unchanged.
 
 ## 0.44.0
 

@@ -1748,6 +1748,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.change.tile-outside-list", Run = ChangeCases.TileOutsideList });
             list.Add(new Case { Name = "terrain.change.blight", Run = ChangeCases.Blight });
             list.Add(new Case { Name = "terrain.change.cleanse-reported", Run = ChangeCases.CleanseReported });
+            list.Add(new Case { Name = "terrain.change.blight-rect-touches-tiles", Run = ChangeCases.BlightRectTouchesTiles });
             list.Add(new Case { Name = "terrain.change.water-tint", Run = ChangeCases.WaterTint });
             list.Add(new Case { Name = "terrain.change.spread", Run = ChangeCases.Spread });
             list.Add(new Case { Name = "terrain.change.trail", Run = ChangeCases.Trail });
