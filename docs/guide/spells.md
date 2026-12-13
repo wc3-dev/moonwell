@@ -387,7 +387,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
 - `WorldImage` (since 0.35.0) is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
   height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
   alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
-  mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
+  mask, ubersplat; four overlapping images, one of each, drew in that order from the top, seen 12-12), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
   be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
   that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
   game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height below 0 is
