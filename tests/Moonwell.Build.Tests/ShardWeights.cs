@@ -74,6 +74,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.ObjectImportRulesTests"] = 7,
             ["Moonwell.Build.Tests.GameStandInTests"] = 6,
             ["Moonwell.Build.Tests.EncryptedFilesTests"] = 5,
+            ["Moonwell.Build.Tests.CustomLightTests"] = 4,
             ["Moonwell.Build.Tests.DeclarationsReferencesTests"] = 3,
             ["Moonwell.Build.Tests.GameRunConsoleTests"] = 3,
             ["Moonwell.Build.Tests.MultiplayerTests"] = 3,
