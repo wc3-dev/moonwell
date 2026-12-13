@@ -47,10 +47,11 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Lays the frames out again after Columns is set; a slot grid also makes or ends its slots then, on every machine, so no read makes them.</summary>
+        /// <summary>Lays the frames out again after Columns is set and takes the size of the new lines; a slot grid also makes or ends its slots then, on every machine, so no read makes them.</summary>
         internal virtual void ColumnsSet()
         {
             LayFrom(0);
+            FitContent();
         }
 
         /// <summary>A cell's width, in the game's units; 0 unless set.</summary>

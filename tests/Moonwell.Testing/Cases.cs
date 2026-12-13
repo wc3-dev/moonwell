@@ -2428,6 +2428,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.row-keeps-the-maps-size", Run = ContainerSizeCases.RowKeepsTheMapsSize });
             list.Add(new Case { Name = "frames.column-fits-itself", Run = ContainerSizeCases.ColumnFitsItself });
             list.Add(new Case { Name = "frames.grid-fits-itself", Run = ContainerSizeCases.GridFitsItself });
+            list.Add(new Case { Name = "frames.grid-fits-itself-after-columns", Run = ContainerSizeCases.GridFitsItselfAfterColumns });
             list.Add(new Case { Name = "frames.container-size-by-add-is-kept", Run = ContainerSizeCases.SizeGivenByAddIsKept });
             list.Add(new Case { Name = "frames.container-size-to-is-kept", Run = ContainerSizeCases.SizeToIsKept });
             list.Add(new Case { Name = "frames.container-frames-of-no-size-get-a-tiny-size", Run = ContainerSizeCases.FramesOfNoSizeGetATinySize });
