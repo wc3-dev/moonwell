@@ -31,7 +31,7 @@ namespace Moonwell.Build
             "war3map.w3i", "war3map.w3e", "war3map.wpm", "war3map.doo", "war3mapUnits.doo", "war3map.shd", "war3map.mmp", "war3map.w3r",
             "war3map.w3c", "war3map.w3s", "war3map.w3l", "war3map.w3grp", "war3map.wtg", "war3map.wct", "war3map.wts", "war3map.j", "scripts\\war3map.j", "war3map.lua",
             "war3map.imp", "war3mapMap.blp", "war3mapMap.tga", "war3mapPreview.tga", "war3mapPath.tga", "war3mapMisc.txt",
-            "war3mapSkin.txt", "war3mapExtra.txt", "war3map.w3o", "war3map.triggerlayout.json", "conversation.json",
+            "war3mapSkin.txt", "war3mapExtra.txt", "war3mapPostProcessing.txt", "war3map.w3o", "war3map.triggerlayout.json", "conversation.json",
         };
 
         // The JASS the old script defines and Moonwell's makes again, read line by line as World Editor and JassHelper write it.

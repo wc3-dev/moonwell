@@ -42,3 +42,17 @@ by World Editor 3.0.1.24371 on 2026-12-13 (15:35), after the light's values were
 unedited file of the same name above it has `Intensity 1.65`, `AmbIntensity 2.15`, `ShadowIntensity 4.3`, six moved Color key
 times, `AmbColor 10` with a new key `39494: { 0, 0, 0 }` (tangents all zero) and moved times, the Rotation key at time 32032
 instead of 333, and a later export time in the second comment line.
+
+# Post Processing window: war3mapPostProcessing.txt
+
+`post-processing/war3mapPostProcessing.txt` (81 bytes, LF line ends, no byte order mark) was saved by World Editor 3.0.1.24371 on
+2026-12-13 (21:40) by mdlsvensson, in a map's folder save, from the window's changes only: Enable Bloom, Enable Tonemap and
+Override Ambient Occlusion Settings ticked, Base Intensity 0.80 and Exposure 1.50 changed, every other field left at the value
+the game's own `PostProcessingConfig.txt` has. It holds `[Bloom]` `BaseIntensity=0.800000` `Enabled=1`, a blank line,
+`[Tonemap]` `Enabled=1` `Exposure=1.500000`, a blank line. The ticked ambient occlusion override wrote nothing, so the editor
+was seen to write only the values that differ from the game's file, in this one sample.
+
+The same map's `war3map.doo` (354 bytes, version 13, sub-version 11) is in the build tests' fixtures
+(`tests/Moonwell.Build.Tests/Fixtures/DoodadLights`, with a copy of this file): three doodads, an edited torch (`LOth`: Casts
+Shadows on, Intensity 2, Shadow Start 6, Shadow End 7, Quadratic Falloff 0.8, Linear Falloff 0.9, Damping 1, pure green), a
+Glowing Brazier (`LObz`) and an untouched torch, each with one light.

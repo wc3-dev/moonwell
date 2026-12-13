@@ -68,7 +68,7 @@ value and read it from `Data` in the object's constructor.
 | `Map.PathingMap` | `war3map.wpm`: a byte for each 32 by 32 cell, row by row from the bottom left |
 | `Map.Regions`, `Map.Region("Spawn")` | `war3map.w3r`: every region, or the one of a name |
 | `Map.Cameras`, `Map.Sounds` | `war3map.w3c` and `war3map.w3s` |
-| `Map.Doodads` | `war3map.doo`: placed doodads and destructables, trees among them |
+| `Map.Doodads` | `war3map.doo`: placed doodads and destructables, trees among them; each has the lights of World Editor 3.0's doodad window (since 0.46.0) in `DoodadLights`: index, casts shadows, colour, intensity, shadow start and end, and the quadratic falloff, linear falloff and damping as stored (the window shows them times 10,000, 100 and 1,000,000) |
 | `Map.Units` | `war3mapUnits.doo`: placed units, buildings and items, and the start locations |
 | `Map.ImportedFiles`, `Map.TriggerStrings` | `war3map.imp` and `war3map.wts` |
 | `Map.ShadowMap`, `Map.PreviewIcons` | `war3map.shd` and `war3map.mmp` |
