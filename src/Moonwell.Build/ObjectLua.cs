@@ -562,6 +562,12 @@ namespace Moonwell.Build
                 readsDefault |= DefaultOwners.Contains(owner) && DefaultMembers.Contains(name);
             }
 
+            // An unset Unit.Scale reads the type's default (usca) outside Local.For, so a map that reads it needs the table too.
+            if (!declares && name == "get_Scale" && owner is "Moonwell.Unit" or "Moonwell.Hero")
+            {
+                readsDefault = true;
+            }
+
             if (name.StartsWith("get_", StringComparison.Ordinal))
             {
                 getters.Add(owner + "." + name.Substring(4));

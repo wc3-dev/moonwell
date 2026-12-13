@@ -230,6 +230,7 @@ namespace Moonwell
 
         /// <summary>The scale of each unit, 1 until set.</summary>
         private readonly Dictionary<unit, float> scales = new Dictionary<unit, float>();
+        private readonly Dictionary<int, float> machineScales = new Dictionary<int, float>();
 
         /// <summary>The fly height of each unit, 0 until set.</summary>
         private readonly Dictionary<unit, float> flyHeights = new Dictionary<unit, float>();
@@ -3636,7 +3637,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The scale of a unit; 1 until set.</summary>
+        /// <summary>The scale of a unit as the game's native reads it (<c>UNIT_RF_SCALING_VALUE</c>): what <see cref="ScaleUnit"/> set, else the machine's own scale of the unit's type (<see cref="SetMachineScale"/>), else the type's declared <c>usca</c>, else 1.</summary>
         public float ScaleOf(unit unit)
         {
             NoteGone(unit);
@@ -3645,7 +3646,24 @@ namespace Moonwell
                 return 0.0f;
             }
 
-            return scales.TryGetValue(unit, out var scale) ? scale : 1.0f;
+            if (scales.TryGetValue(unit, out var scale))
+            {
+                return scale;
+            }
+
+            var typeId = UnitTypeId(unit);
+            if (machineScales.TryGetValue(typeId, out var own))
+            {
+                return own;
+            }
+
+            return TypeValue(typeId, "usca") is float declared && declared > 0.0f ? declared : 1.0f;
+        }
+
+        /// <summary>Makes the game's native read another scale for a unit type than its declared one, for units that were not scaled: what a machine in another graphics mode reads, where the game keeps a type's scale for each mode. The data the map's synced code reads is not changed.</summary>
+        public void SetMachineScale(int typeId, float scale)
+        {
+            machineScales[typeId] = scale;
         }
 
         /// <summary>Sets the scale of a unit, and counts the call.</summary>

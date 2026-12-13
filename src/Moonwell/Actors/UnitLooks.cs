@@ -13,7 +13,7 @@ namespace Moonwell
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
         internal float animationSpeed = 1.0f;
 
-        /// <summary>The size of the unit's model as a factor of its normal size, set on all three axes (SetUnitScale). Until it is set, it reads the scale of the unit's type (0.8 for a footman), which is not 1. Once the game has removed the unit, the last value read or set, and setting does nothing. In a declared class's constructor, the scale every unit of the class starts with (usca); on a default object, its type's.</summary>
+        /// <summary>The size of the unit's model as a factor of its normal size, set on all three axes (SetUnitScale). Until it is set, outside Local.For it reads the scale of the unit's type as Moonwell's data holds it (<c>TypeDefault.Scale</c>: the declared class's, else the standard type's Reforged value, 0.8 for a footman), the same on every machine, and keeps it as the unit's own value; inside Local.For it reads the scale the game gives this machine, which a type's can differ by graphics mode (a footman's is 1.0 in Classic graphics), and keeps nothing. So <c>Scale *= 1.5</c> gives every machine the same number. Once set, both read the value set. Once the game has removed the unit, the last value read or set, and setting does nothing. In a declared class's constructor, the scale every unit of the class starts with (usca); on a default object, its type's.</summary>
         [LocalSafe]
         public float Scale
         {
@@ -30,21 +30,24 @@ namespace Moonwell
                     return lastScale;
                 }
 
-                var now = Runtime.World.ScaleOf(Handle);
-                if (now == 0.0f && RemovedByGame())
+                if (Local.Depth > 0)
                 {
-                    CheckKept(Kept.Scale, nameof(Scale));
-                    return lastScale;
+                    var now = Runtime.World.ScaleOf(Handle);
+                    if (now == 0.0f && RemovedByGame())
+                    {
+                        CheckKept(Kept.Scale, nameof(Scale));
+                        return lastScale;
+                    }
+
+                    return now;
                 }
 
-                if (Local.Depth == 0)
-                {
-                    lastScale = now;
-                    Keep(Kept.Scale);
-                    scaleKnown = true;
-                }
-
-                return now;
+                // The data's value, which no machine's graphics mode changes; 1 for a type the data holds no scale of.
+                var declared = TypeDefault.Scale;
+                lastScale = declared > 0.0f ? declared : 1.0f;
+                Keep(Kept.Scale);
+                scaleKnown = true;
+                return lastScale;
             }
 
             set

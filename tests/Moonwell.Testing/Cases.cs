@@ -2152,6 +2152,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.life-below-threshold", Run = UnitCases.LifeBelowThreshold });
             list.Add(new Case { Name = "units.pause", Run = UnitCases.Pause });
             list.Add(new Case { Name = "units.scale", Run = UnitCases.Scale });
+            list.Add(new Case { Name = "units.scale-unset-outside-and-inside", Run = ScaleCases.UnsetReadOutsideAndInside });
+            list.Add(new Case { Name = "units.scale-by-a-factor", Run = ScaleCases.ScaledByAFactor });
+            list.Add(new Case { Name = "units.scale-set-then-read", Run = ScaleCases.SetThenRead });
+            list.Add(new Case { Name = "units.scale-declared-and-inherited", Run = ScaleCases.DeclaredAndInherited });
+            list.Add(new Case { Name = "units.scale-hero", Run = ScaleCases.HeroScale });
             list.Add(new Case { Name = "units.tint", Run = UnitCases.Tint });
             list.Add(new Case { Name = "units.team-color", Run = UnitCases.TeamColor });
             list.Add(new Case { Name = "units.fly-height", Run = UnitCases.FlyHeight });
