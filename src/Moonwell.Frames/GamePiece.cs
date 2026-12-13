@@ -84,6 +84,11 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Runs when a map frame the piece is tied to or fills ends: a piece that can be moved goes back to its own place.</summary>
+        internal virtual void TargetEnded(Frame frame)
+        {
+        }
+
         /// <summary>Sets again, on this machine, what the game shows or places again by itself; nothing for most pieces.</summary>
         internal virtual void Hold(GameUi ui)
         {
