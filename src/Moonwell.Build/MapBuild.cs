@@ -324,6 +324,12 @@ namespace Moonwell.Build
                 log.WriteLine("warning: the map calls IsTree or uses Moonwell.Interactions without Moonwell.Objects: IsTree needs Moonwell.Objects (its standard data makes the table of tree types), so it is false for every destructable and Find.ClosestTree finds none");
             }
 
+            // An unset unit scale outside Local.For reads the type's value in the standard data, which only Moonwell.Objects carries.
+            if (Declarations.ReferencesMember(targetPath, "Moonwell", "Unit", "get_Scale"))
+            {
+                log.WriteLine("warning: the map reads Unit.Scale without Moonwell.Objects: a unit's scale that the map has not set reads 1 on every machine, as the standard data that holds each type's scale only Moonwell.Objects carries");
+            }
+
             // The Classic paths come from the standard data, which only Moonwell.Objects carries.
             if (settings.StockAssets != 0)
             {
