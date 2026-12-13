@@ -246,7 +246,7 @@ public class GuardTests
   A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
   spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
   among them, are not modelled: set `OrderAnswer` to false.
-- A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
+- A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a Channel class's is its Base Order ID, the one the build gives it when it sets none; a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of
   the unit's level, and the unit is left idle, as the game leaves it at a cast's end. The cooldown and cost are the
@@ -579,7 +579,7 @@ public sealed class Firebolt : Bolt
   each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
   chooses whom it hits: living enemies of the caster's player unless overridden.
 - The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
-  circle, and a Base Order ID of its own when one unit has two Channel abilities. A channel's length is its Follow
+  circle, and, if the unit has two Channel abilities, nothing for their orders: the build gives each a Base Order ID of its own unless the class sets one (`unit.OrderAt<T>(x, y)` orders it). A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
   (0, 2), the bottom row's left: two on one unit need a Button Position of their own.
 - What a template sends out (a missile, a jump, the next link of a chain) belongs to the ability, so it goes on after

@@ -145,6 +145,98 @@ namespace Moonwell.Build
         }
 
         /// <summary>
+        /// The registrations of the order each Channel class of the map is ordered with from code (<c>unit.Order&lt;T&gt;()</c>), for
+        /// ObjectRegistry, whether or not the code casts: the class's Base Order ID (the build gave one to a class that set none), and
+        /// that of each Channel ability of the source map's object files. When the map's code orders by class, the stock abilities it
+        /// names too, by their own order.
+        /// </summary>
+        /// <param name="orders">Whether the map's code orders a unit's ability by its class.</param>
+        /// <param name="used">The used classes.</param>
+        /// <param name="declared">The declared objects.</param>
+        /// <param name="ids">The object id of each declared class.</param>
+        /// <param name="standard">The standard data.</param>
+        /// <param name="set">The set of tables the map's values come from; null for the base tables.</param>
+        /// <param name="mapAbilities">The abilities of the source map's object files (<see cref="MapAbilities"/>).</param>
+        public static IReadOnlyList<string> OrderLines(bool orders, IReadOnlyList<UsedClass> used, IReadOnlyList<DeclaredObject> declared, IReadOnlyDictionary<string, string> ids, StandardData standard, string? set, IReadOnlyList<DeclaredObject> mapAbilities)
+        {
+            var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var one in declared.Where(one => one.Kind == "ability" && one.StandardRoot == Channel))
+            {
+                if (ids.TryGetValue(one.ClassName, out var id) && id != Channel)
+                {
+                    lines[id] = ChannelOrder(one);
+                }
+            }
+
+            foreach (var one in mapAbilities.Where(one => one.StandardRoot == Channel))
+            {
+                var id = one.PinnedId ?? one.StandardRoot;
+                if (id != Channel)
+                {
+                    lines[id] = ChannelOrder(one);
+                }
+            }
+
+            if (orders)
+            {
+                foreach (var one in used.Where(one => one.Kind == "ability" && one.StandardId != null && one.StandardId != Channel))
+                {
+                    var order = standard.Value(one.StandardId!, "aord", 0, set);
+                    if (!string.IsNullOrEmpty(order))
+                    {
+                        lines.TryAdd(one.StandardId!, order);
+                    }
+                }
+            }
+
+            return lines.Select(line => $"{Types}.AbilityOrder({FourCC(line.Key)}, {ObjectLua.Quote(line.Value)});").ToList();
+        }
+
+        // A Channel object's base order at its first level: the one it puts, else Channel's own.
+        private static string ChannelOrder(DeclaredObject one)
+        {
+            return one.Changed.TryGetValue("Ncl6:1", out var put) && put is string text && text.Length > 0 ? text : one.Changed.TryGetValue("Ncl6", out var whole) && whole is string all && all.Length > 0 ? all : "channel";
+        }
+
+        /// <summary>Whether a map's code orders a unit's ability by its class: a call to <c>Order</c>, <c>OrderAt</c> or <c>OrderOn</c> of <c>Moonwell.Unit</c> with a type argument.</summary>
+        /// <param name="assemblyPath">The map's built assembly.</param>
+        public static bool OrdersBy(string assemblyPath)
+        {
+            return CompiledFiles.MapAssemblies(assemblyPath).Any(OrdersIn);
+        }
+
+        private static bool OrdersIn(string assemblyPath)
+        {
+            using var stream = File.OpenRead(assemblyPath);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+            var specifications = System.Reflection.Metadata.Ecma335.MetadataReaderExtensions.GetTableRowCount(metadata, System.Reflection.Metadata.Ecma335.TableIndex.MethodSpec);
+            for (var row = 1; row <= specifications; row++)
+            {
+                var method = metadata.GetMethodSpecification(System.Reflection.Metadata.Ecma335.MetadataTokens.MethodSpecificationHandle(row)).Method;
+                if (method.Kind != System.Reflection.Metadata.HandleKind.MemberReference)
+                {
+                    continue;
+                }
+
+                var member = metadata.GetMemberReference((System.Reflection.Metadata.MemberReferenceHandle)method);
+                if (member.Parent.Kind != System.Reflection.Metadata.HandleKind.TypeReference)
+                {
+                    continue;
+                }
+
+                var type = metadata.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)member.Parent);
+                var name = metadata.GetString(member.Name);
+                if (metadata.GetString(type.Name) == "Unit" && metadata.GetString(type.Namespace) == "Moonwell" && (name == "Order" || name == "OrderAt" || name == "OrderOn"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// The abilities of the source map's object files (World Editor's), main and skin, each as an object with its id (its
         /// own, or a changed standard object's), its base, and what a dummy's cast and <c>Ability.CanTarget</c> need of its changes:
         /// the base order id of a Channel copy (<c>Ncl6</c>), its requirements (<c>areq</c>, <c>arqa</c>), its targets (<c>atar</c>)

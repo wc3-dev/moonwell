@@ -96,6 +96,23 @@ namespace Moonwell.Build.Tests
             Assert.Equal(2, Assert.IsType<int>(Value(ability, "abpy")));
         }
 
+        [Fact]
+        public void each_channel_class_that_sets_no_base_order_gets_one_of_its_own()
+        {
+            var folder = fixtures.Of("Spells").Folder;
+            var orders = new[] { "A0B1", "A0B2", "A0B3", "A0B4", "A0B5", "A0B6", "A0B7", "A0B8" }.Select(id => Value(AbilityIn(folder, id), "Ncl6")).ToList();
+            Assert.All(orders, order => Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(order))));
+            Assert.Equal(orders.Count, orders.Distinct().Count());
+            Assert.DoesNotContain("channel", orders.Cast<string>());
+            Assert.DoesNotContain("blizzard", orders.Cast<string>());
+        }
+
+        [Fact]
+        public void a_base_order_the_class_sets_is_kept()
+        {
+            Assert.Equal("blizzard", Value(AbilityIn(fixtures.Of("Spells").Folder, "A0B9"), "Ncl6"));
+        }
+
         private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a")
         {
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", "Spells", file)), Encoding.UTF8);

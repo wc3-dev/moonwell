@@ -256,8 +256,14 @@ namespace Moonwell.Build
                 .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities, casterDummy))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
+                .Concat(DummyType.OrderLines(DummyType.OrdersBy(targetPath), declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(UnitTrains.Lines(UnitTrains.UsedBy(targetPath), standard, data, project, declarations.Objects, ids, declarations.StandardClassIds))
                 .ToList();
+            foreach (var warning in declarations.Warnings ?? Array.Empty<string>())
+            {
+                log.WriteLine(warning);
+            }
+
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log, settings.OrderedDictionaries);

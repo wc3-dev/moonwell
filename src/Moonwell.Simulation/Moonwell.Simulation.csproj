@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The base order the build gives a Channel class that sets none: one file, so the simulation gives the same. -->
+    <Compile Include="..\Moonwell.Build\ChannelOrders.cs" Link="ChannelOrders.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Moonwell.Testing" />
     <InternalsVisibleTo Include="Moonwell.Tests" />
   </ItemGroup>

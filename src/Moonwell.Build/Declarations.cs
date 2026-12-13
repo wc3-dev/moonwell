@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -247,6 +248,8 @@ namespace Moonwell.Build
                 }
 
                 ObjectFiles.CheckInheritedBuffTooltips(declared, standard, set);
+                var warnings = new List<string>();
+                declared = GiveChannelOrders(declared, used, standard, set, project, comparer, warnings);
 
                 var named = new SortedDictionary<string, string>(StringComparer.Ordinal);
                 foreach (var one in declared)
@@ -260,13 +263,82 @@ namespace Moonwell.Build
                     }
                 }
 
-                return new DeclarationSet(declared, named, used, support, bonus, ObjectLua.TypeFields(map, objects, assemblyPath));
+                return new DeclarationSet(declared, named, used, support, bonus, ObjectLua.TypeFields(map, objects, assemblyPath), warnings);
             }
             finally
             {
                 values.SetValue(null, null);
                 heroBonus.SetValue(null, null);
             }
+        }
+
+        /// <summary>
+        /// Gives each declared class based on Channel that put no Base Order ID a base order of its own (<see cref="ChannelOrders"/>),
+        /// as a Channel ability's order from code reaches only one of the Channel abilities of a unit that share it (seen 12-13). Orders
+        /// the map sets, those of the stock abilities its code names and those of the source map's own Channel abilities are left out of
+        /// what is given. A class past the pool's end shares one, and a warning says which.
+        /// </summary>
+        private static List<DeclaredObject> GiveChannelOrders(List<DeclaredObject> declared, IReadOnlyList<UsedClass> used, StandardData standard, string? set, MapProject project, ChangedFields comparer, List<string> warnings)
+        {
+            var unset = declared.Where(one => one.Kind == "ability" && one.StandardRoot == "ANcl" && !one.OrderPut).Select(one => one.ClassName).ToList();
+            if (unset.Count == 0)
+            {
+                return declared;
+            }
+
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var one in declared.Where(one => one.Kind == "ability" && one.StandardRoot == "ANcl" && one.OrderPut))
+            {
+                foreach (var entry in one.Changed.Where(entry => entry.Key == "Ncl6" || entry.Key.StartsWith("Ncl6:", StringComparison.Ordinal)))
+                {
+                    taken.Add(Convert.ToString(entry.Value, CultureInfo.InvariantCulture) ?? string.Empty);
+                }
+            }
+
+            foreach (var one in used.Where(one => one.Kind == "ability" && one.StandardId != null))
+            {
+                var order = standard.Value(one.StandardId!, "aord", 0, set);
+                if (!string.IsNullOrEmpty(order))
+                {
+                    taken.Add(order);
+                }
+            }
+
+            foreach (var one in DummyType.MapAbilities(project.MapFolder).Where(one => one.StandardRoot == "ANcl"))
+            {
+                foreach (var entry in one.Changed.Where(entry => entry.Key == "Ncl6" || entry.Key.StartsWith("Ncl6:", StringComparison.Ordinal)))
+                {
+                    taken.Add(Convert.ToString(entry.Value, CultureInfo.InvariantCulture) ?? string.Empty);
+                }
+            }
+
+            var shared = new List<string>();
+            var given = ChannelOrders.Assign(unset, taken, shared);
+            if (shared.Count > 0)
+            {
+                warnings.Add($"warning: the game's order strings that a Channel class can have as its Base Order ID ran out: {string.Join(", ", shared)} share one with another class, so two of them on one unit cannot both be ordered from code; set a BaseOrderID of its own on some of them");
+            }
+
+            var result = new List<DeclaredObject>();
+            foreach (var one in declared)
+            {
+                if (!given.TryGetValue(one.ClassName, out var order))
+                {
+                    result.Add(one);
+                    continue;
+                }
+
+                var changed = new SortedDictionary<string, object?>(one.Changed.ToDictionary(entry => entry.Key, entry => entry.Value), StringComparer.Ordinal);
+                var levels = comparer.LevelsOf(one.Kind, one.StandardRoot, one.Changed);
+                for (var level = 1; level <= Math.Max(levels, 1); level++)
+                {
+                    changed["Ncl6:" + level.ToString(CultureInfo.InvariantCulture)] = order;
+                }
+
+                result.Add(one with { Changed = changed });
+            }
+
+            return result;
         }
 
         private static DeclaredObject Construct(Type type, ChangedFields comparer, MapProject project)
@@ -313,7 +385,8 @@ namespace Moonwell.Build
                 PinnedIdOf(type),
                 CarrierIdOf(type),
                 changed,
-                references.ToList());
+                references.ToList(),
+                put.Keys.Any(key => key == "Ncl6" || key.StartsWith("Ncl6:", StringComparison.Ordinal)));
         }
 
         // An internal property of a kind base, read as the build reads Declared.

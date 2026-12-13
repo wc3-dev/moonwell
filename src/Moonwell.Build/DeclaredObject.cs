@@ -15,6 +15,7 @@ namespace Moonwell.Build
     /// Only values that differ from the standard root's are there; a per-level field the class changed has every level.
     /// </param>
     /// <param name="References">The full names of the classes the changed lists and references hold, each once, in ordinal order.</param>
+    /// <param name="OrderPut">Whether the class's constructors put a Base Order ID (<c>Ncl6</c>), even one the standard object has: the base order of a Channel class that puts none is given by the build (<see cref="ChannelOrders"/>).</param>
     public sealed record DeclaredObject(
         string ClassName,
         string Kind,
@@ -23,5 +24,6 @@ namespace Moonwell.Build
         string? PinnedId,
         string? CarrierId,
         IReadOnlyDictionary<string, object?> Changed,
-        IReadOnlyList<string> References);
+        IReadOnlyList<string> References,
+        bool OrderPut = false);
 }
