@@ -774,8 +774,9 @@ alone it is `Unit.DefaultOf<Champion>().MaxMana`: `Unit.DefaultOf<T>()` takes a 
 the type parameter is limited to its kind. On a plain `Unit`, `Hero` or `Item` it is a `UnitDefault`, `HeroDefault` or
 `ItemDefault`: the values only, read-only, with the twelve a unit also has live (`MaxLife`, `MaxMana`, `Mana`, `Level`,
 `Scale`, `FlyHeight`, `Name`, `Icon`, a hero's `Strength`, `Agility` and `Intelligence`, an item's `Charges` and `Name`)
-and `TypeId`; it is not a unit, so it cannot be given where a unit is wanted, and two reads of it are views, not one
-object to compare. On a standard class `Default` is typed as the fields of its kind
+and `TypeId`; it is not a unit, so it cannot be given where a unit is wanted. A class's default is one thing: any two
+reads of it are equal (`==`, `!=`, `Equals` and as a key of a `Dictionary`), whether they come from one unit, from two units
+of the class or from `Unit.DefaultOf<T>()`, and the default of another class is not equal to it. On a standard class `Default` is typed as the fields of its kind
 (`StandardUnit.Fields`, `StandardHero.Fields`, `StandardItem.Fields`), so it holds every field of it (`Default.Model`,
 `Default.GoldCost`), and `StandardUnit.DefaultOf<T>()` gives them from the class alone. A class's constructor sets its
 values there (`Default.MaxLife += 200`), and a setup helper that several classes share takes the fields
@@ -874,23 +875,30 @@ and a second run changes nothing. A file that does not parse is not touched, and
 
 - A bare field name in a declared class's constructor, in its methods and in the helpers it calls, bare or after `this.`,
   gets `Default.` (`Mana = MaxMana` is `Default.Mana = Default.MaxMana`), as do `Set(...)`, `Describe(...)` and the list
-  calls (`Abilities.Add<T>()`), also inside a lambda.
+  calls (`Abilities.Add<T>()`), also inside a lambda, and in a `nameof` (`nameof(Set)` is `nameof(Default.Set)`). A lambda that
+  is the whole value of a local variable (`Action learn = () => Abilities.Add<T>();`) becomes the local function
+  `void learn() => Default.Abilities.Add<T>();`, as MW0054 reports a set in a lambda even in a constructor.
 - `other.MaxMana` of another object of a declared class, and `unit.GoldCost` read anywhere, become `other.Default.MaxMana`
   and `unit.Default.GoldCost`; a live member outside a constructor (`unit.MaxLife += 50` in an event) stays.
 - `Level = 3` on a hero becomes `Default.Set("ulev", 3)`, as a hero's fields have no `Level`.
-- `[BeyondLimits(nameof(MaxLife))]` becomes `[BeyondLimits(nameof(Fields.MaxLife))]`.
+- `[BeyondLimits(nameof(MaxLife))]` becomes `[BeyondLimits(nameof(Fields.MaxLife))]`, and `nameof(Paladin.GoldCost)` becomes
+  `nameof(Paladin.Fields.GoldCost)`.
 - `Unit.Default<T>()` (and `Hero.`, `Item.`) becomes `Unit.DefaultOf<T>()`; where a field only the standard class has is read
   from it, the receiver becomes `StandardUnit` (`StandardHero`, `StandardItem`).
 - A helper that sets the fields of its parameter, called only from constructors with `this`, takes `StandardUnit.Fields` in
-  place of `StandardUnit` and is called with `Default`, one helper calling another included.
+  place of `StandardUnit` and is called with `Default`, one helper calling another included; so is the type of a field
+  that holds the helper as a delegate (`Action<StandardUnit, int>` is `Action<StandardUnit.Fields, int>`).
+
+A default compared with another (`Default == Unit.Default<T>()`) stays as it is: it is the same class's default, equal on
+.NET and in the game.
 
 What it leaves for the hand, each reported with its line and what to do: a helper it cannot change (it is called with
-something other than `this`, outside a constructor or as a delegate: split it, or give it the fields), a field set outside
-a constructor (move the set into the constructor, or into a helper that takes the fields), a field set in a lambda in a
-constructor (MW0054 reports it: write the lambda as a local function), another object's field set from a constructor,
-and a default used as a unit: passed as one (`Take(Default)`), compared with another (`Default == Unit.Default<T>()`,
-which are two views now: compare `TypeId`), asked for a member it has not (`Default.Damage(...)`), or read for fields
-from `Unit.Default<T>()` where the code uses it as a unit.
+something other than `this`, outside a constructor or as a delegate it cannot follow: split it, or give it the fields), a
+field set outside a constructor or another object's field set (it is written on `Default`, where MW0054 reports it: move the
+set into the constructor, or into a helper that takes the fields), a lambda that is not a local variable's whole value but
+sets a field in a constructor (MW0054 reports it: write the lambda as a local function), and a default used as a unit:
+passed as one (`Take(Default)`), asked for a member it has not (`Default.Damage(...)`), or read for fields from
+`Unit.Default<T>()` where the code uses it as a unit.
 
 A map on the 0.43.0 packages that has not migrated sees these errors, each fixed by what the command does:
 
@@ -6746,7 +6754,8 @@ folder, so it plays as it did and its triggers move to C# one at a time:
   files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
   files, or one of the game's that Moonwell has no class of, names it by its id (`Default.Requires.Add("tec1")`). An emptied
   reference is `Clear()` and an empty choice `None`. Since 0.42.0 a field the typed member cannot say, such as an empty
-  text a choice has no member for (`ucs2`), an empty name, or a hero's field on a unit that is no hero's, is a raw
+  text a choice has no member for (`ucs2`), an empty name, a hero's level (`Default.Set("ulev", 5)`, as a hero's fields have no
+  `Level`), or a hero's field on a unit that is no hero's, is a raw
   `Default.Set("id", value)` line with a short comment saying why, instead of leaving the object in the files. A list that repeats an entry is built by `Append`, and a list the
   game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
