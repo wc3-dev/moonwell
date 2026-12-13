@@ -299,6 +299,26 @@ namespace Moonwell.Testing
             Expect.Equal(ObjectTypes.FourCC("A0cb"), Spell.OnSelf<TestBolt>("thunderbolt").AbilityId, "OnSelf with a class");
             Expect.Equal(ObjectTypes.FourCC("A0cb"), Spell.Ally<TestBolt>("thunderbolt").AbilityId, "Ally with a class");
             Expect.Equal(ObjectTypes.FourCC("A0cb"), Spell.At<TestBolt>("thunderbolt").AbilityId, "At with a class");
+
+            ObjectTypes.AbilityOrder(ObjectTypes.FourCC("A0cb"), "shockwave");
+            Expect.Equal("shockwave", Spell.On<TestBolt>().Order, "On with a class and no order reads the order registered for it");
+            Expect.Equal(ObjectTypes.FourCC("A0cb"), Spell.On<TestBolt>(when: t => true).AbilityId, "and keeps the id and takes a condition");
+            Expect.Equal("shockwave", Spell.Self<TestBolt>().Order, "Self with no order");
+            Expect.Equal("shockwave", Spell.OnSelf<TestBolt>().Order, "OnSelf with no order");
+            Expect.Equal("shockwave", Spell.Ally<TestBolt>().Order, "Ally with no order");
+            Expect.Equal("shockwave", Spell.At<TestBolt>().Order, "At with no order");
+            ObjectTypes.Id<LearnedAbility>(ObjectTypes.FourCC("A0cd"));
+            var threw = false;
+            try
+            {
+                Spell.On<LearnedAbility>();
+            }
+            catch (MoonwellException)
+            {
+                threw = true;
+            }
+
+            Expect.True(threw, "a class with no order known throws");
         }
 
         /// <summary>When the unit's order id leaves the cast's, the cast over, the brain is woken and attacks again within two steps, not at its next tick: the game leaves the unit idle after a cast, and full control holds the target it picks then without a wake.</summary>
