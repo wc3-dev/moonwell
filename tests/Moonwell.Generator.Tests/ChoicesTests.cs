@@ -472,11 +472,11 @@ public class ChoicesTests
         var files = GeneratedObjects.Make(MiniExport(), null, "3.0.1.24370");
 
         Assert.Contains(
-            "        public global::Moonwell.AttackType AttackType\n"
-            + "        {\n"
-            + "            get { return Fields.Get<global::Moonwell.AttackType>(this, \"ua1t\"); }\n"
-            + "            set { Fields.Put(\"ua1t\", value); }\n"
-            + "        }\n",
+            "            public global::Moonwell.AttackType AttackType\n"
+            + "            {\n"
+            + "                get { return Store.Get<global::Moonwell.AttackType>(Owner, \"ua1t\"); }\n"
+            + "                set { Store.Put(\"ua1t\", value); }\n"
+            + "            }\n",
             files["Kinds/StandardUnit.g.cs"]);
         Assert.Contains("public global::Moonwell.Objects.Levels<global::Moonwell.Objects.Targets> TargetsAllowed\n", files["Kinds/StandardAbility.g.cs"]);
         Assert.Contains("[\"ua1t\"] = typeof(global::Moonwell.AttackType),", files["Kinds/StandardUnit.g.cs"]);

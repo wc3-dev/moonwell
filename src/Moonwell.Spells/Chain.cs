@@ -12,7 +12,7 @@ namespace Moonwell.Spells
         protected Chain()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.UnitTarget;
+            Default.TargetType = ChannelType.UnitTarget;
 #endif
         }
 

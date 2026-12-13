@@ -7,12 +7,12 @@ namespace BeyondLimits
     {
     }
 
-    [BeyondLimits(nameof(MaxLife))]
+    [BeyondLimits(nameof(Fields.MaxLife))]
     public class Giant : Moonwell.Objects.Human.Units.Footman
     {
         public Giant()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 }

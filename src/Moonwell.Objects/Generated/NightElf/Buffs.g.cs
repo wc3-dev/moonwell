@@ -22,13 +22,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Barkskin()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBarkskin.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\Barkskin\\BarkSkinTarget.mdl";
-                    TargetAttachmentPoint1 = "chest";
-                    Tooltip = "Barkskin";
-                    TooltipExtended = "This unit has Barkskin; it has increased armor.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBarkskin.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\Barkskin\\BarkSkinTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "chest";
+                    Default.Tooltip = "Barkskin";
+                    Default.TooltipExtended = "This unit has Barkskin; it has increased armor.";
                 }
             }
 
@@ -40,8 +40,8 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Bps1()
                 {
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -53,18 +53,18 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageNightElfLarge()
                 {
-                    EffectSoundLooping = "NightElfFireLarge";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Night Elf Large";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Environment\\NightElfBuildingFire\\ElfLargeBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire0.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,second";
-                    TargetAttachmentPoint3 = "sprite,fifth";
-                    TargetAttachmentPoint4 = "sprite,third";
-                    TargetAttachmentPoint5 = "sprite,fourth";
-                    TargetAttachmentPoint6 = "sprite,sixth";
-                    TargetAttachments = 6;
+                    Default.EffectSoundLooping = "NightElfFireLarge";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Night Elf Large";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Environment\\NightElfBuildingFire\\ElfLargeBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire0.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,second";
+                    Default.TargetAttachmentPoint3 = "sprite,fifth";
+                    Default.TargetAttachmentPoint4 = "sprite,third";
+                    Default.TargetAttachmentPoint5 = "sprite,fourth";
+                    Default.TargetAttachmentPoint6 = "sprite,sixth";
+                    Default.TargetAttachments = 6;
                 }
             }
 
@@ -76,16 +76,16 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageNightElfMedium()
                 {
-                    EffectSoundLooping = "NightElfFireMedium";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Night Elf Medium";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Environment\\NightElfBuildingFire\\ElfLargeBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire2.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,second";
-                    TargetAttachmentPoint3 = "sprite,fourth";
-                    TargetAttachmentPoint4 = "sprite,fifth";
-                    TargetAttachments = 4;
+                    Default.EffectSoundLooping = "NightElfFireMedium";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Night Elf Medium";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Environment\\NightElfBuildingFire\\ElfLargeBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl,Environment\\NightElfBuildingFire\\ElfLargeBuildingFire0.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire2.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,second";
+                    Default.TargetAttachmentPoint3 = "sprite,fourth";
+                    Default.TargetAttachmentPoint4 = "sprite,fifth";
+                    Default.TargetAttachments = 4;
                 }
             }
 
@@ -97,14 +97,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageNightElfSmall()
                 {
-                    EffectSoundLooping = "NightElfFireSmall";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Night Elf Small";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Environment\\NightElfBuildingFire\\ElfSmallBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,fourth";
-                    TargetAttachments = 2;
+                    Default.EffectSoundLooping = "NightElfFireSmall";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Night Elf Small";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Environment\\NightElfBuildingFire\\ElfSmallBuildingFire2.mdl,Environment\\NightElfBuildingFire\\ElfSmallBuildingFire1.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,fourth";
+                    Default.TargetAttachments = 2;
                 }
             }
 
@@ -116,12 +116,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CorrosiveBreath()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNCorrosiveBreath.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\CorrosiveBreath\\ChimaeraAcidTargetArt.mdl";
-                    Tooltip = "Corrosive Breath";
-                    TooltipExtended = "This building was hit by Corrosive Breath; it will take damage over time.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNCorrosiveBreath.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\CorrosiveBreath\\ChimaeraAcidTargetArt.mdl";
+                    Default.Tooltip = "Corrosive Breath";
+                    Default.TooltipExtended = "This building was hit by Corrosive Breath; it will take damage over time.";
                 }
             }
 
@@ -133,14 +133,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Cyclone()
                 {
-                    Effect = "Abilities\\Spells\\NightElf\\Cyclone\\CycloneTarget.mdl";
-                    EffectSoundLooping = "CycloneLoop";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNCyclone.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TargetAttachmentPoint1 = "sprite,first";
-                    Tooltip = "Cyclone";
-                    TooltipExtended = "This unit is in a Cyclone; it cannot move, attack or cast spells.";
+                    Default.Effect = "Abilities\\Spells\\NightElf\\Cyclone\\CycloneTarget.mdl";
+                    Default.EffectSoundLooping = "CycloneLoop";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNCyclone.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.Tooltip = "Cyclone";
+                    Default.TooltipExtended = "This unit is in a Cyclone; it cannot move, attack or cast spells.";
                 }
             }
 
@@ -152,15 +152,15 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CycloneBcy2()
                 {
-                    EditorSuffix = "(Extra)";
-                    Effect = "Abilities\\Spells\\NightElf\\Cyclone\\CycloneTarget.mdl";
-                    EffectAttachmentPoint = "sprite,first";
-                    EffectSoundLooping = "CycloneLoop";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNCyclone.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Cyclone";
-                    TooltipExtended = "This unit is in a Cyclone; it cannot move, attack or cast spells.";
+                    Default.EditorSuffix = "(Extra)";
+                    Default.Effect = "Abilities\\Spells\\NightElf\\Cyclone\\CycloneTarget.mdl";
+                    Default.EffectAttachmentPoint = "sprite,first";
+                    Default.EffectSoundLooping = "CycloneLoop";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNCyclone.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Cyclone";
+                    Default.TooltipExtended = "This unit is in a Cyclone; it cannot move, attack or cast spells.";
                 }
             }
 
@@ -172,9 +172,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EatTree()
                 {
-                    IsAnEffect = false;
-                    Name = "Eat Tree";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Eat Tree";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -186,13 +186,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EntanglingRoots()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEntanglingRoots.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\EntanglingRoots\\EntanglingRootsTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Entangling Roots";
-                    TooltipExtended = "This unit has been hit by Entangling Roots; it cannot move and takes damage over time.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEntanglingRoots.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\EntanglingRoots\\EntanglingRootsTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Entangling Roots";
+                    Default.TooltipExtended = "This unit has been hit by Entangling Roots; it cannot move and takes damage over time.";
                 }
             }
 
@@ -204,14 +204,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FaerieFire()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNFaerieFire.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
-                    Target = "Abilities\\Spells\\NightElf\\FaerieFire\\FaerieFireTarget.mdl";
-                    TargetAttachmentPoint1 = "head";
-                    Tooltip = "Faerie Fire";
-                    TooltipExtended = "This unit has Faerie Fire; it has reduced armor and can be seen by the enemy.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNFaerieFire.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
+                    Default.Target = "Abilities\\Spells\\NightElf\\FaerieFire\\FaerieFireTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "head";
+                    Default.Tooltip = "Faerie Fire";
+                    Default.TooltipExtended = "This unit has Faerie Fire; it has reduced armor and can be seen by the enemy.";
                 }
             }
 
@@ -223,11 +223,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ForceOfNature()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEnt.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Force of Nature";
-                    TooltipExtended = "Summoned units take damage from dispels.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEnt.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Force of Nature";
+                    Default.TooltipExtended = "Summoned units take damage from dispels.";
                 }
             }
 
@@ -239,14 +239,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Immolation()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNImmolationOn.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Special = "Abilities\\Spells\\NightElf\\Immolation\\ImmolationDamage.mdl";
-                    SpecialAttachmentPoint = "head";
-                    Target = "Abilities\\Spells\\NightElf\\Immolation\\ImmolationTarget.mdl";
-                    Tooltip = "Immolation";
-                    TooltipExtended = "This unit has Immolation; nearby enemy ground units will take damage over time.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNImmolationOn.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Special = "Abilities\\Spells\\NightElf\\Immolation\\ImmolationDamage.mdl";
+                    Default.SpecialAttachmentPoint = "head";
+                    Default.Target = "Abilities\\Spells\\NightElf\\Immolation\\ImmolationTarget.mdl";
+                    Default.Tooltip = "Immolation";
+                    Default.TooltipExtended = "This unit has Immolation; nearby enemy ground units will take damage over time.";
                 }
             }
 
@@ -258,9 +258,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ImmolationCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Immolation (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Immolation (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -272,15 +272,15 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ManaFlare()
                 {
-                    EffectSoundLooping = "ManaFlareLoop";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNManaFlare.blp";
-                    IsAnEffect = false;
-                    Lightning = global::Moonwell.Objects.LightningEffect.ManaFlare;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareBase.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Mana Flare";
-                    TooltipExtended = "This unit has Mana Flare on it; nearby enemy units that cast spells will take damage.";
+                    Default.EffectSoundLooping = "ManaFlareLoop";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNManaFlare.blp";
+                    Default.IsAnEffect = false;
+                    Default.Lightning = global::Moonwell.Objects.LightningEffect.ManaFlare;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareBase.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Mana Flare";
+                    Default.TooltipExtended = "This unit has Mana Flare on it; nearby enemy units that cast spells will take damage.";
                 }
             }
 
@@ -292,18 +292,18 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ManaFlareBmfa()
                 {
-                    EditorSuffix = "(Extra)";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNManaFlare.blp";
-                    IsAnEffect = false;
-                    MissileArt = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareMissile.mdl";
-                    MissileHomingEnabled = true;
-                    MissileSpeed = 1000;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Special = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareBoltImpact.mdl";
-                    Target = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareTarget.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Mana Flare";
-                    TooltipExtended = "This unit has Mana Flare on it; nearby enemy units that cast spells will take damage.";
+                    Default.EditorSuffix = "(Extra)";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNManaFlare.blp";
+                    Default.IsAnEffect = false;
+                    Default.MissileArt = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareMissile.mdl";
+                    Default.MissileHomingEnabled = true;
+                    Default.MissileSpeed = 1000;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Special = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareBoltImpact.mdl";
+                    Default.Target = "Abilities\\Spells\\Human\\ManaFlare\\ManaFlareTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Mana Flare";
+                    Default.TooltipExtended = "This unit has Mana Flare on it; nearby enemy units that cast spells will take damage.";
                 }
             }
 
@@ -315,11 +315,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Metamorphosis()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNMetamorphosis.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Metamorphosis";
-                    TooltipExtended = "Transforms the Demon Hunter into a powerful Demon with a ranged attack.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNMetamorphosis.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Metamorphosis";
+                    Default.TooltipExtended = "Transforms the Demon Hunter into a powerful Demon with a ranged attack.";
                 }
             }
 
@@ -331,12 +331,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public PhaseShift()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNPhaseShift.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Special = "Abilities\\Spells\\NightElf\\FaerieDragonInvis\\FaerieDragon_Invis.mdl";
-                    Tooltip = "Phase Shift";
-                    TooltipExtended = "This unit has shifted out of existence and cannot be harmed temporarily.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNPhaseShift.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Special = "Abilities\\Spells\\NightElf\\FaerieDragonInvis\\FaerieDragon_Invis.mdl";
+                    Default.Tooltip = "Phase Shift";
+                    Default.TooltipExtended = "This unit has shifted out of existence and cannot be harmed temporarily.";
                 }
             }
 
@@ -348,13 +348,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Rejuvenation()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNRejuvenation.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\Rejuvenation\\RejuvenationTarget.mdl";
-                    TargetAttachmentPoint1 = "chest";
-                    Tooltip = "Rejuvenation";
-                    TooltipExtended = "This unit has Rejuvenation; it is healing hit points over time.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNRejuvenation.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\Rejuvenation\\RejuvenationTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "chest";
+                    Default.Tooltip = "Rejuvenation";
+                    Default.TooltipExtended = "This unit has Rejuvenation; it is healing hit points over time.";
                 }
             }
 
@@ -366,14 +366,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Roar()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleRoar.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
-                    Target = "Abilities\\Spells\\NightElf\\BattleRoar\\RoarTarget.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Roar";
-                    TooltipExtended = "This unit has Roar; its attack damage has been increased.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleRoar.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
+                    Default.Target = "Abilities\\Spells\\NightElf\\BattleRoar\\RoarTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Roar";
+                    Default.TooltipExtended = "This unit has Roar; its attack damage has been increased.";
                 }
             }
 
@@ -385,10 +385,10 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Scout()
                 {
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Scout";
-                    TooltipExtended = "Summoned units take damage from dispels.";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Scout";
+                    Default.TooltipExtended = "Summoned units take damage from dispels.";
                 }
             }
 
@@ -400,11 +400,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SentinelEffect()
                 {
-                    IsAnEffect = true;
-                    Name = "Sentinel (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Units\\NightElf\\Owl\\Owl.mdl";
-                    TargetAttachmentPoint1 = "overhead";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Sentinel (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Units\\NightElf\\Owl\\Owl.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
                 }
             }
 
@@ -416,13 +416,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ShadowStrike()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNShadowStrike.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\shadowstrike\\shadowstrike.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Shadow Strike";
-                    TooltipExtended = "This unit was hit by Shadow Strike; it will take damage over time and move more slowly.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNShadowStrike.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\shadowstrike\\shadowstrike.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Shadow Strike";
+                    Default.TooltipExtended = "This unit was hit by Shadow Strike; it will take damage over time and move more slowly.";
                 }
             }
 
@@ -434,14 +434,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SlowPoison()
                 {
-                    EditorSuffix = "(Non-stacking)";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSlowPoison.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Weapons\\PoisonSting\\PoisonStingTarget.mdl";
-                    Tooltip = "Slow Poison";
-                    TooltipExtended = "This unit was hit by Slow Poison; its movement speed and attack rate have been reduced, and it will take damage over time.";
+                    Default.EditorSuffix = "(Non-stacking)";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSlowPoison.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Weapons\\PoisonSting\\PoisonStingTarget.mdl";
+                    Default.Tooltip = "Slow Poison";
+                    Default.TooltipExtended = "This unit was hit by Slow Poison; its movement speed and attack rate have been reduced, and it will take damage over time.";
                 }
             }
 
@@ -453,14 +453,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SlowPoisonBssd()
                 {
-                    EditorSuffix = "(Stacking)";
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSlowPoison.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Weapons\\PoisonSting\\PoisonStingTarget.mdl";
-                    Tooltip = "Slow Poison";
-                    TooltipExtended = "This unit was hit by Slow Poison; its movement speed and attack rate have been reduced, and it will take damage over time.";
+                    Default.EditorSuffix = "(Stacking)";
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSlowPoison.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Weapons\\PoisonSting\\PoisonStingTarget.mdl";
+                    Default.Tooltip = "Slow Poison";
+                    Default.TooltipExtended = "This unit was hit by Slow Poison; its movement speed and attack rate have been reduced, and it will take damage over time.";
                 }
             }
 
@@ -472,9 +472,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SlowPoisonInfo()
                 {
-                    IsAnEffect = false;
-                    Name = "Slow Poison (Info)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Slow Poison (Info)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -486,12 +486,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpiritOfVengeance()
                 {
-                    Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNAvengingWatcher.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Spirit of Vengeance";
-                    TooltipExtended = "Vengeance was here.";
+                    Default.Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNAvengingWatcher.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Spirit of Vengeance";
+                    Default.TooltipExtended = "Vengeance was here.";
                 }
             }
 
@@ -503,10 +503,10 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StarfallEffect()
                 {
-                    Effect = "Abilities\\Spells\\NightElf\\Starfall\\StarfallCaster.mdl";
-                    IsAnEffect = true;
-                    Name = "Starfall (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Effect = "Abilities\\Spells\\NightElf\\Starfall\\StarfallCaster.mdl";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Starfall (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -518,11 +518,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StarfallTarget()
                 {
-                    IsAnEffect = false;
-                    Name = "Starfall (Target)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\Starfall\\StarfallTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
+                    Default.IsAnEffect = false;
+                    Default.Name = "Starfall (Target)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\Starfall\\StarfallTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
                 }
             }
 
@@ -534,16 +534,16 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ThornsAura()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNThorns.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Special = "Abilities\\Spells\\NightElf\\ThornsAura\\ThornsAuraDamage.mdl";
-                    SpecialAttachmentPoint = "head";
-                    Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Thorns Aura";
-                    TooltipExtended = "This unit is under the effects of Thorns Aura; melee units that attack it will take damage.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNThorns.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Special = "Abilities\\Spells\\NightElf\\ThornsAura\\ThornsAuraDamage.mdl";
+                    Default.SpecialAttachmentPoint = "head";
+                    Default.Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Thorns Aura";
+                    Default.TooltipExtended = "This unit is under the effects of Thorns Aura; melee units that attack it will take damage.";
                 }
             }
 
@@ -555,11 +555,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public TranquilityEffect()
                 {
-                    Effect = "Abilities\\Spells\\NightElf\\Tranquility\\Tranquility.mdl";
-                    EffectSoundLooping = "TranquilityLoop";
-                    IsAnEffect = true;
-                    Name = "Tranquility (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Effect = "Abilities\\Spells\\NightElf\\Tranquility\\Tranquility.mdl";
+                    Default.EffectSoundLooping = "TranquilityLoop";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Tranquility (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -571,10 +571,10 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public TranquilityTarget()
                 {
-                    IsAnEffect = false;
-                    Name = "Tranquility (Target)";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Target = "Abilities\\Spells\\NightElf\\Tranquility\\TranquilityTarget.mdl";
+                    Default.IsAnEffect = false;
+                    Default.Name = "Tranquility (Target)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Target = "Abilities\\Spells\\NightElf\\Tranquility\\TranquilityTarget.mdl";
                 }
             }
 
@@ -586,14 +586,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public TrueshotAura()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNTrueShot.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Trueshot Aura";
-                    TooltipExtended = "This unit is under the effects of Trueshot Aura; its ranged attacks will deal more damage.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNTrueShot.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Trueshot Aura";
+                    Default.TooltipExtended = "This unit is under the effects of Trueshot Aura; its ranged attacks will deal more damage.";
                 }
             }
 
@@ -605,9 +605,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ultravision()
                 {
-                    IsAnEffect = false;
-                    Name = "Ultravision";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Ultravision";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
 
@@ -619,12 +619,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Vengeance()
                 {
-                    Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritOfVengeance.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Tooltip = "Vengeance";
-                    TooltipExtended = "Vengeance is angry.";
+                    Default.Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritOfVengeance.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Tooltip = "Vengeance";
+                    Default.TooltipExtended = "Vengeance is angry.";
                 }
             }
 
@@ -636,9 +636,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarClub()
                 {
-                    IsAnEffect = false;
-                    Name = "War Club";
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.IsAnEffect = false;
+                    Default.Name = "War Club";
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
                 }
             }
         }

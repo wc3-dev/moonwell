@@ -145,8 +145,8 @@ namespace Moonwell.Tests
         {
             public QuickGuard()
             {
-                Speed = 350;
-                DefenseType = DefenseType.Divine;
+                Default.Speed = 350;
+                Default.DefenseType = DefenseType.Divine;
             }
         }
 
@@ -157,7 +157,7 @@ namespace Moonwell.Tests
             var sim = Simulation.Start(new EmptyMap());
             var damage = (Moonwell.Hosting.IDamageWorld)sim.World;
             var footman = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
-            Expect.Equal(TypeCodes.DefenseCode(new Human.Units.Footman().DefenseType), damage.DefenseType(footman.Handle), "the footman's");
+            Expect.Equal(TypeCodes.DefenseCode(new Human.Units.Footman().Default.DefenseType), damage.DefenseType(footman.Handle), "the footman's");
             Expect.True(damage.DefenseType(footman.Handle) != 4, "which is not Normal");
             var king = Unit.Create<Human.Units.MountainKing>(Player.One, 0.0f, 0.0f, Game.Instance);
             Expect.Equal(5, damage.DefenseType(king.Handle), "a hero's");

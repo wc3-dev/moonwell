@@ -8,8 +8,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Moonwell.Analyzers;
 
 /// <summary>
-/// Names the fix for a bare <c>Damage(...)</c> in a unit class (MW0050), beside the compiler's CS1955: the declared field is
-/// the name that binds there, and <c>Damage</c> the method is an extension, which C# finds only after a dot.
+/// Names the fix for a bare <c>Damage(...)</c> in a unit class (MW0050), beside the compiler's CS1955 or CS0103: the method
+/// <c>Damage</c> is an extension, which C# finds only after a dot, and a bare name binds to the type <c>Damage</c> of
+/// <c>Moonwell</c> (or to nothing).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BareDamageAnalyzer : DiagnosticAnalyzer
@@ -32,9 +33,15 @@ public sealed class BareDamageAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        if (context.ContainingSymbol?.ContainingType is not { } holder || !IsUnit(holder))
+        {
+            return;
+        }
+
+        // A method of the class's own or of a base class named Damage binds fine; only what is no method is the mistake.
         var bound = context.SemanticModel.GetSymbolInfo(name, context.CancellationToken);
         var symbols = bound.Symbol != null ? new[] { bound.Symbol } : bound.CandidateSymbols.ToArray();
-        if (symbols.Any(symbol => symbol is IPropertySymbol { ContainingType: { } type } && IsUnit(type)))
+        if (!symbols.Any(symbol => symbol is IMethodSymbol))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.BareDamage, call.GetLocation()));
         }

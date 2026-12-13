@@ -124,6 +124,8 @@ namespace Moonwell.Build.Tests
 
             // Estimated: these classes were not measured; their sum is the 7 minutes the sixth slice took on GitHub, less its set-up and scaled to this machine's times.
             ["Moonwell.Build.Tests.RawSetLuaTests"] = 15, // added after the measuring; one compiled fixture, as ObjectLuaTests has
+            ["Moonwell.Build.Tests.MapResizeBorderTests"] = 7, // added after the measuring; the same kind of tests as MapResizeTests
+            ["Moonwell.Build.Tests.ObjectBytesTests"] = 60, // added after the measuring; a build of the template and the shared builds of five fixtures
             ["Moonwell.Build.Tests.GameAtBuildTests"] = 150,
             ["Moonwell.Build.Tests.LineMarksLuaTests"] = 100,
             ["Moonwell.Build.Tests.ObjectImportTests"] = 80,

@@ -91,8 +91,7 @@ public class SyncFormsTests
     [Fact]
     public void name_read_in_a_static_constructor_is_mw0002()
     {
-        // A pattern reads Name through its input, as this.Name reads it; only an instance constructor of a declared class
-        // may read the declared name.
+        // A pattern reads Name through its input, as this.Name reads it: the live name, so a static constructor may not.
         var found = MapCode.CheckFile("""
             using Moonwell;
             using Moonwell.Objects;
@@ -112,7 +111,7 @@ public class SyncFormsTests
 
                     public Mage()
                     {
-                        Tooltip = this is { Name: "Mage" } ? "a mage" : "another";
+                        Default.Tooltip = Default.Name;
                     }
                 }
             }

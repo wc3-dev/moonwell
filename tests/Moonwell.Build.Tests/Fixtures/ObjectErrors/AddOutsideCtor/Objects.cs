@@ -10,7 +10,7 @@ namespace AddOutsideCtor
     {
         public void Learn()
         {
-            Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
+            Default.Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
         }
     }
 }

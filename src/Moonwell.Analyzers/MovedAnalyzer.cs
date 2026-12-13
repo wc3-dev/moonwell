@@ -8,9 +8,9 @@ namespace Moonwell.Analyzers;
 
 /// <summary>
 /// Names the new home of a choice enum that left <c>Moonwell.Objects</c> (MW0011): a name that no longer binds, beside the
-/// compiler's error. It reports <c>Moonwell.Objects.AttackType</c> (or through an alias of the namespace), an
-/// <c>AttackType</c> that binds to nothing, and <c>AttackType.Magic</c> in a standard class of a file without
-/// <c>using Moonwell</c>, where <c>AttackType</c> is the property and the compiler's error (CS0176) does not name the enum.
+/// compiler's error. It reports <c>Moonwell.Objects.AttackType</c> (or through an alias of the namespace) and an
+/// <c>AttackType</c> that binds to nothing, which in a standard class of a file without <c>using Moonwell</c> is also
+/// <c>AttackType.Magic</c>: the property is on the class's <c>Default</c>, so the name is only the enum.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MovedAnalyzer : DiagnosticAnalyzer
@@ -58,13 +58,6 @@ public sealed class MovedAnalyzer : DiagnosticAnalyzer
         var bound = context.SemanticModel.GetSymbolInfo(written, context.CancellationToken);
         if (bound.Symbol != null)
         {
-            // AttackType.Magic in a standard class, in a file without using Moonwell: AttackType is the property, not the enum.
-            if (left == null && IsCoreValue(bound.Symbol, text) && name.Parent is MemberAccessExpressionSyntax member && member.Expression == name
-                && context.SemanticModel.GetSymbolInfo(member, context.CancellationToken).Symbol == null)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(Rules.MovedChoice, name.GetLocation(), text, text));
-            }
-
             return;
         }
 
@@ -79,21 +72,6 @@ public sealed class MovedAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rules.MovedChoice, written.GetLocation(), written.ToString(), text));
-    }
-
-    // A property (or other value) that holds the core enum of the name, such as a standard unit's AttackType.
-    private static bool IsCoreValue(ISymbol symbol, string name)
-    {
-        var type = symbol switch
-        {
-            IPropertySymbol property => property.Type,
-            IFieldSymbol field => field.Type,
-            ILocalSymbol local => local.Type,
-            IParameterSymbol parameter => parameter.Type,
-            _ => null,
-        };
-        return type is INamedTypeSymbol { TypeKind: TypeKind.Enum, ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } } core
-            && core.Name == name;
     }
 
     private static bool IsObjectsNamespace(ISymbol? symbol)

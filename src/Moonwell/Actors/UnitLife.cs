@@ -66,7 +66,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("uhpm");
+                    return lastMaxLife;
                 }
 
                 if (IsGone)
@@ -95,7 +95,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("uhpm", (int)value);
                     return;
                 }
 
@@ -122,7 +121,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("umpi");
+                    return lastMana;
                 }
 
                 if (IsGone)
@@ -151,7 +150,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("umpi", (int)value);
                     return;
                 }
 
@@ -179,7 +177,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("umpm");
+                    return lastMaxMana;
                 }
 
                 if (IsGone)
@@ -208,7 +206,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("umpm", (int)value);
                     return;
                 }
 

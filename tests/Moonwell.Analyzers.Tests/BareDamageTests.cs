@@ -1,6 +1,6 @@
 namespace Moonwell.Analyzers.Tests;
 
-/// <summary>MW0050: a bare Damage(...) in a unit class, where the name is the declared field.</summary>
+/// <summary>MW0050: a bare Damage(...) in a unit class, where the name is no method: the compiler's own error does not say to write this.Damage.</summary>
 public class BareDamageTests
 {
     [Fact]
@@ -50,7 +50,7 @@ public class BareDamageTests
             }
             """));
 
-        Assert.Equal("'Damage' here is the unit's field, attack 1's base damage: write this.Damage(...) to deal damage", message);
+        Assert.Equal("'Damage' alone is not the method: write this.Damage(target, ...) to deal damage", message);
     }
 
     [Fact]

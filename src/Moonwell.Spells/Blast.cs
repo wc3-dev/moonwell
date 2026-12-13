@@ -14,7 +14,7 @@ namespace Moonwell.Spells
         protected Blast()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.PointTarget;
+            Default.TargetType = ChannelType.PointTarget;
 #endif
         }
 
@@ -35,7 +35,7 @@ namespace Moonwell.Spells
             {
                 aroundCaster = value;
 #if !MOONWELL_LUA
-                TargetType = value ? ChannelType.InstantNoTarget : ChannelType.PointTarget;
+                Default.TargetType = value ? ChannelType.InstantNoTarget : ChannelType.PointTarget;
 #endif
             }
         }

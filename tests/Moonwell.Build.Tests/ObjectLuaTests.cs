@@ -44,9 +44,9 @@ namespace Moonwell.Build.Tests
             // The Paladin's total life is 100 + 22 * 25, which Arthas doubles; his mana starts full at 0 + 17 * 15. The values are
             // the totals the build wrote, read through the kind base's hooks with no handle.
             Assert.Equal("1300 255 1300 Arthas", Query(game, "return Objects.Report.Shared()"));
-            Assert.Equal("1300.0 Arthas", Query(game, "local a = Objects.Arthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
-            Assert.Equal("1300.0 Dark Arthas", Query(game, "local a = Objects.DarkArthas(); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
-            Assert.Equal("600.0", Query(game, "return tostring(Objects.StrongFootman():getMaxLife())"));
+            Assert.Equal("1300 Arthas", Query(game, "local a = MoonwellDefault(Objects.Arthas); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
+            Assert.Equal("1300 Dark Arthas", Query(game, "local a = MoonwellDefault(Objects.DarkArthas); return tostring(a:getMaxLife()) .. ' ' .. a:getName()"));
+            Assert.Equal("600", Query(game, "return tostring(MoonwellDefault(Objects.StrongFootman):getMaxLife())"));
             Assert.Contains("[\"uhpm\"] = 1300", Regex.Match(CompiledObjects.ValuesOf(compiled.Script), "\\[\"Objects\\.Arthas\"\\] = \\{[^\\n]*").Value);
         }
 
@@ -64,7 +64,7 @@ namespace Moonwell.Build.Tests
             using var game = compiled.Start();
 
             Assert.True(Truth(game, "return Objects.Report.SameDefault()"));
-            Assert.True(Truth(game, "return System.is(Moonwell.Widget.Default(Objects.Arthas), Objects.Arthas)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Arthas) == MoonwellDefault(getmetatable(Objects.Arthas()))"));
         }
 
         [Fact]
@@ -375,10 +375,10 @@ namespace Moonwell.Build.Tests
             // Arthas's constructor runs GoldCost = GoldCost * 2: the value read is the declared one, and stays it.
             Assert.Equal(
                 (2 * paladin).ToString(CultureInfo.InvariantCulture),
-                Query(game, "local a = Objects.Arthas(); return tostring(a:getGoldCost())"));
+                Query(game, "return tostring(MoonwellDefault(Objects.Arthas):getGoldCost())"));
             Assert.Equal(
                 (2 * paladin).ToString(CultureInfo.InvariantCulture),
-                Query(game, "local a = Objects.Arthas(); a:setGoldCost(5); return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"));
+                Query(game, "MoonwellDefault(Objects.Arthas):setGoldCost(5); return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"));
         }
 
         [Fact]
@@ -388,7 +388,7 @@ namespace Moonwell.Build.Tests
 
             // Veteran's constructor hands itself to Costs.Put, which sets GoldCost: the helper runs again here, calls no native and changes nothing.
             game.ClearCalls();
-            Assert.Equal("250", Query(game, "local v = Objects.Veteran(); Objects.Costs.Put(v, 5); return tostring(v:getGoldCost())"));
+            Assert.Equal("250", Query(game, "local v = Objects.Veteran(); Objects.Costs.Put(MoonwellDefault(Objects.Veteran), 5); return tostring(MoonwellDefault(Objects.Veteran):getGoldCost())"));
             Assert.Empty(game.Calls);
         }
 
@@ -400,22 +400,22 @@ namespace Moonwell.Build.Tests
             // Tuned only declares, so its class has no constructor of its own in the game: Firebolt's runs (Levels and PerLevel). Its
             // Set by level and Set of a whole field are in the values the build wrote.
             // The damage is a float, so Lua prints it with its point (C18); the count is an int.
-            Assert.Equal("100.0 250.0 300.0 3", Query(game, "local t = Objects.Tuned(); local d = t:getDamage(); return d:get(1) .. ' ' .. d:get(2) .. ' ' .. d:get(3) .. ' ' .. d:getCount()"));
+            Assert.Equal("100.0 250.0 300.0 3", Query(game, "local d = MoonwellDefault(Objects.Tuned):getDamage(); return d:get(1) .. ' ' .. d:get(2) .. ' ' .. d:get(3) .. ' ' .. d:getCount()"));
         }
 
         [Fact]
         public void object_classes_that_only_declare_are_left_out_of_csharplua()
         {
-            var leftOut = LeftOutClasses.Find(compiled.AssemblyPath, compiled.Declarations.Objects, compiled.Declarations.Used);
+            var leftOut = LeftOutClasses.Find(compiled.AssemblyPath, compiled.Declarations.Objects);
 
             // Left in: Arthas adds a component and DarkArthas inherits it, Firebolt has a lambda and Tuned inherits it, Duelist has a
-            // lambda, Gate sets a static field, Recruiter calls the core's Default, Veteran a helper of the map's, and Sentinel and
+            // lambda, Gate sets a static field, Veteran a helper of the map's, and Sentinel and
             // Flask have reactions. DarkArthas and Tuned are left out on a base CSharp.lua compiles.
             Assert.Equal(
                 new[]
                 {
                     "Objects.Burn", "Objects.Claws", "Objects.DarkArthas", "Objects.Drilled", "Objects.Elemental", "Objects.Forge", "Objects.Horde", "Objects.Legion", "Objects.Mage",
-                    "Objects.Portal", "Objects.Rock", "Objects.Steady", "Objects.StrongFootman", "Objects.Tuned", "Objects.Zap",
+                    "Objects.Portal", "Objects.Recruiter", "Objects.Rock", "Objects.Steady", "Objects.StrongFootman", "Objects.Tuned", "Objects.Zap",
                 },
                 leftOut.Keys.OrderBy(name => name, StringComparer.Ordinal));
             Assert.Equal("Objects.Arthas", leftOut["Objects.DarkArthas"]);
@@ -464,7 +464,7 @@ namespace Moonwell.Build.Tests
             // Recruiter is registered before Veteran, and its constructor reads Veteran's default object.
             var errors = compiled.Run().Errors;
             Assert.True(errors.Count == 0, string.Join(" | ", errors));
-            Assert.True(Truth(game, "return System.is(Moonwell.Widget.Default(Objects.Veteran), Objects.Veteran)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Veteran) ~= nil"));
             Assert.Equal("255", Query(game, "return tostring(MoonwellObjectValues['Objects.Recruiter']['ugol'])"));
         }
 
@@ -496,7 +496,7 @@ namespace Moonwell.Build.Tests
 
             // Drilled's constructor calls Set with one to eight classes, Replace, Add and Remove; in the game they do nothing.
             // The list the build wrote: Firebolt, Elemental, Defend.
-            Assert.Equal("3", Query(game, "return tostring(Objects.Drilled():getAbilities():getCount())"));
+            Assert.Equal("3", Query(game, "return tostring(MoonwellDefault(Objects.Drilled):getAbilities():getCount())"));
         }
 
         [Fact]
@@ -504,14 +504,14 @@ namespace Moonwell.Build.Tests
         {
             using var game = compiled.Start();
 
-            Assert.True(Truth(game, "return Objects.Duelist():getAbilities():Contains(Objects.Firebolt)"));
-            Assert.True(Truth(game, "return Objects.Duelist():getAbilities():Contains(Moonwell.Objects.Human.Abilities.Defend)"));
-            Assert.False(Truth(game, "return Objects.Arthas():getHeroAbilities():Contains(Moonwell.Objects.Human.Abilities.DevotionAura)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Duelist):getAbilities():Contains(Objects.Firebolt)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Duelist):getAbilities():Contains(Moonwell.Objects.Human.Abilities.Defend)"));
+            Assert.False(Truth(game, "return MoonwellDefault(Objects.Arthas):getHeroAbilities():Contains(Moonwell.Objects.Human.Abilities.DevotionAura)"));
             // Arthas's hero abilities hold the ids of the standard objects in the order the declaration left them.
-            Assert.True(Truth(game, "local list = Objects.Arthas():getHeroAbilities(); return list:getCount() == 3 and list[1] == Moonwell.ObjectTypes.FourCC('AHhb')"));
-            Assert.True(Truth(game, "return Objects.Duelist():getDefaultActiveAbility():Is(Objects.Firebolt)"));
-            Assert.False(Truth(game, "return Objects.Duelist():getDefaultActiveAbility():Is(Moonwell.Objects.Human.Abilities.Defend)"));
-            Assert.Equal("3", Query(game, "return tostring(Objects.Duelist():getAbilities():getCount())"));
+            Assert.True(Truth(game, "local list = MoonwellDefault(Objects.Arthas):getHeroAbilities(); return list:getCount() == 3 and list[1] == Moonwell.ObjectTypes.FourCC('AHhb')"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Duelist):getDefaultActiveAbility():Is(Objects.Firebolt)"));
+            Assert.False(Truth(game, "return MoonwellDefault(Objects.Duelist):getDefaultActiveAbility():Is(Moonwell.Objects.Human.Abilities.Defend)"));
+            Assert.Equal("3", Query(game, "return tostring(MoonwellDefault(Objects.Duelist):getAbilities():getCount())"));
         }
 
         [Fact]
@@ -520,10 +520,10 @@ namespace Moonwell.Build.Tests
             using var game = compiled.Start();
 
             // Elemental sets levels 1 and 3 to Arthas; level 2 keeps the standard object's Water Elemental of that level.
-            Assert.True(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(1):Is(Objects.Arthas)"));
-            Assert.False(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(2):Is(Objects.Arthas)"));
-            Assert.True(Truth(game, "return Objects.Elemental():getSummonedUnitType():get(3):Is(Objects.Arthas)"));
-            Assert.Equal("3", Query(game, "return tostring(Objects.Elemental():getSummonedUnitType():getCount())"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Elemental):getSummonedUnitType():get(1):Is(Objects.Arthas)"));
+            Assert.False(Truth(game, "return MoonwellDefault(Objects.Elemental):getSummonedUnitType():get(2):Is(Objects.Arthas)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Elemental):getSummonedUnitType():get(3):Is(Objects.Arthas)"));
+            Assert.Equal("3", Query(game, "return tostring(MoonwellDefault(Objects.Elemental):getSummonedUnitType():getCount())"));
         }
 
         [Fact]
@@ -532,11 +532,11 @@ namespace Moonwell.Build.Tests
             using var game = compiled.Start();
 
             // The constructors' Set<T>() with no level does nothing in Lua, as a level's own does; the levels are the build's.
-            Assert.Equal("4", Query(game, "return tostring(Objects.Horde():getSummonedUnitType():getCount())"));
-            Assert.True(Truth(game, "return Objects.Horde():getSummonedUnitType():get(4):Is(Objects.Arthas)"));
-            Assert.True(Truth(game, "return Objects.Horde():getSummonedUnitType():get(2):Is(Objects.Mage)"));
-            Assert.Equal("5", Query(game, "return tostring(Objects.Legion():getSummonedUnitType():getCount())"));
-            Assert.True(Truth(game, "return Objects.Legion():getSummonedUnitType():get(5):Is(Objects.Arthas)"));
+            Assert.Equal("4", Query(game, "return tostring(MoonwellDefault(Objects.Horde):getSummonedUnitType():getCount())"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Horde):getSummonedUnitType():get(4):Is(Objects.Arthas)"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Horde):getSummonedUnitType():get(2):Is(Objects.Mage)"));
+            Assert.Equal("5", Query(game, "return tostring(MoonwellDefault(Objects.Legion):getSummonedUnitType():getCount())"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Legion):getSummonedUnitType():get(5):Is(Objects.Arthas)"));
         }
 
         [Fact]
@@ -548,7 +548,7 @@ namespace Moonwell.Build.Tests
             game.Run("System.define('Test.Outer+Inner', { base = { Objects.Arthas } })");
             Assert.Equal(
                 Query(game, "return tostring(MoonwellObjectValues['Objects.Arthas']['ugol'])"),
-                Query(game, "return tostring(Test.Outer.Inner():getGoldCost())"));
+                Query(game, "return tostring(MoonwellDefault(Test.Outer.Inner):getGoldCost())"));
         }
 
         [Fact]
@@ -560,7 +560,7 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain(hero.Fields, field => field.Property == "AnimationWalkSpeed");
 
             Assert.Contains("    public abstract class StandardHero : global::Moonwell.Hero\n", compiled.Stubs);
-            Assert.Contains("        public int GoldCost\n        {\n            get { return default; }\n            set { }\n        }\n", compiled.Stubs);
+            Assert.Contains("            public int GoldCost\n            {\n                get { return default; }\n                set { }\n            }\n", compiled.Stubs);
             Assert.Contains(
                 "namespace Moonwell.Objects\n{\n"
                 + "    /// @CSharpLua.Ignore\n    public static partial class Human\n    {\n"
@@ -754,8 +754,8 @@ namespace Moonwell.Build.Tests
 
             // Arthas's description has no value; it reads as the empty text, in compiled code (Description + "!") and in plain Lua.
             Assert.Equal("!", Query(game, "return Objects.Report.Described(Objects.Arthas())"));
-            Assert.True(Truth(game, "return Objects.Arthas():getDescription() == ''"));
-            Assert.Equal("!", Query(game, "return Objects.Arthas():getDescription() .. '!'"));
+            Assert.True(Truth(game, "return MoonwellDefault(Objects.Arthas):getDescription() == ''"));
+            Assert.Equal("!", Query(game, "return MoonwellDefault(Objects.Arthas):getDescription() .. '!'"));
         }
 
         [Fact]
@@ -764,16 +764,16 @@ namespace Moonwell.Build.Tests
             using var game = compiled.Start();
 
             // The mage's declared choices, the footman's standard ones (Metal armor, targeted as ground) and the zap's levels.
-            Assert.Equal("6", Query(game, "return tostring(Objects.Mage():getAttackType())"));
-            Assert.Equal("6", Query(game, "return tostring(Objects.Mage():getDefenseType())"));
-            Assert.Equal("33", Query(game, "return tostring(Objects.Mage():getAttack1TargetsAllowed())"));
-            Assert.Equal("1", Query(game, "return tostring(Objects.Mage():getArmorType())"));
-            Assert.Equal("64", Query(game, "return tostring(Objects.Mage():getTargetedAs())"));
+            Assert.Equal("6", Query(game, "return tostring(MoonwellDefault(Objects.Mage):getAttackType())"));
+            Assert.Equal("6", Query(game, "return tostring(MoonwellDefault(Objects.Mage):getDefenseType())"));
+            Assert.Equal("33", Query(game, "return tostring(MoonwellDefault(Objects.Mage):getAttack1TargetsAllowed())"));
+            Assert.Equal("1", Query(game, "return tostring(MoonwellDefault(Objects.Mage):getArmorType())"));
+            Assert.Equal("64", Query(game, "return tostring(MoonwellDefault(Objects.Mage):getTargetedAs())"));
             Assert.Equal("yes yes 1048640", Query(game, "return Objects.Report.Chosen(Objects.Mage(), Objects.Zap())"));
 
             // The enums are ignored: CSharp.lua writes their members as numbers (a debug build names them in a comment) and no Lua of their own.
             // The mage only declares, so it is left out (J271); Report's read of its targets is compiled.
-            Assert.Contains("(mage:getAttack1TargetsAllowed() & 32 --[[Targets.Enemies]])", compiled.Script);
+            Assert.Contains("(MoonwellDefault(getmetatable(mage)):getAttack1TargetsAllowed() & 32 --[[Targets.Enemies]])", compiled.Script);
             // Report's enum methods name the type (MoonwellObjects.DeathType, a nil in the game); nothing defines it.
             Assert.DoesNotMatch(@"(?<![gs]et|MoonwellObjects\.)DeathType", compiled.ReleaseScript);
             Assert.DoesNotContain("Moonwell.Objects.Targets", compiled.ReleaseScript);

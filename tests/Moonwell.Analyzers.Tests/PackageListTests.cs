@@ -45,7 +45,7 @@ public class PackageListTests
             public static void Objects(Player p, Moonwell.Objects.ObjectList<Ability> abilities, Moonwell.Objects.Levels<float> cooldown)
             {
                 Local.For(p, () => abilities.Add<Moonwell.Objects.Human.Abilities.AerialShackles>());
-                Local.For(p, () => { var read = abilities.Count + cooldown[1] + Unit.Default<Moonwell.Objects.Human.Units.Footman>().GoldCost; });
+                Local.For(p, () => { var read = abilities.Count + cooldown[1] + Moonwell.Objects.StandardUnit.DefaultOf<Moonwell.Objects.Human.Units.Footman>().GoldCost; });
             }
         """;
 

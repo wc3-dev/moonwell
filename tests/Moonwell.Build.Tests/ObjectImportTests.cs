@@ -51,13 +51,13 @@ namespace Moonwell.Build.Tests
             Assert.False(File.Exists(Path.Combine(map, "war3map.w3a")));
             var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
             Assert.Contains("    [ObjectId(\"h000\")]\n    public sealed class CaptainOfTheGuard : global::Moonwell.Objects.Human.Units.Footman", units);
-            Assert.Contains("            MaxLife = 900;", units);
-            Assert.Contains("            DefenseType = global::Moonwell.DefenseType.Fortified;", units);
-            Assert.Contains("            Abilities.Set<global::Moonwell.Objects.Human.Abilities.Defend, global::Sample.Objects.BigStorm>();", units);
+            Assert.Contains("            Default.MaxLife = 900;", units);
+            Assert.Contains("            Default.DefenseType = global::Moonwell.DefenseType.Fortified;", units);
+            Assert.Contains("            Default.Abilities.Set<global::Moonwell.Objects.Human.Abilities.Defend, global::Sample.Objects.BigStorm>();", units);
             Assert.Contains("    [Replaces]\n    [BeyondLimits(\"MaxLife\")]\n    public sealed class Footman : global::Moonwell.Objects.Human.Units.Footman", units);
             var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
-            Assert.Contains("            Set(\"Hbz2\", 2, 45.5f);", abilities);
-            Assert.Contains("            Buffs.At(1).Clear();", abilities);
+            Assert.Contains("            Default.Set(\"Hbz2\", 2, 45.5f);", abilities);
+            Assert.Contains("            Default.Buffs.At(1).Clear();", abilities);
 
             Build(project);
 
@@ -123,7 +123,7 @@ namespace Moonwell.Build.Tests
             Assert.NotNull(Entry(map, Kind.Unit, "h000"));
             Assert.Null(EntryOrNull(map, Kind.Upgrade, "R000"));
             // An upgrade naming the kept object names it by its id, so it needs no file of its own.
-            Assert.Contains("Requires.At(1).Add(\"h000\");", File.ReadAllText(Path.Combine(project, "Objects", "Upgrades.cs")));
+            Assert.Contains("Default.Requires.At(1).Add(\"h000\");", File.ReadAllText(Path.Combine(project, "Objects", "Upgrades.cs")));
             Assert.Null(EntryOrNull(map, Kind.Unit, "h001"));
 
             Build(project);
@@ -151,7 +151,7 @@ namespace Moonwell.Build.Tests
             var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
             Assert.Contains("Type = global::Moonwell.Objects.MoveType.None;", units);
             Assert.Contains("Attack1WeaponType = global::Moonwell.Objects.WeaponType.None;", units);
-            Assert.Contains("SummonedUnitType[2].Clear();", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
+            Assert.Contains("Default.SummonedUnitType[2].Clear();", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
 
             Build(project);
 
@@ -253,10 +253,10 @@ namespace Moonwell.Build.Tests
             Assert.True(log.ToString().Contains("moonwell: 1 of 1 objects are C# classes in Objects"), log.ToString());
             Assert.Null(EntryOrNull(map, Kind.Unit, "h000"));
             var written = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
-            Assert.Contains("MaxLife = 700;", written);
-            Assert.Contains("Set(\"unam\", \"\"); // empty, the member refuses it", written);
-            Assert.Contains("Set(\"ucs2\", \"\"); // empty, the type cannot say it", written);
-            Assert.Contains("Set(\"uhhd\", true); // no member on Footman", written);
+            Assert.Contains("Default.MaxLife = 700;", written);
+            Assert.Contains("Default.Set(\"unam\", \"\"); // empty, the member refuses it", written);
+            Assert.Contains("Default.Set(\"ucs2\", \"\"); // empty, the type cannot say it", written);
+            Assert.Contains("Default.Set(\"uhhd\", true); // no member on Footman", written);
 
             Build(project);
 
@@ -282,7 +282,7 @@ namespace Moonwell.Build.Tests
             ObjectImport.Run(project, new StringWriter());
 
             var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
-            Assert.Contains("Abilities.Set<global::Moonwell.Objects.Human.Abilities.Defend>();\n            Abilities.Add(\"h000\");", units.Replace("\r\n", "\n"));
+            Assert.Contains("Default.Abilities.Set<global::Moonwell.Objects.Human.Abilities.Defend>();\n            Default.Abilities.Add(\"h000\");", units.Replace("\r\n", "\n"));
 
             Build(project);
 
@@ -299,7 +299,7 @@ namespace Moonwell.Build.Tests
             ObjectImport.Run(project, new StringWriter());
 
             var items = File.ReadAllText(Path.Combine(project, "Objects", "Items.cs")).Replace("\r\n", "\n");
-            Assert.Contains("Abilities.Clear();\n            Abilities.Append<global::Moonwell.Objects.Human.Abilities.Defend>();", items);
+            Assert.Contains("Default.Abilities.Clear();\n            Default.Abilities.Append<global::Moonwell.Objects.Human.Abilities.Defend>();", items);
 
             Build(project);
 
@@ -322,8 +322,8 @@ namespace Moonwell.Build.Tests
             ObjectImport.Run(project, new StringWriter());
 
             var upgrades = File.ReadAllText(Path.Combine(project, "Objects", "Upgrades.cs")).Replace("\r\n", "\n");
-            Assert.Contains("Requires.At(1).Set<global::Moonwell.Objects.Human.Units.Footman>();", upgrades);
-            Assert.Contains("Requires.At(2).Set<global::Moonwell.Objects.Human.Units.Knight>();", upgrades);
+            Assert.Contains("Default.Requires.At(1).Set<global::Moonwell.Objects.Human.Units.Footman>();", upgrades);
+            Assert.Contains("Default.Requires.At(2).Set<global::Moonwell.Objects.Human.Units.Knight>();", upgrades);
 
             Build(project);
 
@@ -393,7 +393,7 @@ namespace Moonwell.Build.Tests
             ObjectImport.Run(project, new StringWriter());
 
             var abilities = File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs"));
-            Assert.Contains("            SummonedUnitType[2].Set<global::Moonwell.Objects.Human.Units.Footman>();", abilities);
+            Assert.Contains("            Default.SummonedUnitType[2].Set<global::Moonwell.Objects.Human.Units.Footman>();", abilities);
 
             Build(project);
 
@@ -574,7 +574,7 @@ namespace Moonwell.Build.Tests
 
             Assert.DoesNotContain('\0', log.ToString());
             Assert.Contains("moonwell: 2 of 2 objects are C# classes in Objects", log.ToString());
-            Assert.Contains("Set(\"Crs\", 1, 0.5f);", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
+            Assert.Contains("Default.Set(\"Crs\", 1, 0.5f);", File.ReadAllText(Path.Combine(project, "Objects", "Abilities.cs")));
 
             Build(project);
 

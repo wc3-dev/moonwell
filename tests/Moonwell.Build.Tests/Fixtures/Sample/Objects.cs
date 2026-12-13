@@ -9,7 +9,7 @@ namespace Sample
     {
         public Arthas()
         {
-            Name = "Arthas";
+            Default.Name = "Arthas";
         }
     }
 }

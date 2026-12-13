@@ -66,7 +66,7 @@ namespace Moonwell.Build
             ObjectStubs.Write(project, declarations.Used, declarations.Support);
 
             // The object classes that only declare are left out of CSharp.lua's compile and written with the objects' library (J271).
-            var leftOut = Timed(log, "find the object classes that only declare", () => LeftOutClasses.Find(targetPath, declarations.Objects, declarations.Used));
+            var leftOut = Timed(log, "find the object classes that only declare", () => LeftOutClasses.Find(targetPath, declarations.Objects));
             IReadOnlyDictionary<string, string> written = new Dictionary<string, string>();
             var script = Compile(project, map, targetPath, release, leftOut, marked =>
             {

@@ -10,7 +10,7 @@ namespace DescribeOutsideCtor
     {
         public void Retell()
         {
-            Describe("Bolt", tip => "Hits.");
+            Default.Describe("Bolt", tip => "Hits.");
         }
     }
 }

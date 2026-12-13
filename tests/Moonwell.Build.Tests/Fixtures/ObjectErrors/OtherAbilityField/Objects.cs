@@ -10,7 +10,7 @@ namespace OtherAbilityField
     {
         public Bolt()
         {
-            Set("Hhb1", 1, 50f);
+            Default.Set("Hhb1", 1, 50f);
         }
     }
 }

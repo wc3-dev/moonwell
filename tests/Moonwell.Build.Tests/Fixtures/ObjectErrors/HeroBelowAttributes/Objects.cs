@@ -10,8 +10,8 @@ namespace HeroBelowAttributes
     {
         public Champion()
         {
-            MaxLife = 400;
-            Strength = 30;
+            Default.MaxLife = 400;
+            Default.Strength = 30;
         }
     }
 }

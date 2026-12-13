@@ -41,7 +41,7 @@ public class FieldRulesTests
     [Fact]
     public void a_constant_out_of_range_in_an_assignment_gives_the_build_text()
     {
-        Assert.Equal(new[] { MaxLifeText }, Messages(Footman("MaxLife = 600000;")));
+        Assert.Equal(new[] { MaxLifeText }, Messages(Footman("Default.MaxLife = 600000;")));
     }
 
     [Theory]
@@ -51,13 +51,13 @@ public class FieldRulesTests
     public void a_map_file_that_looks_generated_is_checked(string path, string header)
     {
         // CSharp.lua compiles such a file like any other, and the build reads its constructor.
-        Assert.Equal(new[] { "MW0009: 600000" }, MapCode.CheckFile(header + File(Footman("MaxLife = 600000;")), path));
+        Assert.Equal(new[] { "MW0009: 600000" }, MapCode.CheckFile(header + File(Footman("Default.MaxLife = 600000;")), path));
     }
 
     [Fact]
     public void the_diagnostic_is_mw0009_on_the_value()
     {
-        Assert.Equal(new[] { "MW0009: 600000" }, Found(Footman("MaxLife = 600000;")));
+        Assert.Equal(new[] { "MW0009: 600000" }, Found(Footman("Default.MaxLife = 600000;")));
     }
 
     [Fact]
@@ -65,13 +65,13 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 3 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages(Bolt("Cooldown = Levels(1f, 2f, 3900f);")));
+            Messages(Bolt("Default.Cooldown = Levels(1f, 2f, 3900f);")));
     }
 
     [Fact]
     public void only_the_first_level_out_of_range_is_reported_and_it_is_the_lowest()
     {
-        Assert.Equal(new[] { "MW0009: -1f" }, Found(Bolt("Cooldown = Levels(1f, -1f, 3900f);")));
+        Assert.Equal(new[] { "MW0009: -1f" }, Found(Bolt("Default.Cooldown = Levels(1f, -1f, 3900f);")));
     }
 
     [Fact]
@@ -79,13 +79,13 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 2 is 4000; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages(Bolt("Cooldown = Levels(1f, 4000);")));
+            Messages(Bolt("Default.Cooldown = Levels(1f, 4000);")));
     }
 
     [Fact]
     public void a_constant_out_of_range_in_set_by_id_is_rejected()
     {
-        Assert.Equal(new[] { MaxLifeText }, Messages(Footman("""Set("uhpm", 600000);""")));
+        Assert.Equal(new[] { MaxLifeText }, Messages(Footman("""Default.Set("uhpm", 600000);""")));
     }
 
     [Fact]
@@ -93,30 +93,30 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 2 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages(Bolt("""Set("acdn", 2, 3900f);""")));
+            Messages(Bolt("""Default.Set("acdn", 2, 3900f);""")));
     }
 
     [Fact]
-    public void a_helper_setting_by_id_on_the_object_it_is_given_is_checked_against_that_objects_class()
+    public void a_helper_setting_by_id_on_the_fields_it_is_given_is_checked_against_those_fields_class()
     {
         Assert.Equal(
-            new[] { "Bolt.Cooldown at level 2 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
+            new[] { "Human.Abilities.StormBolt.Cooldown at level 2 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
             Messages("""
                 public static class Helper
                 {
-                    public static void Apply(Bolt bolt)
+                    public static void Apply(Moonwell.Objects.Human.Abilities.StormBolt.Fields fields)
                     {
-                        bolt.Set("acdn", 2, 3900f);
+                        fields.Set("acdn", 2, 3900f);
                     }
                 }
-                """ + "\n" + Bolt("")));
+                """));
         Assert.Empty(Messages("""
             public static class Helper
             {
-                public static void Apply(StandardAbility ability)
+                public static void Apply(StandardAbility.Fields fields)
                 {
-                    ability.Set("acdn", 1, 99f);
-                    ability.Set("Htb1", 1, 99f);
+                    fields.Set("acdn", 1, 99f);
+                    fields.Set("Htb1", 1, 99f);
                 }
             }
             """));
@@ -125,16 +125,16 @@ public class FieldRulesTests
     [Fact]
     public void a_set_with_named_arguments_in_another_order_reads_them_by_name()
     {
-        Assert.Empty(Messages(Bolt("""Set("acdn", value: 3f, level: 2);""")));
+        Assert.Empty(Messages(Bolt("""Default.Set("acdn", value: 3f, level: 2);""")));
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 2 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages(Bolt("""Set(value: 3900f, level: 2, field: "acdn");""")));
+            Messages(Bolt("""Default.Set(value: 3900f, level: 2, field: "acdn");""")));
     }
 
     [Fact]
     public void set_with_levels_checks_each_level()
     {
-        Assert.Equal(new[] { "MW0009: 3900f" }, Found(Bolt("""Set("acdn", Levels(1f, 3900f));""")));
+        Assert.Equal(new[] { "MW0009: 3900f" }, Found(Bolt("""Default.Set("acdn", Levels(1f, 3900f));""")));
     }
 
     [Fact]
@@ -149,8 +149,8 @@ public class FieldRulesTests
 
                 public Odd()
                 {
-                    Set(Id(), 600000);
-                    Set("acdn", Level(), 3900f);
+                    Default.Set(Id(), 600000);
+                    Default.Set("acdn", Level(), 3900f);
                 }
             }
             """));
@@ -160,8 +160,8 @@ public class FieldRulesTests
     public void a_value_inside_its_limits_gives_nothing()
     {
         Assert.Empty(Found(
-            Bolt("Cooldown = Levels(0f, 3600f); Set(\"acdn\", 2, 1f);")
-            + Class("Big", "Moonwell.Objects.Human.Units.Footman", "MaxLife = 500000; Set(\"uhpm\", 1);")));
+            Bolt("Default.Cooldown = Levels(0f, 3600f); Default.Set(\"acdn\", 2, 1f);")
+            + Class("Big", "Moonwell.Objects.Human.Units.Footman", "Default.MaxLife = 500000; Default.Set(\"uhpm\", 1);")));
     }
 
     [Fact]
@@ -172,9 +172,9 @@ public class FieldRulesTests
             {
                 public Computed(float factor)
                 {
-                    Cooldown = PerLevel(level => 1300f * level);
-                    Cooldown = Levels(factor, 2f);
-                    Set("acdn", 2, factor * 9000f);
+                    Default.Cooldown = PerLevel(level => 1300f * level);
+                    Default.Cooldown = Levels(factor, 2f);
+                    Default.Set("acdn", 2, factor * 9000f);
                 }
             }
 
@@ -184,12 +184,12 @@ public class FieldRulesTests
 
                 public Sized(int hp, string name)
                 {
-                    MaxLife = hp;
-                    MaxLife = Hit();
-                    MaxLife = hp * 600000;
-                    Name = name;
-                    Set("uhpm", Hit());
-                    Set("uhpm", hp);
+                    Default.MaxLife = hp;
+                    Default.MaxLife = Hit();
+                    Default.MaxLife = hp * 600000;
+                    Default.Name = name;
+                    Default.Set("uhpm", Hit());
+                    Default.Set("uhpm", hp);
                 }
             }
             """));
@@ -205,8 +205,8 @@ public class FieldRulesTests
 
                 public Sized()
                 {
-                    MaxLife = Big;
-                    MaxLife = 2 * Big;
+                    Default.MaxLife = Big;
+                    Default.MaxLife = 2 * Big;
                 }
             }
             """));
@@ -217,7 +217,7 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Tree.Scale is 0.0099999; Default Scale (ddes) allows 0.01 to 100; [BeyondLimits] goes past it" },
-            Messages(Class("Tree", "Moonwell.Objects.Doodads.AlchemySet", "Scale = 0.01f; Scale = 100f; Scale = 0.0099999f;")));
+            Messages(Class("Tree", "Moonwell.Objects.Doodads.AlchemySet", "Default.Scale = 0.01f; Default.Scale = 100f; Default.Scale = 0.0099999f;")));
     }
 
     [Fact]
@@ -225,20 +225,20 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Tree.Scale is 100.00001; Default Scale (ddes) allows 0.01 to 100; [BeyondLimits] goes past it" },
-            Messages(Class("Tree", "Moonwell.Objects.Doodads.AlchemySet", "Scale = 100.00001f;")));
+            Messages(Class("Tree", "Moonwell.Objects.Doodads.AlchemySet", "Default.Scale = 100.00001f;")));
     }
 
     [Fact]
     public void a_property_named_in_beyond_limits_gives_nothing()
     {
-        Assert.Empty(Found(Footman("MaxLife = 600000; Set(\"uhpm\", 700000);", "[BeyondLimits(nameof(MaxLife))]")));
+        Assert.Empty(Found(Footman("Default.MaxLife = 600000; Default.Set(\"uhpm\", 700000);", "[BeyondLimits(nameof(Fields.MaxLife))]")));
     }
 
     [Fact]
     public void beyond_limits_is_inherited_from_a_base_class()
     {
         Assert.Empty(Found("""
-            [BeyondLimits(nameof(MaxLife))]
+            [BeyondLimits(nameof(Fields.MaxLife))]
             public abstract class Colossus : Moonwell.Objects.Human.Units.Footman
             {
             }
@@ -247,7 +247,7 @@ public class FieldRulesTests
             {
                 public Giant()
                 {
-                    MaxLife = 600000;
+                    Default.MaxLife = 600000;
                 }
             }
             """));
@@ -258,21 +258,21 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Giant.Armor is 5000; Defense Base (udef) allows 0 to 1000; [BeyondLimits] goes past it" },
-            Messages(Footman("MaxLife = 600000; Armor = 5000;", "[BeyondLimits(nameof(MaxLife))]")));
+            Messages(Footman("Default.MaxLife = 600000; Default.Armor = 5000;", "[BeyondLimits(nameof(Fields.MaxLife))]")));
     }
 
     [Fact]
     public void beyond_limits_with_several_attributes_and_names_lifts_all()
     {
         Assert.Empty(Found(Footman(
-            "MaxLife = 600000; Armor = 5000; Speed = 900;",
-            "[BeyondLimits(nameof(MaxLife), nameof(Armor))]\n[BeyondLimits(nameof(Speed))]")));
+            "Default.MaxLife = 600000; Default.Armor = 5000; Default.Speed = 900;",
+            "[BeyondLimits(nameof(Fields.MaxLife), nameof(Fields.Armor))]\n[BeyondLimits(nameof(Fields.Speed))]")));
     }
 
     [Fact]
     public void beyond_limits_lifts_a_negative_the_game_forbids()
     {
-        Assert.Empty(Messages(Footman("CollisionSize = -5f;", "[BeyondLimits(nameof(CollisionSize))]")));
+        Assert.Empty(Messages(Footman("Default.CollisionSize = -5f;", "[BeyondLimits(nameof(Fields.CollisionSize))]")));
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Giant.CollisionSize is -5; Collision Size (ucol) allows 0 to 1024" },
-            Messages(Footman("CollisionSize = -5f;")));
+            Messages(Footman("Default.CollisionSize = -5f;")));
     }
 
     [Fact]
@@ -289,8 +289,8 @@ public class FieldRulesTests
         // uhpm's minimum is 1 and the game does not force it: a negative is past the range, like 600000.
         Assert.Equal(
             new[] { "Giant.MaxLife is -5; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it" },
-            Messages(Footman("MaxLife = -5;")));
-        Assert.Empty(Found(Footman("MaxLife = -5;", "[BeyondLimits(nameof(MaxLife))]")));
+            Messages(Footman("Default.MaxLife = -5;")));
+        Assert.Empty(Found(Footman("Default.MaxLife = -5;", "[BeyondLimits(nameof(Fields.MaxLife))]")));
     }
 
     [Fact]
@@ -303,27 +303,27 @@ public class FieldRulesTests
                 "Giant.Name is null; Name (unam) allows any text that is not empty",
             },
             Messages(Footman("""
-                Name = "";
-                Name = null;
-                """, "[BeyondLimits(nameof(Name))]")));
+                Default.Name = "";
+                Default.Name = null;
+                """, "[BeyondLimits(nameof(Fields.Name))]")));
     }
 
     [Fact]
     public void an_empty_name_put_by_its_id_is_the_class_saying_the_field_is_empty()
     {
-        Assert.Empty(Found(Footman("""Set("unam", "");""")));
+        Assert.Empty(Found(Footman("""Default.Set("unam", "");""")));
         Assert.Equal(
             new[] { "Giant.Name is \"\"; Name (unam) allows any text that is not empty" },
             Messages(Footman("""
-                Name = "";
-                Set("unam", "");
+                Default.Name = "";
+                Default.Set("unam", "");
                 """)));
     }
 
     [Fact]
     public void a_name_with_text_gives_nothing()
     {
-        Assert.Empty(Found(Footman("""Name = "Giant";""")));
+        Assert.Empty(Found(Footman("""Default.Name = "Giant";""")));
     }
 
     [Fact]
@@ -331,9 +331,9 @@ public class FieldRulesTests
     {
         var suffix = new string('x', 51);
         var text = $"Mage.NameEditorSuffix is \"{suffix}\" (51 characters); Name - Editor Suffix (unsf) allows at most 50 characters; [BeyondLimits] goes past it";
-        Assert.Equal(new[] { text }, Messages(Archmage($"NameEditorSuffix = \"{suffix}\";")));
-        Assert.Empty(Found(Archmage($"NameEditorSuffix = \"{suffix}\";", "[BeyondLimits(nameof(NameEditorSuffix))]")));
-        Assert.Empty(Found(Archmage($"NameEditorSuffix = \"{new string('x', 50)}\";")));
+        Assert.Equal(new[] { text }, Messages(Archmage($"Default.NameEditorSuffix = \"{suffix}\";")));
+        Assert.Empty(Found(Archmage($"Default.NameEditorSuffix = \"{suffix}\";", "[BeyondLimits(nameof(Fields.NameEditorSuffix))]")));
+        Assert.Empty(Found(Archmage($"Default.NameEditorSuffix = \"{new string('x', 50)}\";")));
     }
 
     [Fact]
@@ -341,9 +341,9 @@ public class FieldRulesTests
     {
         var names = string.Join(",", Enumerable.Range(1, 33).Select(i => "N" + i));
         var text = $"Mage.ProperNames is \"{names}\" (33 entries); Proper Names (upro) allows at most 32 entries; [BeyondLimits] goes past it";
-        Assert.Equal(new[] { text }, Messages(Archmage($"ProperNames = \"{names}\";")));
-        Assert.Empty(Found(Archmage($"ProperNames = \"{names}\";", "[BeyondLimits(nameof(ProperNames))]")));
-        Assert.Empty(Found(Archmage("ProperNames = \"\"; ProperNames = \"A,B\";")));
+        Assert.Equal(new[] { text }, Messages(Archmage($"Default.ProperNames = \"{names}\";")));
+        Assert.Empty(Found(Archmage($"Default.ProperNames = \"{names}\";", "[BeyondLimits(nameof(Fields.ProperNames))]")));
+        Assert.Empty(Found(Archmage("Default.ProperNames = \"\"; Default.ProperNames = \"A,B\";")));
     }
 
     [Fact]
@@ -351,8 +351,8 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Bolt.RequirementsLevels is \"1,200\"; Requirements - Levels (arqa) allows at most 100 for each number; [BeyondLimits] goes past it" },
-            Messages(Bolt("RequirementsLevels = \"1,200\";")));
-        Assert.Empty(Found(Bolt("RequirementsLevels = \"1,100\";")));
+            Messages(Bolt("Default.RequirementsLevels = \"1,200\";")));
+        Assert.Empty(Found(Bolt("Default.RequirementsLevels = \"1,100\";")));
     }
 
     [Fact]
@@ -360,7 +360,7 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Bolt.RequirementsLevels is \"1,abc\"; Requirements - Levels (arqa) allows only numbers separated by commas" },
-            Messages(Bolt("RequirementsLevels = \"1,abc\";")));
+            Messages(Bolt("Default.RequirementsLevels = \"1,abc\";")));
     }
 
     [Fact]
@@ -373,15 +373,15 @@ public class FieldRulesTests
                 "Giant.DeathType is 9; Death Type (udea) allows only the values of DeathType",
             },
             Messages(Footman("""
-                AttackType = (AttackType)42;
-                DeathType = (DeathType)9;
-                AttackType = AttackType.Normal;
-                """, "[BeyondLimits(nameof(AttackType), nameof(DeathType))]")));
+                Default.AttackType = (AttackType)42;
+                Default.DeathType = (DeathType)9;
+                Default.AttackType = AttackType.Normal;
+                """, "[BeyondLimits(nameof(Fields.AttackType), nameof(Fields.DeathType))]")));
     }
 
     [Theory]
-    [InlineData("Attack1WeaponSound = WeaponSound.ClawLightSlice;")]
-    [InlineData("Set(\"ucs1\", WeaponSound.ClawLightSlice);")]
+    [InlineData("Default.Attack1WeaponSound = WeaponSound.ClawLightSlice;")]
+    [InlineData("Default.Set(\"ucs1\", WeaponSound.ClawLightSlice);")]
     public void a_sound_world_editor_does_not_list_is_rejected_by_name_and_by_id(string statement)
     {
         Assert.Equal(
@@ -395,8 +395,8 @@ public class FieldRulesTests
         Assert.Equal(
             new[] { "Mage.PlacementRequires is 1024; Placement Requires (upap) allows only the values of PathingRequire and their combinations" },
             Messages(Archmage("""
-                PlacementRequires = PathingRequire.Buildable | PathingRequire.AirPathable;
-                PlacementRequires = (PathingRequire)(1 << 10);
+                Default.PlacementRequires = PathingRequire.Buildable | PathingRequire.AirPathable;
+                Default.PlacementRequires = (PathingRequire)(1 << 10);
                 """)));
     }
 
@@ -412,7 +412,7 @@ public class FieldRulesTests
                     {
                         public Giant()
                         {
-                            MaxLife = 600000;
+                            Default.MaxLife = 600000;
                         }
                     }
                 }
@@ -429,11 +429,11 @@ public class FieldRulesTests
                 {
                     protected Base()
                     {
-                        MaxLife = 600000;
+                        Default.MaxLife = 600000;
                     }
                 }
 
-                [BeyondLimits(nameof(MaxLife))]
+                [BeyondLimits(nameof(Fields.MaxLife))]
                 public class Derived : Base
                 {
                 }
@@ -441,28 +441,29 @@ public class FieldRulesTests
     }
 
     [Fact]
-    public void an_assignment_in_a_lambda_or_a_method_is_checked_too()
+    public void an_assignment_in_a_setup_helper_and_a_lambda_there_is_checked_too()
     {
         Assert.Equal(new[] { "MW0009: 5000", "MW0009: 6000" }, Found("""
             public class Giant : Moonwell.Objects.Human.Units.Footman
             {
                 public Giant()
                 {
-                    Action a = () => Armor = 5000;
+                    Grow(Default);
                 }
 
-                private void Grow()
+                private static void Grow(Moonwell.Objects.StandardUnit.Fields fields)
                 {
-                    Armor = 6000;
+                    Action a = () => fields.Armor = 5000;
+                    fields.Armor = 6000;
                 }
             }
             """));
     }
 
     [Fact]
-    public void a_shared_member_is_checked_only_where_it_declares_its_field()
+    public void a_live_member_is_the_live_value_and_takes_any_number()
     {
-        // Outside the constructor, in a lambda, or on another unit, MaxLife is the live value, which takes any number.
+        // MaxLife without Default is the unit's own, in a lambda, on another unit or in a method, and takes any number.
         Assert.Empty(Found("""
             public class Giant : Moonwell.Objects.Human.Units.Footman
             {
@@ -481,7 +482,7 @@ public class FieldRulesTests
     }
 
     [Fact]
-    public void a_shared_member_is_named_by_its_member_and_carries_its_fields_rules()
+    public void a_field_with_a_live_member_is_named_by_its_property_and_carries_its_rules()
     {
         Assert.Equal(
             new[]
@@ -494,9 +495,9 @@ public class FieldRulesTests
                 "Champion.Strength is 0; Starting Strength (ustr) allows 1 to 100; [BeyondLimits] goes past it",
             },
             Messages(
-                Footman("MaxMana = 200000; Scale = -1f; Level = 101; FlyHeight = 2000f; Mana = 100;")
-                + Class("Potion", "Moonwell.Objects.Items.ClawsOfAttack15", "Charges = 1001;")
-                + Class("Champion", "Moonwell.Objects.Human.Units.Paladin", "Strength = 0; Agility = 50;")));
+                Footman("Default.MaxMana = 200000; Default.Scale = -1f; Default.Level = 101; Default.FlyHeight = 2000f; Default.Mana = 100;")
+                + Class("Potion", "Moonwell.Objects.Items.ClawsOfAttack15", "Default.Charges = 1001;")
+                + Class("Champion", "Moonwell.Objects.Human.Units.Paladin", "Default.Strength = 0; Default.Agility = 50;")));
     }
 
     [Fact]
@@ -504,7 +505,7 @@ public class FieldRulesTests
     {
         Assert.Equal(
             new[] { "Giant.MaxLife is 0; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it" },
-            Messages(Footman("MaxLife = 0.5f; MaxLife = 1.5f;")));
+            Messages(Footman("Default.MaxLife = 0.5f; Default.MaxLife = 1.5f;")));
     }
 
     [Fact]
@@ -513,10 +514,10 @@ public class FieldRulesTests
         Assert.Equal(
             new[] { "Champion.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it" },
             Messages(Class("Champion", "Moonwell.Objects.Human.Units.Paladin", """
-                MaxLife = 600000;
-                MaxMana = 200000;
-                Mana = 200000;
-                Set("uhpm", 600000);
+                Default.MaxLife = 600000;
+                Default.MaxMana = 200000;
+                Default.Mana = 200000;
+                Default.Set("uhpm", 600000);
                 """)));
     }
 
@@ -526,7 +527,7 @@ public class FieldRulesTests
         Assert.Equal(
             new[] { "[BeyondLimits] on Giant names 'Hitpoints', which is no field property of Giant or its base classes" },
             Messages("""
-                [BeyondLimits(nameof(MaxLife), "Hitpoints")]
+                [BeyondLimits(nameof(Fields.MaxLife), "Hitpoints")]
                 public class Giant : Moonwell.Objects.Human.Units.Footman
                 {
                 }
@@ -537,7 +538,7 @@ public class FieldRulesTests
     public void a_beyond_limits_name_that_is_a_base_class_property_is_accepted()
     {
         Assert.Empty(Found("""
-            [BeyondLimits("GoldCost", nameof(MaxLife), nameof(Name))]
+            [BeyondLimits("GoldCost", nameof(Fields.MaxLife), nameof(Fields.Name))]
             public class Giant : Moonwell.Objects.Human.Units.Footman
             {
             }
@@ -548,7 +549,7 @@ public class FieldRulesTests
     public void a_beyond_limits_diagnostic_points_at_the_name()
     {
         Assert.Equal(new[] { "MW0009: \"Hitpoints\"" }, Found("""
-            [BeyondLimits(nameof(MaxLife), "Hitpoints")]
+            [BeyondLimits(nameof(Fields.MaxLife), "Hitpoints")]
             public class Giant : Moonwell.Objects.Human.Units.Footman
             {
             }

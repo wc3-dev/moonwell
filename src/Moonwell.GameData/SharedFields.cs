@@ -2,9 +2,9 @@ namespace Moonwell.GameData;
 
 /// <summary>
 /// The shared fields: a field whose live value is a member of the runtime class (<c>umpm</c> is <c>Unit.MaxMana</c>), and
-/// which takes the member's name. Its kind base has no property for it: the member puts and reads the declared value while
-/// the object has no handle, through the hooks the kind base overrides, and a <c>[SharedField]</c> on the kind base carries
-/// its rules. The table is the 0.2.3 plan's.
+/// which takes the member's name. On the kind base's <c>Fields</c> it is a property like another, named and typed as the
+/// live member is and hiding the core default's; the live member itself is always the object's own value. A hero's most
+/// life, most mana and starting mana read and put the totals it starts with, and a hero has no level.
 /// </summary>
 public static class SharedFields
 {

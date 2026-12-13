@@ -75,7 +75,7 @@ namespace Moonwell
                 declared = ObjectTypes.DefaultOf((Unit)null!, typeId);
             }
 
-            if (declared == null || !(standardUnit.IsInstanceOfType(declared) || standardHero.IsInstanceOfType(declared)))
+            if (declared == null || !(IsFieldsOf(declared, standardUnit) || IsFieldsOf(declared, standardHero)))
             {
                 standards ??= StandardsOf(standardUnit, standardHero);
                 if (!standards.TryGetValue(typeId, out var standard))
@@ -385,9 +385,36 @@ namespace Moonwell
             return found;
         }
 
-        /// <summary>A property's value by name, from the most derived class that declares it; null when none does.</summary>
+        /// <summary>Whether an object is a Fields class nested in a kind base, or one derived from it.</summary>
+        private static bool IsFieldsOf(object fields, Type kindBase)
+        {
+            for (var type = fields.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.DeclaringType == kindBase && type.Name == "Fields")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>A declared value by property name, from the most derived class that declares it, of the Fields it is or of the Default of the object it is; null when none does.</summary>
         private static object? Value(object declared, string name)
         {
+            if (!(declared.GetType().DeclaringType != null && declared.GetType().Name == "Fields"))
+            {
+                for (var type = declared.GetType(); type != null; type = type.BaseType)
+                {
+                    var own = type.GetProperty("Default", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+                    if (own != null)
+                    {
+                        declared = own.GetValue(declared)!;
+                        break;
+                    }
+                }
+            }
+
             for (var type = declared.GetType(); type != null; type = type.BaseType)
             {
                 var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);

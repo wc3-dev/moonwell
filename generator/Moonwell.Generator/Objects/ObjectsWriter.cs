@@ -8,10 +8,13 @@ namespace Moonwell.Generator.Objects;
 /// <summary>Writes the C# source of <c>Moonwell.Objects</c>' standard objects and the JSON of their values.</summary>
 /// <remarks>
 /// <para>
-/// A kind base (<c>StandardUnit</c>, <c>StandardHero</c>, <c>StandardItem</c>, ...) carries a property for each field
-/// of its kind that every object of the kind can have, except a shared field (<see cref="SharedFields"/>), whose live
-/// member reads and puts it; a standard class has a constructor that sets the object's values
-/// (<see cref="StandardConstructors"/>) and, for an ability, a property for each of its own fields.
+/// A kind base (<c>StandardUnit</c>, <c>StandardHero</c>, <c>StandardItem</c>, ...) is a thin class: the runtime class's
+/// own members, the store of the object's declared values, and a nested <c>Fields</c> class that has a property for each
+/// field of its kind that every object of the kind can have (<c>Fields</c> derives the core's <c>UnitDefault</c>,
+/// <c>HeroDefault</c> or <c>ItemDefault</c> for a unit, a hero and an item), <c>Set</c> and, for some kinds, <c>Describe</c>.
+/// The kind base's <c>Default</c> is its <c>Fields</c>: a declared class sets its values there. A standard class has a
+/// constructor that sets the object's values on its <c>Default</c> (<see cref="StandardConstructors"/>) and, for an
+/// ability, a nested <c>Fields</c> of its own that adds a property for each of its own fields.
 /// Every type name in the source is spelled in full (<c>global::Moonwell.Unit</c>), so that a class named like a
 /// namespace part cannot shadow it.
 /// </para>
@@ -47,15 +50,16 @@ public static class ObjectsWriter
 
     /// <summary>
     /// The source of a kind base. <c>StandardUnit</c> has the unit fields that are not hero-only; <c>StandardHero</c>
-    /// (<paramref name="hero"/>) has every unit field. An ability's own fields (those with a <c>Specific</c> list) are
-    /// properties of its standard class, not of <c>StandardAbility</c>, but <c>Set</c> knows their types too.
+    /// (<paramref name="hero"/>) has every unit field. Its nested <c>Fields</c> has them as properties, and is what the kind
+    /// base's <c>Default</c> gives; an ability's own fields (those with a <c>Specific</c> list) are properties of the
+    /// <c>Fields</c> of its standard class, not of <c>StandardAbility.Fields</c>, but <c>Set</c> knows their types too.
     /// </summary>
     /// <remarks>
-    /// A shared field has no property: the kind base carries a <c>[SharedField]</c> with its rules, and overrides the runtime
-    /// class's hooks so that its live member reads and puts the declared value while the object has no handle. A unit's or an
-    /// item's <c>Default</c> is the runtime class's, typed as the kind base so that every field of the default object can be read.
-    /// <c>StandardHero</c> reads most life, most mana and starting mana as the totals the hero starts with
-    /// (<c>HeroTotals</c>), keeps a total put on them apart from the base fields (<c>Totals</c>), and declares no level.
+    /// A shared field (<see cref="SharedFields"/>) is a property like another, named as its live member is and typed as it is
+    /// (most life, most mana and mana are floats live and whole numbers in the data). A unit's or an item's <c>Fields</c>
+    /// derives the core's default class, whose <c>DeclaredValue</c> it overrides to read the object's store, and the shared
+    /// properties hide the core's. <c>StandardHero.Fields</c> reads most life, most mana and starting mana as the totals the
+    /// hero starts with (<c>HeroTotals</c>), keeps a total put on them apart from the base fields (<c>Totals</c>), and has no level.
     /// </remarks>
     public static string Kind(ObjectKind kind, IReadOnlyList<Field> fields, bool hero)
     {
@@ -67,7 +71,6 @@ public static class ObjectsWriter
         var name = KindBase(kind, hero);
         var held = new List<Field>();
         var common = new List<Field>();
-        var shared = new List<Field>();
         foreach (var field in fields)
         {
             if (field.HeroOnly && !hero)
@@ -76,29 +79,23 @@ public static class ObjectsWriter
             }
 
             held.Add(field);
-            if (SharedFields.MemberOf(kind, field.Id) != null)
-            {
-                shared.Add(field);
-            }
-            else if (field.Specific.Count == 0)
+            if (field.Specific.Count == 0)
             {
                 common.Add(field);
             }
         }
 
         CheckNames(name, common);
+        var runtime = Runtime + "." + (hero ? "Hero" : kind.ToString());
+        var core = CoreDefault(kind, hero);
         var text = new StringBuilder();
         text.Append("namespace Moonwell.Objects\n{\n");
-        text.Append($"    /// <summary>The fields of {Describe(kind, hero)}, which every standard {Noun(kind, hero)} class has.</summary>\n");
+        text.Append($"    /// <summary>The standard {Noun(kind, hero)} classes: {Describe(kind, hero)} has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>\n");
         text.Append($"    {Ignore}\n");
-        foreach (var field in shared)
-        {
-            text.Append($"    {SharedFieldAttribute(field, SharedFields.MemberOf(kind, field.Id)!)}\n");
-        }
 
         // A map's Local.For may read a field, its declared value; a field is set only in a constructor, which the build checks.
         text.Append("    [global::Moonwell.LocalSafe]\n");
-        text.Append($"    public abstract class {name} : {Runtime}.{(hero ? "Hero" : kind.ToString())}\n    {{\n");
+        text.Append($"    public abstract class {name} : {runtime}\n    {{\n");
         text.Append("        private static readonly global::System.Collections.Generic.Dictionary<string, global::System.Type> fieldTypes =\n");
         text.Append("            new global::System.Collections.Generic.Dictionary<string, global::System.Type>\n            {\n");
         foreach (var field in held)
@@ -114,19 +111,26 @@ public static class ObjectsWriter
         }
 
         text.Append($"        private {Root}.Declared? declared;\n\n");
+        text.Append($"        private Fields? defaults;\n\n");
         text.Append("        /// <summary>The declared values of this object, created on first use.</summary>\n");
-        text.Append($"        protected {Root}.Declared Fields => declared ??= new {Root}.Declared(this);\n\n");
+        text.Append($"        internal {Root}.Declared Store => declared ??= new {Root}.Declared(this);\n\n");
         text.Append("        /// <summary>The values put on this object so far, by field id; the build reads them.</summary>\n");
-        text.Append("        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;\n");
-        if (SharedFields.Of(kind).Count > 0)
+        text.Append("        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Store.Values;\n");
+        if (hero)
         {
-            AppendSharedMembers(text, kind, name, hero);
+            text.Append("\n        /// <summary>The totals of most life, most mana and starting mana the hero's class put by their live names, by field id; the build reads them.</summary>\n");
+            text.Append("        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Totals => Store.Totals;\n");
         }
 
-        foreach (var field in common)
+        text.Append('\n');
+        text.Append($"        /// <summary>The values of the type: its declared class sets them here in its constructor, and everything reads them here. The members of the object itself are always the object's own.</summary>\n");
+        text.Append($"        public {(core != null ? "new " : string.Empty)}Fields Default => defaults ??= new Fields(this);\n");
+        if (core != null)
         {
-            text.Append('\n');
-            AppendProperty(text, field, "        ");
+            text.Append($"\n        /// <summary>The default the core gives for this class: its <c>Default</c>.</summary>\n");
+            text.Append($"        protected override {core}? DeclaredDefault()\n        {{\n            return Default;\n        }}\n\n");
+            text.Append($"        /// <summary>The default of a class's type, as <c>Default</c> of one of its objects gives it, with every field of the kind.</summary>\n");
+            text.Append($"        public static new Fields DefaultOf<T>()\n            where T : {name}, new()\n        {{\n            return (Fields){runtime}.DefaultOf<T>();\n        }}\n");
         }
 
         text.Append('\n');
@@ -136,17 +140,134 @@ public static class ObjectsWriter
         text.Append("        /// <summary>Makes the values of a field that has one for each level from a formula of the level.</summary>\n");
         text.Append($"        protected static {Root}.Levels<T> PerLevel<T>(global::System.Func<int, T> formula)\n        {{\n");
         text.Append($"            return new {Root}.Levels<T>(formula);\n        }}\n\n");
-        // A unit that is no hero's may be given any unit field by its id, a hero's too: the hero's table is also allowed.
-        var also = kind == ObjectKind.Unit && !hero ? $", {Root}.StandardHero.FieldTypes" : string.Empty;
-        text.Append("        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>\n");
-        text.Append("        public void Set(string field, object value)\n        {\n");
-        text.Append($"            Fields.PutRaw(field, {Root}.FieldChecks.Value({Literal(name)}, fieldTypes, this, field, value{also}));\n        }}\n\n");
-        text.Append("        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>\n");
-        text.Append("        public void Set(string field, int level, object value)\n        {\n");
-        text.Append($"            Fields.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(name)}, fieldTypes, this, field, level, value{also}));\n        }}\n");
-        text.Append(Describe(kind));
+        AppendFieldsClass(text, kind, name, core, held, common, hero, "        ", "public class Fields", name, null);
         text.Append("    }\n}\n");
         return text.ToString();
+    }
+
+    /// <summary>The core class a unit's, a hero's or an item's <c>Fields</c> derives; null for the other kinds, whose <c>Fields</c> have no core class.</summary>
+    private static string? CoreDefault(ObjectKind kind, bool hero)
+    {
+        switch (kind)
+        {
+            case ObjectKind.Unit:
+                return $"{Runtime}.{(hero ? "HeroDefault" : "UnitDefault")}";
+            case ObjectKind.Item:
+                return $"{Runtime}.ItemDefault";
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// A nested <c>Fields</c> class: of a kind base (<paramref name="own"/> null, with every common field of the kind, <c>Set</c>
+    /// and <c>Describe</c>), or of a standard ability (deriving the kind base's, with the ability's own fields as properties).
+    /// </summary>
+    private static void AppendFieldsClass(StringBuilder text, ObjectKind kind, string outer, string? core, IReadOnlyList<Field> held, IReadOnlyList<Field> common, bool hero, string indent, string header, string ownerType, IReadOnlyList<Field>? own)
+    {
+        var inner = indent + "    ";
+        text.Append($"{indent}/// <summary>The values of {(own == null ? "a standard " + Noun(kind, hero) + " class" : "this standard class")}, which its constructor sets: <c>Default.Name = \"...\"</c>. A declared class sets them in its constructor.</summary>\n");
+        text.Append($"{indent}{Ignore}\n");
+        if (own == null)
+        {
+            text.Append($"{indent}{header}{(core != null ? " : " + core : string.Empty)}\n{indent}{{\n");
+            text.Append($"{inner}internal Fields({ownerType} owner){(core != null ? " : base(owner)" : string.Empty)}\n{inner}{{\n{inner}    Owner = owner;\n{inner}}}\n\n");
+            text.Append($"{inner}/// <summary>The object whose values these are.</summary>\n{inner}internal {ownerType} Owner {{ get; }}\n\n");
+            text.Append($"{inner}/// <summary>The object's declared values.</summary>\n{inner}internal {Root}.Declared Store => Owner.Store;\n");
+            if (core != null)
+            {
+                text.Append($"\n{inner}/// <summary>The value this type declares for a field, which the core's members read.</summary>\n");
+                text.Append($"{inner}protected override T DeclaredValue<T>(string field)\n{inner}{{\n");
+                text.Append(hero
+                    ? $"{inner}    return {Root}.HeroTotals.Read<T>(Store, Owner, field);\n{inner}}}\n"
+                    : $"{inner}    return Store.Get<T>(Owner, field);\n{inner}}}\n");
+            }
+
+            foreach (var field in common)
+            {
+                // A hero starts at level 1: its level is not declared, so its Fields has none (UnitDefault.Level reads 1).
+                if (hero && field.Id == "ulev")
+                {
+                    continue;
+                }
+
+                text.Append('\n');
+                if (SharedFields.MemberOf(kind, field.Id) is { } member)
+                {
+                    AppendSharedProperty(text, kind, field, member, hero, core != null, inner);
+                }
+                else
+                {
+                    AppendProperty(text, field, inner);
+                }
+            }
+
+            var also = kind == ObjectKind.Unit && !hero ? $", {Root}.StandardHero.FieldTypes" : string.Empty;
+            text.Append('\n');
+            text.Append($"{inner}/// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given the fields can call it; the build allows it in a constructor, or in a method only constructors call.</summary>\n");
+            text.Append($"{inner}public void Set(string field, object value)\n{inner}{{\n");
+            text.Append($"{inner}    Store.PutRaw(field, {Root}.FieldChecks.Value({Literal(outer)}, fieldTypes, Owner, field, value{also}));\n{inner}}}\n\n");
+            text.Append($"{inner}/// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>\n");
+            text.Append($"{inner}public void Set(string field, int level, object value)\n{inner}{{\n");
+            text.Append($"{inner}    Store.PutLevel(field, level, {Root}.FieldChecks.LevelValue({Literal(outer)}, fieldTypes, Owner, field, level, value{also}));\n{inner}}}\n");
+            text.Append(Indented(Describe(kind), "    "));
+            text.Append($"{indent}}}\n");
+            return;
+        }
+
+        text.Append($"{indent}{header} : {Root}.{KindBase(kind, false)}.Fields\n{indent}{{\n");
+        text.Append($"{inner}internal Fields({ownerType} owner)\n{inner}    : base(owner)\n{inner}{{\n{inner}}}\n");
+        foreach (var field in own)
+        {
+            text.Append('\n');
+            AppendProperty(text, field, inner);
+        }
+
+        text.Append($"{indent}}}\n");
+    }
+
+    /// <summary>
+    /// A shared field's property on <c>Fields</c>: named as its live member, with the rules a property of it carries
+    /// (<see cref="RuleAttributes"/>), and typed as the member is. It hides the core default's property of the same name
+    /// (<paramref name="hides"/>); a hero's most life, most mana and starting mana read and put the totals it starts with, and
+    /// a hero has no level.
+    /// </summary>
+    private static void AppendSharedProperty(StringBuilder text, ObjectKind kind, Field field, string member, bool hero, bool hides, string indent)
+    {
+        var id = Literal(field.Id);
+        var type = MemberType(member, field);
+        var label = field.Rules.Label == null ? string.Empty : $", Label = {Literal(field.Rules.Label)}";
+        text.Append($"{indent}/// <summary>{FieldSummary(field)}</summary>\n");
+        text.Append($"{indent}[{Root}.Field({id}{label})]\n");
+        foreach (var rule in RuleAttributes(field))
+        {
+            text.Append(indent).Append(rule).Append('\n');
+        }
+
+        var cast = type == "float" && PropertyType(field) == "int" ? "(int)" : string.Empty;
+        string get;
+        string set;
+        if (hero && SharedFields.HeroSetsById(field.Id))
+        {
+            get = $"{Root}.HeroTotals.Read<{PropertyType(field)}>(Store, Owner, {id})";
+            set = $"Store.PutTotal({id}, {cast}value)";
+        }
+        else
+        {
+            get = $"Store.Get<{PropertyType(field)}>(Owner, {id})";
+            set = $"Store.Put({id}, {cast}value)";
+        }
+
+        text.Append($"{indent}public {(hides ? "new " : string.Empty)}{type} {member}\n{indent}{{\n");
+        text.Append($"{indent}    get {{ return {get}; }}\n");
+        text.Append($"{indent}    set {{ {set}; }}\n");
+        text.Append($"{indent}}}\n");
+    }
+
+    /// <summary>The type of a shared field's property: the live member's, which is a float for most life, most mana and mana where the data holds whole numbers.</summary>
+    private static string MemberType(string member, Field field)
+    {
+        return (member == "MaxLife" || member == "MaxMana" || member == "Mana") && field.Type == FieldType.Int ? "float" : PropertyType(field);
     }
 
     /// <summary>
@@ -167,10 +288,10 @@ public static class ObjectsWriter
                     + "        /// learn text with every level's values (<c>75/150/225</c>). It reads the fields as they are when it is called, so it\n"
                     + "        /// comes after the values it shows; a tooltip set after it wins.\n"
                     + "        /// </summary>\n"
-                    + $"        protected void Describe(string name, {text})\n        {{\n"
+                    + $"        public void Describe(string name, {text})\n        {{\n"
                     + $"            Describe(name, text, {Root}.TipLines.None);\n        }}\n\n"
                     + "        /// <summary>Writes the four tooltips from one text, with lines under it from the ability's own fields (<c>Cooldown: 8 seconds</c>).</summary>\n"
-                    + $"        protected void Describe(string name, {text}, {Root}.TipLines lines)\n        {{\n"
+                    + $"        public void Describe(string name, {text}, {Root}.TipLines lines)\n        {{\n"
                     + "            var count = global::System.Math.Max(1, LevelCount);\n"
                     + $"            global::System.Func<{Root}.Tip, string> linesOf = tip => {Root}.Tip.AbilityLines(tip, lines, ManaCost, Cooldown, Range, Area, Duration);\n"
                     + $"            Tooltip = Levels({Root}.Tip.AbilityTitles(name, count, HeroAbility || count > 1));\n"
@@ -178,28 +299,28 @@ public static class ObjectsWriter
                     + $"            TooltipLearn = {Root}.Tip.LearnTitle(name);\n"
                     + $"            TooltipLearnExtended = {Root}.Tip.Learn(count, text, lines, linesOf);\n        }}\n\n"
                     + "        /// <summary>Writes the four tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title of every level in place of the one it makes.</summary>\n"
-                    + $"        protected void Describe(string name, {text}, string title)\n        {{\n"
+                    + $"        public void Describe(string name, {text}, string title)\n        {{\n"
                     + "            Describe(name, text);\n"
                     + "            Tooltip = PerLevel(level => title);\n        }\n";
             case ObjectKind.Item:
                 return "\n"
                     + "        /// <summary>Writes the tooltips from one text: <c>Purchase Potion of Healing</c> as the title, and the text, with <c>tip.Number(250)</c> a number in gold.</summary>\n"
-                    + $"        protected void Describe(string name, {text})\n        {{\n"
+                    + $"        public void Describe(string name, {text})\n        {{\n"
                     + "            Tooltip = \"Purchase \" + name;\n"
                     + $"            TooltipExtended = {Root}.Tip.Texts(1, text)[0];\n        }}\n\n"
                     + "        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title in place of <c>Purchase</c> and the name.</summary>\n"
-                    + $"        protected void Describe(string name, {text}, string title)\n        {{\n"
+                    + $"        public void Describe(string name, {text}, string title)\n        {{\n"
                     + "            Describe(name, text);\n"
                     + "            Tooltip = title;\n        }\n";
             case ObjectKind.Upgrade:
                 return "\n"
                     + "        /// <summary>Writes the tooltips from one text: each level's title, <c>Upgrade to Steel Forged Swords</c> from that level's name, and each level's text.</summary>\n"
-                    + $"        protected void Describe({Root}.Levels<string> name, {text})\n        {{\n"
+                    + $"        public void Describe({Root}.Levels<string> name, {text})\n        {{\n"
                     + "            var count = global::System.Math.Max(1, LevelCount);\n"
                     + $"            Tooltip = Levels({Root}.Tip.UpgradeTitles(name, count));\n"
                     + $"            TooltipExtended = Levels({Root}.Tip.Texts(count, text));\n        }}\n\n"
                     + "        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title of every level in place of the ones it makes.</summary>\n"
-                    + $"        protected void Describe({Root}.Levels<string> name, {text}, string title)\n        {{\n"
+                    + $"        public void Describe({Root}.Levels<string> name, {text}, string title)\n        {{\n"
                     + "            Describe(name, text);\n"
                     + "            Tooltip = PerLevel(level => title);\n        }\n";
             default:
@@ -283,14 +404,18 @@ public static class ObjectsWriter
                 text.Append($"{indent}    }}\n");
             }
 
-            for (var p = 0; p < own.Count; p++)
+            if (own.Count > 0)
             {
-                if (p > 0 || lines.Count > 0)
+                // An ability with fields of its own: its Fields adds a property for each, and its Default is that.
+                if (lines.Count > 0)
                 {
                     text.Append('\n');
                 }
 
-                AppendProperty(text, own[p], indent + "    ");
+                text.Append($"{indent}    private Fields? defaults;\n\n");
+                text.Append($"{indent}    /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>\n");
+                text.Append($"{indent}    public new Fields Default => defaults ??= new Fields(this);\n\n");
+                AppendFieldsClass(text, ObjectKind.Ability, name.Name, null, Array.Empty<Field>(), Array.Empty<Field>(), false, indent + "    ", "public new class Fields", name.Name, own);
             }
 
             text.Append($"{indent}}}\n");
@@ -303,90 +428,6 @@ public static class ObjectsWriter
 
         text.Append("}\n");
         return text.ToString();
-    }
-
-    /// <summary>
-    /// The members of a kind base whose kind has shared fields: <c>Default</c> typed as the kind base for a unit or an item
-    /// (a destructable has no default object), the hooks a shared member reads and puts its declared value through, and for
-    /// <c>StandardHero</c> the totals of its life and mana.
-    /// </summary>
-    private static void AppendSharedMembers(StringBuilder text, ObjectKind kind, string name, bool hero)
-    {
-        var declared = $"{Root}.FieldChecks.Declared(fieldTypes, field, value)";
-        if (hero)
-        {
-            text.Append("\n        /// <summary>The totals of most life, most mana and starting mana the hero's class put by their live names, by field id; the build reads them.</summary>\n");
-            text.Append("        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Totals => Fields.Totals;\n");
-        }
-
-        text.Append('\n');
-        if (kind == ObjectKind.Unit || kind == ObjectKind.Item)
-        {
-            text.Append("        /// <summary>The default object of the type, as the runtime class gives it, with every field of the kind.</summary>\n");
-            text.Append($"        public new {Root}.{name} Default => ({Root}.{name})base.Default;\n\n");
-        }
-
-        if (hero)
-        {
-            text.Append("        /// <summary>A shared field's declared value, which its live member reads with no handle: most life, most mana and starting mana as the totals the hero starts with.</summary>\n");
-            text.Append("        protected override T DeclaredValue<T>(string field)\n        {\n");
-            text.Append($"            return {Root}.HeroTotals.Read<T>(Fields, this, field);\n        }}\n\n");
-            text.Append("        /// <summary>Puts a shared field's value, which its live member does when set with no handle: most life, most mana and starting mana as totals; a hero's level is not declared.</summary>\n");
-            text.Append("        protected override void Declare(string field, object value)\n        {\n");
-            text.Append("            if (field == \"ulev\")\n            {\n");
-            text.Append("                throw new global::System.InvalidOperationException(\"a hero starts at level 1; its level is not declared\");\n            }\n\n");
-            text.Append($"            if ({Root}.HeroTotals.Holds(field))\n            {{\n");
-            text.Append($"                Fields.PutTotal(field, {declared});\n                return;\n            }}\n\n");
-            text.Append($"            Fields.Put(field, {declared});\n        }}\n");
-            return;
-        }
-
-        text.Append("        /// <summary>A shared field's declared value, which its live member reads with no handle.</summary>\n");
-        text.Append("        protected override T DeclaredValue<T>(string field)\n        {\n");
-        text.Append("            return Fields.Get<T>(this, field);\n        }\n\n");
-        text.Append("        /// <summary>Puts a shared field's value, which its live member does when set with no handle.</summary>\n");
-        text.Append("        protected override void Declare(string field, object value)\n        {\n");
-        text.Append($"            Fields.Put(field, {declared});\n        }}\n");
-    }
-
-    /// <summary>
-    /// The <c>[SharedField]</c> of a shared field, with the rules a property of it would carry (<see cref="RuleAttributes"/>):
-    /// its label, its range with <c>HasLimits</c>, <c>NonNegative</c> and <c>Required</c>, and in <c>Holds</c> the type its
-    /// live member's value is declared in.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The field has a rule or a type <c>[SharedField]</c> cannot carry.</exception>
-    private static string SharedFieldAttribute(Field field, string member)
-    {
-        var rules = field.Rules;
-        if (rules.MaxLength.HasValue || rules.MaxEntries.HasValue || field.PerLevel || field.Type == FieldType.Choice)
-        {
-            throw new InvalidOperationException($"shared field {field.Id} has a rule or a type [SharedField] cannot carry");
-        }
-
-        var text = new StringBuilder($"[{Root}.SharedField({Literal(field.Id)}, {Literal(member)}");
-        if (rules.Label != null)
-        {
-            text.Append($", Label = {Literal(rules.Label)}");
-        }
-
-        if (IsLimited(field))
-        {
-            text.Append(rules.Min.HasValue ? $", Min = {Number(rules.Min.Value)}" : "");
-            text.Append(rules.Max.HasValue ? $", Max = {Number(rules.Max.Value)}" : "");
-            text.Append(", HasLimits = true");
-        }
-
-        if (IsNumber(field) && rules.NoNegative)
-        {
-            text.Append(", NonNegative = true");
-        }
-
-        if (rules.Required)
-        {
-            text.Append(", Required = true");
-        }
-
-        return text.Append($", Holds = typeof({PropertyType(field)}))]").ToString();
     }
 
     // "The standard objects of the group Human.", "The standard units of the group Human.", "The standard items."
@@ -699,19 +740,19 @@ public static class ObjectsWriter
         text.Append($"{indent}public {PropertyType(field)} {field.Name}\n{indent}{{\n");
         if (field.Type == FieldType.ObjectList)
         {
-            text.Append($"{indent}    get {{ return Fields.GetList<{element}>(this, {id}); }}\n");
+            text.Append($"{indent}    get {{ return Store.GetList<{element}>(Owner, {id}); }}\n");
         }
         else if (field.Type == FieldType.ObjectRef)
         {
-            var getRef = field.PerLevel ? $"GetRefLevels<{element}>(this, {id})" : $"GetRef<{element}>({id})";
-            text.Append($"{indent}    get {{ return Fields.{getRef}; }}\n");
+            var getRef = field.PerLevel ? $"GetRefLevels<{element}>(Owner, {id})" : $"GetRef<{element}>({id})";
+            text.Append($"{indent}    get {{ return Store.{getRef}; }}\n");
         }
         else
         {
-            var get = field.PerLevel ? $"GetLevels<{element}>(this, {id})" : $"Get<{element}>(this, {id})";
-            text.Append($"{indent}    get {{ return Fields.{get}; }}\n");
+            var get = field.PerLevel ? $"GetLevels<{element}>(Owner, {id})" : $"Get<{element}>(Owner, {id})";
+            text.Append($"{indent}    get {{ return Store.{get}; }}\n");
             // Public, so that a setup helper shared by classes with different bases can set it; the build's SetterScan keeps the sets to constructors.
-            text.Append($"{indent}    set {{ Fields.Put({id}, value); }}\n");
+            text.Append($"{indent}    set {{ Store.Put({id}, value); }}\n");
         }
 
         text.Append($"{indent}}}\n");
@@ -893,6 +934,21 @@ public static class ObjectsWriter
                 throw new InvalidOperationException($"{owner}: fields {seen[field.Name]} and {field.Id} are both named {field.Name}");
             }
         }
+    }
+
+    // The text with each line that has anything on it moved right.
+    private static string Indented(string text, string by)
+    {
+        var lines = text.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Length > 0)
+            {
+                lines[i] = by + lines[i];
+            }
+        }
+
+        return string.Join("\n", lines);
     }
 
     private static string Describe(ObjectKind kind, bool hero)

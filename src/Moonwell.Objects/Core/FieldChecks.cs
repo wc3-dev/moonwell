@@ -32,20 +32,6 @@ namespace Moonwell.Objects
             return value;
         }
 
-        /// <summary>
-        /// The value a shared member declares, in the type its field holds: a float put into an int field truncated, as the live
-        /// setters do; anything else as it is, its rules checked when it is put.
-        /// </summary>
-        internal static object Declared(IReadOnlyDictionary<string, Type> held, string field, object value)
-        {
-            if (value is float number && held.TryGetValue(field, out var type) && type == typeof(int))
-            {
-                return (int)number;
-            }
-
-            return value;
-        }
-
         /// <summary>Gives <paramref name="value"/> when <paramref name="target"/> has <paramref name="field"/> and it is of the type one level of the field holds; else throws naming the field.</summary>
         internal static object LevelValue(string owner, IReadOnlyDictionary<string, Type> held, object target, string field, int level, object? value, IReadOnlyDictionary<string, Type>? also = null)
         {
@@ -86,7 +72,8 @@ namespace Moonwell.Objects
                 throw new ArgumentException(owner + " has no field " + field, "field");
             }
 
-            if (!PropertyFieldsOf(target.GetType()).Contains(field))
+            // A hero's level has no property, as a hero starts at level 1; its standard class puts the data's level by id.
+            if (!PropertyFieldsOf(target.GetType()).Contains(field) && !(field == "ulev" && target is Moonwell.Hero))
             {
                 throw new ArgumentException(StandardClassOf(target.GetType(), owner) + " has no field " + field + ", which other abilities have", "field");
             }
@@ -94,7 +81,7 @@ namespace Moonwell.Objects
             return type;
         }
 
-        /// <summary>The ids of the fields that the standard classes in <paramref name="type"/>'s base chain have as properties, and of its shared fields.</summary>
+        /// <summary>The ids of the fields that the <c>Fields</c> classes nested in the standard classes of <paramref name="type"/>'s base chain have as properties.</summary>
         private static HashSet<string> PropertyFieldsOf(Type type)
         {
             lock (propertyFields)
@@ -111,22 +98,15 @@ namespace Moonwell.Objects
         private static HashSet<string> ReadPropertyFields(Type type)
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-#if !MOONWELL_LUA
-            // A shared field has no property: its id is on the attribute of a class in the chain.
-            foreach (SharedFieldAttribute shared in type.GetCustomAttributes(typeof(SharedFieldAttribute), true))
-            {
-                ids.Add(shared.Id);
-            }
-#endif
-
             for (var parent = type; parent != null; parent = parent.BaseType)
             {
-                if (parent.Assembly != typeof(FieldChecks).Assembly)
+                var fields = parent.GetNestedType("Fields", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (fields == null)
                 {
                     continue;
                 }
 
-                foreach (var property in parent.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                foreach (var property in fields.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 {
                     var attribute = property.GetCustomAttribute<FieldAttribute>(false);
                     if (attribute != null)

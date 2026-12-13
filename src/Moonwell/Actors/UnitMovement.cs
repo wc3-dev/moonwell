@@ -186,7 +186,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<float>("umvh");
+                    return lastFlyHeight;
                 }
 
                 if (IsGone)
@@ -215,7 +215,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("umvh", value);
                     return;
                 }
 

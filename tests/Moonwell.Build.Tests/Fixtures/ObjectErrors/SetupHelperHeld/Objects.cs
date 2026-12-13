@@ -9,19 +9,19 @@ namespace SetupHelperHeld
 
     public static class Clan
     {
-        public static void Cost(StandardUnit unit, int gold)
+        public static void Cost(StandardUnit.Fields fields, int gold)
         {
-            unit.GoldCost = gold;
+            fields.GoldCost = gold;
         }
     }
 
     public class Guard : Moonwell.Objects.Human.Units.Footman
     {
-        public static System.Action<StandardUnit, int>? Later;
+        public static System.Action<StandardUnit.Fields, int>? Later;
 
         public Guard()
         {
-            Clan.Cost(this, 111);
+            Clan.Cost(Default, 111);
 
             // Held as a delegate, the helper can be called at any time in the game.
             Later = Clan.Cost;

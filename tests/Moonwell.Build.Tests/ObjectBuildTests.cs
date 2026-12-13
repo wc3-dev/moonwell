@@ -391,7 +391,7 @@ namespace Moonwell.Build.Tests
             var copy = folders.TemporaryCopyOfSample();
             File.WriteAllText(
                 Path.Combine(copy, "Apothecary.cs"),
-                "namespace Sample\n{\n    [Moonwell.Objects.ObjectId(\"fapo\")]\n    public sealed class Apothecary : Moonwell.Objects.Human.Units.Footman\n    {\n        public Apothecary() { MaxLife = 905; }\n    }\n}\n");
+                "namespace Sample\n{\n    [Moonwell.Objects.ObjectId(\"fapo\")]\n    public sealed class Apothecary : Moonwell.Objects.Human.Units.Footman\n    {\n        public Apothecary() { Default.MaxLife = 905; }\n    }\n}\n");
             SetData(copy, "Melee", "FrozenThrone");
 
             Assert.True(File.Exists(MapBuild.Run(copy, new BuildOptions(), TextWriter.Null)));
@@ -434,7 +434,7 @@ namespace Moonwell.Build.Tests
             var copy = folders.TemporaryCopyOfSample();
             File.WriteAllText(
                 Path.Combine(copy, "Frenzy.cs"),
-                "namespace Sample\n{\n    [Moonwell.Objects.Replaces]\n    public sealed class Prioritize : Moonwell.Objects.Undead.Abilities.Prioritize\n    {\n        public Prioritize()\n        {\n            Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.Replaces]\n    public sealed class Incite : Moonwell.Objects.Undead.Abilities.InciteUnholyFrenzy\n    {\n        public Incite()\n        {\n            Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.ObjectId(\"B0M1\", Carrier = \"A0M2\")]\n    public sealed class Marked : Moonwell.Objects.Undead.Buffs.UnholyFrenzy\n    {\n        public Marked()\n        {\n            TooltipExtended = \"Marked\";\n        }\n    }\n}\n");
+                "namespace Sample\n{\n    [Moonwell.Objects.Replaces]\n    public sealed class Prioritize : Moonwell.Objects.Undead.Abilities.Prioritize\n    {\n        public Prioritize()\n        {\n            Default.Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.Replaces]\n    public sealed class Incite : Moonwell.Objects.Undead.Abilities.InciteUnholyFrenzy\n    {\n        public Incite()\n        {\n            Default.Buffs.Add<Marked>();\n        }\n    }\n\n    [Moonwell.Objects.ObjectId(\"B0M1\", Carrier = \"A0M2\")]\n    public sealed class Marked : Moonwell.Objects.Undead.Buffs.UnholyFrenzy\n    {\n        public Marked()\n        {\n            Default.TooltipExtended = \"Marked\";\n        }\n    }\n}\n");
 
             MapBuild.Run(copy, new BuildOptions(), TextWriter.Null);
 
@@ -515,36 +515,6 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_units_level_set_in_a_map_without_objects_fails_the_build()
-        {
-            // The build reads no declarations of a map without Moonwell.Objects, but the game has no setter of a unit's level.
-            var copy = folders.TemporaryCopyOfSample();
-            File.Delete(Path.Combine(copy, "Objects.cs"));
-            var project = Path.Combine(copy, "Sample.csproj");
-            File.WriteAllText(project, Regex.Replace(File.ReadAllText(project), @"[ \t]*<ProjectReference [^>]*Moonwell\.Objects\.csproj"" />\r?\n", string.Empty));
-            // MW0015 reports the same set while compiling; the pragma leaves it to the build's own check.
-            File.WriteAllText(Path.Combine(copy, "Drill.cs"), """
-                #pragma warning disable MW0015
-                using Moonwell;
-
-                namespace Sample
-                {
-                    public sealed class Drill : GameComponent
-                    {
-                        public override void OnUnitDied(Unit dying, Unit? killer)
-                        {
-                            dying.Level = 2;
-                        }
-                    }
-                }
-                """);
-
-            var error = Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), new StringWriter()));
-
-            Assert.Equal("Sample.Drill.OnUnitDied sets Level; a unit's level is set only in its declared class's constructor", error.Message);
-        }
-
-        [Fact]
         public void a_class_nested_in_the_map_and_a_using_static_of_a_group_build()
         {
             var copy = folders.TemporaryCopyOfSample();
@@ -560,7 +530,7 @@ namespace Moonwell.Build.Tests
                         {
                             public Fireball()
                             {
-                                Damage = Levels(10f, 20f, 30f);
+                                Default.Damage = Levels(10f, 20f, 30f);
                             }
                         }
                     }
@@ -583,13 +553,13 @@ namespace Moonwell.Build.Tests
                 namespace Sample
                 {
                     [Moonwell.Objects.ObjectId("H001")]
-                    [Moonwell.Objects.BeyondLimits(nameof(MaxLife))]
+                    [Moonwell.Objects.BeyondLimits(nameof(Fields.MaxLife))]
                     public sealed class Arthas : Moonwell.Objects.Human.Units.Paladin
                     {
                         public Arthas()
                         {
-                            MaxLife = 600000;
-                            DeathType = Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
+                            Default.MaxLife = 600000;
+                            Default.DeathType = Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
                         }
                     }
                 }
@@ -619,9 +589,9 @@ namespace Moonwell.Build.Tests
                     {
                         public Arthas()
                         {
-                            MaxLife = 800;
-                            MaxMana = 400;
-                            Mana = 300;
+                            Default.MaxLife = 800;
+                            Default.MaxMana = 400;
+                            Default.Mana = 300;
                         }
                     }
                 }
@@ -648,7 +618,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Arthas()
                         {
-                            MaxLife = 800;
+                            Default.MaxLife = 800;
                         }
                     }
                 }
@@ -738,7 +708,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Sturdy()
                         {
-                            MaxLife = 800.7f;
+                            Default.MaxLife = 800.7f;
                         }
                     }
                 }
@@ -869,7 +839,7 @@ namespace Moonwell.Build.Tests
 
             Assert.Throws<BuildException>(() => MapBuild.Run(copy, new BuildOptions(), log));
 
-            Assert.Contains("error MW0012: 'Life' is the unit's value in the game: a unit starts with full life; set MaxLife", log.ToString());
+            Assert.Contains("error MW0012: 'Life' is the unit's value in the game: a unit starts with full life; set Default.MaxLife", log.ToString());
         }
 
         [Fact]
@@ -885,7 +855,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Arthas()
                         {
-                            AttackType = Moonwell.Objects.AttackType.Magic;
+                            Default.AttackType = Moonwell.Objects.AttackType.Magic;
                         }
                     }
                 }
@@ -1024,7 +994,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Arthas()
                         {
-                            Set("unam", "Arthas");
+                            Default.Set("unam", "Arthas");
                         }
                     }
                 }
@@ -1049,7 +1019,7 @@ namespace Moonwell.Build.Tests
             var stubs = StubsWith("""
                 public static class Names
                 {
-                    public static readonly string Life = nameof(Moonwell.Objects.Human.Units.Paladin.GoldCost);
+                    public static readonly string Life = nameof(Moonwell.Objects.Human.Units.Paladin.Fields.GoldCost);
                 }
                 """);
 
@@ -1062,7 +1032,7 @@ namespace Moonwell.Build.Tests
             var stubs = StubsWith("""
                 public static class Names
                 {
-                    public static readonly string Cost = nameof(Moonwell.Objects.Orc.Units.Grunt.GoldCost);
+                    public static readonly string Cost = nameof(Moonwell.Objects.Orc.Units.Grunt.Fields.GoldCost);
                 }
                 """);
 
@@ -1077,7 +1047,7 @@ namespace Moonwell.Build.Tests
                 [Moonwell.Objects.ObjectId("h002")]
                 public sealed class Squire : Moonwell.Objects.Human.Units.Footman
                 {
-                    public static readonly string Method = nameof(Set);
+                    public static readonly string Method = nameof(Default.Set);
                 }
                 """);
 
@@ -1093,9 +1063,9 @@ namespace Moonwell.Build.Tests
                 public static class Names
                 {
                 #if DEBUG
-                    public static readonly string Cost = nameof(Moonwell.Objects.Human.Units.Paladin.GoldCost);
+                    public static readonly string Cost = nameof(Moonwell.Objects.Human.Units.Paladin.Fields.GoldCost);
                 #else
-                    public static readonly string Cost = nameof(Moonwell.Objects.Human.Units.Paladin.LumberCost);
+                    public static readonly string Cost = nameof(Moonwell.Objects.Human.Units.Paladin.Fields.LumberCost);
                 #endif
                 }
                 """, release: true);

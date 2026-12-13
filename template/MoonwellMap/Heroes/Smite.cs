@@ -9,9 +9,9 @@ namespace MoonwellMap.Heroes
     {
         public Smite()
         {
-            Name = "Smite";
-            Damage = Levels(75f, 150f, 225f);
-            Describe("Smite", tip => $"Deals {tip[Damage]} damage and stuns the target.");
+            Default.Name = "Smite";
+            Default.Damage = Levels(75f, 150f, 225f);
+            Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage and stuns the target.");
         }
 
         public override void OnCast(Cast cast)

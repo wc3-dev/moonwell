@@ -20,11 +20,12 @@ namespace Moonwell.Build
         private const string ObjectsNamespace = "Moonwell.Objects";
         private const string GameValueAttributeName = "Moonwell.Objects.GameValueAttribute";
         private const string FieldRuleExceptionName = "FieldRuleException";
+        private const string FieldsName = "Fields";
 
         // The attributes of Moonwell.Objects whose files are inside #if !MOONWELL_LUA: a map may name them, so CSharp.lua gets stubs.
         private static readonly HashSet<string> RuleAttributes = new HashSet<string>(StringComparer.Ordinal)
         {
-            "BeyondLimitsAttribute", "LimitsAttribute", "ListedValuesAttribute", "MaxEntriesAttribute", "MaxLengthAttribute", "NonNegativeAttribute", "NumberListAttribute", "RequiredAttribute", "SharedFieldAttribute",
+            "BeyondLimitsAttribute", "LimitsAttribute", "ListedValuesAttribute", "MaxEntriesAttribute", "MaxLengthAttribute", "NonNegativeAttribute", "NumberListAttribute", "RequiredAttribute",
         };
 
         private const BindingFlags DeclaredMembers =
@@ -178,14 +179,50 @@ namespace Moonwell.Build
         /// </summary>
         /// <param name="type">The class, loaded in the build's load context.</param>
         /// <param name="names">The names of the members to keep; a property by its own name.</param>
+        /// <param name="fieldNames">The names of the members to keep of the class's nested <c>Fields</c>, the type of its <c>Default</c>; null to leave it out.</param>
         /// <returns>The class's C#, indented for a namespace block.</returns>
-        internal static string Class(Type type, IReadOnlySet<string> names)
+        internal static string Class(Type type, IReadOnlySet<string> names, IReadOnlySet<string>? fieldNames = null)
         {
             var text = new StringBuilder();
             text.Append("    /// @CSharpLua.Ignore\n");
             text.Append("    public ").Append(type.IsAbstract ? "abstract " : string.Empty).Append("class ").Append(type.Name)
                 .Append(" : ").Append(TypeName(type.BaseType!)).Append("\n    {\n");
             var separator = string.Empty;
+            var fields = fieldNames == null ? null : type.GetNestedType(FieldsName, BindingFlags.Public | BindingFlags.DeclaredOnly);
+            if (fields != null)
+            {
+                // The type of the class's Default: every class that has one is written, so that a class's has its base's to inherit.
+                text.Append("        /// @CSharpLua.Ignore\n");
+                text.Append("        public ").Append(fields.BaseType!.IsNested ? "new " : string.Empty).Append("class ").Append(FieldsName)
+                    .Append(fields.BaseType == typeof(object) ? string.Empty : " : " + TypeName(fields.BaseType)).Append("\n        {\n");
+                // A class of the core a Fields inherits (UnitDefault) has a constructor that takes its owner, which a stub hands nothing.
+                var owned = fields.BaseType.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(one => one.IsFamily && one.GetParameters().Length == 1);
+                if (owned != null)
+                {
+                    text.Append("            public Fields() : base((").Append(TypeName(owned.GetParameters()[0].ParameterType)).Append(")null) { }\n\n");
+                }
+
+                var inner = string.Empty;
+                foreach (var member in fields.GetMembers(DeclaredMembers).Where(member => fieldNames!.Contains(member.Name)).OrderBy(member => member.MetadataToken))
+                {
+                    if (member is PropertyInfo property)
+                    {
+                        text.Append(inner);
+                        WriteProperty(text, property, "            ");
+                        inner = "\n";
+                    }
+                    else if (member is MethodInfo method && !method.IsSpecialName)
+                    {
+                        text.Append(inner);
+                        WriteMethod(text, method, "            ");
+                        inner = "\n";
+                    }
+                }
+
+                text.Append("        }\n");
+                separator = "\n";
+            }
+
             foreach (var member in type.GetMembers(DeclaredMembers).Where(member => names.Contains(member.Name)).OrderBy(member => member.MetadataToken))
             {
                 if (member is PropertyInfo property)
@@ -272,36 +309,36 @@ namespace Moonwell.Build
             return methods;
         }
 
-        private static void WriteProperty(StringBuilder text, PropertyInfo property)
+        private static void WriteProperty(StringBuilder text, PropertyInfo property, string indent = "        ")
         {
             var getter = property.GetGetMethod(true);
             var setter = property.GetSetMethod(true);
             var first = (getter ?? setter)!;
             var access = Access(first);
-            if (property.Name == "Default" && Hides(property))
+            if (property.Name == "Default" && property.PropertyType.Name == FieldsName)
             {
-                // A kind base's Default, typed as the kind base, is the default object the core's Default gives. CSharp.lua renames
-                // the core's getters of Default for this one (getDefault1, getDefault2, in an order of its own), so the call reads
-                // it by the class instead: Widget.Default<T>() of the object's class, the same object.
-                text.Append("        /// @CSharpLua.Get = \"Moonwell.Widget.Default(getmetatable({this}))\"\n");
+                // A class's Default, typed as its Fields, is the table of the class's values (MoonwellDefault in moonwell.lua). CSharp.lua
+                // renames the getters of the Default that each class hides (getDefault1, getDefault2, in an order of its own), so the
+                // call reads it by the class instead.
+                text.Append(indent).Append("/// @CSharpLua.Get = \"MoonwellDefault(getmetatable({this}))\"\n");
             }
 
-            text.Append("        ").Append(access).Append(first.IsStatic ? " static " : " ").Append(Hides(property) ? "new " : string.Empty)
-                .Append(TypeName(property.PropertyType)).Append(' ').Append(property.Name).Append("\n        {\n");
+            text.Append(indent).Append(access).Append(first.IsStatic ? " static " : " ").Append(Hides(property) ? "new " : string.Empty)
+                .Append(TypeName(property.PropertyType)).Append(' ').Append(property.Name).Append('\n').Append(indent).Append("{\n");
             if (getter != null)
             {
-                text.Append("            ").Append(Access(getter) == access ? string.Empty : Access(getter) + " ").Append("get { return default; }\n");
+                text.Append(indent).Append("    ").Append(Access(getter) == access ? string.Empty : Access(getter) + " ").Append("get { return default; }\n");
             }
 
             if (setter != null)
             {
-                text.Append("            ").Append(Access(setter) == access ? string.Empty : Access(setter) + " ").Append("set { }\n");
+                text.Append(indent).Append("    ").Append(Access(setter) == access ? string.Empty : Access(setter) + " ").Append("set { }\n");
             }
 
-            text.Append("        }\n");
+            text.Append(indent).Append("}\n");
         }
 
-        // A property that hides one of its base's, as a kind base's Default typed as the kind base: written with new, as declared.
+        // A property that hides one of its base's, as a class's Default typed as its Fields: written with new, as declared.
         private static bool Hides(PropertyInfo property)
         {
             var accessor = (property.GetGetMethod(true) ?? property.GetSetMethod(true))!;
@@ -315,9 +352,9 @@ namespace Moonwell.Build
             return method.IsVirtual && method.GetBaseDefinition().DeclaringType != method.DeclaringType;
         }
 
-        private static void WriteMethod(StringBuilder text, MethodInfo method)
+        private static void WriteMethod(StringBuilder text, MethodInfo method, string indent = "        ")
         {
-            text.Append("        ").Append(Access(method)).Append(method.IsStatic ? " static " : " ").Append(IsOverride(method) ? "override " : string.Empty)
+            text.Append(indent).Append(Access(method)).Append(method.IsStatic ? " static " : " ").Append(IsOverride(method) ? "override " : string.Empty)
                 .Append(TypeName(method.ReturnType)).Append(' ').Append(method.Name);
             if (method.IsGenericMethodDefinition)
             {

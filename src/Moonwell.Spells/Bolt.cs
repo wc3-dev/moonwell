@@ -11,7 +11,7 @@ namespace Moonwell.Spells
         protected Bolt()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.UnitTarget;
+            Default.TargetType = ChannelType.UnitTarget;
 #endif
         }
 

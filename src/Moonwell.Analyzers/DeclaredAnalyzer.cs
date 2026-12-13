@@ -14,22 +14,21 @@ namespace Moonwell.Analyzers;
 /// Rejects the game's live values and actions in the constructor of a declared object class (MW0012): a class that
 /// inherits <c>StandardUnit</c>, <c>StandardHero</c>, <c>StandardItem</c> or <c>StandardDestructable</c>, whose constructor
 /// the build runs with no game. A member of <c>Unit</c>, <c>Hero</c>, <c>Item</c> or <c>Destructable</c> on the object
-/// itself is reported, except <c>Components</c> and the live members a declared field shares (<c>MaxMana</c>,
-/// <c>Name</c>, <c>Strength</c>, <c>Charges</c>, a destructable's <c>MaxLife</c>), which there are the
-/// class's declared values; a hero's <c>Level</c> is not one, since a hero starts at level 1 (its World Editor level, <c>ulev</c>, is <c>Set("ulev", ...)</c>).
-/// The class's own default object (<c>Default</c>, or <c>Unit.Default&lt;T&gt;()</c> of the class or a class under it) is
-/// what the constructor is making, and is reported too. Code in a lambda or a local function may run later in the game,
-/// and is left alone. Also MW0015: a unit's <c>Level</c>, which has no setter in the game, is set only in the constructor
-/// of its declared class. And MW0037: <c>Default&lt;T&gt;()</c>, declared on <c>Widget</c>, of a class that is not of the
-/// kind the call is written on, or of a destructable class, which has no default object. And MW0069: a static field or
-/// static property written in that constructor and read in a declared class's constructor, which the build's run would bake into the map.
+/// itself is reported, except <c>Components</c>. A member of the object is always the live value, so the fifteen that
+/// have a declared value too (<c>MaxLife</c>, <c>MaxMana</c>, <c>Mana</c>, <c>Level</c>, <c>Scale</c>, <c>FlyHeight</c>,
+/// <c>Name</c> and <c>Icon</c> of a unit; <c>Strength</c>, <c>Agility</c> and <c>Intelligence</c> of a hero; <c>Charges</c> and
+/// <c>Name</c> of an item; <c>MaxLife</c> and <c>Name</c> of a destructable) get a message that says to write
+/// <c>Default.</c> before them, which is where the constructor declares them. Code in a lambda or a local function may
+/// run later in the game, and is left alone. MW0054: a set through a <c>Default</c> anywhere but a declared class's
+/// constructor and a setup helper that is given the fields. And MW0069: a static field or static property written in that
+/// constructor and read in a declared class's constructor, which the build's run would bake into the map.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
 {
-    // The live members a declared field shares, by the runtime class that has them: in a declared class's constructor
-    // they are the class's declared values.
-    private static readonly Dictionary<string, HashSet<string>> SharedMembers = new()
+    // The live members that also have a declared value, by the runtime class that has them: a declared class's constructor sets
+    // the declared one on Default, and a bare name there is the live one.
+    private static readonly Dictionary<string, HashSet<string>> LiveNamed = new()
     {
         ["Unit"] = new HashSet<string> { "MaxLife", "MaxMana", "Mana", "Level", "Scale", "FlyHeight", "Name", "Icon" },
         ["Hero"] = new HashSet<string> { "Strength", "Agility", "Intelligence" },
@@ -46,112 +45,118 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterGameSyntaxNodeAction(Constructor, SyntaxKind.ConstructorDeclaration);
         context.RegisterGameSyntaxNodeAction(GameReached, SyntaxKind.ConstructorDeclaration);
-        context.RegisterGameOperationAction(LevelSet, OperationKind.PropertyReference);
-        context.RegisterGameSyntaxNodeAction(DefaultOfKind, SyntaxKind.InvocationExpression);
-        context.RegisterGameOperationAction(DefaultSet, OperationKind.PropertyReference, OperationKind.FieldReference);
+        context.RegisterGameOperationAction(DefaultSet, OperationKind.PropertyReference, OperationKind.Invocation);
         context.RegisterCompilationStartAction(StaticsInConstructors);
     }
 
-    // MW0054: unit.Default.MaxLife = 5, or Unit.Default<Champion>().Armor += 2; the class's own default in its constructor is MW0012.
+    // The methods of a field's list that change what it holds.
+    private static readonly HashSet<string> ListSetters = new() { "Add", "Append", "Clear", "Remove", "Replace", "Set" };
+
+    // MW0054: Default.MaxLife = 5, unit.Default.Armor += 2, Unit.DefaultOf<Champion>().Set("uarm", 2), Default.Abilities.Add<Smite>(), anywhere but a
+    // declared class's constructor (or a local function in it) and a setup helper, which is given the fields: its parameter is not a Default.
     private static void DefaultSet(OperationAnalysisContext context)
     {
-        var reference = (IMemberReferenceOperation)context.Operation;
-        var instance = reference.Instance;
-        while (instance is IConversionOperation or IParenthesizedOperation)
+        IOperation changed;
+        IOperation? holder;
+        switch (context.Operation)
         {
-            instance = instance is IConversionOperation conversion ? conversion.Operand : ((IParenthesizedOperation)instance).Operand;
+            case IPropertyReferenceOperation { Property.IsStatic: false } reference when IsWritten(reference):
+                changed = reference;
+                holder = reference.Instance;
+                break;
+            case IInvocationOperation { TargetMethod: { IsStatic: false } method, Instance: { } instance } call
+                when (IsFieldsType(method.ContainingType) && method.Name is "Set" or "Describe")
+                    || (IsObjects(method.ContainingType) && method.ContainingType.Name == "ObjectList" && ListSetters.Contains(method.Name)):
+                changed = call;
+                holder = instance;
+                break;
+            default:
+                return;
         }
 
-        var isDefault = instance switch
-        {
-            IPropertyReferenceOperation { Property: { Name: "Default", IsStatic: false } property } => IsRuntimeType(property.ContainingType) || IsKindBase(property.ContainingType),
-            IInvocationOperation { TargetMethod: { Name: "Default", IsStatic: true, TypeArguments.Length: 1 } method } => IsNamed(method.ContainingType, "Widget"),
-            _ => false,
-        };
-        if (!isDefault || !IsWritten(reference) || OwnInConstructor(instance!, context.ContainingSymbol))
+        var fields = FieldsOf(holder);
+        if (fields == null || fields is IParameterReferenceOperation)
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rules.DefaultSet, reference.Syntax.GetLocation(), reference.Syntax.ToString()));
+        if (!OwnInConstructor(fields, changed, context.ContainingSymbol))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.DefaultSet, changed.Syntax.GetLocation(), changed.Syntax.ToString()));
+        }
     }
 
-    // Whether a default object is the one a declared class's constructor is making: its Default, or Default<T>() of the class or one under it.
-    private static bool OwnInConstructor(IOperation instance, ISymbol container)
+    // The Fields-typed value a change is made on: the holder itself, or what a property of it or an At(level) of its list is read from.
+    private static IOperation? FieldsOf(IOperation? operation)
     {
-        if (container is not IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: { } type } || !IsDeclared(type))
+        while (operation != null)
         {
-            return false;
-        }
-
-        if (instance is IPropertyReferenceOperation { Instance: IInstanceReferenceOperation })
-        {
-            return true;
-        }
-
-        for (var at = (instance as IInvocationOperation)?.TargetMethod.TypeArguments[0] as INamedTypeSymbol; at != null; at = at.BaseType)
-        {
-            if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, type.OriginalDefinition))
+            while (operation is IConversionOperation or IParenthesizedOperation)
             {
-                return true;
+                operation = operation is IConversionOperation conversion ? conversion.Operand : ((IParenthesizedOperation)operation).Operand;
             }
-        }
 
-        return false;
-    }
-
-    // MW0037: Item.Default<Guard>() for a unit class, or Default<T>() of a destructable class through any type.
-    private static void DefaultOfKind(SyntaxNodeAnalysisContext context)
-    {
-        var invocation = (InvocationExpressionSyntax)context.Node;
-        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol { Name: "Default", IsStatic: true, TypeArguments.Length: 1 } method
-            || !IsNamed(method.ContainingType, "Widget") || method.TypeArguments[0] is not INamedTypeSymbol type)
-        {
-            return;
-        }
-
-        var kind = KindOf(type);
-        if (kind is null or "Destructable")
-        {
-            var what = kind == null ? "not a unit or item class" : "a destructable class";
-            context.ReportDiagnostic(Diagnostic.Create(Rules.DefaultKind, invocation.GetLocation(),
-                type.Name + " is " + what + ", which has no default object: only unit and item classes have one"));
-            return;
-        }
-
-        var written = invocation.Expression is MemberAccessExpressionSyntax access
-            ? context.SemanticModel.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol as INamedTypeSymbol
-            : null;
-        var writtenKind = written == null ? null : KindOf(written);
-        if (writtenKind is null or "Destructable" || writtenKind == kind || (writtenKind == "Unit" && kind == "Hero"))
-        {
-            return;
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(Rules.DefaultKind, invocation.GetLocation(),
-            type.Name + " is " + KindWord(kind) + " class, not " + KindWord(writtenKind) + " class: write " + kind + ".Default<" + type.Name + ">()"));
-    }
-
-    // The runtime kind a class belongs to: Hero, Unit, Item or Destructable; null for none of them.
-    private static string? KindOf(INamedTypeSymbol type)
-    {
-        for (var at = type; at != null; at = at.BaseType)
-        {
-            if (IsNamed(at, "Hero") || IsNamed(at, "Unit") || IsNamed(at, "Item") || IsNamed(at, "Destructable"))
+            if (operation == null || IsFieldsType(operation.Type as INamedTypeSymbol))
             {
-                return at.Name;
+                return operation;
             }
+
+            operation = operation switch
+            {
+                IPropertyReferenceOperation { Property.IsStatic: false } property => property.Instance,
+                IInvocationOperation { TargetMethod: { Name: "At", IsStatic: false }, Instance: { } list } => list,
+                _ => null,
+            };
         }
 
         return null;
     }
 
-    private static string KindWord(string kind) => kind switch
+    // Whether a change on a default is the one a declared class's constructor makes to its own: not in a lambda, and on its own Default.
+    private static bool OwnInConstructor(IOperation fields, IOperation changed, ISymbol container)
     {
-        "Item" => "an item",
-        "Hero" => "a hero",
-        _ => "a unit",
-    };
+        if (container is not IMethodSymbol { MethodKind: MethodKind.Constructor, IsStatic: false, ContainingType: { } type } || !IsStandardClass(type))
+        {
+            return false;
+        }
+
+        for (var node = changed.Syntax; node != null; node = node.Parent)
+        {
+            if (node is AnonymousFunctionExpressionSyntax)
+            {
+                return false;
+            }
+
+            if (node is ConstructorDeclarationSyntax)
+            {
+                break;
+            }
+        }
+
+        // Another object's default is no change a constructor may make.
+        switch (fields)
+        {
+            case IPropertyReferenceOperation { Property.Name: "Default", Instance: { } owner }:
+                return owner is IInstanceReferenceOperation;
+            case IInvocationOperation { TargetMethod: { Name: "DefaultOf", TypeArguments.Length: 1 } method }:
+                for (var at = method.TypeArguments[0] as INamedTypeSymbol; at != null; at = at.BaseType)
+                {
+                    if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, type.OriginalDefinition))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            default:
+                // A local that holds the fields, as a helper's parameter would.
+                return true;
+        }
+    }
+
+    // A Fields class of Moonwell.Objects: the values a standard class declares, nested in it.
+    private static bool IsFieldsType(INamedTypeSymbol? type) =>
+        type is { Name: "Fields", ContainingType: not null } && IsObjects(type);
 
     private static void Constructor(SyntaxNodeAnalysisContext context)
     {
@@ -178,10 +183,6 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
             if (node is SimpleNameSyntax name)
             {
                 Check(context, name);
-            }
-            else if (node is InvocationExpressionSyntax invocation)
-            {
-                CheckClassDefault(context, invocation, type);
             }
         }
     }
@@ -299,64 +300,6 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
                 return (false, true);
         }
     }
-    private const string DefaultWhy = "reads the class's default object: a class's default object is what its constructor is making; read the field itself";
-
-    // Unit.Default<T>() (Hero.Default<T>(), Item.Default<T>()) of the class, or of a class under it, whose default is made with this constructor.
-    private static void CheckClassDefault(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, INamedTypeSymbol type)
-    {
-        if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol { Name: "Default", IsStatic: true, TypeArguments.Length: 1 } method
-            || !IsNamed(method.ContainingType, "Widget"))
-        {
-            return;
-        }
-
-        for (var at = method.TypeArguments[0] as INamedTypeSymbol; at != null; at = at.BaseType)
-        {
-            if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, type.OriginalDefinition))
-            {
-                context.ReportDiagnostic(Diagnostic.Create(Rules.LiveInDeclaration, invocation.GetLocation(), invocation.ToString(), DefaultWhy));
-                return;
-            }
-        }
-    }
-
-    // MW0015: a unit's Level set anywhere but the constructor of its declared class (or a local function in it).
-    private static void LevelSet(OperationAnalysisContext context)
-    {
-        var reference = (IPropertyReferenceOperation)context.Operation;
-        if (reference.Property is not { Name: "Level" } property || !IsNamed(property.ContainingType, "Unit") || !IsWritten(reference))
-        {
-            return;
-        }
-
-        for (var node = reference.Syntax; node != null; node = node.Parent)
-        {
-            // A lambda may run later in the game, where setting the level does nothing; a local function is called there.
-            if (node is AnonymousFunctionExpressionSyntax)
-            {
-                break;
-            }
-
-            if (node is ConstructorDeclarationSyntax constructor)
-            {
-                if (!constructor.Modifiers.Any(SyntaxKind.StaticKeyword)
-                    && context.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor } symbol && IsDeclared(symbol.ContainingType))
-                {
-                    return;
-                }
-
-                break;
-            }
-
-            if (node is MemberDeclarationSyntax)
-            {
-                break;
-            }
-        }
-
-        context.ReportDiagnostic(Diagnostic.Create(Rules.LevelOutsideConstructor, reference.Syntax.GetLocation()));
-    }
-
     private static bool IsWritten(IOperation operation) => operation.Parent switch
     {
         IAssignmentOperation assignment => assignment.Target == operation,
@@ -380,7 +323,7 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
     private static bool IsObjects(INamedTypeSymbol type) =>
         type.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } };
 
-    private const string HeroLevelWhy = "is the hero's level in the game: a hero starts at level 1; its level is not declared (Set(\"ulev\", n) declares World Editor's Stats - Level)";
+    private const string HeroLevelWhy = "is the hero's level in the game: a hero starts at level 1; its level is not declared (Default.Set(\"ulev\", n) declares World Editor's Stats - Level)";
 
     private static void Check(SyntaxNodeAnalysisContext context, SimpleNameSyntax name)
     {
@@ -396,14 +339,13 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         {
             return;
         }
-
-        var symbol = context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol;
-        if (symbol is IPropertySymbol { Name: "Default", IsStatic: false } && (IsRuntimeType(symbol.ContainingType) || IsKindBase(symbol.ContainingType)))
+        else if (name.Parent is NameColonSyntax { Parent: SubpatternSyntax } && !PatternOnThis(name))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rules.LiveInDeclaration, name.GetLocation(), name.Identifier.ValueText, DefaultWhy));
+            // other is { Name: "x" } reads another object's member, as other.Name does.
             return;
         }
 
+        var symbol = context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol;
         if (symbol is not (IPropertySymbol or IMethodSymbol) || symbol.IsStatic || symbol.Name == "Components" || !IsRuntimeType(symbol.ContainingType)
             || InNameOf(context, name))
         {
@@ -412,26 +354,24 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
 
         var text = name.Identifier.ValueText;
         var hero = IsHero(context.ContainingSymbol?.ContainingType);
-        if (symbol is IPropertySymbol && SharedMembers.TryGetValue(symbol.ContainingType.Name, out var shared) && shared.Contains(text)
-            && !(hero && text == "Level"))
-        {
-            return;
-        }
-
         string why;
-        if (text == "Level")
+        if (hero && text == "Level" && symbol.ContainingType.Name == "Unit")
         {
             why = HeroLevelWhy;
+        }
+        else if (symbol is IPropertySymbol && LiveNamed.TryGetValue(symbol.ContainingType.Name, out var named) && named.Contains(text))
+        {
+            why = "is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default." + text;
         }
         else if (text == "Life")
         {
             why = symbol.ContainingType.Name == "Destructable"
-                ? "is the destructable's value in the game: a destructable starts with full life; set MaxLife"
-                : "is the unit's value in the game: a unit starts with full life; set MaxLife";
+                ? "is the destructable's value in the game: a destructable starts with full life; set Default.MaxLife"
+                : "is the unit's value in the game: a unit starts with full life; set Default.MaxLife";
         }
         else if (text == "MoveSpeed")
         {
-            why = "is the unit's value in the game, which a declared class's constructor cannot set; set Speed";
+            why = "is the unit's value in the game, which a declared class's constructor cannot set; set Default.Speed";
         }
         else if (text == "Add")
         {
@@ -443,6 +383,38 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rules.LiveInDeclaration, name.GetLocation(), text, why));
+    }
+
+    // A class that inherits the standard class of any kind (also an ability, a buff, an upgrade or a doodad, whose constructors run in the build too).
+    internal static bool IsStandardClass(INamedTypeSymbol type)
+    {
+        for (var at = type.BaseType; at != null; at = at.BaseType)
+        {
+            if (at.Name is "StandardUnit" or "StandardHero" or "StandardItem" or "StandardDestructable" or "StandardAbility" or "StandardBuff" or "StandardUpgrade" or "StandardDoodad"
+                && at.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether a property pattern's member is read on this: this is { Name: "x" }, at the top of the pattern or under not, and and or.
+    private static bool PatternOnThis(SimpleNameSyntax name)
+    {
+        SyntaxNode? up = name.Parent?.Parent?.Parent;
+        while (up is PropertyPatternClauseSyntax or RecursivePatternSyntax)
+        {
+            up = up.Parent;
+        }
+
+        while (up is BinaryPatternSyntax or UnaryPatternSyntax or ParenthesizedPatternSyntax)
+        {
+            up = up.Parent;
+        }
+
+        return up is IsPatternExpressionSyntax { Expression: ThisExpressionSyntax };
     }
 
     // A class that inherits a standard unit, hero, item or destructable of Moonwell.Objects: the build runs its constructor to read its fields.
@@ -459,10 +431,6 @@ public sealed class DeclaredAnalyzer : DiagnosticAnalyzer
 
         return false;
     }
-
-    // StandardUnit, StandardHero or StandardItem of Moonwell.Objects, whose Default hides the runtime's.
-    private static bool IsKindBase(INamedTypeSymbol? type) =>
-        type is { Name: "StandardUnit" or "StandardHero" or "StandardItem" } && IsObjects(type);
 
     // A class that inherits Moonwell's Hero.
     private static bool IsHero(INamedTypeSymbol? type)

@@ -11,7 +11,7 @@ namespace LevelInAbstractBase
     {
         protected Trained()
         {
-            Level = 3;
+            Default.Level = 3;
         }
     }
 
@@ -19,7 +19,7 @@ namespace LevelInAbstractBase
     {
         public Squad()
         {
-            Level = 4;
+            Default.Level = 4;
         }
     }
 

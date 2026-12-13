@@ -51,8 +51,8 @@ namespace Moonwell.Build.Tests
                     {
                         public Bolt()
                         {
-                            Damage = Levels(37.5f, 75f, 112.5f);
-                            Tooltip = PerLevel(level => $"Deals {Damage[level]} damage");
+                            Default.Damage = Levels(37.5f, 75f, 112.5f);
+                            Default.Tooltip = PerLevel(level => $"Deals {Default.Damage[level]} damage");
                         }
                     }
                 }

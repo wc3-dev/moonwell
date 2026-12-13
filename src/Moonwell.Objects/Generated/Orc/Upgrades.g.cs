@@ -22,24 +22,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Backpack()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 3;
-                    ButtonPositionY = 0;
-                    EditorSuffix = Levels("(Orc)");
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
-                    LevelCount = 1;
-                    LumberBase = 25;
-                    LumberIncrement = 0;
-                    Name = Levels("Backpack");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Backpack");
-                    TooltipExtended = Levels("Gives specific Orc ground units the ability to carry items.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 3;
+                    Default.ButtonPositionY = 0;
+                    Default.EditorSuffix = Levels("(Orc)");
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 25;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Backpack");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Backpack");
+                    Default.TooltipExtended = Levels("Gives specific Orc ground units the ability to carry items.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -51,30 +51,30 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BerserkerUpgrade()
                 {
-                    AppliesToAllUnits = true;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
-                    Effect1Base = 1f;
-                    Effect1Code = "ohun";
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
-                    Effect2Base = -1f;
-                    Effect2Code = "otbk";
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("E");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHeadHunterBerserker.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Berserker Upgrade");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.WarMill>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Berserker Upgrade");
-                    TooltipExtended = Levels("Transforms Headhunters into Berserkers, giving them increased hit points and the Berserk ability.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = true;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Code = "ohun";
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
+                    Default.Effect2Base = -1f;
+                    Default.Effect2Code = "otbk";
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("E");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHeadHunterBerserker.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Berserker Upgrade");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.WarMill>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Berserker Upgrade");
+                    Default.TooltipExtended = Levels("Transforms Headhunters into Berserkers, giving them increased hit points and the Berserk ability.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -86,28 +86,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BruteStrength()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect1Base = 125f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
-                    Effect2Base = 3f;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNBerserk.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Brute Strength");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Brute Strength");
-                    TooltipExtended = Levels("Improves the fighting capabilities of Grunts with a <Robs,base1> hit point increase, and <Robs,base2> bonus attack damage.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect1Base = 125f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
+                    Default.Effect2Base = 3f;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNBerserk.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Brute Strength");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Brute Strength");
+                    Default.TooltipExtended = Levels("Improves the fighting capabilities of Grunts with a <Robs,base1> hit point increase, and <Robs,base2> bonus attack damage.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -119,24 +119,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurningOil()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("N");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFireRocks.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Burning Oil");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress>();
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Burning Oil");
-                    TooltipExtended = Levels("Upgrades Demolishers to fire rocks smothered in burning oil, which causes the ground to burn.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("N");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFireRocks.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Burning Oil");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress>();
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Burning Oil");
+                    Default.TooltipExtended = Levels("Upgrades Demolishers to fire rocks smothered in burning oil, which causes the ground to burn.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -148,23 +148,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ensnare()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("N");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp");
-                    LevelCount = 1;
-                    LumberBase = 75;
-                    LumberIncrement = 0;
-                    Name = Levels("Ensnare");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Ensnare");
-                    TooltipExtended = Levels("Enables Raiders to use the Ensnare ability. Ensnare causes a target enemy unit to be bound to the ground so that it cannot move. Air units that are ensnared can be attacked as though they were land units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("N");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Ensnare");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Ensnare");
+                    Default.TooltipExtended = Levels("Enables Raiders to use the Ensnare ability. Ensnare causes a target enemy unit to be bound to the ground so that it cannot move. Air units that are ensnared can be attacked as though they were land units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -176,24 +176,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnvenomedSpears()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("E");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnvenomedSpear.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Envenomed Spears");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Envenomed Spears");
-                    TooltipExtended = Levels("Adds an additional poison effect to Wind Riders' attacks. A unit poisoned by Envenomed Spears takes damage over time.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("E");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnvenomedSpear.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Envenomed Spears");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Envenomed Spears");
+                    Default.TooltipExtended = Levels("Adds an additional poison effect to Wind Riders' attacks. A unit poisoned by Envenomed Spears takes damage over time.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -205,24 +205,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LiquidFire()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("L");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNLiquidFire.blp");
-                    LevelCount = 1;
-                    LumberBase = 125;
-                    LumberIncrement = 0;
-                    Name = Levels("Liquid Fire");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.VoodooLounge>();
-                    TimeBase = 75;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Liquid Fire");
-                    TooltipExtended = Levels("Gives Batriders the Liquid Fire attack, which deals damage over time to enemy buildings, reduces the repaired rate and the attack rate of enemy buildings.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("L");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNLiquidFire.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 125;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Liquid Fire");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.VoodooLounge>();
+                    Default.TimeBase = 75;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Liquid Fire");
+                    Default.TooltipExtended = Levels("Gives Batriders the Liquid Fire attack, which deals damage over time to enemy buildings, reduces the repaired rate and the attack rate of enemy buildings.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -234,23 +234,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Pillage()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 0;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("G");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPillage.blp");
-                    LevelCount = 1;
-                    LumberBase = 25;
-                    LumberIncrement = 0;
-                    Name = Levels("Pillage");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Pillage");
-                    TooltipExtended = Levels("Causes Peons', Grunts', and Raiders' attacks to gain resources when hitting enemy buildings.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 0;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("G");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPillage.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 25;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Pillage");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Pillage");
+                    Default.TooltipExtended = Levels("Causes Peons', Grunts', and Raiders' attacks to gain resources when hitting enemy buildings.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -262,28 +262,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public PulverizeDamageIncrease()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
-                    Effect1Base = 1f;
-                    Effect1Code = "Awar";
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("P");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSmash.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Pulverize Damage Increase");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.WarMill, global::Moonwell.Objects.Orc.Units.Fortress>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Upgrade Pulverize");
-                    TooltipExtended = Levels("Upgrades the totem carried by Tauren, increasing the damage of their Pulverize ability.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Code = "Awar";
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("P");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSmash.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Pulverize Damage Increase");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.WarMill, global::Moonwell.Objects.Orc.Units.Fortress>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Upgrade Pulverize");
+                    Default.TooltipExtended = Levels("Upgrades the totem carried by Tauren, increasing the damage of their Pulverize ability.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -295,26 +295,26 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReinforcedDefenses()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.DefenseTypeChange;
-                    Effect1Base = 3f;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("D");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNReinforcedBurrows.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Reinforced Defenses");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold>();
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Reinforced Defenses");
-                    TooltipExtended = Levels("Upgrades Burrows and Watch Towers so that they have Fortified armor.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.DefenseTypeChange;
+                    Default.Effect1Base = 3f;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("D");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNReinforcedBurrows.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Reinforced Defenses");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold>();
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Reinforced Defenses");
+                    Default.TooltipExtended = Levels("Upgrades Burrows and Watch Towers so that they have Fortified armor.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -326,36 +326,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ShamanAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("M", "M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNShamanAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNShamanMaster.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Shaman Adept Training", "Shaman Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Shaman Adept Training", "Shaman Master Training");
-                    TooltipExtended = Levels("Increases Shaman mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Lightning Shield.", "Increases Shaman mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Bloodlust.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("M", "M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNShamanAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNShamanMaster.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Shaman Adept Training", "Shaman Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Shaman Adept Training", "Shaman Master Training");
+                    Default.TooltipExtended = Levels("Increases Shaman mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Lightning Shield.", "Increases Shaman mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Bloodlust.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -367,33 +367,33 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpikedBarricades()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 0;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.SpikedBarricades;
-                    Effect1Base = 5f;
-                    Effect1Mod = 0f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.SpikedBarricadesPercent;
-                    Effect2Base = 0.2f;
-                    Effect2Mod = 0.3f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
-                    Effect3Base = 1f;
-                    Effect3Code = "Aosp";
-                    Effect3Mod = 1f;
-                    GoldBase = 25;
-                    GoldIncrement = 25;
-                    Hotkey = Levels("S", "S");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSpikedBarricades.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedSpikedBarricades.blp");
-                    LevelCount = 2;
-                    LumberBase = 75;
-                    LumberIncrement = 25;
-                    Name = Levels("Spiked Barricades", "Improved Spiked Barricades");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Spiked Barricades", "Upgrade to Improved Spiked Barricades");
-                    TooltipExtended = Levels("Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.", "Increases the additional damage by <Rosp,mod2,%>% of the attacker's damage.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 0;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.SpikedBarricades;
+                    Default.Effect1Base = 5f;
+                    Default.Effect1Mod = 0f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.SpikedBarricadesPercent;
+                    Default.Effect2Base = 0.2f;
+                    Default.Effect2Mod = 0.3f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
+                    Default.Effect3Base = 1f;
+                    Default.Effect3Code = "Aosp";
+                    Default.Effect3Mod = 1f;
+                    Default.GoldBase = 25;
+                    Default.GoldIncrement = 25;
+                    Default.Hotkey = Levels("S", "S");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSpikedBarricades.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedSpikedBarricades.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 25;
+                    Default.Name = Levels("Spiked Barricades", "Improved Spiked Barricades");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Spiked Barricades", "Upgrade to Improved Spiked Barricades");
+                    Default.TooltipExtended = Levels("Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.", "Increases the additional damage by <Rosp,mod2,%>% of the attacker's damage.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -405,36 +405,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpiritWalkerAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 150f;
-                    Effect1Mod = 150f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.42f;
-                    Effect2Mod = 0.42f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 60f;
-                    Effect3Mod = 60f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("R", "R");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSpiritWalkerAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNSpiritWalkerMasterTraining.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Spirit Walker Adept Training", "Spirit Walker Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 50;
-                    TimeIncrement = 10;
-                    Tooltip = Levels("Spirit Walker Adept Training", "Spirit Walker Master Training");
-                    TooltipExtended = Levels("Increases Spirit Walkers' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Disenchant.", "Increases Spirit Walkers' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Ancestral Spirit.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 150f;
+                    Default.Effect1Mod = 150f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.42f;
+                    Default.Effect2Mod = 0.42f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 60f;
+                    Default.Effect3Mod = 60f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("R", "R");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSpiritWalkerAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNSpiritWalkerMasterTraining.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Spirit Walker Adept Training", "Spirit Walker Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 50;
+                    Default.TimeIncrement = 10;
+                    Default.Tooltip = Levels("Spirit Walker Adept Training", "Spirit Walker Master Training");
+                    Default.TooltipExtended = Levels("Increases Spirit Walkers' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Disenchant.", "Increases Spirit Walkers' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Ancestral Spirit.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -446,25 +446,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SteelArmor()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 1;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 150;
-                    GoldIncrement = 75;
-                    Hotkey = Levels("A", "A", "A");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteArmor.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 125;
-                    Name = Levels("Steel Armor", "Thorium Armor", "Arcanite Armor");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Steel Unit Armor", "Upgrade to Thorium Unit Armor", "Upgrade to Arcanite Unit Armor");
-                    TooltipExtended = Levels("Increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.", "Further increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.", "Further increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 1;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 75;
+                    Default.Hotkey = Levels("A", "A", "A");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteArmor.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 125;
+                    Default.Name = Levels("Steel Armor", "Thorium Armor", "Arcanite Armor");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Steel Unit Armor", "Upgrade to Thorium Unit Armor", "Upgrade to Arcanite Unit Armor");
+                    Default.TooltipExtended = Levels("Increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.", "Further increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.", "Further increases the armor of Grunts, Raiders, Batriders, Tauren, Headhunters, Wind Riders and Demolishers.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -476,27 +476,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SteelMeleeWeapons()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Melee;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("M", "M", "M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpThree.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 75;
-                    Name = Levels("Steel Melee Weapons", "Thorium Melee Weapons", "Arcanite Melee Weapons");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Steel Melee Weapons", "Upgrade to Thorium Melee Weapons", "Upgrade to Arcanite Melee Weapons");
-                    TooltipExtended = Levels("Increases the melee attack damage of Grunts, Raiders and Tauren.", "Further increases the melee attack damage of Grunts, Raiders and Tauren.", "Further increases the melee attack damage of Grunts, Raiders and Tauren.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Melee;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("M", "M", "M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNOrcMeleeUpThree.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 75;
+                    Default.Name = Levels("Steel Melee Weapons", "Thorium Melee Weapons", "Arcanite Melee Weapons");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Steel Melee Weapons", "Upgrade to Thorium Melee Weapons", "Upgrade to Arcanite Melee Weapons");
+                    Default.TooltipExtended = Levels("Increases the melee attack damage of Grunts, Raiders and Tauren.", "Further increases the melee attack damage of Grunts, Raiders and Tauren.", "Further increases the melee attack damage of Grunts, Raiders and Tauren.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -508,27 +508,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SteelRangedWeapons()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Ranged;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("R", "R", "R");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelRanged.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumRanged.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteRanged.blp");
-                    LevelCount = 3;
-                    LumberBase = 100;
-                    LumberIncrement = 75;
-                    Name = Levels("Steel Ranged Weapons", "Thorium Ranged Weapons", "Arcanite Ranged Weapons");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Steel Ranged Weapons", "Upgrade to Thorium Ranged Weapons", "Upgrade to Arcanite Ranged Weapons");
-                    TooltipExtended = Levels("Increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.", "Further increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.", "Further increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Ranged;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("R", "R", "R");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelRanged.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumRanged.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteRanged.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 75;
+                    Default.Name = Levels("Steel Ranged Weapons", "Thorium Ranged Weapons", "Arcanite Ranged Weapons");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Steel Ranged Weapons", "Upgrade to Thorium Ranged Weapons", "Upgrade to Arcanite Ranged Weapons");
+                    Default.TooltipExtended = Levels("Increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.", "Further increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.", "Further increases the ranged attack damage of Headhunters, Wind Riders, Batriders and Demolishers.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -540,27 +540,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public TrollRegeneration()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointRegeneration;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("R");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNRegenerate.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Troll Regeneration");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold, global::Moonwell.Objects.Orc.Units.WarMill>();
-                    TimeBase = 35;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Troll Regeneration");
-                    TooltipExtended = Levels("Increases the hit point regeneration rate of Headhunters, Witch Doctors and Batriders.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointRegeneration;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("R");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNRegenerate.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Troll Regeneration");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Stronghold, global::Moonwell.Objects.Orc.Units.WarMill>();
+                    Default.TimeBase = 35;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Troll Regeneration");
+                    Default.TooltipExtended = Levels("Increases the hit point regeneration rate of Headhunters, Witch Doctors and Batriders.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -572,28 +572,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarDrumsDamageIncrease()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AuraDataBonus;
-                    Effect1Base = 0.1f;
-                    Effect1Code = "Aakb";
-                    Effect1Mod = 0.1f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("D");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDrum.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("War Drums Damage Increase");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.WarMill>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Upgrade War Drums");
-                    TooltipExtended = Levels("Increases the damage bonus that the War Drums aura on the Kodo Beast gives. War Drums increases the damage of friendly units around Kodo Beasts.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AuraDataBonus;
+                    Default.Effect1Base = 0.1f;
+                    Default.Effect1Code = "Aakb";
+                    Default.Effect1Mod = 0.1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("D");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDrum.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("War Drums Damage Increase");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Units.Fortress, global::Moonwell.Objects.Orc.Units.WarMill>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Upgrade War Drums");
+                    Default.TooltipExtended = Levels("Increases the damage bonus that the War Drums aura on the Kodo Beast gives. War Drums increases the damage of friendly units around Kodo Beasts.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -605,36 +605,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WitchDoctorAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("D", "D");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNWitchDoctorAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNWitchDoctorMaster.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Witch Doctor Adept Training", "Witch Doctor Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Witch Doctor Adept Training", "Witch Doctor Master Training");
-                    TooltipExtended = Levels("Increases Witch Doctors' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Stasis Trap.", "Increases Witch Doctors' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Healing Ward.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("D", "D");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNWitchDoctorAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNWitchDoctorMaster.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Witch Doctor Adept Training", "Witch Doctor Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Witch Doctor Adept Training", "Witch Doctor Master Training");
+                    Default.TooltipExtended = Levels("Increases Witch Doctors' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Stasis Trap.", "Increases Witch Doctors' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Healing Ward.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
         }

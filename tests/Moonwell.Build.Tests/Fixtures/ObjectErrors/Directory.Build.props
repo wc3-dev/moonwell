@@ -2,9 +2,9 @@
 
   <Import Project="$([MSBuild]::GetPathOfFileAbove(Directory.Build.props, $(MSBuildThisFileDirectory)..))" />
 
-  <!-- These fixtures test the build's own reports of a declared class, which have no ids; the id rules would stop dotnet build first. -->
+  <!-- These fixtures test the build's own reports of a declared class, which have no ids; the id rules would stop dotnet build first, and so would the rule against a set on a default outside a constructor. -->
   <PropertyGroup>
-    <NoWarn>$(NoWarn);MW0013;MW0014</NoWarn>
+    <NoWarn>$(NoWarn);MW0013;MW0014;MW0054</NoWarn>
   </PropertyGroup>
 
 </Project>

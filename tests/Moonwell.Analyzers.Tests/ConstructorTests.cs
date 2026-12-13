@@ -6,16 +6,24 @@ public class ConstructorTests
     [Fact]
     public void a_live_member_in_a_declared_class_constructor_is_an_error()
     {
-        // The live members a declared field shares (Mana, MaxLife, Strength, Charges) are the class's declared values there.
+        // A member of the object is always the live value, the ones that also have a declared value (Mana, MaxLife, Strength, Charges) included.
         Assert.Equal(new[]
         {
+            "MW0012: Mana",
+            "MW0012: MaxMana",
             "MW0012: Life",
+            "MW0012: MaxLife",
+            "MW0012: Scale",
             "MW0012: Kill",
             "MW0012: X",
             "MW0012: Facing",
+            "MW0012: Strength",
+            "MW0012: Agility",
+            "MW0012: Intelligence",
             "MW0012: Level",
             "MW0012: Revive",
             "MW0012: MoveSpeed",
+            "MW0012: Charges",
             "MW0012: Remove",
         }, MapCode.CheckFile("""
             using Moonwell;
@@ -46,7 +54,7 @@ public class ConstructorTests
                     {
                         Agility = stats;
                         Intelligence += stats;
-                        Level = 2;
+                        var level = Level;
                         Revive(0.0f, 0.0f);
                         MoveSpeed = 300.0f;
                     }
@@ -82,9 +90,9 @@ public class ConstructorTests
                 {
                     public Summon()
                     {
-                        SummonedUnitType.Set<Boss>();
-                        SummonedUnitType[2].Set<Boss>();
-                        LevelCount = 4;
+                        Default.SummonedUnitType.Set<Boss>();
+                        Default.SummonedUnitType[2].Set<Boss>();
+                        Default.LevelCount = 4;
                     }
                 }
             }
@@ -94,9 +102,10 @@ public class ConstructorTests
     [Fact]
     public void a_live_member_in_a_declared_destructable_class_constructor_is_an_error()
     {
-        // MaxLife is the class's declared most life there, as a unit's is.
+        // MaxLife is the live value there, as a unit's is.
         Assert.Equal(new[]
         {
+            "MW0012: MaxLife",
             "MW0012: Life",
             "MW0012: Kill",
             "MW0012: Restore",
@@ -123,7 +132,7 @@ public class ConstructorTests
             }
             """));
         Assert.Equal(
-            new[] { "'Life' is the destructable's value in the game: a destructable starts with full life; set MaxLife" },
+            new[] { "'Life' is the destructable's value in the game: a destructable starts with full life; set Default.MaxLife" },
             MapCode.MessagesOfFile("""
                 using Moonwell.Objects;
 
@@ -146,10 +155,15 @@ public class ConstructorTests
         Assert.Equal(
             new[]
             {
-                "'Life' is the unit's value in the game: a unit starts with full life; set MaxLife",
+                "'Life' is the unit's value in the game: a unit starts with full life; set Default.MaxLife",
                 "'Add' starts a component in the game, which a declared class's constructor cannot do; use Components.Add(...)",
                 "'Kill' calls the game, which a declared class's constructor cannot do; game work starts from a reaction or the game's start",
-                "'Level' is the hero's level in the game: a hero starts at level 1; its level is not declared (Set(\"ulev\", n) declares World Editor's Stats - Level)",
+                "'Level' is the hero's level in the game: a hero starts at level 1; its level is not declared (Default.Set(\"ulev\", n) declares World Editor's Stats - Level)",
+                "'Strength' is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default.Strength",
+                "'MaxLife' is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default.MaxLife",
+                "'Scale' is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default.Scale",
+                "'Level' is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default.Level",
+                "'Charges' is this object's own value in the game, which a declared class's constructor does not have; the class's value is on Default: write Default.Charges",
             },
             MapCode.MessagesOfFile("""
                 using Moonwell;
@@ -176,6 +190,25 @@ public class ConstructorTests
                         public Champion()
                         {
                             var level = Level;
+                            Strength = 20;
+                        }
+                    }
+
+                    public class Mace : Human.Units.Footman
+                    {
+                        public Mace()
+                        {
+                            MaxLife += 100;
+                            var scaled = this.Scale;
+                            var level = Level;
+                        }
+                    }
+
+                    public class Flask : Items.ClawsOfAttack15
+                    {
+                        public Flask()
+                        {
+                            Charges = 3;
                         }
                     }
                 }
@@ -183,66 +216,7 @@ public class ConstructorTests
     }
 
     [Fact]
-    public void a_classs_own_default_object_in_its_constructor_is_an_error()
-    {
-        // The default object is what the constructor is making: the build cannot make it while it runs.
-        var source = """
-            using System;
-            using Moonwell;
-            using Moonwell.Objects;
-
-            namespace Map
-            {
-                public class Mage : Human.Units.Footman
-                {
-                    public Mage()
-                    {
-                        Tooltip = "Has " + Default.MaxLife;
-                        var life = this.Default.MaxLife + base.Default.MaxMana;
-                        var same = Unit.Default<Mage>().MaxLife;
-                        var footman = Unit.Default<Human.Units.Footman>().MaxLife;
-                        Func<float> later = () => Default.MaxLife + Unit.Default<Mage>().MaxLife;
-                    }
-                }
-
-                public class Champion : Human.Units.Paladin
-                {
-                    public Champion()
-                    {
-                        var name = Default.Name;
-                        var mana = Hero.Default<Champion>().MaxMana + Unit.Default<Champion>().MaxMana;
-                        var other = Unit.Default<Mage>().MaxLife;
-                    }
-                }
-
-                public class Potion : Items.ClawsOfAttack15
-                {
-                    public Potion()
-                    {
-                        Charges = Default.Charges + Item.Default<Potion>().Charges;
-                    }
-                }
-            }
-            """;
-
-        Assert.Equal(new[]
-        {
-            "MW0012: Default",
-            "MW0012: Default",
-            "MW0012: Default",
-            "MW0012: Unit.Default<Mage>()",
-            "MW0012: Default",
-            "MW0012: Hero.Default<Champion>()",
-            "MW0012: Unit.Default<Champion>()",
-            "MW0012: Default",
-            "MW0012: Item.Default<Potion>()",
-        }, MapCode.CheckFile(source));
-        Assert.Equal("'Default' reads the class's default object: a class's default object is what its constructor is making; read the field itself", MapCode.MessagesOfFile(source)[0]);
-        Assert.Equal("'Unit.Default<Mage>()' reads the class's default object: a class's default object is what its constructor is making; read the field itself", MapCode.MessagesOfFile(source)[3]);
-    }
-
-    [Fact]
-    public void declared_and_shared_fields_components_later_code_and_classes_the_game_makes_are_accepted()
+    public void declared_values_set_on_default_components_later_code_and_classes_the_game_makes_are_accepted()
     {
         Assert.Empty(MapCode.CheckFile("""
             using System;
@@ -261,14 +235,15 @@ public class ConstructorTests
 
                     public Mage()
                     {
-                        Name = "Mage";
-                        MaxMana = 300;
-                        Mana = MaxMana;
-                        MaxLife = MaxLife + 200;
-                        this.Scale = 1.2f;
-                        base.FlyHeight = 50.0f;
-                        Level = 2;
-                        GoldCost = 100;
+                        Default.Name = "Mage";
+                        Default.MaxMana = 300;
+                        Default.Mana = Default.MaxMana;
+                        Default.MaxLife += 200;
+                        this.Default.Scale = 1.2f;
+                        base.Default.FlyHeight = 50.0f;
+                        Default.Level = 2;
+                        Default.GoldCost = 100;
+                        var same = Unit.DefaultOf<Mage>().MaxLife + Default.MaxLife;
                         Components.Add(new Counter());
                         mana = () => Mana;
                         var named = nameof(Mana);
@@ -282,7 +257,8 @@ public class ConstructorTests
 
                     public Mage(Mage other)
                     {
-                        MaxMana = other.MaxMana;
+                        Default.MaxMana = other.Default.MaxMana;
+                        Default.Name = other.Default.Name;
                     }
 
                     protected override void OnCreated()
@@ -296,10 +272,10 @@ public class ConstructorTests
                 {
                     public Champion()
                     {
-                        Strength = 22;
-                        Agility = Strength;
-                        Intelligence += 2;
-                        MaxLife = 800;
+                        Default.Strength = 22;
+                        Default.Agility = Default.Strength;
+                        Default.Intelligence += 2;
+                        Default.MaxLife = 800;
                     }
                 }
 
@@ -307,7 +283,7 @@ public class ConstructorTests
                 {
                     public Potion()
                     {
-                        Charges = 3;
+                        Default.Charges = 3;
                     }
                 }
 
@@ -337,8 +313,8 @@ public class ConstructorTests
                     {
                         public Champion()
                         {
-                            Set("ulev", 5);
-                            Set("uhpm", 900);
+                            Default.Set("ulev", 5);
+                            Default.Set("uhpm", 900);
                         }
                     }
 
@@ -346,131 +322,11 @@ public class ConstructorTests
                     {
                         public Mage()
                         {
-                            Set("ulev", 5);
+                            Default.Set("ulev", 5);
                         }
                     }
                 }
                 """));
-    }
-
-    [Fact]
-    public void a_units_level_set_in_a_deconstruction_is_mw0015()
-    {
-        Assert.Equal(new[] { "MW0015: Unit.Level" }, MapCode.CheckFile("""
-            using Moonwell;
-
-            namespace Map
-            {
-                public sealed class Promote : UnitComponent
-                {
-                    protected override void OnAdded()
-                    {
-                        int made;
-                        (Unit.Level, made) = (3, 1);
-                        var (level, other) = (Unit.Level, 2);
-                    }
-                }
-            }
-            """));
-    }
-
-    [Fact]
-    public void a_units_level_set_in_a_component_is_mw0015()
-    {
-        var source = """
-            using Moonwell;
-            using Moonwell.Objects;
-
-            namespace Map
-            {
-                public sealed class Promote : UnitComponent
-                {
-                    protected override void OnAdded()
-                    {
-                        Unit.Level = 3;
-                        Unit.Level++;
-                        var read = Unit.Level;
-                    }
-                }
-
-                public class Walker : Unit
-                {
-                    public Walker()
-                    {
-                        Level = 2;
-                    }
-                }
-            }
-            """;
-
-        Assert.Equal(new[] { "MW0015: Unit.Level", "MW0015: Unit.Level", "MW0015: Level" }, MapCode.CheckFile(source));
-        Assert.Equal("a unit's level is set only in its declared class's constructor", MapCode.MessagesOfFile(source)[0]);
-    }
-
-    [Fact]
-    public void a_units_level_set_in_a_declared_class_constructor_and_its_local_functions_is_accepted()
-    {
-        Assert.Empty(MapCode.CheckFile("""
-            using System;
-            using Moonwell;
-            using Moonwell.Objects;
-
-            namespace Map
-            {
-                public abstract class Veteran : Human.Units.Footman
-                {
-                    protected Veteran()
-                    {
-                        Level = 3;
-                    }
-                }
-
-                public class Elite<T> : Human.Units.Footman
-                {
-                    public Elite()
-                    {
-                        this.Level = 4;
-                    }
-                }
-
-                public class Captain : Veteran
-                {
-                    public Captain()
-                    {
-                        base.Level = 5;
-                        Wrap();
-
-                        void Wrap()
-                        {
-                            Level = 7;
-                        }
-                    }
-                }
-            }
-            """));
-    }
-
-    [Fact]
-    public void a_units_level_set_in_a_lambda_in_a_constructor_is_mw0015()
-    {
-        // The lambda runs later in the game, where setting the level does nothing.
-        Assert.Equal(new[] { "MW0015: Level", "MW0015: Level" }, MapCode.CheckFile("""
-            using System;
-            using Moonwell;
-            using Moonwell.Objects;
-
-            namespace Map
-            {
-                public class Captain : Human.Units.Footman
-                {
-                    public Captain()
-                    {
-                        Action later = () => Level = 6;
-                        Action<int> set = delegate (int level) { Level = level; };
-                    }
-                }
-            }
-            """));
     }
 
     [Fact]
@@ -496,8 +352,8 @@ public class ConstructorTests
     [Fact]
     public void a_first_default_inside_local_for_runs_the_classs_constructor_and_is_checked_as_a_new_is()
     {
-        // The default object is made at the first read of Default<T>(), by the class's constructor, wherever that read is.
-        Assert.Equal(new[] { "MW0001: Unit.Default<Captain>()" }, MapCode.CheckFile("""
+        // On .NET the default object is made at the first read of DefaultOf<T>(), by the class's constructor, wherever that read is.
+        Assert.Equal(new[] { "MW0001: Unit.DefaultOf<Captain>()" }, MapCode.CheckFile("""
             using Moonwell;
             using Moonwell.Objects;
 
@@ -515,7 +371,7 @@ public class ConstructorTests
                 {
                     public Squire()
                     {
-                        MaxLife = 300;
+                        Default.MaxLife = 300;
                     }
                 }
 
@@ -523,8 +379,8 @@ public class ConstructorTests
                 {
                     public static void Run(Player p)
                     {
-                        Local.For(p, () => { var captain = Unit.Default<Captain>(); });
-                        Local.For(p, () => { var squire = Unit.Default<Squire>(); });
+                        Local.For(p, () => { var captain = Unit.DefaultOf<Captain>(); });
+                        Local.For(p, () => { var squire = Unit.DefaultOf<Squire>(); });
                     }
                 }
             }

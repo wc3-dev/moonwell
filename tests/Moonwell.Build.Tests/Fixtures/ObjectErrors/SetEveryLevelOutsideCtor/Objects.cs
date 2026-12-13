@@ -10,7 +10,7 @@ namespace SetEveryLevelOutsideCtor
     {
         public void Learn()
         {
-            SummonedUnitType.Set<Moonwell.Objects.Human.Units.Footman>();
+            Default.SummonedUnitType.Set<Moonwell.Objects.Human.Units.Footman>();
         }
     }
 }

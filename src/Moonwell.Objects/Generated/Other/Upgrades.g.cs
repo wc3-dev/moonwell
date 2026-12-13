@@ -22,23 +22,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public GlyphOfFortification()
                 {
-                    AppliesToAllUnits = false;
-                    EditorSuffix = Levels("(Upgrade 1)", "(Upgrade 2)", "(Upgrade 3)");
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.HitPointBonusPercent;
-                    Effect2Base = 0.2f;
-                    Effect2Mod = 0.2f;
-                    GoldBase = 100;
-                    GoldIncrement = 50;
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNGlyph.blp", "ReplaceableTextures\\CommandButtons\\BTNGlyph.blp", "ReplaceableTextures\\CommandButtons\\BTNGlyph.blp");
-                    LevelCount = 3;
-                    LumberBase = 100;
-                    LumberIncrement = 50;
-                    Name = Levels("Glyph of Fortification", "Glyph of Fortification", "Glyph of Fortification");
-                    Race = global::Moonwell.Objects.UnitRace.Unknown;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.EditorSuffix = Levels("(Upgrade 1)", "(Upgrade 2)", "(Upgrade 3)");
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.HitPointBonusPercent;
+                    Default.Effect2Base = 0.2f;
+                    Default.Effect2Mod = 0.2f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 50;
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNGlyph.blp", "ReplaceableTextures\\CommandButtons\\BTNGlyph.blp", "ReplaceableTextures\\CommandButtons\\BTNGlyph.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 50;
+                    Default.Name = Levels("Glyph of Fortification", "Glyph of Fortification", "Glyph of Fortification");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Unknown;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -50,20 +50,20 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public GlyphOfUltravision()
                 {
-                    AppliesToAllUnits = false;
-                    EditorSuffix = Levels("(Upgrade)");
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AddUltravision;
-                    GoldBase = 100;
-                    GoldIncrement = 50;
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNGlyph.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 50;
-                    Name = Levels("Glyph of Ultravision");
-                    Race = global::Moonwell.Objects.UnitRace.Unknown;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.EditorSuffix = Levels("(Upgrade)");
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AddUltravision;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 50;
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNGlyph.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 50;
+                    Default.Name = Levels("Glyph of Ultravision");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Unknown;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
         }

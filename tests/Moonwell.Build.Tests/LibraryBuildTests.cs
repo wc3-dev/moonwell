@@ -96,7 +96,7 @@ namespace Moonwell.Build.Tests
                     {
                         protected Guard()
                         {
-                            MaxLife = 900;
+                            Default.MaxLife = 900;
                         }
                     }
                 }
@@ -110,7 +110,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Captain()
                         {
-                            Name = "Captain";
+                            Default.Name = "Captain";
                         }
                     }
                 }
@@ -156,7 +156,7 @@ namespace Moonwell.Build.Tests
                 {
                     public static class Names
                     {
-                        public static readonly string Life = nameof(Moonwell.Objects.Human.Units.Paladin.GoldCost);
+                        public static readonly string Life = nameof(Moonwell.Objects.Human.Units.Paladin.Fields.GoldCost);
                     }
                 }
                 """);

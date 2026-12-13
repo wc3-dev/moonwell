@@ -33,6 +33,8 @@
     <ProjectReference Include="..\..\src\Moonwell.Json\Moonwell.Json.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Maths\Moonwell.Maths.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Objects\Moonwell.Objects.csproj" />
+    <!-- The command that rewrites a map project's object classes, which the migration tests run on code of the shape 0.42.0 declared them in. -->
+    <ProjectReference Include="..\..\src\Moonwell.Build\Moonwell.Build.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Pathing\Moonwell.Pathing.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Physics\Moonwell.Physics.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Procgen\Moonwell.Procgen.csproj" />

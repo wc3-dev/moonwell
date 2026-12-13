@@ -22,23 +22,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public AbolishMagic()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("S");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDryadDispelMagic.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Abolish Magic");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Abolish Magic");
-                    TooltipExtended = Levels("Gives the Dryad the ability to dispel positive buffs from enemy units, and negative buffs from friendly units. |nDamages summoned units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("S");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDryadDispelMagic.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Abolish Magic");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Abolish Magic");
+                    Default.TooltipExtended = Levels("Gives the Dryad the ability to dispel positive buffs from enemy units, and negative buffs from friendly units. |nDamages summoned units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -50,24 +50,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Backpack()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 3;
-                    ButtonPositionY = 0;
-                    EditorSuffix = Levels("(Night Elf)");
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
-                    LevelCount = 1;
-                    LumberBase = 25;
-                    LumberIncrement = 0;
-                    Name = Levels("Backpack");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Backpack");
-                    TooltipExtended = Levels("Gives specific Night Elf ground units the ability to carry items.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 3;
+                    Default.ButtonPositionY = 0;
+                    Default.EditorSuffix = Levels("(Night Elf)");
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 25;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Backpack");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Backpack");
+                    Default.TooltipExtended = Levels("Gives specific Night Elf ground units the ability to carry items.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -79,25 +79,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CorrosiveBreath()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
-                    Effect1Base = 3f;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNCorrosiveBreath.blp");
-                    LevelCount = 1;
-                    LumberBase = 225;
-                    LumberIncrement = 0;
-                    Name = Levels("Corrosive Breath");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Corrosive Breath");
-                    TooltipExtended = Levels("Gives Chimaeras the ability to hurl corrosive bile onto enemy buildings.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
+                    Default.Effect1Base = 3f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNCorrosiveBreath.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 225;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Corrosive Breath");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Corrosive Breath");
+                    Default.TooltipExtended = Levels("Gives Chimaeras the ability to hurl corrosive bile onto enemy buildings.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -109,36 +109,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DruidOfTheClawAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 75f;
-                    Effect3Mod = 75f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 1f;
-                    Effect4Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("L", "L");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDOCAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNDOCMasterTraining.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Druid of the Claw Adept Training", "Druid of the Claw Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 25;
-                    TimeIncrement = 10;
-                    Tooltip = Levels("Druid of the Claw Adept Training", "Druid of the Claw Master Training");
-                    TooltipExtended = Levels("Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, attack damage and gives them the ability Rejuvenation.", "Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, attack damage and gives them the ability Bear Form.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 75f;
+                    Default.Effect3Mod = 75f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 1f;
+                    Default.Effect4Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("L", "L");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDOCAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNDOCMasterTraining.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Druid of the Claw Adept Training", "Druid of the Claw Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 25;
+                    Default.TimeIncrement = 10;
+                    Default.Tooltip = Levels("Druid of the Claw Adept Training", "Druid of the Claw Master Training");
+                    Default.TooltipExtended = Levels("Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, attack damage and gives them the ability Rejuvenation.", "Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, attack damage and gives them the ability Bear Form.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -150,36 +150,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DruidOfTheTalonAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("A", "A");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDOTAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNDOTMasterTraining.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Druid of the Talon Adept Training", "Druid of the Talon Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Druid of the Talon Adept Training", "Druid of the Talon Master Training");
-                    TooltipExtended = Levels("Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, and gives them the ability Storm Crow Form.", "Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Cyclone.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("A", "A");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDOTAdeptTraining.blp", "ReplaceableTextures\\CommandButtons\\BTNDOTMasterTraining.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Druid of the Talon Adept Training", "Druid of the Talon Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Druid of the Talon Adept Training", "Druid of the Talon Master Training");
+                    Default.TooltipExtended = Levels("Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, and gives them the ability Storm Crow Form.", "Increases their Night Elf Form's mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Cyclone.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -191,24 +191,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HardenedSkin()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("H");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHardenedSkin.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Hardened Skin");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity, global::Moonwell.Objects.NightElf.Units.AncientOfWonders>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Hardened Skin");
-                    TooltipExtended = Levels("Gives Mountain Giants increased resistance to attack damage.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("H");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHardenedSkin.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Hardened Skin");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity, global::Moonwell.Objects.NightElf.Units.AncientOfWonders>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Hardened Skin");
+                    Default.TooltipExtended = Levels("Gives Mountain Giants increased resistance to attack damage.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -220,23 +220,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HippogryphTaming()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("I");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNTameHippogriff.blp");
-                    LevelCount = 1;
-                    LumberBase = 75;
-                    LumberIncrement = 0;
-                    Name = Levels("Hippogryph Taming");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Hippogryph Taming");
-                    TooltipExtended = Levels("Trains Hippogryphs to allow Archers to mount them. This allows them to attack both air and ground units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("I");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNTameHippogriff.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Hippogryph Taming");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Hippogryph Taming");
+                    Default.TooltipExtended = Levels("Trains Hippogryphs to allow Archers to mount them. This allows them to attack both air and ground units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -248,27 +248,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ImprovedBows()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackRangeBonus;
-                    Effect1Base = 200f;
-                    Effect1Mod = 200f;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("I");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNImprovedBows.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Improved Bows");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
-                    TimeBase = 35;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Improved Bows");
-                    TooltipExtended = Levels("Increases the Archer's and Hippogryph Rider's attack range.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackRangeBonus;
+                    Default.Effect1Base = 200f;
+                    Default.Effect1Mod = 200f;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("I");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNImprovedBows.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Improved Bows");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
+                    Default.TimeBase = 35;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Improved Bows");
+                    Default.TooltipExtended = Levels("Increases the Archer's and Hippogryph Rider's attack range.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -280,25 +280,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MarkOfTheClaw()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    GoldBase = 25;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnchantedBears.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Mark of the Claw");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    RequirementsLevels = Levels("2");
-                    Requires.Set<global::Moonwell.Objects.NightElf.Upgrades.DruidOfTheClawAdeptTraining>();
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Mark of the Claw");
-                    TooltipExtended = Levels("Allows Druids of the Claw to cast Roar while in Bear Form.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 25;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnchantedBears.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Mark of the Claw");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.RequirementsLevels = Levels("2");
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Upgrades.DruidOfTheClawAdeptTraining>();
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Mark of the Claw");
+                    Default.TooltipExtended = Levels("Allows Druids of the Claw to cast Roar while in Bear Form.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -310,24 +310,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MarkOfTheTalon()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    GoldBase = 25;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnchantedCrows.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Mark of the Talon");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Upgrades.DruidOfTheTalonAdeptTraining>();
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Mark of the Talon");
-                    TooltipExtended = Levels("Allows Druids of the Talon to cast Faerie Fire while in Storm Crow Form.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 25;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnchantedCrows.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Mark of the Talon");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Upgrades.DruidOfTheTalonAdeptTraining>();
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Mark of the Talon");
+                    Default.TooltipExtended = Levels("Allows Druids of the Talon to cast Faerie Fire while in Storm Crow Form.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -339,26 +339,26 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Marksmanship()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
-                    Effect1Base = 4f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMarksmanship.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Marksmanship");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall, global::Moonwell.Objects.NightElf.Units.TreeOfEternity>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Marksmanship");
-                    TooltipExtended = Levels("Increases damage of Archers and Hippogryph Riders by <Remk,base1>.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
+                    Default.Effect1Base = 4f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMarksmanship.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Marksmanship");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall, global::Moonwell.Objects.NightElf.Units.TreeOfEternity>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Marksmanship");
+                    Default.TooltipExtended = Levels("Increases damage of Archers and Hippogryph Riders by <Remk,base1>.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -370,25 +370,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MoonArmor()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 1;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 150;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("A", "A", "A");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMoonArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedMoonArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedMoonArmor.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 75;
-                    Name = Levels("Moon Armor", "Improved Moon Armor", "Advanced Moon Armor");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Moon Armor", "Upgrade to Improved Moon Armor", "Upgrade to Advanced Moon Armor");
-                    TooltipExtended = Levels("Increases the armor of Archers, Huntresses, and Hippogryph Riders.", "Further increases the armor of Archers, Huntresses, and Hippogryph Riders.", "Further increases the armor of Archers, Huntresses, and Hippogryph Riders.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 1;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("A", "A", "A");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMoonArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedMoonArmor.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedMoonArmor.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 75;
+                    Default.Name = Levels("Moon Armor", "Improved Moon Armor", "Advanced Moon Armor");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Moon Armor", "Upgrade to Improved Moon Armor", "Upgrade to Advanced Moon Armor");
+                    Default.TooltipExtended = Levels("Increases the armor of Archers, Huntresses, and Hippogryph Riders.", "Further increases the armor of Archers, Huntresses, and Hippogryph Riders.", "Further increases the armor of Archers, Huntresses, and Hippogryph Riders.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -400,27 +400,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public NaturesBlessing()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 0;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.MovementSpeedBonus;
-                    Effect1Base = 40f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 150;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("N");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNaturesBlessing.blp");
-                    LevelCount = 1;
-                    LumberBase = 200;
-                    LumberIncrement = 0;
-                    Name = Levels("Nature's Blessing");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Nature's Blessing");
-                    TooltipExtended = Levels("Upgrades all Ancients' and Treants' movement speed and armor.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 0;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.MovementSpeedBonus;
+                    Default.Effect1Base = 40f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("N");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNaturesBlessing.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 200;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Nature's Blessing");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Nature's Blessing");
+                    Default.TooltipExtended = Levels("Upgrades all Ancients' and Treants' movement speed and armor.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -432,25 +432,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReinforcedHides()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 150;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("R", "R", "R");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNReinforcedHides.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedReinforcedHides.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedReinforcedHides.blp");
-                    LevelCount = 3;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Reinforced Hides", "Improved Reinforced Hides", "Advanced Reinforced Hides");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Reinforced Hides", "Upgrade to Improved Reinforced Hides", "Upgrade to Advanced Reinforced Hides");
-                    TooltipExtended = Levels("Increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("R", "R", "R");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNReinforcedHides.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedReinforcedHides.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedReinforcedHides.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Reinforced Hides", "Improved Reinforced Hides", "Advanced Reinforced Hides");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Reinforced Hides", "Upgrade to Improved Reinforced Hides", "Upgrade to Advanced Reinforced Hides");
+                    Default.TooltipExtended = Levels("Increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the armor of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -462,24 +462,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ResistantSkin()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("T");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNResistantSkin.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Resistant Skin");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity, global::Moonwell.Objects.NightElf.Units.AncientOfWonders>();
-                    TimeBase = 75;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Resistant Skin");
-                    TooltipExtended = Levels("Gives Mountain Giants increased resistance to spell damage.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("T");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNResistantSkin.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Resistant Skin");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity, global::Moonwell.Objects.NightElf.Units.AncientOfWonders>();
+                    Default.TimeBase = 75;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Resistant Skin");
+                    Default.TooltipExtended = Levels("Gives Mountain Giants increased resistance to spell damage.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -491,24 +491,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sentinel()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("S");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSentinel.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Sentinel");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall>();
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Sentinel");
-                    TooltipExtended = Levels("Gives the Huntress the ability to send her owl companion to a nearby tree and provide vision. |nCan see invisible units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("S");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSentinel.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Sentinel");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall>();
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Sentinel");
+                    Default.TooltipExtended = Levels("Gives the Huntress the ability to send her owl companion to a nearby tree and provide vision. |nCan see invisible units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -520,27 +520,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StrengthOfTheMoon()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Melee;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 125;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("M", "M", "M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStrengthOfTheMoon.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheMoon.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedStrengthOfTheMoon.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 100;
-                    Name = Levels("Strength of the Moon", "Improved Strength of the Moon", "Advanced Strength of the Moon");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Strength of the Moon", "Upgrade to Improved Strength of the Moon", "Upgrade to Advanced Strength of the Moon");
-                    TooltipExtended = Levels("Increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.", "Further increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.", "Further increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Melee;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("M", "M", "M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStrengthOfTheMoon.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheMoon.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedStrengthOfTheMoon.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Strength of the Moon", "Improved Strength of the Moon", "Advanced Strength of the Moon");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Strength of the Moon", "Upgrade to Improved Strength of the Moon", "Upgrade to Advanced Strength of the Moon");
+                    Default.TooltipExtended = Levels("Increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.", "Further increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.", "Further increases the damage of Archers, Huntresses, Glaive Throwers, and Hippogryph Riders.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -552,27 +552,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StrengthOfTheWild()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Ranged;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 75;
-                    Hotkey = Levels("W", "W", "W");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStrengthOfTheWild.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheWild.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedStrengthOfTheWild.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 100;
-                    Name = Levels("Strength of the Wild", "Improved Strength of the Wild", "Advanced Strength of the Wild");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Strength of the Wild", "Upgrade to Improved Strength of the Wild", "Upgrade to Advanced Strength of the Wild");
-                    TooltipExtended = Levels("Increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Ranged;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 75;
+                    Default.Hotkey = Levels("W", "W", "W");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStrengthOfTheWild.blp", "ReplaceableTextures\\CommandButtons\\BTNImprovedStrengthOfTheWild.blp", "ReplaceableTextures\\CommandButtons\\BTNAdvancedStrengthOfTheWild.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Strength of the Wild", "Improved Strength of the Wild", "Advanced Strength of the Wild");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Strength of the Wild", "Upgrade to Improved Strength of the Wild", "Upgrade to Advanced Strength of the Wild");
+                    Default.TooltipExtended = Levels("Increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.", "Further increases the damage of Druids of the Claw in Bear Form, Druids of the Talon in Storm Crow Form, Dryads, Mountain Giants, Faerie Dragons, Hippogryphs, and Chimaeras.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -584,24 +584,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ultravision()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 0;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("U");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNUltravision.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Ultravision");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Upgrade to Ultravision");
-                    TooltipExtended = Levels("Gives Night Elves the ability to see as far at night as they do during the day.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 0;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("U");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNUltravision.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Ultravision");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Upgrade to Ultravision");
+                    Default.TooltipExtended = Levels("Gives Night Elves the ability to see as far at night as they do during the day.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -613,28 +613,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public UpgradeMoonGlaive()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackTargetCountBonus;
-                    Effect1Base = 1f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.DefenseTypeChange;
-                    Effect2Base = 2f;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("G");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNUpgradeMoonGlaive.blp");
-                    LevelCount = 1;
-                    LumberBase = 175;
-                    LumberIncrement = 0;
-                    Name = Levels("Upgrade Moon Glaive");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall, global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
-                    TimeBase = 50;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Upgrade Moon Glaive");
-                    TooltipExtended = Levels("Gives the Huntress the ability to strike additional units with her bouncing glaive attacks, and changes their armor type to Heavy.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackTargetCountBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.DefenseTypeChange;
+                    Default.Effect2Base = 2f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("G");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNUpgradeMoonGlaive.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 175;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Upgrade Moon Glaive");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.HuntersHall, global::Moonwell.Objects.NightElf.Units.TreeOfAges>();
+                    Default.TimeBase = 50;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Upgrade Moon Glaive");
+                    Default.TooltipExtended = Levels("Gives the Huntress the ability to strike additional units with her bouncing glaive attacks, and changes their armor type to Heavy.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -646,30 +646,30 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public VorpalBlades()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
-                    Effect1Base = 10f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
-                    Effect2Base = 0f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
-                    Effect3Base = 2f;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("P");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNVorpalBlades.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Vorpal Blades");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges, global::Moonwell.Objects.NightElf.Units.HuntersHall>();
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Vorpal Blades");
-                    TooltipExtended = Levels("Increases the speed of glaives launched by the Glaive Thrower, and increases damage by <Repb,base1>. Also allows them to attack trees.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDamageBonus;
+                    Default.Effect1Base = 10f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
+                    Default.Effect2Base = 0f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
+                    Default.Effect3Base = 2f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("P");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNVorpalBlades.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Vorpal Blades");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfAges, global::Moonwell.Objects.NightElf.Units.HuntersHall>();
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Vorpal Blades");
+                    Default.TooltipExtended = Levels("Increases the speed of glaives launched by the Glaive Thrower, and increases damage by <Repb,base1>. Also allows them to attack trees.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -681,28 +681,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WellSpring()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 3;
-                    ButtonPositionY = 0;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.52f;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("E");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNWellSpring.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Well Spring");
-                    Race = global::Moonwell.Objects.UnitRace.NightElf;
-                    Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity>();
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Well Spring");
-                    TooltipExtended = Levels("Increases the amount of mana that can be stored in Moon Wells by <Rews,base1>, and their rate of mana regeneration by <Rews,base2,%>%.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 3;
+                    Default.ButtonPositionY = 0;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.52f;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("E");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNWellSpring.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Well Spring");
+                    Default.Race = global::Moonwell.Objects.UnitRace.NightElf;
+                    Default.Requires.Set<global::Moonwell.Objects.NightElf.Units.TreeOfEternity>();
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Well Spring");
+                    Default.TooltipExtended = Levels("Increases the amount of mana that can be stored in Moon Wells by <Rews,base1>, and their rate of mana regeneration by <Rews,base2,%>%.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
         }

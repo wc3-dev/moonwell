@@ -10,7 +10,7 @@ namespace ReplaceOutsideCtor
     {
         public void Learn()
         {
-            Abilities.Replace<Moonwell.Objects.Human.Abilities.Defend, Moonwell.Objects.Human.Abilities.Avatar>();
+            Default.Abilities.Replace<Moonwell.Objects.Human.Abilities.Defend, Moonwell.Objects.Human.Abilities.Avatar>();
         }
     }
 }
