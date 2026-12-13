@@ -4689,6 +4689,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   the next frame of its class and template is given the hidden one, with none of its old values. One sized on a
   template goes only to a frame given a size. One that a frame still showing is tied to is not given out again, so the
   tied frame stays where it was.
+  A map that makes frames with the natives itself should do the same: in the game (3.0.1.24371), `BlzDestroyFrame` on text
+  frames made from a template and given a text crashed it after a few thousand (between 3,400 and 8,900 in the runs,
+  by the pace), while hiding and reusing, as `End()` does, ran 20,000 labels on 100 game frames (seen 12-13).
 - A template the game does not have, as one from an `.fdf` whose TOC is not loaded, is reported in every build, and the
   frame is made by its type instead.
 - `player.GameUi()` is the player's own view of the game's HUD: what is set on it changes only that player's screen,
