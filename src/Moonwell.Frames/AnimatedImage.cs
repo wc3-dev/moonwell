@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Moonwell
@@ -30,6 +31,8 @@ namespace Moonwell
 
         private int at;
 
+        private int asked;
+
         private Timer? timer;
 
         /// <summary>Makes an image that plays nothing until it has Frames and is played.</summary>
@@ -37,7 +40,7 @@ namespace Moonwell
         {
         }
 
-        /// <summary>The textures, in the order they play. Setting it shows the first and goes on playing, from the first. Setting none clears the Texture, which draws nothing, and raises no error; the timer goes on, so IsPlaying stays what Play and Stop made it.</summary>
+        /// <summary>The textures, in the order they play. Setting it shows the frame Index asked for (the first unless set), within the new frames, and goes on playing from it. Setting none clears the Texture, which draws nothing, and raises no error; the timer goes on, so IsPlaying stays what Play and Stop made it.</summary>
         [LocalSafe]
         public IReadOnlyList<string> Frames
         {
@@ -56,12 +59,11 @@ namespace Moonwell
 
                 if (frames.Length == 0)
                 {
-                    at = 0;
                     Texture = string.Empty;
                     return;
                 }
 
-                Show(0);
+                Show(asked);
             }
         }
 
@@ -100,13 +102,13 @@ namespace Moonwell
             set { preload = value; }
         }
 
-        /// <summary>Which frame it shows, from 0; setting it shows that frame and goes on playing from it.</summary>
+        /// <summary>Which frame it shows, from 0; setting it shows that frame and goes on playing from it. An index set before Frames is kept and shown when Frames comes, within them, so the order of the two does not matter.</summary>
         [LocalSafe]
         public int Index
         {
             get
             {
-                return at;
+                return frames.Length == 0 ? 0 : Math.Min(at, frames.Length - 1);
             }
 
             set
@@ -194,13 +196,14 @@ namespace Moonwell
 
         private void Show(int index)
         {
+            asked = index < 0 ? 0 : index;
             if (frames.Length == 0)
             {
-                at = 0;
+                at = asked;
                 return;
             }
 
-            at = index < 0 ? 0 : index >= frames.Length ? frames.Length - 1 : index;
+            at = asked >= frames.Length ? frames.Length - 1 : asked;
             Texture = frames[at];
         }
     }

@@ -161,6 +161,26 @@ namespace Moonwell.Testing
             Expect.Equal(false, frames.FrameOf(list.rows[1].Handle!).Shown, "a row past the items hides");
         }
 
+        /// <summary>A First set before the items or the rows reads and draws the same as one set last, and a list that grows gives it back.</summary>
+        public static void ListFirstBeforeItems(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var list = Screen.Add(new ScrollList<string> { First = 2, Rows = 3, Width = 0.2f, Height = 0.1f, Items = new List<string> { "a", "b", "c", "d", "e" } }, Game.Instance);
+            Expect.Equal(2, list.First, "First first");
+            Expect.Equal("c", frames.FrameOf(list.rows[0].Handle!).Text, "draws from it");
+            var last = Screen.Add(new ScrollList<string> { Rows = 3, Items = new List<string> { "a", "b", "c", "d", "e" }, First = 2 }, Game.Instance);
+            Expect.Equal(2, last.First, "First last");
+            var few = Screen.Add(new ScrollList<string> { First = 4, Rows = 3, Items = new List<string> { "a", "b" } }, Game.Instance);
+            Expect.Equal(0, few.First, "read within the items");
+            few.Items = new List<string> { "a", "b", "c", "d", "e", "f", "g", "h" };
+            Expect.Equal(4, few.First, "more items give the asked number back");
+            Expect.Equal("e", frames.FrameOf(few.rows[0].Handle!).Text, "and draw from it");
+            few.Rows = 5;
+            Expect.Equal(3, few.First, "more rows hold it within the items");
+            few.Rows = 3;
+            Expect.Equal(4, few.First, "fewer rows give it back");
+        }
+
         /// <summary>A slot grid has Columns by Rows slots and its size; dropping a slot on another runs Moved with both, on the target's grid, from this grid or another; an empty slot is not picked up.</summary>
         public static void Slots(FakeWorld world)
         {

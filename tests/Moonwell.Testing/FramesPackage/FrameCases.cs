@@ -1048,7 +1048,7 @@ namespace Moonwell.Testing
             bar.Width = 0.4f;
             Expect.Near(0.4f, fill.Width, "a new width");
             bar.Max = 4.0f;
-            Expect.Near(0.1f, fill.Width, "a new range");
+            Expect.Near(0.2f, fill.Width, "a new range gives the asked 2 back: half of it");
             Expect.Equal(true, fill.Shown, "shown while it fills some");
             bar.Value = 0.0f;
             Expect.Equal(false, fill.Shown, "empty: the fill hidden");
@@ -1391,7 +1391,9 @@ namespace Moonwell.Testing
             Expect.Equal(0, runs, "the game's clamp runs nothing");
             slider.Max = 100.0f;
             slider.Min = 20.0f;
-            Expect.Near(20.0f, slider.Value, "a new low end too");
+            Expect.Near(50.0f, slider.Value, "a widened range gives the asked value back, a new low end under it holds it");
+            slider.Min = 60.0f;
+            Expect.Near(60.0f, slider.Value, "a low end above it lifts it");
         }
 
         /// <summary>A click on a frame the map has turned off gives no keyboard back, which would turn it on again on that machine.</summary>

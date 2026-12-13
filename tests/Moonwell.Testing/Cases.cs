@@ -2412,6 +2412,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.load-hud", Run = FramesLoadCases.Hud });
             list.Add(new Case { Name = "frames.load-over-minimap", Run = FramesLoadCases.OverMinimap });
             list.Add(new Case { Name = "frames.load-reaction", Run = FramesLoadCases.Reaction });
+            list.Add(new Case { Name = "frames.progress-bar-value-before-bounds", Run = OrderFreeCases.ProgressBarValueBeforeBounds });
+            list.Add(new Case { Name = "frames.progress-bar-draws-within-bounds", Run = OrderFreeCases.ProgressBarDrawsWithinBounds });
+            list.Add(new Case { Name = "frames.slider-value-before-bounds", Run = OrderFreeCases.SliderValueBeforeBounds });
+            list.Add(new Case { Name = "frames.animated-image-index-before-frames", Run = OrderFreeCases.AnimatedImageIndexBeforeFrames });
+            list.Add(new Case { Name = "frames.label-scroll-line-before-text", Run = TextFitCases.ScrollLineBeforeTheText });
+            list.Add(new Case { Name = "kit.list-first-before-items", Run = KitCases.ListFirstBeforeItems });
             list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
             list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
             list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });

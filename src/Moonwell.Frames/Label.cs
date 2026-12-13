@@ -241,11 +241,11 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The number of the first line a label with Overflow Scroll shows, from 0, kept within its lines; 0 unless set. The wheel moves it, on every machine.</summary>
+        /// <summary>The number of the first line a label with Overflow Scroll shows, from 0, read within its lines; 0 unless set. The line set is kept as it was set, so it does not matter whether Text, Width, Height or Size are set before or after it, and a label that grows gives it back. The wheel moves it, on every machine.</summary>
         [LocalSafe]
         public int ScrollLine
         {
-            get { return scrollLine; }
+            get { return Math.Min(scrollLine, Math.Max(0, LineCount - VisibleLines)); }
             set
             {
                 if (HasEnded)
@@ -253,8 +253,7 @@ namespace Moonwell
                     return;
                 }
 
-                var last = Math.Max(0, LineCount - VisibleLines);
-                scrollLine = value < 0 ? 0 : value > last ? last : value;
+                scrollLine = value < 0 ? 0 : value;
                 Write();
             }
         }
@@ -297,7 +296,7 @@ namespace Moonwell
 
         private void Scrolled(Player who, int notches)
         {
-            ScrollLine = scrollLine - notches;
+            ScrollLine = ScrollLine - notches;
         }
 
         /// <summary>The text with the lines Overflow leaves out taken away, broken at the label's Width; the text as it is for Show or a label with no size.</summary>
