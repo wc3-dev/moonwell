@@ -378,6 +378,37 @@ namespace Moonwell
             StopAutoPositionAgain();
         }
 
+        /// <summary>How long after a piece goes back to its own place the game's auto position stays on, so the game places the HUD as it starts it, before the pieces still moved are tied again.</summary>
+        internal const float PutBackAfter = 0.1f;
+
+        /// <summary>
+        /// A piece of the HUD went back to its own place: on its player's machine (here), if no piece is moved there any more,
+        /// auto position is on again, as the game starts it, and the game places the HUD itself; if others are still moved it
+        /// is on for 0.1 s, and then they are tied again, as after a letterbox. The timer is made on every machine. That the
+        /// game places a piece it is let place again, and when, is not checked in the game.
+        /// </summary>
+        internal static void PutHudBack(bool here)
+        {
+            if (here && autoPositionStopped)
+            {
+                World.AutoPlaceHud(true);
+                autoPositionStopped = false;
+                foreach (var ui in gameUis.Values)
+                {
+                    autoPositionStopped |= ui.AnyMoved();
+                }
+            }
+
+            Game.Instance.After(PutBackAfter, () =>
+            {
+                if (here && autoPositionStopped)
+                {
+                    StopAutoPositionAgain();
+                    RestoreHuds();
+                }
+            });
+        }
+
         /// <summary>Turns auto position off again on this machine, if a piece has moved and there is no letterbox here.</summary>
         private static void StopAutoPositionAgain()
         {

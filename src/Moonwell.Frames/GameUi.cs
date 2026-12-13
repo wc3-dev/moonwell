@@ -300,6 +300,20 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Whether a piece of this player's HUD is moved on this machine, so the game's auto position stays off.</summary>
+        internal bool AnyMoved()
+        {
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                if ((pieces[i] is MovablePiece movable && movable.moved) || (pieces[i] is PortraitPiece portrait && portrait.moved))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Sets the HUD on this machine as the map left it, and starts setting again every second what the game puts back.</summary>
         internal void Held()
         {

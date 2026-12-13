@@ -41,7 +41,14 @@ namespace Moonwell
 
         /// <summary>Whether the piece has been moved on this machine; written on its player's machine only, and again after a load.</summary>
         [MachineLocal]
-        private bool moved;
+        internal bool moved;
+
+        /// <summary>The size the game gave the piece before this machine first moved it, read then; 0 by 0 when it gave none to read. Reset gives it back. Looked up again with the frame after a load.</summary>
+        [MachineLocal]
+        private float firstWidth, firstHeight;
+
+        [MachineLocal]
+        private bool captured;
 
         internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
             : base(player, new[] { frame })
@@ -102,8 +109,10 @@ namespace Moonwell
 
             filling = other;
             ties = new List<Tie> { new Tie(FramePoint.Center, other, null, FramePoint.Center, 0.0f, 0.0f) };
+            other.PieceTied(this);
             if (Here())
             {
+                Capture();
                 Fit(true);
             }
 
@@ -159,6 +168,7 @@ namespace Moonwell
 
             ties ??= new List<Tie>();
             ties.Add(new Tie(point, other, null, otherPoint, x, y));
+            other.PieceTied(this);
             if (Here())
             {
                 Tie(ties[ties.Count - 1]);
@@ -167,12 +177,110 @@ namespace Moonwell
             FramesSystem.GameUiOf(player).Held();
         }
 
+        /// <summary>Reads the size the game gave the piece, once, before this machine moves it.</summary>
+        private void Capture()
+        {
+            if (captured)
+            {
+                return;
+            }
+
+            captured = true;
+            firstWidth = FramesSystem.World.FrameWidth(frames[0]);
+            firstHeight = FramesSystem.World.FrameHeight(frames[0]);
+        }
+
+        /// <summary>
+        /// Gives the piece back its own place, size and scale in the game and ties it to no frame (since 0.44.0): what Fill and Attach
+        /// and Scale did is undone, Scale reads 1, and the game places the piece as it does its HUD at the start (auto position
+        /// is let on, as nothing can ask the game for a frame's points). The size is the one read before the first move here,
+        /// and the minimap's is its own drawn size, given a moment after. It happens by itself when every frame the piece is
+        /// tied to has ended. A piece moved again after a reset moves from its own place. Not inside Local.For.
+        /// </summary>
+        public void Reset()
+        {
+            var tied = ties != null;
+            if (!tied && scale == 1.0f)
+            {
+                return;
+            }
+
+            ties = null;
+            filling = null;
+            scale = 1.0f;
+            fitted = 0.0f;
+            if (Here())
+            {
+                var world = FramesSystem.World;
+                if (moved)
+                {
+                    moved = false;
+                    world.ClearFramePoints(frames[0]);
+                    if (drawnWidth <= 0.0f && firstWidth > 0.0f && firstHeight > 0.0f)
+                    {
+                        world.SizeFrame(frames[0], firstWidth, firstHeight);
+                    }
+                }
+
+                if (visible || !hiddenByScale)
+                {
+                    GiveScale();
+                }
+            }
+
+            if (drawnWidth > 0.0f)
+            {
+                Game.Instance.After(RetieAfter, Retie);
+            }
+
+            if (tied)
+            {
+                FramesSystem.PutHudBack(Here());
+            }
+
+            FramesSystem.GameUiOf(player).Held();
+        }
+
+        /// <summary>A frame the piece is tied to ended: its ties to it go, and with none left the piece is back in its place.</summary>
+        internal override void TargetEnded(Frame frame)
+        {
+            if (ties == null)
+            {
+                return;
+            }
+
+            for (var i = ties.Count - 1; i >= 0; i--)
+            {
+                if (ties[i].Other == frame)
+                {
+                    ties.RemoveAt(i);
+                }
+            }
+
+            if (filling == frame)
+            {
+                filling = null;
+            }
+
+            if (ties.Count == 0)
+            {
+                Reset();
+            }
+            else if (moved && Here())
+            {
+                // The point tied to the ended frame goes; the others are given again.
+                FramesSystem.World.ClearFramePoints(frames[0]);
+                TieAll();
+            }
+        }
+
         /// <summary>Gives the game one point on this machine, moving the piece out of the game's place the first time.</summary>
         private void Tie(Tie tie)
         {
             var world = FramesSystem.World;
             if (!moved)
             {
+                Capture();
                 moved = true;
                 FramesSystem.StopAutoPosition();
                 if (minimap)
@@ -223,6 +331,7 @@ namespace Moonwell
             base.Rebind(fresh);
             holder = ((MovablePiece)fresh).holder;
             scaledInPlace = 0.0f;
+            captured = false;
             if (drawnWidth > 0.0f && scale != 1.0f)
             {
                 // Here, as this runs on every machine and Restore on one: the timer must be on all.

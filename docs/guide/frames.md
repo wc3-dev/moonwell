@@ -396,6 +396,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   ties itself to a piece with `Attach` too: `label.Attach(FramePoint.Bottom, player.GameUi().Minimap, FramePoint.Top)`,
   with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. Moving the chat
   and the game's messages is not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
+  `Reset()` (since 0.44.0) on a piece that moves (the minimap, the buttons, the selection icons; `Portrait.Reset()` for
+  the portrait) puts it back: it ties it to no frame, gives it the size it had before its first move on that machine
+  (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
+  places it again, as nothing can ask the game for a frame's points. When other pieces are still moved they are tied
+  again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
+  does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
+  That the game places a piece it is let place again, and when, is not checked in the game.
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.

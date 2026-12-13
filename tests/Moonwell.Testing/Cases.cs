@@ -2423,6 +2423,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.column-fits-itself", Run = ContainerSizeCases.ColumnFitsItself });
             list.Add(new Case { Name = "frames.grid-fits-itself", Run = ContainerSizeCases.GridFitsItself });
             list.Add(new Case { Name = "frames.containers-nest", Run = ContainerSizeCases.ContainersNest });
+            list.Add(new Case { Name = "frames.piece-button-back-when-frame-ends", Run = PieceResetCases.ButtonBackWhenTheFrameEnds });
+            list.Add(new Case { Name = "frames.piece-minimap-back-when-frame-ends", Run = PieceResetCases.MinimapBackWhenTheFrameEnds });
+            list.Add(new Case { Name = "frames.piece-two-ties-back-with-the-last", Run = PieceResetCases.TwoTiesBackWithTheLast });
+            list.Add(new Case { Name = "frames.piece-portrait-back-when-frame-ends", Run = PieceResetCases.PortraitBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
             list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
             list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });

@@ -51,6 +51,19 @@ namespace Moonwell
         /// <summary>Whether the map set the width (to something but 0), or the height: a container that fits itself to what it lays out leaves a side the map set, and sizes the other.</summary>
         internal bool widthSet, heightSet;
 
+        /// <summary>The pieces of the game's HUD that are tied to or fill this frame, told when it ends so they go back to their own place.</summary>
+        internal List<GamePiece>? piecesHere;
+
+        /// <summary>Keeps a piece tied to this frame, to tell it when this one ends.</summary>
+        internal void PieceTied(GamePiece piece)
+        {
+            piecesHere ??= new List<GamePiece>();
+            if (!piecesHere.Contains(piece))
+            {
+                piecesHere.Add(piece);
+            }
+        }
+
         /// <summary>The size the game gave the frame from its template, read as it was made: this machine's own reading, given to the game for a side the map leaves at 0 and never read back; 0 by 0 for a frame made by type.</summary>
         internal float madeWidth, madeHeight;
 
@@ -1841,6 +1854,16 @@ namespace Moonwell
             if (Parent is Frame holder && !holder.ending && !holder.HasEnded)
             {
                 holder.ChildEnded(this);
+            }
+
+            if (piecesHere != null)
+            {
+                var pieces = piecesHere;
+                piecesHere = null;
+                for (var i = 0; i < pieces.Count; i++)
+                {
+                    pieces[i].TargetEnded(this);
+                }
             }
 
             if (handle == null)
