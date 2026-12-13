@@ -177,6 +177,13 @@ StartHidden = true;                                            // black screen a
 - **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
   units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
   the `main` turns into `SetDayNightModels`.
+- **A custom light made in World Editor 3.0's Light Editor** (since 0.44.0) is kept by the build. The editor saves it in
+  `war3map.w3l`, with its models, `.mdl` files named by long ids, in the map folder. The terrain light and the unit light
+  are each kept when its custom light is on: the `main` calls `SetDayNightModels` with the terrain light's model first and
+  the unit light's second, as the editor's own script does, and a light that is off keeps the tileset's model for its place.
+  A `LightEnvironment` in the map class replaces both, and the build notes the models it replaces. A custom light whose
+  model is not in the map folder stops the build: save the map in World Editor again. A `war3map.w3l` of another version
+  than 3 is copied and not applied, with a note.
 - **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
   `NewSoundEnvironment`.
 - **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World

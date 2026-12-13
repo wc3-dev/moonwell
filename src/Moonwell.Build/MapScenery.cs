@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using War3Net.Build.Common;
+using Moonwell.MapFiles;
 using War3Net.Build.Info;
 
 namespace Moonwell.Build
@@ -23,6 +24,10 @@ namespace Moonwell.Build
 
         // The ambient sounds the map class set, by the opened map, for the script builder: war3map.w3i has no field for them.
         private static readonly ConditionalWeakTable<War3Net.Build.Map, string[]> Ambient = new ConditionalWeakTable<War3Net.Build.Map, string[]>();
+
+        // The custom light the map's war3map.w3l holds, by the opened map, for the script builder: the paths its main gives
+        // SetDayNightModels in place of the tileset's. A model left null keeps the tileset's.
+        private static readonly ConditionalWeakTable<War3Net.Build.Map, CustomLight> CustomLights = new ConditionalWeakTable<War3Net.Build.Map, CustomLight>();
 
         /// <summary>Writes the settings' scenery into the opened map; keeps what World Editor set for each setting left out.</summary>
         /// <param name="map">The opened map, with its info and its ground.</param>
@@ -99,6 +104,72 @@ namespace Moonwell.Build
                 Ambient.AddOrUpdate(map, new[] { settings.AmbientDaySound, settings.AmbientNightSound });
             }
         }
+
+        /// <summary>
+        /// Takes the custom light World Editor 3.0's Light Editor saved in <c>war3map.w3l</c> for the script's main: the terrain
+        /// light's model and the unit light's, each when its custom light is on and it names one. The file is left as it is in the
+        /// map folder.
+        /// </summary>
+        /// <param name="map">The opened map.</param>
+        /// <param name="settings">The map class's settings; its <c>LightEnvironment</c>, when set, replaces the custom light.</param>
+        /// <param name="mapFolder">The map folder.</param>
+        /// <param name="log">The build log; a custom light the map class replaces and a file this version cannot read are noted in it.</param>
+        /// <param name="mapName">The map folder's name, for the errors.</param>
+        /// <exception cref="BuildException">A light is on and its model is not in the map folder.</exception>
+        internal static void ApplyCustomLight(War3Net.Build.Map map, MapSettings settings, string mapFolder, TextWriter log, string mapName = "map")
+        {
+            var path = Path.Combine(mapFolder, LightFile.FileName);
+            if (!File.Exists(path))
+            {
+                return;
+            }
+
+            LightFile file;
+            try
+            {
+                file = LightFile.Read(File.ReadAllBytes(path), $@"{mapName}\{LightFile.FileName}");
+            }
+            catch (LightFileException failure)
+            {
+                log.WriteLine($"note: {failure.Message}, which this version of Moonwell cannot read, so the map's custom light from World Editor's Light Editor is not applied; the file is copied as it is");
+                return;
+            }
+
+            // Each light's model, when its switch is on and it names one; the unit light's is the second argument of SetDayNightModels.
+            var terrain = file.TerrainCustomLightOn && file.TerrainModelPath.Length > 0 ? file.TerrainModelPath : null;
+            var unit = file.UnitCustomLightOn && file.UnitModelPath.Length > 0 ? file.UnitModelPath : null;
+            if (terrain is null && unit is null)
+            {
+                return;
+            }
+
+            if (settings.LightEnvironment is { } light)
+            {
+                var replaced = string.Join(" and ", new[] { terrain is null ? null : "terrain " + terrain, unit is null ? null : "unit " + unit }.OfType<string>());
+                log.WriteLine($"note: the map's custom light from World Editor's Light Editor ({replaced}) is replaced by the map class's lighting {(Tileset)light}");
+                return;
+            }
+
+            foreach (var (kind, model) in new[] { ("terrain", terrain), ("unit", unit) })
+            {
+                if (model is not null && !File.Exists(Path.Combine(mapFolder, model.Replace('/', '\\'))))
+                {
+                    throw new BuildException($@"{mapName}\{LightFile.FileName} turns on a custom {kind} light, but its model {model} is not in {mapName}\; save the map in World Editor to write the model again");
+                }
+            }
+
+            CustomLights.AddOrUpdate(map, new CustomLight(Terrain: terrain, Unit: unit));
+        }
+
+        /// <summary>The models the map's custom light gives <c>SetDayNightModels</c> in place of the tileset's; a null one keeps the tileset's.</summary>
+        /// <param name="map">The opened map.</param>
+        internal static CustomLight CustomLightOf(War3Net.Build.Map map)
+        {
+            return CustomLights.TryGetValue(map, out var light) ? light : new CustomLight(null, null);
+        }
+
+        /// <summary>The terrain and unit models a custom light sets for the script; null keeps the tileset's.</summary>
+        internal sealed record CustomLight(string? Terrain, string? Unit);
 
         /// <summary>Writes the settings' HUD race into the info file, before the loading screen reads it; keeps World Editor's when none is set.</summary>
         /// <param name="info">The map's info file.</param>
