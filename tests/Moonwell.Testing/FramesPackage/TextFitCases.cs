@@ -400,25 +400,25 @@ namespace Moonwell.Testing
                 for (var i = 0; i < letters.Length; i++)
                 {
                     var c = letters.Substring(i, 1);
-                    var between = (TextMetrics.Measure(" " + c + " ", "", height, 0.0f).X - TextMetrics.Measure("  ", "", height, 0.0f).X) / 0.00059215f;
+                    var between = (TextMetrics.Measure(" " + c + " ", "", height, 0.0f).X - TextMetrics.Measure("  ", "", height, 0.0f).X) / (0.6f / 1013.25f);
                     Expect.True(System.Math.Abs(between - advances[s][i]) < 0.02f, "'" + c + "' advance at " + height + " is " + advances[s][i] + " pixels, got " + between);
-                    var one = TextMetrics.Measure(c, "", height, 0.0f).X / 0.00059215f;
+                    var one = TextMetrics.Measure(c, "", height, 0.0f).X / (0.6f / 1013.25f);
                     Expect.True(System.Math.Abs(one - alone[s][i]) < 0.02f, "'" + c + "' alone at " + height + " is " + alone[s][i] + " pixels, got " + one);
                 }
             }
         }
 
-        /// <summary>A long run of mixed letters with 16 kerned pairs at the five sizes the game was measured at (12-13, p43-text-px: 16, 24, 32, 40 and 51 pixels), its width the sum of the advances and kerning of the probe's own numbers and the width alone of the last letter, in pixels.</summary>
+        /// <summary>A long run of mixed letters with 16 kerned pairs at four of the sizes the game was measured at (16, 24, 32 and 51 pixels), its width the sum of the advances and kerning of the probes' own numbers and the width alone of the last letter, in pixels. 12-14 moved two of them: p44-text-kern shows `ro` (-1 at 32), `yo` (-1 at 51) kern at sizes the 12-13 probes did not see them at, so 32 is 1339.49 where 12-13 summed 1340.48, and 51 is 2110.64 where it summed 2111.64; the 40-pixel size (not measured in 12-14) is dropped.</summary>
         public static void GameLongRun(FakeWorld world)
         {
             FrameCases.Installed();
             Measured();
             var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
-            var steps = new[] { 19, 28, 38, 47, 60 };
-            var pixels = new[] { 701.26f, 1026.35f, 1340.48f, 1664.62f, 2111.64f };
+            var steps = new[] { 19, 28, 38, 60 };
+            var pixels = new[] { 701.26f, 1026.35f, 1339.49f, 2110.64f };
             for (var s = 0; s < steps.Length; s++)
             {
-                var width = TextMetrics.Measure(text, "", steps[s] * 0.0005f, 0.0f).X / 0.00059215f;
+                var width = TextMetrics.Measure(text, "", steps[s] * 0.0005f, 0.0f).X / (0.6f / 1013.25f);
                 Expect.True(System.Math.Abs(width - pixels[s]) < 0.1f, "the run at " + steps[s] * 0.0005f + " is " + pixels[s] + " pixels, got " + width);
             }
         }
@@ -448,7 +448,7 @@ namespace Moonwell.Testing
             FrameCases.Installed();
             var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
             var windows = new[] { 720, 1013, 1080, 1440 };
-            var widths = new[] { 0.398263f, 0.415237f, 0.405939f, 0.400196f };
+            var widths = new[] { 0.398263f, 0.415237f, 0.405939f, 0.399883f };
             for (var i = 0; i < windows.Length; i++)
             {
                 TextMetrics.ScreenHeight = windows[i];

@@ -167,8 +167,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
   rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
   sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
-  advance at two sizes in four windows, match). A kerned pair (227 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths to the first letter's before it rounds. The font is made at 64 pixels at most: above
+  advance at two sizes in four windows, match). A kerned pair (340 of the 9,025 kern at some size from 7 to 64 pixels: AV, To, `r.`, the digits 1 and 7 beside others
+  among them) adds its whole thousandths to the first letter's before it rounds; 332 of them fit every size measured with one value. The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
   So no one width is every player's. `TextMetrics.ScreenHeight` (since 0.43.0; 1080 unless a map sets it, once, at its start, the same on every
@@ -179,21 +179,26 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   tooltip's `FitText`. `MeasureWidest` costs about twice a plain `Measure` in .NET (170 against 90 microseconds for a 200-letter text) and five times in Lua (4 against 0.8 milliseconds on a desktop Lua 5.4, which is not the game's), so measure a text once and keep the size instead of measuring it every frame. How far a text measured for 1080 is off on another window, by the model (the long mixed text of the
   tests and five like it; `+` is wider than on 1080; 720, 900, 1013 and 1057 were seen in the game, the rest is the rule's prediction):
 
-  | Window height | 720 | 768 | 900 | 1013 (the window measured) | 1080 | 1200 | 1440 | 2160 |
+  | Window height | 720 (seen) | 768 | 900 (seen) | 1013 (seen) | 1080 | 1200 | 1440 | 2160 |
   |---|---|---|---|---|---|---|---|---|
-  | long text at 0.0095, against 1080 | -1.9% | +3.8% | -1.3% | +2.3% | 0 | -1.4% | -1.4% | -3.5% |
-  | worst of six texts at 0.0095 | 5.7% | 4.7% | 2.5% | 3.5% | 0 | 2.9% | 1.4% | 3.5% |
-  | typical of six texts at 0.0095 | 1.8% | 3.3% | 1.3% | 2.3% | 0 | 1.0% | 0.7% | 2.6% |
-  | long text at 0.014, against 1080 | +4.3% | +2.6% | +2.4% | +4.1% | 0 | +1.2% | +0.7% | -1.4% |
-  | worst of six texts at 0.014 | 4.5% | 5.6% | 3.5% | 5.8% | 0 | 1.7% | 2.5% | 1.6% |
-  | typical of six texts at 0.014 | 4.0% | 3.4% | 2.7% | 4.4% | 0 | 1.3% | 1.3% | 0.9% |
+  | long text at 0.0095, against 1080 | -1.9% | +3.8% | -1.3% | +2.3% | 0 | -1.2% | -1.5% | -3.6% |
+  | worst of ten texts at 0.0095 | 4.3% | 6.1% | 1.9% | 4.0% | 0 | 2.8% | 2.4% | 4.1% |
+  | typical of ten texts at 0.0095 | 1.9% | 3.7% | 1.0% | 2.5% | 0 | 1.1% | 1.2% | 3.1% |
+  | long text at 0.014, against 1080 | +4.4% | +2.4% | +2.4% | +4.2% | 0 | +1.2% | +0.7% | -1.4% |
+  | worst of ten texts at 0.014 | 4.9% | 3.8% | 3.5% | 5.2% | 0 | 2.1% | 1.8% | 1.5% |
+  | typical of ten texts at 0.014 | 4.0% | 2.9% | 2.7% | 4.1% | 0 | 1.6% | 0.8% | 1.0% |
 
-  Not measured: sizes of 65 to 67 pixels and the sizes between the ones measured for the
-  letters (the rule fits the 35 measured, so they are a prediction), a kerning to the thousandth (the pairs'
-  values are the middle of the range that fits the five sizes, up to 19 thousandths wide, so a pair can be a pixel off at a size not
-  measured), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), a window other than 1013 pixels high
-  (the pixel is the window's own at 1013, the sizes at the boundary of two pixel sizes may round the other way on another),
-  other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
+  (1057 was seen too, in a window the system clamped; its widths are pinned in the tests.) The ten texts are those the probe
+  measured: short, long, with the digits 1 and 7, with kerned pairs, a colour code and spaces.
+
+  Not measured: the kerning at a size in pixels the probe did not cover (it covered 7, 10, 11, 13, 14, 16, 17, 19, 20, 23, 24, 28, 30,
+  32, 36, 42, 46, 51 and 64 pixels, with 21, 25, 33, 45 and 53 seen only through texts; a pair's kerning is a whole number
+  of thousandths of the em, fitted to those sizes within a range 4 thousandths wide on average, so at a size in between a pair
+  can be a pixel off: up to about 10 of the 340 pairs that kern at the sizes near 30, 40 and 60 pixels, and a pair that kerns at no
+  measured size is taken as not kerning), the pair `11` (8 of the sizes carry a value of their own and the others follow its
+  thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), the sizes of 65 to
+  67 pixels (a size above 64 scales the 64-pixel size, as seen at 67 and 68), `@` (888.98 thousandths, taken as 889), a window height
+  other than 720, 900, 1013 and 1057 (the rule is the same, a size changes only where a height lands near a half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
   reading for every window), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
