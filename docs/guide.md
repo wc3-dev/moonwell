@@ -618,7 +618,7 @@ each unit of the class.
   `MoveSpeed`. So are the live members that also have a declared value (`MaxLife`, `MaxMana`, `Mana`, `Level`, `Scale`,
   `FlyHeight`, `Name` and `Icon` of a unit, `Strength`, `Agility` and `Intelligence` of a hero, `Charges` and `Name` of an item,
   `MaxLife` and `Name` of a destructable): without `Default.` they are the object's own, and the message says to write
-  `Default.MaxLife`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Default.Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine, but what it counts is not the units made: in the game a class's constructor runs once for the class when the map starts, once for each unit, and once more for the first read of the class's default through a plain `Unit`, `Hero` or `Item` (`Unit.DefaultOf<T>()`, the `Default` or `TypeDefault` of a unit typed as a plain `Unit`), on an object that is not kept; a later read runs none, and neither does `Default` of a standard class or `StandardUnit.DefaultOf<T>()`, which read the values the build wrote. On .NET (the simulation and tests) the first `StandardUnit.DefaultOf<T>()` of a class runs it too, and a simulation's first unit of a class once more, as it reads the class's default for the unit's numbers.
+  `Default.MaxLife`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Default.Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine, but what it counts is not the units made: in the game a class's constructor runs once for the class when the map starts, once for each unit, and once more for the first read of the class's default through a plain `Unit`, `Hero` or `Item` (`Unit.DefaultOf<T>()`, the `Default` or `TypeDefault` of a unit typed as a plain `Unit`), on an object that is not kept; a later read runs none, and neither does `Default` of a standard class or `StandardUnit.DefaultOf<T>()`, which read the values the build wrote (seen 12-13, 3.0.1.24371, for `Unit.DefaultOf<T>()` and the standard class's; the `TypeDefault` is by the code, not seen). On .NET (the simulation and tests) the first `StandardUnit.DefaultOf<T>()` of a class runs it too, and a simulation's first unit of a class once more, as it reads the class's default for the unit's numbers.
   A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070 (since 0.37.0), and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
@@ -767,7 +767,7 @@ public sealed class ClanRaider : Orc.Units.Raider
 
 ### The default object and the name
 
-`Default` is the class's declared values as an object, which never changes when the unit does. Every unit, hero and
+`Default` is the class's declared values as an object (since 0.43.0, with `Unit.DefaultOf<T>()` and the `Fields` types), which never changes when the unit does. Every unit, hero and
 item has it, a plain standard unit too: `unit.Default.MaxMana` is 255 whatever this Champion's is now. From the class
 alone it is `Unit.DefaultOf<Champion>().MaxMana`: `Unit.DefaultOf<T>()` takes a unit class (`Hero.DefaultOf<T>()` works too),
 `Item.DefaultOf<T>()` an item class; a class of another kind (`Item.DefaultOf<Guard>()` for a unit class) does not compile, as
@@ -794,7 +794,16 @@ unit has none yet, and `.Default` of it the class's declared values. Only a unit
 
 `Default` of a type made or changed in World Editor reads its values as World Editor made them; a class of the map with
 its id wins over them. A value the game keeps for each graphics mode (a unit's `Scale` and `Icon`) reads Reforged's there, on every
-machine, so a footman's `Default.Scale` is 0.8 where its unit in Classic graphics reads 1.0.
+machine, so a footman's `Default.Scale` is 0.8 where its unit in Classic graphics reads 1.0 (seen 12-13 for `Scale`; `Icon`
+is by the data, not seen).
+
+Seen in the game (12-13, 3.0.1.24371): the game's natives read the declared values of a unit, hero, item and ability class
+and of a class derived from one, and of a flyer; `unit.Default`, `Unit.DefaultOf<T>()` and an ability's `Default.Damage[level]`
+give them, and a live member (`unit.MaxLife += 50`, `Name`, `Scale`, a hero's `Strength`, an item's `Charges`) changes the
+unit and its native and leaves its `Default`, and a second unit of the class, alone. Two defaults of one class are equal, and
+a default of another class, of a derived class and of a plain type is not; reading the default of a class no unit of
+which exists makes no unit. Not seen: the same in Reforged graphics, a hero's declared `ulev` in effect beyond the
+experience above, and gold costs against a native (the game has none).
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
 `Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` on a
@@ -4147,7 +4156,11 @@ public class GuardTests
   `UnitNumbers.AttackDamagePoint`, which is 0) lands its hit in the swing's own step and has no flight, as every
   swing did before 0.43.0; `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` are the other numbers, read from
   the object data on .NET. Only the first weapon is played, and the backswing is not: nothing the game showed depended
-  on it (not checked in the game: a move or stop in the backswing).
+  on it (not checked in the game: a move or stop in the backswing). The rules were measured in the game on a footman,
+  an archer and a rifleman: the footman's hit at 0.50 s in six swings, the archer's at 0.73, 0.99 and 1.16 s on targets 150,
+  300 and 450 away, the rifleman's at 0.16 to 0.17 s from 400 to 531 away, and the gaps between swings were exactly the
+  cooldowns, 1.35, 1.50 and 1.40 s. Not measured: other weapon types than normal, instant and missile, a stun while the
+  missile flies, and melee reach between 300 and 500.
   - A swing that has not reached its damage point is dropped, nothing dealt, when its attacker is given any order (a
     stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
     a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
@@ -4658,25 +4671,25 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   lines, the second a space; a line that starts with spaces breaks at them, so `" aaaaa"` too narrow for the word is the
   space and then the word (since 0.43.0, seen 12-13). The game's font's widths were measured in the game (12-13, Warcraft III
   3.0.1.24371): all 95 printable ASCII letters alone, between spaces and in runs, every ordered pair of them, a label of the
-  game's font at all 71 text sizes `Label.Size` can have (0.005 to 0.04) for the letters and at five of them for the pairs.
+  game's font at 71 text sizes (0.005 to 0.04) with the letters at 36 of them and the pairs at five.
   The game draws a text at a whole number of the player's own screen pixels, a pixel being 0.6 of the game's height over the
-  height of the player's window (seen: the window measured was 1013 pixels high and drew 16 pixels for the text height 0.0095 and the
+  height of the player's window (seen: the window measured, of a hidden game, was 1013 pixels high and drew 16 pixels for the text height 0.0095 and the
   default, 24 for 0.014, 32 for 0.019, 40 for 0.0235, 51 for 0.03; other window heights are the rule's prediction, not seen). Each letter advances by
   its thousandths of the em (the font's own widths, a table of 95 whole numbers) times that size, rounded up to a whole pixel,
-  and the last letter of a text takes its unrounded size; a kerned pair (225 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths to the first letter's before it rounds. For that window `Measure` does all of it: of 3,325 advances measured
-  (95 letters at 35 sizes) it gives every one, the widths alone to 0.009 of a pixel, and the 225 kerned pairs at the five
+  and the last letter of a text takes its unrounded size; a kerned pair (227 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
+  among them; 225 of them fit one value of thousandths) adds its thousandths to the first letter's before it rounds. For that window `Measure` does all of it: of 3,325 advances measured
+  (95 letters at 35 sizes) it gives every one, the widths alone to 0.009 of a pixel, and the 225 kerned pairs that fit one value at the five
   sizes. Sizes above 64 pixels are drawn from the 64-pixel size and scaled up, as seen at 0.04
   (68 pixels, 95 letters).
-  So no one width is every player's. `TextMetrics.ScreenHeight` (1080 unless a map sets it, once, at its start, the same on every
+  So no one width is every player's. `TextMetrics.ScreenHeight` (since 0.43.0; 1080 unless a map sets it, once, at its start, the same on every
   machine; never the local window's height, which differs per player) is the window height `Measure` works for, and
-  `label.MeasureWidest(text, maxWidth)` is the size on any window of the common heights 720, 768, 900, 1080, 1200, 1440 and 2160 and
+  `label.MeasureWidest(text, maxWidth)` (since 0.43.0) is the size on any window of the common heights 720, 768, 900, 1080, 1200, 1440 and 2160 and
   `ScreenHeight`: the widest line over them and the lines of the layout that fits the width on all of them. What `Label` itself cuts and
   fits, the same on every machine, uses it: `Overflow` Clip and Scroll, `LineCount`, `VisibleLines` and a tooltip's and a rich
   tooltip's `FitText`. How far a text measured for 1080 is off on another window, by the model (the long mixed text of the
   tests and five like it; `+` is wider than on 1080; only 1013 is measured, the rest is the rule's prediction):
 
-  | Window height | 720 | 768 | 900 | 1013 (measured) | 1080 | 1200 | 1440 | 2160 |
+  | Window height | 720 | 768 | 900 | 1013 (the window measured) | 1080 | 1200 | 1440 | 2160 |
   |---|---|---|---|---|---|---|---|---|
   | long text at 0.0095, against 1080 | -1.9% | +3.8% | -1.3% | +2.3% | 0 | -1.4% | -1.4% | -3.5% |
   | worst of six texts at 0.0095 | 5.7% | 4.7% | 2.5% | 3.5% | 0 | 2.9% | 1.4% | 3.5% |
@@ -5987,6 +6000,14 @@ public sealed class Forms : GameComponent
   other way (a Chaos ability added by code, a tech set by `SetPlayerTechResearched`, Metamorphosis ending) within a
   quarter of a second, when Moonwell reads every unit's type. A map that declares none of these reactions listens for
   nothing more and reads nothing more.
+- Seen in the game (12-12 and 12-13, 3.0.1.24371): Bear Form, Burrow and Metamorphosis through the reaction itself, and
+  with the game's own events Storm Crow, Stone Form and Robo-Goblin, each reading the new type at its spell's finish; a
+  Town Hall to Keep and a Scout Tower to Guard Tower upgrade ran `OnUpgradeFinished` first, then the type reactions, once
+  each. The two that only the sweep reaches are Metamorphosis ending (the game changes the type with no event) and a type
+  changed by code (Chaos by an added ability, Berserker by a tech): the game gave no event for either, and the reaction
+  for Metamorphosis ending ran at the sweep. Not seen through the reaction: Chaos and Berserker. Orders for Militia,
+  Call to Arms, Destroyer Form, and Ethereal and Corporeal form changed no type, and an upgrade cancelled, a skin change
+  and a removed unit ran nothing. A Chaos ability added without the tech changed nothing.
 
 ### The 3.0 bag and equipment slots
 
@@ -6924,12 +6945,15 @@ The ground's size is in several files, and the command writes them all, so they 
   playable area: border marks cleared on 1392 corners, opened 22272 cells of the old border, left 0 blocked` (the
   template map, 64 by 64 tiles, made 128 by 128 with `--anchor center`). Where the old ground sits at the bottom left
   (the default place), only its top and right border lie inside the new ground, and the left and the bottom stay the
-  new border. `--keep-border` leaves the old border as it was, marks and blocked cells, where it lies inside the new
+  new border. `--keep-border` (since 0.43.0) leaves the old border as it was, marks and blocked cells, where it lies inside the new
   playable area, for a map that wants the ring. **Placed things in the old border are not touched:** a doodad, a
   destructable or a unit that blocks pathing there (a tree line, a gate, a pathing blocker) still blocks, and a
   region or trigger that holds units in the old border is as it was; move or remove them in World Editor, or run the
-  command with `--drop-outside` only for what the new ground leaves outside. Not seen in the game yet: units walking
-  across the opened border.
+  command with `--drop-outside` only for what the new ground leaves outside. Seen in the game (12-13, 3.0.1.24371): the
+  template map made 128 by 128 with `--anchor center` read walk, build and fly open at every point sampled across the
+  old border, and a footman ordered across it arrived on all four sides; with `--keep-border` the same points read
+  blocked through the old margin, and the footmen stopped at it. Not seen: an old border that holds a cliff, a ramp,
+  water or blight (the stock map's is plain land), the minimap and the shadows.
 - **The margins stay.** The tiles of border at the left, right, bottom and top stay as the map has them (6, 6, 4 and 8
   in World Editor's new map), so the playable area is the new size less them. The camera bounds are the playable area
   less the camera's own margins, as World Editor writes them. A custom camera bound in `war3map.w3i` is written anew
