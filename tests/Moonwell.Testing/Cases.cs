@@ -144,6 +144,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release031.unit-reset-cooldowns", Run = Release031UnitCases.ResetCooldowns });
             list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
             list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
+            list.Add(new Case { Name = "release031.unit-game-buff-by-class", Run = Release031UnitCases.GameBuffByClass });
+            list.Add(new Case { Name = "release031.unit-research-by-class", Run = Release031UnitCases.ResearchByClass });
             list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
         }
 

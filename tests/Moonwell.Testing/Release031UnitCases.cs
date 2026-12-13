@@ -8,6 +8,16 @@ namespace Moonwell.Testing
         private static readonly int Footman = ObjectTypes.FourCC("hfoo");
         private static readonly int Skill = ObjectTypes.FourCC("A0lc");
 
+        /// <summary>A buff class with a game buff of its own.</summary>
+        private sealed class Frosted : Buff
+        {
+        }
+
+        /// <summary>An upgrade class.</summary>
+        private sealed class Plating : Upgrade
+        {
+        }
+
         /// <summary>A hero class that logs the skills it learns.</summary>
         private sealed class Learner : Hero
         {
@@ -202,6 +212,34 @@ namespace Moonwell.Testing
             Expect.True(unit.HasGameBuff(buff), "the game's buff");
             unit.Remove();
             Expect.True(!unit.HasGameBuff(buff), "a unit that is gone");
+        }
+
+        /// <summary>HasGameBuff of a buff class asks the game for the class's id, and throws for a class that is not registered.</summary>
+        public static void GameBuffByClass(FakeWorld world)
+        {
+            var unit = Unit.Of(world.NewUnit(Footman))!;
+            var buff = ObjectTypes.FourCC("B0fr");
+            Expect.Throws<MoonwellException>(() => unit.HasGameBuff<Frosted>(), "a class with no id");
+            ObjectTypes.Id<Frosted>(buff);
+            Expect.True(!unit.HasGameBuff<Frosted>(), "none");
+            world.SetAbilityLevel(unit.Handle, buff, 1);
+            Expect.True(unit.HasGameBuff<Frosted>(), "the game's buff of the class");
+            unit.Remove();
+            Expect.True(!unit.HasGameBuff<Frosted>(), "a unit that is gone");
+        }
+
+        /// <summary>Research of an upgrade class orders the building by the upgrade's id, as Train orders a unit by its type's.</summary>
+        public static void ResearchByClass(FakeWorld world)
+        {
+            var upgrade = ObjectTypes.FourCC("R0pl");
+            ObjectTypes.Upgrade(upgrade, () => new Plating());
+            var smith = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h0sm")))!;
+            Expect.True(smith.Research<Plating>(), "taken");
+            Expect.Equal("id R0pl", world.Orders[world.Orders.Count - 1], "the order is the upgrade's id");
+            smith.Remove();
+            var before = world.Orders.Count;
+            Expect.True(!smith.Research<Plating>(), "a building that is gone");
+            Expect.Equal(before, world.Orders.Count, "no call to the game");
         }
 
         /// <summary>Destructable.InRange lists the destructables whose place is within the radius, takes in the ones it finds, applies the filter and fills the list it is given.</summary>
