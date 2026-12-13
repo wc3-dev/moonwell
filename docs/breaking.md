@@ -16,11 +16,11 @@ the notes of each release and from the guide's "since" remarks.
   letter draws short of it, as the game draws them (measured 12-13). `Label.Measure`, `LineCount`, `Overflow`, `VisibleLines`
   and `Tooltip.FitText` change with it: a text measured or wrapped at a width within about 1.5% of a line's width can now wrap
   at another word, a line that starts with spaces breaks at them, and a test that pins a measured width, a line
-  count or a clipped text changes to the game's number. The game's font's widths are now in steps of a sixteenth of
-  the text height as the game draws it, rounded to a whole number of pixels, with the game's kerning, so a label of the game's
-  font at the default size is 1.3% narrower than 0.43.0's first table said, and a text with a kerned pair such as `AV` or
-  `To` is a step narrower. A font given to `TextMetrics.Register` keeps its widths, as advances, with no trailing-letter
-  correction and no kerning.
+  count or a clipped text changes to the game's number. The game's font's widths follow the game's own rule: each
+  letter advances by the font's width times the text size in whole pixels, rounded up to a whole pixel, with the game's kerning, so a
+  label of the game's font at the default size is 1.3% narrower than 0.43.0's first table said, a text with a kerned pair such as `AV` or
+  `To` is a pixel or more narrower, and a text at another size follows its own pixel size, not a multiple of the height. A font given
+  to `TextMetrics.Register` keeps its widths, as advances, with no trailing-letter correction and no kerning.
 - **`moonwell resize` opens the old ground's border.** A ground made larger put the old ground's border inside the
   new playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at
   the terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff

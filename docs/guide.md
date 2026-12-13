@@ -4541,23 +4541,25 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
   lines, the second a space; a line that starts with spaces breaks at them, so `" aaaaa"` too narrow for the word is the
   space and then the word (since 0.43.0, seen 12-13). The game's font's widths were measured in the game (12-13, Warcraft III
-  3.0.1.24371): all 95 printable ASCII letters alone and ten in a row, runs of 1 to 20 of eight letters and spaces, 13 mixed
-  texts, every ordered pair of the 95 letters, and a label of the game's font at the text heights 0.0095, 0.014, 0.019 and 0.03
-  (the default 0.009375 draws as 0.0095). The game draws at a whole number of screen pixels (16 for 0.0095 and the default,
-  24, 32 and 51 for the others, a pixel being 0.00059215 of the game's height units on the machine measured), a letter's
-  advance a whole number of sixteenths of that size, and a text as wide as its letters' advances added up, less how far its
-  last letter draws short of its advance, and less a step (a sixteenth) for each of 227 pairs the font kerns, AV, To, `r.` and
-  the digits 1 and 7 beside others among them (`Measure` has all of them). At 0.0095 and the default, every measured text is
-  within 0.0002 of a line height of the table's. At 0.019 a text of `a`s is exact; at 0.014, 0.019 and 0.03 a letter alone
-  is, and a run of letters is up to 3.2%, 2.7% and 3.8% wide or narrow (mean 1.4%, 0.9% and 2.2% for the eight texts
-  measured): the game rounds each letter's advance up to a whole pixel at its size, which the table's sixteenths do not
-  give for letters other than those measured. The pixel is the one of the machine measured (a window about 1013 pixels
-  high): that it is the same on another screen is not seen. Not measured: other fonts (give a font of the map's own its
-  widths with `TextMetrics.Register`, which has no trailing-letter correction and no kerning), characters outside ASCII 32
-  to 126, a kerning across a colour code, and `Scale` other than 1. The wrap holds a line that is drawn up to 0.05 of an em
-  wider than the width (the game fitted a line 0.025 wider and broke one 0.081 wider, so where the limit lies between is
-  not seen): a width chosen at exactly a wrapped text's width is within that slack of the game's break, so leave room of a
-  tenth of a letter where a wrap decides.
+  3.0.1.24371): all 95 printable ASCII letters alone, between spaces and in runs, every ordered pair of them, a label of the
+  game's font at all 71 text sizes `Label.Size` can have (0.005 to 0.04) for the letters and at five of them for the pairs.
+  The game draws a text at a whole number of screen pixels (its height over a pixel of 0.00059215 of the game's units on the
+  machine measured, rounded: 16 for 0.0095 and the default, 24 for 0.014, 32 for 0.019, 51 for 0.03), each letter advancing by
+  its thousandths of the em (the font's own widths, a table of 95 whole numbers) times that size, rounded up to a whole pixel,
+  and the last letter of a text taking its unrounded size; a kerned pair (225 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
+  among them) adds its thousandths to the first letter's before it rounds. `Measure` does all of it: of 3,325 advances measured
+  (95 letters at 35 sizes) it gives every one, the widths alone to 0.009 of a pixel, and the 225 kerned pairs at the five
+  sizes. Sizes above 64 pixels (about 0.0384, a `Size` from 0.0385) are drawn from the 64-pixel size and scaled up, as seen at 0.04
+  (68 pixels, 95 letters). Not measured: sizes of 65 to 67 pixels and the sizes between the ones measured for the
+  letters (the rule is the one that fits the 35 measured, so they are a prediction), a kerning to the thousandth (the pairs'
+  values are the middle of the range that fits the five sizes, up to 19 thousandths wide, so a pair can be a pixel off at a size not
+  measured), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), the pixel on another
+  screen (the same 0.00059215 is assumed, the sizes of 61 pixels and the like at the boundary of two sizes may round
+  the other way there), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no
+  kerning and no rounding), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
+  holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
+  wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
+  of the game's break, so leave room of a tenth of a letter where a wrap decides.
   `Overflow` (since 0.35.0, with `ScrollLine`, `LineCount` and `VisibleLines`) says what a label does with text that does not fit its `Width` and `Height`: `TextOverflow.Show` (unless set)
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
