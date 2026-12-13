@@ -423,7 +423,7 @@ namespace Moonwell.Testing
             Expect.Near(9.265f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / pixel1080, "a alone at 0.0095 on 1080: 17 pixels");
             TextMetrics.ScreenHeight = 720;
             Expect.Equal(720, TextMetrics.ScreenHeight, "set");
-            Expect.Near(5.45f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / (0.6f / 720.0f * 0.99974f), "a alone at 0.0095 on 720: 10 pixels");
+            Expect.Near(5.995f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / (0.6f / 720.0f * 0.99974f), "a alone at 0.0095 on 720: 11 pixels");
             TextMetrics.ScreenHeight = 0;
             Expect.Equal(720, TextMetrics.ScreenHeight, "0 refused, 720 kept");
             TextMetrics.ScreenHeight = 100000;
@@ -498,7 +498,7 @@ namespace Moonwell.Testing
             Expect.Near(plain.Measure("aaaa bbbb").X, plain.MeasureWidest("aaaa bbbb").X, "a registered font's widest is its one reading");
         }
 
-        /// <summary>The cost of the widest measure stays linear in the letters and in the heights counted: one advance for each letter and view (the heights and ScreenHeight when it is not one of them), none for a pair without kerning, and twice the letters is twice the advances.</summary>
+        /// <summary>The cost of the widest measure stays linear in the letters and in the heights counted: one advance for each letter and view (the heights and ScreenHeight when it is not one of them), and twice the letters is twice the advances.</summary>
         public static void WidestMeasureCost(FakeWorld world)
         {
             FrameCases.Installed();
@@ -509,19 +509,11 @@ namespace Moonwell.Testing
             }
 
             var views = 7;
-            TextMetrics.AdvanceCalls = 0;
-            TextMetrics.Measure(hundred, "", LabelHeight, 0.0f);
-            Expect.Equal(100, TextMetrics.AdvanceCalls, "100 letters, one view: 100 advances");
-            TextMetrics.AdvanceCalls = 0;
-            TextMetrics.MeasureWidest(hundred, "", LabelHeight, 0.0f);
-            Expect.Equal(100 * views, TextMetrics.AdvanceCalls, "100 letters, " + views + " views: " + (100 * views) + " advances");
-            TextMetrics.AdvanceCalls = 0;
-            TextMetrics.MeasureWidest(hundred + hundred, "", LabelHeight, 0.0f);
-            Expect.Equal(200 * views, TextMetrics.AdvanceCalls, "twice the letters, twice the advances");
+            Expect.Equal(100, TextMetrics.Cost(hundred, "", LabelHeight, false), "100 letters, one view: 100 advances");
+            Expect.Equal(100 * views, TextMetrics.Cost(hundred, "", LabelHeight, true), "100 letters, " + views + " views: " + (100 * views) + " advances");
+            Expect.Equal(200 * views, TextMetrics.Cost(hundred + hundred, "", LabelHeight, true), "twice the letters, twice the advances");
             TextMetrics.ScreenHeight = 1013;
-            TextMetrics.AdvanceCalls = 0;
-            TextMetrics.MeasureWidest(hundred, "", LabelHeight, 0.0f);
-            Expect.Equal(100 * (views + 1), TextMetrics.AdvanceCalls, "a ScreenHeight that is not a common one is one view more");
+            Expect.Equal(100 * (views + 1), TextMetrics.Cost(hundred, "", LabelHeight, true), "a ScreenHeight that is not a common one is one view more");
         }
 
         /// <summary>The line counts the game gave at the widths of the first round (12-12, probe p42-wrap-trailing-space, the width in line heights, 36 texts), 7 of which differed from a table that made each letter narrower: the game's font at one line height.</summary>

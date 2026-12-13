@@ -4543,20 +4543,39 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   space and then the word (since 0.43.0, seen 12-13). The game's font's widths were measured in the game (12-13, Warcraft III
   3.0.1.24371): all 95 printable ASCII letters alone, between spaces and in runs, every ordered pair of them, a label of the
   game's font at all 71 text sizes `Label.Size` can have (0.005 to 0.04) for the letters and at five of them for the pairs.
-  The game draws a text at a whole number of screen pixels (its height over a pixel of 0.00059215 of the game's units on the
-  machine measured, rounded: 16 for 0.0095 and the default, 24 for 0.014, 32 for 0.019, 51 for 0.03), each letter advancing by
+  The game draws a text at a whole number of the player's own screen pixels, a pixel being 0.6 of the game's height over the
+  height of the player's window (seen: the window measured was 1013 pixels high and drew 16 pixels for the text height 0.0095 and the
+  default, 24 for 0.014, 32 for 0.019, 40 for 0.0235, 51 for 0.03; other window heights are the rule's prediction, not seen). Each letter advances by
   its thousandths of the em (the font's own widths, a table of 95 whole numbers) times that size, rounded up to a whole pixel,
-  and the last letter of a text taking its unrounded size; a kerned pair (225 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths to the first letter's before it rounds. `Measure` does all of it: of 3,325 advances measured
+  and the last letter of a text takes its unrounded size; a kerned pair (225 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
+  among them) adds its thousandths to the first letter's before it rounds. For that window `Measure` does all of it: of 3,325 advances measured
   (95 letters at 35 sizes) it gives every one, the widths alone to 0.009 of a pixel, and the 225 kerned pairs at the five
-  sizes. Sizes above 64 pixels (about 0.0384, a `Size` from 0.0385) are drawn from the 64-pixel size and scaled up, as seen at 0.04
-  (68 pixels, 95 letters). Not measured: sizes of 65 to 67 pixels and the sizes between the ones measured for the
-  letters (the rule is the one that fits the 35 measured, so they are a prediction), a kerning to the thousandth (the pairs'
+  sizes. Sizes above 64 pixels are drawn from the 64-pixel size and scaled up, as seen at 0.04
+  (68 pixels, 95 letters).
+  So no one width is every player's. `TextMetrics.ScreenHeight` (1080 unless a map sets it, once, at its start, the same on every
+  machine; never the local window's height, which differs per player) is the window height `Measure` works for, and
+  `label.MeasureWidest(text, maxWidth)` is the size on any window of the common heights 720, 768, 900, 1080, 1200, 1440 and 2160 and
+  `ScreenHeight`: the widest line over them and the lines of the layout that fits the width on all of them. What `Label` itself cuts and
+  fits, the same on every machine, uses it: `Overflow` Clip and Scroll, `LineCount`, `VisibleLines` and a tooltip's and a rich
+  tooltip's `FitText`. How far a text measured for 1080 is off on another window, by the model (the long mixed text of the
+  tests and five like it; `+` is wider than on 1080; only 1013 is measured, the rest is the rule's prediction):
+
+  | Window height | 720 | 768 | 900 | 1013 (measured) | 1080 | 1200 | 1440 | 2160 |
+  |---|---|---|---|---|---|---|---|---|
+  | long text at 0.0095, against 1080 | -1.9% | +3.8% | -1.3% | +2.3% | 0 | -1.4% | -1.4% | -3.5% |
+  | worst of six texts at 0.0095 | 5.7% | 4.7% | 2.5% | 3.5% | 0 | 2.9% | 1.4% | 3.5% |
+  | typical of six texts at 0.0095 | 1.8% | 3.3% | 1.3% | 2.3% | 0 | 1.0% | 0.7% | 2.6% |
+  | long text at 0.014, against 1080 | +4.3% | +2.6% | +2.4% | +4.1% | 0 | +1.2% | +0.7% | -1.4% |
+  | worst of six texts at 0.014 | 4.5% | 5.6% | 3.5% | 5.8% | 0 | 1.7% | 2.5% | 1.6% |
+  | typical of six texts at 0.014 | 4.0% | 3.4% | 2.7% | 4.4% | 0 | 1.3% | 1.3% | 0.9% |
+
+  Not measured: sizes of 65 to 67 pixels and the sizes between the ones measured for the
+  letters (the rule fits the 35 measured, so they are a prediction), a kerning to the thousandth (the pairs'
   values are the middle of the range that fits the five sizes, up to 19 thousandths wide, so a pair can be a pixel off at a size not
-  measured), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), the pixel on another
-  screen (the same 0.00059215 is assumed, the sizes of 61 pixels and the like at the boundary of two sizes may round
-  the other way there), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no
-  kerning and no rounding), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
+  measured), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), a window other than 1013 pixels high
+  (the pixel is the window's own at 1013, the sizes at the boundary of two pixel sizes may round the other way on another),
+  other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
+  reading for every window), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.
@@ -4564,7 +4583,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   draws it all as the game does, `Clip` wraps it at `Width` and draws the lines that fit `Height`, and `Scroll` does the same
   from `ScrollLine`, which the mouse wheel over the label moves on every machine. `LineCount` and `VisibleLines` are the
   lines the text has and the box holds, for a scroll bar the map draws. The game cannot clip a text, so Moonwell cuts
-  the lines by `Measure`: the cut can differ from the game's wrapping by a word where the two disagree. A label
+  the lines by `MeasureWidest`, so that every line fits on a window of any common height: the cut can differ from the game's wrapping by a word where the two disagree. A label
   with no `Width` shows it all, one with no `Height` is wrapped and not cut.
   `Image` shows a `Texture`; a piece, a colour or a round cut of one is a copy the build makes ([Assets](#assets)). A
   map's own panel inherits `Panel` and keeps its frames in fields.
@@ -4997,7 +5016,7 @@ heroes.Picked += (who, hero) => who.Select(hero);
   `Text`, 0.24 by 0.12 unless sized.
 - `tooltip.FitText()` (since 0.35.0, with `Padding`) sizes a `Tooltip` or `RichTooltip` to its text, as wide as the longest line and as tall as the lines
   (a rich tooltip's title, icon and cost too), and `FitText(maxWidth)` no wider than that, wrapping the text inside it.
-  The size comes from `Label.Measure` and is set once: call it again
+  The size comes from `Label.MeasureWidest` and is set once: call it again
   after the text changes. `Padding` is how far the text, and a rich tooltip's icon, title and cost, sit in from the
   edge: 0.024 unless set, which clears the game's ornate border, and a thinner `Template` can take less.
 - A list, tabs and every other part keeps one set of values for everyone, as frames do: a click on a tab or the wheel
