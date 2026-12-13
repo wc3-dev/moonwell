@@ -352,6 +352,15 @@ namespace Moonwell
                         ShowAbove(world, hud.ItemChains[i]);
                     }
                 }
+
+                // A piece tied to a map frame, as the item buttons are, shows over the hidden HUD unless the map hid it, so a frame it was moved to is not left empty.
+                for (var i = 0; i < pieces.Count; i++)
+                {
+                    if (pieces[i].visible && !pieces[i].overHud && pieces[i].Tied)
+                    {
+                        pieces[i].Show(true);
+                    }
+                }
             }
 
             for (var i = 0; i < glowsOff.Length; i++)

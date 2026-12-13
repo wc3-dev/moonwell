@@ -2434,6 +2434,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.container-frames-of-no-size-get-a-tiny-size", Run = ContainerSizeCases.FramesOfNoSizeGetATinySize });
             list.Add(new Case { Name = "frames.containers-nest", Run = ContainerSizeCases.ContainersNest });
             list.Add(new Case { Name = "frames.item-buttons-draw-over-a-hidden-hud", Run = PieceResetCases.ItemButtonsDrawOverAHiddenHud });
+            list.Add(new Case { Name = "frames.filled-pieces-show-over-a-hidden-hud", Run = PieceResetCases.FilledPiecesShowOverAHiddenHud });
             list.Add(new Case { Name = "frames.piece-button-back-when-frame-ends", Run = PieceResetCases.ButtonBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.piece-minimap-back-when-frame-ends", Run = PieceResetCases.MinimapBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.piece-two-ties-back-with-the-last", Run = PieceResetCases.TwoTiesBackWithTheLast });
