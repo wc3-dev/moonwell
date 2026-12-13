@@ -287,6 +287,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   limit cannot be given back. Moonwell draws the check box from the game's textures, as the game's own cannot be set
   from code (seen).
   A slider being dragged sends about 85 events a second, each synced; what that costs online is not measured yet.
+- A value that a bound limits keeps what the map asked for, and reads and draws it within the bound, so the order of an
+  object initializer's lines does not matter and a bound that widens later gives the asked value back: `Value` of a
+  `ProgressBar` and a `Slider` (within `Min` and `Max`), `ScrollLine` of a `Label` (within its lines), `Index` of an
+  `AnimatedImage` (within its `Frames`) and `First` of a `ScrollList<T>` (within its `Items` and `Rows`).
+  `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 (since 0.44.0).
 - `TextArea` shows lines (`Text`, `AddLine`), the last one added at the bottom; `ProgressBar` draws its `Texture` over
   the share of its width that `Value` is of `Min` to `Max`: the fill is as high as the bar, and its width is the share of
   the bar's `Width`, or of the frame it covers with `Fill` (or that frame covers), whose new size it follows (the game

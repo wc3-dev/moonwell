@@ -36,8 +36,8 @@ namespace Moonwell
             Template = "";
             up = Add(new Button { Text = "^", Width = ScrollWidth, Height = DefaultRowHeight, Anchor = FramePoint.TopRight });
             down = Add(new Button { Text = "v", Width = ScrollWidth, Height = DefaultRowHeight, Anchor = FramePoint.BottomRight });
-            up.Clicked += who => First = first - 1;
-            down.Clicked += who => First = first + 1;
+            up.Clicked += who => First = First - 1;
+            down.Clicked += who => First = First + 1;
             up.Wheel += Scrolled;
             down.Wheel += Scrolled;
             Rows = 8;
@@ -106,15 +106,14 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The number of the item on the top row, from 0, kept within the items; 0 unless set.</summary>
+        /// <summary>The number of the item on the top row, from 0, read within the items; 0 unless set. The number set is kept as it was set, so it does not matter whether Items or Rows are set before or after it, and a list that grows gives it back.</summary>
         [LocalSafe]
         public int First
         {
-            get { return first; }
+            get { return Math.Min(first, Math.Max(0, items.Count - rows.Count)); }
             set
             {
-                var last = Math.Max(0, items.Count - rows.Count);
-                first = value < 0 ? 0 : value > last ? last : value;
+                first = value < 0 ? 0 : value;
                 Refresh();
             }
         }
@@ -137,11 +136,7 @@ namespace Moonwell
         public void Refresh()
         {
             var last = Math.Max(0, items.Count - rows.Count);
-            if (first > last)
-            {
-                first = last;
-            }
-
+            var first = First;
             for (var i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
@@ -176,7 +171,7 @@ namespace Moonwell
 
         private void RowClicked(Player who, int row)
         {
-            var at = first + row;
+            var at = First + row;
             if (at < items.Count)
             {
                 Raise(picked, who, items[at], "Picked");
@@ -185,7 +180,7 @@ namespace Moonwell
 
         private void Scrolled(Player who, int notches)
         {
-            First = first - notches;
+            First = First - notches;
         }
     }
 }
