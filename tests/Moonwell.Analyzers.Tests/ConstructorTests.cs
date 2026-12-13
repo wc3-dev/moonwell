@@ -350,9 +350,9 @@ public class ConstructorTests
     }
 
     [Fact]
-    public void a_first_default_inside_local_for_runs_the_classs_constructor_and_is_checked_as_a_new_is()
+    public void a_first_default_of_a_class_that_is_not_registered_inside_local_for_runs_its_constructor_and_is_checked_as_a_new_is()
     {
-        // On .NET the default object is made at the first read of DefaultOf<T>(), by the class's constructor, wherever that read is.
+        // A class with no [ObjectId] is never registered: its default object is made at the first read of DefaultOf<T>(), by the class's constructor, wherever that read is.
         Assert.Equal(new[] { "MW0001: Unit.DefaultOf<Captain>()" }, MapCode.CheckFile("""
             using Moonwell;
             using Moonwell.Objects;

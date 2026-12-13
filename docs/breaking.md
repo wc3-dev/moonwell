@@ -9,6 +9,16 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.43.1
+
+- **A declared class's constructor runs the same times on .NET and in the game.** It runs once for the class when the
+  map starts and once for each object made, and no read of a default runs it. On .NET a test, the simulation and the
+  build's check used to run it once more for the first `StandardUnit.DefaultOf<T>()` of a class and once more for a
+  simulation's first unit of a class, and in the game once more for the first `Unit.DefaultOf<T>()`, `unit.Default` or
+  `TypeDefault` of a plain `Unit`, `Hero` or `Item`. A map whose constructor counts something (a static, a list it
+  adds to, a print) reads a smaller count: expect `1 + units` for a class where a test asserted `2 + units`, or the
+  game printed one extra line. MW0069 stands: the build's own run still bakes a static into the map.
+
 ## 0.43.0
 
 - **Declared values are on `Default`.** A class of `Moonwell.Objects` no longer has its fields as members. Its
