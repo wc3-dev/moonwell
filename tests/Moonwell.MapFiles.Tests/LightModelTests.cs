@@ -7,11 +7,12 @@ public sealed class LightModelTests(ITestOutputHelper output)
 {
     private const string TerrainMdl = "light-editor/56542caa-a3d6-4683-a48a-b7424da79cc5.mdl";
     private const string UnitMdl = "light-editor/a8ba8c8a-8e72-46c3-b518-e76aeaa3de38.mdl";
+    private const string EditedMdl = "light-editor/edited/a8ba8c8a-8e72-46c3-b518-e76aeaa3de38.mdl";
     private const string LfMdl = "light-editor/1067db77-5b50-4a5c-8b62-8008c4529a51.mdl";
     private const string TerrainMdx = "light-editor/Terrain/lordaeron-copy.mdx";
     private const string UnitMdx = "light-editor/Unit/lordaeron-unit-copy.mdx";
 
-    public static TheoryData<string> AllFiles => new() { TerrainMdl, UnitMdl, LfMdl, TerrainMdx, UnitMdx };
+    public static TheoryData<string> AllFiles => new() { EditedMdl, TerrainMdl, UnitMdl, LfMdl, TerrainMdx, UnitMdx };
 
     private static string Text(string file) => Encoding.UTF8.GetString(Fixtures.Bytes(file));
 
@@ -613,6 +614,45 @@ public sealed class LightModelTests(ITestOutputHelper output)
         AssertKeys(model.Lights[0].Color.Track!.Keys, back.Lights[0].Color.Track!.Keys, null);
         AssertKeys(model.Lights[0].AmbColor.Track!.Keys, back.Lights[0].AmbColor.Track!.Keys, null);
         Assert.Equal(model.Lights[0].Pivot, back.Lights[0].Pivot);
+    }
+
+    [Fact]
+    public void The_edited_light_has_the_values_the_editor_saved()
+    {
+        var light = LightModel.Read(Fixtures.Bytes(EditedMdl)).Lights[0];
+
+        Floats([1.65f], light.Intensity.Static);
+        Floats([2.15f], light.AmbIntensity.Static);
+        Floats([4.3f], light.ShadowIntensity.Static);
+        Floats([80f], light.AttenuationStart.Static);
+        Floats([200f], light.AttenuationEnd.Static);
+
+        var color = light.Color.Track!.Keys;
+        Assert.Equal([333, 10840, 13975, 19273, 34196, 39979, 46469, 60333], color.Select(key => key.Time));
+        Assert.Equal(SampleColor.Select(key => key.Value), color.Select(key => key.Value));
+
+        var amb = light.AmbColor.Track!.Keys;
+        Assert.Equal(10, amb.Count);
+        Assert.Equal([333, 9118, 13313, 18831, 39494, 41878, 44394, 46160, 47661, 60333], amb.Select(key => key.Time));
+        Floats([0, 0, 0], amb[4].Value);
+        Floats([0, 0, 0], amb[4].InTan);
+        Floats([0, 0, 0], amb[4].OutTan);
+        Floats([0.980392f, 0.839852f, 0.839852f], amb[5].Value);
+        Floats([0.980392f, 0.839852f, 0.839852f], amb[3].Value);
+
+        var rotation = Assert.Single(light.Rotation.Track!.Keys);
+        Assert.Equal(32032, rotation.Time);
+    }
+
+    [Fact]
+    public void The_edited_light_written_as_MDX_and_back_is_the_editors_file_but_for_the_comment_lines()
+    {
+        var model = LightModel.Read(Fixtures.Bytes(EditedMdl));
+
+        var back = model.ConvertTo(LightModelFormat.Mdx).ConvertTo(LightModelFormat.Mdl).ToText();
+
+        var expected = string.Concat(Text(EditedMdl).Split("\r\n").Skip(2).Select(line => line + "\r\n"))[..^2];
+        Assert.Equal(expected, back);
     }
 
     private void ReportDifferences(string expected, string actual)

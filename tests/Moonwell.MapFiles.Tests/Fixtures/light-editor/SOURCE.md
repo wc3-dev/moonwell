@@ -34,3 +34,11 @@ World Editor 3.0's Light Editor saves a custom day and night light as a model. T
 | `Unit/lordaeron-unit-copy.mdx` | MDX | The same for the Lordaeron unit light (`EnvLights\Unit`); byte for byte the game's `DNCLordaeronUnit.mdx`. |
 
 The MDX files are kept as the editor wrote them, as test input.
+
+## Edited light
+
+`edited/a8ba8c8a-8e72-46c3-b518-e76aeaa3de38.mdl` (2828 bytes, CRLF line ends) is the unit light's model of a third map saved
+by World Editor 3.0.1.24371 on 2026-12-13 (15:35), after the light's values were changed in the Light Editor. Against the
+unedited file of the same name above it has `Intensity 1.65`, `AmbIntensity 2.15`, `ShadowIntensity 4.3`, six moved Color key
+times, `AmbColor 10` with a new key `39494: { 0, 0, 0 }` (tangents all zero) and moved times, the Rotation key at time 32032
+instead of 333, and a later export time in the second comment line.
