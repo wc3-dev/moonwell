@@ -269,5 +269,72 @@ namespace Moonwell.Testing
                 }
             }
         }
+
+        private static readonly string[] Texts =
+        {
+            "Attack",
+            "Hello, World!",
+            "Wave 11 of 17",
+            "AVAST To The Tower",
+            "Fly Over Yellow Valleys",
+            "Gold: 1,250 / Lumber: 770.",
+            "|cffff0000Red|r and plain text",
+            "Warrior's Way (Level 7/17): 700-1100 damage.",
+            "   spaced   out   ",
+            "The quick brown fox jumps over the lazy dog, 1711 times; AV To Ty WA LT r. y. Yo PA 17 71 l1 1l.",
+        };
+
+        private static readonly int[] TextSteps = { 19, 28, 38, 60 };
+
+        /// <summary>The widths of the ten texts of the probe (kerned pairs, digits 1 and 7, a colour code, spaces) at the steps 19, 28, 38 and 60 (0.0095 to 0.03) on each window, rows 720, 900, 1013 and 1057, in sixty-fourths of a pixel: 40 texts a window.</summary>
+        private static readonly int[][] TextWidths =
+        {
+            new[]
+            {
+                2228, 4588, 5059, 7158, 8201, 9653, 6260, 16885, 5368, 33973,
+                3390, 7183, 7608, 10876, 12412, 14552, 9786, 25176, 8412, 51672,
+                4489, 9523, 10030, 14530, 16239, 19322, 12799, 33466, 10944, 67450,
+                7105, 14870, 15683, 22436, 25332, 30416, 19999, 52304, 17305, 106192,
+            },
+            new[]
+            {
+                2841, 5950, 6333, 9145, 10146, 12006, 8055, 20710, 6954, 42534,
+                4230, 8957, 9372, 13525, 15092, 18073, 12050, 31129, 10399, 63321,
+                5554, 11771, 12347, 17905, 20101, 23629, 15854, 40781, 13716, 83469,
+                8817, 18507, 19443, 28141, 31553, 37348, 24935, 64612, 21488, 131300,
+            },
+            new[]
+            {
+                3229, 6964, 7375, 10533, 11742, 14087, 9251, 24199, 8203, 49607,
+                4843, 10126, 10711, 15192, 17357, 20683, 13653, 35659, 11921, 72459,
+                6393, 13352, 14047, 20299, 22780, 26958, 17799, 46542, 15511, 94670,
+                9979, 20846, 21993, 31859, 35444, 42375, 28141, 73031, 24340, 148871,
+            },
+            new[]
+            {
+                3390, 7183, 7608, 10876, 12412, 14552, 9786, 25176, 8412, 51672,
+                5005, 10410, 10880, 15854, 17771, 20955, 13995, 36187, 12130, 74075,
+                6555, 13636, 14344, 20705, 23450, 27807, 18397, 47903, 15847, 97311,
+                10367, 21669, 22715, 32864, 36912, 43880, 29145, 75560, 25077, 153512,
+            },
+        };
+
+        /// <summary>All 160 texts the game drew at four sizes on four windows, whole-pixel kerning at 20 sizes between 7 and 64 pixels included: every one to a sixty-fourth.</summary>
+        public static void GameTextsOnWindows(FakeWorld world)
+        {
+            for (var w = 0; w < Windows.Length; w++)
+            {
+                FrameCases.Installed();
+                Window(Windows[w], Exact[w]);
+                for (var s = 0; s < TextSteps.Length; s++)
+                {
+                    for (var i = 0; i < Texts.Length; i++)
+                    {
+                        var width = TextMetrics.Measure(Texts[i], "", TextSteps[s] * 0.0005f, 0.0f).X;
+                        Expect.Near(TextWidths[w][(s * 10) + i] / 64.0f, Px(width, Exact[w]), "'" + Texts[i] + "' at the step " + TextSteps[s] + " on " + Windows[w]);
+                    }
+                }
+            }
+        }
     }
 }

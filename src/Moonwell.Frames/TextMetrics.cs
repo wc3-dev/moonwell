@@ -76,15 +76,21 @@ namespace Moonwell
         };
 
         /// <summary>
-        /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p43-text-kerning at 16 pixels and p43-text-px at
-        /// 16, 24, 32, 40 and 51: every ordered pair of ASCII 32 to 126; 225 of the 9,025 pairs), by the first letter's advance: the game adds the kerning, in
-        /// thousandths of the em, to the first letter's advance before it rounds, so the kerning in pixels is the difference of the two rounded advances. The value is the middle of the
-        /// thousandths that fit the five sizes (up to 19 wide: where a size not measured falls inside, a pair can be a pixel off). Six characters each, the two letters,
-        /// a sign and three digits, as in "AV-062".
+        /// The pairs of letters the game's font draws closer than their advances say (seen 12-14, probe p44-text-kern: every ordered pair of ASCII 32 to 126 but "|", at the 19 pixel sizes 7, 10, 11, 13, 14,
+        /// 16, 17, 19, 20, 23, 24, 28, 30, 32, 36, 42, 46, 51 and 64 in two windows; 338 pairs kern at some size), by the first letter's advance: the game adds the kerning, in whole
+        /// thousandths of the em, to the first letter's advance before it rounds, so the kerning in pixels is the difference of the two rounded advances. One whole number of thousandths fits all 19 sizes for 332 of the 340
+        /// pairs that ever kern (6,432 of the 6,460 readings with the first letter's width at its table value; the value is the middle of the whole numbers that fit, 4 wide on average, up to 16). Six characters
+        /// each, the two letters, a sign and three digits, as in "AV-062".
         /// </summary>
-        private const string GameKerning = ",1-086-T-041-V-030-W-019-Y-064.1-08601-08407-0431,-0751.-07510-07511-13512-08413-11014-09515-09516-09517-12318-08419-09521-10427-06831-10437-06841-09547-06851-10457-06861-10467-0757,-0957.-09571-09572-06173-06174-09575-04976-06877-04978-0437:-08481-07587-04391-07594-03697-043AC-054AG-054AO-054AQ-054AT-045AU-054AV-073AW-073AY-073Ac-032Ad-032Ae-032Ag-054Ao-032Aq-032At-032Au-032Av-054Aw-045Ay-060BA-042BV-036BW-036BY-054DY-062F,-066F.-066FA-066Fa-048Fr-035Fu-041K--053KC-053KG-053KO-053Ke-041Ko-041Ky-078LT-069LV-079LW-069LY-108Ly-057OA-048OX-048OY-060P,-104P--032P.-104PA-082PJ-021Pa-050Pe-041Po-041R--036RC-029RG-029RO-029RT-017RU-029RV-047RW-054RY-054Re-017Ro-017Ru-017Ry-017SA-035T,-055T--043T.-055T:-069T;-065TA-043Ta-075Tc-069Te-065Tg-094To-069Tr-065Ts-065Tu-065Tv-065Tw-065Ty-065Um-004Un-004Ur-004V,-069V.-064V:-039V;-039VA-076VG-039VO-039Va-058Ve-051Vg-064Vo-051W,-048W--012W.-048W:-038W;-038WA-063WC-012WG-012WO-012WS-012Wa-043We-038Wg-056Wi-012Wo-038Wr-012Wu-012X--051XC-051XO-051XQ-051Xe-051Xo-041Xu-035Xy-069Y,-082Y--066Y.-082Y:-082Y;-082YA-073YC-052YG-052YO-052YS-022Ya-082Ye-082Yg-102Yo-082Yp-047Yu-052Yv-022Zv-050Zy-057bv-032by-032ev-026ew-026ey-032fa-027hy-033k--045ke-033kg-045ko-033nT-066nv-037ny-037oT-066ot-015ov-034ow-015ox-027oy-034pt-011py-030r,-043r.-043v,-051v.-051va-032vc-023ve-023vg-032vo-023vs-012w,-045w.-045wa-025wg-025";
+        private const string GameKerning = ",1-084-A-009-T-041-V-025-W-019-Y-065.1-08401-08104-00107-0451,-0721.-07210-07611-13512-08713-10914-09115-09516-09117-12718-08119-09721-10227-06431-10234-00737-06441-09547-07051-10254-00457-06461-10267-0767,-0977.-09771-09372-05873-05874-09175-04976-07077-04978-0457:-08181-07687-04291-07494-03697-042A--011AC-049AG-050AO-050AQ-050AT-046AU-055AV-078AW-075AY-075Aa-011Ac-029Ad-028Ae-028Ag-050Ao-028Aq-029At-036Au-028Av-055Aw-043Ay-059BA-042BO-006BV-038BW-035BY-051CH-008CK-008CO-015DA-054DJ-007DT-016DV-031DW-031DX-045DY-061F,-066F--005F.-066FA-072FO-021Fa-050Fe-028Fi-003Fj-001Fo-028Fr-036Fu-038GA-002GT-029GV-037GW-037GY-029JA-010K--053KC-053KG-053KO-053KT-010Ke-034Ko-034Ku-024Ky-081LC-014LG-019LO-017LT-074LU-019LV-080LW-070LY-101Lu-007Ly-056NA-014NC-004NG-008NO-008Na-014Ne-008No-008Nu-008OA-053OT-011OV-036OW-033OX-045OY-057P,-103P--032P.-103PA-081PJ-018Pa-050Pe-039Po-039R--038RC-029RG-029RO-029RT-015RU-029RV-047RW-051RY-051Re-025Ro-022Ru-010Ry-010SA-035ST-005SV-010SW-010SY-004St-016T,-056T--042T.-056T:-068T;-066TA-042TC-025TG-033TO-033TS-003Ta-072Tc-068Te-066Tg-087To-068Tr-062Ts-062Tu-066Tv-064Tw-062Ty-064Um-004Un-004Ur-004V,-069V--026V.-064V:-047V;-044VA-073VC-028VG-032VO-032VS-015Va-057Ve-051Vg-064Vi-006Vo-051Vr-026Vu-026W,-047W--009W.-044W:-036W;-036WA-063WC-019WG-019WO-019WS-009Wa-042We-036Wg-056Wi-009Wo-036Wr-019Wu-019X--045XC-045XO-049XQ-049Xa-007Xe-049Xo-045Xu-035Xy-067Y,-079Y--068Y.-079Y:-079Y;-079YA-070YC-052YG-052YO-052YS-024Ya-085Ye-079Yg-097Yi-009Yo-077Yp-047Yu-052Yv-024Zv-050Zy-050aj-004av-040aw-026ay-040bv-029bw-018by-035et-018ev-029ew-023ey-032fa-022fe-009fo-014ga-021ge-028hy-036k--040ka-009ke-032kg-050ko-032ku-009mp-003mv-033mw-020my-036nT-064nv-034nw-017ny-034oT-067ot-013ov-033ow-020ox-027oy-036pt-009py-032r,-042r--034r.-042ra-025rc-018rd-010re-010rg-010rh-003rk-003rl-003ro-010rq-018st-009te-008to-008v,-049v.-049v:-004v;-004va-027vc-023ve-021vg-027vo-022vs-009w,-042w.-042wa-025wc-017we-017wg-025wo-017ws-010xc-027xe-027xo-027xq-027y,-042y.-042y:-008ya-026yc-020ye-018yg-026yo-018ys-012";
 
-        /// <summary>The two pairs that are a pixel wider in every size from 16 to 51 pixels, kept in pixels (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
+        /// <summary>
+        /// The readings the whole thousandths above do not give (12 of the 6,460 of the probe, and one of a text at 21 pixels): the pair, the size in pixels (two digits), a sign and the kerning in whole pixels the game drew, six characters each, as in "1119-2". They stand for
+        /// that size only; a size between the measured ones takes the pair's thousandths. "11" is the one pair with many (8 of 20 sizes: the digit 1 beside itself is not the same as beside other digits).
+        /// </summary>
+        private const string GameKernExceptions = "1107+01111-11113-11117-11119-21121-21146-71164-97607+0KT17+0OA51-2Zy20-2vo11+0";
+
+        /// <summary>The two pairs that are a pixel wider in every size from 7 to 64 pixels, kept in pixels (seen 12-13, 12-14): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
         private const string GamePixelKerning = "1l+1l1+1";
 
         /// <summary>How much more than its drawn width a line may hold before the game breaks it, in multiples of the em (seen 12-12 and 12-13): "aaaaa", drawn 2.825 high, fit a frame of 2.805 and one of 2.8, and "aaaaa aaaaa", drawn 5.983, did not fit one of 5.902, so the slack is between 0.025 and 0.081. 0.05 is the middle of that; where it lies within is not seen.</summary>
@@ -95,6 +101,22 @@ namespace Moonwell
 
         /// <summary>The kerning in pixels of the pairs that have it as a pixel, by the same index.</summary>
         private static readonly float[] kernPixels = Kerning(GamePixelKerning, 4, 1);
+
+        /// <summary>The kerning in pixels of the readings in GameKernExceptions, by pair index times 100 plus the size in pixels.</summary>
+        private static readonly Dictionary<int, float> exceptions = Exceptions(GameKernExceptions);
+
+        private static Dictionary<int, float> Exceptions(string source)
+        {
+            var table = new Dictionary<int, float>();
+            for (var i = 0; i + 6 <= source.Length; i += 6)
+            {
+                var size = (((int)source[i + 2] - 48) * 10) + (int)source[i + 3] - 48;
+                var amount = (int)source[i + 5] - 48;
+                table[(((((int)source[i] - 32) * 95) + (int)source[i + 1] - 32) * 100) + size] = source[i + 4] == '-' ? -amount : amount;
+            }
+
+            return table;
+        }
 
         /// <summary>Forgets the fonts given with Register, as the frames package is installed: register them in a component's OnGameStart, not before.</summary>
         internal static void Reset()
@@ -263,6 +285,11 @@ namespace Moonwell
             }
 
             var at = ((before.Code - 32) * 95) + now.Code - 32;
+            if (exceptions.ContainsKey((at * 100) + pixels))
+            {
+                return exceptions[(at * 100) + pixels];
+            }
+
             if (kerning[at] == 0.0f && kernPixels[at] == 0.0f)
             {
                 return 0.0f;
