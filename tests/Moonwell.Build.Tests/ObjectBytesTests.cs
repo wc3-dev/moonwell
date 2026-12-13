@@ -47,7 +47,9 @@ namespace Moonwell.Build.Tests
             ["Spells"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["values.lua"] = "e8d1e5188bdee6a0837e304f56d97e6ec5a79798bf58831d899a1d7ed2567cee",
-                ["war3map.w3a"] = "82ec161ddec52cb5cf9306266a6033662ea44fc1da1f8607c64d3386a90e9088",
+                // Renewed once, for 0.45.0: a Channel class that sets no base order gets one of its own, so each of the 8 classes has Ncl6 at its 3 levels
+                // and nothing else differs from 0.42.0's file (the pins of the other files and of values.lua are 0.42.0's).
+                ["war3map.w3a"] = "c43b9487924dfae66e59db6f591c722c023c4fad847066b4564def0480483de2",
                 ["war3map.w3u"] = "c84fc7fe27edae8edf83d7dfd44e491e7bdd578a4461fca3ef4355af03e12089",
                 ["war3mapSkin.w3a"] = "931ba065944f83c69f3f6ccb5678eb989e613c3d6fa134faf516d2cec0a9e73b",
                 ["war3mapSkin.w3u"] = "49212578092b81ad28fff26a2fc5b47aa8d34164d1685ce0d0bf4fa12a23a186",
