@@ -34,6 +34,49 @@ public class FormulaTests
     }
 
     [Fact]
+    public void a_formula_may_read_a_stat_a_static_class_of_the_map_makes()
+    {
+        // A stat is found by its name, so the static initializer or static constructor that makes it runs the same wherever the class is first touched.
+        var found = MapCode.Check("""
+            Fury.Formula(read => read(Defs.Luck) * 2.0f + read(Defs.Fortune), Defs.Luck, Defs.Fortune);
+            """, """
+                private static readonly Stat Fury = new Stat("Fury");
+
+                private static class Defs
+                {
+                    public static readonly Stat Luck = new Stat("Luck", 1.0f);
+                    public static readonly Stat Fortune;
+
+                    static Defs()
+                    {
+                        Fortune = new Stat("Fortune");
+                    }
+                }
+            """);
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void a_stat_made_by_a_method_a_formula_reaches_is_still_refused()
+    {
+        var found = MapCode.Check("""
+            Fury.Formula(read => read(Defs.Luck) * 2.0f, Defs.Luck);
+            """, """
+                private static readonly Stat Fury = new Stat("Fury");
+
+                private static class Defs
+                {
+                    public static readonly Stat Luck = Make();
+
+                    private static Stat Make() => new Stat("Luck");
+                }
+            """);
+
+        Assert.Contains(found, line => line.StartsWith("MW0001", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void the_message_says_a_formula_runs_wherever_the_stat_is_read()
     {
         var message = MapCode.Message("""

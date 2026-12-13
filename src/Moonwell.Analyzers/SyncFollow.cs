@@ -458,6 +458,35 @@ public sealed partial class SyncAnalyzer
             && compilation.GetSemanticModel(constructor.SyntaxTree).GetDeclaredSymbol(constructor)?.ContainingType is { } type
             && DeclaredAnalyzer.IsDeclared(type);
 
+        /// <summary>
+        /// Whether a constructor is a stat's, made in a static initializer or a static constructor that the code reaches
+        /// (static readonly Stat Luck = new Stat("Luck"), read by a stat's formula): a stat is found by its name, so the
+        /// machine that first touches the class makes the one every machine reads. The code being read itself is not one.
+        /// </summary>
+        private bool IsStaticStat(IMethodSymbol constructor, Walk walk) =>
+            walk.Code.Count > 1 && IsNamed(constructor.ContainingType, "Moonwell.Stat") && InStatic(walk.Code[walk.Code.Count - 1].Syntax);
+
+        // Whether code is written in a static field's or property's initializer or in a static constructor.
+        private static bool InStatic(SyntaxNode? syntax)
+        {
+            for (var up = syntax; up != null; up = up.Parent)
+            {
+                switch (up)
+                {
+                    case ConstructorDeclarationSyntax constructor:
+                        return constructor.Modifiers.Any(SyntaxKind.StaticKeyword);
+                    case BaseFieldDeclarationSyntax field:
+                        return field.Modifiers.Any(SyntaxKind.StaticKeyword);
+                    case PropertyDeclarationSyntax property:
+                        return property.Modifiers.Any(SyntaxKind.StaticKeyword);
+                    case BaseMethodDeclarationSyntax:
+                        return false;
+                }
+            }
+
+            return false;
+        }
+
         private IMethodSymbol? DefaultMade(IOperation operation) =>
             operation is IInvocationOperation { TargetMethod: { Name: "DefaultOf", IsGenericMethod: true, TypeArguments.Length: 1 } method }
             && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made) && !Registered(made)
@@ -538,7 +567,7 @@ public sealed partial class SyncAnalyzer
             {
                 // Making a Moonwell object changes nothing in the game until it is added or started, unless its constructor
                 // is marked to: a brain's, which numbers its blackboard and starts thinking.
-                if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } stateMaker && MakesState(stateMaker))
+                if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } stateMaker && MakesState(stateMaker) && !IsStaticStat(stateMaker, walk))
                 {
                     return new Finding(name, "changes game state");
                 }
