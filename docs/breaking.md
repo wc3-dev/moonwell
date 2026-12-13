@@ -26,6 +26,11 @@ the notes of each release and from the guide's "since" remarks.
   line out, which keeps World Editor's value as before; one that read either as nullable (`LightEnvironment?`, `.HasValue`,
   `.Value`) reads the value itself: an unset `SoundEnvironment` reads `Default` and an unset `LightEnvironment` reads
   `LordaeronSummer`, while the build still keeps World Editor's for either.
+- **A replaced hero's life and mana are set after its experience and items.** `Unit.Replace` set them first, so after the
+  level-up a hero's share had drifted (0.55 for 0.50 at level 2, as `ReplaceUnitBJ` does) and an `Absolute` life was
+  held to the level 1 most. A hero now ends at the state asked for: `Relative` keeps the share, `Absolute` the old
+  numbers up to the new most. A map that set life and mana again after `Replace` to correct this can drop it; a map
+  that relied on the drifted numbers reads different ones. A unit that is not a hero is unchanged.
 
 ## 0.44.0
 
