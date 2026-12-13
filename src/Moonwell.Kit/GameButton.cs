@@ -120,7 +120,7 @@ namespace Moonwell
         [LocalSafe]
         public bool IsItem => forItem;
 
-        /// <summary>The key's text in the top right corner, as Q; empty unless set. It only shows the key: the game's own button takes the key press. It, the count and the sweep hide while the place followed holds nothing (no ability of the selected unit on that place of the card, no item in that slot, or nothing selected), and show again when it fills.</summary>
+        /// <summary>The key's text in the top right corner, as Q; empty unless set. It only shows the key: the game's own button takes the key press. It, the count and the sweep hide while the place followed holds nothing (a command place with no ability of the selected unit and no button of the game's shown there, an item slot with no item, or nothing selected), and show again when it fills.</summary>
         [LocalSafe]
         public string Hotkey
         {
@@ -226,6 +226,11 @@ namespace Moonwell
                 return;
             }
 
+            if (!over)
+            {
+                Errors.Warn(this, ".Follow", new MoonwellException(Names.NameOf(this) + " is below the game's HUD, where the game's button draws over Kit's sweep, hotkey and count: add it with Screen.AddOver"));
+            }
+
             followed = player;
             forItem = item;
             at = place;
@@ -316,7 +321,7 @@ namespace Moonwell
             }
 
             var ability = unit == null ? null : OnCard(unit);
-            ShowParts(ability != null);
+            ShowParts(ability != null || GameShows());
             var left = ability == null ? 0.0f : ability.CooldownLeft;
             var id = ability == null ? 0 : ability.Id;
             if (id != totalOf)
@@ -347,6 +352,12 @@ namespace Moonwell
                 step = now;
                 sweep.Texture = ActionButton.SweepTexture(now);
             }
+        }
+
+        /// <summary>Whether the game shows its own command button on this place: a place the card fills with an order that is no ability (Move, Stop, Attack) has its button shown, and the unit's abilities alone would call it empty. Not checked in the game for a place the card leaves empty.</summary>
+        private bool GameShows()
+        {
+            return followed != null && FramesSystem.World.FrameShown(followed.GameUi().CommandButtons[at].Handle);
         }
 
         private void ShowParts(bool filled)

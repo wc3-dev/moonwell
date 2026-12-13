@@ -115,7 +115,7 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Gives the portrait back its own place and size in the game and holds it by no frame (since 0.44.0): the game places it as
+        /// Gives the portrait back its own place and size in the game and holds it by no frame (since 0.45.0): the game places it as
         /// it does its HUD at the start (auto position is let on, as nothing can ask the game for a frame's points), at the size read
         /// before it was first moved here. It happens by itself when the frame it fills ends. Does nothing for a portrait that fills
         /// no frame; moved again by Fill after. Not inside Local.For.

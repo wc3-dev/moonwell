@@ -417,7 +417,9 @@ cluster.Follow(player);                         // their minimap in a border, wi
   kit: the game's own sweep model, put in a frame, draws at a size of its own, dark blue, with a second sweep standing
   under it (seen 11-14).
 - `GameButton` (since 0.37.0) is Kit's look laid over one of the game's own command or item buttons, which keep casting, targeting and
-  their own cooldown: an `ActionButton` cannot be one, as it is a button of the map's own. Add it to the screen, size it
+  their own cooldown: an `ActionButton` cannot be one, as it is a button of the map's own. Add it to the screen with `Screen.AddOver`, as the game's
+  button draws over a frame beneath the HUD and hides Kit's sweep, hotkey, count and `Selected` frame (seen 12-13; a
+  development build warns for one added with `Screen.Add`), size it
   (0.04 square unless set), and `Follow(player, place)` puts the player's game command button of that place on it with
   `GamePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
   button of that slot (0 to 5). A second `Follow` is refused: a game button cannot be taken off a frame it fills. What
@@ -426,8 +428,8 @@ cluster.Follow(player);                         // their minimap in a border, wi
   (`Ability.ButtonRow` times four plus `ButtonColumn`) as a share of the full cooldown when it was first seen running, or
   the longest left seen; an item button shows the charges of the item in that slot of that unit while it has any, else
   the `Count` the map set. `Hotkey` and `Count` are set in from the button's edge by the thickness of `Selected`'s frame
-  (0.002), so the frame does not cover them (since 0.44.0); while the place followed holds nothing, no ability of the
-  selected unit on that place, no item in that slot or nothing selected, Kit's sweep, `Hotkey` and `Count` are hidden,
+  (0.002), so the frame does not cover them (since 0.45.0); while the place followed holds nothing, no ability of the
+  selected unit on that place and no button of the game's shown there, no item in that slot, or nothing selected, Kit's sweep, `Hotkey` and `Count` are hidden,
   and shown again when it fills. The selection is read 20 times a second and when it changes. The game's own sweep, hotkey
   letter and charges are not taken off its button, so they show under Kit's. Seen 12-11: a shown command button has a
   child of 0.015625 square (two on some), an item button with charges two; a cooldown starting adds two children of size

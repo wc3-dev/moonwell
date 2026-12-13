@@ -54,17 +54,24 @@ namespace Moonwell.Testing
             Expect.Equal(1, fake.Points.Count, "tied");
             frames.AutoPlaceCalls.Clear();
             ring.End();
-            Expect.Equal(0, fake.Points.Count, "no points once the frame ended");
+            Expect.Equal(1, fake.Points.Count, "one point of its own once the frame ended");
+            if (fake.Points.Count > 0)
+            {
+                Expect.Equal((int)FramePoint.BottomLeft, fake.Points[0].Point, "its bottom left");
+                Expect.True(fake.Points[0].Other == null, "pinned to the screen, tied to no frame");
+                Expect.Near(MovablePiece.MinimapLeft, fake.Points[0].X, "at its own place, across");
+                Expect.Near(MovablePiece.MinimapBottom, fake.Points[0].Y, "and up");
+            }
             Expect.Near(1.0f, fake.Scale, "scale 1");
             Expect.Equal(true, frames.AutoPlaceCalls.Count > 0 && frames.AutoPlaceCalls[0], "auto position let on at once, as another piece is moved");
             world.Advance(0.15f);
             Expect.Equal(false, frames.AutoPlace, "and off again, the other piece being moved");
             Expect.Equal(1, stays.Points.Count, "the other piece tied again");
-            Expect.Equal(0, fake.Points.Count, "the minimap not");
+            Expect.Equal(1, fake.Points.Count, "the minimap keeps its own point");
             Expect.Near(0.139375f, fake.Width, "the minimap is given its own size");
             Expect.Equal(true, frames.MinimapDrawn(), "and drawn");
             world.Advance(1.5f);
-            Expect.Equal(0, fake.Points.Count, "nothing tied again later");
+            Expect.True(fake.Points.Count == 1 && fake.Points[0].Other == null, "nothing tied again later: its own point still");
             var spot = Screen.Add(new Panel { Width = 0.1f, Height = 0.1f }, Game.Instance);
             minimap.Attach(FramePoint.Center, spot, FramePoint.Center);
             Expect.Equal(1, fake.Points.Count, "moved again after a reset");
