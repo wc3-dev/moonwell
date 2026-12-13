@@ -15,7 +15,8 @@ the notes of each release and from the guide's "since" remarks.
   graphics it was the classic value the game holds (a footman's 1.0) and stayed in Moonwell's own state, so it differed
   between machines; it is now the type's value in Moonwell's data (0.8), as `unit.Default.Scale` reads it, so
   `Scale *= 1.5` there draws 1.2 where it drew 1.5. Reforged machines and any map that sets a scale before reading it are
-  unchanged. Inside `Local.For` the read is still the machine's own. In the simulation an unset scale was 1.0 and is now the
+  unchanged. A map without `Moonwell.Objects` has no data of a type's scale: its unset scale reads 1 on every machine (a
+  Reforged machine read the footman's 0.8), and the build warns. Inside `Local.For` the read is still the machine's own. In the simulation an unset scale was 1.0 and is now the
   type's declared one (`world.SetTypeValue(id, "usca", ...)`), 1.0 for a type with none, so a test that read an unset scale
   of a type with a declared one reads that.
 - **A declared class's constructor runs the same times on .NET and in the game.** It runs once for the class when the

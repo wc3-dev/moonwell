@@ -396,7 +396,8 @@ kept for each mode (read in the game's data tables). What a map reads of them it
   unit.Default.Scale * 1.5f` sets 1.2 for a footman, which a Reforged machine draws 1.5 times its own size (0.8) and a
   Classic machine 1.2 times its own (1.0).
 - `unit.Scale` until a map sets it: outside `Local.For` it reads the data (`TypeDefault.Scale`, 0.8 for a footman) on every
-  machine and keeps it as the unit's value, so `unit.Scale *= 1.5f` is 1.2 on every machine; inside `Local.For` it reads the
+  machine and keeps it as the unit's value, so `unit.Scale *= 1.5f` is 1.2 on every machine (a map without `Moonwell.Objects` has no
+  such data: it reads 1, and the build says so); inside `Local.For` it reads the
   machine's own value and keeps nothing. Before 0.43.1 the first read outside `Local.For` kept the machine's own value, which
   could differ between two machines.
 - No native tells the graphics mode. A map can tell it from a type whose data differs by mode (`BlzGetAbilityIcon` of the item
