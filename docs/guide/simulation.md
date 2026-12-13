@@ -126,7 +126,7 @@ public class GuardTests
   `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
   (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
   another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
-  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
+  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it. It also works on a `Panel` with `Clicked`, `Dropped` or `Draggable`, which listens on its own catcher (since 0.47.0).
   A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
   (`sim.World.LocalSlot`), and `sim.ShownTo` and `sim.Click` follow it for that slot. `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
   `sim.TypeInChat(player, "-hi")` types in a person's chat box (its text becomes that, which runs `TextChanged` with it),
