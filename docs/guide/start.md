@@ -177,7 +177,7 @@ StartHidden = true;                                            // black screen a
 - **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
   units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
   the `main` turns into `SetDayNightModels`.
-- **A custom light made in World Editor 3.0's Light Editor** is kept by the build. The editor saves it in
+- **A custom light made in World Editor 3.0's Light Editor** (since 0.44.0) is kept by the build. The editor saves it in
   `war3map.w3l`, with its models, `.mdl` files named by long ids, in the map folder. The terrain light and the unit light
   are each kept when its custom light is on: the `main` calls `SetDayNightModels` with the terrain light's model first and
   the unit light's second, as the editor's own script does, and a light that is off keeps the tileset's model for its place.

@@ -9,6 +9,15 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.44.0
+
+- **A map saved by World Editor 3.0 with a custom light switched on in the Light Editor builds with that light.** The
+  light's models go to `SetDayNightModels` in place of the tileset's (the terrain light's first, the unit light's second;
+  a light that is off, or names no model, keeps the tileset's); earlier builds lit such a map with the tileset's stock
+  lights. To keep the stock lights, set the map class's `LightEnvironment` (the build then notes the models it replaces)
+  or switch the custom light off in the editor. A switched-on light whose model file is missing from the map folder now
+  stops the build: save the map in World Editor again.
+
 ## 0.43.1
 
 - **A unit's first `unit.Scale` read in synced code gives the data's value on every machine.** On a machine in Classic
