@@ -108,5 +108,41 @@ namespace Moonwell.Testing
             Expect.True(first.Life < 420.0f, "the first is hit once shown");
             Expect.True(second.Life < 420.0f, "and the second");
         }
+
+        /// <summary>An attack a unit took on its own ends when its target becomes an ally: two idle enemy footmen 50 apart, fighting, stop hitting each other after MakeAllies.</summary>
+        public static void AcquiredAttackEndsAtAlliance(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var first = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var second = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
+            Steps(sim, 100);
+            Expect.True(first.Life < 420.0f && second.Life < 420.0f, "they fight first");
+            Player.One.MakeAllies(Player.Two);
+            Steps(sim, 50);
+            var firstLife = first.Life;
+            var secondLife = second.Life;
+            Steps(sim, 200);
+            Expect.Near(firstLife, first.Life, "the first is hit no more");
+            Expect.Near(secondLife, second.Life, "nor the second");
+            Expect.Equal("", first.CurrentOrder, "the first reads no order");
+            Expect.Equal("", second.CurrentOrder, "nor the second");
+        }
+
+        /// <summary>An attack ordered on a unit goes on after it becomes an ally, as documented; the target's own acquired attack ends.</summary>
+        public static void OrderedAttackGoesOnAtAlliance(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var attacker = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var target = Unit.Create(Footman, Player.Two, 50.0f, 0.0f, Game.Instance);
+            Expect.True(attacker.OrderOn("attack", target), "the order is taken");
+            Steps(sim, 100);
+            Player.One.MakeAllies(Player.Two);
+            Steps(sim, 50);
+            var attackerLife = attacker.Life;
+            var targetLife = target.Life;
+            Steps(sim, 200);
+            Expect.True(target.Life < targetLife, "the ordered attack goes on");
+            Expect.Near(attackerLife, attacker.Life, "the target's acquired attack ended");
+        }
     }
 }
