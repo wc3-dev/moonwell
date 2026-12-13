@@ -324,7 +324,7 @@ namespace Moonwell.Testing
             Expect.Near(Wide("AVAV") - Wide("AV"), Wide(many) - Wide(fewer), "a long text of kerned pairs grows by the same each pair: 200 of AV");
         }
 
-        /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): the game draws a text at a whole number of screen pixels, the em of the size rounded to 0.00059215 and every letter a number of sixteenths of it, so a label's width is its letters' steps times a pixel size, not a multiple of the height; 0.0095 (16 pixels) matches exactly, a letter alone does at every size, and runs at the others come within 4%: the game rounds each letter's advance to whole pixels at its size, which one table of sixteenths does not.</summary>
+        /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): each at the size the game draws it in whole pixels (16, 24, 32 and 51): every width within 0.05%.</summary>
         public static void GameSizes(FakeWorld world)
         {
             FrameCases.Installed();
@@ -342,13 +342,66 @@ namespace Moonwell.Testing
                 for (var t = 0; t < texts.Length; t++)
                 {
                     var predicted = TextMetrics.Measure(texts[t], "", heights[s], 0.0f).X;
-                    var exact = s == 0 || texts[t] == "a" || texts[t] == "W" || (texts[t] == "To" && s < 3) || (s == 2 && texts[t].StartsWith("aaaaa"));
                     var off = System.Math.Abs((predicted / widths[s][t]) - 1.0f);
-                    Expect.True(off <= (exact ? 0.0005f : 0.04f), "'" + texts[t] + "' at " + heights[s] + (exact ? " as drawn" : " within 4%") + ", off by " + off);
+                    Expect.True(off <= 0.0005f, "'" + texts[t] + "' at " + heights[s] + " as drawn, off by " + off);
                 }
             }
 
             Expect.Near(1.0f, TextMetrics.Measure("a", "", 0.009375f, 0.0f).X / 0.005163f, "the default's 0.009375 is drawn on the same pixel size as 0.0095");
+        }
+
+        /// <summary>The advance of each letter in whole pixels and its width alone at seven template sizes of the game's font (12-13, probe p43-text-px: 10, 24, 38, 53, 64 and 76 are 8, 20, 32, 45, 54 and 64 pixels, 80 is 68 pixels drawn from the 64-pixel size): the advance is the width of the letter between two spaces less that of two spaces, the width alone is the letter's unrounded size.</summary>
+        public static void GamePixelAdvances(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var letters = " aeimWw0171,.?$@&mATVfy";
+            var steps = new[] { 10, 24, 38, 53, 64, 76, 80 };
+            var advances = new[]
+            {
+                new[] { 2.999f, 5.0f, 5.0f, 2.999f, 8.0f, 8.999f, 7.0f, 6.0f, 6.0f, 6.0f, 6.0f, 2.999f, 2.999f, 5.0f, 5.0f, 8.0f, 7.0f, 8.0f, 7.0f, 5.0f, 6.0f, 2.999f, 5.0f },
+                new[] { 6.0f, 11.001f, 12.0f, 6.0f, 19.0f, 21.0f, 17.001f, 13.0f, 13.0f, 13.0f, 13.0f, 6.0f, 6.0f, 11.001f, 12.0f, 18.001f, 18.001f, 19.0f, 15.999f, 11.001f, 14.0f, 7.0f, 12.0f },
+                new[] { 8.999f, 18.001f, 19.0f, 8.999f, 30.001f, 33.0f, 27.0f, 21.0f, 21.0f, 21.0f, 21.0f, 8.999f, 8.999f, 18.001f, 18.001f, 28.999f, 28.0f, 30.001f, 25.0f, 18.001f, 21.0f, 11.001f, 18.001f },
+                new[] { 12.0f, 25.0f, 27.0f, 12.0f, 41.999f, 46.0f, 38.001f, 28.999f, 28.999f, 28.999f, 28.999f, 12.0f, 12.0f, 24.001f, 26.0f, 40.0f, 39.0f, 41.999f, 35.0f, 25.0f, 30.001f, 15.0f, 26.0f },
+                new[] { 15.0f, 30.001f, 32.0f, 14.0f, 50.001f, 55.0f, 45.0f, 35.0f, 35.0f, 35.0f, 35.0f, 14.0f, 14.0f, 28.999f, 31.001f, 48.0f, 47.0f, 50.001f, 41.999f, 30.001f, 36.001f, 18.001f, 31.001f },
+                new[] { 17.001f, 35.0f, 38.001f, 17.001f, 60.0f, 65.0f, 54.0f, 41.0f, 41.0f, 41.0f, 41.0f, 17.001f, 17.001f, 35.0f, 36.001f, 57.001f, 55.0f, 60.0f, 50.001f, 35.0f, 41.999f, 21.999f, 36.001f },
+                new[] { 18.063f, 37.188f, 40.375f, 18.063f, 63.751f, 69.064f, 57.376f, 43.563f, 43.563f, 43.563f, 43.563f, 18.063f, 18.063f, 37.188f, 38.25f, 60.562f, 58.438f, 63.751f, 53.125f, 37.188f, 44.626f, 23.376f, 38.25f },
+            };
+            var alone = new[]
+            {
+                new[] { 2.09f, 4.36f, 4.66f, 2.05f, 7.41f, 8.01f, 6.66f, 5.13f, 5.13f, 5.13f, 5.13f, 2.06f, 2.06f, 4.25f, 4.45f, 7.11f, 6.81f, 7.41f, 6.14f, 4.3f, 5.24f, 2.66f, 4.48f },
+                new[] { 5.22f, 10.91f, 11.64f, 5.13f, 18.52f, 20.05f, 16.66f, 12.8f, 12.8f, 12.8f, 12.8f, 5.14f, 5.14f, 10.64f, 11.13f, 17.78f, 17.05f, 18.52f, 15.34f, 10.77f, 13.09f, 6.66f, 11.22f },
+                new[] { 8.36f, 17.44f, 18.63f, 8.19f, 29.63f, 32.06f, 26.66f, 20.48f, 20.48f, 20.48f, 20.48f, 8.22f, 8.22f, 17.03f, 17.8f, 28.45f, 27.27f, 29.63f, 24.55f, 17.22f, 20.95f, 10.66f, 17.95f },
+                new[] { 11.75f, 24.53f, 26.19f, 11.52f, 41.67f, 45.09f, 37.49f, 28.8f, 28.8f, 28.8f, 28.8f, 11.56f, 11.56f, 23.94f, 25.02f, 40.0f, 38.34f, 41.67f, 34.52f, 24.2f, 29.47f, 14.98f, 25.25f },
+                new[] { 14.09f, 29.44f, 31.42f, 13.83f, 50.0f, 54.11f, 44.99f, 34.56f, 34.56f, 34.56f, 34.56f, 13.87f, 13.87f, 28.73f, 30.03f, 48.0f, 46.02f, 50.0f, 41.42f, 29.05f, 35.37f, 17.99f, 30.3f },
+                new[] { 16.7f, 34.87f, 37.25f, 16.39f, 59.27f, 64.13f, 53.31f, 40.95f, 40.95f, 40.95f, 40.95f, 16.45f, 16.45f, 34.05f, 35.58f, 56.89f, 54.53f, 59.27f, 49.09f, 34.44f, 41.92f, 21.31f, 35.91f },
+                new[] { 17.75f, 37.05f, 39.58f, 17.41f, 62.97f, 68.13f, 56.64f, 43.51f, 43.51f, 43.51f, 43.51f, 17.48f, 17.48f, 36.17f, 37.8f, 60.45f, 57.94f, 62.97f, 52.16f, 36.59f, 44.54f, 22.64f, 38.15f },
+            };
+            for (var s = 0; s < steps.Length; s++)
+            {
+                var height = steps[s] * 0.0005f;
+                for (var i = 0; i < letters.Length; i++)
+                {
+                    var c = letters.Substring(i, 1);
+                    var between = (TextMetrics.Measure(" " + c + " ", "", height, 0.0f).X - TextMetrics.Measure("  ", "", height, 0.0f).X) / 0.00059215f;
+                    Expect.True(System.Math.Abs(between - advances[s][i]) < 0.02f, "'" + c + "' advance at " + height + " is " + advances[s][i] + " pixels, got " + between);
+                    var one = TextMetrics.Measure(c, "", height, 0.0f).X / 0.00059215f;
+                    Expect.True(System.Math.Abs(one - alone[s][i]) < 0.02f, "'" + c + "' alone at " + height + " is " + alone[s][i] + " pixels, got " + one);
+                }
+            }
+        }
+
+        /// <summary>A long run of mixed letters with 16 kerned pairs at the five sizes the game was measured at (12-13, p43-text-px: 16, 24, 32, 40 and 51 pixels), its width the sum of the advances and kerning of the probe's own numbers and the width alone of the last letter, in pixels.</summary>
+        public static void GameLongRun(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
+            var steps = new[] { 19, 28, 38, 47, 60 };
+            var pixels = new[] { 701.26f, 1026.35f, 1340.48f, 1664.62f, 2111.64f };
+            for (var s = 0; s < steps.Length; s++)
+            {
+                var width = TextMetrics.Measure(text, "", steps[s] * 0.0005f, 0.0f).X / 0.00059215f;
+                Expect.True(System.Math.Abs(width - pixels[s]) < 0.1f, "the run at " + steps[s] * 0.0005f + " is " + pixels[s] + " pixels, got " + width);
+            }
         }
 
         /// <summary>The line counts the game gave at the widths of the first round (12-12, probe p42-wrap-trailing-space, the width in line heights, 36 texts), 7 of which differed from a table that made each letter narrower: the game's font at one line height.</summary>
