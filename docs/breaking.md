@@ -28,6 +28,11 @@ the notes of each release and from the guide's "since" remarks.
   across by its lines), and follow frames added, ended or resized. A frame anchored or filled to one of them, or
   centred on it, can move or grow where it sat on a container of no size; set the `Width` and `Height` the map means,
   which still win, to keep the old place.
+- **`Map.LightEnvironment` and `Map.SoundEnvironment` are no longer nullable.** `LightEnvironment = LightEnvironment.Dungeon;`
+  now compiles in a `Map` class (it was CS1061 on the nullable type). A map that assigned `null` (CS0037) leaves the
+  line out, which keeps World Editor's value as before; one that read either as nullable (`LightEnvironment?`, `.HasValue`,
+  `.Value`) reads the value itself: an unset `SoundEnvironment` reads `Default` and an unset `LightEnvironment` reads
+  `LordaeronSummer`, while the build still keeps World Editor's for either.
 
 ## 0.43.1
 
