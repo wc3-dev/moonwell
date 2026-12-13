@@ -586,6 +586,13 @@ namespace Moonwell
             return id;
         }
 
+        /// <summary>The object id a class is registered with; 0 when the class is not registered. The Lua side of a class's default reads its type id with it.</summary>
+        [LocalSafe]
+        internal static int IdOfOrZero<T>()
+        {
+            return ids.TryGetValue(typeof(T), out var id) ? id : 0;
+        }
+
         /// <summary>The object id the class of an object is registered with; 0 when it is not registered.</summary>
         internal static int IdOfClass(object obj)
         {

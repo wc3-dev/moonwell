@@ -157,6 +157,16 @@ local defaultFields = {
 
 local defaultMeta = {}
 
+local function kindOf(class)
+  local found = class
+  while found ~= nil do
+    local kind = rawget(found, "MoonwellKind")
+    if kind ~= nil then return kind end
+    found = getmetatable(found)
+  end
+  return nil
+end
+
 local function defaultMember(class, name)
   local found = class
   while found ~= nil do
@@ -165,15 +175,16 @@ local function defaultMember(class, name)
     if member ~= nil then return member end
     found = getmetatable(found)
   end
+  -- A hero's level is not declared: its default reads the core's HeroDefault.Level, 1. The class's ulev (the level the game uses for
+  -- kill experience) is read by its id only.
+  if name == "getLevel" and kindOf(class) == "HeroDefault" then return nil end
   local id = defaultFields[name]
   if id ~= nil then
     return function (self) return MoonwellField(self, id, "value") end
   end
   if name == "getTypeId" then
-    return function (self)
-      local ok, typeId = pcall(function () return Moonwell.ObjectTypes.IdOf(System.typeof(rawget(self, "MoonwellClass"))) end)
-      return ok and typeId or 0
-    end
+    -- The class's id as the registry gave it: a standard class's is its game id; 0 for a class with none, as on .NET.
+    return function (self) return Moonwell.ObjectTypes.IdOfOrZero(rawget(self, "MoonwellClass")) end
   end
   return nil
 end
@@ -194,16 +205,6 @@ defaultMeta.__index = defaultLookup
 -- The default of a unit, hero or item is an object of a class under the core's UnitDefault, HeroDefault or ItemDefault, so a cast to
 -- them holds; its members are the class's first and the core's after.
 local kindClasses = {}
-
-local function kindOf(class)
-  local found = class
-  while found ~= nil do
-    local kind = rawget(found, "MoonwellKind")
-    if kind ~= nil then return kind end
-    found = getmetatable(found)
-  end
-  return nil
-end
 
 local function kindClass(kind)
   local made = kindClasses[kind]
