@@ -19,6 +19,7 @@ a member its package does not have (CS0103, CS1061).
     - <a id="turning"></a>[Turning](guide/objects.md#turning)
     - <a id="setup-that-classes-share"></a>[Setup that classes share](guide/objects.md#setup-that-classes-share)
     - <a id="the-default-object-and-the-name"></a>[The default object and the name](guide/objects.md#the-default-object-and-the-name)
+    - <a id="what-the-game-keeps-for-each-graphics-mode"></a>[What the game keeps for each graphics mode](guide/objects.md#what-the-game-keeps-for-each-graphics-mode)
     - <a id="what-a-member-means"></a>[What a member means](guide/objects.md#what-a-member-means)
     - <a id="migrating-from-0420"></a>[Migrating from 0.42.0](guide/objects.md#migrating-from-0420)
 - [Components, units and placed things](guide/components.md)

@@ -359,9 +359,7 @@ unit has none yet, and `.Default` of it the class's declared values. Only a unit
 `DefaultOf<T>()`.
 
 `Default` of a type made or changed in World Editor reads its values as World Editor made them; a class of the map with
-its id wins over them. A value the game keeps for each graphics mode (a unit's `Scale` and `Icon`) reads Reforged's there, on every
-machine, so a footman's `Default.Scale` is 0.8 where its unit in Classic graphics reads 1.0 (seen 12-13 for `Scale`; `Icon`
-is by the data, not seen).
+its id wins over them. A value the game keeps for each graphics mode is the Reforged one there, on every machine: see below.
 
 Seen in the game (12-13, 3.0.1.24371): the game's natives read the declared values of a unit, hero, item and ability class
 and of a class derived from one, and of a flyer; `unit.Default`, `Unit.DefaultOf<T>()` and an ability's `Default.Damage[level]`
@@ -370,6 +368,43 @@ unit and its native and leaves its `Default`, and a second unit of the class, al
 a default of another class, of a derived class and of a plain type is not; reading the default of a class no unit of
 which exists makes no unit. Not seen: the same in Reforged graphics, a hero's declared `ulev` in effect beyond the
 experience above, and gold costs against a native (the game has none).
+
+### What the game keeps for each graphics mode
+
+The game keeps some values of its standard objects once for each graphics mode, and the data a map's `Default` reads holds
+one of them: the Reforged value (the Definitive Edition's reading), the same on every machine. A plain type's `Default.Scale`
+is 0.8 for a footman where its unit in Classic graphics reads 1.0, and `unit.Default.Scale` reads 0.8 on both machines.
+A class that sets a field writes it for every mode, so it is the same everywhere; a class that does not set one reads its
+base's Reforged value on `Default` while its unit draws the base's value for the machine's mode.
+
+| What | Properties | Standard types that differ in Classic |
+|---|---|---|
+| Looks of a unit | `Scale` | 628 unit types (a footman 1.0 against 0.8, a Paladin 1.0 against 0.935) |
+| Animation speed | `AnimationRunSpeed`, `AnimationWalkSpeed` | 664 (a footman 210 against 270) |
+| Selection | `SelectionScale`, `SelectionCircleHeight` | 268 and 1 |
+| Missile art | `ProjectileLaunchZ`, `ProjectileImpactZ`, `Attack1ProjectileArt` | 144, 65 and 9 |
+| Tints, models, portraits, sounds | `TintingColor1Red` to `3Blue`, `Model`, `PortraitModelFile`, `UnitSoundSet`, `Attack1WeaponSound` | 4 to 318 |
+| Icons | `Icon` | 5 unit types, 2 item types, 4 abilities (one more for its research icon) |
+| Text | `Name`, `Tooltip` | 1 unit type (the Centaur Sorceress, "Centaur Sorcerer") |
+| Destructables and doodads | models, textures, scales, selection size | 2 to 175 of each |
+
+Nothing in it is a number a synced game computes with: no collision, cast point, backswing, attack, speed or range value is
+kept for each mode (read in the game's data tables). What a map reads of them it reads for a look. Inside `Local.For`, `Icon`,
+`Name` and `Unit.Scale` read the machine's own value, as the game gives it; `Default` there still reads the data's.
+
+- A number a map sets is the same on every machine, so it is not the same size against the unit's own: `unit.Scale =
+  unit.Default.Scale * 1.5f` sets 1.2 for a footman, which a Reforged machine draws 1.5 times its own size (0.8) and a
+  Classic machine 1.2 times its own (1.0).
+- `unit.Scale` until a map sets it: outside `Local.For` it reads the data (`TypeDefault.Scale`, 0.8 for a footman) on every
+  machine and keeps it as the unit's value, so `unit.Scale *= 1.5f` is 1.2 on every machine; inside `Local.For` it reads the
+  machine's own value and keeps nothing. Before 0.43.1 the first read outside `Local.For` kept the machine's own value, which
+  could differ between two machines.
+- No native tells the graphics mode. A map can tell it from a type whose data differs by mode (`BlzGetAbilityIcon` of the item
+  ability `AIbd` reads another icon in each mode), and none of this is built in.
+- Seen in the game (12-13, 3.0.1.24371, the same map in Classic and in Reforged graphics): the natives for `usca`, `urun`,
+  `uwal` and `ussc` read the machine's own, a footman's scale 1.0 and 0.8 and its walk speed 210 and 270, and so did the icon
+  natives (`BlzGetAbilityIcon` of a unit, item or ability type, `BlzGetItemIconPath`); `Default.Scale` read 0.8 in both.
+  Not seen: launch and impact height and the tints (the game has no native for them).
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
 `Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` on a
