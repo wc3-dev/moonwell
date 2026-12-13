@@ -10,7 +10,7 @@ namespace HeroAboveLimits
     {
         public Champion()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 }

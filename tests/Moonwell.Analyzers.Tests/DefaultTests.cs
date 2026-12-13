@@ -1,6 +1,6 @@
 namespace Moonwell.Analyzers.Tests;
 
-/// <summary>MW0037: Default&lt;T&gt;() is declared on Widget, so C# takes any widget class through Unit, Hero or Item.</summary>
+/// <summary>MW0054: a set through a type's Default anywhere but a declared class's constructor and a setup helper that is given the fields.</summary>
 public class DefaultTests
 {
     private const string Classes = """
@@ -15,11 +15,11 @@ public class DefaultTests
 
                 public class Sentry : Items.ClawsOfAttack15 { }
 
-                public class Crate : Destructables.Barrel { }
+                public class Bolt : Human.Abilities.StormBolt { }
 
                 public static class Code
                 {
-                    public static void Run()
+                    public static void Run(Guard guard, Champion champion, Sentry sentry, Bolt bolt)
                     {
             """;
 
@@ -30,84 +30,44 @@ public class DefaultTests
             """;
 
     [Fact]
-    public void a_class_of_the_kind_the_call_names_is_fine()
-    {
-        Assert.Empty(MapCode.CheckFile(Classes + """
-                        var guard = Unit.Default<Guard>();
-                        var champion = Unit.Default<Champion>();
-                        var hero = Hero.Default<Champion>();
-                        var sentry = Item.Default<Sentry>();
-                        var any = Widget.Default<Sentry>();
-            """ + End));
-    }
-
-    [Fact]
-    public void a_class_of_another_kind_is_an_error()
-    {
-        Assert.Equal(new[]
-        {
-            "MW0037: Item.Default<Guard>()",
-            "MW0037: Unit.Default<Sentry>()",
-            "MW0037: Hero.Default<Guard>()",
-        }, MapCode.CheckFile(Classes + """
-                        var a = Item.Default<Guard>();
-                        var b = Unit.Default<Sentry>();
-                        var c = Hero.Default<Guard>();
-            """ + End));
-    }
-
-    [Fact]
-    public void a_destructable_class_is_an_error_through_any_kind()
-    {
-        Assert.Equal(new[]
-        {
-            "MW0037: Widget.Default<Crate>()",
-            "MW0037: Destructable.Default<Crate>()",
-        }, MapCode.CheckFile(Classes + """
-                        var a = Widget.Default<Crate>();
-                        var b = Destructable.Default<Crate>();
-            """ + End));
-    }
-
-    [Fact]
-    public void the_message_names_the_kind_to_write()
-    {
-        Assert.Equal(new[]
-        {
-            "Guard is a unit class, not an item class: write Unit.Default<Guard>()",
-            "Crate is a destructable class, which has no default object: only unit and item classes have one",
-        }, MapCode.MessagesOfFile(Classes + """
-                        var a = Item.Default<Guard>();
-                        var b = Widget.Default<Crate>();
-            """ + End));
-    }
-
-    [Fact]
-    public void a_set_on_a_default_object_is_mw0054()
+    public void a_set_through_a_default_in_run_time_code_is_mw0054()
     {
         var found = MapCode.CheckFile(Classes + """
-                        Unit.Default<Guard>().MaxLife = 500;
-                        Item.Default<Sentry>().Charges += 1;
-                        var champion = Unit.Default<Champion>();
+                        guard.Default.MaxLife = 500;
+                        sentry.Default.Charges += 1;
                         champion.Default.MaxMana = 10;
-                        var life = Unit.Default<Guard>().MaxLife;
-                        (Unit.Default<Guard>().MaxMana, life) = (5, 6);
-                        champion.MaxMana = 20;
+                        StandardUnit.DefaultOf<Guard>().MaxMana = 5;
+                        StandardUnit.DefaultOf<Guard>().Damage = 12;
+                        bolt.Default.Damage = 5f;
+                        bolt.Default.Set("acdn", 1, 2f);
+                        bolt.Default.Describe("Bolt", tip => "Hits");
+                        guard.Default.Abilities.Add<Human.Abilities.StormBolt>();
+                        guard.Default.Abilities.At(2).Clear();
+                        (guard.Default.MaxLife, var life) = (5, 6);
+                        var read = guard.Default.MaxLife + guard.Default.Abilities.Count + bolt.Default.Damage[1];
             """ + End);
 
         Assert.Equal(new[]
         {
-            "MW0054: Unit.Default<Guard>().MaxLife",
-            "MW0054: Item.Default<Sentry>().Charges",
+            "MW0054: guard.Default.MaxLife",
+            "MW0054: sentry.Default.Charges",
             "MW0054: champion.Default.MaxMana",
-            "MW0054: Unit.Default<Guard>().MaxMana",
+            "MW0054: StandardUnit.DefaultOf<Guard>().MaxMana",
+            "MW0054: StandardUnit.DefaultOf<Guard>().Damage",
+            "MW0054: bolt.Default.Damage",
+            "MW0054: bolt.Default.Set(\"acdn\", 1, 2f)",
+            "MW0054: bolt.Default.Describe(\"Bolt\", tip => \"Hits\")",
+            "MW0054: guard.Default.Abilities.Add<Human.Abilities.StormBolt>()",
+            "MW0054: guard.Default.Abilities.At(2).Clear()",
+            "MW0054: guard.Default.MaxLife",
         }, found);
     }
 
     [Fact]
-    public void a_set_on_its_own_default_in_a_declared_constructor_is_mw0012_alone()
+    public void a_set_on_its_own_default_in_a_declared_constructor_is_accepted()
     {
-        var found = MapCode.CheckFile("""
+        Assert.Empty(MapCode.CheckFile("""
+            using System;
             using Moonwell;
             using Moonwell.Objects;
 
@@ -118,13 +78,127 @@ public class DefaultTests
                     public Guard()
                     {
                         Default.MaxLife = 5;
-                        Unit.Default<Guard>().MaxMana = 5;
+                        this.Default.Armor += 1;
+                        StandardUnit.DefaultOf<Guard>().MaxMana = 5;
+                        Default.Abilities.Add<Human.Abilities.StormBolt>();
+                        Default.Set("ua1b", 7);
+                        var fields = Default;
+                        fields.Damage = 3;
+                        Local();
+
+                        void Local()
+                        {
+                            Default.GoldCost = 100;
+                        }
+                    }
+                }
+
+                public class Bolt : Human.Abilities.StormBolt
+                {
+                    public Bolt()
+                    {
+                        Default.Damage = Levels(75f, 150f, 225f);
+                        Default.Describe("Bolt", tip => $"Deals {tip[Default.Damage]} damage.");
+                    }
+                }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_set_on_another_classs_default_or_in_a_lambda_or_a_method_of_a_declared_class_is_mw0054()
+    {
+        var found = MapCode.CheckFile("""
+            using System;
+            using Moonwell;
+            using Moonwell.Objects;
+
+            namespace Map
+            {
+                public class Mage : Human.Units.Footman { }
+
+                public class Guard : Human.Units.Footman
+                {
+                    public Guard(Guard other)
+                    {
+                        other.Default.MaxLife = 5;
+                        StandardUnit.DefaultOf<Mage>().MaxMana = 5;
+                        Action later = () => Default.MaxMana = 1;
+                    }
+
+                    public Guard()
+                    {
+                        Fill();
+                    }
+
+                    private void Fill()
+                    {
+                        Default.Damage = 2;
+                    }
+
+                    protected override void OnCreated()
+                    {
+                        Default.GoldCost = 3;
                     }
                 }
             }
             """);
 
-        Assert.All(found, line => Assert.StartsWith("MW0012", line));
-        Assert.Equal(2, found.Count);
+        Assert.Equal(new[]
+        {
+            "MW0054: other.Default.MaxLife",
+            "MW0054: StandardUnit.DefaultOf<Mage>().MaxMana",
+            "MW0054: Default.MaxMana",
+            "MW0054: Default.Damage",
+            "MW0054: Default.GoldCost",
+        }, found);
+    }
+
+    [Fact]
+    public void a_setup_helper_that_is_given_the_fields_sets_them_and_a_constructor_calls_it_with_default()
+    {
+        Assert.Empty(MapCode.CheckFile("""
+            using Moonwell;
+            using Moonwell.Objects;
+
+            namespace Map
+            {
+                public static class Look
+                {
+                    public static void Tough(StandardUnit.Fields fields, int bonus)
+                    {
+                        fields.MaxLife += bonus;
+                        fields.Set("ua1b", 9);
+                        fields.Name = "Tough";
+                    }
+
+                    public static void Strong(Human.Abilities.StormBolt.Fields fields)
+                    {
+                        fields.Damage = 90f;
+                        fields.Describe("Strong", tip => "Hits");
+                    }
+                }
+
+                public class Guard : Human.Units.Footman
+                {
+                    public Guard()
+                    {
+                        Look.Tough(Default, 50);
+                    }
+                }
+            }
+            """));
+    }
+
+    [Fact]
+    public void a_value_read_from_a_default_is_not_a_set()
+    {
+        Assert.Empty(MapCode.CheckFile(Classes + """
+                        var life = guard.Default.MaxLife + champion.Default.Strength + sentry.Default.Charges;
+                        var name = guard.TypeDefault.Name + Unit.DefaultOf<Guard>().Name + Item.DefaultOf<Sentry>().Name;
+                        var damage = bolt.Default.Damage[2] + StandardUnit.DefaultOf<Guard>().Damage;
+                        guard.MaxLife = 20;
+                        champion.Strength += 2;
+            """ + End));
     }
 }

@@ -13,7 +13,7 @@ namespace Moonwell.Objects.Tests
     {
         public Sentinel()
         {
-            MaxLife = 900;
+            Default.MaxLife = 900;
         }
     }
 
@@ -22,7 +22,7 @@ namespace Moonwell.Objects.Tests
     {
         public Grown()
         {
-            Scale = Scale * 1.1f;
+            Default.Scale = Default.Scale * 1.1f;
         }
     }
 
@@ -31,8 +31,8 @@ namespace Moonwell.Objects.Tests
     {
         public LifeThenStrength()
         {
-            MaxLife = 800;
-            Strength = 30;
+            Default.MaxLife = 800;
+            Default.Strength = 30;
         }
     }
 
@@ -41,8 +41,8 @@ namespace Moonwell.Objects.Tests
     {
         public StrengthThenLife()
         {
-            Strength = 30;
-            MaxLife = 800;
+            Default.Strength = 30;
+            Default.MaxLife = 800;
         }
     }
 
@@ -51,7 +51,7 @@ namespace Moonwell.Objects.Tests
     {
         public Stalwart()
         {
-            MaxLife += 200;
+            Default.MaxLife += 200;
         }
     }
 
@@ -60,8 +60,8 @@ namespace Moonwell.Objects.Tests
     {
         public Scholarly()
         {
-            Strength = 30;
-            Intelligence = 20;
+            Default.Strength = 30;
+            Default.Intelligence = 20;
         }
     }
 
@@ -70,7 +70,7 @@ namespace Moonwell.Objects.Tests
     {
         public Drained()
         {
-            MaxMana = 100;
+            Default.MaxMana = 100;
         }
     }
 
@@ -79,17 +79,17 @@ namespace Moonwell.Objects.Tests
     {
         public Overfull()
         {
-            Mana = 1000;
-            MaxMana = 300;
+            Default.Mana = 1000;
+            Default.MaxMana = 300;
         }
     }
 
-    /// <summary>A Paladin of a map's own that reads its own default object in its constructor, which MW0012 rejects.</summary>
+    /// <summary>A Paladin of a map's own that reads its own default in its constructor: what it declares so far.</summary>
     public class ReadsOwnDefault : Moonwell.Objects.Human.Units.Paladin
     {
         public ReadsOwnDefault()
         {
-            Tooltip = "Has " + Default.MaxLife;
+            Default.Tooltip = "Has " + Default.MaxLife;
         }
     }
 
@@ -98,7 +98,7 @@ namespace Moonwell.Objects.Tests
     {
         public ReadsOwnClassDefault()
         {
-            Tooltip = "Has " + Moonwell.Unit.Default<ReadsOwnClassDefault>().MaxLife;
+            Default.Tooltip = "Has " + Moonwell.Unit.DefaultOf<ReadsOwnClassDefault>().MaxLife;
         }
     }
 
@@ -107,32 +107,23 @@ namespace Moonwell.Objects.Tests
     {
         public Lookout()
         {
-            MaxLife = 300;
+            Default.MaxLife = 300;
         }
     }
 
-    /// <summary>A Paladin of a map's own that sets its level, which a hero does not declare.</summary>
-    public class Veteran : Moonwell.Objects.Human.Units.Paladin
-    {
-        public Veteran()
-        {
-            Level = 3;
-        }
-    }
-
-    /// <summary>A Footman of a map's own that sets its shared fields by their live names.</summary>
+    /// <summary>A Footman of a map's own that sets the fields the live members share their names with.</summary>
     public class Commander : Moonwell.Objects.Human.Units.Footman
     {
         public Commander()
         {
-            Name = "Commander";
-            MaxMana = 300.9f;
-            Mana = 100;
-            Level = 4;
-            Scale = 1.25f;
-            FlyHeight = 50f;
-            Icon = @"ReplaceableTextures\CommandButtons\BTNCommander.blp";
-            Tooltip = Name + " leads";
+            Default.Name = "Commander";
+            Default.MaxMana = 300.9f;
+            Default.Mana = 100;
+            Default.Level = 4;
+            Default.Scale = 1.25f;
+            Default.FlyHeight = 50f;
+            Default.Icon = @"ReplaceableTextures\CommandButtons\BTNCommander.blp";
+            Default.Tooltip = Default.Name + " leads";
         }
     }
 
@@ -141,7 +132,7 @@ namespace Moonwell.Objects.Tests
     {
         public BigPotion()
         {
-            Charges = 3;
+            Default.Charges = 3;
         }
     }
 
@@ -150,7 +141,7 @@ namespace Moonwell.Objects.Tests
     {
         public StrongGate()
         {
-            MaxLife = 5000f;
+            Default.MaxLife = 5000f;
         }
     }
 
@@ -159,7 +150,7 @@ namespace Moonwell.Objects.Tests
     {
         public Firebird()
         {
-            Name = "Firebird";
+            Default.Name = "Firebird";
         }
     }
 
@@ -168,17 +159,17 @@ namespace Moonwell.Objects.Tests
     {
         public ColdFirebird()
         {
-            HitPointRegen = -25f;
+            Default.HitPointRegen = -25f;
         }
     }
 
     /// <summary>A Phoenix of a map's own that puts the Phoenix's own regeneration past World Editor's range on purpose.</summary>
-    [BeyondLimits(nameof(HitPointRegen))]
+    [BeyondLimits(nameof(Fields.HitPointRegen))]
     public class WarmFirebird : Moonwell.Objects.Human.Units.Phoenix
     {
         public WarmFirebird()
         {
-            HitPointRegen = -25f;
+            Default.HitPointRegen = -25f;
         }
     }
 
@@ -268,31 +259,31 @@ namespace Moonwell.Objects.Tests
             var paladin = new Moonwell.Objects.Human.Units.Paladin();
 
             // With no build, a hero's bonus of each attribute is 0: its life is its base.
-            Assert.Equal(int.Parse(Base("Hpal", "uhpm")), paladin.MaxLife);
-            Assert.Equal(100, paladin.MaxLife);
-            Assert.Equal("Paladin", paladin.Name);
-            Assert.Equal(AttackType.Hero, paladin.AttackType);
+            Assert.Equal(int.Parse(Base("Hpal", "uhpm")), paladin.Default.MaxLife);
+            Assert.Equal(100, paladin.Default.MaxLife);
+            Assert.Equal("Paladin", paladin.Default.Name);
+            Assert.Equal(AttackType.Hero, paladin.Default.AttackType);
             Assert.Equal(
                 new object[] { typeof(Moonwell.Objects.Human.Abilities.HolyLight), typeof(Moonwell.Objects.Human.Abilities.DivineShield), typeof(Moonwell.Objects.Human.Abilities.Resurrection), typeof(Moonwell.Objects.Human.Abilities.DevotionAura) },
-                paladin.HeroAbilities.Entries);
+                paladin.Default.HeroAbilities.Entries);
         }
 
         [Fact]
         public void a_standard_units_scale_is_the_games()
         {
             // The game scales them so in Definitive Edition graphics (game-facts, seen on 3.0.1); a scale of their own is read from it.
-            Assert.Equal(0.8f, new Moonwell.Objects.Human.Units.Footman().Scale);
-            Assert.Equal(0.935f, new Moonwell.Objects.Human.Units.Paladin().Scale);
-            Assert.Equal(0.85f, new Moonwell.Objects.Human.Units.Peasant().Scale);
-            Assert.Equal(0.8f * 1.1f, new Grown().Scale);
+            Assert.Equal(0.8f, new Moonwell.Objects.Human.Units.Footman().Default.Scale);
+            Assert.Equal(0.935f, new Moonwell.Objects.Human.Units.Paladin().Default.Scale);
+            Assert.Equal(0.85f, new Moonwell.Objects.Human.Units.Peasant().Default.Scale);
+            Assert.Equal(0.8f * 1.1f, new Grown().Default.Scale);
         }
 
         [Fact]
         public void a_standard_units_scale_with_no_definitive_edition_one_is_the_reforged_one()
         {
             // The game reads :hd when a unit has no :de value (game-facts, seen on 3.0.1): an Assassin's 1.2 (sd 1.3), a Guardian Golem's 1.0 (sd 1.5).
-            Assert.Equal(1.2f, new Moonwell.Objects.Creeps.Units.Assassin().Scale);
-            Assert.Equal(1.0f, new Moonwell.Objects.Creeps.Units.GuardianGolem().Scale);
+            Assert.Equal(1.2f, new Moonwell.Objects.Creeps.Units.Assassin().Default.Scale);
+            Assert.Equal(1.0f, new Moonwell.Objects.Creeps.Units.GuardianGolem().Default.Scale);
         }
 
         [Fact]
@@ -300,7 +291,7 @@ namespace Moonwell.Objects.Tests
         {
             Assert.Empty(DeclaredOf(new Moonwell.Objects.Human.Units.Paladin()));
             Assert.Empty(DeclaredOf(new Squire()));
-            Assert.Equal(300, new Squire().Speed);
+            Assert.Equal(300, new Squire().Default.Speed);
         }
 
         [Fact]
@@ -308,7 +299,7 @@ namespace Moonwell.Objects.Tests
         {
             var sentinel = new Sentinel();
 
-            Assert.Equal(900, sentinel.MaxLife);
+            Assert.Equal(900, sentinel.Default.MaxLife);
             Assert.Equal(new[] { "uhpm" }, DeclaredOf(sentinel).Keys);
             Assert.Equal(900, DeclaredOf(sentinel)["uhpm"]);
         }
@@ -318,22 +309,22 @@ namespace Moonwell.Objects.Tests
         {
             var commander = new Commander();
 
-            Assert.Equal("Commander", commander.Name);
-            Assert.Equal(300f, commander.MaxMana);
-            Assert.Equal(100f, commander.Mana);
-            Assert.Equal(4, commander.Level);
-            Assert.Equal(1.25f, commander.Scale);
-            Assert.Equal(50f, commander.FlyHeight);
-            Assert.Equal(@"ReplaceableTextures\CommandButtons\BTNCommander.blp", commander.Icon);
-            Assert.Equal("Commander leads", commander.Tooltip);
+            Assert.Equal("Commander", commander.Default.Name);
+            Assert.Equal(300f, commander.Default.MaxMana);
+            Assert.Equal(100f, commander.Default.Mana);
+            Assert.Equal(4, commander.Default.Level);
+            Assert.Equal(1.25f, commander.Default.Scale);
+            Assert.Equal(50f, commander.Default.FlyHeight);
+            Assert.Equal(@"ReplaceableTextures\CommandButtons\BTNCommander.blp", commander.Default.Icon);
+            Assert.Equal("Commander leads", commander.Default.Tooltip);
             Assert.Equal(new[] { "uico", "ulev", "umpi", "umpm", "umvh", "unam", "usca", "utip" }, DeclaredOf(commander).Keys.OrderBy(k => k, StringComparer.Ordinal));
             // A float put into an int field is truncated, as the live setter does.
             Assert.Equal(300, DeclaredOf(commander)["umpm"]);
-            Assert.Equal(3, new BigPotion().Charges);
+            Assert.Equal(3, new BigPotion().Default.Charges);
             Assert.Equal(3, DeclaredOf(new BigPotion())["iuse"]);
-            Assert.Equal(5000f, new StrongGate().MaxLife);
+            Assert.Equal(5000f, new StrongGate().Default.MaxLife);
             Assert.Equal(5000f, DeclaredOf(new StrongGate())["bhps"]);
-            Assert.Equal(50f, new Moonwell.Objects.Destructables.SummerTreeWall().MaxLife);
+            Assert.Equal(50f, new Moonwell.Objects.Destructables.SummerTreeWall().Default.MaxLife);
         }
 
         [Fact]
@@ -341,9 +332,9 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.HeroBonus = () => (25f, 15f);
 
-            Assert.Equal(100 + (22 * 25), new Moonwell.Objects.Human.Units.Paladin().MaxLife);
-            Assert.Equal(100 + (30 * 25), new Scholarly().MaxLife);
-            Assert.Equal(0 + (20 * 15), new Scholarly().MaxMana);
+            Assert.Equal(100 + (22 * 25), new Moonwell.Objects.Human.Units.Paladin().Default.MaxLife);
+            Assert.Equal(100 + (30 * 25), new Scholarly().Default.MaxLife);
+            Assert.Equal(0 + (20 * 15), new Scholarly().Default.MaxMana);
             Assert.Empty(new Scholarly().Totals);
         }
 
@@ -355,8 +346,8 @@ namespace Moonwell.Objects.Tests
             foreach (var hero in new Moonwell.Objects.StandardHero[] { new LifeThenStrength(), new StrengthThenLife() })
             {
                 Assert.Equal(800, hero.Totals["uhpm"]);
-                Assert.Equal(800, hero.MaxLife);
-                Assert.Equal(30, hero.Strength);
+                Assert.Equal(800, hero.Default.MaxLife);
+                Assert.Equal(30, hero.Default.Strength);
                 Assert.False(hero.Declared.ContainsKey("uhpm"));
             }
         }
@@ -369,7 +360,7 @@ namespace Moonwell.Objects.Tests
             var stalwart = new Stalwart();
 
             Assert.Equal(100 + (22 * 25) + 200, stalwart.Totals["uhpm"]);
-            Assert.Equal(850, stalwart.MaxLife);
+            Assert.Equal(850, stalwart.Default.MaxLife);
             Assert.Empty(stalwart.Declared);
         }
 
@@ -380,9 +371,9 @@ namespace Moonwell.Objects.Tests
 
             // The Paladin's base mana is 0 and its starting mana 100: 17 intelligence add 255 to each, and it starts full.
             var paladin = new Moonwell.Objects.Human.Units.Paladin();
-            Assert.Equal(255, paladin.MaxMana);
-            Assert.Equal(255, paladin.Mana);
-            Assert.Equal(100, new Drained().Mana);
+            Assert.Equal(255, paladin.Default.MaxMana);
+            Assert.Equal(255, paladin.Default.Mana);
+            Assert.Equal(100, new Drained().Default.Mana);
             Assert.Equal(100, new Drained().Totals["umpm"]);
         }
 
@@ -391,17 +382,21 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.HeroBonus = () => (25f, 15f);
 
-            Assert.Equal(300, new Overfull().Mana);
-            Assert.Equal(300, new Overfull().MaxMana);
+            Assert.Equal(300, new Overfull().Default.Mana);
+            Assert.Equal(300, new Overfull().Default.MaxMana);
         }
 
         [Fact]
-        public void a_classs_own_default_object_read_in_its_constructor_throws_with_what_to_read()
+        public void a_classs_own_default_read_in_its_constructor_reads_what_it_declares_so_far()
         {
-            var error = Assert.Throws<MoonwellException>(() => new ReadsOwnDefault());
-            var byClass = Assert.Throws<MoonwellException>(() => Moonwell.Unit.Default<ReadsOwnClassDefault>());
+            Assert.Equal("Has " + new Moonwell.Objects.Human.Units.Paladin().Default.MaxLife, new ReadsOwnDefault().Default.Tooltip);
+        }
 
-            Assert.Equal("ReadsOwnDefault's default object is read while its constructor runs; read the field itself", error.Message);
+        [Fact]
+        public void a_classs_default_by_type_read_in_its_constructor_throws_with_what_to_read()
+        {
+            var byClass = Assert.Throws<MoonwellException>(() => Moonwell.Unit.DefaultOf<ReadsOwnClassDefault>());
+
             Assert.Equal("ReadsOwnClassDefault's default object is read while its constructor runs; read the field itself", byClass.Message);
         }
 
@@ -410,30 +405,27 @@ namespace Moonwell.Objects.Tests
         {
             var first = new Lookout().Default;
 
-            Assert.IsType<Lookout>(first);
             Assert.Equal(300f, first.MaxLife);
-            Assert.Same(first, Moonwell.Unit.Default<Lookout>());
+            Assert.Equal(300f, Moonwell.Objects.StandardUnit.DefaultOf<Lookout>().MaxLife);
+            Assert.Same(Moonwell.Objects.StandardUnit.DefaultOf<Lookout>(), Moonwell.Unit.DefaultOf<Lookout>());
         }
 
         [Fact]
-        public void a_heros_level_in_its_constructor_throws()
+        public void a_heros_default_reads_level_1_and_has_no_level_to_set()
         {
-            var error = Assert.Throws<InvalidOperationException>(() => new Veteran());
-
-            Assert.Equal("a hero starts at level 1; its level is not declared", error.Message);
             // Its standard class sets its unit level by id, and the hero reads level 1.
-            Assert.Equal(1, new Moonwell.Objects.Human.Units.Paladin().Level);
+            Assert.Equal(1, new Moonwell.Objects.Human.Units.Paladin().Default.Level);
+            Assert.Equal(1, Moonwell.Objects.StandardHero.DefaultOf<Squire>().Level);
         }
 
         [Fact]
         public void a_declared_class_reaches_every_field_of_its_default_object()
         {
-            var squire = Moonwell.Unit.Default<Squire>();
+            var squire = Moonwell.Objects.StandardHero.DefaultOf<Squire>();
 
-            Assert.Same(squire, squire.Default);
-            Assert.Equal("Paladin", squire.Default.Name);
-            Assert.Equal(squire.GoldCost, squire.Default.GoldCost);
-            Assert.True(squire.Default.IsGone);
+            Assert.Same(squire, Moonwell.Hero.DefaultOf<Squire>());
+            Assert.Equal("Paladin", squire.Name);
+            Assert.Equal(new Squire().Default.GoldCost, squire.GoldCost);
         }
 
         [Fact]
@@ -451,7 +443,7 @@ namespace Moonwell.Objects.Tests
 
             var firebird = new Firebird();
 
-            Assert.Equal(-25f, firebird.HitPointRegen);
+            Assert.Equal(-25f, firebird.Default.HitPointRegen);
             Assert.Equal(new[] { "unam" }, DeclaredOf(firebird).Keys);
         }
 
@@ -467,13 +459,13 @@ namespace Moonwell.Objects.Tests
         public void the_same_value_put_past_the_limits_on_purpose_builds()
         {
             // The game's own Phoenix holds -25, so a negative there is part of the range [BeyondLimits] lifts (ruling R14).
-            Assert.Equal(-25f, new WarmFirebird().HitPointRegen);
+            Assert.Equal(-25f, new WarmFirebird().Default.HitPointRegen);
         }
 
         [Fact]
         public void a_standard_class_that_cannot_be_made_by_itself_is_an_error_that_names_it()
         {
-            var error = Assert.Throws<InvalidOperationException>(() => new FromUnmade().MaxLife);
+            var error = Assert.Throws<InvalidOperationException>(() => new FromUnmade().Default.MaxLife);
 
             Assert.StartsWith("Moonwell.Objects.Tests.Unmade, a standard class, could not be made by itself to count the values its constructor sets: ", error.Message);
         }
@@ -495,19 +487,7 @@ namespace Moonwell.Objects.Tests
             foreach (var type in Objects.GetTypes().Where(type => type.GetCustomAttribute<StandardAttribute>(false) != null))
             {
                 var id = type.GetCustomAttribute<StandardAttribute>(false)!.Id;
-                var properties = new Dictionary<string, (PropertyInfo Property, FieldAttribute Field)>(StringComparer.Ordinal);
-                for (var chain = type; chain != null; chain = chain.BaseType)
-                {
-                    foreach (var property in chain.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
-                    {
-                        if (property.GetCustomAttribute<FieldAttribute>(false) is { } field)
-                        {
-                            properties.TryAdd(field.Id, (property, field));
-                        }
-                    }
-                }
-
-                var shared = SharedFieldsOf(type);
+                var properties = FieldProperties(type);
                 foreach (var (key, text) in AllValues.Value[id])
                 {
                     var colon = key.IndexOf(':');
@@ -515,15 +495,11 @@ namespace Moonwell.Objects.Tests
                     int? level = colon < 0 ? null : int.Parse(key.Substring(colon + 1));
                     object? rules;
                     Type element;
-                    if (shared.TryGetValue(fieldId, out var one))
+                    if (!properties.ContainsKey(fieldId))
                     {
-                        // A shared field's rules are on its kind base's [SharedField], as a class that lifts its member has them.
-                        if (!rulesOf.TryGetValue(one.Shared, out rules))
-                        {
-                            rulesOf[one.Shared] = rules = Activator.CreateInstance(rulesType, "Lifted", one.Shared, true)!;
-                        }
-
-                        element = one.Held;
+                        // A hero's level is no field of its Fields: a hero starts at level 1.
+                        Assert.True(fieldId == "ulev", $"{id} {key} has no property");
+                        continue;
                     }
                     else
                     {
@@ -563,37 +539,72 @@ namespace Moonwell.Objects.Tests
             Assert.True(checkedValues > 100000, checkedValues + " values");
         }
 
-        // The declared values of an object of a generated class, its kind base's protected Fields.
+        // The declared values of an object of a generated class, its kind base's internal Store.
         private static Declared FieldsOf(object made)
         {
             for (var type = made.GetType(); type != null; type = type.BaseType)
             {
-                var property = type.GetProperty("Fields", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                var property = type.GetProperty("Store", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
                 if (property != null)
                 {
                     return (Declared)property.GetValue(made)!;
                 }
             }
 
-            throw new InvalidOperationException(made.GetType() + " has no Fields");
+            throw new InvalidOperationException(made.GetType() + " has no Store");
         }
 
-        // The shared fields of a standard class by id:the [SharedField] of its kind base and the type its table says the field holds.
-        private static Dictionary<string, (SharedFieldAttribute Shared, Type Held)> SharedFieldsOf(Type type)
+        // The Default of an object of a generated class: the Fields its most derived kind base or standard class gives.
+        private static object DefaultOf(object made)
         {
-            var held = (IReadOnlyDictionary<string, Type>?)null;
-            for (var chain = type; chain != null && held == null; chain = chain.BaseType)
+            for (var type = made.GetType(); type != null; type = type.BaseType)
             {
-                held = (IReadOnlyDictionary<string, Type>?)chain.GetField("fieldTypes", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)?.GetValue(null);
+                var property = type.GetProperty("Default", BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+                if (property != null)
+                {
+                    return property.GetValue(made)!;
+                }
             }
 
-            var shared = new Dictionary<string, (SharedFieldAttribute, Type)>(StringComparer.Ordinal);
-            foreach (var attribute in type.GetCustomAttributes<SharedFieldAttribute>(true))
+            throw new InvalidOperationException(made.GetType() + " has no Default");
+        }
+
+        // The properties of a standard class's fields by id: those of the Fields classes nested in it and its bases, the most derived first.
+        private static Dictionary<string, (PropertyInfo Property, FieldAttribute Field)> FieldProperties(Type type)
+        {
+            var properties = new Dictionary<string, (PropertyInfo Property, FieldAttribute Field)>(StringComparer.Ordinal);
+            for (var chain = type; chain != null; chain = chain.BaseType)
             {
-                shared[attribute.Id] = (attribute, held![attribute.Id]);
+                var fields = chain.GetNestedType("Fields", BindingFlags.Public | BindingFlags.DeclaredOnly);
+                if (fields == null)
+                {
+                    continue;
+                }
+
+                foreach (var property in fields.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                {
+                    if (property.GetCustomAttribute<FieldAttribute>(false) is { } field)
+                    {
+                        properties.TryAdd(field.Id, (property, field));
+                    }
+                }
             }
 
-            return shared;
+            return properties;
+        }
+
+        // The types of the fields of a standard class's kind by id, as its kind base's table says.
+        private static IReadOnlyDictionary<string, Type> HeldTypes(Type type)
+        {
+            for (var chain = type; chain != null; chain = chain.BaseType)
+            {
+                if (chain.GetField("fieldTypes", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)?.GetValue(null) is IReadOnlyDictionary<string, Type> held)
+                {
+                    return held;
+                }
+            }
+
+            throw new InvalidOperationException(type + " has no table of field types");
         }
 
         // Every value of every standard object, under the base tables and each balance set (a set's empty text is no value), by id.
@@ -635,35 +646,35 @@ namespace Moonwell.Objects.Tests
             // A map on melee_v0: the Paladin's speed there is 270, the base tables' (which its constructor sets) 300.
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "umvs" ? "270" : id == "hfoo" && field == "uabi" ? "Adef" : null;
 
-            Assert.Equal(270, new Squire().Speed);
-            Assert.Equal(270, new Moonwell.Objects.Human.Units.Paladin().Speed);
+            Assert.Equal(270, new Squire().Default.Speed);
+            Assert.Equal(270, new Moonwell.Objects.Human.Units.Paladin().Default.Speed);
             // The set has no value for the Paladin's hit points: the base tables' value is not used either.
-            Assert.Equal(0, new Squire().MaxLife);
-            Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Abilities.Defend) }, new Sentinel().Abilities.Entries);
-            Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Abilities.Defend) }, new Sentinel().Abilities.Standard);
+            Assert.Equal(0, new Squire().Default.MaxLife);
+            Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Abilities.Defend) }, new Sentinel().Default.Abilities.Entries);
+            Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Abilities.Defend) }, new Sentinel().Default.Abilities.Standard);
             Assert.Empty(DeclaredOf(new Squire()));
         }
 
         [Fact]
         public void a_list_starts_as_the_constructors_list_and_a_change_to_it_is_the_map_classs()
         {
-            var abilities = new Sentinel().Abilities;
+            var abilities = new Sentinel().Default.Abilities;
 
             Assert.Equal("Adef,Aihn", Base("hfoo", "uabi"));
             Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Abilities.Defend), typeof(Moonwell.Objects.Other.Abilities.UnitInventoryAihn) }, abilities.Entries);
             Assert.Equal(abilities.Entries, abilities.Standard);
             abilities.Remove<Moonwell.Objects.Human.Abilities.Defend>();
-            Assert.Equal(2, new Sentinel().Abilities.Count);
+            Assert.Equal(2, new Sentinel().Default.Abilities.Count);
         }
 
         [Fact]
         public void levels_and_references_start_as_the_constructors()
         {
             var bolt = new PlainBolt();
-            Assert.Equal(float.Parse(Base("AHtb", "Htb1:2"), System.Globalization.CultureInfo.InvariantCulture), bolt.Damage[2]);
-            Assert.Equal(Base("AHtb", "atp1:3"), bolt.Tooltip[3]);
+            Assert.Equal(float.Parse(Base("AHtb", "Htb1:2"), System.Globalization.CultureInfo.InvariantCulture), bolt.Default.Damage[2]);
+            Assert.Equal(Base("AHtb", "atp1:3"), bolt.Default.Tooltip[3]);
 
-            Assert.True(new Talon().DefaultActiveAbility.Is<Moonwell.Objects.NightElf.Abilities.FaerieFire>());
+            Assert.True(new Talon().Default.DefaultActiveAbility.Is<Moonwell.Objects.NightElf.Abilities.FaerieFire>());
             Assert.Empty(DeclaredOf(new Talon()));
         }
 
@@ -677,19 +688,9 @@ namespace Moonwell.Objects.Tests
                 var id = type.GetCustomAttribute<StandardAttribute>(false)!.Id;
                 var made = Activator.CreateInstance(type)!;
                 Assert.Empty(DeclaredOf(made));
-                var properties = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
-                for (var chain = type; chain != null; chain = chain.BaseType)
-                {
-                    foreach (var property in chain.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
-                    {
-                        if (property.GetCustomAttribute<FieldAttribute>(false) is { } field)
-                        {
-                            properties.TryAdd(field.Id, property);
-                        }
-                    }
-                }
-
-                var shared = SharedFieldsOf(type);
+                var properties = FieldProperties(type).ToDictionary(entry => entry.Key, entry => entry.Value.Property, StringComparer.Ordinal);
+                var held = HeldTypes(type);
+                var defaults = DefaultOf(made);
                 foreach (var value in Values.Value[id].EnumerateObject())
                 {
                     var colon = value.Name.IndexOf(':');
@@ -697,18 +698,18 @@ namespace Moonwell.Objects.Tests
                     var level = colon < 0 ? 0 : int.Parse(value.Name.Substring(colon + 1));
                     var text = value.Value.GetString()!;
                     var where = $"{type.FullName} ({id}) {value.Name}";
-                    if (shared.TryGetValue(field, out var sharedField))
+                    if (!properties.ContainsKey(field) || (made.GetType().GetProperty("Totals", BindingFlags.Instance | BindingFlags.NonPublic) != null && HeroTotals.Holds(field)))
                     {
-                        // A shared field has no property: its base value is in the declared values (a hero's live member reads a total).
-                        var stored = typeof(Declared).GetMethod("Get")!.MakeGenericMethod(sharedField.Held).Invoke(FieldsOf(made), new[] { made, field });
-                        var expectedShared = parse.MakeGenericMethod(sharedField.Held).Invoke(null, new object?[] { text });
-                        Assert.True(Equals(expectedShared, stored), $"{where}: {stored}, not {expectedShared}");
+                        // A hero's level has no property, and its most life, most mana and mana read a total: the base value is in the declared values.
+                        var stored = typeof(Declared).GetMethod("Get")!.MakeGenericMethod(held[field]).Invoke(FieldsOf(made), new[] { made, field });
+                        var expectedBase = parse.MakeGenericMethod(held[field]).Invoke(null, new object?[] { text });
+                        Assert.True(Equals(expectedBase, stored), $"{where}: {stored}, not {expectedBase}");
                         checkedValues++;
                         continue;
                     }
 
                     var property = properties[field];
-                    var read = property.GetValue(made);
+                    var read = property.GetValue(defaults);
                     var generic = property.PropertyType.IsGenericType ? property.PropertyType.GetGenericTypeDefinition() : null;
                     if (generic == typeof(ObjectList<>))
                     {

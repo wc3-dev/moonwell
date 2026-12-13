@@ -11,7 +11,7 @@ namespace Moonwell.Build.Tests
     /// <c>moonwell import</c> keeps an object in the object files when its class would not build, so what it refuses has to be
     /// what the build refuses (<c>RuleChecks</c> in Moonwell.Objects, which runs when a declared class puts a value). The two read
     /// the same attributes of the standard classes (<c>[Limits]</c>, <c>[NonNegative]</c>, <c>[Required]</c>, <c>[MaxLength]</c>,
-    /// <c>[MaxEntries]</c>, <c>[ListedValues]</c>, <c>[NumberList]</c>, a flags enum, a <c>[SharedField]</c>'s own limits) with
+    /// <c>[MaxEntries]</c>, <c>[ListedValues]</c>, <c>[NumberList]</c>, a flags enum) with
     /// code of their own. Here each kind of field found in Moonwell.Objects by reflection is given values just inside and just
     /// outside what its rules allow, and the import's verdict is held to the build's for each, with and without
     /// <c>[BeyondLimits]</c> on the class.
@@ -51,7 +51,6 @@ namespace Moonwell.Build.Tests
         public void import_reads_the_rule_attributes_the_build_enforces()
         {
             var types = new List<Type>();
-            var shared = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var method in RuleChecksMethods())
             {
                 foreach (var member in Referenced(method))
@@ -64,26 +63,19 @@ namespace Moonwell.Build.Tests
                     {
                         types.AddRange(generic.GetGenericArguments());
                     }
-                    else if (member is MethodInfo { Name: var name } call && call.DeclaringType == typeof(SharedFieldAttribute) && name.StartsWith("get_", StringComparison.Ordinal))
-                    {
-                        shared.Add(name.Substring(4));
-                    }
                 }
             }
 
-            // Which attributes of the field's property it reads, besides [Field] itself and the class's [SharedField] and [BeyondLimits].
+            // Which attributes of the field's property it reads, besides [Field] itself and the class's [BeyondLimits].
             var enforced = types
-                .Where(type => typeof(Attribute).IsAssignableFrom(type) && type != typeof(FieldAttribute) && type != typeof(SharedFieldAttribute) && type != typeof(BeyondLimitsAttribute))
+                .Where(type => typeof(Attribute).IsAssignableFrom(type) && type != typeof(FieldAttribute) && type != typeof(BeyondLimitsAttribute))
                 .Select(type => type.Name.Substring(0, type.Name.Length - "Attribute".Length))
                 .Distinct()
                 .OrderBy(name => name, StringComparer.Ordinal)
                 .ToList();
-            shared.ExceptWith(new[] { nameof(SharedFieldAttribute.Id), nameof(SharedFieldAttribute.Member), nameof(SharedFieldAttribute.Label), nameof(SharedFieldAttribute.Holds) });
-
             // A scan that finds nothing would hold anything to anything.
-            Assert.True(enforced.Count >= 7 && shared.Count >= 4, "found only " + string.Join(", ", enforced) + " and " + string.Join(", ", shared));
+            Assert.True(enforced.Count >= 7, "found only " + string.Join(", ", enforced));
             Assert.Equal(enforced, ObjectImport.RuleAttributes.OrderBy(name => name, StringComparer.Ordinal).ToList());
-            Assert.Equal(shared.ToList(), ObjectImport.SharedRuleMembers.OrderBy(name => name, StringComparer.Ordinal).ToList());
 
             // A rule attribute for a field's property that the build does not read would be a rule nobody enforces yet.
             var onProperties = Objects.GetTypes()
@@ -387,10 +379,10 @@ namespace Moonwell.Build.Tests
             {
                 var ids = declaring.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                     .Select(property => (Id: property.GetCustomAttribute<FieldAttribute>(false)?.Id, Property: property.Name))
-                    .Concat(declaring.GetCustomAttributes<SharedFieldAttribute>(false).Select(shared => (Id: (string?)shared.Id, Property: shared.Member)))
                     .Where(one => one.Id != null)
                     .ToList();
-                if (ids.Count == 0 || ClassOf(declaring) is not { } held)
+                // A class's fields are the properties of its nested Fields, the type of its Default.
+                if (ids.Count == 0 || ClassOf(declaring.Name == "Fields" && declaring.DeclaringType != null ? declaring.DeclaringType : declaring) is not { } held)
                 {
                     continue;
                 }

@@ -14,8 +14,8 @@ namespace Moonwell.Spells
         protected PulseChannel()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.PointTarget;
-            FollowThroughTime = 5.0f;
+            Default.TargetType = ChannelType.PointTarget;
+            Default.FollowThroughTime = 5.0f;
 #endif
         }
 
@@ -40,7 +40,7 @@ namespace Moonwell.Spells
             {
                 aroundCaster = value;
 #if !MOONWELL_LUA
-                TargetType = value ? ChannelType.InstantNoTarget : ChannelType.PointTarget;
+                Default.TargetType = value ? ChannelType.InstantNoTarget : ChannelType.PointTarget;
 #endif
             }
         }

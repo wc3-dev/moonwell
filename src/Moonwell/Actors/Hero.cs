@@ -52,9 +52,18 @@ namespace Moonwell
         /// <summary>The level the level-up reactions have run to: the hero's level when it was taken in or when Moonwell began to listen for level-ups, raised one level at a time by each level event and lowered by SetLevel. The game fires one event for a jump of several levels, which already reads the last, so this is how the levels between are known.</summary>
         internal int leveledTo;
 
-        /// <summary>The default object of the hero's type (see Unit.Default), a Hero.</summary>
+        /// <summary>The default of the hero's type (see Unit.Default), a HeroDefault.</summary>
         [LocalSafe]
-        public new Hero Default => (Hero)base.Default;
+        public new HeroDefault Default => (HeroDefault)base.Default;
+
+        /// <summary>The default of a hero's type as <c>Hero.DefaultOf&lt;Champion&gt;()</c> gives it, a HeroDefault (see Unit.DefaultOf).</summary>
+        [LocalSafe]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        public static new HeroDefault DefaultOf<T>()
+            where T : Hero, new()
+        {
+            return (HeroDefault)ObjectTypes.DefaultOf<T>();
+        }
 
         /// <summary>The hero's proper name (GetHeroProperName), shown above its type's name. The game gives it in each player's language, so it is read only inside Local.For. Setting it (BlzSetHeroProperName) changes only the proper name, the same on every machine. Once the game has removed the hero, the last value set (a read keeps nothing, as it differs by machine), and setting does nothing.</summary>
         public string ProperName
@@ -250,7 +259,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("ustr");
+                    return lastStrength;
                 }
 
                 if (IsGone)
@@ -279,7 +288,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("ustr", value);
                     return;
                 }
 
@@ -300,7 +308,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("uagi");
+                    return lastAgility;
                 }
 
                 if (IsGone)
@@ -329,7 +337,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("uagi", value);
                     return;
                 }
 
@@ -350,7 +357,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("uint");
+                    return lastIntelligence;
                 }
 
                 if (IsGone)
@@ -379,7 +386,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("uint", value);
                     return;
                 }
 

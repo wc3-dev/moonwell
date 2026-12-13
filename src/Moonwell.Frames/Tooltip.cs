@@ -52,7 +52,7 @@ namespace Moonwell
         /// <summary>
         /// Sizes the tooltip to its Text: as wide as the text's longest line and as tall as its lines, each with Padding round
         /// it. With a <c>maxWidth</c> above 0 the tooltip is no wider than that, and the text wraps inside it. The size comes
-        /// from Label.Measure, an estimate not checked in the game, and is set once: call it again after the text, the Padding
+        /// from Label.MeasureWidest, the width on any common window, and is set once: call it again after the text, the Padding
         /// or the text's size changes. The words keep their Size, Font and Scale as they were set.
         /// </summary>
         public void FitText(float maxWidth = 0.0f)
@@ -65,7 +65,7 @@ namespace Moonwell
         /// <summary>What the tooltip holds, its text's measure at a width the text may take (0 for no limit): the size inside the Padding.</summary>
         internal virtual Vector2 Content(float maxInner)
         {
-            return words.Measure(words.Text, maxInner);
+            return words.MeasureWidest(words.Text, maxInner);
         }
 
         /// <summary>The tooltip's text, wrapped within it, the same on every machine; empty unless set.</summary>

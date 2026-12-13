@@ -9,14 +9,14 @@ namespace SetupHelperThrough
 
     public static class Clan
     {
-        public static void Look(StandardUnit unit, int gold)
+        public static void Look(StandardUnit.Fields fields, int gold)
         {
-            Cost(unit, gold);
+            Cost(fields, gold);
         }
 
-        private static void Cost(StandardUnit unit, int gold)
+        private static void Cost(StandardUnit.Fields fields, int gold)
         {
-            unit.GoldCost = gold;
+            fields.GoldCost = gold;
         }
     }
 
@@ -24,13 +24,13 @@ namespace SetupHelperThrough
     {
         public Guard()
         {
-            Clan.Look(this, 111);
+            Clan.Look(Default, 111);
         }
 
         // A reaction reaches the set through the helper that calls the one that sets.
         public override void OnDeath(Moonwell.Unit? killerUnit)
         {
-            Clan.Look(this, 50);
+            Clan.Look(Default, 50);
         }
     }
 }

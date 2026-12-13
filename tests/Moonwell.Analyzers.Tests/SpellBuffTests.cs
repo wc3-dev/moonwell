@@ -7,7 +7,7 @@ public class SpellBuffTests
         [Moonwell.Objects.ObjectId("A010")]
         public sealed class FrostBolt : Moonwell.Objects.Human.Abilities.StormBolt
         {
-            public FrostBolt() { Buffs.Set<Frozen>(); }
+            public FrostBolt() { Default.Buffs.Set<Frozen>(); }
         }
 
         [Moonwell.Objects.ObjectId("B010", Carrier = "A011")]
@@ -43,7 +43,7 @@ public class SpellBuffTests
             [Moonwell.Objects.ObjectId("A030")]
             public sealed class Adds : Moonwell.Objects.Human.Abilities.Slow
             {
-                public Adds() { Buffs.Add<Added>(); Buffs.Replace<Moonwell.Objects.Human.Buffs.Slow, Swapped>(); }
+                public Adds() { Default.Buffs.Add<Added>(); Default.Buffs.Replace<Moonwell.Objects.Human.Buffs.Slow, Swapped>(); }
             }
 
             [Moonwell.Objects.ObjectId("B030", Carrier = "A031")]
@@ -70,7 +70,7 @@ public class SpellBuffTests
                 [Moonwell.Objects.ObjectId("A010")]
                 public sealed class FrostBolt : Moonwell.Objects.Human.Abilities.StormBolt
                 {
-                    public FrostBolt() { Buffs.Set<Frozen>(); }
+                    public FrostBolt() { Default.Buffs.Set<Frozen>(); }
                 }
 
                 [Moonwell.Objects.ObjectId("B010", Carrier = "A011")]
@@ -107,7 +107,7 @@ public class SpellBuffTests
                 [Moonwell.Objects.ObjectId("A010")]
                 public sealed class FrostBolt : Moonwell.Objects.Human.Abilities.StormBolt
                 {
-                    public FrostBolt() { Buffs.Set<Frozen>(); Buffs.Add<Chilled>(); }
+                    public FrostBolt() { Default.Buffs.Set<Frozen>(); Default.Buffs.Add<Chilled>(); }
                 }
 
                 public abstract class FrostBase : Moonwell.Objects.Other.Buffs.StunnedBPSE
@@ -140,7 +140,7 @@ public class SpellBuffTests
                 [Moonwell.Objects.ObjectId("A010")]
                 public sealed class FrostBolt : Moonwell.Objects.Human.Abilities.StormBolt
                 {
-                    public FrostBolt() { Buffs.Set<Frozen>(); }
+                    public FrostBolt() { Default.Buffs.Set<Frozen>(); }
                 }
 
                 public abstract class FrostBase : Moonwell.Objects.Other.Buffs.StunnedBPSE
@@ -165,7 +165,7 @@ public class SpellBuffTests
                 [Moonwell.Objects.ObjectId("A010")]
                 public sealed class FrostBolt : Moonwell.Objects.Human.Abilities.StormBolt
                 {
-                    public FrostBolt() { Buffs.Set<Frozen>(); }
+                    public FrostBolt() { Default.Buffs.Set<Frozen>(); }
                 }
 
                 [Moonwell.Objects.ObjectId("B010", Carrier = "A011")]

@@ -10,7 +10,7 @@ namespace HeroManaBelowAttributes
     {
         public Sage()
         {
-            Mana = 200;
+            Default.Mana = 200;
         }
     }
 }

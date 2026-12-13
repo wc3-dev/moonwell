@@ -18,7 +18,7 @@ namespace SpellsFixture
     {
         public Firebolt()
         {
-            Name = "Firebolt";
+            Default.Name = "Firebolt";
             Model = @"Abilities\Weapons\RedDragonBreath\RedDragonMissile.mdl";
             Damage = new PerLevel(75.0f, 150.0f);
         }
@@ -34,7 +34,7 @@ namespace SpellsFixture
     {
         public Quake()
         {
-            Name = "Quake";
+            Default.Name = "Quake";
             AroundCaster = true;
             Damage = 60.0f;
         }
@@ -45,7 +45,7 @@ namespace SpellsFixture
     {
         public Storm()
         {
-            Name = "Storm";
+            Default.Name = "Storm";
             Damage = 20.0f;
         }
     }
@@ -55,7 +55,7 @@ namespace SpellsFixture
     {
         public Shockwave()
         {
-            Name = "Shockwave";
+            Default.Name = "Shockwave";
         }
     }
 
@@ -64,7 +64,7 @@ namespace SpellsFixture
     {
         public Rush()
         {
-            Name = "Rush";
+            Default.Name = "Rush";
         }
     }
 
@@ -73,7 +73,7 @@ namespace SpellsFixture
     {
         public Pounce()
         {
-            Name = "Pounce";
+            Default.Name = "Pounce";
         }
     }
 
@@ -82,7 +82,7 @@ namespace SpellsFixture
     {
         public Zap()
         {
-            Name = "Zap";
+            Default.Name = "Zap";
         }
     }
 
@@ -91,7 +91,7 @@ namespace SpellsFixture
     {
         public Squire()
         {
-            Name = "Squire";
+            Default.Name = "Squire";
         }
     }
 
@@ -100,7 +100,7 @@ namespace SpellsFixture
     {
         public CallSquires()
         {
-            Name = "Call Squires";
+            Default.Name = "Call Squires";
             Count = 2;
         }
     }

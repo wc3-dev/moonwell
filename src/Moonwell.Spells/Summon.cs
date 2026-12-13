@@ -13,7 +13,7 @@ namespace Moonwell.Spells
         protected Summon()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.InstantNoTarget;
+            Default.TargetType = ChannelType.InstantNoTarget;
 #endif
         }
 

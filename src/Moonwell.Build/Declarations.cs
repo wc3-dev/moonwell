@@ -157,39 +157,13 @@ namespace Moonwell.Build
             return false;
         }
 
-        /// <summary>
-        /// Checks the setters a map without <c>Moonwell.Objects</c> calls: a unit's Level has no live setter, and such a map has no
-        /// class whose constructor may set it (<see cref="Read"/> checks a map that uses the library).
-        /// </summary>
-        /// <param name="assemblyPath">The map's built assembly.</param>
-        /// <exception cref="BuildException">A method sets a unit's Level.</exception>
-        public static void CheckSetters(string assemblyPath)
-        {
-            var context = new MapLoadContext(Path.GetDirectoryName(Path.GetFullPath(assemblyPath))!);
-            try
-            {
-                CheckSettersIn(context, assemblyPath);
-            }
-            finally
-            {
-                context.Unload();
-            }
-        }
-
-        // Kept apart from CheckSetters so that nothing of the loaded assembly is on its frame when the context unloads.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void CheckSettersIn(MapLoadContext context, string assemblyPath)
-        {
-            SetterScan.Check(context.Open(assemblyPath));
-        }
-
         /// <summary>Loads the built assembly, constructs every declared object class and collects what each changed from its standard object.</summary>
         /// <param name="assemblyPath">The map's built assembly; <c>Moonwell.Objects.dll</c> is beside it.</param>
         /// <param name="project">The map project; lines in messages are relative to its folder.</param>
         /// <param name="standard">The standard values.</param>
         /// <param name="set">The tables that fields a class leaves unset read (<see cref="GameData.ValueSet"/>): null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
         /// <returns>The declared objects, ordered by class name, the ids of the standard classes their lists and references name, the classes the map's Lua uses, the hero bonuses and the fields read of a type's default object; all empty when the map does not use <c>Moonwell.Objects</c>.</returns>
-        /// <exception cref="BuildException">A constructor calls the game or throws, a declared field or a unit's level is set outside a constructor, a hero's total or level is not one it can start with, or <c>[Replaces]</c> is misused.</exception>
+        /// <exception cref="BuildException">A constructor calls the game or throws, a declared field is set outside a constructor, a hero's total or level is not one it can start with, or <c>[Replaces]</c> is misused.</exception>
         public static DeclarationSet Read(string assemblyPath, MapProject project, StandardData standard, string? set)
         {
             if (!File.Exists(assemblyPath))
@@ -286,7 +260,7 @@ namespace Moonwell.Build
                     }
                 }
 
-                return new DeclarationSet(declared, named, used, support, bonus, ObjectLua.TypeFields(objects, assemblyPath));
+                return new DeclarationSet(declared, named, used, support, bonus, ObjectLua.TypeFields(map, objects, assemblyPath));
             }
             finally
             {
@@ -348,11 +322,11 @@ namespace Moonwell.Build
             return (T)kindBase.GetProperty(property, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;
         }
 
-        // Where each of a hero's totals was put: Declared's TotalsPutAt, reached through the kind base's Fields.
+        // Where each of a hero's totals was put: Declared's TotalsPutAt, reached through the kind base's Store.
         private static IReadOnlyDictionary<string, object?> TotalsPutAt(Type kindBase, object instance)
         {
-            var fields = Internal<object>(kindBase, instance, "Fields");
-            return (IReadOnlyDictionary<string, object?>)fields.GetType().GetProperty("TotalsPutAt", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(fields)!;
+            var store = Internal<object>(kindBase, instance, "Store");
+            return (IReadOnlyDictionary<string, object?>)store.GetType().GetProperty("TotalsPutAt", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(store)!;
         }
 
         // A class that is constructed: not abstract or open generic, not a standard class, and its base chain reaches a kind base.

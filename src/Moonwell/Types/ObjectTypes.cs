@@ -67,16 +67,16 @@ namespace Moonwell
         /// <summary>What a spell with no requirement reads.</summary>
         private static readonly List<(int Tech, int Level)> NoRequirements = new List<(int Tech, int Level)>();
 
-        /// <summary>The default object of each unit type, keyed by its id; made on first use.</summary>
-        private static Dictionary<int, Unit>? unitDefaults;
+        /// <summary>The default of each unit type, keyed by its id; made on first use.</summary>
+        private static Dictionary<int, UnitDefault>? unitDefaults;
 
-        /// <summary>The default object of each item type, keyed by its id; made on first use.</summary>
-        private static Dictionary<int, Item>? itemDefaults;
+        /// <summary>The default of each item type, keyed by its id; made on first use.</summary>
+        private static Dictionary<int, ItemDefault>? itemDefaults;
 
-        /// <summary>The default object of each unit or item class that is not registered, keyed by the class; made on first use.</summary>
-        private static Dictionary<Type, Widget>? classDefaults;
+        /// <summary>The default of each unit or item class that is not registered, keyed by the class (a UnitDefault or an ItemDefault); made on first use.</summary>
+        private static Dictionary<Type, object>? classDefaults;
 
-        /// <summary>The classes and type ids whose default object is being made, so that one read while its constructor runs fails rather than making it again; made on first use.</summary>
+        /// <summary>The classes and type ids whose default is being made, so that one read while its constructor runs fails rather than making it again; made on first use.</summary>
         [InStep("holds a key only while its default object is being made, and is empty again when that ends")]
         private static HashSet<object>? making;
 
@@ -586,21 +586,28 @@ namespace Moonwell
             return id;
         }
 
+        /// <summary>The object id a class is registered with; 0 when the class is not registered. The Lua side of a class's default reads its type id with it.</summary>
+        [LocalSafe]
+        internal static int IdOfOrZero<T>()
+        {
+            return ids.TryGetValue(typeof(T), out var id) ? id : 0;
+        }
+
         /// <summary>The object id the class of an object is registered with; 0 when it is not registered.</summary>
         internal static int IdOfClass(object obj)
         {
             return ids.TryGetValue(Names.TypeOf(obj), out var id) ? id : 0;
         }
 
-        /// <summary>The default object of a class: the one of the type it is registered with, else one of its own, made with its constructor without parameters.</summary>
-        internal static Widget DefaultOf<T>()
+        /// <summary>The default of a class: the one of the type it is registered with, else one of its own, made with its constructor without parameters. A UnitDefault for a unit class, an ItemDefault for an item class.</summary>
+        internal static object DefaultOf<T>()
             where T : Widget, new()
         {
             var kind = typeof(T);
             var unitKind = typeof(Unit).IsAssignableFrom(kind);
             if (!unitKind && !typeof(Item).IsAssignableFrom(kind))
             {
-                throw new MoonwellException(kind.Name + " has no default object: only units and items have one");
+                throw new MoonwellException(kind.Name + " has no default: only units and items have one");
             }
 
             if (ids.TryGetValue(kind, out var id))
@@ -613,33 +620,33 @@ namespace Moonwell
                 return known;
             }
 
-            return KeepClassDefault(kind, Make(kind, () => Another(kind)));
+            return unitKind ? KeepClassDefault(kind, ViewOf((Unit)Make(kind, () => Another(kind)), 0)) : KeepClassDefault(kind, ViewOf((Item)Make(kind, () => Another(kind)), 0));
         }
 
-        /// <summary>The default object of a unit's type: the one of its type id, or of its class when the class has no id and is not registered (see ClassDefault).</summary>
-        internal static Unit DefaultOf(Unit unit, int typeId)
+        /// <summary>The default of a unit's type: the one of its type id, or of its class when the class has no id and is not registered (see ClassDefault).</summary>
+        internal static UnitDefault DefaultOf(Unit unit, int typeId)
         {
             if (typeId != 0)
             {
                 return DefaultUnit(typeId, unit is Hero, null);
             }
 
-            return (Unit)ClassDefault(unit);
+            return (UnitDefault)ClassDefault(unit);
         }
 
-        /// <summary>The default object of an item's type: the one of its type id, or of its class when the class has no id and is not registered.</summary>
-        internal static Item DefaultOf(Item item, int typeId)
+        /// <summary>The default of an item's type: the one of its type id, or of its class when the class has no id and is not registered.</summary>
+        internal static ItemDefault DefaultOf(Item item, int typeId)
         {
             if (typeId != 0)
             {
                 return DefaultItem(typeId, null);
             }
 
-            return (Item)ClassDefault(item);
+            return (ItemDefault)ClassDefault(item);
         }
 
-        /// <summary>The default object of the class of an object with no type, made once with the class's constructor, as DefaultOf makes it: the same whichever is asked first.</summary>
-        private static Widget ClassDefault(Widget widget)
+        /// <summary>The default of the class of an object with no type, made once with the class's constructor, as DefaultOf makes it: the same whichever is asked first.</summary>
+        private static object ClassDefault(Widget widget)
         {
             var kind = Names.TypeOf(widget);
             if (classDefaults != null && classDefaults.TryGetValue(kind, out var known))
@@ -647,19 +654,38 @@ namespace Moonwell
                 return known;
             }
 
-            return KeepClassDefault(kind, Make(kind, () => Another(kind)));
+            return widget is Unit
+                ? KeepClassDefault(kind, ViewOf((Unit)Make(kind, () => Another(kind)), 0))
+                : KeepClassDefault(kind, ViewOf((Item)Make(kind, () => Another(kind)), 0));
         }
 
-        /// <summary>Keeps a class's default object, gone, and gives it.</summary>
-        [InStep("marks gone, and keeps once per class, an object its caller has just made with the class's constructor (Make), which the map's check follows: a machine that reads a class's default object first only makes it earlier than the others, which make the same object at their first read")]
-        private static Widget KeepClassDefault(Type kind, Widget made)
+        /// <summary>The default a unit made with its class's constructor gives: its class's own (the one the constructor put values on), else, for a class that declares nothing, one read from the type id.</summary>
+        [InStep("puts the type id on the object its caller has just made with the class's constructor for this default, which no machine holds or reads for anything else: a machine that reads a default first only makes it earlier than the others")]
+        private static UnitDefault ViewOf(Unit made, int typeId)
+        {
+            made.TypeId = typeId;
+            made.IsGone = true;
+            return made.DeclaredDefault() ?? (made is Hero ? new HeroDefault(typeId) : new UnitDefault(typeId));
+        }
+
+        /// <summary>The default an item made with its class's constructor gives, as ViewOf.</summary>
+        [InStep("puts the type id on the object its caller has just made with the class's constructor for this default, which no machine holds or reads for anything else: a machine that reads a default first only makes it earlier than the others")]
+        private static ItemDefault ViewOf(Item made, int typeId)
+        {
+            made.TypeId = typeId;
+            made.IsGone = true;
+            return made.DeclaredDefault() ?? new ItemDefault(typeId);
+        }
+
+        /// <summary>Keeps a class's default, and gives it.</summary>
+        [InStep("keeps once per class, a default its caller has just made with the class's constructor (Make), which the map's check follows: a machine that reads a class's default first only makes it earlier than the others, which make the same one at their first read")]
+        private static object KeepClassDefault(Type kind, object made)
         {
             if (classDefaults == null)
             {
-                classDefaults = new Dictionary<Type, Widget>();
+                classDefaults = new Dictionary<Type, object>();
             }
 
-            made.IsGone = true;
             classDefaults[kind] = made;
             return made;
         }
@@ -678,7 +704,7 @@ namespace Moonwell
             return (Widget)Activator.CreateInstance(kind, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null)!;
         }
 
-        /// <summary>Makes the default object of a class or a registered type id (the key) with a function; throws, naming the class, when it is already being made: its constructor read it, so making it again would never end.</summary>
+        /// <summary>Makes the object of a class or a registered type id (the key) with a function; throws, naming the class, when it is already being made: its constructor read its default, so making it again would never end.</summary>
         private static T Make<T>(object key, Func<T> make)
             where T : Widget
         {
@@ -702,7 +728,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The class a type id's default object is made as before its maker is registered: the most derived of the class asked for and the classes registered with the id that inherit it, so that a class that replaces a standard one, whose maker is the id's, is made rather than the standard one.</summary>
+        /// <summary>The class a type id's default is made as before its maker is registered: the most derived of the class asked for and the classes registered with the id that inherit it, so that a class that replaces a standard one, whose maker is the id's, is made rather than the standard one.</summary>
         private static Type ClassOfId(int typeId, Type asked)
         {
             var chosen = asked;
@@ -736,13 +762,13 @@ namespace Moonwell
             return key.ToString()!;
         }
 
-        /// <summary>The default object of a unit type, made once: by the class registered for the type, else, when a class registered with the id asks before its maker is registered (a setup of the map's own; Registering registers every maker first), as that class with its own constructor (ClassOfId), else as a Hero for a hero type and a Unit for any other (as KnownUnits.TakeIn makes a unit), with the type id, no handle, and gone. </summary>
-        [InStep("the maker it runs is the parameterless constructor of the map's class registered for the type (ObjectTypes.Unit<T>), which the map's check follows wherever the map reads a Default inside Local.For (SyncFollow: DefaultMade, DefaultsMade); Moonwell's own part is a cache filled once, with an object of the same class and type id on every machine")]
-        private static Unit DefaultUnit(int typeId, bool hero, Type? asked)
+        /// <summary>The default of a unit type, made once: the one the class registered for the type gives (the class's constructor runs once, on an object that is not kept), else, when a class registered with the id asks before its maker is registered (a setup of the map's own; Registering registers every maker first), the one that class gives (ClassOfId), else, for a type no class declares, one that reads the type's values by its id (a HeroDefault for a hero type).</summary>
+        [InStep("the maker it runs is the parameterless constructor of the map's class registered for the type (ObjectTypes.Unit<T>), which the map's check follows wherever the map reads a Default inside Local.For; Moonwell's own part is a cache filled once, with a default of the same class and type id on every machine")]
+        private static UnitDefault DefaultUnit(int typeId, bool hero, Type? asked)
         {
             if (unitDefaults == null)
             {
-                unitDefaults = new Dictionary<int, Unit>();
+                unitDefaults = new Dictionary<int, UnitDefault>();
             }
 
             if (unitDefaults.TryGetValue(typeId, out var known))
@@ -751,22 +777,31 @@ namespace Moonwell
             }
 
             var maker = UnitMaker(typeId);
-            var made = maker != null ? Make(typeId, maker)
-                : asked != null ? Make(typeId, () => (Unit)Another(ClassOfId(typeId, asked)))
-                : KnownUnits.Plain(hero);
-            made.TypeId = typeId;
-            made.IsGone = true;
+            UnitDefault made;
+            if (maker != null)
+            {
+                made = ViewOf(Make(typeId, maker), typeId);
+            }
+            else if (asked != null)
+            {
+                made = ViewOf((Unit)Make(typeId, () => Another(ClassOfId(typeId, asked))), typeId);
+            }
+            else
+            {
+                made = hero ? new HeroDefault(typeId) : new UnitDefault(typeId);
+            }
+
             unitDefaults[typeId] = made;
             return made;
         }
 
-        /// <summary>The default object of an item type, made once: by the class registered for the type, else as the class that asks before its maker is registered (as DefaultUnit), else as an Item, with the type id, no handle, and gone. </summary>
+        /// <summary>The default of an item type, made once: as DefaultUnit's, with an ItemDefault for a type no class declares.</summary>
         [InStep("as DefaultUnit's: the maker is the map's registered item class's constructor, which the map's check follows where it reads a Default inside Local.For")]
-        private static Item DefaultItem(int typeId, Type? asked)
+        private static ItemDefault DefaultItem(int typeId, Type? asked)
         {
             if (itemDefaults == null)
             {
-                itemDefaults = new Dictionary<int, Item>();
+                itemDefaults = new Dictionary<int, ItemDefault>();
             }
 
             if (itemDefaults.TryGetValue(typeId, out var known))
@@ -775,11 +810,20 @@ namespace Moonwell
             }
 
             var maker = ItemMaker(typeId);
-            var made = maker != null ? Make(typeId, maker)
-                : asked != null ? Make(typeId, () => (Item)Another(ClassOfId(typeId, asked)))
-                : new Item();
-            made.TypeId = typeId;
-            made.IsGone = true;
+            ItemDefault made;
+            if (maker != null)
+            {
+                made = ViewOf(Make(typeId, maker), typeId);
+            }
+            else if (asked != null)
+            {
+                made = ViewOf((Item)Make(typeId, () => Another(ClassOfId(typeId, asked))), typeId);
+            }
+            else
+            {
+                made = new ItemDefault(typeId);
+            }
+
             itemDefaults[typeId] = made;
             return made;
         }

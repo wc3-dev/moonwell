@@ -7,9 +7,9 @@ namespace Moonwell.Objects.Tests
     {
         public Mage()
         {
-            AttackType = AttackType.Magic;
-            Attack1TargetsAllowed = Targets.Air | Targets.Enemies;
-            DeathType = DeathType.CanRaiseDoesNotDecay;
+            Default.AttackType = AttackType.Magic;
+            Default.Attack1TargetsAllowed = Targets.Air | Targets.Enemies;
+            Default.DeathType = DeathType.CanRaiseDoesNotDecay;
         }
     }
 
@@ -18,7 +18,7 @@ namespace Moonwell.Objects.Tests
     {
         public Bolt()
         {
-            TargetsAllowed = Levels(Targets.Air | Targets.Enemies, Targets.Ground);
+            Default.TargetsAllowed = Levels(Targets.Air | Targets.Enemies, Targets.Ground);
         }
     }
 
@@ -35,14 +35,14 @@ namespace Moonwell.Objects.Tests
         [Fact]
         public void a_choice_field_is_its_enum()
         {
-            Assert.Equal(typeof(Moonwell.AttackType), typeof(StandardUnit).GetProperty("AttackType")!.PropertyType);
-            Assert.Equal(typeof(Moonwell.DefenseType), typeof(StandardUnit).GetProperty("DefenseType")!.PropertyType);
-            Assert.Equal(typeof(Levels<DefenseTypeInt>), typeof(NightElf.Abilities.Root).GetProperty("UprootedDefenseType")!.PropertyType);
-            Assert.Equal(typeof(Targets), typeof(StandardUnit).GetProperty("Attack1TargetsAllowed")!.PropertyType);
-            Assert.Equal(typeof(DeathType), typeof(StandardUnit).GetProperty("DeathType")!.PropertyType);
-            Assert.Equal(typeof(Levels<Targets>), typeof(StandardAbility).GetProperty("TargetsAllowed")!.PropertyType);
-            Assert.Equal(typeof(MoveType), typeof(StandardUnit).GetProperty("Type")!.PropertyType);
-            Assert.Equal(typeof(ArmorType), typeof(StandardUnit).GetProperty("ArmorType")!.PropertyType);
+            Assert.Equal(typeof(Moonwell.AttackType), typeof(StandardUnit.Fields).GetProperty("AttackType")!.PropertyType);
+            Assert.Equal(typeof(Moonwell.DefenseType), typeof(StandardUnit.Fields).GetProperty("DefenseType")!.PropertyType);
+            Assert.Equal(typeof(Levels<DefenseTypeInt>), typeof(NightElf.Abilities.Root.Fields).GetProperty("UprootedDefenseType")!.PropertyType);
+            Assert.Equal(typeof(Targets), typeof(StandardUnit.Fields).GetProperty("Attack1TargetsAllowed")!.PropertyType);
+            Assert.Equal(typeof(DeathType), typeof(StandardUnit.Fields).GetProperty("DeathType")!.PropertyType);
+            Assert.Equal(typeof(Levels<Targets>), typeof(StandardAbility.Fields).GetProperty("TargetsAllowed")!.PropertyType);
+            Assert.Equal(typeof(MoveType), typeof(StandardUnit.Fields).GetProperty("Type")!.PropertyType);
+            Assert.Equal(typeof(ArmorType), typeof(StandardUnit.Fields).GetProperty("ArmorType")!.PropertyType);
         }
 
         [Fact]
@@ -108,10 +108,10 @@ namespace Moonwell.Objects.Tests
         {
             var mage = new Mage();
 
-            Assert.Equal(AttackType.Magic, mage.AttackType);
-            Assert.Equal(Targets.Air | Targets.Enemies, mage.Attack1TargetsAllowed);
+            Assert.Equal(AttackType.Magic, mage.Default.AttackType);
+            Assert.Equal(Targets.Air | Targets.Enemies, mage.Default.Attack1TargetsAllowed);
             Assert.Equal(AttackType.Magic, ((StandardUnit)mage).Declared["ua1t"]);
-            Assert.Equal(Targets.Ground, new Bolt().TargetsAllowed[2]);
+            Assert.Equal(Targets.Ground, new Bolt().Default.TargetsAllowed[2]);
         }
 
         [Fact]
@@ -121,7 +121,7 @@ namespace Moonwell.Objects.Tests
 
             paladin.Put("ua1t", AttackType.Chaos);
 
-            Assert.Equal(AttackType.Chaos, paladin.AttackType);
+            Assert.Equal(AttackType.Chaos, paladin.Default.AttackType);
 
             // The game's own text of a choice is allowed and kept as given; the build reads it (StoredValues.NumberOf) and refuses
             // a text that is none of the choice's values, which the constructor does not know.

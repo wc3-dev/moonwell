@@ -1,0 +1,632 @@
+# Simulation, physics and areas
+
+[Guide](../guide.md)
+
+## Fast simulation
+
+The `Moonwell.Simulation` package runs a map's own code in .NET on a fake of the game, faster than real time: its
+components, brains, reactions and timers, with units that walk, chase and fight by their object data. A test plays a
+map's AI through a fight or a long game and checks what it decided. The same seed gives the same run.
+
+It goes in a test project beside the map project, or in the map project's `tests` folder, which a new project's
+`.csproj` leaves out of the map (`<Compile Remove="tests/**" />`): the build compiles every other `.cs` under the map
+project into the map. Only the test project references `Moonwell.Simulation`; a package the map project uses goes into
+the map's Lua.
+
+```
+MyMap\MyMap.csproj                the map
+MyMap.Tests\MyMap.Tests.csproj    the tests
+MyMap.Tests\GuardTests.cs
+```
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyMap\MyMap.csproj" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.16.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>
+```
+
+`dotnet test MyMap.Tests` runs them. A map whose code names `Data`, `Placed` or `Lua` needs a `moonwell build` first,
+which writes those classes for the compile.
+
+Moonwell's analyzer leaves a test project alone (one the test SDK marks with `IsTestProject`, as
+`Microsoft.NET.Test.Sdk` does): its code runs only on .NET, so a test may loop over a dictionary such as
+`sim.World.Files`. The map's own code is checked in the map's project as before.
+
+```csharp
+using Moonwell;
+using MyMap;
+using Xunit;
+
+[assembly: CollectionBehavior(DisableTestParallelization = true)] // one simulation at a time
+
+public class GuardTests
+{
+    [Fact]
+    public void AGuardAnswersTheAlarmOnce()
+    {
+        var sim = Simulation.Start<Settings>(seed: 7);           // the map's start, as the game runs it
+        var guard = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+        guard.Add(new Guard { HomeX = 0f, HomeY = 0f });
+        var raider = Unit.Create(ObjectTypes.FourCC("ogru"), Player.Two, 1500f, 0f, Game.Instance);
+        Player.One.Blackboard().Set(Guard.Alarm, raider);
+
+        sim.Run(1f);                                             // the guard's brain thinks on its own meanwhile
+        Assert.Equal(1, sim.OrdersOf(guard));                    // one attack reached the game, not one a think
+        Assert.InRange(sim.StoodOf(guard), 0.15f, 0.17f);        // held once, at that order
+        Assert.True(guard.X > 0f);                               // and on its way
+    }
+
+    [Fact]
+    public void TheRaidsAreBeaten()
+    {
+        var sim = Simulation.Start<Settings>();
+        Assert.True(sim.RunUntil(() => sim.Alive(Player.Two) == 0, 600f));   // ten minutes of the map's own raids
+        Assert.True(sim.Alive(Player.One) > 0);
+    }
+}
+```
+
+- `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
+  class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
+  throws, MW0067), then puts its slots playing on their teams (slot 0 as a person when it lists none), with teammates
+  allied as the built map's `config` makes them (`Alliance.Allied`, plus shared vision and shared control when the team
+  has them), registers its object classes, adds its `Components` and its `PlayerComponents` on each playing slot, then
+  every `OnGameStart`.
+  `Simulation.Start(map)` does the same with a map the test made before the call, when an earlier start's classes may
+  still be registered, so it cannot show that throw. `Simulation.Start()` starts an empty game, with nothing of the
+  map's, for units and brains the test makes by id. Either knows every standard class by its game id, so `hero.AddAbility<Human.Abilities.StormBolt>()`,
+  `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
+  `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
+  and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
+- `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
+  `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
+  `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
+- Each start is a fresh game. It takes every stat's links and bases away (`From`, `Formula`, `CappedBy`, `SetBase`), the
+  map's own stats in static fields too, puts the ready-made stats' limits back as they were made, and turns
+  `StatsSystem.ShowTexts` back on; a stat the start makes anew is the one `Stat.Named` finds. A `Choice` kept in a static
+  field starts with no current option, and a scoreboard of an earlier start lets go of a `Score` kept in one. An
+  `Option` or `Choice` (`Option<T>` and `Choice<T>` too) kept in a static field and given inputs or options in the
+  map's start code has each once after a second start: an input or option of an earlier start takes the place of the
+  same one added again (the same fact or name, the same lambda for an unnamed input, an option of the same name), and
+  what a static initializer or static constructor gave stays, whichever start ran it first. Two adds in one start still give two. Set stats up in the
+  map's start code (its constructor, `OnGameStart`), not in a static initializer: that runs once in a process, so a
+  test's second start would not see it.
+- With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
+  simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
+  while it lies on the ground.
+- A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by itself, so code that
+  calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them:
+  `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is open: flat at height 0
+  over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
+  `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
+  `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
+  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)` (the simulation does not read the map's object files, so
+  `Paths.CollisionOf` and `FindPathFor` know only the types given). Units stand in the way as the package sees them in
+  the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
+  square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
+  buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
+  not kept, and the ground does not read the map's own pathing, so a map's walls are the ones the test blocks. The
+  answers are the packages' own code on a fake ground, not the game's: not checked in the game, so check a route's exact
+  points there.
+- With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
+  so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
+  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
+  `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
+  (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
+  another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
+  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
+  A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
+  (`sim.World.LocalSlot`), and `sim.ShownTo` and `sim.Click` follow it for that slot. `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
+  `sim.TypeInChat(player, "-hi")` types in a person's chat box (its text becomes that, which runs `TextChanged` with it),
+  `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
+  `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
+  closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
+- No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
+- With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
+  map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
+  under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
+  game shows the person's own name.
+- With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
+  `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
+  gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
+  lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
+  over this. A game started with no map seats nothing.
+- A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
+  (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
+  should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
+- To find out whether your own code still holds a unit it removed, keep a `WeakReference` to it, as the
+  [leak check](build.md#the-leak-check) does in the game, and look after a collection:
+
+  ```csharp
+  [MethodImpl(MethodImplOptions.NoInlining)] // so this method's locals are gone when it returns
+  static WeakReference MakeAndRemove(Simulation sim)
+  {
+      var unit = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.One, 0f, 0f, Game.Instance);
+      var weak = new WeakReference(unit);
+      unit.Remove();
+      return weak;
+  }
+
+  var weak = MakeAndRemove(sim);
+  sim.Run(5f);
+  GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+  Assert.False(weak.IsAlive); // true: something of the map still holds it
+  ```
+- `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
+  (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
+- `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
+  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+- With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
+  or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
+  unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
+  loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
+  the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
+  polygon there, or the map's own bounds.
+- `Run(seconds)` plays steps of 0.02 s. The seconds are rounded to whole milliseconds and added to what the earlier calls
+  asked for, and the steps played are the whole steps of that total, a half step up, so calls add up: 27 calls of
+  `Run(0.25f)` play the 338 steps of one `Run(6.75f)`, and a `0.25 s` `Every` runs 27 times in both. A run of less than
+  half a step plays nothing until the runs before it add up to a step. `RunUntil(check, seconds)`
+  stops at the first step its check holds and gives true, or false when it never did; the time it did not play is not
+  asked for. In each step Moonwell's timers
+  run first, the brains' own 0.02 s step among them, so brains think as in the game; then each unit acts, in the order
+  made. `sim.World.Advance` moves the fake's time without the play, so units neither walk nor fight: use `Run`.
+- A simulation that a later `Simulation.Start` (or the fresh world of another case) replaced throws an
+  `InvalidOperationException` from `Run`, `RunUntil`, `SetNumbers`, `OrdersOf`, `StoodOf` and `Alive`: the game's state
+  is static, so only one simulation runs at a time, and the first one's calls would run on the second's game. Stop using
+  the first before starting a second, and run tests that start simulations one after the other. Starting a second after
+  the first is done is as before.
+- `player.Select(unit)`, `AddToSelection`, `Deselect` and `ClearSelection` raise the selection reactions as the game
+  does, 0.1 s later and not inside the call: a deselected for each unit the selection held, then a selected for the new
+  one. A dead, hidden or Locust unit is not selected. Only the machine of `sim.World.LocalSlot` (slot 0) selects, as in
+  the game's local blocks, so another player's `Select` raises nothing; `sim.World.PlayerSelects(unit.Handle, slot)`
+  raises one for any player at once.
+- `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
+  the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
+  the game's seconds so far.
+- A unit plays by its type's numbers: on .NET those of its object data (the map's class for the type, else the standard
+  object), or those `SetNumbers(typeId, new UnitNumbers { ... })` gives for units made from then on. A unit takes its
+  attack range, cooldown, damage, dice and acquisition range when it is made; its life, mana, move speed, armor and
+  defense type (which the damage package reads in a hit) start from them and count as they are at each step; `UnitNumbers.DefenseType` is Normal unless given. From its object data it also starts with its type's abilities at level
+  1, so a Priest has Heal and 75 of its 200 mana; a hero's hero abilities wait to be learned. Numbers from `SetNumbers`
+  give no abilities, and mana only by their `Mana` and `MaxMana`. A unit of a type with no numbers never moves, and its
+  orders are neither counted nor held. The standard objects come from `Moonwell.Objects`, which `Moonwell.Simulation`
+  brings along, so `Unit.Create(ObjectTypes.FourCC("hfoo"), ...)` has a footman's 420 life, and a unit of a class of the map
+  that inherits a standard class starts with the life the class sets. An object that only the map's object files keep
+  (an imported or custom unit no class declares) is not read: its unit has 0 life until `SetNumbers` gives the type
+  numbers.
+- From its object data a unit also has its type's kinds, so a Peasant `IsWorker` and a Barracks `IsStructure`. A unit of
+  a type the simulation knows nothing of (no class, no standard object, no numbers given) throws an
+  `InvalidOperationException` naming the id when `IsStructure` is read, as an answer of false would be a guess; say what
+  the unit is with `sim.World.MakeKind(unit.Handle, UnitKind.Structure)` right after it is made, or declare a class for
+  the type or give it numbers. Numbers
+  from `SetNumbers` give none: a test gives a unit a kind with `sim.World.MakeKind(unit.Handle, UnitKind.Worker)`.
+- From its object data a unit also has its type's food (`FoodUsed`, or `Food` in `SetNumbers`), and a Gold Mine its
+  ability's Max Gold (`Resources`, 12500). `IsRanged` holds when the type's first attack has a weapon type other than
+  Normal, so a Rifleman's instant one is ranged; a test gives it with `UnitKind.Ranged`. `IsMelee` holds when that first
+  enabled attack has a Normal weapon type (a Footman), so a unit with no enabled attack is neither; `AttacksAir` and
+  `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
+  them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
+  unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
+- A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
+  mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
+  as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
+  with no map, read the base field (100).
+- Every order holds the unit 0.16 s (8 steps) before it starts, a repeat of the same order too, as the game holds a
+  unit up at each order. Then a move walks straight at the move speed and ends on the point; a speed set on the way is
+  the speed of the steps after it (the walk is planned again from where the unit stands). An attack on a unit chases
+  to its range and swings at each cooldown, until the target is dead or gone. `smart` attacks an enemy and walks to
+  anything else. An attack to a point fights the nearest enemy within acquisition range on the way, then walks on. Hold
+  position never moves and swings at an enemy within range, its `CurrentOrder` reading "" as in the game. `stop` leaves
+  the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
+- The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
+  string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
+- The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
+  order the test or the map gives, whether or not the map's code reads it.
+- `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
+  event and the order the unit was on waits behind it. `sim.World.QueueOf(unit.Handle)` reads the waiting orders, in the
+  order they come back, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's unit
+  place are read at that moment, and `IsQueued` says whether more wait after it). When the play ends the unit's order (a
+  walk arriving, an attack ending), the next comes back in that step as a fresh order held 8 steps, with its event. A
+  queued attack on a unit drops the orders behind, a queued stop or hold ends at once, `ClearOrders(true)` empties the
+  queue, `ClearOrders()` also sets the current order to 0 with no event, and an order given without queuing drops the
+  queue. A waiting attack on a unit that has died or gone becomes an attack-move to its place, and other waiting orders
+  on it are skipped. A unit the play doesn't play (a type with no numbers) never ends its orders, so what waits stays.
+  A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
+  spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
+  among them, are not modelled: set `OrderAnswer` to false.
+- A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a
+  test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
+  event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of
+  the unit's level, and the unit is left idle, as the game leaves it at a cast's end. The cooldown and cost are the
+  unit's own (`LiveCooldown`, `LiveManaCost`), from the object data unless code changed them. While the cooldown runs, or
+  with less mana than the cost, the order is refused as the game refuses it: false, no order event, and the unit's
+  attack goes on. A spell's order of an ability the unit lacks is taken as a name the fake does not know.
+- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time; it
+  fires no spell events, deals no damage and gives no buff.
+- A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
+  swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
+  bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
+  unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
+  within that range, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. A unit under
+  a brain's full control is put on hold position at that moment instead, as in the game.
+- A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
+  the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
+  a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
+  rounded to whole steps. A melee unit's hit lands then. A ranged unit's missile leaves then (a weapon type other than
+  normal or instant, at `Attack1ProjectileSpeed`, starting `ProjectileLaunchY` in front of the unit) and turns after its
+  target all the way, landing when it gets there: an archer's 300 away lands 50 steps, 1.00 s, after the swing where the
+  game's read 0.99 s. A way (the distance less the launch Y) of 90 or less lands with the damage point, no flight;
+  a rifleman's instant weapon has none. A type with no damage point (numbers a test gives without
+  `UnitNumbers.AttackDamagePoint`, which is 0) lands its hit in the swing's own step and has no flight, as every
+  swing did before 0.43.0; `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` are the other numbers, read from
+  the object data on .NET. Only the first weapon is played, and the backswing is not: nothing the game showed depended
+  on it (not checked in the game: a move or stop in the backswing). The rules were measured in the game on a footman,
+  an archer and a rifleman: the footman's hit at 0.50 s in six swings, the archer's at 0.73, 0.99 and 1.16 s on targets 150,
+  300 and 450 away, the rifleman's at 0.16 to 0.17 s from 400 to 531 away, and the gaps between swings were exactly the
+  cooldowns, 1.35, 1.50 and 1.40 s. Not measured: other weapon types than normal, instant and missile, a stun while the
+  missile flies, and melee reach between 300 and 500.
+  - A swing that has not reached its damage point is dropped, nothing dealt, when its attacker is given any order (a
+    stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
+    a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
+    which the game showed for a stop, a move, a pause and a storm bolt's stun (the stun is not simulated). A hidden
+    attacker's swing lands: the game's did.
+  - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
+    when the target is dead, hidden, loaded, invulnerable, or farther than the attack range and the buffer (`AttackRangeBuffer`,
+    the object data's Range Motion Buffer, 250 for a footman: its hit landed on a target put 300 away and not on one put 500
+    away; not checked in the game between those, nor for ranged units except an archer's target put 900 away). The attack
+    order then ends, as it does against a hidden unit, unless the target is only out of reach: the attacker chases.
+  - A missile in the air is not its attacker's any more: it lands whatever the attacker is then given, a stop, a move,
+    a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
+    killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
+    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 with its damage events. A missile that
+    follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
+    not checked in the game: a target put away while the missile flies.
+- A hidden unit and a unit loaded into a transport are out of the play's fights (seen 12-12): an idle one acquires
+  nothing, no unit acquires it or holds position and swings at it, and an idle pair with one hidden does nothing for as
+  long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
+  order on one is taken and reads attack, the unit walks up to its attack range and the order ends there in that step,
+  with no swing and no damage (the game's ended within half a second of arriving; the exact moment is not known).
+  An attacker whose target is hidden or loaded in the middle of a fight makes no swing at it once in range, and its
+  order ends there (seen 12-12 on attackers that had acquired the target and on ones ordered to attack it,
+  where the game's ordered attacker walked up to the hidden unit's place and went on trying for seconds). A hidden unit
+  that is already fighting goes on swinging at its enemy, and hurts it (seen 12-12 in four fights, the first
+  hit 0.36 s to 1.02 s after the hide); a unit loaded in the middle of a fight is given the stop order and attacks no
+  more (seen 12-12). A swing or arrow in the air when its target is hidden or loaded does not land (seen 12-12 and 12-13),
+  and since 0.43.0 the simulation's does not either: the target keeps the hits that had landed before. A loaded unit's
+  own swing is dropped by the stop order it is given. A unit let out of its transport (`sim.World.LetOut`) is
+  an idle unit again, and it and its enemy acquire each other and fight on (seen 12-13: the game's zeppelin let the cargo out
+  0.05 s after a target order or an `unloadall` at a point, and both acquired within 0.1 s). The simulation has no unload
+  orders; the game's `IssueImmediateOrder` of `unloadall` and `unloadallinstant` left the cargo loaded (seen 12-13). Shown again,
+  an attacker that walked away acquires its enemy again within its acquisition range and not beyond it (seen 12-13).
+  Not checked in the game, and played as for a shown unit: hold position and the other orders against a hidden target.
+  Not played as the game's: a hidden attacker's next swings come at the cooldown, where the game's came 1.5 s to 1.9 s apart
+  for a footman, and it chases at its speed to any distance, where the game's followed to 800 and not to 1200; an
+  ordered attacker's give-up on a hidden target (a footman's went on for 12 s, an archer's gave up after 3 s) is the
+  order ending in range; an acquired archer pair did not fight in the game's run at 400 apart where the simulation's does.
+- The [Damage](spells.md#damage) package runs on the simulation, as in a map that uses it: every swing and every
+  `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
+  (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
+  takes no life, and `healer.Heal(target, amount)` runs its two stages. The armor is the game's: it cuts only damage
+  type normal, so a before-armor reaction that changes `hit.Armor` or `hit.DamageKind` changes the hit. Attack types,
+  defense types and weapon types are carried through the reactions and change no amount, and a hit lands at its damage
+  point or when its missile arrives (since 0.43.0). A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
+  reaction to damage plays as it did before, apart from damage from code: a hit of damage type normal now loses armor,
+  where magic, the default, never did.
+- Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
+  through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
+  3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
+  not follow (an artillery shell), and a stun; what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
+  evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
+  map's own logic decides, not exactly how a fight goes in the game.
+- A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
+  reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
+  native and the reaction it failed in. Keep each raw native inside `#if MOONWELL_LUA`, which the map's build defines,
+  with what the simulation should do in `#else`, best in one class of the map's:
+
+  ```csharp
+  public static class Raw // the map's raw natives
+  {
+      public static int CliffLevel(float x, float y)
+      {
+  #if MOONWELL_LUA
+          return Natives.GetTerrainCliffLevel(x, y);
+  #else
+          return 2; // flat ground in a simulation
+  #endif
+      }
+  }
+  ```
+- The game's runtime is one per process, so one simulation runs at a time: the `CollectionBehavior` line keeps xunit
+  from running tests side by side.
+
+## Interactions and finding
+
+Add the `Moonwell.Interactions` package (the template's `.csproj` has the line, commented) for things that react to what
+comes near them, gizmos, and finding. A map that does not reference it carries none of its code.
+
+```csharp
+public sealed class FireAura : Interaction<Unit, Unit> // held by a unit, pairs with units
+{
+    public FireAura() { Range = 300f; Tick = 0.5f; }
+    public override bool Accepts(Unit other) => Holder.Owner.IsEnemy(other.Owner);
+    public override void OnTick(Pair pair) { Holder.Damage(pair.Other, 10f); }
+}
+
+public sealed class FrostAura : Interaction<Unit, Unit>
+{
+    public FrostAura() { Range = 600f; }
+    public override void OnMeet(Pair pair) { pair.Other.Apply(new Chilled(Holder.Level), Holder, heldBy: pair); } // ends when the last aura parts
+}
+
+public sealed class Chilled : Buff
+{
+    public Chilled(int level) { Stacking = Stacking.Strongest; Strength = 0.1f * level; } // two levels: the stronger counts
+    public override void OnApply() { /* slow the unit by Strength */ }
+}
+
+unit.Interact(new FireAura(), this); // in a buff's scope: it ends with the buff, or with the unit
+var well = Gizmo.Create(new Well(), x, y, this, caster.Owner); // a gizmo is a map's own object with a place
+var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find.InRange(x, y, 500f, list)
+```
+
+- `Range` is centre to centre and flat. A pair is found at the next tick after they come within range, so a 1 s tick
+  may start up to 1 s late (interactions started together take turns over its steps). Only a unit in the game (alive,
+  not hidden, not loaded), a visible item on the ground, a live destructable and a gizmo have a place; `OnPart` runs
+  once, when a pair ends. A timer made on the pair (`pair.After`) ends when it parts, one made with plain `After`
+  is the interaction's; a buff or component the reactions add is the unit's, and held by the pair (`heldBy: pair`) it
+  ends when the pair parts, as `FrostAura`'s does, or with the last of several auras that give it.
+- `Accepts` is asked before a meeting and again before each tick: a no parts the pair (`OnPart`), and the two meet
+  again once it says yes, so `FireAura` stops burning a unit that changes sides (Charm, a new owner). Set
+  `RecheckAccepts = false` in the constructor to ask only before a meeting, a call less per pair at each tick. Units
+  with Locust pair like any other, so a map filters its dummies here.
+- A thing moved far in one jump (a teleport, a unit unloaded or revived, an item dropped far from where it was picked
+  up) is found at its new place within `CellCheck` (0.1 s). A pair whose holder and other moved together stays paired.
+- From the first interaction or `Find` that asks for units, Moonwell takes in every unit in the game, and each one
+  that comes in after, also those the game makes with no code of the map (trained, summoned, made by a native).
+  The first ask also starts the package. The take-in runs at once, inside that call, so on a map with many units it is
+  a pause at that moment; its time grows with the units and was not measured. To have it at the start instead of in
+  the middle of a fight, ask once in a game component's `OnGameStart`: `Find.InRange<Unit>(0f, 0f, 0f);`.
+- The first interaction or `Find` that asks for destructables takes in every destructable on the map at once: 0.3 s
+  and 18 MB on a map of 18,600 (measured). Asking for items starts a look for new ground items once a second. `Actor`
+  and `Widget` ask for every kind (`Find.InRange<Actor>`, `Interaction<Gizmo, Actor>`), so ask for `Unit` or a gizmo
+  class when that is what is meant. The holder of an interaction is tracked on its own: a tree that holds one takes
+  in no other destructable. Past 2,000 destructables taken in, the check for those a raw native removed takes turns, so
+  it notices one later: up to 2.5 s on a map of 18,600, where `Remove()` is at once.
+- `Find.ClosestTree(x, y, range)` gives the nearest living tree, and takes in only that one while nothing has asked
+  for destructables: it asks the game for the square round the point and reads the rest through the game, so a lumber
+  mill on a generated forest takes in only the trees it is given. Once something has asked for destructables
+  it searches the grid as `Closest` does. Inside `Local.For` it takes nothing in and finds only the trees Moonwell knows.
+- A check or `Find` reads every cell of its box, empty or not: a `Range` of 5,000 is about 6,400 cells, near 2.6 ms a
+  check (estimated). Keep a range to what the interaction needs, and a search of the whole map for a rare moment.
+- `Find` has `InRange`, `InRect`, `InPolygon`, `AlongLine`, `Closest` and `ClosestTree`. Each gives a new list, or
+  fills a list the map keeps (which makes none; use it every tick); `Closest` gives the nearest one, or the nearest few
+  into a list.
+- `Interactions.CellSize` (128), `CellCheck` (0.1), `Slack` (64) and `Step` (1/32) are set in the map's constructor.
+- `Find` is fine inside `Local.For`: it reads and changes nothing there, and starts nothing. A kind nothing outside has
+  asked for yet is searched through the objects Moonwell holds already, slower, and what it does not hold is not
+  found, with no message. Before a `Find` outside, that leaves out a unit of a standard type the game trained or
+  summoned, until Moonwell meets it (in an event, or through `Unit.Of`), unless a component has `OnUnitCreated`, which
+  has each unit that enters taken in. Ask once outside `Local.For` first, as above, and a `Find` inside finds them all.
+- `destructable.IsTree()` is core's, so a map needs no package for it: whether the type's "Targeted As" holds tree, read
+  from a table the build writes for a map that calls it or references this package. It needs `Moonwell.Objects`, whose
+  standard data makes the table; the build warns if it is missing.
+
+## Physics and missiles
+
+Add the `Moonwell.Physics` package (the template's `.csproj` has the line, commented) for missiles, knockback, walls
+and ballistics. It brings `Moonwell.Maths`, `Moonwell.Terrain` and `Moonwell.Interactions` with it. A map that does not
+reference it carries none of its code.
+
+```csharp
+public sealed class Firebolt : Missile // a bolt that flies straight and burns the first enemy it meets
+{
+    public Firebolt()
+    {
+        Model = @"Abilities\Weapons\RedDragonBreath\RedDragonMissile.mdl";
+        Speed = 900f;
+        Radius = 24f;
+        ImpactDamage = 75f;
+        DamageKind = DamageKind.Fire;
+    }
+
+    public override bool CanHit(Actor other) => other is Unit unit && Source!.Owner.IsEnemy(unit.Owner);
+}
+
+caster.Fire(new Firebolt(), target, this); // in this scope; or Fire(missile, x, y, scope), Fire(missile, x, y, z, scope)
+
+public sealed class Shell : Missile // a mortar shell that arcs to a point and blasts what is near where it lands
+{
+    public Shell()
+    {
+        Model = @"Abilities\Weapons\Mortar\MortarMissile.mdl";
+        Speed = 700f;
+        Arc = 0.35f;                // the game's Missile Arc: the peak is this times the distance
+        UnitContact = Contact.None; // flies over units; only the ground stops it
+        Components.Add(new Shadow());
+    }
+
+    public override void OnImpact(Impact impact)
+    {
+        foreach (var unit in Find.InRange<Unit>(impact.X, impact.Y, 200f, u => Source!.Owner.IsEnemy(u.Owner)))
+        {
+            Source!.Damage(unit, 60f, tag: this);
+        }
+    }
+}
+
+target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
+```
+
+- Every missile moves the same way: `Acceleration` (up to `MaxSpeed`), `Gravity` (`Physics.Gravity` is 800), then the
+  move. Set `Speed` or `Velocity`, and `Radius` (16), `Mass`, `Bounciness`, `Friction`, `Duration` or `MaxDistance`, in
+  the constructor.
+- `Fire` starts it `LaunchHeight` (60) above the unit, with the unit as `Source`. With `Arc` it sets its own `Gravity`
+  and lands on the mark: the peak is above the line from launch to mark, an arc at a point lands with its bottom on the
+  ground there, and an arc at a unit lands on its middle.
+  `Missile.Create(missile, x, y, z, scope, owner)` places one at rest; one made touching the ground with
+  `GroundContact = Stop` ends at once.
+- `ImpactDamage` and the rest go through `source.Damage` with the missile as `Tag`. A missile with damage and no
+  `Source` deals none. `Homing { TurnRate }` is given its target by `Fire(missile, unit)`.
+- **Contacts**: `UnitContact` and `GroundContact` are `Stop`; `DestructableContact`, `ItemContact`, `MissileContact`
+  and `WallContact` are `None` (not checked). The others are `Bounce`, `Pass` and, for ground and walls, `Slide`.
+- A unit is met as an upright cylinder its collision size around and 3 times that tall (a footman 93, a tauren 144),
+  from the ground plus its fly height; a `Body` on the unit sets its own `Height`.
+- **At a contact**: the missile's `OnImpact` and its components'; then `OnStruck` of `IMissileTarget` on a unit, so the
+  defender has the last word (a shield sets `impact.Contact` to `Bounce`); then the damage; then the outcome.
+- A `Bounce` or `Slide` that something keeps pulling onto the ground or into a wall, such as a slope's gravity, goes on
+  along it for the rest of its step with no impact, as the loop in Maths does after a hit; it does not stand still.
+  Going along the ground, both lose their `Friction` (200) a second, and rest (`OnRest`) where a slope's pull, by
+  `Physics.Gravity` whatever their own `Gravity`, cannot move them against it, or where walls take that pull (a corner
+  on a hill: one resting against a wall wakes when the wall ends or moves away from it); with `Friction = 0` they never
+  slow.
+- **Scope**: a missile is in the scope `Fire` or `Create` names. A `Stop` ends it right after `OnImpact`, so what should
+  outlast it is made on another scope, such as the ability's or `Game.Instance`.
+- **Knockback** keeps the unit's order. It stops at trees, buildings, cliffs, walls (`Wall.Create`) and a bridge's
+  rail, which keeps its body on the deck (a unit wider than the deck rides with it over both sides). A stopped push
+  stops short of the edge, by up to a step's move and the unit's collision size (about 37 and its collision size at
+  1,200 a second). `IPushTarget` has `OnPushed`, `OnSlammed` and `OnGrounded`; an `OnPushed` that pushes its own unit
+  calls itself again, without end.
+- **Bridges**: placed bridges are ground, for missiles landing (from above: one below a deck flies under it) and units
+  standing, until the bridge dies; missiles do not meet it as a destructable. Brought back with `Restore()` it is ground
+  again at once. With its birth animation the game's own deck comes back lower and rises to its old height within 7
+  seconds (26 below at first on a Long Stone Bridge). Brought back by the native, it stays no ground. A deck stands on the ground beneath any water at its bridge's place, as in the game; the build writes
+  that ground, which `Terrain.Height` does not read (it reads the water's surface). A bridge made by code is not
+  ground, nor a type with no deck Moonwell knows (an ice floe, or the map's own type with its model changed): the build
+  warns of it. A pushed unit uses the deck, whatever the pathing under it; the game's own pathing (move orders) walks a
+  deck only where the map's pathing file says so, which World Editor writes for a placed bridge, but not for a bridge
+  made at runtime or in a map whose pathing file a tool wrote. The decks are Reforged's unless the map is classic only: in
+  classic graphics most decks differ a little (165 of 184 blocks; a Long Stone Bridge's middle is 274.6 against 286.5, seen
+  12-11), and a map that sets `SupportedGraphics = GraphicsModes.Classic` alone takes every block from `Data/DecksClassic.txt`,
+  measured in classic graphics as Reforged's were. A map that supports Reforged too has Reforged's for every machine, as
+  players in one game can run different modes and every machine needs the same ground.
+- Everything runs on every machine. Reads are safe in `Local.For`; firing, pushing and every set are not.
+- In the debug mode, a selected missile's panel shows its speed, velocity and radius, and a pushed unit's its push;
+  `-stats` counts the missiles (and how many rest) and the pushed units.
+- **Known limits**:
+  - A ball rolling along a wall into a square or sharper corner on a hill comes to rest the moment it meets the second
+    wall, without bouncing back.
+  - A `Bounce` with low `Friction` (about 20) in a very shallow corner (about 160 degrees) on a steep hill (1 in 1) can
+    bounce between the walls for more than 16 seconds before it rests.
+  - Walls do not push missiles: a wall moved into a resting missile goes into it, and lowering a wall's `Height` does
+    not wake what rests against it or on its top.
+  - A wall moved slowly away from a ball resting against it on a hill (under about 0.2 a step) wakes it each time it
+    rests again, so `OnRest` runs once for every short roll after the wall.
+  - On a bridge turned off the axes, a unit standing with its body slightly over the side (a footman, about 1 or 2.5
+    over) may be stopped when pushed along the deck.
+  - A unit as wide as a bridge's deck crosses it only when pushed straight along it; pushed slightly sideways, it stops
+    where the rail begins.
+  - A unit pushed on a bridge's deck costs about half again as much a step as one pushed on the ground.
+
+## Spell templates
+
+Add the `Moonwell.Spells` package (the template's `.csproj` has the line, commented) for ready spells: each is an
+ability class to inherit and set numbers on, on a Channel ability whose targeting the template sets. It brings
+`Moonwell.Objects` and `Moonwell.Physics`.
+
+```csharp
+using Moonwell.Spells;
+
+[ObjectId("A0F1")]
+public sealed class Firebolt : Bolt
+{
+    public Firebolt()
+    {
+        Default.Name = "Firebolt";
+        Model = @"Abilities\Weapons\RedDragonBreath\RedDragonMissile.mdl";   // the template's own numbers are members
+        Damage = new PerLevel(75f, 150f, 225f); // or Damage = 75f at every level
+    }
+
+    public override void OnHit(Cast cast, Unit target) => target.Apply(new Burn(), cast.Caster);
+}
+```
+
+| Template | What it does | Its numbers |
+|---|---|---|
+| `Bolt` | a missile at a unit, which it follows, or at a place; hits the first unit | `Model`, `Speed`, `Arc`, `TurnRate` |
+| `Wave` | goes out along the ground and hits each unit it passes once | `Model`, `Speed`, `Distance`, `Radius` |
+| `Dash` | the caster rushes towards the place, hitting each unit it passes once | `Distance`, `Seconds`, `Radius` |
+| `Leap` | the caster jumps in an arc and slams where it lands | `Speed`, `Radius`, `Model` |
+| `Blast` | hits everything near the place once; `AroundCaster` for no target | `Radius`, `Model`, `AroundCaster` |
+| `PulseChannel` | hits near the place at once and every `Interval` while it channels (5 s) | `Interval`, `Radius`, `Model`, `AroundCaster` |
+| `Chain` | hits the target, then jumps to the nearest unit not hit yet | `Jumps`, `JumpRange`, `Falloff`, `Delay`, `Look` |
+| `Summon<T>` | summons units of class `T` in front of the caster ([Summons](spells.md#summons)) | `Count`, `Lifetime`, `Limit`, `DiesWithSummoner` |
+
+- Every template but `Summon<T>` deals `Damage` (by the cast's level, magic unless `DamageKind` says otherwise) to
+  each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
+  chooses whom it hits: living enemies of the caster's player unless overridden.
+- The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
+  circle, and a Base Order ID of its own when one unit has two Channel abilities. A channel's length is its Follow
+  Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
+  (0, 2), the bottom row's left: two on one unit need a Button Position of their own.
+- What a template sends out (a missile, a jump, the next link of a chain) belongs to the ability, so it goes on after
+  an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
+- `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
+  they land where Physics leaves the caster, with no search for a free spot.
+- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
+  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
+
+## Areas
+
+Add the `Moonwell.Areas` package (the template's `.csproj` has the line, commented) for parts of the map that units enter,
+stay in and leave. A map that does not reference it carries none of its code.
+
+```csharp
+public sealed class ShopFloor : Area // a game component: Components.Add(new ShopFloor()) in the map, or Game.Instance.Add
+{
+    public ShopFloor() { Shape = AreaShape.Region("Shop"); Tick = 1f; } // the region's name in World Editor
+    public override bool Accepts(Unit unit) => unit is Hero;
+    public override void OnUnitEntered(Unit enteringUnit)
+    {
+        enteringUnit.Owner.Print("Welcome.");
+        enteringUnit.Apply(new Rested(), heldBy: Stay(enteringUnit)); // a buff of the map's: it ends when the unit leaves
+    }
+    public override void OnUnitStays(Unit stayingUnit) { stayingUnit.Life += 20f; }
+    public override void OnUnitLeft(Unit leavingUnit) { leavingUnit.Owner.Print("Come again."); }
+}
+```
+
+- A shape is a World Editor region by name, a rect, a polygon, a circle, `AreaShape.Cells(points)` (since 0.36.0) for a set of whole 32 cells, or `AreaShape.Of(a, b)` for several. The build
+  fails at the line of an `AreaShape.Region("Shop")` whose name the map does not have; a name it cannot read there (a
+  variable, `using static`, an alias) throws when the area is added. `OnUnitStays` runs every `Tick` seconds; 0 never
+  runs it.
+- Only units count, alive and with a place: a dead, hidden or loaded unit leaves, and one hidden at the start enters
+  once shown (the game sends no event for hiding, so that is up to 0.25 s late). `End()` lets every unit inside leave.
+  Units with Locust count like any other, so a map filters its dummies in `Accepts`.
+- `Accepts` is asked as a unit comes inside, and again every 0.25 s for each unit inside and each one in the area it
+  refused: a no makes a unit leave (`OnUnitLeft`), a later yes lets it enter. An area whose answer for a unit never
+  changes sets `RecheckAccepts = false;` in its constructor to save the calls; a refused unit is then asked again only
+  when it next comes inside.
+- `AreaShape.Cells(points)` takes the 32 by 32 cells that hold the points (a flood fill's cells, a map's buildable ground)
+  and gives the game exactly those cells, as one region of rects: a run of cells in a row is one rect, and the same run on the
+  next row joins it. `Contains` is whole cells (a cell holds its lower left edge up to, not including, its upper right), and no
+  cell of its own centre is added, as a polygon's is. A set past 4,096 cells either side of 0, or with no point, throws
+  `ArgumentException`. Whether a region of many rects slows the game's enter and leave events has not been checked in the game.
+- The game sees an area in whole 32 cells: a rect or World Editor region is rounded out to the cells it touches (an
+  edge on the 32 grid ends its cells, so two that share an edge do not overlap), a polygon or circle is the cells whose
+  centre is inside, and always the cell its own centre is in (a polygon's centroid). So a small circle (a landmine) or a
+  band thinner than a cell is never left without cells, but it may be only that one. `Contains` is the true shape, so
+  the two can disagree within a cell of an edge.
+- `Stay(unit)` is the scope of one unit's stay, from its `OnUnitEntered` until it leaves or the area ends, so what an
+  area gives needs no taking back: a buff, component or stat modifier held by it (`heldBy: Stay(enteringUnit)`) ends
+  when the unit leaves, right after `OnUnitLeft`, and a timer made on it (`Stay(unit).Every(1f, Pulse)`) ends then
+  too. A buff two areas give this way stays until the unit has left both, where `Remove<T>()` in `OnUnitLeft` takes it
+  at the first. For a unit that is not inside, as in `Accepts` and `OnUnitLeft`, the stay has ended and holds nothing,
+  which a development build reports.
+- A timer an area's reaction makes with plain `After` is the area's and ends with it, so one made in `OnUnitLeft` while
+  the area ends is ended at once; make it on `Game.Instance` to outlive the area. A buff or component added with no
+  `heldBy` is the unit's.
+- Costs: a unit inside, hidden, dead or refused keeps a check running every 0.25 s; the 1/32 s step for `OnUnitStays`
+  runs only while an area with a `Tick` has a unit inside. Adding an area lists every unit of every player once to find
+  those already inside, so on a map of thousands of units an area made at each cast pays that at each cast.

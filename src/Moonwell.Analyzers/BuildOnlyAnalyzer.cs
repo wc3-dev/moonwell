@@ -84,9 +84,9 @@ public sealed class BuildOnlyAnalyzer : DiagnosticAnalyzer
         switch (kind)
         {
             case "Unit":
-                return "write Unit.Create<" + name + ">(player, x, y, scope) to make one in the game, or Unit.Default<" + name + ">() for its declared values";
+                return "write Unit.Create<" + name + ">(player, x, y, scope) to make one in the game, or Unit.DefaultOf<" + name + ">() for its declared values";
             case "Item":
-                return "write Item.Create<" + name + ">(x, y, scope) to make one in the game, or Item.Default<" + name + ">() for its declared values";
+                return "write Item.Create<" + name + ">(x, y, scope) to make one in the game, or Item.DefaultOf<" + name + ">() for its declared values";
             case "Destructable":
                 return "the game makes a destructable, and Moonwell gives it its class, so read its declared values on one in the game";
             case "Ability":
@@ -96,7 +96,7 @@ public sealed class BuildOnlyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Hidden itself or in what it overrides: StandardUnit's Declare overrides Unit's, which is marked.
+    // Hidden itself or in what it overrides: StandardUnit's DeclaredDefault overrides Unit's, which is marked.
     private static bool IsHidden(IMethodSymbol method)
     {
         for (var at = method.OriginalDefinition; at != null; at = at.OverriddenMethod?.OriginalDefinition)

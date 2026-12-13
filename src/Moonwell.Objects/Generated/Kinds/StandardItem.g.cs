@@ -6,10 +6,8 @@
 
 namespace Moonwell.Objects
 {
-    /// <summary>The fields of an item, which every standard item class has.</summary>
+    /// <summary>The standard item classes: an item has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>
     /// @CSharpLua.Ignore
-    [global::Moonwell.Objects.SharedField("iuse", "Charges", Label = "Number of Charges", Min = 0, Max = 1000, HasLimits = true, Holds = typeof(int))]
-    [global::Moonwell.Objects.SharedField("unam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.LocalSafe]
     public abstract class StandardItem : global::Moonwell.Item
     {
@@ -68,413 +66,28 @@ namespace Moonwell.Objects
 
         private global::Moonwell.Objects.Declared? declared;
 
+        private Fields? defaults;
+
         /// <summary>The declared values of this object, created on first use.</summary>
-        protected global::Moonwell.Objects.Declared Fields => declared ??= new global::Moonwell.Objects.Declared(this);
+        internal global::Moonwell.Objects.Declared Store => declared ??= new global::Moonwell.Objects.Declared(this);
 
         /// <summary>The values put on this object so far, by field id; the build reads them.</summary>
-        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;
+        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Store.Values;
 
-        /// <summary>The default object of the type, as the runtime class gives it, with every field of the kind.</summary>
-        public new global::Moonwell.Objects.StandardItem Default => (global::Moonwell.Objects.StandardItem)base.Default;
+        /// <summary>The values of the type: its declared class sets them here in its constructor, and everything reads them here. The members of the object itself are always the object's own.</summary>
+        public new Fields Default => defaults ??= new Fields(this);
 
-        /// <summary>A shared field's declared value, which its live member reads with no handle.</summary>
-        protected override T DeclaredValue<T>(string field)
+        /// <summary>The default the core gives for this class: its <c>Default</c>.</summary>
+        protected override global::Moonwell.ItemDefault? DeclaredDefault()
         {
-            return Fields.Get<T>(this, field);
+            return Default;
         }
 
-        /// <summary>Puts a shared field's value, which its live member does when set with no handle.</summary>
-        protected override void Declare(string field, object value)
+        /// <summary>The default of a class's type, as <c>Default</c> of one of its objects gives it, with every field of the kind.</summary>
+        public static new Fields DefaultOf<T>()
+            where T : StandardItem, new()
         {
-            Fields.Put(field, global::Moonwell.Objects.FieldChecks.Declared(fieldTypes, field, value));
-        }
-
-        /// <summary>Abilities (iabi), at most 4 entries.</summary>
-        [global::Moonwell.Objects.Field("iabi", Label = "Abilities")]
-        [global::Moonwell.Objects.MaxEntries(4)]
-        public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> Abilities
-        {
-            get { return Fields.GetList<global::Moonwell.Ability>(this, "iabi"); }
-        }
-
-        /// <summary>Armor Type (iarm).</summary>
-        [global::Moonwell.Objects.Field("iarm", Label = "Armor Type")]
-        public global::Moonwell.Objects.ArmorType ArmorType
-        {
-            get { return Fields.Get<global::Moonwell.Objects.ArmorType>(this, "iarm"); }
-            set { Fields.Put("iarm", value); }
-        }
-
-        /// <summary>Cooldown Group (icid).</summary>
-        [global::Moonwell.Objects.Field("icid", Label = "Cooldown Group")]
-        public global::Moonwell.Objects.ObjectRef<global::Moonwell.Ability> CooldownGroup
-        {
-            get { return Fields.GetRef<global::Moonwell.Ability>("icid"); }
-        }
-
-        /// <summary>Classification (icla).</summary>
-        [global::Moonwell.Objects.Field("icla", Label = "Classification")]
-        public global::Moonwell.Objects.ItemClass Classification
-        {
-            get { return Fields.Get<global::Moonwell.Objects.ItemClass>(this, "icla"); }
-            set { Fields.Put("icla", value); }
-        }
-
-        /// <summary>Tinting Color 3 (Blue) (iclb), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("iclb", Label = "Tinting Color 3 (Blue)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor3Blue
-        {
-            get { return Fields.Get<int>(this, "iclb"); }
-            set { Fields.Put("iclb", value); }
-        }
-
-        /// <summary>Tinting Color 2 (Green) (iclg), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("iclg", Label = "Tinting Color 2 (Green)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor2Green
-        {
-            get { return Fields.Get<int>(this, "iclg"); }
-            set { Fields.Put("iclg", value); }
-        }
-
-        /// <summary>Tinting Color 1 (Red) (iclr), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("iclr", Label = "Tinting Color 1 (Red)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor1Red
-        {
-            get { return Fields.Get<int>(this, "iclr"); }
-            set { Fields.Put("iclr", value); }
-        }
-
-        /// <summary>Description (ides).</summary>
-        [global::Moonwell.Objects.Field("ides", Label = "Description")]
-        public string Description
-        {
-            get { return Fields.Get<string>(this, "ides"); }
-            set { Fields.Put("ides", value); }
-        }
-
-        /// <summary>Can Be Dropped (idro).</summary>
-        [global::Moonwell.Objects.Field("idro", Label = "Can Be Dropped")]
-        public bool CanBeDropped
-        {
-            get { return Fields.Get<bool>(this, "idro"); }
-            set { Fields.Put("idro", value); }
-        }
-
-        /// <summary>Dropped When Carrier Dies (idrp).</summary>
-        [global::Moonwell.Objects.Field("idrp", Label = "Dropped When Carrier Dies")]
-        public bool DroppedWhenCarrierDies
-        {
-            get { return Fields.Get<bool>(this, "idrp"); }
-            set { Fields.Put("idrp", value); }
-        }
-
-        /// <summary>Equipment Type (iequ).</summary>
-        [global::Moonwell.Objects.Field("iequ", Label = "Equipment Type")]
-        public global::Moonwell.Objects.EquipmentType EquipmentType
-        {
-            get { return Fields.Get<global::Moonwell.Objects.EquipmentType>(this, "iequ"); }
-            set { Fields.Put("iequ", value); }
-        }
-
-        /// <summary>Model Used (ifil).</summary>
-        [global::Moonwell.Objects.Field("ifil", Label = "Model Used")]
-        public string Model
-        {
-            get { return Fields.Get<string>(this, "ifil"); }
-            set { Fields.Put("ifil", value); }
-        }
-
-        /// <summary>Gold Cost (igol), 0 to 100000.</summary>
-        [global::Moonwell.Objects.Field("igol", Label = "Gold Cost")]
-        [global::Moonwell.Objects.Limits(0, 100000)]
-        public int GoldCost
-        {
-            get { return Fields.Get<int>(this, "igol"); }
-            set { Fields.Put("igol", value); }
-        }
-
-        /// <summary>Hit Points (ihtp), 1 to 500000.</summary>
-        [global::Moonwell.Objects.Field("ihtp", Label = "Hit Points")]
-        [global::Moonwell.Objects.Limits(1, 500000)]
-        public int HitPoints
-        {
-            get { return Fields.Get<int>(this, "ihtp"); }
-            set { Fields.Put("ihtp", value); }
-        }
-
-        /// <summary>Ignore Cooldown (iicd).</summary>
-        [global::Moonwell.Objects.Field("iicd", Label = "Ignore Cooldown")]
-        public bool IgnoreCooldown
-        {
-            get { return Fields.Get<bool>(this, "iicd"); }
-            set { Fields.Put("iicd", value); }
-        }
-
-        /// <summary>Interface Icon (iico).</summary>
-        [global::Moonwell.Objects.Field("iico", Label = "Interface Icon")]
-        public string Icon
-        {
-            get { return Fields.Get<string>(this, "iico"); }
-            set { Fields.Put("iico", value); }
-        }
-
-        /// <summary>Invulnerable (iinv).</summary>
-        [global::Moonwell.Objects.Field("iinv", Label = "Invulnerable")]
-        public bool Invulnerable
-        {
-            get { return Fields.Get<bool>(this, "iinv"); }
-            set { Fields.Put("iinv", value); }
-        }
-
-        /// <summary>Level (ilev), 0 to 8.</summary>
-        [global::Moonwell.Objects.Field("ilev", Label = "Level")]
-        [global::Moonwell.Objects.Limits(0, 8)]
-        public int Level
-        {
-            get { return Fields.Get<int>(this, "ilev"); }
-            set { Fields.Put("ilev", value); }
-        }
-
-        /// <summary>Lumber Cost (ilum), 0 to 100000.</summary>
-        [global::Moonwell.Objects.Field("ilum", Label = "Lumber Cost")]
-        [global::Moonwell.Objects.Limits(0, 100000)]
-        public int LumberCost
-        {
-            get { return Fields.Get<int>(this, "ilum"); }
-            set { Fields.Put("ilum", value); }
-        }
-
-        /// <summary>Level (Unclassified) (ilvo), 0 to 10.</summary>
-        [global::Moonwell.Objects.Field("ilvo", Label = "Level (Unclassified)")]
-        [global::Moonwell.Objects.Limits(0, 10)]
-        public int LevelUnclassified
-        {
-            get { return Fields.Get<int>(this, "ilvo"); }
-            set { Fields.Put("ilvo", value); }
-        }
-
-        /// <summary>Valid Target For Transformation (imor).</summary>
-        [global::Moonwell.Objects.Field("imor", Label = "Valid Target For Transformation")]
-        public bool ValidTargetForTransformation
-        {
-            get { return Fields.Get<bool>(this, "imor"); }
-            set { Fields.Put("imor", value); }
-        }
-
-        /// <summary>Can Be Sold To Merchants (ipaw).</summary>
-        [global::Moonwell.Objects.Field("ipaw", Label = "Can Be Sold To Merchants")]
-        public bool CanBeSoldToMerchants
-        {
-            get { return Fields.Get<bool>(this, "ipaw"); }
-            set { Fields.Put("ipaw", value); }
-        }
-
-        /// <summary>Perishable (iper).</summary>
-        [global::Moonwell.Objects.Field("iper", Label = "Perishable")]
-        public bool Perishable
-        {
-            get { return Fields.Get<bool>(this, "iper"); }
-            set { Fields.Put("iper", value); }
-        }
-
-        /// <summary>Use Automatically When Acquired (ipow).</summary>
-        [global::Moonwell.Objects.Field("ipow", Label = "Use Automatically When Acquired")]
-        public bool UseAutomaticallyWhenAcquired
-        {
-            get { return Fields.Get<bool>(this, "ipow"); }
-            set { Fields.Put("ipow", value); }
-        }
-
-        /// <summary>Priority (ipri), 0 to 1000.</summary>
-        [global::Moonwell.Objects.Field("ipri", Label = "Priority")]
-        [global::Moonwell.Objects.Limits(0, 1000)]
-        public int Priority
-        {
-            get { return Fields.Get<int>(this, "ipri"); }
-            set { Fields.Put("ipri", value); }
-        }
-
-        /// <summary>Include As Random Choice (iprn).</summary>
-        [global::Moonwell.Objects.Field("iprn", Label = "Include As Random Choice")]
-        public bool IncludeAsRandomChoice
-        {
-            get { return Fields.Get<bool>(this, "iprn"); }
-            set { Fields.Put("iprn", value); }
-        }
-
-        /// <summary>Scaling Value (isca), 0.1 to 10.</summary>
-        [global::Moonwell.Objects.Field("isca", Label = "Scaling Value")]
-        [global::Moonwell.Objects.Limits(0.1, 10)]
-        [global::Moonwell.Objects.NonNegative]
-        public float Scale
-        {
-            get { return Fields.Get<float>(this, "isca"); }
-            set { Fields.Put("isca", value); }
-        }
-
-        /// <summary>Can Be Sold By Merchants (isel).</summary>
-        [global::Moonwell.Objects.Field("isel", Label = "Can Be Sold By Merchants")]
-        public bool CanBeSoldByMerchants
-        {
-            get { return Fields.Get<bool>(this, "isel"); }
-            set { Fields.Put("isel", value); }
-        }
-
-        /// <summary>Stock Initial After Start Delay (isit), 1 to 100.</summary>
-        [global::Moonwell.Objects.Field("isit", Label = "Stock Initial After Start Delay")]
-        [global::Moonwell.Objects.Limits(1, 100)]
-        public int StockInitialAfterStartDelay
-        {
-            get { return Fields.Get<int>(this, "isit"); }
-            set { Fields.Put("isit", value); }
-        }
-
-        /// <summary>Selection Size - Editor (issc), 0 to 10000.</summary>
-        [global::Moonwell.Objects.Field("issc", Label = "Selection Size - Editor")]
-        [global::Moonwell.Objects.Limits(0, 10000)]
-        [global::Moonwell.Objects.NonNegative]
-        public float SelectionSizeEditor
-        {
-            get { return Fields.Get<float>(this, "issc"); }
-            set { Fields.Put("issc", value); }
-        }
-
-        /// <summary>Stock Start Delay (isst), 0 to 3600.</summary>
-        [global::Moonwell.Objects.Field("isst", Label = "Stock Start Delay")]
-        [global::Moonwell.Objects.Limits(0, 3600)]
-        public int StockStartDelay
-        {
-            get { return Fields.Get<int>(this, "isst"); }
-            set { Fields.Put("isst", value); }
-        }
-
-        /// <summary>Max Stacks (ista), 0 to 1000.</summary>
-        [global::Moonwell.Objects.Field("ista", Label = "Max Stacks")]
-        [global::Moonwell.Objects.Limits(0, 1000)]
-        public int MaxStacks
-        {
-            get { return Fields.Get<int>(this, "ista"); }
-            set { Fields.Put("ista", value); }
-        }
-
-        /// <summary>Stock Maximum (isto), 0 to 100.</summary>
-        [global::Moonwell.Objects.Field("isto", Label = "Stock Maximum")]
-        [global::Moonwell.Objects.Limits(0, 100)]
-        public int StockMaximum
-        {
-            get { return Fields.Get<int>(this, "isto"); }
-            set { Fields.Put("isto", value); }
-        }
-
-        /// <summary>Stock Replenish Interval (istr), 0 to 3600.</summary>
-        [global::Moonwell.Objects.Field("istr", Label = "Stock Replenish Interval")]
-        [global::Moonwell.Objects.Limits(0, 3600)]
-        public int StockReplenishInterval
-        {
-            get { return Fields.Get<int>(this, "istr"); }
-            set { Fields.Put("istr", value); }
-        }
-
-        /// <summary>Tag (itag).</summary>
-        [global::Moonwell.Objects.Field("itag", Label = "Tag")]
-        public global::Moonwell.Objects.ItemTag Tag
-        {
-            get { return Fields.Get<global::Moonwell.Objects.ItemTag>(this, "itag"); }
-            set { Fields.Put("itag", value); }
-        }
-
-        /// <summary>Allow Custom Team Color (itcc).</summary>
-        [global::Moonwell.Objects.Field("itcc", Label = "Allow Custom Team Color")]
-        public bool AllowCustomTeamColor
-        {
-            get { return Fields.Get<bool>(this, "itcc"); }
-            set { Fields.Put("itcc", value); }
-        }
-
-        /// <summary>Team Color (itco).</summary>
-        [global::Moonwell.Objects.Field("itco", Label = "Team Color")]
-        public global::Moonwell.Objects.TeamColor TeamColor
-        {
-            get { return Fields.Get<global::Moonwell.Objects.TeamColor>(this, "itco"); }
-            set { Fields.Put("itco", value); }
-        }
-
-        /// <summary>Actively Used (iusa).</summary>
-        [global::Moonwell.Objects.Field("iusa", Label = "Actively Used")]
-        public bool ActivelyUsed
-        {
-            get { return Fields.Get<bool>(this, "iusa"); }
-            set { Fields.Put("iusa", value); }
-        }
-
-        /// <summary>Button Position (X) (ubpx), 0 to 3.</summary>
-        [global::Moonwell.Objects.Field("ubpx", Label = "Button Position (X)")]
-        [global::Moonwell.Objects.Limits(0, 3)]
-        public int ButtonPositionX
-        {
-            get { return Fields.Get<int>(this, "ubpx"); }
-            set { Fields.Put("ubpx", value); }
-        }
-
-        /// <summary>Button Position (Y) (ubpy), 0 to 2.</summary>
-        [global::Moonwell.Objects.Field("ubpy", Label = "Button Position (Y)")]
-        [global::Moonwell.Objects.Limits(0, 2)]
-        public int ButtonPositionY
-        {
-            get { return Fields.Get<int>(this, "ubpy"); }
-            set { Fields.Put("ubpy", value); }
-        }
-
-        /// <summary>Hotkey (uhot).</summary>
-        [global::Moonwell.Objects.Field("uhot", Label = "Hotkey")]
-        public string Hotkey
-        {
-            get { return Fields.Get<string>(this, "uhot"); }
-            set { Fields.Put("uhot", value); }
-        }
-
-        /// <summary>Name - Editor Suffix (unsf), at most 50 characters.</summary>
-        [global::Moonwell.Objects.Field("unsf", Label = "Name - Editor Suffix")]
-        [global::Moonwell.Objects.MaxLength(50)]
-        public string NameEditorSuffix
-        {
-            get { return Fields.Get<string>(this, "unsf"); }
-            set { Fields.Put("unsf", value); }
-        }
-
-        /// <summary>Requirements (ureq).</summary>
-        [global::Moonwell.Objects.Field("ureq", Label = "Requirements")]
-        public global::Moonwell.Objects.ObjectList<object> Requires
-        {
-            get { return Fields.GetList<object>(this, "ureq"); }
-        }
-
-        /// <summary>Requirements - Levels (urqa).</summary>
-        [global::Moonwell.Objects.Field("urqa", Label = "Requirements - Levels")]
-        [global::Moonwell.Objects.NumberList]
-        public string RequirementsLevels
-        {
-            get { return Fields.Get<string>(this, "urqa"); }
-            set { Fields.Put("urqa", value); }
-        }
-
-        /// <summary>Tooltip - Basic (utip).</summary>
-        [global::Moonwell.Objects.Field("utip", Label = "Tooltip - Basic")]
-        public string Tooltip
-        {
-            get { return Fields.Get<string>(this, "utip"); }
-            set { Fields.Put("utip", value); }
-        }
-
-        /// <summary>Tooltip - Extended (utub).</summary>
-        [global::Moonwell.Objects.Field("utub", Label = "Tooltip - Extended")]
-        public string TooltipExtended
-        {
-            get { return Fields.Get<string>(this, "utub"); }
-            set { Fields.Put("utub", value); }
+            return (Fields)global::Moonwell.Item.DefaultOf<T>();
         }
 
         /// <summary>Makes the values of a field that has one for each level, level 1 first.</summary>
@@ -489,30 +102,458 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
-        public void Set(string field, object value)
+        /// <summary>The values of a standard item class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+        /// @CSharpLua.Ignore
+        public class Fields : global::Moonwell.ItemDefault
         {
-            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardItem", fieldTypes, this, field, value));
-        }
+            internal Fields(StandardItem owner) : base(owner)
+            {
+                Owner = owner;
+            }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
-        public void Set(string field, int level, object value)
-        {
-            Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardItem", fieldTypes, this, field, level, value));
-        }
+            /// <summary>The object whose values these are.</summary>
+            internal StandardItem Owner { get; }
 
-        /// <summary>Writes the tooltips from one text: <c>Purchase Potion of Healing</c> as the title, and the text, with <c>tip.Number(250)</c> a number in gold.</summary>
-        protected void Describe(string name, global::System.Func<global::Moonwell.Objects.Tip, string> text)
-        {
-            Tooltip = "Purchase " + name;
-            TooltipExtended = global::Moonwell.Objects.Tip.Texts(1, text)[0];
-        }
+            /// <summary>The object's declared values.</summary>
+            internal global::Moonwell.Objects.Declared Store => Owner.Store;
 
-        /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title in place of <c>Purchase</c> and the name.</summary>
-        protected void Describe(string name, global::System.Func<global::Moonwell.Objects.Tip, string> text, string title)
-        {
-            Describe(name, text);
-            Tooltip = title;
+            /// <summary>The value this type declares for a field, which the core's members read.</summary>
+            protected override T DeclaredValue<T>(string field)
+            {
+                return Store.Get<T>(Owner, field);
+            }
+
+            /// <summary>Abilities (iabi), at most 4 entries.</summary>
+            [global::Moonwell.Objects.Field("iabi", Label = "Abilities")]
+            [global::Moonwell.Objects.MaxEntries(4)]
+            public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> Abilities
+            {
+                get { return Store.GetList<global::Moonwell.Ability>(Owner, "iabi"); }
+            }
+
+            /// <summary>Armor Type (iarm).</summary>
+            [global::Moonwell.Objects.Field("iarm", Label = "Armor Type")]
+            public global::Moonwell.Objects.ArmorType ArmorType
+            {
+                get { return Store.Get<global::Moonwell.Objects.ArmorType>(Owner, "iarm"); }
+                set { Store.Put("iarm", value); }
+            }
+
+            /// <summary>Cooldown Group (icid).</summary>
+            [global::Moonwell.Objects.Field("icid", Label = "Cooldown Group")]
+            public global::Moonwell.Objects.ObjectRef<global::Moonwell.Ability> CooldownGroup
+            {
+                get { return Store.GetRef<global::Moonwell.Ability>("icid"); }
+            }
+
+            /// <summary>Classification (icla).</summary>
+            [global::Moonwell.Objects.Field("icla", Label = "Classification")]
+            public global::Moonwell.Objects.ItemClass Classification
+            {
+                get { return Store.Get<global::Moonwell.Objects.ItemClass>(Owner, "icla"); }
+                set { Store.Put("icla", value); }
+            }
+
+            /// <summary>Tinting Color 3 (Blue) (iclb), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("iclb", Label = "Tinting Color 3 (Blue)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor3Blue
+            {
+                get { return Store.Get<int>(Owner, "iclb"); }
+                set { Store.Put("iclb", value); }
+            }
+
+            /// <summary>Tinting Color 2 (Green) (iclg), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("iclg", Label = "Tinting Color 2 (Green)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor2Green
+            {
+                get { return Store.Get<int>(Owner, "iclg"); }
+                set { Store.Put("iclg", value); }
+            }
+
+            /// <summary>Tinting Color 1 (Red) (iclr), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("iclr", Label = "Tinting Color 1 (Red)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor1Red
+            {
+                get { return Store.Get<int>(Owner, "iclr"); }
+                set { Store.Put("iclr", value); }
+            }
+
+            /// <summary>Description (ides).</summary>
+            [global::Moonwell.Objects.Field("ides", Label = "Description")]
+            public string Description
+            {
+                get { return Store.Get<string>(Owner, "ides"); }
+                set { Store.Put("ides", value); }
+            }
+
+            /// <summary>Can Be Dropped (idro).</summary>
+            [global::Moonwell.Objects.Field("idro", Label = "Can Be Dropped")]
+            public bool CanBeDropped
+            {
+                get { return Store.Get<bool>(Owner, "idro"); }
+                set { Store.Put("idro", value); }
+            }
+
+            /// <summary>Dropped When Carrier Dies (idrp).</summary>
+            [global::Moonwell.Objects.Field("idrp", Label = "Dropped When Carrier Dies")]
+            public bool DroppedWhenCarrierDies
+            {
+                get { return Store.Get<bool>(Owner, "idrp"); }
+                set { Store.Put("idrp", value); }
+            }
+
+            /// <summary>Equipment Type (iequ).</summary>
+            [global::Moonwell.Objects.Field("iequ", Label = "Equipment Type")]
+            public global::Moonwell.Objects.EquipmentType EquipmentType
+            {
+                get { return Store.Get<global::Moonwell.Objects.EquipmentType>(Owner, "iequ"); }
+                set { Store.Put("iequ", value); }
+            }
+
+            /// <summary>Model Used (ifil).</summary>
+            [global::Moonwell.Objects.Field("ifil", Label = "Model Used")]
+            public string Model
+            {
+                get { return Store.Get<string>(Owner, "ifil"); }
+                set { Store.Put("ifil", value); }
+            }
+
+            /// <summary>Gold Cost (igol), 0 to 100000.</summary>
+            [global::Moonwell.Objects.Field("igol", Label = "Gold Cost")]
+            [global::Moonwell.Objects.Limits(0, 100000)]
+            public int GoldCost
+            {
+                get { return Store.Get<int>(Owner, "igol"); }
+                set { Store.Put("igol", value); }
+            }
+
+            /// <summary>Hit Points (ihtp), 1 to 500000.</summary>
+            [global::Moonwell.Objects.Field("ihtp", Label = "Hit Points")]
+            [global::Moonwell.Objects.Limits(1, 500000)]
+            public int HitPoints
+            {
+                get { return Store.Get<int>(Owner, "ihtp"); }
+                set { Store.Put("ihtp", value); }
+            }
+
+            /// <summary>Ignore Cooldown (iicd).</summary>
+            [global::Moonwell.Objects.Field("iicd", Label = "Ignore Cooldown")]
+            public bool IgnoreCooldown
+            {
+                get { return Store.Get<bool>(Owner, "iicd"); }
+                set { Store.Put("iicd", value); }
+            }
+
+            /// <summary>Interface Icon (iico).</summary>
+            [global::Moonwell.Objects.Field("iico", Label = "Interface Icon")]
+            public string Icon
+            {
+                get { return Store.Get<string>(Owner, "iico"); }
+                set { Store.Put("iico", value); }
+            }
+
+            /// <summary>Invulnerable (iinv).</summary>
+            [global::Moonwell.Objects.Field("iinv", Label = "Invulnerable")]
+            public bool Invulnerable
+            {
+                get { return Store.Get<bool>(Owner, "iinv"); }
+                set { Store.Put("iinv", value); }
+            }
+
+            /// <summary>Level (ilev), 0 to 8.</summary>
+            [global::Moonwell.Objects.Field("ilev", Label = "Level")]
+            [global::Moonwell.Objects.Limits(0, 8)]
+            public int Level
+            {
+                get { return Store.Get<int>(Owner, "ilev"); }
+                set { Store.Put("ilev", value); }
+            }
+
+            /// <summary>Lumber Cost (ilum), 0 to 100000.</summary>
+            [global::Moonwell.Objects.Field("ilum", Label = "Lumber Cost")]
+            [global::Moonwell.Objects.Limits(0, 100000)]
+            public int LumberCost
+            {
+                get { return Store.Get<int>(Owner, "ilum"); }
+                set { Store.Put("ilum", value); }
+            }
+
+            /// <summary>Level (Unclassified) (ilvo), 0 to 10.</summary>
+            [global::Moonwell.Objects.Field("ilvo", Label = "Level (Unclassified)")]
+            [global::Moonwell.Objects.Limits(0, 10)]
+            public int LevelUnclassified
+            {
+                get { return Store.Get<int>(Owner, "ilvo"); }
+                set { Store.Put("ilvo", value); }
+            }
+
+            /// <summary>Valid Target For Transformation (imor).</summary>
+            [global::Moonwell.Objects.Field("imor", Label = "Valid Target For Transformation")]
+            public bool ValidTargetForTransformation
+            {
+                get { return Store.Get<bool>(Owner, "imor"); }
+                set { Store.Put("imor", value); }
+            }
+
+            /// <summary>Can Be Sold To Merchants (ipaw).</summary>
+            [global::Moonwell.Objects.Field("ipaw", Label = "Can Be Sold To Merchants")]
+            public bool CanBeSoldToMerchants
+            {
+                get { return Store.Get<bool>(Owner, "ipaw"); }
+                set { Store.Put("ipaw", value); }
+            }
+
+            /// <summary>Perishable (iper).</summary>
+            [global::Moonwell.Objects.Field("iper", Label = "Perishable")]
+            public bool Perishable
+            {
+                get { return Store.Get<bool>(Owner, "iper"); }
+                set { Store.Put("iper", value); }
+            }
+
+            /// <summary>Use Automatically When Acquired (ipow).</summary>
+            [global::Moonwell.Objects.Field("ipow", Label = "Use Automatically When Acquired")]
+            public bool UseAutomaticallyWhenAcquired
+            {
+                get { return Store.Get<bool>(Owner, "ipow"); }
+                set { Store.Put("ipow", value); }
+            }
+
+            /// <summary>Priority (ipri), 0 to 1000.</summary>
+            [global::Moonwell.Objects.Field("ipri", Label = "Priority")]
+            [global::Moonwell.Objects.Limits(0, 1000)]
+            public int Priority
+            {
+                get { return Store.Get<int>(Owner, "ipri"); }
+                set { Store.Put("ipri", value); }
+            }
+
+            /// <summary>Include As Random Choice (iprn).</summary>
+            [global::Moonwell.Objects.Field("iprn", Label = "Include As Random Choice")]
+            public bool IncludeAsRandomChoice
+            {
+                get { return Store.Get<bool>(Owner, "iprn"); }
+                set { Store.Put("iprn", value); }
+            }
+
+            /// <summary>Scaling Value (isca), 0.1 to 10.</summary>
+            [global::Moonwell.Objects.Field("isca", Label = "Scaling Value")]
+            [global::Moonwell.Objects.Limits(0.1, 10)]
+            [global::Moonwell.Objects.NonNegative]
+            public float Scale
+            {
+                get { return Store.Get<float>(Owner, "isca"); }
+                set { Store.Put("isca", value); }
+            }
+
+            /// <summary>Can Be Sold By Merchants (isel).</summary>
+            [global::Moonwell.Objects.Field("isel", Label = "Can Be Sold By Merchants")]
+            public bool CanBeSoldByMerchants
+            {
+                get { return Store.Get<bool>(Owner, "isel"); }
+                set { Store.Put("isel", value); }
+            }
+
+            /// <summary>Stock Initial After Start Delay (isit), 1 to 100.</summary>
+            [global::Moonwell.Objects.Field("isit", Label = "Stock Initial After Start Delay")]
+            [global::Moonwell.Objects.Limits(1, 100)]
+            public int StockInitialAfterStartDelay
+            {
+                get { return Store.Get<int>(Owner, "isit"); }
+                set { Store.Put("isit", value); }
+            }
+
+            /// <summary>Selection Size - Editor (issc), 0 to 10000.</summary>
+            [global::Moonwell.Objects.Field("issc", Label = "Selection Size - Editor")]
+            [global::Moonwell.Objects.Limits(0, 10000)]
+            [global::Moonwell.Objects.NonNegative]
+            public float SelectionSizeEditor
+            {
+                get { return Store.Get<float>(Owner, "issc"); }
+                set { Store.Put("issc", value); }
+            }
+
+            /// <summary>Stock Start Delay (isst), 0 to 3600.</summary>
+            [global::Moonwell.Objects.Field("isst", Label = "Stock Start Delay")]
+            [global::Moonwell.Objects.Limits(0, 3600)]
+            public int StockStartDelay
+            {
+                get { return Store.Get<int>(Owner, "isst"); }
+                set { Store.Put("isst", value); }
+            }
+
+            /// <summary>Max Stacks (ista), 0 to 1000.</summary>
+            [global::Moonwell.Objects.Field("ista", Label = "Max Stacks")]
+            [global::Moonwell.Objects.Limits(0, 1000)]
+            public int MaxStacks
+            {
+                get { return Store.Get<int>(Owner, "ista"); }
+                set { Store.Put("ista", value); }
+            }
+
+            /// <summary>Stock Maximum (isto), 0 to 100.</summary>
+            [global::Moonwell.Objects.Field("isto", Label = "Stock Maximum")]
+            [global::Moonwell.Objects.Limits(0, 100)]
+            public int StockMaximum
+            {
+                get { return Store.Get<int>(Owner, "isto"); }
+                set { Store.Put("isto", value); }
+            }
+
+            /// <summary>Stock Replenish Interval (istr), 0 to 3600.</summary>
+            [global::Moonwell.Objects.Field("istr", Label = "Stock Replenish Interval")]
+            [global::Moonwell.Objects.Limits(0, 3600)]
+            public int StockReplenishInterval
+            {
+                get { return Store.Get<int>(Owner, "istr"); }
+                set { Store.Put("istr", value); }
+            }
+
+            /// <summary>Tag (itag).</summary>
+            [global::Moonwell.Objects.Field("itag", Label = "Tag")]
+            public global::Moonwell.Objects.ItemTag Tag
+            {
+                get { return Store.Get<global::Moonwell.Objects.ItemTag>(Owner, "itag"); }
+                set { Store.Put("itag", value); }
+            }
+
+            /// <summary>Allow Custom Team Color (itcc).</summary>
+            [global::Moonwell.Objects.Field("itcc", Label = "Allow Custom Team Color")]
+            public bool AllowCustomTeamColor
+            {
+                get { return Store.Get<bool>(Owner, "itcc"); }
+                set { Store.Put("itcc", value); }
+            }
+
+            /// <summary>Team Color (itco).</summary>
+            [global::Moonwell.Objects.Field("itco", Label = "Team Color")]
+            public global::Moonwell.Objects.TeamColor TeamColor
+            {
+                get { return Store.Get<global::Moonwell.Objects.TeamColor>(Owner, "itco"); }
+                set { Store.Put("itco", value); }
+            }
+
+            /// <summary>Actively Used (iusa).</summary>
+            [global::Moonwell.Objects.Field("iusa", Label = "Actively Used")]
+            public bool ActivelyUsed
+            {
+                get { return Store.Get<bool>(Owner, "iusa"); }
+                set { Store.Put("iusa", value); }
+            }
+
+            /// <summary>Number of Charges (iuse), 0 to 1000.</summary>
+            [global::Moonwell.Objects.Field("iuse", Label = "Number of Charges")]
+            [global::Moonwell.Objects.Limits(0, 1000)]
+            public new int Charges
+            {
+                get { return Store.Get<int>(Owner, "iuse"); }
+                set { Store.Put("iuse", value); }
+            }
+
+            /// <summary>Button Position (X) (ubpx), 0 to 3.</summary>
+            [global::Moonwell.Objects.Field("ubpx", Label = "Button Position (X)")]
+            [global::Moonwell.Objects.Limits(0, 3)]
+            public int ButtonPositionX
+            {
+                get { return Store.Get<int>(Owner, "ubpx"); }
+                set { Store.Put("ubpx", value); }
+            }
+
+            /// <summary>Button Position (Y) (ubpy), 0 to 2.</summary>
+            [global::Moonwell.Objects.Field("ubpy", Label = "Button Position (Y)")]
+            [global::Moonwell.Objects.Limits(0, 2)]
+            public int ButtonPositionY
+            {
+                get { return Store.Get<int>(Owner, "ubpy"); }
+                set { Store.Put("ubpy", value); }
+            }
+
+            /// <summary>Hotkey (uhot).</summary>
+            [global::Moonwell.Objects.Field("uhot", Label = "Hotkey")]
+            public string Hotkey
+            {
+                get { return Store.Get<string>(Owner, "uhot"); }
+                set { Store.Put("uhot", value); }
+            }
+
+            /// <summary>Name (unam), not empty.</summary>
+            [global::Moonwell.Objects.Field("unam", Label = "Name")]
+            [global::Moonwell.Objects.Required]
+            public new string Name
+            {
+                get { return Store.Get<string>(Owner, "unam"); }
+                set { Store.Put("unam", value); }
+            }
+
+            /// <summary>Name - Editor Suffix (unsf), at most 50 characters.</summary>
+            [global::Moonwell.Objects.Field("unsf", Label = "Name - Editor Suffix")]
+            [global::Moonwell.Objects.MaxLength(50)]
+            public string NameEditorSuffix
+            {
+                get { return Store.Get<string>(Owner, "unsf"); }
+                set { Store.Put("unsf", value); }
+            }
+
+            /// <summary>Requirements (ureq).</summary>
+            [global::Moonwell.Objects.Field("ureq", Label = "Requirements")]
+            public global::Moonwell.Objects.ObjectList<object> Requires
+            {
+                get { return Store.GetList<object>(Owner, "ureq"); }
+            }
+
+            /// <summary>Requirements - Levels (urqa).</summary>
+            [global::Moonwell.Objects.Field("urqa", Label = "Requirements - Levels")]
+            [global::Moonwell.Objects.NumberList]
+            public string RequirementsLevels
+            {
+                get { return Store.Get<string>(Owner, "urqa"); }
+                set { Store.Put("urqa", value); }
+            }
+
+            /// <summary>Tooltip - Basic (utip).</summary>
+            [global::Moonwell.Objects.Field("utip", Label = "Tooltip - Basic")]
+            public string Tooltip
+            {
+                get { return Store.Get<string>(Owner, "utip"); }
+                set { Store.Put("utip", value); }
+            }
+
+            /// <summary>Tooltip - Extended (utub).</summary>
+            [global::Moonwell.Objects.Field("utub", Label = "Tooltip - Extended")]
+            public string TooltipExtended
+            {
+                get { return Store.Get<string>(Owner, "utub"); }
+                set { Store.Put("utub", value); }
+            }
+
+            /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given the fields can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+            public void Set(string field, object value)
+            {
+                Store.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardItem", fieldTypes, Owner, field, value));
+            }
+
+            /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+            public void Set(string field, int level, object value)
+            {
+                Store.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardItem", fieldTypes, Owner, field, level, value));
+            }
+
+            /// <summary>Writes the tooltips from one text: <c>Purchase Potion of Healing</c> as the title, and the text, with <c>tip.Number(250)</c> a number in gold.</summary>
+            public void Describe(string name, global::System.Func<global::Moonwell.Objects.Tip, string> text)
+            {
+                Tooltip = "Purchase " + name;
+                TooltipExtended = global::Moonwell.Objects.Tip.Texts(1, text)[0];
+            }
+
+            /// <summary>Writes the tooltips as <c>Describe</c> does, but keeps <c>title</c> as the title in place of <c>Purchase</c> and the name.</summary>
+            public void Describe(string name, global::System.Func<global::Moonwell.Objects.Tip, string> text, string title)
+            {
+                Describe(name, text);
+                Tooltip = title;
+            }
         }
     }
 }

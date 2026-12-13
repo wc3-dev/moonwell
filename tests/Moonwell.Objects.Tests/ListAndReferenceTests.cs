@@ -131,7 +131,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" && level == 0 ? "hfoo,hfoo,zzzz" : null;
 
-            var trains = new Paladin().Trains;
+            var trains = new Paladin().Default.Trains;
 
             Assert.Equal(3, trains.Count);
             Assert.Equal(3, trains.Entries.Count);
@@ -158,7 +158,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" ? (level == 2 ? "hfoo,hkni" : "hfoo") : null;
 
-            var trains = new Paladin().Trains;
+            var trains = new Paladin().Default.Trains;
 
             Assert.Equal(2, trains.At(2).Count);
             Assert.Equal(1, trains.At(1).Count);
@@ -174,7 +174,7 @@ namespace Moonwell.Objects.Tests
         public void a_cleared_standard_reference_reads_as_none()
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "uupt" ? "hfoo" : null;
-            var reference = new Paladin().UpgradesTo;
+            var reference = new Paladin().Default.UpgradesTo;
             Assert.False(reference.IsNone());
 
             reference.Clear();
@@ -187,19 +187,19 @@ namespace Moonwell.Objects.Tests
         {
             var summon = new SummonsEveryLevel();
 
-            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(summon.SummonedUnitType[level].Is<Footman>()));
+            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(summon.Default.SummonedUnitType[level].Is<Footman>()));
         }
 
         [Fact]
         public void a_level_set_after_the_call_wins_and_a_call_after_a_level_wins_over_it()
         {
             var after = new SummonsEveryLevelThenOne();
-            Assert.True(after.SummonedUnitType[1].Is<Footman>());
-            Assert.True(after.SummonedUnitType[2].Is<Arthas>());
-            Assert.True(after.SummonedUnitType[3].Is<Footman>());
+            Assert.True(after.Default.SummonedUnitType[1].Is<Footman>());
+            Assert.True(after.Default.SummonedUnitType[2].Is<Arthas>());
+            Assert.True(after.Default.SummonedUnitType[3].Is<Footman>());
 
             var before = new SummonsOneThenEveryLevel();
-            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(before.SummonedUnitType[level].Is<Footman>()));
+            Assert.All(new[] { 1, 2, 3 }, level => Assert.True(before.Default.SummonedUnitType[level].Is<Footman>()));
         }
 
         [Fact]
@@ -207,10 +207,10 @@ namespace Moonwell.Objects.Tests
         {
             var counted = new SummonsEveryLevelThenCounts();
 
-            counted.SummonedUnitType.Resolve(counted.LevelCount);
+            counted.Default.SummonedUnitType.Resolve(counted.Default.LevelCount);
 
-            Assert.Equal(5, counted.SummonedUnitType.Count);
-            Assert.All(new[] { 1, 2, 3, 4, 5 }, level => Assert.True(counted.SummonedUnitType[level].Is<Footman>()));
+            Assert.Equal(5, counted.Default.SummonedUnitType.Count);
+            Assert.All(new[] { 1, 2, 3, 4, 5 }, level => Assert.True(counted.Default.SummonedUnitType[level].Is<Footman>()));
         }
 
         [Fact]
@@ -218,7 +218,7 @@ namespace Moonwell.Objects.Tests
         {
             var summon = new Moonwell.Objects.Human.Abilities.SummonWaterElemental();
 
-            Assert.Throws<ArgumentException>(() => summon.SummonedUnitType.Set<SomeAbility>());
+            Assert.Throws<ArgumentException>(() => summon.Default.SummonedUnitType.Set<SomeAbility>());
         }
 
         private sealed class SomeAbility
@@ -229,7 +229,7 @@ namespace Moonwell.Objects.Tests
         {
             public SummonsEveryLevel()
             {
-                SummonedUnitType.Set<Footman>();
+                Default.SummonedUnitType.Set<Footman>();
             }
         }
 
@@ -237,8 +237,8 @@ namespace Moonwell.Objects.Tests
         {
             public SummonsEveryLevelThenOne()
             {
-                SummonedUnitType.Set<Footman>();
-                SummonedUnitType[2].Set<Arthas>();
+                Default.SummonedUnitType.Set<Footman>();
+                Default.SummonedUnitType[2].Set<Arthas>();
             }
         }
 
@@ -246,8 +246,8 @@ namespace Moonwell.Objects.Tests
         {
             public SummonsOneThenEveryLevel()
             {
-                SummonedUnitType[2].Set<Arthas>();
-                SummonedUnitType.Set<Footman>();
+                Default.SummonedUnitType[2].Set<Arthas>();
+                Default.SummonedUnitType.Set<Footman>();
             }
         }
 
@@ -255,8 +255,8 @@ namespace Moonwell.Objects.Tests
         {
             public SummonsEveryLevelThenCounts()
             {
-                SummonedUnitType.Set<Footman>();
-                LevelCount = 5;
+                Default.SummonedUnitType.Set<Footman>();
+                Default.LevelCount = 5;
             }
         }
     }

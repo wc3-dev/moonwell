@@ -84,6 +84,40 @@ namespace Moonwell.Tests
             Expect.Near(2.0f, footman.Get(Stat.Armor), "armor");
         }
 
+        /// <summary>The steps from an attacker's first swing to its first hit on a paused footman, both made by their classes with no SetNumbers: the damage point and the flight come from the object data.</summary>
+        private static int HitDelayFrom(Simulation sim, Unit attacker, float gap)
+        {
+            var quarry = Unit.Create<Human.Units.Footman>(Player.Two, gap, 0.0f, Game.Instance);
+            quarry.IsPaused = true;
+            var swings = attacker.Add(new SwingClock());
+            var hits = quarry.Add(new HitClock());
+            var now = new int[1];
+            swings.Now = now;
+            hits.Now = now;
+            Expect.True(attacker.OrderOn("attack", quarry), "ordered");
+            for (var i = 0; i < 200 && hits.Steps.Count == 0; i++)
+            {
+                sim.Run(0.02f);
+                now[0]++;
+            }
+
+            Expect.True(swings.Starts.Count > 0 && hits.Steps.Count > 0, "a swing and a hit came");
+            return hits.Steps[0] - swings.Starts[0];
+        }
+
+        /// <summary>A footman's hit lands its object data's damage point, 0.50 s, after the swing; an archer's arrow its damage point 0.72 and its flight at 900 a second after it, and a rifleman's instant shot its damage point 0.17: the data's numbers are what the run of 12-13 read.</summary>
+        [Fact]
+        public void ObjectDataGivesTheDamagePointAndTheFlight()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            Expect.Equal(25, HitDelayFrom(sim, Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance), 60.0f), "the footman's damage point");
+            sim = Simulation.Start(new EmptyMap());
+            Expect.Equal(9, HitDelayFrom(sim, Unit.Create<Human.Units.Rifleman>(Player.One, 0.0f, 0.0f, Game.Instance), 400.0f), "the rifleman's, with no flight");
+            sim = Simulation.Start(new EmptyMap());
+            var flight = HitDelayFrom(sim, Unit.Create<NightElf.Units.Archer>(Player.One, 0.0f, 0.0f, Game.Instance), 300.0f);
+            Expect.Equal(50, flight, "the archer's damage point 36 steps and a flight of 14 (launch Y 62 in its data)");
+        }
+
         /// <summary>A unit type with no class and no standard object has no data in a simulation: reading whether it is a structure throws, naming the id, as an answer of false would be a guess; a test that says what the unit is, or gives the type numbers, gets an answer.</summary>
         [Fact]
         public void UnknownTypeIsStructureThrowsNamingTheId()
@@ -111,8 +145,8 @@ namespace Moonwell.Tests
         {
             public QuickGuard()
             {
-                Speed = 350;
-                DefenseType = DefenseType.Divine;
+                Default.Speed = 350;
+                Default.DefenseType = DefenseType.Divine;
             }
         }
 
@@ -123,7 +157,7 @@ namespace Moonwell.Tests
             var sim = Simulation.Start(new EmptyMap());
             var damage = (Moonwell.Hosting.IDamageWorld)sim.World;
             var footman = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
-            Expect.Equal(TypeCodes.DefenseCode(new Human.Units.Footman().DefenseType), damage.DefenseType(footman.Handle), "the footman's");
+            Expect.Equal(TypeCodes.DefenseCode(new Human.Units.Footman().Default.DefenseType), damage.DefenseType(footman.Handle), "the footman's");
             Expect.True(damage.DefenseType(footman.Handle) != 4, "which is not Normal");
             var king = Unit.Create<Human.Units.MountainKing>(Player.One, 0.0f, 0.0f, Game.Instance);
             Expect.Equal(5, damage.DefenseType(king.Handle), "a hero's");

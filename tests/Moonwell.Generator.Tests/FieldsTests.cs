@@ -188,7 +188,7 @@ public class FieldsTests
     }
 
     private static readonly System.Text.RegularExpressions.Regex ClassOrProperty = new(
-        @"public (?:sealed |abstract )?class (?<class>\w+)|public (?<type>[^\r\n(]+?) (?<name>\w+)\r?\n\s*\{\r?\n\s*get \{ return Fields\.\w+(?:<[^>]+>)?\(this, ""(?<id>\w+)""\)",
+        @"public (?:new |sealed |abstract )*class (?<class>\w+)|public (?<type>[^\r\n(]+?) (?<name>\w+)\r?\n\s*\{\r?\n\s*get \{ return Store\.\w+(?:<[^>]+>)?\(Owner, ""(?<id>\w+)""\)",
         System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>Every generated field property: its class, name and field id.</summary>
@@ -214,7 +214,11 @@ public class FieldsTests
             {
                 if (match.Groups["class"].Success)
                 {
-                    current = match.Groups["class"].Value;
+                    // The Fields nested in a class hold its properties: they are the class's.
+                    if (match.Groups["class"].Value != "Fields")
+                    {
+                        current = match.Groups["class"].Value;
+                    }
                 }
                 else
                 {

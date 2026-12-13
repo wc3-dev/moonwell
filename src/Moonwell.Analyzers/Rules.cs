@@ -205,7 +205,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "AttackType and DefenseType left Moonwell.Objects for core Moonwell in 0.2.1, so that object data and the damage package share one of each. The compiler's own error does not name the new enum: CS0234 for Moonwell.Objects.AttackType, CS0103 for AttackType without using Moonwell, and CS0176 for AttackType.Magic in a standard class without using Moonwell, where AttackType is the property.");
+        description: "AttackType and DefenseType left Moonwell.Objects for core Moonwell in 0.2.1, so that object data and the damage package share one of each. The compiler's own error does not name the new enum: CS0234 for Moonwell.Objects.AttackType, and CS0103 for AttackType without using Moonwell, also AttackType.Magic in a standard class, whose property AttackType is on its Default.");
 
     /// <summary>The rules for names that moved between Moonwell's namespaces.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Moved { get; } = ImmutableArray.Create(MovedChoice);
@@ -213,11 +213,11 @@ public static class Rules
     public static readonly DiagnosticDescriptor BareDamage = new(
         "MW0050",
         "Damage without this in a unit class",
-        "'Damage' here is the unit's field, attack 1's base damage: write this.Damage(...) to deal damage",
+        "'Damage' alone is not the method: write this.Damage(target, ...) to deal damage",
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Damage(target, 10f) in a unit class does not compile: the declared field Damage is the name that binds, and C# finds an extension method only after a dot, so the compiler's error (CS1955) says only that the field is no method. this.Damage(target, 10f) deals the damage.");
+        description: "Damage(target, 10f) in a unit class does not compile: the method Damage is an extension of Unit, which C# finds only after a dot, so a bare Damage is the type Damage of Moonwell (or nothing) and the compiler's error (CS1955, or CS0103 without using Moonwell) does not say what to write. this.Damage(target, 10f) deals the damage. The unit's attack 1 base damage is Default.Damage.");
 
     /// <summary>The rule for a bare Damage(...) in a unit class.</summary>
     public static ImmutableArray<DiagnosticDescriptor> BareDamages { get; } = ImmutableArray.Create(BareDamage);
@@ -366,7 +366,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A class of a unit, an item, a destructable or an ability describes objects the game has, and a doodad's or an upgrade's only data for the build. Their constructors are public because the code the build writes needs them, so C# accepts new Footman(), which gives an object no game object stands behind: some of its members read the class's declared values and the rest reach the game with nothing to act on. Unit.Create<T> and Item.Create<T> make one in the game, and Unit.Default<T>() and Item.Default<T>() give a class's declared values. The namespace Moonwell.Generated, which is the build's, is left alone.");
+        description: "A class of a unit, an item, a destructable or an ability describes objects the game has, and a doodad's or an upgrade's only data for the build. Their constructors are public because the code the build writes needs them, so C# accepts new Footman(), which gives an object no game object stands behind: some of its members read the class's declared values and the rest reach the game with nothing to act on. Unit.Create<T> and Item.Create<T> make one in the game, and Unit.DefaultOf<T>() and Item.DefaultOf<T>() give a class's declared values. The namespace Moonwell.Generated, which is the build's, is left alone.");
 
     /// <summary>The rules for what only the build's code does.</summary>
     public static ImmutableArray<DiagnosticDescriptor> BuildOnly { get; } = ImmutableArray.Create(BuildOnlyMember, NewOfGameObject);
@@ -390,34 +390,16 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game. A live value or action of Unit, Hero, Item or Destructable there (Life, X, Kill, Add) fails the build with only an exception's message. The live values a declared field shares (MaxLife, MaxMana, Mana, Level, Scale, FlyHeight, Name, Icon; a hero's Strength, Agility and Intelligence; an item's Charges and Name; a destructable's MaxLife) are the class's declared values there, except a hero's Level (and Set(\"ulev\", ...)): a hero starts at level 1, so its level is not declared. A unit or destructable starts with full life, so Life has no declared value: set MaxLife. A component goes to Components.Add(...). The class's own default object (Default, or Unit.Default<T>() of the class) is what the constructor is making: read the field itself. Code in a lambda or a local function is left alone, since it may run later in the game.");
-
-    public static readonly DiagnosticDescriptor LevelOutsideConstructor = new(
-        "MW0015",
-        "A unit's level set outside its declared class's constructor",
-        "a unit's level is set only in its declared class's constructor",
-        ObjectsCategory,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "The game has no setter for a unit's level, so Level is a unit's declared value: it is set in the constructor of the class that declares the unit (and in a local function there), and only read anywhere else; a lambda there may run later in the game, where the set does nothing. A hero's level is set with SetLevel; a hero's constructor does not declare it. The build rejects the same set.");
-
-    public static readonly DiagnosticDescriptor DefaultKind = new(
-        "MW0037",
-        "Default<T>() of a class of another kind",
-        "{0}",
-        ObjectsCategory,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "Default<T>() is declared on Widget, so C# accepts any widget class through Unit, Hero or Item: Item.Default<Guard>() compiles for a unit class, and a destructable class compiles and throws in the game. The rule rejects a class that is not of the kind the call is written on (a unit class through Item or Hero, an item class through Unit), and a destructable class anywhere, which has no default object.");
+        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game. A live value or action of Unit, Hero, Item or Destructable there (Life, X, Kill, Add) fails the build with only an exception's message. A member of the object is always the live value, so the fifteen that also have a declared value (a unit's MaxLife, MaxMana, Mana, Level, Scale, FlyHeight, Name and Icon; a hero's Strength, Agility and Intelligence; an item's Charges and Name; a destructable's MaxLife and Name) are the live ones there too: the class declares its value on Default (Default.MaxLife += 200), and the message says so. A hero starts at level 1, so its level is not declared (Default.Set(\"ulev\", ...)). A unit or destructable starts with full life, so Life has no declared value: set Default.MaxLife. A component goes to Components.Add(...). Code in a lambda or a local function is left alone, since it may run later in the game.");
 
     public static readonly DiagnosticDescriptor DefaultSet = new(
         "MW0054",
-        "A set on a default object",
-        "'{0}' sets a member of a default object, which never changes: in the game the set does nothing, and in the build it changes the one shared object, so the two differ; declare the value in the class's constructor, or set it on the unit or item",
+        "A set on a default outside a constructor",
+        "'{0}' sets a value of a type's default outside a declared class's constructor: in the game the set does nothing, and in the build it changes the one shared object, so the two differ; set the value in the class's constructor (Default.X = ...), or in a setup helper that takes the fields (Setup(StandardUnit.Fields fields)) and is called there with Default",
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A default object (unit.Default, Unit.Default<T>(), Item.Default<T>()) is the class's declared values, and the guide says it never changes. In the game a set on it does nothing. On .NET, where the build runs a map's code, it is one object shared by every read of the default, so a set changes what later reads of it give there, and the build and the game can differ. In the class's own constructor its default is MW0012 instead.");
+        description: "A class's Default (unit.Default, Unit.DefaultOf<T>(), Item.DefaultOf<T>()) holds the values its type declares, and the guide says they never change. A declared class sets them in its constructor (Default.Name = \"Champion\"), where the build reads them. In the game a set on a default does nothing, and anywhere else on .NET it changes the one object every read of the default shares, so the build and the game can differ. The rule rejects a property set, Set, Describe, and an Add, Append, Clear, Remove, Replace or Set of a field's list through a Default or DefaultOf<T>(), anywhere but a declared class's constructor (a local function there included, a lambda not) and a setup helper whose parameter is the fields: the constructor calls it with Default. On a plain Unit or Item the compiler refuses the set, as a UnitDefault is read-only. Not seen: a helper that is given Default outside a constructor.");
 
     public static readonly DiagnosticDescriptor StaticInDeclaration = new(
         "MW0069",
@@ -426,7 +408,7 @@ public static class Rules
         ObjectsCategory,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game, and in construction order. A static field or static property it writes (an assignment, a compound assignment, ++ or --, a ref or out argument) keeps the build's value, and one that another declared constructor (or the same one) reads makes the fields baked into the map depend on that run: a count or a last object the build made. In the game the static starts fresh, so the two differ. A static only written, such as a hook a test reads after the game made the object, is left alone, as are a static written in a static constructor, a constant, a local, an instance member, and code in a lambda or a local function.",
+        description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, before there is a game, and in construction order. A static field or static property it writes (an assignment, a compound assignment, ++ or --, a ref or out argument) keeps the build's value, and one that another declared constructor (or the same one) reads makes the fields baked into the map depend on that run: a count or a last object the build made. In the game the static starts fresh, so the two differ. In the game the constructor also runs once for the class when the map starts and once for the first read of its default through a plain Unit, Hero or Item, so a count it makes is not the number of units. A static only written, such as a hook a test reads after the game made the object, is left alone, as are a static written in a static constructor, a constant, a local, an instance member, and code in a lambda or a local function.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     public static readonly DiagnosticDescriptor GameInDeclaration = new(
@@ -439,7 +421,7 @@ public static class Rules
         description: "The build runs the constructor of a class that inherits a standard unit, hero, item or destructable to read its fields, on .NET and before there is a game, so a call that needs the game fails the build there. The rule follows the constructor's body, its base constructor call, and the methods, accessors and constructors of the map's own code it calls (a component it makes included, but no lambda or local function, which may run later in the game), and refuses a call of a native, and a call of a member of Moonwell marked [CreatesHandle], [ChangesState] or [Desyncs], which makes a handle or changes the game. A member marked [BuildSafe] does nothing with the game where there is none (a Stat made in a declared class's constructor), and is accepted. A live member of Unit, Hero, Item or Destructable is MW0012. Work that needs the game goes in the class's OnCreated, OnLearned, OnResearched or OnApply, or a component's OnAdded.");
 
     /// <summary>The rules for the constructor of a declared object class, and for a class's default object.</summary>
-    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, LevelOutsideConstructor, DefaultKind, DefaultSet, StaticInDeclaration, GameInDeclaration);
+    public static ImmutableArray<DiagnosticDescriptor> Declared { get; } = ImmutableArray.Create(LiveInDeclaration, DefaultSet, StaticInDeclaration, GameInDeclaration);
 
     public static readonly DiagnosticDescriptor NoId = new(
         "MW0013",
@@ -520,7 +502,9 @@ public static class Rules
         "C# gives an interpolated string to StringBuilder's Append and AppendLine through a handler, which appends each literal and hole to the builder in turn, so a hole that reads the builder (sb.Length, sb.ToString()) sees what was appended before it. The game's Lua makes the whole string and then appends it, so the hole sees the builder as it was before the call (seen 2026-12-01: sb.Append($\"[{sb.Length}]{sb.Length}\") on \"ab\" gives ab[3]5 in .NET, ab[2]2 there). The rule rejects such a hole after other text of the string; a first hole that reads it is read before anything is appended in both. Insert, and an interpolated string given to a string, are made whole in both.");
 
     // Ids are never reused: MW0071 (a for loop that changes the size of the collection it is bounded by) was retired in 0.42.0,
-    // when the compiler began to write such a loop right. The next free id is the one after the highest MW number in this project.
+    // when the compiler began to write such a loop right. MW0015 (a unit's Level set outside its declared class's constructor)
+    // and MW0037 (Default<T>() of a class of another kind) were retired in 0.43.0, when the declared values moved to Default:
+    // the compiler refuses each now (a read-only property, a type constraint). The next free id is the one after the highest MW number in this project.
 
     /// <summary>The rules for syntax and library CSharp.lua or its Lua core cannot do.</summary>
     public static ImmutableArray<DiagnosticDescriptor> Syntaxes { get; } = ImmutableArray.Create(

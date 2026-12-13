@@ -11,47 +11,47 @@ public class SetByIdTests
 
     public static IEnumerable<object[]> Wrong()
     {
-        yield return new object[] { "a float on an int", Footman, "Set(\"ua1b\", 1.5f);" };
-        yield return new object[] { "an int on a float", Footman, "Set(\"uacq\", 5);" };
-        yield return new object[] { "text on a shared field", Footman, "Set(\"uhpm\", \"many\");" };
-        yield return new object[] { "a float on a shared int", Footman, "Set(\"uhpm\", 5f);" };
-        yield return new object[] { "null", Footman, "Set(\"unam\", null);" };
-        yield return new object[] { "a number on a choice", Footman, "Set(\"ua1w\", 4);" };
-        yield return new object[] { "the number of a choice", Footman, "Set(\"ua1w\", (int)WeaponType.Missile);" };
-        yield return new object[] { "another choice", Footman, "Set(\"ua1w\", MoveType.Foot);" };
-        yield return new object[] { "one value on a field of levels", StormBolt, "Set(\"acdn\", 3f);" };
-        yield return new object[] { "levels of another type", StormBolt, "Set(\"acdn\", Levels(1, 2));" };
-        yield return new object[] { "levels on a field without", Footman, "Set(\"ua1b\", Levels(1, 2));" };
-        yield return new object[] { "a level on a field without", Footman, "Set(\"ua1b\", 2, 5);" };
-        yield return new object[] { "level 0", StormBolt, "Set(\"acdn\", 0, 1f);" };
-        yield return new object[] { "the wrong type at a level", StormBolt, "Set(\"acdn\", 2, 1);" };
-        yield return new object[] { "null at a level", StormBolt, "Set(\"acdn\", 2, null);" };
-        yield return new object[] { "an unknown id", Footman, "Set(\"zzzz\", 1);" };
-        yield return new object[] { "text on a hero's field on a unit", Footman, "Set(\"ustr\", \"many\");" };
-        yield return new object[] { "the empty text on an int", Footman, "Set(\"ua1b\", \"\");" };
-        yield return new object[] { "an unknown id on an ability", StormBolt, "Set(\"zzzz\", 1);" };
-        yield return new object[] { "a unit's id on an ability", StormBolt, "Set(\"uhpm\", 1);" };
-        yield return new object[] { "another ability's field", StormBolt, "Set(\"Hhb1\", 1, 5f);" };
+        yield return new object[] { "a float on an int", Footman, "Default.Set(\"ua1b\", 1.5f);" };
+        yield return new object[] { "an int on a float", Footman, "Default.Set(\"uacq\", 5);" };
+        yield return new object[] { "text on a shared field", Footman, "Default.Set(\"uhpm\", \"many\");" };
+        yield return new object[] { "a float on a shared int", Footman, "Default.Set(\"uhpm\", 5f);" };
+        yield return new object[] { "null", Footman, "Default.Set(\"unam\", null);" };
+        yield return new object[] { "a number on a choice", Footman, "Default.Set(\"ua1w\", 4);" };
+        yield return new object[] { "the number of a choice", Footman, "Default.Set(\"ua1w\", (int)WeaponType.Missile);" };
+        yield return new object[] { "another choice", Footman, "Default.Set(\"ua1w\", MoveType.Foot);" };
+        yield return new object[] { "one value on a field of levels", StormBolt, "Default.Set(\"acdn\", 3f);" };
+        yield return new object[] { "levels of another type", StormBolt, "Default.Set(\"acdn\", Levels(1, 2));" };
+        yield return new object[] { "levels on a field without", Footman, "Default.Set(\"ua1b\", Levels(1, 2));" };
+        yield return new object[] { "a level on a field without", Footman, "Default.Set(\"ua1b\", 2, 5);" };
+        yield return new object[] { "level 0", StormBolt, "Default.Set(\"acdn\", 0, 1f);" };
+        yield return new object[] { "the wrong type at a level", StormBolt, "Default.Set(\"acdn\", 2, 1);" };
+        yield return new object[] { "null at a level", StormBolt, "Default.Set(\"acdn\", 2, null);" };
+        yield return new object[] { "an unknown id", Footman, "Default.Set(\"zzzz\", 1);" };
+        yield return new object[] { "text on a hero's field on a unit", Footman, "Default.Set(\"ustr\", \"many\");" };
+        yield return new object[] { "the empty text on an int", Footman, "Default.Set(\"ua1b\", \"\");" };
+        yield return new object[] { "an unknown id on an ability", StormBolt, "Default.Set(\"zzzz\", 1);" };
+        yield return new object[] { "a unit's id on an ability", StormBolt, "Default.Set(\"uhpm\", 1);" };
+        yield return new object[] { "another ability's field", StormBolt, "Default.Set(\"Hhb1\", 1, 5f);" };
     }
 
     public static IEnumerable<object[]> Right()
     {
-        yield return new object[] { "an int", Footman, "Set(\"ua1b\", 5);" };
-        yield return new object[] { "a float", Footman, "Set(\"uacq\", 5f);" };
-        yield return new object[] { "a shared field", Footman, "Set(\"uhpm\", 500);" };
-        yield return new object[] { "a hero's field on a hero", Paladin, "Set(\"ustr\", 20);" };
-        yield return new object[] { "a hero's field on a unit", Footman, "Set(\"ustr\", 1);" };
-        yield return new object[] { "a hero's flag on a unit", Footman, "Set(\"uhhd\", true);" };
-        yield return new object[] { "the empty text on a choice", Footman, "Set(\"ucs2\", \"\");" };
-        yield return new object[] { "the empty text on a required name", Footman, "Set(\"unam\", \"\");" };
-        yield return new object[] { "a choice", Footman, "Set(\"ua1w\", WeaponType.Missile);" };
-        yield return new object[] { "a core choice", Footman, "Set(\"ua1t\", AttackType.Magic);" };
-        yield return new object[] { "flags", Footman, "Set(\"ua1g\", Targets.Air | Targets.Ground);" };
-        yield return new object[] { "a choice at a level", StormBolt, "Set(\"atar\", 2, Targets.Air);" };
-        yield return new object[] { "levels", StormBolt, "Set(\"acdn\", Levels(1f, 2f));" };
-        yield return new object[] { "a value at a level", StormBolt, "Set(\"acdn\", 2, 1f);" };
-        yield return new object[] { "a value typed object", Footman, "object value = 5; Set(\"ua1b\", value);" };
-        yield return new object[] { "an ability's own field", StormBolt, "Set(\"Htb1\", 2, 250f);" };
+        yield return new object[] { "an int", Footman, "Default.Set(\"ua1b\", 5);" };
+        yield return new object[] { "a float", Footman, "Default.Set(\"uacq\", 5f);" };
+        yield return new object[] { "a shared field", Footman, "Default.Set(\"uhpm\", 500);" };
+        yield return new object[] { "a hero's field on a hero", Paladin, "Default.Set(\"ustr\", 20);" };
+        yield return new object[] { "a hero's field on a unit", Footman, "Default.Set(\"ustr\", 1);" };
+        yield return new object[] { "a hero's flag on a unit", Footman, "Default.Set(\"uhhd\", true);" };
+        yield return new object[] { "the empty text on a choice", Footman, "Default.Set(\"ucs2\", \"\");" };
+        yield return new object[] { "the empty text on a required name", Footman, "Default.Set(\"unam\", \"\");" };
+        yield return new object[] { "a choice", Footman, "Default.Set(\"ua1w\", WeaponType.Missile);" };
+        yield return new object[] { "a core choice", Footman, "Default.Set(\"ua1t\", AttackType.Magic);" };
+        yield return new object[] { "flags", Footman, "Default.Set(\"ua1g\", Targets.Air | Targets.Ground);" };
+        yield return new object[] { "a choice at a level", StormBolt, "Default.Set(\"atar\", 2, Targets.Air);" };
+        yield return new object[] { "levels", StormBolt, "Default.Set(\"acdn\", Levels(1f, 2f));" };
+        yield return new object[] { "a value at a level", StormBolt, "Default.Set(\"acdn\", 2, 1f);" };
+        yield return new object[] { "a value typed object", Footman, "object value = 5; Default.Set(\"ua1b\", value);" };
+        yield return new object[] { "an ability's own field", StormBolt, "Default.Set(\"Htb1\", 2, 250f);" };
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public class SetByIdTests
     [Fact]
     public void the_value_is_what_is_pointed_at()
     {
-        var source = FieldRulesTests.File(FieldRulesTests.Class("Subject", Footman, "Set(\"ua1b\", 1.5f);"));
+        var source = FieldRulesTests.File(FieldRulesTests.Class("Subject", Footman, "Default.Set(\"ua1b\", 1.5f);"));
 
         Assert.Equal(new[] { "MW0049: 1.5f" }, MapCode.CheckFile(source));
     }
@@ -99,24 +99,9 @@ public class SetByIdTests
 
                 public Computed(int? number)
                 {
-                    Set(Id(), 1.5f);
-                    Set("ua1b", Value());
-                    Set("ua1b", number!);
-                }
-            }
-            """)));
-    }
-
-    [Fact]
-    public void a_shared_field_that_does_not_say_what_it_holds_is_left_to_the_build()
-    {
-        Assert.Empty(MapCode.CheckFile(FieldRulesTests.File("""
-            [SharedField("zzz1", "Unnamed")]
-            public class Marked : Moonwell.Objects.Human.Units.Footman
-            {
-                public Marked()
-                {
-                    Set("zzz1", 1.5f);
+                    Default.Set(Id(), 1.5f);
+                    Default.Set("ua1b", Value());
+                    Default.Set("ua1b", number!);
                 }
             }
             """)));

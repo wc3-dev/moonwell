@@ -12,7 +12,7 @@ namespace Moonwell.GameData;
 /// </param>
 /// <param name="Shared">
 /// True for a shared field (<see cref="SharedFields"/>), whose name is its live member's: it may be a member of the runtime
-/// class, since the field has no property of its own.
+/// class, which the property on the <c>Fields</c> of its kind hides.
 /// </param>
 public sealed record NameCandidate(string Id, string Name, bool Listed, IReadOnlyList<string> Groups, bool Shared = false);
 
@@ -21,8 +21,8 @@ public static class FieldNames
 {
     private static readonly string[] Reserved =
     {
-        "Declared", "Describe", "Equals", "Fields", "Finalize", "GetHashCode", "GetType", "Levels", "MemberwiseClone", "PerLevel",
-        "ReferenceEquals", "Set", "ToString", "Totals",
+        "Declared", "Describe", "Equals", "Fields", "Finalize", "GetHashCode", "GetType", "Levels", "MemberwiseClone", "Owner", "PerLevel",
+        "ReferenceEquals", "Set", "Store", "ToString", "Totals",
     };
 
     private static readonly Lazy<Dictionary<Kind, Dictionary<string, string>>> Listed = new(ReadListed);

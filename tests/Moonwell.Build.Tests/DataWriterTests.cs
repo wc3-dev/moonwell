@@ -391,7 +391,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Smite()
                         {
-                            Damage = Levels(Moonwell.Data.Abilities.Smite.Damage);
+                            Default.Damage = Levels(Moonwell.Data.Abilities.Smite.Damage);
                         }
                     }
 

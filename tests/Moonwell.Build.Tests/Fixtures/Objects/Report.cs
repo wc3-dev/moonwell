@@ -12,7 +12,7 @@ namespace Objects
         {
             var arthas = new Arthas();
             var firebolt = new Firebolt();
-            Natives.DisplayTextToPlayer(Natives.Player(0), 0f, 0f, "objects: " + arthas.GoldCost + " " + firebolt.Damage[2] + " " + arthas.Default.MaxLife);
+            Natives.DisplayTextToPlayer(Natives.Player(0), 0f, 0f, "objects: " + arthas.Default.GoldCost + " " + firebolt.Default.Damage[2] + " " + arthas.Default.MaxLife);
         }
 
         // A shared member with no handle reads the value the class declares: on an object its constructor made, and on the
@@ -20,28 +20,37 @@ namespace Objects
         public static string Shared()
         {
             var arthas = new Arthas();
-            return arthas.MaxLife + " " + arthas.Mana + " " + Unit.Default<Arthas>().MaxLife + " " + Unit.Default<Arthas>().Name;
+            return arthas.Default.MaxLife + " " + arthas.Default.Mana + " " + Unit.DefaultOf<Arthas>().MaxLife + " " + Unit.DefaultOf<Arthas>().Name;
         }
 
         // A reference of each level: the Elemental's levels 1 and 3 are Arthas, and level 2 is the standard Water Elemental.
         public static string Summoned()
         {
             var elemental = new Elemental();
-            return elemental.SummonedUnitType[1].Is<Arthas>() + " " + elemental.SummonedUnitType[2].Is<Arthas>() + " " + elemental.SummonedUnitType[3].Is<Arthas>();
+            return elemental.Default.SummonedUnitType[1].Is<Arthas>() + " " + elemental.Default.SummonedUnitType[2].Is<Arthas>() + " " + elemental.Default.SummonedUnitType[3].Is<Arthas>();
         }
 
-        // One default object of a class: from its object, as the kind base's Default and as the core's, and from the class.
+        // One default of a class: from its object, as the kind base's Default and as the core's, from another object of the class and from
+        // the class, for a unit, a hero and an item, as a key too; the default of another class is another.
         public static bool SameDefault()
         {
             var arthas = new Arthas();
+            var other = new Arthas();
             Unit unit = arthas;
-            return arthas.Default == Unit.Default<Arthas>() && unit.Default == Unit.Default<Arthas>();
+            var counted = new System.Collections.Generic.Dictionary<UnitDefault, int> { [arthas.Default] = 1 };
+            return arthas.Default == Unit.DefaultOf<Arthas>() && unit.Default == Unit.DefaultOf<Arthas>()
+                && arthas.Default == arthas.Default && arthas.Default == other.Default && other.Default == unit.Default
+                && arthas.Default == Hero.DefaultOf<Arthas>() && arthas.Default == Moonwell.Objects.StandardHero.DefaultOf<Arthas>()
+                && arthas.Default.Equals(other.Default) && counted[other.Default] == 1
+                && arthas.Default != Unit.DefaultOf<DarkArthas>() && arthas.Default != new DarkArthas().Default
+                && new Claws().Default == new Claws().Default && new Claws().Default == Item.DefaultOf<Claws>()
+                && new Claws().Default == Moonwell.Objects.StandardItem.DefaultOf<Claws>() && new Claws().Default != Item.DefaultOf<Flask>();
         }
 
         // An ability has no default object: its declared values read on the object a unit has of it.
         public static float BoltDamage(Unit unit)
         {
-            return unit.AbilityOf<Firebolt>().Damage[2];
+            return unit.AbilityOf<Firebolt>().Default.Damage[2];
         }
 
         // A unit's default object: its type's values, from the build's table by type id for a type no class of the map's declares.
@@ -53,36 +62,36 @@ namespace Objects
         // Arthas's description has no value: it reads as the empty text.
         public static string Described(Arthas arthas)
         {
-            return arthas.Description + "!";
+            return arthas.Default.Description + "!";
         }
 
         // Choices read in the game as their enums' numbers: the mage's declared ones, the footman's standard ones, the zap's levels.
         public static string Chosen(Mage mage, Zap zap)
         {
-            var declared = mage.AttackType == AttackType.Magic && mage.DefenseType == DefenseType.Divine
-                && (mage.Attack1TargetsAllowed & Moonwell.Objects.Targets.Enemies) != 0
-                && mage.DeathType == Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
-            var standard = mage.ArmorType == Moonwell.Objects.ArmorType.Metal && mage.TargetedAs == Moonwell.Objects.Targets.Ground;
-            return (declared ? "yes" : "no") + " " + (standard ? "yes" : "no") + " " + (int)zap.TargetsAllowed[3];
+            var declared = mage.Default.AttackType == AttackType.Magic && mage.Default.DefenseType == DefenseType.Divine
+                && (mage.Default.Attack1TargetsAllowed & Moonwell.Objects.Targets.Enemies) != 0
+                && mage.Default.DeathType == Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
+            var standard = mage.Default.ArmorType == Moonwell.Objects.ArmorType.Metal && mage.Default.TargetedAs == Moonwell.Objects.Targets.Ground;
+            return (declared ? "yes" : "no") + " " + (standard ? "yes" : "no") + " " + (int)zap.Default.TargetsAllowed[3];
         }
 
         // A unit's weapon sound reads as the enum a hit takes, numbered as the game numbers it; a unit with none reads None.
         public static string Sounded(Mage mage)
         {
-            WeaponSound hit = mage.Attack1WeaponSound;
-            return hit + " " + (int)hit + " " + mage.Attack2WeaponSound;
+            WeaponSound hit = mage.Default.Attack1WeaponSound;
+            return hit + " " + (int)hit + " " + mage.Default.Attack2WeaponSound;
         }
 
         // A destructable's "Targeted As": the declared Gate's chain reads it, so the standard Demonic Gate it is based on has its value too.
         public static bool Debris(Gate gate)
         {
-            return gate.TargetedAs == Moonwell.Objects.Targets.Debris;
+            return gate.Default.TargetedAs == Moonwell.Objects.Targets.Debris;
         }
 
         // The core enums are compiled to Lua with their names, so a name reads as on .NET.
         public static string CoreNamed(Mage mage)
         {
-            return mage.AttackType.ToString() + " " + mage.DefenseType + " " + $"{AttackType.Hero}";
+            return mage.Default.AttackType.ToString() + " " + mage.Default.DefenseType + " " + $"{AttackType.Hero}";
         }
 
         // The methods C# gives an enum, on a choice in game code: the enums are ignored, so the Lua has no type of theirs.
@@ -90,17 +99,17 @@ namespace Objects
 #pragma warning disable MW0010
         public static string Named(Mage mage)
         {
-            return mage.DeathType.ToString();
+            return mage.Default.DeathType.ToString();
         }
 
         public static string Joined(Mage mage)
         {
-            return "death " + mage.DeathType + " " + $"{mage.DeathType}";
+            return "death " + mage.Default.DeathType + " " + $"{mage.Default.DeathType}";
         }
 
         public static bool Flagged(Mage mage)
         {
-            return mage.Attack1TargetsAllowed.HasFlag(Moonwell.Objects.Targets.Enemies);
+            return mage.Default.Attack1TargetsAllowed.HasFlag(Moonwell.Objects.Targets.Enemies);
         }
 
         public static int Counted()

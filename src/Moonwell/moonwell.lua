@@ -81,7 +81,8 @@ local refTable = { __index = {
 } }
 
 local function valuesOf(obj)
-  local class = getmetatable(obj)
+  -- A default object holds the class whose values it reads.
+  local class = rawget(obj, "MoonwellClass") or getmetatable(obj)
   local values = rawget(class, valuesKey)
   if values ~= nil then return values end
   local found = class
@@ -139,6 +140,96 @@ function MoonwellField(obj, id, kind)
     setmetatable(value, kind == "levels" and levelsTable or listTable)
   end
   return value
+end
+
+-- MoonwellDefault(class): the default object of an object class, which is its Default: the type's values, the same for every
+-- object of the class. Its getters read the class's values through MoonwellField, and its setters and methods do nothing, as
+-- the values are written into the object files. The objects' library gives each class the table MoonwellFields of the
+-- getters, setters and methods of its Fields that the map's code calls; a default finds a name in the class's table or the
+-- first class under it that has one. A name no class has but the live member of a unit's, hero's or item's default
+-- (UnitDefault, HeroDefault, ItemDefault in the core) reads that field of the class, and its type id is the class's.
+local defaultOf = {}
+
+local defaultFields = {
+  getMaxLife = "uhpm", getMaxMana = "umpm", getMana = "umpi", getLevel = "ulev", getScale = "usca", getFlyHeight = "umvh",
+  getName = "unam", getIcon = "uico", getStrength = "ustr", getAgility = "uagi", getIntelligence = "uint", getCharges = "iuse",
+}
+
+local defaultMeta = {}
+
+local function kindOf(class)
+  local found = class
+  while found ~= nil do
+    local kind = rawget(found, "MoonwellKind")
+    if kind ~= nil then return kind end
+    found = getmetatable(found)
+  end
+  return nil
+end
+
+local function defaultMember(class, name)
+  local found = class
+  while found ~= nil do
+    local fields = rawget(found, "MoonwellFields")
+    local member = fields ~= nil and fields[name] or nil
+    if member ~= nil then return member end
+    found = getmetatable(found)
+  end
+  -- A hero's level is not declared: its default reads the core's HeroDefault.Level, 1. The class's ulev (the level the game uses for
+  -- kill experience) is read by its id only.
+  if name == "getLevel" and kindOf(class) == "HeroDefault" then return nil end
+  local id = defaultFields[name]
+  if id ~= nil then
+    return function (self) return MoonwellField(self, id, "value") end
+  end
+  if name == "getTypeId" then
+    -- The class's id as the registry gave it: a standard class's is its game id; 0 for a class with none, as on .NET.
+    return function (self) return Moonwell.ObjectTypes.IdOfOrZero(rawget(self, "MoonwellClass")) end
+  end
+  return nil
+end
+
+-- CSharp.lua numbers a name a derived class hides (getMaxLife1), in an order of its own: a name with its number off is the same member.
+local function defaultLookup(this, name)
+  local class = rawget(this, "MoonwellClass")
+  local member = defaultMember(class, name)
+  if member == nil then
+    local plain = string.gsub(name, "(%a)%d+$", "%1")
+    if plain ~= name then member = defaultMember(class, plain) end
+  end
+  return member
+end
+
+defaultMeta.__index = defaultLookup
+
+-- The default of a unit, hero or item is an object of a class under the core's UnitDefault, HeroDefault or ItemDefault, so a cast to
+-- them holds; its members are the class's first and the core's after.
+local kindClasses = {}
+
+local function kindClass(kind)
+  local made = kindClasses[kind]
+  if made == nil then
+    made = System.define("MoonwellDefaults." .. kind, { base = { Moonwell[kind] } })
+    local inherited = made.__index
+    made.__index = function (this, name)
+      local member = defaultLookup(this, name)
+      if member ~= nil then return member end
+      if type(inherited) == "function" then return inherited(this, name) end
+      return inherited[name]
+    end
+    kindClasses[kind] = made
+  end
+  return made
+end
+
+function MoonwellDefault(class)
+  local default = defaultOf[class]
+  if default == nil then
+    local kind = kindOf(class)
+    default = setmetatable({ MoonwellClass = class }, kind ~= nil and kindClass(kind) or defaultMeta)
+    defaultOf[class] = default
+  end
+  return default
 end
 
 -- Where errors happened. The build appends MoonwellLines, a table from the script's lines to C# files and lines (LineTable in

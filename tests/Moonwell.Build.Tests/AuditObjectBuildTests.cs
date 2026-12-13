@@ -34,7 +34,7 @@ namespace Moonwell.Build.Tests
                     {
                         public SteelSwords()
                         {
-                            Requires.Add<Moonwell.Objects.Human.Units.Blacksmith>();
+                            Default.Requires.Add<Moonwell.Objects.Human.Units.Blacksmith>();
                         }
                     }
 
@@ -43,7 +43,7 @@ namespace Moonwell.Build.Tests
                     {
                         public NoKeep()
                         {
-                            Requires.Remove<Moonwell.Objects.Human.Units.Keep>();
+                            Default.Requires.Remove<Moonwell.Objects.Human.Units.Keep>();
                         }
                     }
 
@@ -52,7 +52,7 @@ namespace Moonwell.Build.Tests
                     {
                         public BarracksSwords()
                         {
-                            Requires.Replace<Moonwell.Objects.Human.Units.Keep, Moonwell.Objects.Human.Units.Barracks>();
+                            Default.Requires.Replace<Moonwell.Objects.Human.Units.Keep, Moonwell.Objects.Human.Units.Barracks>();
                         }
                     }
 
@@ -61,7 +61,7 @@ namespace Moonwell.Build.Tests
                     {
                         public SmithySwords()
                         {
-                            Requires.Set<Moonwell.Objects.Human.Units.Blacksmith>();
+                            Default.Requires.Set<Moonwell.Objects.Human.Units.Blacksmith>();
                         }
                     }
                 }
@@ -86,7 +86,7 @@ namespace Moonwell.Build.Tests
                     {
                         public BigHydra()
                         {
-                            Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
+                            Default.Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
                         }
                     }
 
@@ -95,7 +95,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Brewer()
                         {
-                            Requires.Add<Moonwell.Objects.Human.Units.Footman>();
+                            Default.Requires.Add<Moonwell.Objects.Human.Units.Footman>();
                         }
                     }
                 }
@@ -118,7 +118,7 @@ namespace Moonwell.Build.Tests
                     {
                         public SixSeats()
                         {
-                            CargoCapacity = 6;
+                            Default.CargoCapacity = 6;
                         }
                     }
                 }
@@ -139,9 +139,9 @@ namespace Moonwell.Build.Tests
                     {
                         public SixBolt()
                         {
-                            LevelCount = 6;
-                            ManaCost = Levels(75, 75, 75, 0, 0, 0);
-                            Damage = Levels(100f, 200f, 310f, 325f, 325f, 325f);
+                            Default.LevelCount = 6;
+                            Default.ManaCost = Levels(75, 75, 75, 0, 0, 0);
+                            Default.Damage = Levels(100f, 200f, 310f, 325f, 325f, 325f);
                         }
                     }
 
@@ -150,9 +150,9 @@ namespace Moonwell.Build.Tests
                     {
                         public FiveBolt()
                         {
-                            LevelCount = 5;
-                            Set("Htb1", 5, 325f);
-                            Set("Htb1", 2, 200f);
+                            Default.LevelCount = 5;
+                            Default.Set("Htb1", 5, 325f);
+                            Default.Set("Htb1", 2, 200f);
                         }
                     }
                 }
@@ -178,8 +178,8 @@ namespace Moonwell.Build.Tests
                     {
                         public Knight()
                         {
-                            Attack1WeaponSound = WeaponSound.MetalHeavySlice;
-                            Attack2WeaponSound = WeaponSound.WoodLightBash;
+                            Default.Attack1WeaponSound = WeaponSound.MetalHeavySlice;
+                            Default.Attack2WeaponSound = WeaponSound.WoodLightBash;
                         }
                     }
                 }
@@ -204,7 +204,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Slinger()
                         {
-                            Attack1WeaponSound = WeaponSound.None;
+                            Default.Attack1WeaponSound = WeaponSound.None;
                         }
                     }
                 }
@@ -226,8 +226,8 @@ namespace Moonwell.Build.Tests
                     {
                         public Archer()
                         {
-                            Set("ua1w", WeaponType.Missile);
-                            Set("ua1g", Targets.Air | Targets.Ground);
+                            Default.Set("ua1w", WeaponType.Missile);
+                            Default.Set("ua1g", Targets.Air | Targets.Ground);
                         }
                     }
                 }
@@ -253,8 +253,8 @@ namespace Moonwell.Build.Tests
                     {
                         public BlightBarracks()
                         {
-                            PlacementRequires = PathingRequire.Buildable | PathingRequire.Unblighted;
-                            PlacementPreventedBy = PathingPrevent.Unblighted;
+                            Default.PlacementRequires = PathingRequire.Buildable | PathingRequire.Unblighted;
+                            Default.PlacementPreventedBy = PathingPrevent.Unblighted;
                         }
                     }
                 }
@@ -266,8 +266,8 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Cooldown = Levels(5f);", "acdn is given 1 level value, and the object has 3 levels")]
-        [InlineData("Damage = Levels(1f, 2f, 3f, 4f);", "Htb1 is given 4 level values, and the object has 3 levels")]
+        [InlineData("Default.Cooldown = Levels(5f);", "acdn is given 1 level value, and the object has 3 levels")]
+        [InlineData("Default.Damage = Levels(1f, 2f, 3f, 4f);", "Htb1 is given 4 level values, and the object has 3 levels")]
         public void levels_of_another_count_than_the_objects_fail_the_build(string statement, string expected)
         {
             // Levels(5f) on a Storm Bolt of 3 levels used to change level 1 only; one value for every level is Cooldown = 5f.

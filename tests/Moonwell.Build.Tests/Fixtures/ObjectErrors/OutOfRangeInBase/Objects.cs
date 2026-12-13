@@ -11,7 +11,7 @@ namespace OutOfRangeInBase
     {
         protected Sentry()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 
@@ -19,7 +19,7 @@ namespace OutOfRangeInBase
     {
         public Drillmaster()
         {
-            Name = "Drillmaster";
+            Default.Name = "Drillmaster";
         }
     }
 }

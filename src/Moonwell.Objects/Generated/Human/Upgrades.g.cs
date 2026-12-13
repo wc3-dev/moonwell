@@ -22,26 +22,26 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public AnimalWarTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect1Base = 100f;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("A");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNAnimalWarTraining.blp");
-                    LevelCount = 1;
-                    LumberBase = 125;
-                    LumberIncrement = 0;
-                    Name = Levels("Animal War Training");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.Blacksmith, global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Animal War Training");
-                    TooltipExtended = Levels("Increases the maximum hit points of Knights, Dragonhawk Riders, and Gryphon Riders by <Rhan,base1>.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("A");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNAnimalWarTraining.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 125;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Animal War Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.Blacksmith, global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Animal War Training");
+                    Default.TooltipExtended = Levels("Increases the maximum hit points of Knights, Dragonhawk Riders, and Gryphon Riders by <Rhan,base1>.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -53,24 +53,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Backpack()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 3;
-                    ButtonPositionY = 0;
-                    EditorSuffix = Levels("(Human)");
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
-                    LevelCount = 1;
-                    LumberBase = 25;
-                    LumberIncrement = 0;
-                    Name = Levels("Backpack");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Backpack");
-                    TooltipExtended = Levels("Gives specific Human ground units the ability to carry items.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 3;
+                    Default.ButtonPositionY = 0;
+                    Default.EditorSuffix = Levels("(Human)");
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 25;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Backpack");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Backpack");
+                    Default.TooltipExtended = Levels("Gives specific Human ground units the ability to carry items.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -82,30 +82,30 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Barrage()
                 {
-                    AppliesToAllUnits = true;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
-                    Effect1Base = 1f;
-                    Effect1Code = "hmtt";
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
-                    Effect2Base = -1f;
-                    Effect2Code = "hrtt";
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("G");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNScatterRockets.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Barrage");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Barrage");
-                    TooltipExtended = Levels("Upgrades Siege Engines, giving them the Barrage ability, which allows them to damage nearby enemy air units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = true;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Code = "hmtt";
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.UnitAvailabilityChange;
+                    Default.Effect2Base = -1f;
+                    Default.Effect2Code = "hrtt";
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("G");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNScatterRockets.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Barrage");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Barrage");
+                    Default.TooltipExtended = Levels("Upgrades Siege Engines, giving them the Barrage ability, which allows them to damage nearby enemy air units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -117,27 +117,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BlackGunpowder()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Ranged;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 75;
-                    Hotkey = Levels("G", "G", "G");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpThree.blp");
-                    LevelCount = 3;
-                    LumberBase = 50;
-                    LumberIncrement = 125;
-                    Name = Levels("Black Gunpowder", "Refined Gunpowder", "Imbued Gunpowder");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Black Gunpowder", "Upgrade to Refined Gunpowder", "Upgrade to Imbued Gunpowder");
-                    TooltipExtended = Levels("Increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.", "Further increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.", "Further increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Ranged;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 75;
+                    Default.Hotkey = Levels("G", "G", "G");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanMissileUpThree.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 125;
+                    Default.Name = Levels("Black Gunpowder", "Refined Gunpowder", "Imbued Gunpowder");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Black Gunpowder", "Upgrade to Refined Gunpowder", "Upgrade to Imbued Gunpowder");
+                    Default.TooltipExtended = Levels("Increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.", "Further increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.", "Further increases the ranged attack damage of Riflemen, Mortar Teams, Siege Engines and Flying Machines.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -149,24 +149,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Cloud()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("C");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNCloudOfFog.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Cloud");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 35;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Cloud");
-                    TooltipExtended = Levels("Provides Dragonhawk Riders with the Cloud ability, which stops ranged buildings from attacking.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("C");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNCloudOfFog.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Cloud");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 35;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Cloud");
+                    Default.TooltipExtended = Levels("Provides Dragonhawk Riders with the Cloud ability, which stops ranged buildings from attacking.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -178,24 +178,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ControlMagic()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("G");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNControlMagic.blp");
-                    LevelCount = 1;
-                    LumberBase = 75;
-                    LumberIncrement = 0;
-                    Name = Levels("Control Magic");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.ArcaneVault, global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Control Magic");
-                    TooltipExtended = Levels("Gives Spellbreakers the ability to take control of enemy summoned units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("G");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNControlMagic.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Control Magic");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.ArcaneVault, global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Control Magic");
+                    Default.TooltipExtended = Levels("Gives Spellbreakers the ability to take control of enemy summoned units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -207,23 +207,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Defend()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("D");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDefend.blp");
-                    LevelCount = 1;
-                    LumberBase = 75;
-                    LumberIncrement = 0;
-                    Name = Levels("Defend");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Defend");
-                    TooltipExtended = Levels("Allows Footmen to use the Defend ability, which increases their defensive capabilities against Piercing attacks.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("D");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDefend.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Defend");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Defend");
+                    Default.TooltipExtended = Levels("Allows Footmen to use the Defend ability, which increases their defensive capabilities against Piercing attacks.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -235,24 +235,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FlakCannons()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("C");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFlakCannons.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Flak Cannons");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Flak Cannons");
-                    TooltipExtended = Levels("Upgrades the weapons on Flying Machines to give them an area effect damage attack against air units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("C");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFlakCannons.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Flak Cannons");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Flak Cannons");
+                    Default.TooltipExtended = Levels("Upgrades the weapons on Flying Machines to give them an area effect damage attack against air units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -264,24 +264,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Flare()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("R");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFlare.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Flare");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Flare");
-                    TooltipExtended = Levels("Provides Mortar Teams with the Flare ability. Flares can be used to reveal any area of the map. |nCan see invisible units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("R");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFlare.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Flare");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Flare");
+                    Default.TooltipExtended = Levels("Provides Mortar Teams with the Flare ability. Flares can be used to reveal any area of the map. |nCan see invisible units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -293,26 +293,26 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FlyingMachineBombs()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 1;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
-                    Effect1Base = 3f;
-                    GoldBase = 150;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanArtilleryUpOne.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Flying Machine Bombs");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 35;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Flying Machine Bombs");
-                    TooltipExtended = Levels("Allows Flying Machines to attack land units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 1;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.EnableAttacks;
+                    Default.Effect1Base = 3f;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanArtilleryUpOne.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Flying Machine Bombs");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 35;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Flying Machine Bombs");
+                    Default.TooltipExtended = Levels("Allows Flying Machines to attack land units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -324,24 +324,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FragmentationShards()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("S");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFragmentationBombs.blp");
-                    LevelCount = 1;
-                    LumberBase = 100;
-                    LumberIncrement = 0;
-                    Name = Levels("Fragmentation Shards");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Fragmentation Shards");
-                    TooltipExtended = Levels("Upgrades the mortar shells on Mortar Teams and Cannon Towers to increase the damage they deal to Unarmored and Medium armor units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("S");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNFragmentationBombs.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Fragmentation Shards");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Fragmentation Shards");
+                    Default.TooltipExtended = Levels("Upgrades the mortar shells on Mortar Teams and Cannon Towers to increase the damage they deal to Unarmored and Medium armor units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -353,30 +353,30 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ImprovedLumberHarvesting()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 0;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.LumberHarvestBonus;
-                    Effect1Base = 10f;
-                    Effect1Mod = 10f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
-                    Effect2Base = 1f;
-                    Effect2Code = "Ahlh";
-                    Effect2Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 100;
-                    Hotkey = Levels("L", "L");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanLumberUpgrade1.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanLumberUpgrade2.blp");
-                    LevelCount = 2;
-                    LumberBase = 0;
-                    LumberIncrement = 0;
-                    Name = Levels("Improved Lumber Harvesting", "Advanced Lumber Harvesting");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Improved Lumber Harvesting", "Advanced Lumber Harvesting");
-                    TooltipExtended = Levels("Increases the amount of lumber that Peasants can carry by <Rhlh,mod1>.", "Further increases the amount of lumber that Peasants can carry by <Rhlh,mod1>.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 0;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.LumberHarvestBonus;
+                    Default.Effect1Base = 10f;
+                    Default.Effect1Mod = 10f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.AbilityLevelBonus;
+                    Default.Effect2Base = 1f;
+                    Default.Effect2Code = "Ahlh";
+                    Default.Effect2Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 100;
+                    Default.Hotkey = Levels("L", "L");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanLumberUpgrade1.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanLumberUpgrade2.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 0;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Improved Lumber Harvesting", "Advanced Lumber Harvesting");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Improved Lumber Harvesting", "Advanced Lumber Harvesting");
+                    Default.TooltipExtended = Levels("Increases the amount of lumber that Peasants can carry by <Rhlh,mod1>.", "Further increases the amount of lumber that Peasants can carry by <Rhlh,mod1>.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -388,28 +388,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ImprovedMasonry()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.HitPointBonusPercent;
-                    Effect2Base = 0.1f;
-                    Effect2Mod = 0.1f;
-                    GoldBase = 125;
-                    GoldIncrement = 25;
-                    Hotkey = Levels("M", "M", "M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStoneArchitecture.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteArchitecture.blp", "ReplaceableTextures\\CommandButtons\\BTNImbuedMasonry.blp");
-                    LevelCount = 3;
-                    LumberBase = 50;
-                    LumberIncrement = 25;
-                    Name = Levels("Improved Masonry", "Advanced Masonry", "Imbued Masonry");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Improved Masonry", "Upgrade to Advanced Masonry", "Upgrade to Imbued Masonry");
-                    TooltipExtended = Levels("Increases the armor and hit points of Human buildings.", "Further increases the armor and hit points of Human buildings.", "Further increases the armor and hit points of Human buildings.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.HitPointBonusPercent;
+                    Default.Effect2Base = 0.1f;
+                    Default.Effect2Mod = 0.1f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 25;
+                    Default.Hotkey = Levels("M", "M", "M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStoneArchitecture.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteArchitecture.blp", "ReplaceableTextures\\CommandButtons\\BTNImbuedMasonry.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 25;
+                    Default.Name = Levels("Improved Masonry", "Advanced Masonry", "Imbued Masonry");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Improved Masonry", "Upgrade to Advanced Masonry", "Upgrade to Imbued Masonry");
+                    Default.TooltipExtended = Levels("Increases the armor and hit points of Human buildings.", "Further increases the armor and hit points of Human buildings.", "Further increases the armor and hit points of Human buildings.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -421,27 +421,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public IronForgedSwords()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 0;
-                    Class = global::Moonwell.Objects.UpgradeClass.Melee;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 100;
-                    GoldIncrement = 75;
-                    Hotkey = Levels("S", "S", "S");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelMelee.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumMelee.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteMelee.blp");
-                    LevelCount = 3;
-                    LumberBase = 50;
-                    LumberIncrement = 125;
-                    Name = Levels("Iron Forged Swords", "Steel Forged Swords", "Mithril Forged Swords");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Iron Forged Swords", "Upgrade to Steel Forged Swords", "Upgrade to Mithril Forged Swords");
-                    TooltipExtended = Levels("Increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.", "Further increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.", "Further increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 0;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Melee;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 75;
+                    Default.Hotkey = Levels("S", "S", "S");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSteelMelee.blp", "ReplaceableTextures\\CommandButtons\\BTNThoriumMelee.blp", "ReplaceableTextures\\CommandButtons\\BTNArcaniteMelee.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 125;
+                    Default.Name = Levels("Iron Forged Swords", "Steel Forged Swords", "Mithril Forged Swords");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Iron Forged Swords", "Upgrade to Steel Forged Swords", "Upgrade to Mithril Forged Swords");
+                    Default.TooltipExtended = Levels("Increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.", "Further increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.", "Further increases the attack damage of Militia, Footmen, Spellbreakers, Dragonhawk Riders, Gryphon Riders and Knights.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -453,25 +453,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public IronPlating()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 1;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 125;
-                    GoldIncrement = 25;
-                    Hotkey = Levels("P", "P", "P");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpThree.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 100;
-                    Name = Levels("Iron Plating", "Steel Plating", "Mithril Plating");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Iron Plating", "Upgrade to Steel Plating", "Upgrade to Mithril Plating");
-                    TooltipExtended = Levels("Increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.", "Further increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.", "Further increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 1;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 25;
+                    Default.Hotkey = Levels("P", "P", "P");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpOne.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNHumanArmorUpThree.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Iron Plating", "Steel Plating", "Mithril Plating");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Iron Plating", "Upgrade to Steel Plating", "Upgrade to Mithril Plating");
+                    Default.TooltipExtended = Levels("Increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.", "Further increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.", "Further increases the armor of Militia, Footmen, Spellbreakers, Knights, Flying Machines and Siege Engines.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -483,27 +483,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LongRifles()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackRangeBonus;
-                    Effect1Base = 200f;
-                    Effect1Mod = 200f;
-                    GoldBase = 75;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("L");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDwarvenLongRifle.blp");
-                    LevelCount = 1;
-                    LumberBase = 125;
-                    LumberIncrement = 0;
-                    Name = Levels("Long Rifles");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Upgrade to Long Rifles");
-                    TooltipExtended = Levels("Increases the range of Riflemen attacks.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackRangeBonus;
+                    Default.Effect1Base = 200f;
+                    Default.Effect1Mod = 200f;
+                    Default.GoldBase = 75;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("L");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDwarvenLongRifle.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 125;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Long Rifles");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Keep>();
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Upgrade to Long Rifles");
+                    Default.TooltipExtended = Levels("Increases the range of Riflemen attacks.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -515,23 +515,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MagicSentry()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("M");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMagicalSentry.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Magic Sentry");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 30;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Magic Sentry");
-                    TooltipExtended = Levels("Provides Human towers with the ability to detect invisible units.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("M");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNMagicalSentry.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Magic Sentry");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 30;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Magic Sentry");
+                    Default.TooltipExtended = Levels("Provides Human towers with the ability to detect invisible units.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -543,36 +543,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public PriestAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("T", "T");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPriestAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNPriestMaster.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Priest Adept Training", "Priest Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Priest Adept Training", "Priest Master Training");
-                    TooltipExtended = Levels("Increases Priests' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Dispel Magic.", "Increases Priests' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Inner Fire.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("T", "T");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNPriestAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNPriestMaster.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Priest Adept Training", "Priest Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Priest Adept Training", "Priest Master Training");
+                    Default.TooltipExtended = Levels("Increases Priests' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Dispel Magic.", "Increases Priests' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Inner Fire.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -584,36 +584,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SorceressAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("O", "O");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSorceressAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNSorceressMaster.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Sorceress Adept Training", "Sorceress Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Sorceress Adept Training", "Sorceress Master Training");
-                    TooltipExtended = Levels("Increases Sorceresses' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Invisibility.", "Increases Sorceresses' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Polymorph.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("O", "O");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSorceressAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNSorceressMaster.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Sorceress Adept Training", "Sorceress Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Sorceress Adept Training", "Sorceress Master Training");
+                    Default.TooltipExtended = Levels("Increases Sorceresses' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Invisibility.", "Increases Sorceresses' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Polymorph.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -625,26 +625,26 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StormHammers()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackSpillDistanceBonus;
-                    Effect1Base = 200f;
-                    GoldBase = 125;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("H");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStormHammer.blp");
-                    LevelCount = 1;
-                    LumberBase = 225;
-                    LumberIncrement = 0;
-                    Name = Levels("Storm Hammers");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Storm Hammers");
-                    TooltipExtended = Levels("Causes a Gryphon Rider's attacks to damage multiple units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackSpillDistanceBonus;
+                    Default.Effect1Base = 200f;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("H");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNStormHammer.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 225;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Storm Hammers");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.Castle>();
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Storm Hammers");
+                    Default.TooltipExtended = Levels("Causes a Gryphon Rider's attacks to damage multiple units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -656,25 +656,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StuddedLeatherArmor()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 1;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 100;
-                    GoldIncrement = 50;
-                    Hotkey = Levels("A", "A", "A");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeOne.blp", "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeThree.blp");
-                    LevelCount = 3;
-                    LumberBase = 100;
-                    LumberIncrement = 75;
-                    Name = Levels("Studded Leather Armor", "Reinforced Leather Armor", "Dragonhide Armor");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Studded Leather Armor", "Upgrade to Reinforced Leather Armor", "Upgrade to Dragonhide Armor");
-                    TooltipExtended = Levels("Increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.", "Further increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.", "Further increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 1;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 50;
+                    Default.Hotkey = Levels("A", "A", "A");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeOne.blp", "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeTwo.blp", "ReplaceableTextures\\CommandButtons\\BTNLeatherUpgradeThree.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 100;
+                    Default.LumberIncrement = 75;
+                    Default.Name = Levels("Studded Leather Armor", "Reinforced Leather Armor", "Dragonhide Armor");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Studded Leather Armor", "Upgrade to Reinforced Leather Armor", "Upgrade to Dragonhide Armor");
+                    Default.TooltipExtended = Levels("Increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.", "Further increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.", "Further increases the armor of Riflemen, Mortar Teams, Dragonhawk Riders and Gryphon Riders.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -686,24 +686,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SunderingBlades()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 1;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSunderingBlades.blp");
-                    LevelCount = 1;
-                    LumberBase = 150;
-                    LumberIncrement = 0;
-                    Name = Levels("Sundering Blades");
-                    Race = global::Moonwell.Objects.UnitRace.Human;
-                    Requires.Set<global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.Castle, global::Moonwell.Objects.Human.Units.Blacksmith>();
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Sundering Blades");
-                    TooltipExtended = Levels("Upgrades Knights to deal increased damage to targets with Medium armor.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 1;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSunderingBlades.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 150;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Sundering Blades");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Human;
+                    Default.Requires.Set<global::Moonwell.Objects.Human.Units.LumberMill, global::Moonwell.Objects.Human.Units.Castle, global::Moonwell.Objects.Human.Units.Blacksmith>();
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Sundering Blades");
+                    Default.TooltipExtended = Levels("Upgrades Knights to deal increased damage to targets with Medium armor.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
         }

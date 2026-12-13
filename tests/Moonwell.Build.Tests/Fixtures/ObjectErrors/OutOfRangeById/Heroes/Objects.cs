@@ -10,7 +10,7 @@ namespace OutOfRangeById
     {
         public Giant()
         {
-            Set("uhpm", 600000);
+            Default.Set("uhpm", 600000);
         }
     }
 }

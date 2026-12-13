@@ -12,7 +12,7 @@ namespace Moonwell.Spells
         protected Dash()
         {
 #if !MOONWELL_LUA
-            TargetType = ChannelType.PointTarget;
+            Default.TargetType = ChannelType.PointTarget;
 #endif
         }
 

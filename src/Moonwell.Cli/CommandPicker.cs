@@ -14,6 +14,7 @@ namespace Moonwell.Tool
             ("resize", "Make this map's ground another size", new[] { "Width in tiles (32 to 480, a multiple of 32)", "Height in tiles" }),
             ("import", "Make a map project from an old map", new[] { "The map to import (.w3x or .w3m)", "Name of the project" }),
             ("import --terrain", "Show what another map's ground would replace in this map", new[] { "The map whose ground to take (.w3x or .w3m)" }),
+            ("migrate objects", "Move the object classes to declared values on Default (0.43.0), showing the changes first", Array.Empty<string>()),
             ("clean", @"Delete build\", Array.Empty<string>()),
             ("objects", "List the objects the map declares", Array.Empty<string>()),
             ("mdx", "Show the files a model uses", new[] { "The model (.mdx), a file or a game path" }),

@@ -363,21 +363,20 @@ namespace Moonwell.Testing
             Expect.Near(10f, tree.Life, "falls to a lower most");
         }
 
-        /// <summary>A destructable with no handle calls no native for its most life: a set goes to Declare and a read to DeclaredValue, which reads the value of the type its class is registered with.</summary>
+        /// <summary>A destructable with no handle calls no native for its most life or its name: a set does nothing and a read gives 0 and empty.</summary>
         public static void MaxLifeWithoutHandle(FakeWorld world)
         {
             var id = ObjectTypes.FourCC("B0rc");
-            ObjectTypes.Destructable(id, () => new RecordingGate());
+            ObjectTypes.Destructable(id, () => new TypedGate());
             world.SetTypeValue(id, "bhps", 300f);
-            var gate = new RecordingGate();
+            var gate = new TypedGate();
             world.CallsThrow = true;
             gate.MaxLife = 500f;
             var most = gate.MaxLife;
+            var name = gate.Name;
             world.CallsThrow = false;
-            Expect.Near(300f, most, "the most life its type declares");
-            Expect.Equal(2, gate.Asked.Count, "hook calls");
-            Expect.Equal("declare bhps 500", gate.Asked[0], "the set");
-            Expect.Equal("read bhps", gate.Asked[1], "the read");
+            Expect.Near(0f, most, "the most life with no handle");
+            Expect.Equal("", name, "the name with no handle");
         }
 
         /// <summary>Restore brings a dead destructable back at its most life, without the birth animation unless asked, and runs OnRestored and its components' inside the call.</summary>
@@ -469,24 +468,9 @@ namespace Moonwell.Testing
         }
     }
 
-    /// <summary>A destructable that records its declared-value hooks.</summary>
-    public class RecordingGate : Destructable
+    /// <summary>A destructable of a class registered for a type, made with no handle.</summary>
+    public class TypedGate : Destructable
     {
-        /// <summary>The hook calls, in turn, as "read" or "declare", the field id, and the value declared.</summary>
-        public List<string> Asked = new List<string>();
-
-        /// <summary>Records the read, and reads the value as Destructable does.</summary>
-        protected override T DeclaredValue<T>(string field)
-        {
-            Asked.Add("read " + field);
-            return base.DeclaredValue<T>(field);
-        }
-
-        /// <summary>Records the declared value.</summary>
-        protected override void Declare(string field, object value)
-        {
-            Asked.Add("declare " + field + " " + value);
-        }
     }
 
     /// <summary>A destructable that takes others down as it leaves.</summary>

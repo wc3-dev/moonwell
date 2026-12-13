@@ -414,7 +414,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Wolf()
                         {
-                            Icon = @"war3mapImported\Wolf.blp";
+                            Default.Icon = @"war3mapImported\Wolf.blp";
                         }
                     }
                 }

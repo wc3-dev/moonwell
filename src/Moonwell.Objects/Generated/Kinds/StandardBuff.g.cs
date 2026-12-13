@@ -6,7 +6,7 @@
 
 namespace Moonwell.Objects
 {
-    /// <summary>The fields of a buff, which every standard buff class has.</summary>
+    /// <summary>The standard buff classes: a buff has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>
     /// @CSharpLua.Ignore
     [global::Moonwell.LocalSafe]
     public abstract class StandardBuff : global::Moonwell.Buff
@@ -45,239 +45,16 @@ namespace Moonwell.Objects
 
         private global::Moonwell.Objects.Declared? declared;
 
+        private Fields? defaults;
+
         /// <summary>The declared values of this object, created on first use.</summary>
-        protected global::Moonwell.Objects.Declared Fields => declared ??= new global::Moonwell.Objects.Declared(this);
+        internal global::Moonwell.Objects.Declared Store => declared ??= new global::Moonwell.Objects.Declared(this);
 
         /// <summary>The values put on this object so far, by field id; the build reads them.</summary>
-        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;
+        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Store.Values;
 
-        /// <summary>Icon (fart).</summary>
-        [global::Moonwell.Objects.Field("fart", Label = "Icon")]
-        public string Icon
-        {
-            get { return Fields.Get<string>(this, "fart"); }
-            set { Fields.Put("fart", value); }
-        }
-
-        /// <summary>Effect (feat).</summary>
-        [global::Moonwell.Objects.Field("feat", Label = "Effect")]
-        public string Effect
-        {
-            get { return Fields.Get<string>(this, "feat"); }
-            set { Fields.Put("feat", value); }
-        }
-
-        /// <summary>Is an Effect (feff).</summary>
-        [global::Moonwell.Objects.Field("feff", Label = "Is an Effect")]
-        public bool IsAnEffect
-        {
-            get { return Fields.Get<bool>(this, "feff"); }
-            set { Fields.Put("feff", value); }
-        }
-
-        /// <summary>Effect Sound (Looping) (fefl).</summary>
-        [global::Moonwell.Objects.Field("fefl", Label = "Effect Sound (Looping)")]
-        public string EffectSoundLooping
-        {
-            get { return Fields.Get<string>(this, "fefl"); }
-            set { Fields.Put("fefl", value); }
-        }
-
-        /// <summary>Effect Sound (fefs).</summary>
-        [global::Moonwell.Objects.Field("fefs", Label = "Effect Sound")]
-        public string EffectSound
-        {
-            get { return Fields.Get<string>(this, "fefs"); }
-            set { Fields.Put("fefs", value); }
-        }
-
-        /// <summary>Effect Attachment Point (feft), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("feft", Label = "Effect Attachment Point")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string EffectAttachmentPoint
-        {
-            get { return Fields.Get<string>(this, "feft"); }
-            set { Fields.Put("feft", value); }
-        }
-
-        /// <summary>Lightning (flig).</summary>
-        [global::Moonwell.Objects.Field("flig", Label = "Lightning")]
-        public global::Moonwell.Objects.LightningEffect Lightning
-        {
-            get { return Fields.Get<global::Moonwell.Objects.LightningEffect>(this, "flig"); }
-            set { Fields.Put("flig", value); }
-        }
-
-        /// <summary>Missile Arc (fmac), 0 to 1.</summary>
-        [global::Moonwell.Objects.Field("fmac", Label = "Missile Arc")]
-        [global::Moonwell.Objects.Limits(0, 1)]
-        public float MissileArc
-        {
-            get { return Fields.Get<float>(this, "fmac"); }
-            set { Fields.Put("fmac", value); }
-        }
-
-        /// <summary>Missile Art (fmat).</summary>
-        [global::Moonwell.Objects.Field("fmat", Label = "Missile Art")]
-        public string MissileArt
-        {
-            get { return Fields.Get<string>(this, "fmat"); }
-            set { Fields.Put("fmat", value); }
-        }
-
-        /// <summary>Missile Homing Enabled (fmho).</summary>
-        [global::Moonwell.Objects.Field("fmho", Label = "Missile Homing Enabled")]
-        public bool MissileHomingEnabled
-        {
-            get { return Fields.Get<bool>(this, "fmho"); }
-            set { Fields.Put("fmho", value); }
-        }
-
-        /// <summary>Missile Speed (fmsp), 0 to 10000.</summary>
-        [global::Moonwell.Objects.Field("fmsp", Label = "Missile Speed")]
-        [global::Moonwell.Objects.Limits(0, 10000)]
-        public int MissileSpeed
-        {
-            get { return Fields.Get<int>(this, "fmsp"); }
-            set { Fields.Put("fmsp", value); }
-        }
-
-        /// <summary>Name (Editor Only) (fnam).</summary>
-        [global::Moonwell.Objects.Field("fnam", Label = "Name (Editor Only)")]
-        public string Name
-        {
-            get { return Fields.Get<string>(this, "fnam"); }
-            set { Fields.Put("fnam", value); }
-        }
-
-        /// <summary>Editor Suffix (fnsf), at most 50 characters.</summary>
-        [global::Moonwell.Objects.Field("fnsf", Label = "Editor Suffix")]
-        [global::Moonwell.Objects.MaxLength(50)]
-        public string EditorSuffix
-        {
-            get { return Fields.Get<string>(this, "fnsf"); }
-            set { Fields.Put("fnsf", value); }
-        }
-
-        /// <summary>Race (frac).</summary>
-        [global::Moonwell.Objects.Field("frac", Label = "Race")]
-        public global::Moonwell.Objects.UnitRace Race
-        {
-            get { return Fields.Get<global::Moonwell.Objects.UnitRace>(this, "frac"); }
-            set { Fields.Put("frac", value); }
-        }
-
-        /// <summary>Special (fsat).</summary>
-        [global::Moonwell.Objects.Field("fsat", Label = "Special")]
-        public string Special
-        {
-            get { return Fields.Get<string>(this, "fsat"); }
-            set { Fields.Put("fsat", value); }
-        }
-
-        /// <summary>Required Spell Detail (fspd).</summary>
-        [global::Moonwell.Objects.Field("fspd", Label = "Required Spell Detail")]
-        public global::Moonwell.Objects.SpellDetail RequiredSpellDetail
-        {
-            get { return Fields.Get<global::Moonwell.Objects.SpellDetail>(this, "fspd"); }
-            set { Fields.Put("fspd", value); }
-        }
-
-        /// <summary>Special Attachment Point (fspt), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fspt", Label = "Special Attachment Point")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string SpecialAttachmentPoint
-        {
-            get { return Fields.Get<string>(this, "fspt"); }
-            set { Fields.Put("fspt", value); }
-        }
-
-        /// <summary>Target Attachment Point 1 (fta0), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta0", Label = "Target Attachment Point 1")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint1
-        {
-            get { return Fields.Get<string>(this, "fta0"); }
-            set { Fields.Put("fta0", value); }
-        }
-
-        /// <summary>Target Attachment Point 2 (fta1), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta1", Label = "Target Attachment Point 2")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint2
-        {
-            get { return Fields.Get<string>(this, "fta1"); }
-            set { Fields.Put("fta1", value); }
-        }
-
-        /// <summary>Target Attachment Point 3 (fta2), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta2", Label = "Target Attachment Point 3")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint3
-        {
-            get { return Fields.Get<string>(this, "fta2"); }
-            set { Fields.Put("fta2", value); }
-        }
-
-        /// <summary>Target Attachment Point 4 (fta3), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta3", Label = "Target Attachment Point 4")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint4
-        {
-            get { return Fields.Get<string>(this, "fta3"); }
-            set { Fields.Put("fta3", value); }
-        }
-
-        /// <summary>Target Attachment Point 5 (fta4), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta4", Label = "Target Attachment Point 5")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint5
-        {
-            get { return Fields.Get<string>(this, "fta4"); }
-            set { Fields.Put("fta4", value); }
-        }
-
-        /// <summary>Target Attachment Point 6 (fta5), at most 32 entries.</summary>
-        [global::Moonwell.Objects.Field("fta5", Label = "Target Attachment Point 6")]
-        [global::Moonwell.Objects.MaxEntries(32)]
-        public string TargetAttachmentPoint6
-        {
-            get { return Fields.Get<string>(this, "fta5"); }
-            set { Fields.Put("fta5", value); }
-        }
-
-        /// <summary>Target Attachments (ftac), 0 to 6.</summary>
-        [global::Moonwell.Objects.Field("ftac", Label = "Target Attachments")]
-        [global::Moonwell.Objects.Limits(0, 6)]
-        public int TargetAttachments
-        {
-            get { return Fields.Get<int>(this, "ftac"); }
-            set { Fields.Put("ftac", value); }
-        }
-
-        /// <summary>Target (ftat).</summary>
-        [global::Moonwell.Objects.Field("ftat", Label = "Target")]
-        public string Target
-        {
-            get { return Fields.Get<string>(this, "ftat"); }
-            set { Fields.Put("ftat", value); }
-        }
-
-        /// <summary>Tooltip (ftip).</summary>
-        [global::Moonwell.Objects.Field("ftip", Label = "Tooltip")]
-        public string Tooltip
-        {
-            get { return Fields.Get<string>(this, "ftip"); }
-            set { Fields.Put("ftip", value); }
-        }
-
-        /// <summary>Tooltip - Extended (fube).</summary>
-        [global::Moonwell.Objects.Field("fube", Label = "Tooltip - Extended")]
-        public string TooltipExtended
-        {
-            get { return Fields.Get<string>(this, "fube"); }
-            set { Fields.Put("fube", value); }
-        }
+        /// <summary>The values of the type: its declared class sets them here in its constructor, and everything reads them here. The members of the object itself are always the object's own.</summary>
+        public Fields Default => defaults ??= new Fields(this);
 
         /// <summary>Makes the values of a field that has one for each level, level 1 first.</summary>
         protected static global::Moonwell.Objects.Levels<T> Levels<T>(params T[] values)
@@ -291,16 +68,260 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
-        public void Set(string field, object value)
+        /// <summary>The values of a standard buff class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+        /// @CSharpLua.Ignore
+        public class Fields
         {
-            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardBuff", fieldTypes, this, field, value));
-        }
+            internal Fields(StandardBuff owner)
+            {
+                Owner = owner;
+            }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
-        public void Set(string field, int level, object value)
-        {
-            Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardBuff", fieldTypes, this, field, level, value));
+            /// <summary>The object whose values these are.</summary>
+            internal StandardBuff Owner { get; }
+
+            /// <summary>The object's declared values.</summary>
+            internal global::Moonwell.Objects.Declared Store => Owner.Store;
+
+            /// <summary>Icon (fart).</summary>
+            [global::Moonwell.Objects.Field("fart", Label = "Icon")]
+            public string Icon
+            {
+                get { return Store.Get<string>(Owner, "fart"); }
+                set { Store.Put("fart", value); }
+            }
+
+            /// <summary>Effect (feat).</summary>
+            [global::Moonwell.Objects.Field("feat", Label = "Effect")]
+            public string Effect
+            {
+                get { return Store.Get<string>(Owner, "feat"); }
+                set { Store.Put("feat", value); }
+            }
+
+            /// <summary>Is an Effect (feff).</summary>
+            [global::Moonwell.Objects.Field("feff", Label = "Is an Effect")]
+            public bool IsAnEffect
+            {
+                get { return Store.Get<bool>(Owner, "feff"); }
+                set { Store.Put("feff", value); }
+            }
+
+            /// <summary>Effect Sound (Looping) (fefl).</summary>
+            [global::Moonwell.Objects.Field("fefl", Label = "Effect Sound (Looping)")]
+            public string EffectSoundLooping
+            {
+                get { return Store.Get<string>(Owner, "fefl"); }
+                set { Store.Put("fefl", value); }
+            }
+
+            /// <summary>Effect Sound (fefs).</summary>
+            [global::Moonwell.Objects.Field("fefs", Label = "Effect Sound")]
+            public string EffectSound
+            {
+                get { return Store.Get<string>(Owner, "fefs"); }
+                set { Store.Put("fefs", value); }
+            }
+
+            /// <summary>Effect Attachment Point (feft), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("feft", Label = "Effect Attachment Point")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string EffectAttachmentPoint
+            {
+                get { return Store.Get<string>(Owner, "feft"); }
+                set { Store.Put("feft", value); }
+            }
+
+            /// <summary>Lightning (flig).</summary>
+            [global::Moonwell.Objects.Field("flig", Label = "Lightning")]
+            public global::Moonwell.Objects.LightningEffect Lightning
+            {
+                get { return Store.Get<global::Moonwell.Objects.LightningEffect>(Owner, "flig"); }
+                set { Store.Put("flig", value); }
+            }
+
+            /// <summary>Missile Arc (fmac), 0 to 1.</summary>
+            [global::Moonwell.Objects.Field("fmac", Label = "Missile Arc")]
+            [global::Moonwell.Objects.Limits(0, 1)]
+            public float MissileArc
+            {
+                get { return Store.Get<float>(Owner, "fmac"); }
+                set { Store.Put("fmac", value); }
+            }
+
+            /// <summary>Missile Art (fmat).</summary>
+            [global::Moonwell.Objects.Field("fmat", Label = "Missile Art")]
+            public string MissileArt
+            {
+                get { return Store.Get<string>(Owner, "fmat"); }
+                set { Store.Put("fmat", value); }
+            }
+
+            /// <summary>Missile Homing Enabled (fmho).</summary>
+            [global::Moonwell.Objects.Field("fmho", Label = "Missile Homing Enabled")]
+            public bool MissileHomingEnabled
+            {
+                get { return Store.Get<bool>(Owner, "fmho"); }
+                set { Store.Put("fmho", value); }
+            }
+
+            /// <summary>Missile Speed (fmsp), 0 to 10000.</summary>
+            [global::Moonwell.Objects.Field("fmsp", Label = "Missile Speed")]
+            [global::Moonwell.Objects.Limits(0, 10000)]
+            public int MissileSpeed
+            {
+                get { return Store.Get<int>(Owner, "fmsp"); }
+                set { Store.Put("fmsp", value); }
+            }
+
+            /// <summary>Name (Editor Only) (fnam).</summary>
+            [global::Moonwell.Objects.Field("fnam", Label = "Name (Editor Only)")]
+            public string Name
+            {
+                get { return Store.Get<string>(Owner, "fnam"); }
+                set { Store.Put("fnam", value); }
+            }
+
+            /// <summary>Editor Suffix (fnsf), at most 50 characters.</summary>
+            [global::Moonwell.Objects.Field("fnsf", Label = "Editor Suffix")]
+            [global::Moonwell.Objects.MaxLength(50)]
+            public string EditorSuffix
+            {
+                get { return Store.Get<string>(Owner, "fnsf"); }
+                set { Store.Put("fnsf", value); }
+            }
+
+            /// <summary>Race (frac).</summary>
+            [global::Moonwell.Objects.Field("frac", Label = "Race")]
+            public global::Moonwell.Objects.UnitRace Race
+            {
+                get { return Store.Get<global::Moonwell.Objects.UnitRace>(Owner, "frac"); }
+                set { Store.Put("frac", value); }
+            }
+
+            /// <summary>Special (fsat).</summary>
+            [global::Moonwell.Objects.Field("fsat", Label = "Special")]
+            public string Special
+            {
+                get { return Store.Get<string>(Owner, "fsat"); }
+                set { Store.Put("fsat", value); }
+            }
+
+            /// <summary>Required Spell Detail (fspd).</summary>
+            [global::Moonwell.Objects.Field("fspd", Label = "Required Spell Detail")]
+            public global::Moonwell.Objects.SpellDetail RequiredSpellDetail
+            {
+                get { return Store.Get<global::Moonwell.Objects.SpellDetail>(Owner, "fspd"); }
+                set { Store.Put("fspd", value); }
+            }
+
+            /// <summary>Special Attachment Point (fspt), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fspt", Label = "Special Attachment Point")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string SpecialAttachmentPoint
+            {
+                get { return Store.Get<string>(Owner, "fspt"); }
+                set { Store.Put("fspt", value); }
+            }
+
+            /// <summary>Target Attachment Point 1 (fta0), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta0", Label = "Target Attachment Point 1")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint1
+            {
+                get { return Store.Get<string>(Owner, "fta0"); }
+                set { Store.Put("fta0", value); }
+            }
+
+            /// <summary>Target Attachment Point 2 (fta1), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta1", Label = "Target Attachment Point 2")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint2
+            {
+                get { return Store.Get<string>(Owner, "fta1"); }
+                set { Store.Put("fta1", value); }
+            }
+
+            /// <summary>Target Attachment Point 3 (fta2), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta2", Label = "Target Attachment Point 3")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint3
+            {
+                get { return Store.Get<string>(Owner, "fta2"); }
+                set { Store.Put("fta2", value); }
+            }
+
+            /// <summary>Target Attachment Point 4 (fta3), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta3", Label = "Target Attachment Point 4")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint4
+            {
+                get { return Store.Get<string>(Owner, "fta3"); }
+                set { Store.Put("fta3", value); }
+            }
+
+            /// <summary>Target Attachment Point 5 (fta4), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta4", Label = "Target Attachment Point 5")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint5
+            {
+                get { return Store.Get<string>(Owner, "fta4"); }
+                set { Store.Put("fta4", value); }
+            }
+
+            /// <summary>Target Attachment Point 6 (fta5), at most 32 entries.</summary>
+            [global::Moonwell.Objects.Field("fta5", Label = "Target Attachment Point 6")]
+            [global::Moonwell.Objects.MaxEntries(32)]
+            public string TargetAttachmentPoint6
+            {
+                get { return Store.Get<string>(Owner, "fta5"); }
+                set { Store.Put("fta5", value); }
+            }
+
+            /// <summary>Target Attachments (ftac), 0 to 6.</summary>
+            [global::Moonwell.Objects.Field("ftac", Label = "Target Attachments")]
+            [global::Moonwell.Objects.Limits(0, 6)]
+            public int TargetAttachments
+            {
+                get { return Store.Get<int>(Owner, "ftac"); }
+                set { Store.Put("ftac", value); }
+            }
+
+            /// <summary>Target (ftat).</summary>
+            [global::Moonwell.Objects.Field("ftat", Label = "Target")]
+            public string Target
+            {
+                get { return Store.Get<string>(Owner, "ftat"); }
+                set { Store.Put("ftat", value); }
+            }
+
+            /// <summary>Tooltip (ftip).</summary>
+            [global::Moonwell.Objects.Field("ftip", Label = "Tooltip")]
+            public string Tooltip
+            {
+                get { return Store.Get<string>(Owner, "ftip"); }
+                set { Store.Put("ftip", value); }
+            }
+
+            /// <summary>Tooltip - Extended (fube).</summary>
+            [global::Moonwell.Objects.Field("fube", Label = "Tooltip - Extended")]
+            public string TooltipExtended
+            {
+                get { return Store.Get<string>(Owner, "fube"); }
+                set { Store.Put("fube", value); }
+            }
+
+            /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given the fields can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+            public void Set(string field, object value)
+            {
+                Store.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardBuff", fieldTypes, Owner, field, value));
+            }
+
+            /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+            public void Set(string field, int level, object value)
+            {
+                Store.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardBuff", fieldTypes, Owner, field, level, value));
+            }
         }
     }
 }

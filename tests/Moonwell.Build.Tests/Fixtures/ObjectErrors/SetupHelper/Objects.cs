@@ -10,17 +10,17 @@ namespace SetupHelper
     // Setup that classes with different bases share: methods that set declared fields, which only constructors call.
     public static class Clan
     {
-        public static void Look(StandardUnit unit, string name, int gold)
+        public static void Look(StandardUnit.Fields fields, string name, int gold)
         {
-            unit.Name = "Clan " + name;
-            Cost(unit, gold);
-            unit.Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
+            fields.Name = "Clan " + name;
+            Cost(fields, gold);
+            fields.Abilities.Add<Moonwell.Objects.Human.Abilities.Defend>();
         }
 
         // One helper calls another.
-        private static void Cost(StandardUnit unit, int gold)
+        private static void Cost(StandardUnit.Fields fields, int gold)
         {
-            unit.GoldCost = gold;
+            fields.GoldCost = gold;
         }
     }
 
@@ -28,7 +28,7 @@ namespace SetupHelper
     {
         public Guard()
         {
-            Clan.Look(this, "Guard", 111);
+            Clan.Look(Default, "Guard", 111);
         }
     }
 
@@ -36,9 +36,9 @@ namespace SetupHelper
     {
         public Gunner()
         {
-            // A lambda inside a constructor counts as the constructor, for a call as for a set.
-            System.Action look = () => Clan.Look(this, "Gunner", 222);
-            look();
+            // A local function inside a constructor counts as the constructor, for a call as for a set.
+            void Look() => Clan.Look(Default, "Gunner", 222);
+            Look();
         }
     }
 }

@@ -665,7 +665,7 @@ namespace Moonwell.Testing
             Expect.Equal("Captain", unit.GivenName, "a gone unit's last name set");
         }
 
-        /// <summary>A unit's icon is its type's, read inside Local.For: a morph changes it, a set on a unit in the game calls nothing, and a gone unit gives its last type's.</summary>
+        /// <summary>A unit's icon is its type's, read inside Local.For: a morph changes it, there is no setter, and a gone unit gives its last type's.</summary>
         public static void IconRead(FakeWorld world)
         {
             var footman = ObjectTypes.FourCC("hfoo");
@@ -680,10 +680,7 @@ namespace Moonwell.Testing
             Local.For(Player.Get(0), () => seen = unit.Icon);
             Expect.Equal("BTNFootman", seen, "the type's icon");
 
-            unit.Icon = "BTNOther";
-            Local.For(Player.Get(0), () => seen = unit.Icon);
-            Expect.Equal("BTNFootman", seen, "a set on a unit in the game changes nothing");
-            Expect.Equal(0, world.UnitCalls.Count, "the set called nothing");
+            Expect.Equal(0, world.UnitCalls.Count, "the read called nothing that changes the unit");
 
             world.MorphUnit(handle, knight);
             Local.For(Player.Get(0), () => seen = unit.Icon);
@@ -1213,7 +1210,7 @@ namespace Moonwell.Testing
             Expect.Near(1.0f, untouched.Scale, "an unset scale outside");
         }
 
-        /// <summary>A read, after a unit, item or destructable left the game, of a member Moonwell kept no value for is reported in a development build, once; one read or set while it was in the game is not, nor one on a default object (decision 270).</summary>
+        /// <summary>A read, after a unit, item or destructable left the game, of a member Moonwell kept no value for is reported in a development build, once; one read or set while it was in the game is not (decision 270).</summary>
         public static void UnkeptReadReported(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
@@ -1225,8 +1222,7 @@ namespace Moonwell.Testing
 
             Expect.Near(10.0f, unit.X, "the x read before");
             Expect.Near(45.0f, unit.Facing, "the facing set before");
-            Expect.Near(0.0f, unit.Default.Facing, "a default object's facing");
-            Expect.Equal(before, world.Printed.Count, "a value read or set before is not reported, nor a default object's");
+            Expect.Equal(before, world.Printed.Count, "a value read or set before is not reported");
 
             // One line reads it both times, as a report is counted by the line it comes from.
             float ReadY() => unit.Y;
@@ -1310,24 +1306,25 @@ namespace Moonwell.Testing
             Expect.Equal(keep, unit.TypeId, "a gone unit reads the type it last had, though it was never read while it had it");
         }
 
-        /// <summary>A unit's default object reads its type's declared values, whatever the unit's own are now.</summary>
+        /// <summary>A unit's default reads its type's declared values, whatever the unit's own are now, and is no unit: a hero's is a HeroDefault.</summary>
         public static void DefaultReadsTypeValues(FakeWorld world)
         {
             var paladin = ObjectTypes.FourCC("Hpal");
             world.SetTypeValue(paladin, "umpm", 300);
+            world.SetTypeValue(paladin, "ustr", 22);
             var unit = Unit.Of(world.NewUnit(paladin, hero: true))!;
 
             unit.MaxMana = 50.0f;
 
             Expect.Near(50.0f, unit.MaxMana, "the unit's own most mana");
             Expect.Near(300.0f, unit.Default.MaxMana, "the default's most mana");
-            Expect.True(unit.Default is Hero, "a hero's default object is a Hero");
+            Expect.True(unit.Default is HeroDefault, "a hero's default is a HeroDefault");
+            Expect.Equal(22, ((HeroDefault)unit.Default).Strength, "the hero default's strength");
+            Expect.Equal(1, unit.Default.Level, "a hero's default level");
             Expect.Equal(paladin, unit.Default.TypeId, "the default's type id");
-            Expect.True(unit.Default.IsGone, "the default object is gone");
-            Expect.True(unit.Default.Handle == null, "the default object has no handle");
         }
 
-        /// <summary>There is one default object per type: units of a type share it, a registered class's is made by its maker and is the one Default gives for the class, and a class never registered has one of its own.</summary>
+        /// <summary>There is one default per type: units of a type share it, a registered class's is made by its maker and is the one Default gives for the class, and a class never registered has one of its own.</summary>
         public static void DefaultOncePerType(FakeWorld world)
         {
             var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
@@ -1335,29 +1332,84 @@ namespace Moonwell.Testing
             var knight = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni")))!;
             Expect.Same(footman.Default, other.Default, "two footmen's default");
             Expect.True(!object.ReferenceEquals(footman.Default, knight.Default), "a knight's default is its own");
-            Expect.Equal("Unit", Names.NameOf(footman.Default), "a footman's default is a plain Unit");
+            Expect.Equal("UnitDefault", Names.NameOf(footman.Default), "a footman's default reads the type");
 
             ObjectTypes.Unit(ObjectTypes.FourCC("H001"), () => new TestHero());
             var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("H001"), hero: true))!;
-            var declared = Unit.Default<TestHero>();
+            var declared = Hero.DefaultOf<TestHero>();
             Expect.Same(declared, hero.Default, "a registered class's default and its unit's");
             Expect.Same(declared, new TestHero().Default, "the default of a TestHero made with no handle");
-            Expect.Same(declared, declared.Default, "the default's own default");
+            Expect.Same(declared, Unit.DefaultOf<TestHero>(), "the class's default from Unit and from Hero");
             Expect.Equal(ObjectTypes.FourCC("H001"), declared.TypeId, "the registered default's type id");
 
-            var unregistered = Unit.Default<Unregistered>();
-            Expect.Same(unregistered, Unit.Default<Unregistered>(), "an unregistered class's default asked again");
-            Expect.Same(unregistered, unregistered.Default, "the unregistered default's own default");
-            Expect.True(unregistered.IsGone, "the unregistered default is gone");
+            var unregistered = Unit.DefaultOf<Unregistered>();
+            Expect.Same(unregistered, Unit.DefaultOf<Unregistered>(), "an unregistered class's default asked again");
+            Expect.Equal(0, unregistered.TypeId, "the unregistered default has no type id");
 
             ObjectTypes.Item(ObjectTypes.FourCC("I001"), () => new TestOrb());
             var orb = Item.Of(world.NewItem(ObjectTypes.FourCC("I001")))!;
-            Expect.Same(Item.Default<TestOrb>(), orb.Default, "a registered item class's default and its item's");
-            Expect.True(orb.Default is TestOrb, "the orb's default is a TestOrb");
+            Expect.Same(Item.DefaultOf<TestOrb>(), orb.Default, "a registered item class's default and its item's");
             var potion = Item.Of(world.NewItem(ObjectTypes.FourCC("phea")))!;
             Expect.Same(potion.Default, Item.Of(world.NewItem(ObjectTypes.FourCC("phea")))!.Default, "two potions' default");
-            Expect.Equal("Item", Names.NameOf(potion.Default), "a potion's default is a plain Item");
-            Expect.True(potion.Default.IsGone && potion.Default.Handle == null, "the potion's default is gone, with no handle");
+            Expect.Equal("ItemDefault", Names.NameOf(potion.Default), "a potion's default reads the type");
+            Expect.Equal(ObjectTypes.FourCC("phea"), potion.Default.TypeId, "the potion default's type id");
+        }
+
+        /// <summary>A unit class whose constructor counts the objects made of it.</summary>
+        private class CountedUnit : Unit
+        {
+            /// <summary>The constructions so far.</summary>
+            public static int Made;
+
+            /// <summary>Counts.</summary>
+            public CountedUnit()
+            {
+                Made++;
+            }
+        }
+
+        /// <summary>A class under CountedUnit, which runs its constructor too.</summary>
+        private sealed class CountedVeteran : CountedUnit
+        {
+        }
+
+        /// <summary>
+        /// When a class's constructor runs, as the game's Lua and .NET both run it: when the class is registered (once, on an object that
+        /// is not kept), for each unit made, and once more, on an object that is not kept, for the first read of the class's default
+        /// through a plain Unit (Default, TypeDefault, Unit.DefaultOf&lt;T&gt;()); never for a later read, nor for a unit type no class
+        /// declares. A class under another runs its base's constructor too.
+        /// </summary>
+        public static void DefaultConstructorRuns(FakeWorld world)
+        {
+            var type = ObjectTypes.FourCC("h0c1");
+            var under = ObjectTypes.FourCC("h0c2");
+            CountedUnit.Made = 0;
+
+            ObjectTypes.Unit(type, () => new CountedUnit());
+            Expect.Equal(1, CountedUnit.Made, "registering a class runs its constructor once");
+            ObjectTypes.Unit(under, () => new CountedVeteran());
+            Expect.Equal(2, CountedUnit.Made, "registering the class under it runs the base's constructor once more");
+
+            var first = Unit.Of(world.NewUnit(type))!;
+            var second = Unit.Of(world.NewUnit(type))!;
+            Expect.Equal(4, CountedUnit.Made, "a constructor runs for each unit");
+
+            Expect.Near(0.0f, first.Default.MaxLife, "a default");
+            Expect.Equal(5, CountedUnit.Made, "the first read of the class's default runs its constructor once");
+            Expect.Near(0.0f, second.Default.MaxLife, "another unit's default");
+            Expect.Near(0.0f, first.TypeDefault.MaxLife, "the type's default");
+            Expect.Near(0.0f, Unit.DefaultOf<CountedUnit>().MaxLife, "the class's default");
+            Expect.Equal(5, CountedUnit.Made, "a later read of it runs none");
+
+            var veteran = Unit.Of(world.NewUnit(under))!;
+            Expect.Equal(6, CountedUnit.Made, "a unit of the class under it runs the base's constructor once");
+            Expect.Same(veteran.Default, Unit.DefaultOf<CountedVeteran>(), "the class under it has a default of its own");
+            Expect.Equal(7, CountedUnit.Made, "its first default read runs the base's constructor once more");
+
+            Expect.Equal(type, Unit.DefaultOf<CountedUnit>().TypeId, "the first class's default is still its own");
+            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Expect.Near(0.0f, footman.Default.MaxLife, "a type no class declares");
+            Expect.Equal(7, CountedUnit.Made, "its default runs no constructor");
         }
 
         /// <summary>The default object of a unit the runtime or the game has removed still reads its type's values, not the unit's last ones.</summary>
@@ -1382,40 +1434,34 @@ namespace Moonwell.Testing
             Expect.Near(420.0f, vanished.Default.MaxLife, "the vanished unit's default after the sweep");
         }
 
-        /// <summary>A default object is gone, so its live actions call no native and change nothing.</summary>
-        public static void DefaultLiveActionsDoNothing(FakeWorld world)
+        /// <summary>A default is values only: reading one calls no native and makes no unit, and it never changes the unit it came from.</summary>
+        public static void DefaultMakesNoUnit(FakeWorld world)
         {
-            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
-            var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true))!;
+            var id = ObjectTypes.FourCC("h0lv");
+            world.SetTypeValue(id, "uhpm", 600);
+            ObjectTypes.Unit(id, () => new LeavingUnit());
+            var unit = Unit.Of(world.NewUnit(id))!;
             var item = Item.Of(world.NewItem(ObjectTypes.FourCC("phea")))!;
-            var unitDefault = unit.Default;
-            var heroDefault = hero.Default;
+            var units = world.RemovedUnits.Count;
+            TestLog.Lines.Clear();
+            // Which type a unit or an item is takes the game's word; the values of its default do not.
+            var typeDefault = unit.TypeDefault;
             var itemDefault = item.Default;
             world.CallsThrow = true;
 
-            unitDefault.Kill();
-            unitDefault.Life = 0.0f;
-            unitDefault.MoveTo(10.0f, 20.0f);
-            unitDefault.PlaceAt(10.0f, 20.0f);
-            unitDefault.Facing = 90.0f;
-            unitDefault.IsPaused = true;
-            unitDefault.Tint(1, 2, 3);
-            var ordered = unitDefault.Order("stop");
-            heroDefault.Experience = 500;
-            heroDefault.SetLevel(5);
-            var revived = heroDefault.Revive(0.0f, 0.0f);
-            itemDefault.MoveTo(10.0f, 20.0f);
-            itemDefault.Owner = Player.Get(1);
+            var life = unit.Default.MaxLife;
+            var again = typeDefault.MaxLife;
+            var charges = itemDefault.Charges;
 
             world.CallsThrow = false;
-            Expect.True(!ordered, "an order to the default object");
-            Expect.True(!revived, "a revive of the default hero");
-            Expect.True(!unitDefault.IsAlive, "the default object is not alive");
-            Expect.True(!unitDefault.HasEnded, "the default object has not ended");
-            Expect.Equal(0, world.KillCalls, "calls to the game's KillUnit");
+            Expect.Near(600.0f, life, "the default's most life");
+            Expect.Near(600.0f, again, "the type's default's most life");
+            Expect.Equal(0, charges, "an item type the table does not hold");
+            Expect.Equal(0, TestLog.Lines.Count, "OnLeave runs");
+            Expect.Equal(0, world.Logged.Count, "errors reported");
+            Expect.Equal(units, world.RemovedUnits.Count, "units the game was asked to remove");
+            Expect.Same(unit, Unit.Of(unit.Handle), "the unit is still known");
             Expect.True(unit.IsAlive, "the unit is still alive");
-            Expect.Equal(0, world.HeroCalls.Count, "calls that changed a hero");
-            Expect.Equal(0, world.ItemCalls.Count, "calls that changed an item");
         }
 
         /// <summary>A unit that logs when it leaves.</summary>
@@ -1426,30 +1472,6 @@ namespace Moonwell.Testing
             {
                 TestLog.Lines.Add("leave");
             }
-        }
-
-        /// <summary>Remove on a default object does nothing: it is not in the game, so it does not end, its OnLeave does not run and nothing is forgotten or removed.</summary>
-        public static void DefaultRemoveDoesNothing(FakeWorld world)
-        {
-            ObjectTypes.Unit(ObjectTypes.FourCC("h0lv"), () => new LeavingUnit());
-            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h0lv")))!;
-            var item = Item.Of(world.NewItem(ObjectTypes.FourCC("phea")))!;
-            var unitDefault = unit.Default;
-            var itemDefault = item.Default;
-            TestLog.Lines.Clear();
-            world.CallsThrow = true;
-
-            unitDefault.Remove();
-            itemDefault.Remove();
-
-            world.CallsThrow = false;
-            Expect.True(!unitDefault.HasEnded, "the default unit has not ended");
-            Expect.True(!itemDefault.HasEnded, "the default item has not ended");
-            Expect.Equal(0, TestLog.Lines.Count, "OnLeave runs");
-            Expect.Equal(0, world.Logged.Count, "errors reported");
-            Expect.Equal(0, world.RemovedUnits.Count + world.RemovedItems.Count, "objects the game was asked to remove");
-            Expect.Same(unit, Unit.Of(unit.Handle), "the unit is still known");
-            Expect.Same(unitDefault, unit.Default, "the default after the remove");
         }
 
         /// <summary>A unit whose constructor reads its own default object.</summary>
@@ -1468,7 +1490,7 @@ namespace Moonwell.Testing
             /// <summary>Reads the class's default's most life.</summary>
             public ReadsDefaultOfClass()
             {
-                MaxMana = Unit.Default<ReadsDefaultOfClass>().MaxLife;
+                MaxMana = Unit.DefaultOf<ReadsDefaultOfClass>().MaxLife;
             }
         }
 
@@ -1493,7 +1515,7 @@ namespace Moonwell.Testing
         public static void DefaultReadInItsConstructor(FakeWorld world)
         {
             ExpectReadWhileMade("ReadsDefault", () => new ReadsDefault(), "Default in the constructor of a class not registered");
-            ExpectReadWhileMade("ReadsDefaultOfClass", () => Unit.Default<ReadsDefaultOfClass>(), "Unit.Default<T>() in T's constructor");
+            ExpectReadWhileMade("ReadsDefaultOfClass", () => Unit.DefaultOf<ReadsDefaultOfClass>(), "Unit.DefaultOf<T>() in T's constructor");
 
             // A registration reports its constructor's error, so the classes after it still register.
             var before = world.Logged.Count;
@@ -1509,12 +1531,12 @@ namespace Moonwell.Testing
         private sealed class ReadsLaterDefault : Unit
         {
             /// <summary>The default object the last constructor read.</summary>
-            public static Unit? Seen;
+            public static UnitDefault? Seen;
 
             /// <summary>Reads RegisteredLater's default object.</summary>
             public ReadsLaterDefault()
             {
-                Seen = Unit.Default<RegisteredLater>();
+                Seen = Unit.DefaultOf<RegisteredLater>();
             }
         }
 
@@ -1540,8 +1562,8 @@ namespace Moonwell.Testing
             });
 
             var seen = ReadsLaterDefault.Seen;
-            Expect.True(seen is RegisteredLater, "the default read is a RegisteredLater");
-            Expect.Same(seen, Unit.Default<RegisteredLater>(), "the class's default");
+            Expect.True(seen != null, "the default was read");
+            Expect.Same(seen, Unit.DefaultOf<RegisteredLater>(), "the class's default");
             Expect.Same(seen, Unit.Of(world.NewUnit(later))!.Default, "the default of a unit of the type");
             Expect.Equal(later, seen!.TypeId, "the default's type id");
         }
@@ -1559,11 +1581,10 @@ namespace Moonwell.Testing
             ObjectTypes.Unit(later, () => new RegisteredLater());
 
             var seen = ReadsLaterDefault.Seen;
-            Expect.True(seen is RegisteredLater, "the default read is a RegisteredLater");
-            Expect.Same(seen, Unit.Default<RegisteredLater>(), "the class's default");
+            Expect.True(seen != null, "the default was read");
+            Expect.Same(seen, Unit.DefaultOf<RegisteredLater>(), "the class's default");
             Expect.Same(seen, Unit.Of(world.NewUnit(later))!.Default, "the default of a unit of the type");
             Expect.Equal(later, seen!.TypeId, "the default's type id");
-            Expect.True(seen.IsGone, "the default is gone");
         }
 
         /// <summary>A unit class that is never registered, whose default is first asked for from an object of it.</summary>
@@ -1571,21 +1592,71 @@ namespace Moonwell.Testing
         {
         }
 
+        /// <summary>A kind base as Moonwell.Objects writes one: <c>Default</c> hidden by a view of the class's values over this object, so two objects of a class have two views.</summary>
+        private class ViewedUnit : Unit
+        {
+            private ViewedFields? view;
+
+            public new ViewedFields Default => view ??= new ViewedFields(this);
+
+            protected internal override UnitDefault? DeclaredDefault() => Default;
+        }
+
+        private sealed class ViewedFields : UnitDefault
+        {
+            public ViewedFields(Unit owner)
+                : base(owner)
+            {
+            }
+        }
+
+        private sealed class ViewedFootman : ViewedUnit
+        {
+        }
+
+        private sealed class ViewedKnight : ViewedUnit
+        {
+        }
+
+        /// <summary>A class's default is one thing: any two reads of it are equal, also from two objects of the class and from the class, for == and !=, Equals and a key of a dictionary, and the default of another class is not equal to it.</summary>
+        public static void DefaultsOfOneClassAreEqual(FakeWorld world)
+        {
+            var first = new ViewedFootman();
+            var second = new ViewedFootman();
+            Unit core = first;
+            Expect.True(first.Default == first.Default, "one object's default read twice");
+            Expect.True(first.Default == second.Default, "the default of two objects of a class");
+            Expect.True(first.Default == core.Default, "the kind base's default and the core's");
+            Expect.True(first.Default == Unit.DefaultOf<ViewedFootman>(), "an object's default and the class's");
+            Expect.True(Unit.DefaultOf<ViewedFootman>() == Unit.DefaultOf<ViewedFootman>(), "the class's default read twice");
+            Expect.True(first.Default.Equals(second.Default), "Equals of the defaults of two objects");
+            Expect.True(!(first.Default != second.Default), "!= of the defaults of two objects");
+            Expect.True(first.Default.GetHashCode() == second.Default.GetHashCode(), "one hash for a class's default");
+            var counted = new Dictionary<UnitDefault, int> { [first.Default] = 1 };
+            Expect.Equal(1, counted[second.Default], "a default of the class is the dictionary's key");
+            Expect.True(first.Default != new ViewedKnight().Default, "the default of another class");
+            Expect.True(Unit.DefaultOf<ViewedFootman>() != Unit.DefaultOf<ViewedKnight>(), "the defaults of two classes");
+            Expect.True(first.Default != null, "a default is not null");
+
+            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Expect.True(footman.Default == Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!.Default, "a plain type's default read from two units");
+            Expect.True(footman.Default == footman.Default, "a plain type's default read twice");
+            Expect.True(footman.Default != Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni")))!.Default, "the defaults of two plain types");
+        }
+
         /// <summary>An item class that is never registered, whose default is first asked for from an object of it.</summary>
         private sealed class ItemAskedFromObject : Item
         {
         }
 
-        /// <summary>The default object of a class that is not registered is the same whether it is first asked for from an object of the class or from the class.</summary>
+        /// <summary>The default of a class that is not registered is the same whether it is first asked for from an object of the class or from the class.</summary>
         public static void DefaultOfUnregisteredFromObject(FakeWorld world)
         {
             var first = new AskedFromObject().Default;
-            Expect.Same(first, Unit.Default<AskedFromObject>(), "the class's default");
-            Expect.True(first is AskedFromObject, "the default is an object of the class");
-            Expect.True(first.IsGone, "the default is gone");
+            Expect.Same(first, Unit.DefaultOf<AskedFromObject>(), "the class's default");
 
             var item = new ItemAskedFromObject().Default;
-            Expect.Same(item, Item.Default<ItemAskedFromObject>(), "the item class's default");
+            Expect.Same(item, Item.DefaultOf<ItemAskedFromObject>(), "the item class's default");
         }
 
         /// <summary>A type no class declares and the build's table does not hold has an empty name on its default, not none.</summary>
@@ -1599,41 +1670,25 @@ namespace Moonwell.Testing
             Expect.Equal("Made in World Editor: ", "Made in World Editor: " + unit.Default.Name, "the name in a string");
         }
 
-        /// <summary>A unit that records what its shared members ask of the hooks, and reads each declared value as Unit does.</summary>
-        private sealed class RecordingUnit : Unit
+        /// <summary>A unit of a class registered for a type, made with no handle.</summary>
+        private sealed class TypedUnit : Unit
         {
-            /// <summary>The hook calls, in turn, as "read" or "declare", the field id, and the value declared.</summary>
-            public List<string> Asked = new List<string>();
-
-            /// <summary>Records the read, and reads the value as Unit does.</summary>
-            protected override T DeclaredValue<T>(string field)
-            {
-                Asked.Add("read " + field);
-                return base.DeclaredValue<T>(field);
-            }
-
-            /// <summary>Records the declared value.</summary>
-            protected override void Declare(string field, object value)
-            {
-                Asked.Add("declare " + field + " " + value);
-            }
         }
 
-        /// <summary>A unit with no handle, as one is while its constructor runs, calls no native for its shared members: a set goes to Declare, a float into an int field as a whole number, and a read to DeclaredValue, which reads the values of the type its class is registered with.</summary>
+        /// <summary>A unit with no handle, as one is while its constructor runs, calls no native for its members: a set does nothing and a read gives 0 (the scale 1, a name empty); what its type declares is on its Default.</summary>
         public static void SharedWithoutHandle(FakeWorld world)
         {
             var id = ObjectTypes.FourCC("h0rc");
-            ObjectTypes.Unit(id, () => new RecordingUnit());
+            ObjectTypes.Unit(id, () => new TypedUnit());
             world.SetTypeValue(id, "umpm", 300);
             world.SetTypeValue(id, "usca", 1.5f);
             world.SetTypeValue(id, "unam", "Recorder");
-            var unit = new RecordingUnit();
+            var unit = new TypedUnit();
             world.CallsThrow = true;
 
             unit.MaxLife = 800.7f;
             unit.MaxMana = 5.0f;
             unit.Mana = 4.0f;
-            unit.Level = 3;
             unit.Scale = 2.5f;
             unit.FlyHeight = 150.5f;
             unit.Name = "Champion";
@@ -1643,41 +1698,35 @@ namespace Moonwell.Testing
             var level = unit.Level;
             var scale = unit.Scale;
             var flyHeight = unit.FlyHeight;
-            var name = "";
+            var name = "x";
             Local.For(Player.Get(0), () => name = unit.Name);
-            var plain = new Unit();
-            plain.MaxMana = 5.0f;
-            var plainMaxMana = plain.MaxMana;
+            var icon = unit.Icon;
+            var given = unit.GivenName;
+            var defaultMana = unit.Default.MaxMana;
+            var defaultScale = unit.Default.Scale;
+            var defaultName = "";
+            Local.For(Player.Get(0), () => defaultName = unit.Default.Name);
 
             world.CallsThrow = false;
-            Expect.Near(300.0f, maxMana, "the most mana its type declares");
-            Expect.Near(0.0f, maxLife, "a value its type does not declare");
+            Expect.Near(0.0f, maxMana, "most mana with no handle");
+            Expect.Near(0.0f, maxLife, "most life");
             Expect.Near(0.0f, mana, "mana");
             Expect.Equal(0, level, "level");
-            Expect.Near(1.5f, scale, "scale");
+            Expect.Near(1.0f, scale, "scale");
             Expect.Near(0.0f, flyHeight, "fly height");
-            Expect.Equal("Recorder", name, "the name its type declares");
-            Expect.Near(0.0f, plainMaxMana, "a plain unit's most mana, with no type");
-            var expected = new string[]
-            {
-                "declare uhpm 800", "declare umpm 5", "declare umpi 4", "declare ulev 3", "declare usca 2.5",
-                "declare umvh 150.5", "declare unam Champion", "read umpm", "read uhpm", "read umpi", "read ulev", "read usca", "read umvh",
-                "read unam",
-            };
-            Expect.Equal(expected.Length, unit.Asked.Count, "hook calls");
-            for (var i = 0; i < expected.Length; i++)
-            {
-                Expect.Equal(expected[i], unit.Asked[i], "hook call " + i);
-            }
+            Expect.Equal("", name, "name");
+            Expect.Equal("", icon, "icon");
+            Expect.Equal("", given, "given name");
+            Expect.Near(300.0f, defaultMana, "the most mana its type declares, on its default");
+            Expect.Near(1.5f, defaultScale, "the scale its type declares, on its default");
+            Expect.Equal("Recorder", defaultName, "the name its type declares, on its default");
         }
 
-        /// <summary>A unit's level has no live setter: on a unit with a handle a set does nothing.</summary>
+        /// <summary>A unit's level is the game's: it reads the level the game has, which no member sets.</summary>
         public static void LevelSetWithHandleDoesNothing(FakeWorld world)
         {
             var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
             var unit = Unit.Of(handle)!;
-
-            unit.Level = 5;
 
             Expect.Equal(1, unit.Level, "the level");
             Expect.Equal(1, world.LevelOf(handle), "the game's level");

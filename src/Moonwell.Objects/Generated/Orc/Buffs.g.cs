@@ -22,15 +22,15 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Berserk()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBerserkForTrolls.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\TrollBerserk\\HeadhunterWEAPONSLeft.mdl,Abilities\\Spells\\Orc\\TrollBerserk\\HeadhunterWEAPONSRight.mdl";
-                    TargetAttachmentPoint1 = "weapon,left";
-                    TargetAttachmentPoint2 = "weapon,right";
-                    TargetAttachments = 2;
-                    Tooltip = "Berserk";
-                    TooltipExtended = "This unit is Berserk; it will deal more damage, but also take more damage from attacks.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBerserkForTrolls.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\TrollBerserk\\HeadhunterWEAPONSLeft.mdl,Abilities\\Spells\\Orc\\TrollBerserk\\HeadhunterWEAPONSRight.mdl";
+                    Default.TargetAttachmentPoint1 = "weapon,left";
+                    Default.TargetAttachmentPoint2 = "weapon,right";
+                    Default.TargetAttachments = 2;
+                    Default.Tooltip = "Berserk";
+                    Default.TooltipExtended = "This unit is Berserk; it will deal more damage, but also take more damage from attacks.";
                 }
             }
 
@@ -42,13 +42,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BigBadVoodoo()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Voodoo\\VoodooAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Big Bad Voodoo";
-                    TooltipExtended = "This unit is under the effects of Big Bad Voodoo, and is invulnerable.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Voodoo\\VoodooAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Big Bad Voodoo";
+                    Default.TooltipExtended = "This unit is under the effects of Big Bad Voodoo, and is invulnerable.";
                 }
             }
 
@@ -60,10 +60,10 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BigBadVoodooCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Big Bad Voodoo (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Voodoo\\VoodooAura.mdl";
+                    Default.IsAnEffect = false;
+                    Default.Name = "Big Bad Voodoo (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Voodoo\\VoodooAura.mdl";
                 }
             }
 
@@ -75,9 +75,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BladestormCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Bladestorm (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Bladestorm (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -89,16 +89,16 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Bloodlust()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBloodLust.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
-                    Target = "Abilities\\Spells\\Orc\\Bloodlust\\BloodlustTarget.mdl,Abilities\\Spells\\Orc\\Bloodlust\\BloodlustSpecial.mdl";
-                    TargetAttachmentPoint1 = "hand,left";
-                    TargetAttachmentPoint2 = "hand,right";
-                    TargetAttachments = 2;
-                    Tooltip = "Bloodlust";
-                    TooltipExtended = "This unit has Bloodlust; its attack rate and movement speed are increased.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBloodLust.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
+                    Default.Target = "Abilities\\Spells\\Orc\\Bloodlust\\BloodlustTarget.mdl,Abilities\\Spells\\Orc\\Bloodlust\\BloodlustSpecial.mdl";
+                    Default.TargetAttachmentPoint1 = "hand,left";
+                    Default.TargetAttachmentPoint2 = "hand,right";
+                    Default.TargetAttachments = 2;
+                    Default.Tooltip = "Bloodlust";
+                    Default.TooltipExtended = "This unit has Bloodlust; its attack rate and movement speed are increased.";
                 }
             }
 
@@ -110,18 +110,18 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageOrcLarge()
                 {
-                    EffectSoundLooping = "HumanFireLarge";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Orc Large";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire0.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,second";
-                    TargetAttachmentPoint3 = "sprite,fifth";
-                    TargetAttachmentPoint4 = "sprite,third";
-                    TargetAttachmentPoint5 = "sprite,fourth";
-                    TargetAttachmentPoint6 = "sprite,sixth";
-                    TargetAttachments = 6;
+                    Default.EffectSoundLooping = "HumanFireLarge";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Orc Large";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire0.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,second";
+                    Default.TargetAttachmentPoint3 = "sprite,fifth";
+                    Default.TargetAttachmentPoint4 = "sprite,third";
+                    Default.TargetAttachmentPoint5 = "sprite,fourth";
+                    Default.TargetAttachmentPoint6 = "sprite,sixth";
+                    Default.TargetAttachments = 6;
                 }
             }
 
@@ -133,16 +133,16 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageOrcMedium()
                 {
-                    EffectSoundLooping = "HumanFireMedium";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Orc Medium";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Environment\\LargeBuildingFire\\LargeBuildingFire2.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire2.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,second";
-                    TargetAttachmentPoint3 = "sprite,fourth";
-                    TargetAttachmentPoint4 = "sprite,fifth";
-                    TargetAttachments = 4;
+                    Default.EffectSoundLooping = "HumanFireMedium";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Orc Medium";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Environment\\LargeBuildingFire\\LargeBuildingFire2.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl,Environment\\LargeBuildingFire\\LargeBuildingFire0.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire2.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,second";
+                    Default.TargetAttachmentPoint3 = "sprite,fourth";
+                    Default.TargetAttachmentPoint4 = "sprite,fifth";
+                    Default.TargetAttachments = 4;
                 }
             }
 
@@ -154,14 +154,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildingDamageOrcSmall()
                 {
-                    EffectSoundLooping = "HumanFireSmall";
-                    IsAnEffect = true;
-                    Name = "Building Damage - Orc Small";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Environment\\SmallBuildingFire\\SmallBuildingFire2.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl";
-                    TargetAttachmentPoint1 = "sprite,first";
-                    TargetAttachmentPoint2 = "sprite,fourth";
-                    TargetAttachments = 2;
+                    Default.EffectSoundLooping = "HumanFireSmall";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Building Damage - Orc Small";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Environment\\SmallBuildingFire\\SmallBuildingFire2.mdl,Environment\\SmallBuildingFire\\SmallBuildingFire1.mdl";
+                    Default.TargetAttachmentPoint1 = "sprite,first";
+                    Default.TargetAttachmentPoint2 = "sprite,fourth";
+                    Default.TargetAttachments = 2;
                 }
             }
 
@@ -173,12 +173,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurningOil()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWallOfFire.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Human\\FlameStrike\\FlameStrikeDamageTarget.mdl";
-                    Tooltip = "Burning Oil";
-                    TooltipExtended = "This unit is caught in a burning oil fire; it will take damage over time.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWallOfFire.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Human\\FlameStrike\\FlameStrikeDamageTarget.mdl";
+                    Default.Tooltip = "Burning Oil";
+                    Default.TooltipExtended = "This unit is caught in a burning oil fire; it will take damage over time.";
                 }
             }
 
@@ -190,11 +190,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurningOilEffect()
                 {
-                    Effect = "Abilities\\Spells\\Human\\FlameStrike\\FlameStrikeEmbers.mdl";
-                    EffectSoundLooping = "HumanFireLarge";
-                    IsAnEffect = true;
-                    Name = "Burning Oil (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Effect = "Abilities\\Spells\\Human\\FlameStrike\\FlameStrikeEmbers.mdl";
+                    Default.EffectSoundLooping = "HumanFireLarge";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Burning Oil (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -206,14 +206,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CommandAura()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNGnollCommandAura.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
-                    Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Command Aura";
-                    TooltipExtended = "This unit is under the effects of Command Aura; it has increased attack damage.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNGnollCommandAura.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
+                    Default.Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Command Aura";
+                    Default.TooltipExtended = "This unit is under the effects of Command Aura; it has increased attack damage.";
                 }
             }
 
@@ -225,11 +225,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Devour()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNDevour.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Devour";
-                    TooltipExtended = "A unit is being devoured; it will take damage while providing vision to the owner.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNDevour.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Devour";
+                    Default.TooltipExtended = "A unit is being devoured; it will take damage while providing vision to the owner.";
                 }
             }
 
@@ -241,9 +241,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DevourCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Devour (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Devour (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -255,13 +255,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Earthquake()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\StasisTrap\\StasisTotemTarget.mdl";
-                    TargetAttachmentPoint1 = "overhead";
-                    Tooltip = "Earthquake";
-                    TooltipExtended = "This unit is in an Earthquake; its movement speed is greatly reduced.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\StasisTrap\\StasisTotemTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "overhead";
+                    Default.Tooltip = "Earthquake";
+                    Default.TooltipExtended = "This unit is in an Earthquake; its movement speed is greatly reduced.";
                 }
             }
 
@@ -273,9 +273,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EarthquakeCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Earthquake (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Earthquake (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -287,11 +287,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EarthquakeEffect()
                 {
-                    Effect = "Abilities\\Spells\\Orc\\EarthQuake\\EarthQuakeTarget.mdl";
-                    EffectSoundLooping = "EarthquakeLoop";
-                    IsAnEffect = true;
-                    Name = "Earthquake (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Effect = "Abilities\\Spells\\Orc\\EarthQuake\\EarthQuakeTarget.mdl";
+                    Default.EffectSoundLooping = "EarthquakeLoop";
+                    Default.IsAnEffect = true;
+                    Default.Name = "Earthquake (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -303,14 +303,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnduranceAura()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Endurance Aura";
-                    TooltipExtended = "This unit is under the effects of Endurance Aura; it has an increased movement speed and attack rate.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Endurance Aura";
+                    Default.TooltipExtended = "This unit is under the effects of Endurance Aura; it has an increased movement speed and attack rate.";
                 }
             }
 
@@ -322,14 +322,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ensnare()
                 {
-                    EditorSuffix = "(Air)";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnare_AirTarget.mdl";
-                    TargetAttachmentPoint1 = "chest,mount";
-                    Tooltip = "Ensnare";
-                    TooltipExtended = "This unit is ensnared; it cannot move or fly.";
+                    Default.EditorSuffix = "(Air)";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnare_AirTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "chest,mount";
+                    Default.Tooltip = "Ensnare";
+                    Default.TooltipExtended = "This unit is ensnared; it cannot move or fly.";
                 }
             }
 
@@ -341,13 +341,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnsnareBeng()
                 {
-                    EditorSuffix = "(Ground)";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnareTarget.mdl";
-                    Tooltip = "Ensnare";
-                    TooltipExtended = "This unit is ensnared; it cannot move or fly.";
+                    Default.EditorSuffix = "(Ground)";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnareTarget.mdl";
+                    Default.Tooltip = "Ensnare";
+                    Default.TooltipExtended = "This unit is ensnared; it cannot move or fly.";
                 }
             }
 
@@ -359,12 +359,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnsnareGeneral()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
-                    IsAnEffect = false;
-                    Name = "Ensnare (General)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnareTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
+                    Default.IsAnEffect = false;
+                    Default.Name = "Ensnare (General)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Ensnare\\ensnareTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
                 }
             }
 
@@ -376,12 +376,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FeralSpirit()
                 {
-                    Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Feral Spirit";
-                    TooltipExtended = "Summoned units take damage from dispels.";
+                    Default.Effect = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspiritdone.mdl";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Feral Spirit";
+                    Default.TooltipExtended = "Summoned units take damage from dispels.";
                 }
             }
 
@@ -393,11 +393,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWard()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Healing Ward";
-                    TooltipExtended = "This ward provides life regeneration for nearby friendly units.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Healing Ward";
+                    Default.TooltipExtended = "This ward provides life regeneration for nearby friendly units.";
                 }
             }
 
@@ -409,14 +409,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWardAura()
                 {
-                    EffectSoundLooping = "FountainOfLifeLoop";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Spells\\Other\\ANrm\\ANrmTarget.mdl";
-                    Tooltip = "Healing Ward Aura";
-                    TooltipExtended = "Increases life regeneration.";
+                    Default.EffectSoundLooping = "FountainOfLifeLoop";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Spells\\Other\\ANrm\\ANrmTarget.mdl";
+                    Default.Tooltip = "Healing Ward Aura";
+                    Default.TooltipExtended = "Increases life regeneration.";
                 }
             }
 
@@ -428,12 +428,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Hex()
                 {
-                    Effect = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Hex";
-                    TooltipExtended = "This unit is Hexed; it has been transformed into a critter.";
+                    Default.Effect = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Hex";
+                    Default.TooltipExtended = "This unit is Hexed; it has been transformed into a critter.";
                 }
             }
 
@@ -445,14 +445,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LightningShield()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNLightningShield.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Special = "Abilities\\Spells\\Orc\\LightningShield\\LightningShieldBuff.mdl";
-                    Target = "Abilities\\Spells\\Orc\\LightningShield\\LightningShieldTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Lightning Shield";
-                    TooltipExtended = "This unit has a Lightning Shield; nearby friendly and enemy units will take damage if they are next to this unit.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNLightningShield.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Special = "Abilities\\Spells\\Orc\\LightningShield\\LightningShieldBuff.mdl";
+                    Default.Target = "Abilities\\Spells\\Orc\\LightningShield\\LightningShieldTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Lightning Shield";
+                    Default.TooltipExtended = "This unit has a Lightning Shield; nearby friendly and enemy units will take damage if they are next to this unit.";
                 }
             }
 
@@ -464,9 +464,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LightningShieldCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Lightning Shield (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Lightning Shield (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -478,12 +478,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LiquidFire()
                 {
-                    EffectSoundLooping = "LiquidFireLoop";
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNLiquidFire.blp";
-                    IsAnEffect = false;
-                    Name = "Liquid Fire";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\LiquidFire\\Liquidfire.mdl";
+                    Default.EffectSoundLooping = "LiquidFireLoop";
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNLiquidFire.blp";
+                    Default.IsAnEffect = false;
+                    Default.Name = "Liquid Fire";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\LiquidFire\\Liquidfire.mdl";
                 }
             }
 
@@ -495,13 +495,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ManaRegenerationAura()
                 {
-                    EffectSoundLooping = "FountainOfLifeLoop";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
-                    Target = "Abilities\\Spells\\Other\\ANrl\\ANrlTarget.mdl";
-                    Tooltip = "Mana Regeneration Aura";
-                    TooltipExtended = "This unit is under the effects of Mana Regeneration Aura; it has an increased mana regeneration rate.";
+                    Default.EffectSoundLooping = "FountainOfLifeLoop";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.Medium;
+                    Default.Target = "Abilities\\Spells\\Other\\ANrl\\ANrlTarget.mdl";
+                    Default.Tooltip = "Mana Regeneration Aura";
+                    Default.TooltipExtended = "This unit is under the effects of Mana Regeneration Aura; it has an increased mana regeneration rate.";
                 }
             }
 
@@ -513,12 +513,12 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MirrorImage()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Special = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageDeathCaster.mdl";
-                    Tooltip = "Mirror Image";
-                    TooltipExtended = "A duplicate illusion of the original Blademaster.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Special = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageDeathCaster.mdl";
+                    Default.Tooltip = "Mirror Image";
+                    Default.TooltipExtended = "A duplicate illusion of the original Blademaster.";
                 }
             }
 
@@ -530,13 +530,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Purge()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "Purge";
-                    TooltipExtended = "This unit is Purged; it has had all buffs removed, and has its movement speed slowed for a short duration.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "Purge";
+                    Default.TooltipExtended = "This unit is Purged; it has had all buffs removed, and has its movement speed slowed for a short duration.";
                 }
             }
 
@@ -548,9 +548,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReincarnationEffect()
                 {
-                    IsAnEffect = true;
-                    Name = "Reincarnation (Effect)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = true;
+                    Default.Name = "Reincarnation (Effect)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -562,11 +562,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SentryWard()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSentryWard.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Sentry Ward";
-                    TooltipExtended = "Summoned units take damage from dispels.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSentryWard.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Sentry Ward";
+                    Default.TooltipExtended = "Summoned units take damage from dispels.";
                 }
             }
 
@@ -578,9 +578,9 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ShockwaveCaster()
                 {
-                    IsAnEffect = false;
-                    Name = "Shockwave (Caster)";
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.IsAnEffect = false;
+                    Default.Name = "Shockwave (Caster)";
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
                 }
             }
 
@@ -592,13 +592,13 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpiritLink()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritLink.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Target = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkTarget.mdl";
-                    TargetAttachmentPoint1 = "chest";
-                    Tooltip = "Spirit Link";
-                    TooltipExtended = "This unit is Spirit Linked; it will distribute some of the damage it takes across other Spirit Linked units.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritLink.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Target = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "chest";
+                    Default.Tooltip = "Spirit Link";
+                    Default.TooltipExtended = "This unit is Spirit Linked; it will distribute some of the damage it takes across other Spirit Linked units.";
                 }
             }
 
@@ -610,11 +610,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StasisTrap()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNStasisTrap.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Stasis Trap";
-                    TooltipExtended = "This ward will stun enemy land units when triggered.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNStasisTrap.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Stasis Trap";
+                    Default.TooltipExtended = "This ward will stun enemy land units when triggered.";
                 }
             }
 
@@ -626,14 +626,14 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarDrums()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNDrum.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
-                    Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    Tooltip = "War Drums";
-                    TooltipExtended = "This unit hears War Drums; it has increased attack damage.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNDrum.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredSpellDetail = global::Moonwell.Objects.SpellDetail.High;
+                    Default.Target = "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.Tooltip = "War Drums";
+                    Default.TooltipExtended = "This unit hears War Drums; it has increased attack damage.";
                 }
             }
 
@@ -645,10 +645,10 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ward()
                 {
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Ward";
-                    TooltipExtended = "Summoned units take damage from dispels.";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Ward";
+                    Default.TooltipExtended = "Summoned units take damage from dispels.";
                 }
             }
 
@@ -660,11 +660,11 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WindWalk()
                 {
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
-                    IsAnEffect = false;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Tooltip = "Wind Walk";
-                    TooltipExtended = "This unit is Wind Walking; it is invisible, move through units, moves faster, and the first attack it makes while invisible will deal bonus damage.";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
+                    Default.IsAnEffect = false;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Tooltip = "Wind Walk";
+                    Default.TooltipExtended = "This unit is Wind Walking; it is invisible, move through units, moves faster, and the first attack it makes while invisible will deal bonus damage.";
                 }
             }
         }

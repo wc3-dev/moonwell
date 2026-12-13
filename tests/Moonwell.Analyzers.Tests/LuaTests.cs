@@ -40,7 +40,7 @@ public class LuaTests
                 {
                     public Archer()
                     {
-                        Set("ua1w", WeaponType.Missile);
+                        Default.Set("ua1w", WeaponType.Missile);
                     }
                 }
             }

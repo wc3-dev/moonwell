@@ -79,17 +79,16 @@ public class BuildOnlyTests
     [Fact]
     public void what_the_declared_classes_hide_is_an_error_too()
     {
-        Assert.Equal(new[] { "MW0045: Declare(\"uhpm\", 10)", "MW0045: DeclaredValue<int>(\"uhpm\")" }, MapCode.CheckFile("""
+        Assert.Equal(new[] { "MW0045: DeclaredDefault()" }, MapCode.CheckFile("""
             using Moonwell;
 
             namespace MyMap
             {
                 public class Guard : Unit
                 {
-                    public int Run()
+                    public object? Run()
                     {
-                        Declare("uhpm", 10);
-                        return DeclaredValue<int>("uhpm");
+                        return DeclaredDefault();
                     }
                 }
             }
@@ -99,16 +98,15 @@ public class BuildOnlyTests
     [Fact]
     public void what_the_declared_classes_hide_is_an_error_through_a_standard_class_too()
     {
-        // StandardUnit's Declare and DeclaredValue override Unit's, which carry the mark.
-        Assert.Equal(new[] { "MW0045: Declare(\"uhpm\", 10)", "MW0045: DeclaredValue<int>(\"uhpm\")" }, MapCode.CheckFile("""
+        // StandardUnit's DeclaredDefault overrides Unit's, which carries the mark.
+        Assert.Equal(new[] { "MW0045: DeclaredDefault()" }, MapCode.CheckFile("""
             namespace MyMap
             {
                 public class Guard : Moonwell.Objects.StandardUnit
                 {
-                    public int Run()
+                    public object? Run()
                     {
-                        Declare("uhpm", 10);
-                        return DeclaredValue<int>("uhpm");
+                        return DeclaredDefault();
                     }
                 }
             }
@@ -240,7 +238,7 @@ public class BuildOnlyTests
             }
             """);
         Assert.Contains("Unit.Create<Guard>(player, x, y, scope)", messages[0]);
-        Assert.Contains("Unit.Default<Guard>()", messages[0]);
+        Assert.Contains("Unit.DefaultOf<Guard>()", messages[0]);
         Assert.Contains("Item.Create<Sword>(x, y, scope)", messages[1]);
     }
 

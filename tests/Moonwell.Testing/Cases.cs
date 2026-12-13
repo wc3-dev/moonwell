@@ -94,6 +94,7 @@ namespace Moonwell.Testing
             AddCombat(list);
             AddAITools(list);
             AddSimulation(list);
+            AddAttackTiming(list);
             AddAbilitiesAndControl(list);
             AddUnitPlayerReads(list);
             AddCatchAndOpen(list);
@@ -352,9 +353,36 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-melee", Run = SimulationHideFightCases.HideWithAnOrderedAttack });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ordered-arrow", Run = SimulationHideFightCases.HideWithAnOrderedShot });
             list.Add(new Case { Name = "simulation.hide-mid-fight.backswing", Run = SimulationHideFightCases.HideInTheBackswing });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.unload-fights-again", Run = SimulationHideFightCases.UnloadedUnitFightsAgain });
+            list.Add(new Case { Name = "simulation.hide-mid-fight.shown-fights-within-acquisition-range", Run = SimulationHideFightCases.ShownAgainFightsOnlyWithinAcquisitionRange });
         }
 
         /// <summary>Adds the cases for the AI package: brains, their loop, facts and blackboards, brain orders, full control, and utility AI.</summary>
+        private static void AddAttackTiming(List<Case> list)
+        {
+            list.Add(new Case { Name = "simulation.attack-timing.melee-hit-after-the-damage-point", Run = SimulationAttackTimingCases.MeleeHitLandsADamagePointAfterTheSwing });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-after-the-flight", Run = SimulationAttackTimingCases.ArrowLandsAfterTheFlight });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-close-lands-at-once-far-flies", Run = SimulationAttackTimingCases.ArrowFromCloseLandsAtOnceAndFromFarFlies });
+            list.Add(new Case { Name = "simulation.attack-timing.instant-weapon-no-flight", Run = SimulationAttackTimingCases.InstantWeaponHasNoFlight });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-follows-a-walking-target", Run = SimulationAttackTimingCases.ArrowFollowsATargetThatWalksAway });
+            list.Add(new Case { Name = "simulation.attack-timing.swing-on-a-target-moved-away", Run = SimulationAttackTimingCases.SwingFollowsATargetMovedAwayToAPoint });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-not-loosed-at-a-far-target", Run = SimulationAttackTimingCases.ArrowNotLoosedAtATargetMovedFarAway });
+            list.Add(new Case { Name = "simulation.attack-timing.target-killed-before-the-hit", Run = SimulationAttackTimingCases.TargetKilledBeforeTheHitTakesNone });
+            list.Add(new Case { Name = "simulation.attack-timing.target-killed-in-flight", Run = SimulationAttackTimingCases.TargetKilledInFlightTakesNoArrow });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-before-the-hit", Run = SimulationAttackTimingCases.InvulnerableTargetIsLetAloneBeforeTheHit });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight", Run = SimulationAttackTimingCases.InvulnerableInFlightTheArrowLandsForNothing });
+            list.Add(new Case { Name = "simulation.attack-timing.hidden-target-takes-no-hit", Run = SimulationAttackTimingCases.HiddenTargetTakesNoSwingNorArrow });
+            list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
+            list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });
+            list.Add(new Case { Name = "simulation.attack-timing.paused-before-the-hit", Run = SimulationAttackTimingCases.PausedBeforeTheHitDealsNoneAndSwingsAgainWhenFreed });
+            list.Add(new Case { Name = "simulation.attack-timing.attacker-killed-or-removed-before-the-hit", Run = SimulationAttackTimingCases.AttackerKilledOrRemovedBeforeTheHitDealsNone });
+            list.Add(new Case { Name = "simulation.attack-timing.hidden-attacker-swing-lands", Run = SimulationAttackTimingCases.HiddenAttackerSwingLands });
+            list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-whatever-the-archer-does", Run = SimulationAttackTimingCases.ArrowInTheAirLandsWhateverTheArcherDoes });
+            list.Add(new Case { Name = "simulation.attack-timing.dead-archers-arrow-keeps-its-credit", Run = SimulationAttackTimingCases.ArrowOfADeadArcherKeepsItsCredit });
+            list.Add(new Case { Name = "simulation.attack-timing.kill-credit", Run = SimulationAttackTimingCases.HitThatKillsGivesTheAttackerTheKill });
+            list.Add(new Case { Name = "simulation.attack-timing.attack-speed-divides-the-damage-point", Run = SimulationAttackTimingCases.AttackSpeedDividesTheDamagePoint });
+        }
+
         private static void AddAI(List<Case> list)
         {
             list.Add(new Case { Name = "ai.brains.think-on-each-actor", Run = BrainCases.ThinkOnEachActor });
@@ -2151,9 +2179,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.shared-without-handle", Run = UnitCases.SharedWithoutHandle });
             list.Add(new Case { Name = "defaults.reads-type-values", Run = UnitCases.DefaultReadsTypeValues });
             list.Add(new Case { Name = "defaults.once-per-type", Run = UnitCases.DefaultOncePerType });
+            list.Add(new Case { Name = "defaults.constructor-runs", Run = UnitCases.DefaultConstructorRuns });
+            list.Add(new Case { Name = "defaults.of-one-class-are-equal", Run = UnitCases.DefaultsOfOneClassAreEqual });
             list.Add(new Case { Name = "defaults.removed-unit", Run = UnitCases.DefaultOfRemovedUnit });
-            list.Add(new Case { Name = "defaults.live-actions-do-nothing", Run = UnitCases.DefaultLiveActionsDoNothing });
-            list.Add(new Case { Name = "defaults.remove-does-nothing", Run = UnitCases.DefaultRemoveDoesNothing });
+            list.Add(new Case { Name = "defaults.make-no-unit", Run = UnitCases.DefaultMakesNoUnit });
             list.Add(new Case { Name = "defaults.read-in-its-constructor", Run = UnitCases.DefaultReadInItsConstructor });
             list.Add(new Case { Name = "defaults.class-registered-later", Run = UnitCases.DefaultOfClassRegisteredLater });
             list.Add(new Case { Name = "defaults.class-without-its-maker-yet", Run = UnitCases.DefaultOfClassWithoutItsMakerYet });
@@ -2198,6 +2227,18 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.measure-wraps", Run = TextFitCases.MeasureWraps });
             list.Add(new Case { Name = "frames.text.trailing-space", Run = TextFitCases.TrailingSpace });
             list.Add(new Case { Name = "frames.text.wrap-at-spaces", Run = TextFitCases.WrapAtSpaces });
+            list.Add(new Case { Name = "frames.text.game-widths", Run = TextFitCases.GameWidths });
+            list.Add(new Case { Name = "frames.text.game-letters", Run = TextFitCases.GameLetters });
+            list.Add(new Case { Name = "frames.text.game-kerning", Run = TextFitCases.GameKerning });
+            list.Add(new Case { Name = "frames.text.game-sizes", Run = TextFitCases.GameSizes });
+            list.Add(new Case { Name = "frames.text.game-pixel-advances", Run = TextFitCases.GamePixelAdvances });
+            list.Add(new Case { Name = "frames.text.game-long-run", Run = TextFitCases.GameLongRun });
+            list.Add(new Case { Name = "frames.text.screen-height", Run = TextFitCases.ScreenHeightSetting });
+            list.Add(new Case { Name = "frames.text.windows", Run = TextFitCases.WidthsOnOtherWindows });
+            list.Add(new Case { Name = "frames.text.widest", Run = TextFitCases.WidestMeasure });
+            list.Add(new Case { Name = "frames.text.widest-cost", Run = TextFitCases.WidestMeasureCost });
+            list.Add(new Case { Name = "frames.text.game-wrap-counts", Run = TextFitCases.GameWrapCounts });
+            list.Add(new Case { Name = "frames.text.wrap-leading-spaces", Run = TextFitCases.WrapLeadingSpaces });
             list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
             list.Add(new Case { Name = "frames.text.rich-tooltip-fit-text", Run = TextFitCases.RichTooltipFitText });
             list.Add(new Case { Name = "frames.text.overflow-clip", Run = TextFitCases.OverflowClip });
@@ -2841,6 +2882,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "upgrade.cancel-keeps-type", Run = UpgradeCases.CancelKeepsType });
             list.Add(new Case { Name = "upgrade.death-mid-upgrade", Run = UpgradeCases.DeathMidUpgrade });
             list.Add(new Case { Name = "upgrade.throwing-reaction-is-reported", Run = UpgradeCases.ThrowingReactionIsReported });
+            list.Add(new Case { Name = "typechange.morph-runs-once", Run = TypeChangeCases.MorphRunsOnce });
+            list.Add(new Case { Name = "typechange.sweep-catches-quiet-morph", Run = TypeChangeCases.SweepCatchesQuietMorph });
+            list.Add(new Case { Name = "typechange.spell-event-is-immediate", Run = TypeChangeCases.SpellEventIsImmediate });
+            list.Add(new Case { Name = "typechange.upgrade-finish-runs-both", Run = TypeChangeCases.UpgradeFinishRunsBoth });
+            list.Add(new Case { Name = "typechange.nothing-when-type-stays", Run = TypeChangeCases.NothingWhenTypeStays });
+            list.Add(new Case { Name = "typechange.removed-unit-runs-nothing", Run = TypeChangeCases.RemovedUnitRunsNothing });
+            list.Add(new Case { Name = "typechange.nothing-registered-without-hook", Run = TypeChangeCases.NothingRegisteredWithoutHook });
             list.Add(new Case { Name = "delivery.reaction-order", Run = DeliveryCases.ReactionOrder });
             list.Add(new Case { Name = "delivery.untaken-is-let-go", Run = DeliveryCases.UntakenIsLetGo });
             list.Add(new Case { Name = "delivery.nearest-building-and-own-player", Run = DeliveryCases.NearestBuildingAndOwnPlayer });

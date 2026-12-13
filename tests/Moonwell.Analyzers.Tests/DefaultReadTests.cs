@@ -24,7 +24,7 @@ public class DefaultReadTests
             {
                 public Squire()
                 {
-                    MaxLife = 300;
+                    Default.MaxLife = 300;
                 }
             }
 
@@ -32,7 +32,7 @@ public class DefaultReadTests
             {
                 public Flask()
                 {
-                    Charges = 2;
+                    Default.Charges = 2;
                 }
             }
 

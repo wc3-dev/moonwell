@@ -171,6 +171,13 @@ namespace Moonwell
                 Listen(GameEvent.Upgrade);
             }
 
+            if ((mask2 & Hook2.OnTypeChange) != 0)
+            {
+                // A spell's finish and end and an upgrade's finish already read the new type; the sweep catches the rest.
+                Listen(GameEvent.Spell);
+                Listen(GameEvent.Upgrade);
+            }
+
             if ((mask2 & Hook2.OnTrained) != 0)
             {
                 Listen(GameEvent.Train);

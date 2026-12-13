@@ -22,53 +22,68 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public AncestralSpirit()
                 {
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\AncestralSpirit\\AncestralSpiritCaster.mdl";
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "C";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNAncestralSpirit.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    LifeRestoredFactor = Levels(1f);
-                    ManaCost = Levels(250);
-                    ManaRestoredFactor = Levels(0.25f);
-                    Name = "Ancestral Spirit";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(350f);
-                    RequiredLevel = 0;
-                    RequirementsLevels = "2";
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
-                    Target = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Dead | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Player);
-                    Tooltip = Levels("Ancestral Spirit");
-                    TooltipExtended = Levels("Raises a fallen non-Hero Tauren from the dead. The Tauren is revived with <Aast,DataA1,%>% of its hit points restored.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\AncestralSpirit\\AncestralSpiritCaster.mdl";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "C";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNAncestralSpirit.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.LifeRestoredFactor = Levels(1f);
+                    Default.ManaCost = Levels(250);
+                    Default.ManaRestoredFactor = Levels(0.25f);
+                    Default.Name = "Ancestral Spirit";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(350f);
+                    Default.RequiredLevel = 0;
+                    Default.RequirementsLevels = "2";
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
+                    Default.Target = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Dead | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Player);
+                    Default.Tooltip = Levels("Ancestral Spirit");
+                    Default.TooltipExtended = Levels("Raises a fallen non-Hero Tauren from the dead. The Tauren is revived with <Aast,DataA1,%>% of its hit points restored.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Life Restored Factor (ast1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("ast1", Label = "Life Restored Factor")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> LifeRestoredFactor
-                {
-                    get { return Fields.GetLevels<float>(this, "ast1"); }
-                    set { Fields.Put("ast1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Mana Restored Factor (ast2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("ast2", Label = "Mana Restored Factor")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> ManaRestoredFactor
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "ast2"); }
-                    set { Fields.Put("ast2", value); }
+                    internal Fields(AncestralSpirit owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Life Restored Factor (ast1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("ast1", Label = "Life Restored Factor")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> LifeRestoredFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "ast1"); }
+                        set { Store.Put("ast1", value); }
+                    }
+
+                    /// <summary>Mana Restored Factor (ast2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("ast2", Label = "Mana Restored Factor")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> ManaRestoredFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "ast2"); }
+                        set { Store.Put("ast2", value); }
+                    }
                 }
             }
 
@@ -80,27 +95,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Aoth()
                 {
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNInvisibility.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Add("icon only");
-                    Requires.Add("orc");
-                    Requires.Add<global::Moonwell.Objects.Undead.Abilities.GhostAeth>();
-                    Requires.Add("unused");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNInvisibility.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Add("icon only");
+                    Default.Requires.Add("orc");
+                    Default.Requires.Add<global::Moonwell.Objects.Undead.Abilities.GhostAeth>();
+                    Default.Requires.Add("unused");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -112,43 +127,58 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Asa2()
                 {
-                    AccumulationStep = Levels(1);
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 1;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Pillage>();
-                    SalvageCostRatio = Levels(0.5f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
+                    Default.AccumulationStep = Levels(1);
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 1;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Pillage>();
+                    Default.SalvageCostRatio = Levels(0.5f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
                 }
 
-                /// <summary>Salvage Cost Ratio (Sal1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Sal1", Label = "Salvage Cost Ratio")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> SalvageCostRatio
-                {
-                    get { return Fields.GetLevels<float>(this, "Sal1"); }
-                    set { Fields.Put("Sal1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Accumulation Step (Sal2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Sal2", Label = "Accumulation Step")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<int> AccumulationStep
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Sal2"); }
-                    set { Fields.Put("Sal2", value); }
+                    internal Fields(Asa2 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Salvage Cost Ratio (Sal1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Sal1", Label = "Salvage Cost Ratio")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> SalvageCostRatio
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sal1"); }
+                        set { Store.Put("Sal1", value); }
+                    }
+
+                    /// <summary>Accumulation Step (Sal2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Sal2", Label = "Accumulation Step")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<int> AccumulationStep
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Sal2"); }
+                        set { Store.Put("Sal2", value); }
+                    }
                 }
             }
 
@@ -160,49 +190,64 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BattleStations()
                 {
-                    AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
-                    Area = Levels(2000f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = false;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EffectSound = "BurrowBattleStations";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "B";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleStations.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Battle Stations";
-                    Order = "battlestations";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    SummonBusyUnits = Levels(true);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
-                    Tooltip = Levels("Battle Stations");
-                    TooltipExtended = Levels("Causes nearby Peons to run into the Burrow so that they can defend their base.");
-                    UnitSkinList = "opeo";
-                    UseNewDefaultLevelCap = false;
+                    Default.AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
+                    Default.Area = Levels(2000f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = false;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EffectSound = "BurrowBattleStations";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "B";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleStations.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Battle Stations";
+                    Default.Order = "battlestations";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.SummonBusyUnits = Levels(true);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
+                    Default.Tooltip = Levels("Battle Stations");
+                    Default.TooltipExtended = Levels("Causes nearby Peons to run into the Burrow so that they can defend their base.");
+                    Default.UnitSkinList = "opeo";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Allowed Unit Type (Btl1).</summary>
-                [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Btl1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summon Busy Units (Btl2).</summary>
-                [global::Moonwell.Objects.Field("Btl2", Label = "Summon Busy Units")]
-                public global::Moonwell.Objects.Levels<bool> SummonBusyUnits
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<bool>(this, "Btl2"); }
-                    set { Fields.Put("Btl2", value); }
+                    internal Fields(BattleStations owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Allowed Unit Type (Btl1).</summary>
+                    [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Btl1"); }
+                    }
+
+                    /// <summary>Summon Busy Units (Btl2).</summary>
+                    [global::Moonwell.Objects.Field("Btl2", Label = "Summon Busy Units")]
+                    public global::Moonwell.Objects.Levels<bool> SummonBusyUnits
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Btl2"); }
+                        set { Store.Put("Btl2", value); }
+                    }
                 }
             }
 
@@ -214,50 +259,65 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BattleStationsSbtl()
                 {
-                    AllowedUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
-                    Area = Levels(2000f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = false;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Fel Orc Burrow)";
-                    EffectSound = "BurrowBattleStations";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "B";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleStations.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Battle Stations";
-                    Order = "battlestations";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    SummonBusyUnits = Levels(true);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
-                    Tooltip = Levels("Battle Stations");
-                    TooltipExtended = Levels("Causes nearby Peons to run into the Burrow so that they can defend their base.");
-                    UnitSkinList = "ncpn";
-                    UseNewDefaultLevelCap = false;
+                    Default.AllowedUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    Default.Area = Levels(2000f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = false;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Fel Orc Burrow)";
+                    Default.EffectSound = "BurrowBattleStations";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "B";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBattleStations.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Battle Stations";
+                    Default.Order = "battlestations";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.SummonBusyUnits = Levels(true);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
+                    Default.Tooltip = Levels("Battle Stations");
+                    Default.TooltipExtended = Levels("Causes nearby Peons to run into the Burrow so that they can defend their base.");
+                    Default.UnitSkinList = "ncpn";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Allowed Unit Type (Btl1).</summary>
-                [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Btl1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summon Busy Units (Btl2).</summary>
-                [global::Moonwell.Objects.Field("Btl2", Label = "Summon Busy Units")]
-                public global::Moonwell.Objects.Levels<bool> SummonBusyUnits
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<bool>(this, "Btl2"); }
-                    set { Fields.Put("Btl2", value); }
+                    internal Fields(BattleStationsSbtl owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Allowed Unit Type (Btl1).</summary>
+                    [global::Moonwell.Objects.Field("Btl1", Label = "Allowed Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Btl1"); }
+                    }
+
+                    /// <summary>Summon Busy Units (Btl2).</summary>
+                    [global::Moonwell.Objects.Field("Btl2", Label = "Summon Busy Units")]
+                    public global::Moonwell.Objects.Levels<bool> SummonBusyUnits
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Btl2"); }
+                        set { Store.Put("Btl2", value); }
+                    }
                 }
             }
 
@@ -269,60 +329,75 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Berserk()
                 {
-                    AttackSpeedIncrease = Levels(0.5f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Berserk>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f);
-                    DamageTakenIncrease = Levels(0.4f);
-                    Duration = Levels(12f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(12f);
-                    Hotkey = "B";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBerserkForTrolls.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MovementSpeedIncrease = Levels(0.2f);
-                    Name = "Berserk";
-                    Order = "berserk";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
-                    Tooltip = Levels("Berserk");
-                    TooltipExtended = Levels("Causes this unit to attack <Absk,DataB1,%>% faster, but take <Absk,DataC1,%>% more damage.");
-                    UseNewDefaultLevelCap = false;
+                    Default.AttackSpeedIncrease = Levels(0.5f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Berserk>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f);
+                    Default.DamageTakenIncrease = Levels(0.4f);
+                    Default.Duration = Levels(12f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(12f);
+                    Default.Hotkey = "B";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBerserkForTrolls.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MovementSpeedIncrease = Levels(0.2f);
+                    Default.Name = "Berserk";
+                    Default.Order = "berserk";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
+                    Default.Tooltip = Levels("Berserk");
+                    Default.TooltipExtended = Levels("Causes this unit to attack <Absk,DataB1,%>% faster, but take <Absk,DataC1,%>% more damage.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Movement Speed Increase (bsk1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("bsk1", Label = "Movement Speed Increase")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "bsk1"); }
-                    set { Fields.Put("bsk1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Attack Speed Increase (bsk2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("bsk2", Label = "Attack Speed Increase")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "bsk2"); }
-                    set { Fields.Put("bsk2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Taken Increase (bsk3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("bsk3", Label = "Damage Taken Increase")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamageTakenIncrease
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "bsk3"); }
-                    set { Fields.Put("bsk3", value); }
+                    internal Fields(Berserk owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Movement Speed Increase (bsk1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("bsk1", Label = "Movement Speed Increase")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "bsk1"); }
+                        set { Store.Put("bsk1", value); }
+                    }
+
+                    /// <summary>Attack Speed Increase (bsk2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("bsk2", Label = "Attack Speed Increase")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "bsk2"); }
+                        set { Store.Put("bsk2", value); }
+                    }
+
+                    /// <summary>Damage Taken Increase (bsk3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("bsk3", Label = "Damage Taken Increase")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamageTakenIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "bsk3"); }
+                        set { Store.Put("bsk3", value); }
+                    }
                 }
             }
 
@@ -334,31 +409,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BerserkerUpgrade()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Berserker Upgrade";
-                    NewUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Berserker>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
-                    UnitSkinList = "otbk";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Berserker Upgrade";
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Berserker>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
+                    Default.UnitSkinList = "otbk";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(BerserkerUpgrade owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -370,28 +460,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BerserkerUpgradeAobk()
                 {
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Icon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNHeadHunterBerserker.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Berserker Upgrade";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
-                    Tooltip = Levels("Berserker Upgrade");
-                    TooltipExtended = Levels("Transforms Headhunters into Berserkers, giving them increased hit points and the Berserk ability.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Icon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNHeadHunterBerserker.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Berserker Upgrade";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BerserkerUpgrade>();
+                    Default.Tooltip = Levels("Berserker Upgrade");
+                    Default.TooltipExtended = Levels("Transforms Headhunters into Berserkers, giving them increased hit points and the Berserk ability.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -403,38 +493,38 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BigBadVoodoo()
                 {
-                    AnimationNames = "stand,channel";
-                    Area = Levels(800f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BigBadVoodoo, global::Moonwell.Objects.Orc.Buffs.BigBadVoodooCaster>();
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(180f);
-                    Duration = Levels(30f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(30f);
-                    Hotkey = "V";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "V";
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(150);
-                    Name = "Big Bad Voodoo";
-                    Order = "voodoo";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 6;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Big Bad Voodoo");
-                    TooltipExtended = Levels("Turns all friendly units invulnerable in an area around the Shadow Hunter. |nThe Shadow Hunter does not turn invulnerable. |nLasts <AOvd,Dur1> seconds.");
-                    TooltipLearn = "Learn Big Bad Voodoo";
-                    TooltipLearnExtended = "Turns all friendly units invulnerable in an area around the Shadow Hunter. |nThe Shadow Hunter does not turn invulnerable. |nLasts <AOvd,Dur1> seconds.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "stand,channel";
+                    Default.Area = Levels(800f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BigBadVoodoo, global::Moonwell.Objects.Orc.Buffs.BigBadVoodooCaster>();
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(180f);
+                    Default.Duration = Levels(30f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(30f);
+                    Default.Hotkey = "V";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "V";
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(150);
+                    Default.Name = "Big Bad Voodoo";
+                    Default.Order = "voodoo";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 6;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Big Bad Voodoo");
+                    Default.TooltipExtended = Levels("Turns all friendly units invulnerable in an area around the Shadow Hunter. |nThe Shadow Hunter does not turn invulnerable. |nLasts <AOvd,Dur1> seconds.");
+                    Default.TooltipLearn = "Learn Big Bad Voodoo";
+                    Default.TooltipLearnExtended = "Turns all friendly units invulnerable in an area around the Shadow Hunter. |nThe Shadow Hunter does not turn invulnerable. |nLasts <AOvd,Dur1> seconds.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -446,57 +536,72 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Bladestorm()
                 {
-                    Area = Levels(200f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BladestormCaster>();
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(120f);
-                    DamagePerSecond = Levels(140f);
-                    Duration = Levels(7f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(5f);
-                    Hotkey = "B";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWhirlwind.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWhirlwind.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "B";
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    MagicDamageReduction = Levels(0f);
-                    ManaCost = Levels(200);
-                    Name = "Bladestorm";
-                    Order = "whirlwind";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 6;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Bladestorm");
-                    TooltipExtended = Levels("Causes a bladestorm of destructive force around the Blademaster, rendering him immune to magic and spells, dealing <AOww,DataA1> damage per second to nearby enemy land units. |nLasts <AOww,Dur1> seconds.");
-                    TooltipLearn = "Learn Bladestorm";
-                    TooltipLearnExtended = "Causes a bladestorm of destructive force around the Blademaster, rendering him immune to magic and spells, dealing <AOww,DataA1> damage per second to nearby enemy land units.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(200f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BladestormCaster>();
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(120f);
+                    Default.DamagePerSecond = Levels(140f);
+                    Default.Duration = Levels(7f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(5f);
+                    Default.Hotkey = "B";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWhirlwind.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWhirlwind.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "B";
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.MagicDamageReduction = Levels(0f);
+                    Default.ManaCost = Levels(200);
+                    Default.Name = "Bladestorm";
+                    Default.Order = "whirlwind";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 6;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Bladestorm");
+                    Default.TooltipExtended = Levels("Causes a bladestorm of destructive force around the Blademaster, rendering him immune to magic and spells, dealing <AOww,DataA1> damage per second to nearby enemy land units. |nLasts <AOww,Dur1> seconds.");
+                    Default.TooltipLearn = "Learn Bladestorm";
+                    Default.TooltipLearnExtended = "Causes a bladestorm of destructive force around the Blademaster, rendering him immune to magic and spells, dealing <AOww,DataA1> damage per second to nearby enemy land units.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage Per Second (Oww1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Oww1", Label = "Damage Per Second")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerSecond
-                {
-                    get { return Fields.GetLevels<float>(this, "Oww1"); }
-                    set { Fields.Put("Oww1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Magic Damage Reduction (Oww2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Oww2", Label = "Magic Damage Reduction")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MagicDamageReduction
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Oww2"); }
-                    set { Fields.Put("Oww2", value); }
+                    internal Fields(Bladestorm owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage Per Second (Oww1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Oww1", Label = "Damage Per Second")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerSecond
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oww1"); }
+                        set { Store.Put("Oww1", value); }
+                    }
+
+                    /// <summary>Magic Damage Reduction (Oww2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Oww2", Label = "Magic Damage Reduction")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MagicDamageReduction
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oww2"); }
+                        set { Store.Put("Oww2", value); }
+                    }
                 }
             }
 
@@ -508,71 +613,86 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Bloodlust()
                 {
-                    AttackSpeedIncrease = Levels(0.4f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Bloodlust>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionTurnOffX = 2;
-                    ButtonPositionTurnOffY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(1f);
-                    Duration = Levels(60f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(60f);
-                    Hotkey = "B";
-                    HotkeyTurnOff = "B";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBloodLustOn.blp";
-                    IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNBloodLustOff.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(35);
-                    MovementSpeedIncrease = Levels(0.25f);
-                    Name = "Bloodlust";
-                    Order = "bloodlust";
-                    OrderStringActivate = "bloodluston";
-                    OrderStringDeactivate = "bloodlustoff";
-                    PriorityForSpellSteal = 11;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(600f);
-                    RequiredLevel = 0;
-                    RequirementsLevels = "2";
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ShamanAdeptTraining>();
-                    ScalingFactor = Levels(0.3f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Bloodlust");
-                    TooltipExtended = Levels("Increases a friendly unit's attack rate by <Ablo,DataA1,%>% and movement speed by <Ablo,DataB1,%>%. |nLasts <Ablo,Dur1> seconds.");
-                    TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
-                    TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
-                    UseNewDefaultLevelCap = false;
+                    Default.AttackSpeedIncrease = Levels(0.4f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Bloodlust>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionTurnOffX = 2;
+                    Default.ButtonPositionTurnOffY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(1f);
+                    Default.Duration = Levels(60f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(60f);
+                    Default.Hotkey = "B";
+                    Default.HotkeyTurnOff = "B";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBloodLustOn.blp";
+                    Default.IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNBloodLustOff.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(35);
+                    Default.MovementSpeedIncrease = Levels(0.25f);
+                    Default.Name = "Bloodlust";
+                    Default.Order = "bloodlust";
+                    Default.OrderStringActivate = "bloodluston";
+                    Default.OrderStringDeactivate = "bloodlustoff";
+                    Default.PriorityForSpellSteal = 11;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(600f);
+                    Default.RequiredLevel = 0;
+                    Default.RequirementsLevels = "2";
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ShamanAdeptTraining>();
+                    Default.ScalingFactor = Levels(0.3f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Bloodlust");
+                    Default.TooltipExtended = Levels("Increases a friendly unit's attack rate by <Ablo,DataA1,%>% and movement speed by <Ablo,DataB1,%>%. |nLasts <Ablo,Dur1> seconds.");
+                    Default.TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
+                    Default.TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Attack Speed Increase (%) (Blo1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Blo1", Label = "Attack Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Blo1"); }
-                    set { Fields.Put("Blo1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Movement Speed Increase (%) (Blo2), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Blo2", Label = "Movement Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Blo2"); }
-                    set { Fields.Put("Blo2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Scaling Factor (Blo3), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Blo3", Label = "Scaling Factor")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> ScalingFactor
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Blo3"); }
-                    set { Fields.Put("Blo3", value); }
+                    internal Fields(Bloodlust owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Attack Speed Increase (%) (Blo1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Blo1", Label = "Attack Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Blo1"); }
+                        set { Store.Put("Blo1", value); }
+                    }
+
+                    /// <summary>Movement Speed Increase (%) (Blo2), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Blo2", Label = "Movement Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Blo2"); }
+                        set { Store.Put("Blo2", value); }
+                    }
+
+                    /// <summary>Scaling Factor (Blo3), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Blo3", Label = "Scaling Factor")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> ScalingFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Blo3"); }
+                        set { Store.Put("Blo3", value); }
+                    }
                 }
             }
 
@@ -584,28 +704,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BruteStrength()
                 {
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Icon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNBerserk.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Brute Strength";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BruteStrength>();
-                    Tooltip = Levels("Brute Strength");
-                    TooltipExtended = Levels("Improves the fighting capabilities of Grunts with a <Robs,base1> hit point increase, and <Robs,base2> bonus attack damage.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Icon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNBerserk.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Brute Strength";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BruteStrength>();
+                    Default.Tooltip = Levels("Brute Strength");
+                    Default.TooltipExtended = Levels("Improves the fighting capabilities of Grunts with a <Robs,base1> hit point increase, and <Robs,base2> bonus attack damage.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -617,20 +737,20 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BuildOrc()
                 {
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CheckDependencies = true;
-                    HeroAbility = false;
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBasicStruct.blp";
-                    ItemAbility = false;
-                    LevelCount = 0;
-                    LevelSkipRequirement = 0;
-                    Name = "Build (Orc)";
-                    Order = "orcbuild";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CheckDependencies = true;
+                    Default.HeroAbility = false;
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBasicStruct.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 0;
+                    Default.LevelSkipRequirement = 0;
+                    Default.Name = "Build (Orc)";
+                    Default.Order = "orcbuild";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -642,94 +762,109 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public BurningOil()
                 {
-                    Area = Levels(150f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BurningOil>();
-                    BuildingReduction = Levels(1f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(10f);
-                    Duration = Levels(2.51f);
-                    Effects = Levels("Xbof");
-                    FullDamageDealt = Levels(6f);
-                    FullDamageInterval = Levels(0.5f);
-                    HalfDamageDealt = Levels(3f);
-                    HalfDamageInterval = Levels(1f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(1.01f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNFireRocks.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(125);
-                    MissileArc = 0.35f;
-                    MissileArt = "Abilities\\Weapons\\DemolisherFireMissile\\DemolisherFireMissile.mdl";
-                    MissileSpeed = 900;
-                    Name = "Burning Oil";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(800f);
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BurningOil>();
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Ward | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Burning Oil");
-                    TooltipExtended = Levels("Drenches the Demolisher ammo in burning oil, causing them to light the ground on fire and burn enemy units.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(150f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.BurningOil>();
+                    Default.BuildingReduction = Levels(1f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(10f);
+                    Default.Duration = Levels(2.51f);
+                    Default.Effects = Levels("Xbof");
+                    Default.FullDamageDealt = Levels(6f);
+                    Default.FullDamageInterval = Levels(0.5f);
+                    Default.HalfDamageDealt = Levels(3f);
+                    Default.HalfDamageInterval = Levels(1f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(1.01f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNFireRocks.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(125);
+                    Default.MissileArc = 0.35f;
+                    Default.MissileArt = "Abilities\\Weapons\\DemolisherFireMissile\\DemolisherFireMissile.mdl";
+                    Default.MissileSpeed = 900;
+                    Default.Name = "Burning Oil";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(800f);
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.BurningOil>();
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Ward | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Burning Oil");
+                    Default.TooltipExtended = Levels("Drenches the Demolisher ammo in burning oil, causing them to light the ground on fire and burn enemy units.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Full Damage Dealt (Hfs1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs1", Label = "Full Damage Dealt")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FullDamageDealt
-                {
-                    get { return Fields.GetLevels<float>(this, "Hfs1"); }
-                    set { Fields.Put("Hfs1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Full Damage Interval (Hfs2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs2", Label = "Full Damage Interval")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FullDamageInterval
-                {
-                    get { return Fields.GetLevels<float>(this, "Hfs2"); }
-                    set { Fields.Put("Hfs2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Half Damage Dealt (Hfs3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs3", Label = "Half Damage Dealt")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> HalfDamageDealt
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Hfs3"); }
-                    set { Fields.Put("Hfs3", value); }
-                }
+                    internal Fields(BurningOil owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Half Damage Interval (Hfs4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs4", Label = "Half Damage Interval")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> HalfDamageInterval
-                {
-                    get { return Fields.GetLevels<float>(this, "Hfs4"); }
-                    set { Fields.Put("Hfs4", value); }
-                }
+                    /// <summary>Full Damage Dealt (Hfs1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs1", Label = "Full Damage Dealt")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FullDamageDealt
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs1"); }
+                        set { Store.Put("Hfs1", value); }
+                    }
 
-                /// <summary>Building Reduction (Hfs5), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs5", Label = "Building Reduction")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> BuildingReduction
-                {
-                    get { return Fields.GetLevels<float>(this, "Hfs5"); }
-                    set { Fields.Put("Hfs5", value); }
-                }
+                    /// <summary>Full Damage Interval (Hfs2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs2", Label = "Full Damage Interval")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FullDamageInterval
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs2"); }
+                        set { Store.Put("Hfs2", value); }
+                    }
 
-                /// <summary>Maximum Damage (Hfs6), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Hfs6", Label = "Maximum Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MaximumDamage
-                {
-                    get { return Fields.GetLevels<float>(this, "Hfs6"); }
-                    set { Fields.Put("Hfs6", value); }
+                    /// <summary>Half Damage Dealt (Hfs3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs3", Label = "Half Damage Dealt")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> HalfDamageDealt
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs3"); }
+                        set { Store.Put("Hfs3", value); }
+                    }
+
+                    /// <summary>Half Damage Interval (Hfs4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs4", Label = "Half Damage Interval")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> HalfDamageInterval
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs4"); }
+                        set { Store.Put("Hfs4", value); }
+                    }
+
+                    /// <summary>Building Reduction (Hfs5), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs5", Label = "Building Reduction")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> BuildingReduction
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs5"); }
+                        set { Store.Put("Hfs5", value); }
+                    }
+
+                    /// <summary>Maximum Damage (Hfs6), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Hfs6", Label = "Maximum Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MaximumDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Hfs6"); }
+                        set { Store.Put("Hfs6", value); }
+                    }
                 }
             }
 
@@ -741,35 +876,50 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CargoHoldOrcBurrow()
                 {
-                    Area = Levels(250f);
-                    CargoCapacity = Levels(4);
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(1f);
-                    Duration = Levels(0f);
-                    EffectSound = "LoadUnload";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Cargo Hold (Orc Burrow)";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(120f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(250f);
+                    Default.CargoCapacity = Levels(4);
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(1f);
+                    Default.Duration = Levels(0f);
+                    Default.EffectSound = "LoadUnload";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Cargo Hold (Orc Burrow)";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(120f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Player | global::Moonwell.Objects.Targets.Vulnerable);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<int> CargoCapacity
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Car1"); }
-                    set { Fields.Put("Car1", value); }
+                    internal Fields(CargoHoldOrcBurrow owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<int> CargoCapacity
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Car1"); }
+                        set { Store.Put("Car1", value); }
+                    }
                 }
             }
 
@@ -781,72 +931,87 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ChainLightning()
                 {
-                    AnimationNames = "spell,chain";
-                    Area = Levels(500f, 500f, 500f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(9f, 9f, 9f);
-                    DamagePerTarget = Levels(85f, 125f, 180f);
-                    DamageReductionPerTarget = Levels(0.1f, 0.1f, 0.1f);
-                    Duration = Levels(0f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "C";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNChainLightning.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNChainLightning.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "C";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    LightningEffects = "CLPB,CLSB";
-                    ManaCost = Levels(110, 110, 110);
-                    MissileArt = "Abilities\\Spells\\Orc\\LightningBolt\\LightningBoltMissile.mdl";
-                    MissileSpeed = 1500;
-                    Name = "Chain Lightning";
-                    NumberOfTargetsHit = Levels(4, 6, 8);
-                    Order = "chainlightning";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f, 700f, 700f);
-                    RequiredLevel = 1;
-                    Target = "Abilities\\Weapons\\Bolt\\BoltImpact.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("Chain Lightning - [|cffffcc00Level 1|r]", "Chain Lightning - [|cffffcc00Level 2|r]", "Chain Lightning - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Calls forth a bolt of lightning that bounces up to <AOcl,DataB1> times, dealing <AOcl,DataA1> damage on the primary target. Each jump deals less damage.", "Calls forth a bolt of lightning that bounces up to <AOcl,DataB2> times, dealing <AOcl,DataA2> damage on the primary target. Each jump deals less damage.", "Calls forth a bolt of lightning that bounces up to <AOcl,DataB3> times, dealing <AOcl,DataA3> damage on the primary target. Each jump deals less damage.");
-                    TooltipLearn = "Learn Chain Lightning - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Hurls a bolt of damaging lightning at a target enemy that jumps to nearby enemies. Each jump deals less damage. |n|n|cffffcc00Level 1|r - <AOcl,DataA1> damage, jumps <AOcl,DataB1> times. |n|cffffcc00Level 2|r - <AOcl,DataA2> damage, jumps <AOcl,DataB2> times. |n|cffffcc00Level 3|r - <AOcl,DataA3> damage, jumps <AOcl,DataB3> times.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,chain";
+                    Default.Area = Levels(500f, 500f, 500f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(9f, 9f, 9f);
+                    Default.DamagePerTarget = Levels(85f, 125f, 180f);
+                    Default.DamageReductionPerTarget = Levels(0.1f, 0.1f, 0.1f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "C";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNChainLightning.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNChainLightning.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "C";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.LightningEffects = "CLPB,CLSB";
+                    Default.ManaCost = Levels(110, 110, 110);
+                    Default.MissileArt = "Abilities\\Spells\\Orc\\LightningBolt\\LightningBoltMissile.mdl";
+                    Default.MissileSpeed = 1500;
+                    Default.Name = "Chain Lightning";
+                    Default.NumberOfTargetsHit = Levels(4, 6, 8);
+                    Default.Order = "chainlightning";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f, 700f, 700f);
+                    Default.RequiredLevel = 1;
+                    Default.Target = "Abilities\\Weapons\\Bolt\\BoltImpact.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("Chain Lightning - [|cffffcc00Level 1|r]", "Chain Lightning - [|cffffcc00Level 2|r]", "Chain Lightning - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Calls forth a bolt of lightning that bounces up to <AOcl,DataB1> times, dealing <AOcl,DataA1> damage on the primary target. Each jump deals less damage.", "Calls forth a bolt of lightning that bounces up to <AOcl,DataB2> times, dealing <AOcl,DataA2> damage on the primary target. Each jump deals less damage.", "Calls forth a bolt of lightning that bounces up to <AOcl,DataB3> times, dealing <AOcl,DataA3> damage on the primary target. Each jump deals less damage.");
+                    Default.TooltipLearn = "Learn Chain Lightning - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Hurls a bolt of damaging lightning at a target enemy that jumps to nearby enemies. Each jump deals less damage. |n|n|cffffcc00Level 1|r - <AOcl,DataA1> damage, jumps <AOcl,DataB1> times. |n|cffffcc00Level 2|r - <AOcl,DataA2> damage, jumps <AOcl,DataB2> times. |n|cffffcc00Level 3|r - <AOcl,DataA3> damage, jumps <AOcl,DataB3> times.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerTarget
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocl1"); }
-                    set { Fields.Put("Ocl1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
-                [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
-                [global::Moonwell.Objects.Limits(1, 16)]
-                public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
-                {
-                    get { return Fields.GetLevels<int>(this, "Ocl2"); }
-                    set { Fields.Put("Ocl2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ocl3"); }
-                    set { Fields.Put("Ocl3", value); }
+                    internal Fields(ChainLightning owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl1"); }
+                        set { Store.Put("Ocl1", value); }
+                    }
+
+                    /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
+                    [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
+                    [global::Moonwell.Objects.Limits(1, 16)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Ocl2"); }
+                        set { Store.Put("Ocl2", value); }
+                    }
+
+                    /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl3"); }
+                        set { Store.Put("Ocl3", value); }
+                    }
                 }
             }
 
@@ -858,31 +1023,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ChaosCargoLoad()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Chaos Cargo Load";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "ncpn";
-                    UnitTypeAllowed[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Chaos Cargo Load";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "ncpn";
+                    Default.UnitTypeAllowed[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Unit Type Allowed (Chl1).</summary>
-                [global::Moonwell.Objects.Field("Chl1", Label = "Unit Type Allowed")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeAllowed
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Chl1"); }
+                    internal Fields(ChaosCargoLoad owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Unit Type Allowed (Chl1).</summary>
+                    [global::Moonwell.Objects.Field("Chl1", Label = "Unit Type Allowed")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> UnitTypeAllowed
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Chl1"); }
+                    }
                 }
             }
 
@@ -894,83 +1074,98 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CorporealForm()
                 {
-                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
-                    AltitudeAdjustmentDuration = Levels(0f);
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionTurnOffX = 3;
-                    ButtonPositionTurnOffY = 2;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\EtherealForm\\SpiritWalkerChange.mdl";
-                    CasterAttachmentPoint1 = "chest";
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f);
-                    Duration = Levels(0.7f);
-                    EffectSound = "SpiritwalkerMorph";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "F";
-                    HotkeyTurnOff = "F";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritwalker.blp";
-                    IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNEtherealFormOn.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
-                    Name = "Corporeal Form";
-                    NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
-                    Order = "corporealform";
-                    OrderStringTurnOff = "uncorporealform";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Tooltip = Levels("Corporeal Form");
-                    TooltipExtended = Levels("Turns the Spirit Walker corporeal, allowing him to attack and take physical damage.");
-                    TooltipTurnOff = Levels("Ethereal Form");
-                    TooltipTurnOffExtended = Levels("Turns the Spirit Walker ethereal, making him immune to physical damage but unable to attack. He can cast spells and will take extra damage from Magic attacks and spells.");
-                    UnitSkinList = "ospw";
-                    UseNewDefaultLevelCap = false;
+                    Default.AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
+                    Default.AltitudeAdjustmentDuration = Levels(0f);
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionTurnOffX = 3;
+                    Default.ButtonPositionTurnOffY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\EtherealForm\\SpiritWalkerChange.mdl";
+                    Default.CasterAttachmentPoint1 = "chest";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f);
+                    Default.Duration = Levels(0.7f);
+                    Default.EffectSound = "SpiritwalkerMorph";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "F";
+                    Default.HotkeyTurnOff = "F";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritwalker.blp";
+                    Default.IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNEtherealFormOn.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
+                    Default.Name = "Corporeal Form";
+                    Default.NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
+                    Default.Order = "corporealform";
+                    Default.OrderStringTurnOff = "uncorporealform";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Tooltip = Levels("Corporeal Form");
+                    Default.TooltipExtended = Levels("Turns the Spirit Walker corporeal, allowing him to attack and take physical damage.");
+                    Default.TooltipTurnOff = Levels("Ethereal Form");
+                    Default.TooltipTurnOffExtended = Levels("Turns the Spirit Walker ethereal, making him immune to physical damage but unable to attack. He can cast spells and will take extra damage from Magic attacks and spells.");
+                    Default.UnitSkinList = "ospw";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Normal Form Unit (Eme1).</summary>
-                [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Morphing Flags (Eme2).</summary>
-                [global::Moonwell.Objects.Field("Eme2", Label = "Morphing Flags")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.MorphFlags> MorphingFlags
-                {
-                    get { return Fields.GetLevels<global::Moonwell.Objects.MorphFlags>(this, "Eme2"); }
-                    set { Fields.Put("Eme2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Altitude Adjustment Duration (Eme3), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Eme3", Label = "Altitude Adjustment Duration")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> AltitudeAdjustmentDuration
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Eme3"); }
-                    set { Fields.Put("Eme3", value); }
-                }
+                    internal Fields(CorporealForm owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Landing Delay Time (Eme4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Eme4", Label = "Landing Delay Time")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> LandingDelayTime
-                {
-                    get { return Fields.GetLevels<float>(this, "Eme4"); }
-                    set { Fields.Put("Eme4", value); }
-                }
+                    /// <summary>Normal Form Unit (Eme1).</summary>
+                    [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Eme1"); }
+                    }
 
-                /// <summary>Alternate Form Unit (Emeu).</summary>
-                [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
+                    /// <summary>Morphing Flags (Eme2).</summary>
+                    [global::Moonwell.Objects.Field("Eme2", Label = "Morphing Flags")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.MorphFlags> MorphingFlags
+                    {
+                        get { return Store.GetLevels<global::Moonwell.Objects.MorphFlags>(Owner, "Eme2"); }
+                        set { Store.Put("Eme2", value); }
+                    }
+
+                    /// <summary>Altitude Adjustment Duration (Eme3), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Eme3", Label = "Altitude Adjustment Duration")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> AltitudeAdjustmentDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Eme3"); }
+                        set { Store.Put("Eme3", value); }
+                    }
+
+                    /// <summary>Landing Delay Time (Eme4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Eme4", Label = "Landing Delay Time")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> LandingDelayTime
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Eme4"); }
+                        set { Store.Put("Eme4", value); }
+                    }
+
+                    /// <summary>Alternate Form Unit (Emeu).</summary>
+                    [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Emeu"); }
+                    }
                 }
             }
 
@@ -982,91 +1177,106 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CriticalStrike()
                 {
-                    Area = Levels(0f, 0f, 0f);
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    ChanceToCriticalStrike = Levels(15f, 15f, 15f);
-                    ChanceToEvade = Levels(0f, 0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DamageBonus = Levels(0f, 0f, 0f);
-                    DamageMultiplier = Levels(2f, 3f, 4f);
-                    Duration = Levels(0f);
-                    ExcludeItemDamage = Levels(false, false, false);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCriticalStrike.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCriticalStrike.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "C";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    Name = "Critical Strike";
-                    NeverMiss = Levels(false, false, false);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
-                    Tooltip = Levels("Critical Strike - [|cffffcc00Level 1|r]", "Critical Strike - [|cffffcc00Level 2|r]", "Critical Strike - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Gives a <AOcr,DataA1>% chance to do <AOcr,DataB1> times damage on an attack.", "Gives a <AOcr,DataA2>% chance to do <AOcr,DataB2> times damage on an attack.", "Gives a <AOcr,DataA3>% chance to do <AOcr,DataB3> times damage on an attack.");
-                    TooltipLearn = "Learn Critical Strike - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Gives a chance to do more damage on an attack. |n|n|cffffcc00Level 1|r - <AOcr,DataA1>% chance, <AOcr,DataB1> times damage. |n|cffffcc00Level 2|r - <AOcr,DataA2>% chance, <AOcr,DataB2> times damage. |n|cffffcc00Level 3|r - <AOcr,DataA3>% chance, <AOcr,DataB3> times damage.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(0f, 0f, 0f);
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.ChanceToCriticalStrike = Levels(15f, 15f, 15f);
+                    Default.ChanceToEvade = Levels(0f, 0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DamageBonus = Levels(0f, 0f, 0f);
+                    Default.DamageMultiplier = Levels(2f, 3f, 4f);
+                    Default.Duration = Levels(0f);
+                    Default.ExcludeItemDamage = Levels(false, false, false);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCriticalStrike.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCriticalStrike.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "C";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.Name = "Critical Strike";
+                    Default.NeverMiss = Levels(false, false, false);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
+                    Default.Tooltip = Levels("Critical Strike - [|cffffcc00Level 1|r]", "Critical Strike - [|cffffcc00Level 2|r]", "Critical Strike - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Gives a <AOcr,DataA1>% chance to do <AOcr,DataB1> times damage on an attack.", "Gives a <AOcr,DataA2>% chance to do <AOcr,DataB2> times damage on an attack.", "Gives a <AOcr,DataA3>% chance to do <AOcr,DataB3> times damage on an attack.");
+                    Default.TooltipLearn = "Learn Critical Strike - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Gives a chance to do more damage on an attack. |n|n|cffffcc00Level 1|r - <AOcr,DataA1>% chance, <AOcr,DataB1> times damage. |n|cffffcc00Level 2|r - <AOcr,DataA2>% chance, <AOcr,DataB2> times damage. |n|cffffcc00Level 3|r - <AOcr,DataA3>% chance, <AOcr,DataB3> times damage.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Chance to Critical Strike (Ocr1), -99999 to 100.</summary>
-                [global::Moonwell.Objects.Field("Ocr1", Label = "Chance to Critical Strike")]
-                [global::Moonwell.Objects.Limits(-99999, 100)]
-                public global::Moonwell.Objects.Levels<float> ChanceToCriticalStrike
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocr1"); }
-                    set { Fields.Put("Ocr1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Damage Multiplier (Ocr2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ocr2", Label = "Damage Multiplier")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamageMultiplier
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocr2"); }
-                    set { Fields.Put("Ocr2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Bonus (Ocr3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ocr3", Label = "Damage Bonus")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamageBonus
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ocr3"); }
-                    set { Fields.Put("Ocr3", value); }
-                }
+                    internal Fields(CriticalStrike owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Chance to Evade (Ocr4), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Ocr4", Label = "Chance to Evade")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> ChanceToEvade
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocr4"); }
-                    set { Fields.Put("Ocr4", value); }
-                }
+                    /// <summary>Chance to Critical Strike (Ocr1), -99999 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Ocr1", Label = "Chance to Critical Strike")]
+                    [global::Moonwell.Objects.Limits(-99999, 100)]
+                    public global::Moonwell.Objects.Levels<float> ChanceToCriticalStrike
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocr1"); }
+                        set { Store.Put("Ocr1", value); }
+                    }
 
-                /// <summary>Never Miss (Ocr5).</summary>
-                [global::Moonwell.Objects.Field("Ocr5", Label = "Never Miss")]
-                public global::Moonwell.Objects.Levels<bool> NeverMiss
-                {
-                    get { return Fields.GetLevels<bool>(this, "Ocr5"); }
-                    set { Fields.Put("Ocr5", value); }
-                }
+                    /// <summary>Damage Multiplier (Ocr2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ocr2", Label = "Damage Multiplier")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamageMultiplier
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocr2"); }
+                        set { Store.Put("Ocr2", value); }
+                    }
 
-                /// <summary>Exclude Item Damage (Ocr6).</summary>
-                [global::Moonwell.Objects.Field("Ocr6", Label = "Exclude Item Damage")]
-                public global::Moonwell.Objects.Levels<bool> ExcludeItemDamage
-                {
-                    get { return Fields.GetLevels<bool>(this, "Ocr6"); }
-                    set { Fields.Put("Ocr6", value); }
+                    /// <summary>Damage Bonus (Ocr3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ocr3", Label = "Damage Bonus")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamageBonus
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocr3"); }
+                        set { Store.Put("Ocr3", value); }
+                    }
+
+                    /// <summary>Chance to Evade (Ocr4), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Ocr4", Label = "Chance to Evade")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> ChanceToEvade
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocr4"); }
+                        set { Store.Put("Ocr4", value); }
+                    }
+
+                    /// <summary>Never Miss (Ocr5).</summary>
+                    [global::Moonwell.Objects.Field("Ocr5", Label = "Never Miss")]
+                    public global::Moonwell.Objects.Levels<bool> NeverMiss
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ocr5"); }
+                        set { Store.Put("Ocr5", value); }
+                    }
+
+                    /// <summary>Exclude Item Damage (Ocr6).</summary>
+                    [global::Moonwell.Objects.Field("Ocr6", Label = "Exclude Item Damage")]
+                    public global::Moonwell.Objects.Levels<bool> ExcludeItemDamage
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ocr6"); }
+                        set { Store.Put("Ocr6", value); }
+                    }
                 }
             }
 
@@ -1078,35 +1288,50 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Detector()
                 {
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Detects = Levels(global::Moonwell.Objects.DetectionType.Both);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Sentry Ward)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Detector";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(1100f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable);
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Detects = Levels(global::Moonwell.Objects.DetectionType.Both);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Sentry Ward)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Detector";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(1100f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Detection Type (Det1).</summary>
-                [global::Moonwell.Objects.Field("Det1", Label = "Detection Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DetectionType> Detects
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<global::Moonwell.Objects.DetectionType>(this, "Det1"); }
-                    set { Fields.Put("Det1", value); }
+                    internal Fields(Detector owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Detection Type (Det1).</summary>
+                    [global::Moonwell.Objects.Field("Det1", Label = "Detection Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DetectionType> Detects
+                    {
+                        get { return Store.GetLevels<global::Moonwell.Objects.DetectionType>(Owner, "Det1"); }
+                        set { Store.Put("Det1", value); }
+                    }
                 }
             }
 
@@ -1118,43 +1343,58 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Devour()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.DevourCaster, global::Moonwell.Objects.Orc.Buffs.Devour>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "D";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNDevour.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MaxCreepLevel = Levels(5);
-                    Name = "Devour";
-                    Order = "devour";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(100f);
-                    RequiredLevel = 0;
-                    Special = "Abilities\\Spells\\Orc\\Devour\\DevourEffectArt.mdl";
-                    TargetAttachmentPoint1 = "head,mount";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.NonHero | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("Devour");
-                    TooltipExtended = Levels("Consumes an enemy land unit, slowly digesting it and dealing <Advc,DataC1> damage per second to it. If the Kodo Beast is killed while the consumed unit is still digesting, the unit that was devoured will be released.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.DevourCaster, global::Moonwell.Objects.Orc.Buffs.Devour>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "D";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNDevour.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MaxCreepLevel = Levels(5);
+                    Default.Name = "Devour";
+                    Default.Order = "devour";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(100f);
+                    Default.RequiredLevel = 0;
+                    Default.Special = "Abilities\\Spells\\Orc\\Devour\\DevourEffectArt.mdl";
+                    Default.TargetAttachmentPoint1 = "head,mount";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.NonHero | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("Devour");
+                    Default.TooltipExtended = Levels("Consumes an enemy land unit, slowly digesting it and dealing <Advc,DataC1> damage per second to it. If the Kodo Beast is killed while the consumed unit is still digesting, the unit that was devoured will be released.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Max Creep Level (Dev1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Dev1", Label = "Max Creep Level")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MaxCreepLevel
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Dev1"); }
-                    set { Fields.Put("Dev1", value); }
+                    internal Fields(Devour owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Max Creep Level (Dev1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Dev1", Label = "Max Creep Level")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaxCreepLevel
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Dev1"); }
+                        set { Store.Put("Dev1", value); }
+                    }
                 }
             }
 
@@ -1166,54 +1406,69 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DevourCargo()
                 {
-                    Area = Levels(250f);
-                    CargoCapacity = Levels(4);
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DamagePerSecond = Levels(5f);
-                    Duration = Levels(0.5f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0.5f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MaximumCreepLevel = Levels(5);
-                    Name = "Devour Cargo";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(120f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Vulnerable);
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(250f);
+                    Default.CargoCapacity = Levels(4);
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DamagePerSecond = Levels(5f);
+                    Default.Duration = Levels(0.5f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0.5f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MaximumCreepLevel = Levels(5);
+                    Default.Name = "Devour Cargo";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(120f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Vulnerable);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<int> CargoCapacity
-                {
-                    get { return Fields.GetLevels<int>(this, "Car1"); }
-                    set { Fields.Put("Car1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Damage per Second (Dev2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Dev2", Label = "Damage per Second")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerSecond
-                {
-                    get { return Fields.GetLevels<float>(this, "Dev2"); }
-                    set { Fields.Put("Dev2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Maximum Creep Level (Dev3), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Dev3", Label = "Maximum Creep Level")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Dev3"); }
-                    set { Fields.Put("Dev3", value); }
+                    internal Fields(DevourCargo owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Cargo Capacity (Car1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Car1", Label = "Cargo Capacity")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<int> CargoCapacity
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Car1"); }
+                        set { Store.Put("Car1", value); }
+                    }
+
+                    /// <summary>Damage per Second (Dev2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Dev2", Label = "Damage per Second")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerSecond
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Dev2"); }
+                        set { Store.Put("Dev2", value); }
+                    }
+
+                    /// <summary>Maximum Creep Level (Dev3), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Dev3", Label = "Maximum Creep Level")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Dev3"); }
+                        set { Store.Put("Dev3", value); }
+                    }
                 }
             }
 
@@ -1225,55 +1480,70 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Disenchant()
                 {
-                    Area = Levels(250f);
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EffectSound = "Disenchant";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "D";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNDisenchant.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(100);
-                    ManaLoss = Levels(0f);
-                    Name = "Disenchant";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(650f);
-                    RequiredLevel = 0;
-                    RequirementsLevels = "1";
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
-                    SummonedUnitDamage = Levels(250f);
-                    Target = "Abilities\\Spells\\Orc\\Disenchant\\DisenchantSpecialArt.mdl";
-                    TargetAttachmentPoint1 = "head";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
-                    Tooltip = Levels("Disenchant");
-                    TooltipExtended = Levels("Removes all buffs from units in a target area. |n|cffffcc00Deals <Adcn,DataB1> damage to hostile summoned units.|r");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(250f);
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EffectSound = "Disenchant";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "D";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNDisenchant.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(100);
+                    Default.ManaLoss = Levels(0f);
+                    Default.Name = "Disenchant";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(650f);
+                    Default.RequiredLevel = 0;
+                    Default.RequirementsLevels = "1";
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
+                    Default.SummonedUnitDamage = Levels(250f);
+                    Default.Target = "Abilities\\Spells\\Orc\\Disenchant\\DisenchantSpecialArt.mdl";
+                    Default.TargetAttachmentPoint1 = "head";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
+                    Default.Tooltip = Levels("Disenchant");
+                    Default.TooltipExtended = Levels("Removes all buffs from units in a target area. |n|cffffcc00Deals <Adcn,DataB1> damage to hostile summoned units.|r");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Mana Loss (Adm1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Adm1", Label = "Mana Loss")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> ManaLoss
-                {
-                    get { return Fields.GetLevels<float>(this, "Adm1"); }
-                    set { Fields.Put("Adm1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summoned Unit Damage (Adm2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Adm2", Label = "Summoned Unit Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Adm2"); }
-                    set { Fields.Put("Adm2", value); }
+                    internal Fields(Disenchant owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Mana Loss (Adm1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Adm1", Label = "Mana Loss")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> ManaLoss
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Adm1"); }
+                        set { Store.Put("Adm1", value); }
+                    }
+
+                    /// <summary>Summoned Unit Damage (Adm2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Adm2", Label = "Summoned Unit Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Adm2"); }
+                        set { Store.Put("Adm2", value); }
+                    }
                 }
             }
 
@@ -1285,56 +1555,71 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public DisenchantAdch()
                 {
-                    Area = Levels(200f);
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Old)";
-                    EffectSound = "Disenchant";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "D";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNDisenchant.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(50);
-                    ManaLoss = Levels(0f);
-                    Name = "Disenchant";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f);
-                    RequiredLevel = 0;
-                    RequirementsLevels = "1";
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
-                    SummonedUnitDamage = Levels(300f);
-                    Target = "Abilities\\Spells\\Orc\\Disenchant\\DisenchantSpecialArt.mdl";
-                    TargetAttachmentPoint1 = "head";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
-                    Tooltip = Levels("Disenchant");
-                    TooltipExtended = Levels("Removes all buffs from units in a target area. |n|cffffcc00Deals <Adch,DataB1> damage to summoned units.|r");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(200f);
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Old)";
+                    Default.EffectSound = "Disenchant";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "D";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNDisenchant.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(50);
+                    Default.ManaLoss = Levels(0f);
+                    Default.Name = "Disenchant";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f);
+                    Default.RequiredLevel = 0;
+                    Default.RequirementsLevels = "1";
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpiritWalkerAdeptTraining>();
+                    Default.SummonedUnitDamage = Levels(300f);
+                    Default.Target = "Abilities\\Spells\\Orc\\Disenchant\\DisenchantSpecialArt.mdl";
+                    Default.TargetAttachmentPoint1 = "head";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
+                    Default.Tooltip = Levels("Disenchant");
+                    Default.TooltipExtended = Levels("Removes all buffs from units in a target area. |n|cffffcc00Deals <Adch,DataB1> damage to summoned units.|r");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Mana Loss (Adm1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Adm1", Label = "Mana Loss")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> ManaLoss
-                {
-                    get { return Fields.GetLevels<float>(this, "Adm1"); }
-                    set { Fields.Put("Adm1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summoned Unit Damage (Adm2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Adm2", Label = "Summoned Unit Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Adm2"); }
-                    set { Fields.Put("Adm2", value); }
+                    internal Fields(DisenchantAdch owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Mana Loss (Adm1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Adm1", Label = "Mana Loss")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> ManaLoss
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Adm1"); }
+                        set { Store.Put("Adm1", value); }
+                    }
+
+                    /// <summary>Summoned Unit Damage (Adm2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Adm2", Label = "Summoned Unit Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Adm2"); }
+                        set { Store.Put("Adm2", value); }
+                    }
                 }
             }
 
@@ -1346,80 +1631,95 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Earthquake()
                 {
-                    AnimationNames = "spell,looping";
-                    Area = Levels(250f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Earthquake, global::Moonwell.Objects.Orc.Buffs.EarthquakeCaster>();
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(90f);
-                    DamagePerSecondToBuildings = Levels(60f);
-                    Duration = Levels(20f);
-                    EffectDelay = Levels(0.5f);
-                    Effects = Levels("XOeq");
-                    FinalArea = Levels(250f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(20f);
-                    Hotkey = "E";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "E";
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(125);
-                    Name = "Earthquake";
-                    Order = "earthquake";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(1000f);
-                    RequiredLevel = 6;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Tree);
-                    Tooltip = Levels("Earthquake");
-                    TooltipExtended = Levels("Makes the ground tremble and break, causing <AOeq,DataB1> damage per second to buildings and slowing units by <AOeq,DataC1,%>% within the area of effect. |nLasts <AOeq,Dur1> seconds.");
-                    TooltipLearn = "Learn Earthquake";
-                    TooltipLearnExtended = "Makes the ground tremble and break, causing <AOeq,DataB1> damage per second to buildings and slowing units by <AOeq,DataC1,%>% within the area of effect. Lasts <AOeq,Dur1> seconds.";
-                    UnitsSlowed = Levels(0.75f);
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,looping";
+                    Default.Area = Levels(250f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Earthquake, global::Moonwell.Objects.Orc.Buffs.EarthquakeCaster>();
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(90f);
+                    Default.DamagePerSecondToBuildings = Levels(60f);
+                    Default.Duration = Levels(20f);
+                    Default.EffectDelay = Levels(0.5f);
+                    Default.Effects = Levels("XOeq");
+                    Default.FinalArea = Levels(250f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(20f);
+                    Default.Hotkey = "E";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNEarthquake.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "E";
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(125);
+                    Default.Name = "Earthquake";
+                    Default.Order = "earthquake";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(1000f);
+                    Default.RequiredLevel = 6;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Debris | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Tree);
+                    Default.Tooltip = Levels("Earthquake");
+                    Default.TooltipExtended = Levels("Makes the ground tremble and break, causing <AOeq,DataB1> damage per second to buildings and slowing units by <AOeq,DataC1,%>% within the area of effect. |nLasts <AOeq,Dur1> seconds.");
+                    Default.TooltipLearn = "Learn Earthquake";
+                    Default.TooltipLearnExtended = "Makes the ground tremble and break, causing <AOeq,DataB1> damage per second to buildings and slowing units by <AOeq,DataC1,%>% within the area of effect. Lasts <AOeq,Dur1> seconds.";
+                    Default.UnitsSlowed = Levels(0.75f);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Effect Delay (Oeq1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Oeq1", Label = "Effect Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> EffectDelay
-                {
-                    get { return Fields.GetLevels<float>(this, "Oeq1"); }
-                    set { Fields.Put("Oeq1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Damage per Second to Buildings (Oeq2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Oeq2", Label = "Damage per Second to Buildings")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerSecondToBuildings
-                {
-                    get { return Fields.GetLevels<float>(this, "Oeq2"); }
-                    set { Fields.Put("Oeq2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Units Slowed (%) (Oeq3), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Oeq3", Label = "Units Slowed (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> UnitsSlowed
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Oeq3"); }
-                    set { Fields.Put("Oeq3", value); }
-                }
+                    internal Fields(Earthquake owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Final Area (Oeq4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Oeq4", Label = "Final Area")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FinalArea
-                {
-                    get { return Fields.GetLevels<float>(this, "Oeq4"); }
-                    set { Fields.Put("Oeq4", value); }
+                    /// <summary>Effect Delay (Oeq1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Oeq1", Label = "Effect Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> EffectDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oeq1"); }
+                        set { Store.Put("Oeq1", value); }
+                    }
+
+                    /// <summary>Damage per Second to Buildings (Oeq2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Oeq2", Label = "Damage per Second to Buildings")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerSecondToBuildings
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oeq2"); }
+                        set { Store.Put("Oeq2", value); }
+                    }
+
+                    /// <summary>Units Slowed (%) (Oeq3), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Oeq3", Label = "Units Slowed (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> UnitsSlowed
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oeq3"); }
+                        set { Store.Put("Oeq3", value); }
+                    }
+
+                    /// <summary>Final Area (Oeq4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Oeq4", Label = "Final Area")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FinalArea
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oeq4"); }
+                        set { Store.Put("Oeq4", value); }
+                    }
                 }
             }
 
@@ -1431,56 +1731,71 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnduranceAura()
                 {
-                    Area = Levels(900f, 900f, 900f);
-                    AttackSpeedIncrease = Levels(0.05f, 0.1f, 0.15f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.EnduranceAura>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCommand.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "E";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    MovementSpeedIncrease = Levels(0.1f, 0.15f, 0.2f);
-                    Name = "Endurance Aura";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    Target = "Abilities\\Spells\\Orc\\CommandAura\\CommandAura.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Endurance Aura - [|cffffcc00Level 1|r]", "Endurance Aura - [|cffffcc00Level 2|r]", "Endurance Aura - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Increases nearby friendly units' movement speed by <AOae,DataA1,%>% and attack rate by <AOae,DataB1,%>%.", "Increases nearby friendly units' movement speed by <AOae,DataA2,%>% and attack rate by <AOae,DataB2,%>%.", "Increases nearby friendly units' movement speed by <AOae,DataA3,%>% and attack rate by <AOae,DataB3,%>%.");
-                    TooltipLearn = "Learn Endurance Aura - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Increases the movement speed and attack rate of nearby friendly units. |n|n|cffffcc00Level 1|r - <AOae,DataA1,%>% movement, <AOae,DataB1,%>% attack. |n|cffffcc00Level 2|r - <AOae,DataA2,%>% movement, <AOae,DataB2,%>% attack. |n|cffffcc00Level 3|r - <AOae,DataA3,%>% movement, <AOae,DataB3,%>% attack.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(900f, 900f, 900f);
+                    Default.AttackSpeedIncrease = Levels(0.05f, 0.1f, 0.15f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.EnduranceAura>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCommand.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "E";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.MovementSpeedIncrease = Levels(0.1f, 0.15f, 0.2f);
+                    Default.Name = "Endurance Aura";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.Target = "Abilities\\Spells\\Orc\\CommandAura\\CommandAura.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Endurance Aura - [|cffffcc00Level 1|r]", "Endurance Aura - [|cffffcc00Level 2|r]", "Endurance Aura - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Increases nearby friendly units' movement speed by <AOae,DataA1,%>% and attack rate by <AOae,DataB1,%>%.", "Increases nearby friendly units' movement speed by <AOae,DataA2,%>% and attack rate by <AOae,DataB2,%>%.", "Increases nearby friendly units' movement speed by <AOae,DataA3,%>% and attack rate by <AOae,DataB3,%>%.");
+                    Default.TooltipLearn = "Learn Endurance Aura - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Increases the movement speed and attack rate of nearby friendly units. |n|n|cffffcc00Level 1|r - <AOae,DataA1,%>% movement, <AOae,DataB1,%>% attack. |n|cffffcc00Level 2|r - <AOae,DataA2,%>% movement, <AOae,DataB2,%>% attack. |n|cffffcc00Level 3|r - <AOae,DataA3,%>% movement, <AOae,DataB3,%>% attack.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Movement Speed Increase (%) (Oae1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Oae1", Label = "Movement Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Oae1"); }
-                    set { Fields.Put("Oae1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Attack Speed Increase (%) (Oae2), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Oae2", Label = "Attack Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Oae2"); }
-                    set { Fields.Put("Oae2", value); }
+                    internal Fields(EnduranceAura owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Movement Speed Increase (%) (Oae1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Oae1", Label = "Movement Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oae1"); }
+                        set { Store.Put("Oae1", value); }
+                    }
+
+                    /// <summary>Attack Speed Increase (%) (Oae2), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Oae2", Label = "Attack Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oae2"); }
+                        set { Store.Put("Oae2", value); }
+                    }
                 }
             }
 
@@ -1492,57 +1807,72 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnduranceAuraAOr2()
                 {
-                    Area = Levels(900f, 900f, 900f, 900f);
-                    AttackSpeedIncrease = Levels(0.05f, 0.1f, 0.15f, 0.25f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.EnduranceAura>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Cairne)";
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCommand.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "E";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    MovementSpeedIncrease = Levels(0.1f, 0.2f, 0.3f, 0.4f);
-                    Name = "Endurance Aura";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    Target = "Abilities\\Spells\\Orc\\CommandAura\\CommandAura.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Endurance Aura - [|cffffcc00Level 1|r]", "Endurance Aura - [|cffffcc00Level 2|r]", "Endurance Aura - [|cffffcc00Level 3|r]", "Endurance Aura - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("Increases nearby friendly units' movement speed by <AOr2,DataA1,%>% and attack rate by <AOr2,DataB1,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA2,%>% and attack rate by <AOr2,DataB2,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA3,%>% and attack rate by <AOr2,DataB3,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA4,%>% and attack rate by <AOr2,DataB4,%>%.");
-                    TooltipLearn = "Learn Endurance Aura - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Increases the movement speed and attack rate of nearby friendly units. |n|n|cffffcc00Level 1|r - <AOr2,DataA1,%>% movement, <AOr2,DataB1,%>% attack. |n|cffffcc00Level 2|r - <AOr2,DataA2,%>% movement, <AOr2,DataB2,%>% attack. |n|cffffcc00Level 3|r - <AOr2,DataA3,%>% movement, <AOr2,DataB3,%>% attack. |n|cffffcc00Level 4|r - <AOr2,DataA4,%>% movement, <AOr2,DataB4,%>% attack.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(900f, 900f, 900f, 900f);
+                    Default.AttackSpeedIncrease = Levels(0.05f, 0.1f, 0.15f, 0.25f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.EnduranceAura>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Cairne)";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNCommand.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNCommand.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "E";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.MovementSpeedIncrease = Levels(0.1f, 0.2f, 0.3f, 0.4f);
+                    Default.Name = "Endurance Aura";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.Target = "Abilities\\Spells\\Orc\\CommandAura\\CommandAura.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Endurance Aura - [|cffffcc00Level 1|r]", "Endurance Aura - [|cffffcc00Level 2|r]", "Endurance Aura - [|cffffcc00Level 3|r]", "Endurance Aura - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("Increases nearby friendly units' movement speed by <AOr2,DataA1,%>% and attack rate by <AOr2,DataB1,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA2,%>% and attack rate by <AOr2,DataB2,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA3,%>% and attack rate by <AOr2,DataB3,%>%.", "Increases nearby friendly units' movement speed by <AOr2,DataA4,%>% and attack rate by <AOr2,DataB4,%>%.");
+                    Default.TooltipLearn = "Learn Endurance Aura - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Increases the movement speed and attack rate of nearby friendly units. |n|n|cffffcc00Level 1|r - <AOr2,DataA1,%>% movement, <AOr2,DataB1,%>% attack. |n|cffffcc00Level 2|r - <AOr2,DataA2,%>% movement, <AOr2,DataB2,%>% attack. |n|cffffcc00Level 3|r - <AOr2,DataA3,%>% movement, <AOr2,DataB3,%>% attack. |n|cffffcc00Level 4|r - <AOr2,DataA4,%>% movement, <AOr2,DataB4,%>% attack.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Movement Speed Increase (%) (Oae1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Oae1", Label = "Movement Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Oae1"); }
-                    set { Fields.Put("Oae1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Attack Speed Increase (%) (Oae2), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Oae2", Label = "Attack Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Oae2"); }
-                    set { Fields.Put("Oae2", value); }
+                    internal Fields(EnduranceAuraAOr2 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Movement Speed Increase (%) (Oae1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Oae1", Label = "Movement Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oae1"); }
+                        set { Store.Put("Oae1", value); }
+                    }
+
+                    /// <summary>Attack Speed Increase (%) (Oae2), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Oae2", Label = "Attack Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oae2"); }
+                        set { Store.Put("Oae2", value); }
+                    }
                 }
             }
 
@@ -1554,100 +1884,115 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ensnare()
                 {
-                    AirUnitHeight = Levels(200f);
-                    AirUnitLowerDuration = Levels(0.6f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ensnare, global::Moonwell.Objects.Orc.Buffs.EnsnareBeng>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(15f);
-                    Duration = Levels(9f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(3f);
-                    Hotkey = "E";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MeleeAttackRange = Levels(128f);
-                    MissileArt = "Abilities\\Spells\\Orc\\Ensnare\\EnsnareMissile.mdl";
-                    MissileHomingEnabled = true;
-                    MissileSpeed = 1500;
-                    Name = "Ensnare";
-                    Order = "ensnare";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f);
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Ensnare>();
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
-                    Tooltip = Levels("Ensnare");
-                    TooltipExtended = Levels("Causes a target enemy unit to be bound to the ground so that it cannot move for <Aens,Dur1> seconds. Air units that are ensnared can be attacked as though they were land units.");
-                    UseNewDefaultLevelCap = false;
+                    Default.AirUnitHeight = Levels(200f);
+                    Default.AirUnitLowerDuration = Levels(0.6f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ensnare, global::Moonwell.Objects.Orc.Buffs.EnsnareBeng>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(15f);
+                    Default.Duration = Levels(9f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(3f);
+                    Default.Hotkey = "E";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MeleeAttackRange = Levels(128f);
+                    Default.MissileArt = "Abilities\\Spells\\Orc\\Ensnare\\EnsnareMissile.mdl";
+                    Default.MissileHomingEnabled = true;
+                    Default.MissileSpeed = 1500;
+                    Default.Name = "Ensnare";
+                    Default.Order = "ensnare";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f);
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Ensnare>();
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
+                    Default.Tooltip = Levels("Ensnare");
+                    Default.TooltipExtended = Levels("Causes a target enemy unit to be bound to the ground so that it cannot move for <Aens,Dur1> seconds. Air units that are ensnared can be attacked as though they were land units.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Air Unit Lower Duration (Ens1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Ens1", Label = "Air Unit Lower Duration")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> AirUnitLowerDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Ens1"); }
-                    set { Fields.Put("Ens1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Air Unit Height (Ens2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ens2", Label = "Air Unit Height")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> AirUnitHeight
-                {
-                    get { return Fields.GetLevels<float>(this, "Ens2"); }
-                    set { Fields.Put("Ens2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Melee Attack Range (Ens3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ens3", Label = "Melee Attack Range")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MeleeAttackRange
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ens3"); }
-                    set { Fields.Put("Ens3", value); }
-                }
+                    internal Fields(Ensnare owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Stun Duration (Ens4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ens4", Label = "Stun Duration")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> StunDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Ens4"); }
-                    set { Fields.Put("Ens4", value); }
-                }
+                    /// <summary>Air Unit Lower Duration (Ens1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Ens1", Label = "Air Unit Lower Duration")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> AirUnitLowerDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens1"); }
+                        set { Store.Put("Ens1", value); }
+                    }
 
-                /// <summary>Attack Speed Reduction Percent (Ens5), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ens5", Label = "Attack Speed Reduction Percent")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedReductionPercent
-                {
-                    get { return Fields.GetLevels<float>(this, "Ens5"); }
-                    set { Fields.Put("Ens5", value); }
-                }
+                    /// <summary>Air Unit Height (Ens2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ens2", Label = "Air Unit Height")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> AirUnitHeight
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens2"); }
+                        set { Store.Put("Ens2", value); }
+                    }
 
-                /// <summary>Bonus Damage Taken Percent (Ens6), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ens6", Label = "Bonus Damage Taken Percent")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> BonusDamageTakenPercent
-                {
-                    get { return Fields.GetLevels<float>(this, "Ens6"); }
-                    set { Fields.Put("Ens6", value); }
-                }
+                    /// <summary>Melee Attack Range (Ens3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ens3", Label = "Melee Attack Range")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MeleeAttackRange
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens3"); }
+                        set { Store.Put("Ens3", value); }
+                    }
 
-                /// <summary>Silences When Ensnared (Ens7).</summary>
-                [global::Moonwell.Objects.Field("Ens7", Label = "Silences When Ensnared")]
-                public global::Moonwell.Objects.Levels<bool> SilencesWhenEnsnared
-                {
-                    get { return Fields.GetLevels<bool>(this, "Ens7"); }
-                    set { Fields.Put("Ens7", value); }
+                    /// <summary>Stun Duration (Ens4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ens4", Label = "Stun Duration")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> StunDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens4"); }
+                        set { Store.Put("Ens4", value); }
+                    }
+
+                    /// <summary>Attack Speed Reduction Percent (Ens5), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ens5", Label = "Attack Speed Reduction Percent")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedReductionPercent
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens5"); }
+                        set { Store.Put("Ens5", value); }
+                    }
+
+                    /// <summary>Bonus Damage Taken Percent (Ens6), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ens6", Label = "Bonus Damage Taken Percent")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> BonusDamageTakenPercent
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ens6"); }
+                        set { Store.Put("Ens6", value); }
+                    }
+
+                    /// <summary>Silences When Ensnared (Ens7).</summary>
+                    [global::Moonwell.Objects.Field("Ens7", Label = "Silences When Ensnared")]
+                    public global::Moonwell.Objects.Levels<bool> SilencesWhenEnsnared
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ens7"); }
+                        set { Store.Put("Ens7", value); }
+                    }
                 }
             }
 
@@ -1659,68 +2004,83 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EnvenomedSpears()
                 {
-                    AttackSpeedFactor = Levels(0f);
-                    Buffs.Set<global::Moonwell.Objects.Other.Buffs.Poison, global::Moonwell.Objects.Other.Buffs.PoisonBpsd>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DamagePerSecond = Levels(3f);
-                    Duration = Levels(25f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(1f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNEnvenomedSpear.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MovementSpeedFactor = Levels(0f);
-                    Name = "Envenomed Spears";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.EnvenomedSpears>();
-                    StackingType = Levels(global::Moonwell.Objects.StackFlags.Damage);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("Envenomed Spears");
-                    TooltipExtended = Levels("Deals <Aven,DataA1> poison damage per second. |nLasts <Aven,Dur1> seconds.");
-                    UseNewDefaultLevelCap = false;
+                    Default.AttackSpeedFactor = Levels(0f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Other.Buffs.Poison, global::Moonwell.Objects.Other.Buffs.PoisonBpsd>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DamagePerSecond = Levels(3f);
+                    Default.Duration = Levels(25f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(1f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNEnvenomedSpear.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MovementSpeedFactor = Levels(0f);
+                    Default.Name = "Envenomed Spears";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.EnvenomedSpears>();
+                    Default.StackingType = Levels(global::Moonwell.Objects.StackFlags.Damage);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("Envenomed Spears");
+                    Default.TooltipExtended = Levels("Deals <Aven,DataA1> poison damage per second. |nLasts <Aven,Dur1> seconds.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage per Second (Poi1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Poi1", Label = "Damage per Second")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerSecond
-                {
-                    get { return Fields.GetLevels<float>(this, "Poi1"); }
-                    set { Fields.Put("Poi1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Movement Speed Factor (Poi2), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Poi2", Label = "Movement Speed Factor")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedFactor
-                {
-                    get { return Fields.GetLevels<float>(this, "Poi2"); }
-                    set { Fields.Put("Poi2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Attack Speed Factor (Poi3), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Poi3", Label = "Attack Speed Factor")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedFactor
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Poi3"); }
-                    set { Fields.Put("Poi3", value); }
-                }
+                    internal Fields(EnvenomedSpears owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Stacking Type (Poi4).</summary>
-                [global::Moonwell.Objects.Field("Poi4", Label = "Stacking Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.StackFlags> StackingType
-                {
-                    get { return Fields.GetLevels<global::Moonwell.Objects.StackFlags>(this, "Poi4"); }
-                    set { Fields.Put("Poi4", value); }
+                    /// <summary>Damage per Second (Poi1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Poi1", Label = "Damage per Second")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerSecond
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Poi1"); }
+                        set { Store.Put("Poi1", value); }
+                    }
+
+                    /// <summary>Movement Speed Factor (Poi2), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Poi2", Label = "Movement Speed Factor")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Poi2"); }
+                        set { Store.Put("Poi2", value); }
+                    }
+
+                    /// <summary>Attack Speed Factor (Poi3), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Poi3", Label = "Attack Speed Factor")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Poi3"); }
+                        set { Store.Put("Poi3", value); }
+                    }
+
+                    /// <summary>Stacking Type (Poi4).</summary>
+                    [global::Moonwell.Objects.Field("Poi4", Label = "Stacking Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.StackFlags> StackingType
+                    {
+                        get { return Store.GetLevels<global::Moonwell.Objects.StackFlags>(Owner, "Poi4"); }
+                        set { Store.Put("Poi4", value); }
+                    }
                 }
             }
 
@@ -1732,83 +2092,98 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public EtherealForm()
                 {
-                    AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
-                    AltitudeAdjustmentDuration = Levels(0f);
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionTurnOffX = 3;
-                    ButtonPositionTurnOffY = 2;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\EtherealForm\\SpiritWalkerChange.mdl";
-                    CasterAttachmentPoint1 = "chest";
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f);
-                    Duration = Levels(0.7f);
-                    EffectSound = "SpiritwalkerMorph";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "F";
-                    HotkeyTurnOff = "F";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNEtherealFormOn.blp";
-                    IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNSpiritwalker.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
-                    Name = "Ethereal Form";
-                    NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
-                    Order = "etherealform";
-                    OrderStringTurnOff = "unetherealform";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Tooltip = Levels("Ethereal Form");
-                    TooltipExtended = Levels("Turns the Spirit Walker ethereal, making him immune to physical damage but unable to attack. He can cast spells and will take extra damage from Magic attacks and spells.");
-                    TooltipTurnOff = Levels("Corporeal Form");
-                    TooltipTurnOffExtended = Levels("Turns the Spirit Walker corporeal, allowing him to attack and take physical damage.");
-                    UnitSkinList = "ospm";
-                    UseNewDefaultLevelCap = false;
+                    Default.AlternateFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalkerOspm>();
+                    Default.AltitudeAdjustmentDuration = Levels(0f);
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionTurnOffX = 3;
+                    Default.ButtonPositionTurnOffY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\EtherealForm\\SpiritWalkerChange.mdl";
+                    Default.CasterAttachmentPoint1 = "chest";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f);
+                    Default.Duration = Levels(0.7f);
+                    Default.EffectSound = "SpiritwalkerMorph";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "F";
+                    Default.HotkeyTurnOff = "F";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNEtherealFormOn.blp";
+                    Default.IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNSpiritwalker.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MorphingFlags = Levels(global::Moonwell.Objects.MorphFlags.Uninterruptable);
+                    Default.Name = "Ethereal Form";
+                    Default.NormalFormUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWalker>();
+                    Default.Order = "etherealform";
+                    Default.OrderStringTurnOff = "unetherealform";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Tooltip = Levels("Ethereal Form");
+                    Default.TooltipExtended = Levels("Turns the Spirit Walker ethereal, making him immune to physical damage but unable to attack. He can cast spells and will take extra damage from Magic attacks and spells.");
+                    Default.TooltipTurnOff = Levels("Corporeal Form");
+                    Default.TooltipTurnOffExtended = Levels("Turns the Spirit Walker corporeal, allowing him to attack and take physical damage.");
+                    Default.UnitSkinList = "ospm";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Normal Form Unit (Eme1).</summary>
-                [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Eme1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Morphing Flags (Eme2).</summary>
-                [global::Moonwell.Objects.Field("Eme2", Label = "Morphing Flags")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.MorphFlags> MorphingFlags
-                {
-                    get { return Fields.GetLevels<global::Moonwell.Objects.MorphFlags>(this, "Eme2"); }
-                    set { Fields.Put("Eme2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Altitude Adjustment Duration (Eme3), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Eme3", Label = "Altitude Adjustment Duration")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> AltitudeAdjustmentDuration
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Eme3"); }
-                    set { Fields.Put("Eme3", value); }
-                }
+                    internal Fields(EtherealForm owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Landing Delay Time (Eme4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Eme4", Label = "Landing Delay Time")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> LandingDelayTime
-                {
-                    get { return Fields.GetLevels<float>(this, "Eme4"); }
-                    set { Fields.Put("Eme4", value); }
-                }
+                    /// <summary>Normal Form Unit (Eme1).</summary>
+                    [global::Moonwell.Objects.Field("Eme1", Label = "Normal Form Unit")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NormalFormUnit
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Eme1"); }
+                    }
 
-                /// <summary>Alternate Form Unit (Emeu).</summary>
-                [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Emeu"); }
+                    /// <summary>Morphing Flags (Eme2).</summary>
+                    [global::Moonwell.Objects.Field("Eme2", Label = "Morphing Flags")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.MorphFlags> MorphingFlags
+                    {
+                        get { return Store.GetLevels<global::Moonwell.Objects.MorphFlags>(Owner, "Eme2"); }
+                        set { Store.Put("Eme2", value); }
+                    }
+
+                    /// <summary>Altitude Adjustment Duration (Eme3), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Eme3", Label = "Altitude Adjustment Duration")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> AltitudeAdjustmentDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Eme3"); }
+                        set { Store.Put("Eme3", value); }
+                    }
+
+                    /// <summary>Landing Delay Time (Eme4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Eme4", Label = "Landing Delay Time")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> LandingDelayTime
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Eme4"); }
+                        set { Store.Put("Eme4", value); }
+                    }
+
+                    /// <summary>Alternate Form Unit (Emeu).</summary>
+                    [global::Moonwell.Objects.Field("Emeu", Label = "Alternate Form Unit")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AlternateFormUnit
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Emeu"); }
+                    }
                 }
             }
 
@@ -1820,46 +2195,61 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FarSight()
                 {
-                    Area = Levels(900f, 1800f, 2700f);
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f, 30f, 30f);
-                    Detects = Levels(global::Moonwell.Objects.DetectionType.Both, global::Moonwell.Objects.DetectionType.Both, global::Moonwell.Objects.DetectionType.Both);
-                    Duration = Levels(8f, 8f, 8f);
-                    Effects = Levels("Xbdt", "Xbdt", "Xbdt");
-                    HeroAbility = true;
-                    HeroDuration = Levels(8f, 8f, 8f);
-                    Hotkey = "F";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNFarSight.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNFarSight.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "F";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0, 0, 0);
-                    Name = "Far Sight";
-                    Order = "farsight";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(99999f, 99999f, 99999f);
-                    RequiredLevel = 1;
-                    Tooltip = Levels("Far Sight - [|cffffcc00Level 1|r]", "Far Sight - [|cffffcc00Level 2|r]", "Far Sight - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Reveals the area of the map that it is cast upon for <AOfs,Dur1> seconds. Also reveals invisible units.");
-                    TooltipLearn = "Learn Far Sight - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Reveals the area of the map that it is cast upon. Also reveals invisible units. |n|n|cffffcc00Level 1|r - Reveals a small area. |n|cffffcc00Level 2|r - Reveals a large area. |n|cffffcc00Level 3|r - Reveals a huge area.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(900f, 1800f, 2700f);
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f, 30f, 30f);
+                    Default.Detects = Levels(global::Moonwell.Objects.DetectionType.Both, global::Moonwell.Objects.DetectionType.Both, global::Moonwell.Objects.DetectionType.Both);
+                    Default.Duration = Levels(8f, 8f, 8f);
+                    Default.Effects = Levels("Xbdt", "Xbdt", "Xbdt");
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(8f, 8f, 8f);
+                    Default.Hotkey = "F";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNFarSight.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNFarSight.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "F";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0, 0, 0);
+                    Default.Name = "Far Sight";
+                    Default.Order = "farsight";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(99999f, 99999f, 99999f);
+                    Default.RequiredLevel = 1;
+                    Default.Tooltip = Levels("Far Sight - [|cffffcc00Level 1|r]", "Far Sight - [|cffffcc00Level 2|r]", "Far Sight - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Reveals the area of the map that it is cast upon for <AOfs,Dur1> seconds. Also reveals invisible units.");
+                    Default.TooltipLearn = "Learn Far Sight - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Reveals the area of the map that it is cast upon. Also reveals invisible units. |n|n|cffffcc00Level 1|r - Reveals a small area. |n|cffffcc00Level 2|r - Reveals a large area. |n|cffffcc00Level 3|r - Reveals a huge area.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Detection Type (Ofs1).</summary>
-                [global::Moonwell.Objects.Field("Ofs1", Label = "Detection Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DetectionType> Detects
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<global::Moonwell.Objects.DetectionType>(this, "Ofs1"); }
-                    set { Fields.Put("Ofs1", value); }
+                    internal Fields(FarSight owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Detection Type (Ofs1).</summary>
+                    [global::Moonwell.Objects.Field("Ofs1", Label = "Detection Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.DetectionType> Detects
+                    {
+                        get { return Store.GetLevels<global::Moonwell.Objects.DetectionType>(Owner, "Ofs1"); }
+                        set { Store.Put("Ofs1", value); }
+                    }
                 }
             }
 
@@ -1871,59 +2261,74 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public FeralSpirit()
                 {
-                    Area = Levels(200f, 200f, 200f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.FeralSpirit>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(30f, 30f, 30f);
-                    Duration = Levels(60f, 60f, 60f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(60f, 60f, 60f);
-                    Hotkey = "T";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "T";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(85, 85, 85);
-                    Name = "Feral Spirit";
-                    NumberOfSummonedUnits = Levels(2, 2, 2);
-                    Order = "spiritwolf";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(800f, 800f, 800f);
-                    RequiredLevel = 1;
-                    Special = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspirittarget.mdl";
-                    SummonedUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWolf>();
-                    SummonedUnit[2].Set<global::Moonwell.Objects.Orc.Units.DireWolf>();
-                    SummonedUnit[3].Set<global::Moonwell.Objects.Orc.Units.ShadowWolf>();
-                    Tooltip = Levels("Feral Spirit - [|cffffcc00Level 1|r]", "Feral Spirit - [|cffffcc00Level 2|r]", "Feral Spirit - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Summons <AOsf,DataB1> Spirit Wolf companions. Each wolf has <osw1,realHP> hit points and deals <osw1,mindmg1> - <osw1,maxdmg1> damage. |nLasts <AOsf,Dur1> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB2> Spirit Wolf companions that have Critical Strike. Each wolf has <osw2,realHP> hit points and deals <osw2,mindmg1> - <osw2,maxdmg1> damage. |nLasts <AOsf,Dur2> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB3> Spirit Wolf companions that have Critical Strike and are invisible unless they are attacking. Each wolf has <osw3,realHP> hit points and deals <osw3,mindmg1> - <osw3,maxdmg1> damage. |nLasts <AOsf,Dur3> seconds. |n|n|cffffcc00Attacks land units.|r");
-                    TooltipLearn = "Learn Feral Spirit - [|cffffcc00Level %d|r].";
-                    TooltipLearnExtended = "Summons <AOsf,DataB1> Spirit Wolves to fight the Far Seer's enemies. |nLasts <AOsf,Dur1> seconds. |n|n|cffffcc00Level 1|r - <osw1,realHP> hit points, <osw1,mindmg1> - <osw1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osw2,realHP> hit points, <osw2,mindmg1> - <osw2,maxdmg1> damage and Critical Strike. |n|cffffcc00Level 3|r - <osw3,realHP> hit points, <osw3,mindmg1> - <osw3,maxdmg1> damage, Critical Strike and Invisibility.";
-                    UnitSkinList = "osw1,osw2,osw3,osw3";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(200f, 200f, 200f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.FeralSpirit>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(30f, 30f, 30f);
+                    Default.Duration = Levels(60f, 60f, 60f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(60f, 60f, 60f);
+                    Default.Hotkey = "T";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSpiritWolf.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "T";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(85, 85, 85);
+                    Default.Name = "Feral Spirit";
+                    Default.NumberOfSummonedUnits = Levels(2, 2, 2);
+                    Default.Order = "spiritwolf";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(800f, 800f, 800f);
+                    Default.RequiredLevel = 1;
+                    Default.Special = "Abilities\\Spells\\Orc\\FeralSpirit\\feralspirittarget.mdl";
+                    Default.SummonedUnit[1].Set<global::Moonwell.Objects.Orc.Units.SpiritWolf>();
+                    Default.SummonedUnit[2].Set<global::Moonwell.Objects.Orc.Units.DireWolf>();
+                    Default.SummonedUnit[3].Set<global::Moonwell.Objects.Orc.Units.ShadowWolf>();
+                    Default.Tooltip = Levels("Feral Spirit - [|cffffcc00Level 1|r]", "Feral Spirit - [|cffffcc00Level 2|r]", "Feral Spirit - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Summons <AOsf,DataB1> Spirit Wolf companions. Each wolf has <osw1,realHP> hit points and deals <osw1,mindmg1> - <osw1,maxdmg1> damage. |nLasts <AOsf,Dur1> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB2> Spirit Wolf companions that have Critical Strike. Each wolf has <osw2,realHP> hit points and deals <osw2,mindmg1> - <osw2,maxdmg1> damage. |nLasts <AOsf,Dur2> seconds. |n|n|cffffcc00Attacks land units.|r", "Summons <AOsf,DataB3> Spirit Wolf companions that have Critical Strike and are invisible unless they are attacking. Each wolf has <osw3,realHP> hit points and deals <osw3,mindmg1> - <osw3,maxdmg1> damage. |nLasts <AOsf,Dur3> seconds. |n|n|cffffcc00Attacks land units.|r");
+                    Default.TooltipLearn = "Learn Feral Spirit - [|cffffcc00Level %d|r].";
+                    Default.TooltipLearnExtended = "Summons <AOsf,DataB1> Spirit Wolves to fight the Far Seer's enemies. |nLasts <AOsf,Dur1> seconds. |n|n|cffffcc00Level 1|r - <osw1,realHP> hit points, <osw1,mindmg1> - <osw1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osw2,realHP> hit points, <osw2,mindmg1> - <osw2,maxdmg1> damage and Critical Strike. |n|cffffcc00Level 3|r - <osw3,realHP> hit points, <osw3,mindmg1> - <osw3,maxdmg1> damage, Critical Strike and Invisibility.";
+                    Default.UnitSkinList = "osw1,osw2,osw3,osw3";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Summoned Unit (Osf1).</summary>
-                [global::Moonwell.Objects.Field("Osf1", Label = "Summoned Unit")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnit
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Osf1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Number of Summoned Units (Osf2), 1 to 999.</summary>
-                [global::Moonwell.Objects.Field("Osf2", Label = "Number of Summoned Units")]
-                [global::Moonwell.Objects.Limits(1, 999)]
-                public global::Moonwell.Objects.Levels<int> NumberOfSummonedUnits
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Osf2"); }
-                    set { Fields.Put("Osf2", value); }
+                    internal Fields(FeralSpirit owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Summoned Unit (Osf1).</summary>
+                    [global::Moonwell.Objects.Field("Osf1", Label = "Summoned Unit")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnit
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Osf1"); }
+                    }
+
+                    /// <summary>Number of Summoned Units (Osf2), 1 to 999.</summary>
+                    [global::Moonwell.Objects.Field("Osf2", Label = "Number of Summoned Units")]
+                    [global::Moonwell.Objects.Limits(1, 999)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfSummonedUnits
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Osf2"); }
+                        set { Store.Put("Osf2", value); }
+                    }
                 }
             }
 
@@ -1935,42 +2340,57 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWard()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.HealingWard>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(25f);
-                    EditorSuffix = "(Witch Doctor)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(25f);
-                    Hotkey = "E";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(150);
-                    Name = "Healing Ward";
-                    Order = "healingward";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f);
-                    RequiredLevel = 0;
-                    RequirementsLevels = "2";
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.WitchDoctorAdeptTraining>();
-                    Tooltip = Levels("Healing Ward");
-                    TooltipExtended = Levels("Summons an immovable ward that heals <Aoar,DataA1,%>% of a nearby friendly non-mechanical unit's hit points per second. Wards are spell immune. |nLasts <Ahwd,Dur1> seconds.");
-                    UnitSkinList = "ohwd";
-                    UseNewDefaultLevelCap = false;
-                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.HealingWard>();
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.HealingWard>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(25f);
+                    Default.EditorSuffix = "(Witch Doctor)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(25f);
+                    Default.Hotkey = "E";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(150);
+                    Default.Name = "Healing Ward";
+                    Default.Order = "healingward";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f);
+                    Default.RequiredLevel = 0;
+                    Default.RequirementsLevels = "2";
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.WitchDoctorAdeptTraining>();
+                    Default.Tooltip = Levels("Healing Ward");
+                    Default.TooltipExtended = Levels("Summons an immovable ward that heals <Aoar,DataA1,%>% of a nearby friendly non-mechanical unit's hit points per second. Wards are spell immune. |nLasts <Ahwd,Dur1> seconds.");
+                    Default.UnitSkinList = "ohwd";
+                    Default.UseNewDefaultLevelCap = false;
+                    Default.WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.HealingWard>();
                 }
 
-                /// <summary>Ward Unit Type (hwdu).</summary>
-                [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
+                    internal Fields(HealingWard owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Ward Unit Type (hwdu).</summary>
+                    [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "hwdu"); }
+                    }
                 }
             }
 
@@ -1982,45 +2402,60 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWardAura()
                 {
-                    AmountOfHitPointsRegenerated = Levels(0.02f);
-                    Area = Levels(450f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.HealingWardAura>();
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Healing Ward)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Healing Ward Aura";
-                    Percentage = Levels(true);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    UseNewDefaultLevelCap = false;
+                    Default.AmountOfHitPointsRegenerated = Levels(0.02f);
+                    Default.Area = Levels(450f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.HealingWardAura>();
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Healing Ward)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWard.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Healing Ward Aura";
+                    Default.Percentage = Levels(true);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Amount of Hit Points Regenerated (Oar1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Oar1", Label = "Amount of Hit Points Regenerated")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> AmountOfHitPointsRegenerated
-                {
-                    get { return Fields.GetLevels<float>(this, "Oar1"); }
-                    set { Fields.Put("Oar1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Percentage (Oar2).</summary>
-                [global::Moonwell.Objects.Field("Oar2", Label = "Percentage")]
-                public global::Moonwell.Objects.Levels<bool> Percentage
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<bool>(this, "Oar2"); }
-                    set { Fields.Put("Oar2", value); }
+                    internal Fields(HealingWardAura owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Amount of Hit Points Regenerated (Oar1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Oar1", Label = "Amount of Hit Points Regenerated")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> AmountOfHitPointsRegenerated
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Oar1"); }
+                        set { Store.Put("Oar1", value); }
+                    }
+
+                    /// <summary>Percentage (Oar2).</summary>
+                    [global::Moonwell.Objects.Field("Oar2", Label = "Percentage")]
+                    public global::Moonwell.Objects.Levels<bool> Percentage
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Oar2"); }
+                        set { Store.Put("Oar2", value); }
+                    }
                 }
             }
 
@@ -2032,70 +2467,85 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWave()
                 {
-                    AnimationNames = "spell,throw";
-                    Area = Levels(500f, 500f, 500f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(9f, 9f, 9f);
-                    DamagePerTarget = Levels(130f, 215f, 300f);
-                    DamageReductionPerTarget = Levels(0.25f, 0.25f, 0.25f);
-                    Duration = Levels(0f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "E";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "E";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    LightningEffects = "HWPB,HWSB";
-                    ManaCost = Levels(90, 90, 90);
-                    Name = "Healing Wave";
-                    NumberOfTargetsHit = Levels(3, 4, 5);
-                    Order = "healingwave";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f, 700f, 700f);
-                    RequiredLevel = 1;
-                    Target = "Abilities\\Spells\\Orc\\HealingWave\\HealingWaveTarget.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Healing Wave - [|cffffcc00Level 1|r]", "Healing Wave - [|cffffcc00Level 2|r]", "Healing Wave - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Calls forth a wave of healing energy that bounces up to <AOhw,DataB1> times, healing <AOhw,DataA1> damage on the primary target. Each bounce restores fewer hit points.", "Calls forth a wave of healing energy that bounces up to <AOhw,DataB2> times, healing <AOhw,DataA2> damage on the primary target. Each bounce restores fewer hit points.", "Calls forth a wave of healing energy that bounces up to <AOhw,DataB3> times, healing <AOhw,DataA3> damage on the primary target. Each bounce restores fewer hit points.");
-                    TooltipLearn = "Learn Healing Wave - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Calls forth a wave of energy that heals a target and bounces to nearby friendlies. Each bounce restores fewer hit points. |n|n|cffffcc00Level 1|r - Heals <AOhw,DataA1> damage, jumps <AOhw,DataB1> times. |n|cffffcc00Level 2|r - Heals <AOhw,DataA2> damage, jumps <AOhw,DataB2> times. |n|cffffcc00Level 3|r - Heals <AOhw,DataA3> damage, jumps <AOhw,DataB3> times.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,throw";
+                    Default.Area = Levels(500f, 500f, 500f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(9f, 9f, 9f);
+                    Default.DamagePerTarget = Levels(130f, 215f, 300f);
+                    Default.DamageReductionPerTarget = Levels(0.25f, 0.25f, 0.25f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "E";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "E";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.LightningEffects = "HWPB,HWSB";
+                    Default.ManaCost = Levels(90, 90, 90);
+                    Default.Name = "Healing Wave";
+                    Default.NumberOfTargetsHit = Levels(3, 4, 5);
+                    Default.Order = "healingwave";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f, 700f, 700f);
+                    Default.RequiredLevel = 1;
+                    Default.Target = "Abilities\\Spells\\Orc\\HealingWave\\HealingWaveTarget.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Healing Wave - [|cffffcc00Level 1|r]", "Healing Wave - [|cffffcc00Level 2|r]", "Healing Wave - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Calls forth a wave of healing energy that bounces up to <AOhw,DataB1> times, healing <AOhw,DataA1> damage on the primary target. Each bounce restores fewer hit points.", "Calls forth a wave of healing energy that bounces up to <AOhw,DataB2> times, healing <AOhw,DataA2> damage on the primary target. Each bounce restores fewer hit points.", "Calls forth a wave of healing energy that bounces up to <AOhw,DataB3> times, healing <AOhw,DataA3> damage on the primary target. Each bounce restores fewer hit points.");
+                    Default.TooltipLearn = "Learn Healing Wave - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Calls forth a wave of energy that heals a target and bounces to nearby friendlies. Each bounce restores fewer hit points. |n|n|cffffcc00Level 1|r - Heals <AOhw,DataA1> damage, jumps <AOhw,DataB1> times. |n|cffffcc00Level 2|r - Heals <AOhw,DataA2> damage, jumps <AOhw,DataB2> times. |n|cffffcc00Level 3|r - Heals <AOhw,DataA3> damage, jumps <AOhw,DataB3> times.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerTarget
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocl1"); }
-                    set { Fields.Put("Ocl1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
-                [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
-                [global::Moonwell.Objects.Limits(1, 16)]
-                public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
-                {
-                    get { return Fields.GetLevels<int>(this, "Ocl2"); }
-                    set { Fields.Put("Ocl2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ocl3"); }
-                    set { Fields.Put("Ocl3", value); }
+                    internal Fields(HealingWave owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl1"); }
+                        set { Store.Put("Ocl1", value); }
+                    }
+
+                    /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
+                    [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
+                    [global::Moonwell.Objects.Limits(1, 16)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Ocl2"); }
+                        set { Store.Put("Ocl2", value); }
+                    }
+
+                    /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl3"); }
+                        set { Store.Put("Ocl3", value); }
+                    }
                 }
             }
 
@@ -2107,71 +2557,86 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HealingWaveANhw()
                 {
-                    AnimationNames = "spell,throw";
-                    Area = Levels(500f, 500f, 500f, 500f);
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(9f, 9f, 9f, 9f);
-                    DamagePerTarget = Levels(130f, 215f, 300f, 425f);
-                    DamageReductionPerTarget = Levels(0.25f, 0.25f, 0.25f, 0.25f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Rokhan)";
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "E";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "E";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    LightningEffects = "HWPB,HWSB";
-                    ManaCost = Levels(90, 90, 90, 90);
-                    Name = "Healing Wave";
-                    NumberOfTargetsHit = Levels(3, 4, 5, 6);
-                    Order = "healingwave";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f, 700f, 700f, 700f);
-                    RequiredLevel = 1;
-                    Target = "Abilities\\Spells\\Orc\\HealingWave\\HealingWaveTarget.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Healing Wave - [|cffffcc00Level 1|r]", "Healing Wave - [|cffffcc00Level 2|r]", "Healing Wave - [|cffffcc00Level 3|r]", "Healing Wave - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("Calls forth a wave of healing energy that bounces up to <ANhw,DataB1> times, healing <ANhw,DataA1> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB2> times, healing <ANhw,DataA2> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB3> times, healing <ANhw,DataA3> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB4> times, healing <ANhw,DataA4> damage on the primary target. Each jump heals less damage.");
-                    TooltipLearn = "Learn Healing Wave - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Calls forth a wave of energy that heals a target and bounces to nearby friendlies. Each bounce heals less damage. |n|n|cffffcc00Level 1|r - Heals <ANhw,DataA1> damage, jumps <ANhw,DataB1> times. |n|cffffcc00Level 2|r - Heals <ANhw,DataA2> damage, jumps <ANhw,DataB2> times. |n|cffffcc00Level 3|r - Heals <ANhw,DataA3> damage, jumps <ANhw,DataB3> times. |n|cffffcc00Level 4|r - Heals <ANhw,DataA4> damage, jumps <ANhw,DataB4> times.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,throw";
+                    Default.Area = Levels(500f, 500f, 500f, 500f);
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(9f, 9f, 9f, 9f);
+                    Default.DamagePerTarget = Levels(130f, 215f, 300f, 425f);
+                    Default.DamageReductionPerTarget = Levels(0.25f, 0.25f, 0.25f, 0.25f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Rokhan)";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "E";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHealingWave.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "E";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.LightningEffects = "HWPB,HWSB";
+                    Default.ManaCost = Levels(90, 90, 90, 90);
+                    Default.Name = "Healing Wave";
+                    Default.NumberOfTargetsHit = Levels(3, 4, 5, 6);
+                    Default.Order = "healingwave";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f, 700f, 700f, 700f);
+                    Default.RequiredLevel = 1;
+                    Default.Target = "Abilities\\Spells\\Orc\\HealingWave\\HealingWaveTarget.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Healing Wave - [|cffffcc00Level 1|r]", "Healing Wave - [|cffffcc00Level 2|r]", "Healing Wave - [|cffffcc00Level 3|r]", "Healing Wave - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("Calls forth a wave of healing energy that bounces up to <ANhw,DataB1> times, healing <ANhw,DataA1> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB2> times, healing <ANhw,DataA2> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB3> times, healing <ANhw,DataA3> damage on the primary target. Each jump heals less damage.", "Calls forth a wave of healing energy that bounces up to <ANhw,DataB4> times, healing <ANhw,DataA4> damage on the primary target. Each jump heals less damage.");
+                    Default.TooltipLearn = "Learn Healing Wave - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Calls forth a wave of energy that heals a target and bounces to nearby friendlies. Each bounce heals less damage. |n|n|cffffcc00Level 1|r - Heals <ANhw,DataA1> damage, jumps <ANhw,DataB1> times. |n|cffffcc00Level 2|r - Heals <ANhw,DataA2> damage, jumps <ANhw,DataB2> times. |n|cffffcc00Level 3|r - Heals <ANhw,DataA3> damage, jumps <ANhw,DataB3> times. |n|cffffcc00Level 4|r - Heals <ANhw,DataA4> damage, jumps <ANhw,DataB4> times.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerTarget
-                {
-                    get { return Fields.GetLevels<float>(this, "Ocl1"); }
-                    set { Fields.Put("Ocl1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
-                [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
-                [global::Moonwell.Objects.Limits(1, 16)]
-                public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
-                {
-                    get { return Fields.GetLevels<int>(this, "Ocl2"); }
-                    set { Fields.Put("Ocl2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ocl3"); }
-                    set { Fields.Put("Ocl3", value); }
+                    internal Fields(HealingWaveANhw owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage per Target (Ocl1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Ocl1", Label = "Damage per Target")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl1"); }
+                        set { Store.Put("Ocl1", value); }
+                    }
+
+                    /// <summary>Number of Targets Hit (Ocl2), 1 to 16.</summary>
+                    [global::Moonwell.Objects.Field("Ocl2", Label = "Number of Targets Hit")]
+                    [global::Moonwell.Objects.Limits(1, 16)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfTargetsHit
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Ocl2"); }
+                        set { Store.Put("Ocl2", value); }
+                    }
+
+                    /// <summary>Damage Reduction per Target (Ocl3), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Ocl3", Label = "Damage Reduction per Target")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> DamageReductionPerTarget
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ocl3"); }
+                        set { Store.Put("Ocl3", value); }
+                    }
                 }
             }
 
@@ -2183,81 +2648,96 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Hex()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Hex>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f, 0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(7f, 7f, 7f);
-                    Duration = Levels(15f, 30f, 45f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(4f, 5f, 6f);
-                    Hotkey = "X";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "X";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(70, 70, 70);
-                    MaximumCreepLevel = Levels(99, 99, 99);
-                    MorphUnitsAir.Set<global::Moonwell.Objects.Critters.Units.Albatross, global::Moonwell.Objects.Critters.Units.Vulture, global::Moonwell.Objects.Critters.Units.SnowyOwl>();
-                    MorphUnitsAmphibious.Set<global::Moonwell.Objects.Critters.Units.SheepNsha, global::Moonwell.Objects.Critters.Units.Penguin>();
-                    MorphUnitsGround.Set<global::Moonwell.Objects.Critters.Units.Pig, global::Moonwell.Objects.Critters.Units.Seal, global::Moonwell.Objects.Critters.Units.Crab, global::Moonwell.Objects.Critters.Units.HermitCrab, global::Moonwell.Objects.Critters.Units.Rat, global::Moonwell.Objects.Critters.Units.Frog, global::Moonwell.Objects.Critters.Units.Chicken, global::Moonwell.Objects.Critters.Units.Rabbit>();
-                    MorphUnitsGround.Add<global::Moonwell.Objects.Critters.Units.Raccoon>();
-                    MorphUnitsWater.Set<global::Moonwell.Objects.Critters.Units.SheepNshw, global::Moonwell.Objects.Critters.Units.PenguinNpnw>();
-                    Name = "Hex";
-                    Order = "hex";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(800f, 800f, 800f);
-                    RequiredLevel = 1;
-                    Special = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("Hex - [|cffffcc00Level 1|r]", "Hex - [|cffffcc00Level 2|r]", "Hex - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Transforms an enemy unit into a random critter for <AOhx,Dur1> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.", "Transforms an enemy unit into a random critter for <AOhx,Dur2> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.", "Transforms an enemy unit into a random critter for <AOhx,Dur3> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.");
-                    TooltipLearn = "Learn Hex - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Transforms an enemy unit into a random critter, disabling special abilities. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed. |n|n|cffffcc00Level 1|r - Lasts <AOhx,Dur1> seconds. |n|cffffcc00Level 2|r - Lasts <AOhx,Dur2> seconds. |n|cffffcc00Level 3|r - Lasts <AOhx,Dur3> seconds.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Hex>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f, 0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(7f, 7f, 7f);
+                    Default.Duration = Levels(15f, 30f, 45f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(4f, 5f, 6f);
+                    Default.Hotkey = "X";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "X";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(70, 70, 70);
+                    Default.MaximumCreepLevel = Levels(99, 99, 99);
+                    Default.MorphUnitsAir.Set<global::Moonwell.Objects.Critters.Units.Albatross, global::Moonwell.Objects.Critters.Units.Vulture, global::Moonwell.Objects.Critters.Units.SnowyOwl>();
+                    Default.MorphUnitsAmphibious.Set<global::Moonwell.Objects.Critters.Units.SheepNsha, global::Moonwell.Objects.Critters.Units.Penguin>();
+                    Default.MorphUnitsGround.Set<global::Moonwell.Objects.Critters.Units.Pig, global::Moonwell.Objects.Critters.Units.Seal, global::Moonwell.Objects.Critters.Units.Crab, global::Moonwell.Objects.Critters.Units.HermitCrab, global::Moonwell.Objects.Critters.Units.Rat, global::Moonwell.Objects.Critters.Units.Frog, global::Moonwell.Objects.Critters.Units.Chicken, global::Moonwell.Objects.Critters.Units.Rabbit>();
+                    Default.MorphUnitsGround.Add<global::Moonwell.Objects.Critters.Units.Raccoon>();
+                    Default.MorphUnitsWater.Set<global::Moonwell.Objects.Critters.Units.SheepNshw, global::Moonwell.Objects.Critters.Units.PenguinNpnw>();
+                    Default.Name = "Hex";
+                    Default.Order = "hex";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(800f, 800f, 800f);
+                    Default.RequiredLevel = 1;
+                    Default.Special = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("Hex - [|cffffcc00Level 1|r]", "Hex - [|cffffcc00Level 2|r]", "Hex - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Transforms an enemy unit into a random critter for <AOhx,Dur1> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.", "Transforms an enemy unit into a random critter for <AOhx,Dur2> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.", "Transforms an enemy unit into a random critter for <AOhx,Dur3> seconds. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed.");
+                    Default.TooltipLearn = "Learn Hex - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Transforms an enemy unit into a random critter, disabling special abilities. Hex disables a unit’s abilities, item usage, ability to attack, and slows the unit to minimum movement speed. |n|n|cffffcc00Level 1|r - Lasts <AOhx,Dur1> seconds. |n|cffffcc00Level 2|r - Lasts <AOhx,Dur2> seconds. |n|cffffcc00Level 3|r - Lasts <AOhx,Dur3> seconds.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Maximum Creep Level (Ply1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Ply1", Label = "Maximum Creep Level")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
-                {
-                    get { return Fields.GetLevels<int>(this, "Ply1"); }
-                    set { Fields.Put("Ply1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Morph Units - Ground (Ply2).</summary>
-                [global::Moonwell.Objects.Field("Ply2", Label = "Morph Units - Ground")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsGround
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply2"); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Morph Units - Air (Ply3).</summary>
-                [global::Moonwell.Objects.Field("Ply3", Label = "Morph Units - Air")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAir
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply3"); }
-                }
+                    internal Fields(Hex owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Morph Units - Amphibious (Ply4).</summary>
-                [global::Moonwell.Objects.Field("Ply4", Label = "Morph Units - Amphibious")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAmphibious
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply4"); }
-                }
+                    /// <summary>Maximum Creep Level (Ply1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Ply1", Label = "Maximum Creep Level")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Ply1"); }
+                        set { Store.Put("Ply1", value); }
+                    }
 
-                /// <summary>Morph Units - Water (Ply5).</summary>
-                [global::Moonwell.Objects.Field("Ply5", Label = "Morph Units - Water")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsWater
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply5"); }
+                    /// <summary>Morph Units - Ground (Ply2).</summary>
+                    [global::Moonwell.Objects.Field("Ply2", Label = "Morph Units - Ground")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsGround
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply2"); }
+                    }
+
+                    /// <summary>Morph Units - Air (Ply3).</summary>
+                    [global::Moonwell.Objects.Field("Ply3", Label = "Morph Units - Air")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAir
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply3"); }
+                    }
+
+                    /// <summary>Morph Units - Amphibious (Ply4).</summary>
+                    [global::Moonwell.Objects.Field("Ply4", Label = "Morph Units - Amphibious")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAmphibious
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply4"); }
+                    }
+
+                    /// <summary>Morph Units - Water (Ply5).</summary>
+                    [global::Moonwell.Objects.Field("Ply5", Label = "Morph Units - Water")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsWater
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply5"); }
+                    }
                 }
             }
 
@@ -2269,82 +2749,97 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public HexANhx()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Hex>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f, 0f, 0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(7f, 7f, 7f, 7f);
-                    Duration = Levels(15f, 30f, 45f, 45f);
-                    EditorSuffix = "(Rokhan)";
-                    HeroAbility = true;
-                    HeroDuration = Levels(4f, 5f, 6f, 6f);
-                    Hotkey = "X";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "X";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(70, 70, 70, 25);
-                    MaximumCreepLevel = Levels(99, 99, 99, 99);
-                    MorphUnitsAir.Set<global::Moonwell.Objects.Critters.Units.Albatross, global::Moonwell.Objects.Critters.Units.Vulture, global::Moonwell.Objects.Critters.Units.SnowyOwl>();
-                    MorphUnitsAmphibious.Set<global::Moonwell.Objects.Critters.Units.SheepNsha, global::Moonwell.Objects.Critters.Units.Penguin>();
-                    MorphUnitsGround.Set<global::Moonwell.Objects.Critters.Units.Pig, global::Moonwell.Objects.Critters.Units.Seal, global::Moonwell.Objects.Critters.Units.Crab, global::Moonwell.Objects.Critters.Units.HermitCrab, global::Moonwell.Objects.Critters.Units.Rat, global::Moonwell.Objects.Critters.Units.Frog, global::Moonwell.Objects.Critters.Units.Chicken, global::Moonwell.Objects.Critters.Units.Rabbit>();
-                    MorphUnitsGround.Add<global::Moonwell.Objects.Critters.Units.Raccoon>();
-                    MorphUnitsWater.Set<global::Moonwell.Objects.Critters.Units.SheepNshw, global::Moonwell.Objects.Critters.Units.PenguinNpnw>();
-                    Name = "Hex";
-                    Order = "hex";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(800f, 800f, 800f, 800f);
-                    RequiredLevel = 1;
-                    Special = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("Hex - [|cffffcc00Level 1|r]", "Hex - [|cffffcc00Level 2|r]", "Hex - [|cffffcc00Level 3|r]", "Hex - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("Transforms an enemy unit into a random critter for <ANhx,Dur1> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur2> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur3> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur4> seconds.");
-                    TooltipLearn = "Learn Hex - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Transforms an enemy unit into a random critter, disabling special abilities. |n|n|cffffcc00Level 1|r - <ANhx,Cost1> mana, lasts <ANhx,Dur1> seconds. |n|cffffcc00Level 2|r - <ANhx,Cost2> mana, lasts <ANhx,Dur2> seconds. |n|cffffcc00Level 3|r - <ANhx,Cost3> mana, lasts <ANhx,Dur3> seconds. |n|cffffcc00Level 4|r - <ANhx,Cost4> mana, lasts <ANhx,Dur4> seconds.";
-                    UseNewDefaultLevelCap = false;
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Hex>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f, 0f, 0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(7f, 7f, 7f, 7f);
+                    Default.Duration = Levels(15f, 30f, 45f, 45f);
+                    Default.EditorSuffix = "(Rokhan)";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(4f, 5f, 6f, 6f);
+                    Default.Hotkey = "X";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNHex.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "X";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(70, 70, 70, 25);
+                    Default.MaximumCreepLevel = Levels(99, 99, 99, 99);
+                    Default.MorphUnitsAir.Set<global::Moonwell.Objects.Critters.Units.Albatross, global::Moonwell.Objects.Critters.Units.Vulture, global::Moonwell.Objects.Critters.Units.SnowyOwl>();
+                    Default.MorphUnitsAmphibious.Set<global::Moonwell.Objects.Critters.Units.SheepNsha, global::Moonwell.Objects.Critters.Units.Penguin>();
+                    Default.MorphUnitsGround.Set<global::Moonwell.Objects.Critters.Units.Pig, global::Moonwell.Objects.Critters.Units.Seal, global::Moonwell.Objects.Critters.Units.Crab, global::Moonwell.Objects.Critters.Units.HermitCrab, global::Moonwell.Objects.Critters.Units.Rat, global::Moonwell.Objects.Critters.Units.Frog, global::Moonwell.Objects.Critters.Units.Chicken, global::Moonwell.Objects.Critters.Units.Rabbit>();
+                    Default.MorphUnitsGround.Add<global::Moonwell.Objects.Critters.Units.Raccoon>();
+                    Default.MorphUnitsWater.Set<global::Moonwell.Objects.Critters.Units.SheepNshw, global::Moonwell.Objects.Critters.Units.PenguinNpnw>();
+                    Default.Name = "Hex";
+                    Default.Order = "hex";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(800f, 800f, 800f, 800f);
+                    Default.RequiredLevel = 1;
+                    Default.Special = "Abilities\\Spells\\Human\\Polymorph\\PolyMorphDoneGround.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("Hex - [|cffffcc00Level 1|r]", "Hex - [|cffffcc00Level 2|r]", "Hex - [|cffffcc00Level 3|r]", "Hex - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("Transforms an enemy unit into a random critter for <ANhx,Dur1> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur2> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur3> seconds.", "Transforms an enemy unit into a random critter for <ANhx,Dur4> seconds.");
+                    Default.TooltipLearn = "Learn Hex - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Transforms an enemy unit into a random critter, disabling special abilities. |n|n|cffffcc00Level 1|r - <ANhx,Cost1> mana, lasts <ANhx,Dur1> seconds. |n|cffffcc00Level 2|r - <ANhx,Cost2> mana, lasts <ANhx,Dur2> seconds. |n|cffffcc00Level 3|r - <ANhx,Cost3> mana, lasts <ANhx,Dur3> seconds. |n|cffffcc00Level 4|r - <ANhx,Cost4> mana, lasts <ANhx,Dur4> seconds.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Maximum Creep Level (Ply1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Ply1", Label = "Maximum Creep Level")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
-                {
-                    get { return Fields.GetLevels<int>(this, "Ply1"); }
-                    set { Fields.Put("Ply1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Morph Units - Ground (Ply2).</summary>
-                [global::Moonwell.Objects.Field("Ply2", Label = "Morph Units - Ground")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsGround
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply2"); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Morph Units - Air (Ply3).</summary>
-                [global::Moonwell.Objects.Field("Ply3", Label = "Morph Units - Air")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAir
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply3"); }
-                }
+                    internal Fields(HexANhx owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Morph Units - Amphibious (Ply4).</summary>
-                [global::Moonwell.Objects.Field("Ply4", Label = "Morph Units - Amphibious")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAmphibious
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply4"); }
-                }
+                    /// <summary>Maximum Creep Level (Ply1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Ply1", Label = "Maximum Creep Level")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaximumCreepLevel
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Ply1"); }
+                        set { Store.Put("Ply1", value); }
+                    }
 
-                /// <summary>Morph Units - Water (Ply5).</summary>
-                [global::Moonwell.Objects.Field("Ply5", Label = "Morph Units - Water")]
-                public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsWater
-                {
-                    get { return Fields.GetList<global::Moonwell.Unit>(this, "Ply5"); }
+                    /// <summary>Morph Units - Ground (Ply2).</summary>
+                    [global::Moonwell.Objects.Field("Ply2", Label = "Morph Units - Ground")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsGround
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply2"); }
+                    }
+
+                    /// <summary>Morph Units - Air (Ply3).</summary>
+                    [global::Moonwell.Objects.Field("Ply3", Label = "Morph Units - Air")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAir
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply3"); }
+                    }
+
+                    /// <summary>Morph Units - Amphibious (Ply4).</summary>
+                    [global::Moonwell.Objects.Field("Ply4", Label = "Morph Units - Amphibious")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsAmphibious
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply4"); }
+                    }
+
+                    /// <summary>Morph Units - Water (Ply5).</summary>
+                    [global::Moonwell.Objects.Field("Ply5", Label = "Morph Units - Water")]
+                    public global::Moonwell.Objects.ObjectList<global::Moonwell.Unit> MorphUnitsWater
+                    {
+                        get { return Store.GetList<global::Moonwell.Unit>(Owner, "Ply5"); }
+                    }
                 }
             }
 
@@ -2356,43 +2851,58 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LightningShield()
                 {
-                    Area = Levels(160f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.LightningShield, global::Moonwell.Objects.Orc.Buffs.LightningShieldCaster>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(3f);
-                    DamagePerSecond = Levels(20f);
-                    Duration = Levels(20f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(20f);
-                    Hotkey = "L";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNLightningShield.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(100);
-                    Name = "Lightning Shield";
-                    Order = "lightningshield";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(600f);
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ShamanAdeptTraining>();
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Lightning Shield");
-                    TooltipExtended = Levels("Forms a shield of electricity around a target unit, dealing <Alsh,DataA1> damage per second to units around it. |nLasts <Alsh,Dur1> seconds.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(160f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.LightningShield, global::Moonwell.Objects.Orc.Buffs.LightningShieldCaster>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(3f);
+                    Default.DamagePerSecond = Levels(20f);
+                    Default.Duration = Levels(20f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(20f);
+                    Default.Hotkey = "L";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNLightningShield.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(100);
+                    Default.Name = "Lightning Shield";
+                    Default.Order = "lightningshield";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(600f);
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ShamanAdeptTraining>();
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Lightning Shield");
+                    Default.TooltipExtended = Levels("Forms a shield of electricity around a target unit, dealing <Alsh,DataA1> damage per second to units around it. |nLasts <Alsh,Dur1> seconds.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage per Second (Lsh1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Lsh1", Label = "Damage per Second")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamagePerSecond
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Lsh1"); }
-                    set { Fields.Put("Lsh1", value); }
+                    internal Fields(LightningShield owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage per Second (Lsh1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Lsh1", Label = "Damage per Second")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamagePerSecond
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Lsh1"); }
+                        set { Store.Put("Lsh1", value); }
+                    }
                 }
             }
 
@@ -2404,69 +2914,84 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public LiquidFire()
                 {
-                    Area = Levels(0f);
-                    AttackSpeedReduction = Levels(0.6f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.LiquidFire>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(3f);
-                    ExtraDamagePerSecond = Levels(8f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(3f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNLiquidFire.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MovementSpeedReduction = Levels(0f);
-                    Name = "Liquid Fire";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RepairsAllowed = Levels(true);
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.LiquidFire>();
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Liquid Fire");
-                    TooltipExtended = Levels("Flings a volatile liquid that causes buildings to take damage over time. Buildings that are currently taking damage from Liquid Fire have their repair time increased by <Aliq,DataE1,%>%, and have their attack rate reduced by <Aliq,DataC1,%>%.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(0f);
+                    Default.AttackSpeedReduction = Levels(0.6f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.LiquidFire>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(3f);
+                    Default.ExtraDamagePerSecond = Levels(8f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(3f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNLiquidFire.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MovementSpeedReduction = Levels(0f);
+                    Default.Name = "Liquid Fire";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RepairsAllowed = Levels(true);
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.LiquidFire>();
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Liquid Fire");
+                    Default.TooltipExtended = Levels("Flings a volatile liquid that causes buildings to take damage over time. Buildings that are currently taking damage from Liquid Fire have their repair time increased by <Aliq,DataE1,%>%, and have their attack rate reduced by <Aliq,DataC1,%>%.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Extra Damage Per Second (liq1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("liq1", Label = "Extra Damage Per Second")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> ExtraDamagePerSecond
-                {
-                    get { return Fields.GetLevels<float>(this, "liq1"); }
-                    set { Fields.Put("liq1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Movement Speed Reduction (liq2), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("liq2", Label = "Movement Speed Reduction")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedReduction
-                {
-                    get { return Fields.GetLevels<float>(this, "liq2"); }
-                    set { Fields.Put("liq2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Attack Speed Reduction (liq3), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("liq3", Label = "Attack Speed Reduction")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> AttackSpeedReduction
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "liq3"); }
-                    set { Fields.Put("liq3", value); }
-                }
+                    internal Fields(LiquidFire owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Repairs Allowed (liq4).</summary>
-                [global::Moonwell.Objects.Field("liq4", Label = "Repairs Allowed")]
-                public global::Moonwell.Objects.Levels<bool> RepairsAllowed
-                {
-                    get { return Fields.GetLevels<bool>(this, "liq4"); }
-                    set { Fields.Put("liq4", value); }
+                    /// <summary>Extra Damage Per Second (liq1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("liq1", Label = "Extra Damage Per Second")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> ExtraDamagePerSecond
+                    {
+                        get { return Store.GetLevels<float>(Owner, "liq1"); }
+                        set { Store.Put("liq1", value); }
+                    }
+
+                    /// <summary>Movement Speed Reduction (liq2), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("liq2", Label = "Movement Speed Reduction")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedReduction
+                    {
+                        get { return Store.GetLevels<float>(Owner, "liq2"); }
+                        set { Store.Put("liq2", value); }
+                    }
+
+                    /// <summary>Attack Speed Reduction (liq3), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("liq3", Label = "Attack Speed Reduction")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> AttackSpeedReduction
+                    {
+                        get { return Store.GetLevels<float>(Owner, "liq3"); }
+                        set { Store.Put("liq3", value); }
+                    }
+
+                    /// <summary>Repairs Allowed (liq4).</summary>
+                    [global::Moonwell.Objects.Field("liq4", Label = "Repairs Allowed")]
+                    public global::Moonwell.Objects.Levels<bool> RepairsAllowed
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "liq4"); }
+                        set { Store.Put("liq4", value); }
+                    }
                 }
             }
 
@@ -2478,40 +3003,55 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Load()
                 {
-                    AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Orc Burrow)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "L";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNLoad.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Load";
-                    Order = "load";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(99999f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Load");
-                    TooltipExtended = Levels("Loads a targeted friendly land unit.");
-                    UnitSkinList = "opeo";
-                    UseNewDefaultLevelCap = false;
+                    Default.AllowedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.Peon>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Orc Burrow)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "L";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNLoad.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Load";
+                    Default.Order = "load";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(99999f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Load");
+                    Default.TooltipExtended = Levels("Loads a targeted friendly land unit.");
+                    Default.UnitSkinList = "opeo";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Allowed Unit Type (Loa1).</summary>
-                [global::Moonwell.Objects.Field("Loa1", Label = "Allowed Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Loa1"); }
+                    internal Fields(Load owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Allowed Unit Type (Loa1).</summary>
+                    [global::Moonwell.Objects.Field("Loa1", Label = "Allowed Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> AllowedUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Loa1"); }
+                    }
                 }
             }
 
@@ -2523,81 +3063,96 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public MirrorImage()
                 {
-                    AnimationDelay = Levels(0.5f, 0.5f, 0.5f);
-                    Area = Levels(1000f, 1000f, 1000f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.MirrorImage>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(5f, 5f, 5f);
-                    DamageDealt = Levels(0.2f, 0.2f, 0.2f);
-                    DamageTaken = Levels(2f, 2f, 2f);
-                    Duration = Levels(60f, 60f, 60f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(60f, 60f, 60f);
-                    Hotkey = "R";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "R";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(80, 80, 80);
-                    MissileArt = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageMissile.mdl";
-                    MissileSpeed = 1000;
-                    Name = "Mirror Image";
-                    NumberOfImages = Levels(1, 2, 3);
-                    Order = "mirrorimage";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(128f, 128f, 128f);
-                    RequiredLevel = 1;
-                    Special = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageCaster.mdl";
-                    Target = "Abilities\\Spells\\Other\\Levelup\\LevelupCaster.mdl";
-                    Tooltip = Levels("Mirror Image - [|cffffcc00Level 1|r]", "Mirror Image - [|cffffcc00Level 2|r]", "Mirror Image - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Confuses the enemy by creating <AOmi,DataA1> illusion of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.", "Confuses the enemy by creating <AOmi,DataA2> illusions of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.", "Confuses the enemy by creating <AOmi,DataA3> illusions of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.");
-                    TooltipLearn = "Learn Mirror Image - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Confuses the enemy by creating illusions of the Blademaster and dispelling all magic from the Blademaster. |n|n|cffffcc00Level 1|r - Creates <AOmi,DataA1> illusion. |n|cffffcc00Level 2|r - Creates <AOmi,DataA2> illusions. |n|cffffcc00Level 3|r - Creates <AOmi,DataA3> illusions.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationDelay = Levels(0.5f, 0.5f, 0.5f);
+                    Default.Area = Levels(1000f, 1000f, 1000f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.MirrorImage>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(5f, 5f, 5f);
+                    Default.DamageDealt = Levels(0.2f, 0.2f, 0.2f);
+                    Default.DamageTaken = Levels(2f, 2f, 2f);
+                    Default.Duration = Levels(60f, 60f, 60f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(60f, 60f, 60f);
+                    Default.Hotkey = "R";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNMirrorImage.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "R";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(80, 80, 80);
+                    Default.MissileArt = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageMissile.mdl";
+                    Default.MissileSpeed = 1000;
+                    Default.Name = "Mirror Image";
+                    Default.NumberOfImages = Levels(1, 2, 3);
+                    Default.Order = "mirrorimage";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(128f, 128f, 128f);
+                    Default.RequiredLevel = 1;
+                    Default.Special = "Abilities\\Spells\\Orc\\MirrorImage\\MirrorImageCaster.mdl";
+                    Default.Target = "Abilities\\Spells\\Other\\Levelup\\LevelupCaster.mdl";
+                    Default.Tooltip = Levels("Mirror Image - [|cffffcc00Level 1|r]", "Mirror Image - [|cffffcc00Level 2|r]", "Mirror Image - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Confuses the enemy by creating <AOmi,DataA1> illusion of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.", "Confuses the enemy by creating <AOmi,DataA2> illusions of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.", "Confuses the enemy by creating <AOmi,DataA3> illusions of the Blademaster. Dispels all magic from the Blademaster. |nLasts <AOmi,Dur1> seconds.");
+                    Default.TooltipLearn = "Learn Mirror Image - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Confuses the enemy by creating illusions of the Blademaster and dispelling all magic from the Blademaster. |n|n|cffffcc00Level 1|r - Creates <AOmi,DataA1> illusion. |n|cffffcc00Level 2|r - Creates <AOmi,DataA2> illusions. |n|cffffcc00Level 3|r - Creates <AOmi,DataA3> illusions.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Number of Images (Omi1), 1 to 9.</summary>
-                [global::Moonwell.Objects.Field("Omi1", Label = "Number of Images")]
-                [global::Moonwell.Objects.Limits(1, 9)]
-                public global::Moonwell.Objects.Levels<int> NumberOfImages
-                {
-                    get { return Fields.GetLevels<int>(this, "Omi1"); }
-                    set { Fields.Put("Omi1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Damage Dealt (%) (Omi2), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Omi2", Label = "Damage Dealt (%)")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> DamageDealt
-                {
-                    get { return Fields.GetLevels<float>(this, "Omi2"); }
-                    set { Fields.Put("Omi2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Damage Taken (%) (Omi3), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Omi3", Label = "Damage Taken (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> DamageTaken
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Omi3"); }
-                    set { Fields.Put("Omi3", value); }
-                }
+                    internal Fields(MirrorImage owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Animation Delay (Omi4), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Omi4", Label = "Animation Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> AnimationDelay
-                {
-                    get { return Fields.GetLevels<float>(this, "Omi4"); }
-                    set { Fields.Put("Omi4", value); }
+                    /// <summary>Number of Images (Omi1), 1 to 9.</summary>
+                    [global::Moonwell.Objects.Field("Omi1", Label = "Number of Images")]
+                    [global::Moonwell.Objects.Limits(1, 9)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfImages
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Omi1"); }
+                        set { Store.Put("Omi1", value); }
+                    }
+
+                    /// <summary>Damage Dealt (%) (Omi2), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Omi2", Label = "Damage Dealt (%)")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> DamageDealt
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Omi2"); }
+                        set { Store.Put("Omi2", value); }
+                    }
+
+                    /// <summary>Damage Taken (%) (Omi3), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Omi3", Label = "Damage Taken (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> DamageTaken
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Omi3"); }
+                        set { Store.Put("Omi3", value); }
+                    }
+
+                    /// <summary>Animation Delay (Omi4), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Omi4", Label = "Animation Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> AnimationDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Omi4"); }
+                        set { Store.Put("Omi4", value); }
+                    }
                 }
             }
 
@@ -2609,16 +3164,16 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public OnFireOrc()
                 {
-                    CheckDependencies = true;
-                    HeroAbility = false;
-                    ItemAbility = false;
-                    LevelCount = 0;
-                    LevelSkipRequirement = 0;
-                    Name = "On Fire (Orc)";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    UseNewDefaultLevelCap = false;
+                    Default.CheckDependencies = true;
+                    Default.HeroAbility = false;
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 0;
+                    Default.LevelSkipRequirement = 0;
+                    Default.Name = "On Fire (Orc)";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -2630,71 +3185,86 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public PackMule()
                 {
-                    CanDropItems = Levels(true);
-                    CanGetItems = Levels(true);
-                    CanUseItems = Levels(false);
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DropItemsOnDeath = Levels(true);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp";
-                    ItemAbility = false;
-                    ItemCapacity = Levels(4);
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Pack Mule";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Backpack>();
-                    Tooltip = Levels("Pack Mule");
-                    TooltipExtended = Levels("Allows this unit to carry items for Heroes. Items cannot be used from this unit's inventory.");
-                    UseNewDefaultLevelCap = false;
+                    Default.CanDropItems = Levels(true);
+                    Default.CanGetItems = Levels(true);
+                    Default.CanUseItems = Levels(false);
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DropItemsOnDeath = Levels(true);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp";
+                    Default.ItemAbility = false;
+                    Default.ItemCapacity = Levels(4);
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Pack Mule";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Backpack>();
+                    Default.Tooltip = Levels("Pack Mule");
+                    Default.TooltipExtended = Levels("Allows this unit to carry items for Heroes. Items cannot be used from this unit's inventory.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Item Capacity (inv1), 1 to 6.</summary>
-                [global::Moonwell.Objects.Field("inv1", Label = "Item Capacity")]
-                [global::Moonwell.Objects.Limits(1, 6)]
-                public global::Moonwell.Objects.Levels<int> ItemCapacity
-                {
-                    get { return Fields.GetLevels<int>(this, "inv1"); }
-                    set { Fields.Put("inv1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Drop Items On Death (inv2).</summary>
-                [global::Moonwell.Objects.Field("inv2", Label = "Drop Items On Death")]
-                public global::Moonwell.Objects.Levels<bool> DropItemsOnDeath
-                {
-                    get { return Fields.GetLevels<bool>(this, "inv2"); }
-                    set { Fields.Put("inv2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Can Use Items (inv3).</summary>
-                [global::Moonwell.Objects.Field("inv3", Label = "Can Use Items")]
-                public global::Moonwell.Objects.Levels<bool> CanUseItems
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<bool>(this, "inv3"); }
-                    set { Fields.Put("inv3", value); }
-                }
+                    internal Fields(PackMule owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Can Get Items (inv4).</summary>
-                [global::Moonwell.Objects.Field("inv4", Label = "Can Get Items")]
-                public global::Moonwell.Objects.Levels<bool> CanGetItems
-                {
-                    get { return Fields.GetLevels<bool>(this, "inv4"); }
-                    set { Fields.Put("inv4", value); }
-                }
+                    /// <summary>Item Capacity (inv1), 1 to 6.</summary>
+                    [global::Moonwell.Objects.Field("inv1", Label = "Item Capacity")]
+                    [global::Moonwell.Objects.Limits(1, 6)]
+                    public global::Moonwell.Objects.Levels<int> ItemCapacity
+                    {
+                        get { return Store.GetLevels<int>(Owner, "inv1"); }
+                        set { Store.Put("inv1", value); }
+                    }
 
-                /// <summary>Can Drop Items (inv5).</summary>
-                [global::Moonwell.Objects.Field("inv5", Label = "Can Drop Items")]
-                public global::Moonwell.Objects.Levels<bool> CanDropItems
-                {
-                    get { return Fields.GetLevels<bool>(this, "inv5"); }
-                    set { Fields.Put("inv5", value); }
+                    /// <summary>Drop Items On Death (inv2).</summary>
+                    [global::Moonwell.Objects.Field("inv2", Label = "Drop Items On Death")]
+                    public global::Moonwell.Objects.Levels<bool> DropItemsOnDeath
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "inv2"); }
+                        set { Store.Put("inv2", value); }
+                    }
+
+                    /// <summary>Can Use Items (inv3).</summary>
+                    [global::Moonwell.Objects.Field("inv3", Label = "Can Use Items")]
+                    public global::Moonwell.Objects.Levels<bool> CanUseItems
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "inv3"); }
+                        set { Store.Put("inv3", value); }
+                    }
+
+                    /// <summary>Can Get Items (inv4).</summary>
+                    [global::Moonwell.Objects.Field("inv4", Label = "Can Get Items")]
+                    public global::Moonwell.Objects.Levels<bool> CanGetItems
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "inv4"); }
+                        set { Store.Put("inv4", value); }
+                    }
+
+                    /// <summary>Can Drop Items (inv5).</summary>
+                    [global::Moonwell.Objects.Field("inv5", Label = "Can Drop Items")]
+                    public global::Moonwell.Objects.Levels<bool> CanDropItems
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "inv5"); }
+                        set { Store.Put("inv5", value); }
+                    }
                 }
             }
 
@@ -2706,48 +3276,63 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Pillage()
                 {
-                    AccumulationStep = Levels(1);
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNPillage.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Pillage";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Pillage>();
-                    SalvageCostRatio = Levels(0.5f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Pillage");
-                    TooltipExtended = Levels("Each attack that does damage to an enemy building also gains resources.");
-                    UseNewDefaultLevelCap = false;
+                    Default.AccumulationStep = Levels(1);
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNPillage.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Pillage";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.Pillage>();
+                    Default.SalvageCostRatio = Levels(0.5f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Pillage");
+                    Default.TooltipExtended = Levels("Each attack that does damage to an enemy building also gains resources.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Salvage Cost Ratio (Sal1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Sal1", Label = "Salvage Cost Ratio")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> SalvageCostRatio
-                {
-                    get { return Fields.GetLevels<float>(this, "Sal1"); }
-                    set { Fields.Put("Sal1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Accumulation Step (Sal2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Sal2", Label = "Accumulation Step")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<int> AccumulationStep
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Sal2"); }
-                    set { Fields.Put("Sal2", value); }
+                    internal Fields(Pillage owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Salvage Cost Ratio (Sal1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Sal1", Label = "Salvage Cost Ratio")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> SalvageCostRatio
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sal1"); }
+                        set { Store.Put("Sal1", value); }
+                    }
+
+                    /// <summary>Accumulation Step (Sal2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Sal2", Label = "Accumulation Step")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<int> AccumulationStep
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Sal2"); }
+                        set { Store.Put("Sal2", value); }
+                    }
                 }
             }
 
@@ -2759,68 +3344,83 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Pulverize()
                 {
-                    AnimationNames = "slam";
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f, 0f);
-                    ChanceToStomp = Levels(25f, 25f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f, 0f);
-                    DamageDealt = Levels(20f, 60f);
-                    Duration = Levels(0f, 0f);
-                    FullDamageRadius = Levels(250f, 250f);
-                    HalfDamageRadius = Levels(350f, 350f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f, 0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSmash.blp";
-                    ItemAbility = false;
-                    LevelCount = 2;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0, 0);
-                    Name = "Pulverize";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Ward, global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Ward);
-                    Tooltip = Levels("Pulverize", "Enhanced Pulverize");
-                    TooltipExtended = Levels("Gives a <Awar,DataA1>% chance that an attack will deal <Awar,DataB1> damage to nearby units.", "Gives a <Awar,DataA2>% chance that an attack will deal <Awar,DataB2> damage to nearby units.");
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "slam";
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f, 0f);
+                    Default.ChanceToStomp = Levels(25f, 25f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f, 0f);
+                    Default.DamageDealt = Levels(20f, 60f);
+                    Default.Duration = Levels(0f, 0f);
+                    Default.FullDamageRadius = Levels(250f, 250f);
+                    Default.HalfDamageRadius = Levels(350f, 350f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f, 0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSmash.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 2;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0, 0);
+                    Default.Name = "Pulverize";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Ward, global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Ward);
+                    Default.Tooltip = Levels("Pulverize", "Enhanced Pulverize");
+                    Default.TooltipExtended = Levels("Gives a <Awar,DataA1>% chance that an attack will deal <Awar,DataB1> damage to nearby units.", "Gives a <Awar,DataA2>% chance that an attack will deal <Awar,DataB2> damage to nearby units.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Chance to Stomp (%) (War1), 0 to 1000.</summary>
-                [global::Moonwell.Objects.Field("War1", Label = "Chance to Stomp (%)")]
-                [global::Moonwell.Objects.Limits(0, 1000)]
-                public global::Moonwell.Objects.Levels<float> ChanceToStomp
-                {
-                    get { return Fields.GetLevels<float>(this, "War1"); }
-                    set { Fields.Put("War1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Damage Dealt (War2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("War2", Label = "Damage Dealt")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamageDealt
-                {
-                    get { return Fields.GetLevels<float>(this, "War2"); }
-                    set { Fields.Put("War2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Full Damage Radius (War3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("War3", Label = "Full Damage Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FullDamageRadius
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "War3"); }
-                    set { Fields.Put("War3", value); }
-                }
+                    internal Fields(Pulverize owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Half Damage Radius (War4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("War4", Label = "Half Damage Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> HalfDamageRadius
-                {
-                    get { return Fields.GetLevels<float>(this, "War4"); }
-                    set { Fields.Put("War4", value); }
+                    /// <summary>Chance to Stomp (%) (War1), 0 to 1000.</summary>
+                    [global::Moonwell.Objects.Field("War1", Label = "Chance to Stomp (%)")]
+                    [global::Moonwell.Objects.Limits(0, 1000)]
+                    public global::Moonwell.Objects.Levels<float> ChanceToStomp
+                    {
+                        get { return Store.GetLevels<float>(Owner, "War1"); }
+                        set { Store.Put("War1", value); }
+                    }
+
+                    /// <summary>Damage Dealt (War2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("War2", Label = "Damage Dealt")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamageDealt
+                    {
+                        get { return Store.GetLevels<float>(Owner, "War2"); }
+                        set { Store.Put("War2", value); }
+                    }
+
+                    /// <summary>Full Damage Radius (War3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("War3", Label = "Full Damage Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FullDamageRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "War3"); }
+                        set { Store.Put("War3", value); }
+                    }
+
+                    /// <summary>Half Damage Radius (War4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("War4", Label = "Half Damage Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> HalfDamageRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "War4"); }
+                        set { Store.Put("War4", value); }
+                    }
                 }
             }
 
@@ -2832,93 +3432,108 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Purge()
                 {
-                    AttackUpdateFrequency = Levels(0);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Purge>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(1f);
-                    Duration = Levels(15f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(5f);
-                    HeroPauseDuration = Levels(1f);
-                    Hotkey = "G";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(65);
-                    ManaLoss = Levels(0);
-                    MovementUpdateFrequency = Levels(5);
-                    Name = "Purge";
-                    Order = "purge";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f);
-                    RequiredLevel = 0;
-                    Special = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
-                    SpecialAttachmentPoint = "origin";
-                    SummonedUnitDamage = Levels(400f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
-                    Tooltip = Levels("Purge");
-                    TooltipExtended = Levels("Removes all buffs from a target unit. Enemy units are also immobilized for <Apg2,DataD1> seconds and their movement speed is reduced by a factor of <Apg2,DataA1>; they will slowly regain their movement speed over <Apg2,Dur1> seconds. |n|cffffcc00Deals <Apg2,DataC1> damage to summoned units.|r");
-                    UnitPauseDuration = Levels(3f);
-                    UseNewDefaultLevelCap = false;
+                    Default.AttackUpdateFrequency = Levels(0);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Purge>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(1f);
+                    Default.Duration = Levels(15f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(5f);
+                    Default.HeroPauseDuration = Levels(1f);
+                    Default.Hotkey = "G";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(65);
+                    Default.ManaLoss = Levels(0);
+                    Default.MovementUpdateFrequency = Levels(5);
+                    Default.Name = "Purge";
+                    Default.Order = "purge";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f);
+                    Default.RequiredLevel = 0;
+                    Default.Special = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
+                    Default.SpecialAttachmentPoint = "origin";
+                    Default.SummonedUnitDamage = Levels(400f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
+                    Default.Tooltip = Levels("Purge");
+                    Default.TooltipExtended = Levels("Removes all buffs from a target unit. Enemy units are also immobilized for <Apg2,DataD1> seconds and their movement speed is reduced by a factor of <Apg2,DataA1>; they will slowly regain their movement speed over <Apg2,Dur1> seconds. |n|cffffcc00Deals <Apg2,DataC1> damage to summoned units.|r");
+                    Default.UnitPauseDuration = Levels(3f);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Movement Update Frequency (Prg1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Prg1", Label = "Movement Update Frequency")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MovementUpdateFrequency
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg1"); }
-                    set { Fields.Put("Prg1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Attack Update Frequency (Prg2), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Prg2", Label = "Attack Update Frequency")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> AttackUpdateFrequency
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg2"); }
-                    set { Fields.Put("Prg2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Summoned Unit Damage (Prg3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Prg3", Label = "Summoned Unit Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Prg3"); }
-                    set { Fields.Put("Prg3", value); }
-                }
+                    internal Fields(Purge owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Unit Pause Duration (Prg4), 0 to 300.</summary>
-                [global::Moonwell.Objects.Field("Prg4", Label = "Unit Pause Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
-                public global::Moonwell.Objects.Levels<float> UnitPauseDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Prg4"); }
-                    set { Fields.Put("Prg4", value); }
-                }
+                    /// <summary>Movement Update Frequency (Prg1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Prg1", Label = "Movement Update Frequency")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MovementUpdateFrequency
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg1"); }
+                        set { Store.Put("Prg1", value); }
+                    }
 
-                /// <summary>Hero Pause Duration (Prg5), 0 to 300.</summary>
-                [global::Moonwell.Objects.Field("Prg5", Label = "Hero Pause Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
-                public global::Moonwell.Objects.Levels<float> HeroPauseDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Prg5"); }
-                    set { Fields.Put("Prg5", value); }
-                }
+                    /// <summary>Attack Update Frequency (Prg2), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Prg2", Label = "Attack Update Frequency")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> AttackUpdateFrequency
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg2"); }
+                        set { Store.Put("Prg2", value); }
+                    }
 
-                /// <summary>Mana Loss (Prg6), 0 to 999999.</summary>
-                [global::Moonwell.Objects.Field("Prg6", Label = "Mana Loss")]
-                [global::Moonwell.Objects.Limits(0, 999999)]
-                public global::Moonwell.Objects.Levels<int> ManaLoss
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg6"); }
-                    set { Fields.Put("Prg6", value); }
+                    /// <summary>Summoned Unit Damage (Prg3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Prg3", Label = "Summoned Unit Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg3"); }
+                        set { Store.Put("Prg3", value); }
+                    }
+
+                    /// <summary>Unit Pause Duration (Prg4), 0 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Prg4", Label = "Unit Pause Duration")]
+                    [global::Moonwell.Objects.Limits(0, 300)]
+                    public global::Moonwell.Objects.Levels<float> UnitPauseDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg4"); }
+                        set { Store.Put("Prg4", value); }
+                    }
+
+                    /// <summary>Hero Pause Duration (Prg5), 0 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Prg5", Label = "Hero Pause Duration")]
+                    [global::Moonwell.Objects.Limits(0, 300)]
+                    public global::Moonwell.Objects.Levels<float> HeroPauseDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg5"); }
+                        set { Store.Put("Prg5", value); }
+                    }
+
+                    /// <summary>Mana Loss (Prg6), 0 to 999999.</summary>
+                    [global::Moonwell.Objects.Field("Prg6", Label = "Mana Loss")]
+                    [global::Moonwell.Objects.Limits(0, 999999)]
+                    public global::Moonwell.Objects.Levels<int> ManaLoss
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg6"); }
+                        set { Store.Put("Prg6", value); }
+                    }
                 }
             }
 
@@ -2930,93 +3545,108 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public PurgeAprg()
                 {
-                    AttackUpdateFrequency = Levels(0);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Purge>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(1f);
-                    Duration = Levels(15f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(5f);
-                    HeroPauseDuration = Levels(0f);
-                    Hotkey = "G";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(65);
-                    ManaLoss = Levels(0);
-                    MovementUpdateFrequency = Levels(5);
-                    Name = "Purge";
-                    Order = "purge";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f);
-                    RequiredLevel = 0;
-                    Special = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
-                    SpecialAttachmentPoint = "origin";
-                    SummonedUnitDamage = Levels(400f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
-                    Tooltip = Levels("Purge");
-                    TooltipExtended = Levels("Removes all buffs from a target unit, and slows its movement speed by a factor of <Aprg,DataA1>. Purged units will slowly regain their movement speed over <Aprg,Dur1> seconds. |n|cffffcc00Deals <Aprg,DataC1> damage to summoned units.|r");
-                    UnitPauseDuration = Levels(0f);
-                    UseNewDefaultLevelCap = false;
+                    Default.AttackUpdateFrequency = Levels(0);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Purge>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(1f);
+                    Default.Duration = Levels(15f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(5f);
+                    Default.HeroPauseDuration = Levels(0f);
+                    Default.Hotkey = "G";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNPurge.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(65);
+                    Default.ManaLoss = Levels(0);
+                    Default.MovementUpdateFrequency = Levels(5);
+                    Default.Name = "Purge";
+                    Default.Order = "purge";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f);
+                    Default.RequiredLevel = 0;
+                    Default.Special = "Abilities\\Spells\\Orc\\Purge\\PurgeBuffTarget.mdl";
+                    Default.SpecialAttachmentPoint = "origin";
+                    Default.SummonedUnitDamage = Levels(400f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Tree | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Ward);
+                    Default.Tooltip = Levels("Purge");
+                    Default.TooltipExtended = Levels("Removes all buffs from a target unit, and slows its movement speed by a factor of <Aprg,DataA1>. Purged units will slowly regain their movement speed over <Aprg,Dur1> seconds. |n|cffffcc00Deals <Aprg,DataC1> damage to summoned units.|r");
+                    Default.UnitPauseDuration = Levels(0f);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Movement Update Frequency (Prg1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Prg1", Label = "Movement Update Frequency")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MovementUpdateFrequency
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg1"); }
-                    set { Fields.Put("Prg1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Attack Update Frequency (Prg2), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Prg2", Label = "Attack Update Frequency")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> AttackUpdateFrequency
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg2"); }
-                    set { Fields.Put("Prg2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Summoned Unit Damage (Prg3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Prg3", Label = "Summoned Unit Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Prg3"); }
-                    set { Fields.Put("Prg3", value); }
-                }
+                    internal Fields(PurgeAprg owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Unit Pause Duration (Prg4), 0 to 300.</summary>
-                [global::Moonwell.Objects.Field("Prg4", Label = "Unit Pause Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
-                public global::Moonwell.Objects.Levels<float> UnitPauseDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Prg4"); }
-                    set { Fields.Put("Prg4", value); }
-                }
+                    /// <summary>Movement Update Frequency (Prg1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Prg1", Label = "Movement Update Frequency")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MovementUpdateFrequency
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg1"); }
+                        set { Store.Put("Prg1", value); }
+                    }
 
-                /// <summary>Hero Pause Duration (Prg5), 0 to 300.</summary>
-                [global::Moonwell.Objects.Field("Prg5", Label = "Hero Pause Duration")]
-                [global::Moonwell.Objects.Limits(0, 300)]
-                public global::Moonwell.Objects.Levels<float> HeroPauseDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Prg5"); }
-                    set { Fields.Put("Prg5", value); }
-                }
+                    /// <summary>Attack Update Frequency (Prg2), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Prg2", Label = "Attack Update Frequency")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> AttackUpdateFrequency
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg2"); }
+                        set { Store.Put("Prg2", value); }
+                    }
 
-                /// <summary>Mana Loss (Prg6), 0 to 999999.</summary>
-                [global::Moonwell.Objects.Field("Prg6", Label = "Mana Loss")]
-                [global::Moonwell.Objects.Limits(0, 999999)]
-                public global::Moonwell.Objects.Levels<int> ManaLoss
-                {
-                    get { return Fields.GetLevels<int>(this, "Prg6"); }
-                    set { Fields.Put("Prg6", value); }
+                    /// <summary>Summoned Unit Damage (Prg3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Prg3", Label = "Summoned Unit Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> SummonedUnitDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg3"); }
+                        set { Store.Put("Prg3", value); }
+                    }
+
+                    /// <summary>Unit Pause Duration (Prg4), 0 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Prg4", Label = "Unit Pause Duration")]
+                    [global::Moonwell.Objects.Limits(0, 300)]
+                    public global::Moonwell.Objects.Levels<float> UnitPauseDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg4"); }
+                        set { Store.Put("Prg4", value); }
+                    }
+
+                    /// <summary>Hero Pause Duration (Prg5), 0 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Prg5", Label = "Hero Pause Duration")]
+                    [global::Moonwell.Objects.Limits(0, 300)]
+                    public global::Moonwell.Objects.Levels<float> HeroPauseDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Prg5"); }
+                        set { Store.Put("Prg5", value); }
+                    }
+
+                    /// <summary>Mana Loss (Prg6), 0 to 999999.</summary>
+                    [global::Moonwell.Objects.Field("Prg6", Label = "Mana Loss")]
+                    [global::Moonwell.Objects.Limits(0, 999999)]
+                    public global::Moonwell.Objects.Levels<int> ManaLoss
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Prg6"); }
+                        set { Store.Put("Prg6", value); }
+                    }
                 }
             }
 
@@ -3028,43 +3658,58 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Reincarnation()
                 {
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(3f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(240f);
-                    Duration = Levels(0f);
-                    Effect = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
-                    Effects = Levels("XOre");
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReincarnation.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNReincarnation.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "R";
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    Name = "Reincarnation";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    ReincarnationDelay = Levels(5f);
-                    RequiredLevel = 6;
-                    Tooltip = Levels("Reincarnation");
-                    TooltipExtended = Levels("When killed, the Tauren Chieftain will come back to life. Reincarnation has a <AOre,Cool1> second cooldown.");
-                    TooltipLearn = "Learn Reincarnation";
-                    TooltipLearnExtended = "When killed, the Tauren Chieftain will come back to life. Reincarnation has a <AOre,Cool1> second cooldown.";
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(3f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(240f);
+                    Default.Duration = Levels(0f);
+                    Default.Effect = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
+                    Default.Effects = Levels("XOre");
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReincarnation.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNReincarnation.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "R";
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.Name = "Reincarnation";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.ReincarnationDelay = Levels(5f);
+                    Default.RequiredLevel = 6;
+                    Default.Tooltip = Levels("Reincarnation");
+                    Default.TooltipExtended = Levels("When killed, the Tauren Chieftain will come back to life. Reincarnation has a <AOre,Cool1> second cooldown.");
+                    Default.TooltipLearn = "Learn Reincarnation";
+                    Default.TooltipLearnExtended = "When killed, the Tauren Chieftain will come back to life. Reincarnation has a <AOre,Cool1> second cooldown.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Reincarnation Delay (Ore1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Ore1", Label = "Reincarnation Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> ReincarnationDelay
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ore1"); }
-                    set { Fields.Put("Ore1", value); }
+                    internal Fields(Reincarnation owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Reincarnation Delay (Ore1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Ore1", Label = "Reincarnation Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> ReincarnationDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ore1"); }
+                        set { Store.Put("Ore1", value); }
+                    }
                 }
             }
 
@@ -3076,44 +3721,59 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReincarnationAOr3()
                 {
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(3f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(240f, 120f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Cairne)";
-                    Effect = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
-                    Effects = Levels("XOre", "XOre");
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReincarnation.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNReincarnation.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "R";
-                    LevelCount = 2;
-                    LevelSkipRequirement = 6;
-                    Name = "Reincarnation";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    ReincarnationDelay = Levels(7f, 2f);
-                    RequiredLevel = 6;
-                    Tooltip = Levels("Reincarnation - [|cffffcc00Level 1|r]", "Reincarnation - [|cffffcc00Level 1|r]");
-                    TooltipExtended = Levels("When killed, Cairne will come back to life. Reincarnation has a <AOr3,Cool1> second cooldown.", "When killed, Cairne will come back to life. Reincarnation has a <AOr3,Cool2> second cooldown.");
-                    TooltipLearn = "Learn Reincarnation";
-                    TooltipLearnExtended = "When killed, the Tauren Chieftain will come back to life. |n|n|cffffcc00Level 1|r - <AOr3,Cool1> second cooldown. |n|cffffcc00Level 2|r - <AOr3,Cool2> second cooldown.";
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(3f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(240f, 120f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Cairne)";
+                    Default.Effect = "Abilities\\Spells\\Orc\\Reincarnation\\ReincarnationTarget.mdl";
+                    Default.Effects = Levels("XOre", "XOre");
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReincarnation.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNReincarnation.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "R";
+                    Default.LevelCount = 2;
+                    Default.LevelSkipRequirement = 6;
+                    Default.Name = "Reincarnation";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.ReincarnationDelay = Levels(7f, 2f);
+                    Default.RequiredLevel = 6;
+                    Default.Tooltip = Levels("Reincarnation - [|cffffcc00Level 1|r]", "Reincarnation - [|cffffcc00Level 1|r]");
+                    Default.TooltipExtended = Levels("When killed, Cairne will come back to life. Reincarnation has a <AOr3,Cool1> second cooldown.", "When killed, Cairne will come back to life. Reincarnation has a <AOr3,Cool2> second cooldown.");
+                    Default.TooltipLearn = "Learn Reincarnation";
+                    Default.TooltipLearnExtended = "When killed, the Tauren Chieftain will come back to life. |n|n|cffffcc00Level 1|r - <AOr3,Cool1> second cooldown. |n|cffffcc00Level 2|r - <AOr3,Cool2> second cooldown.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Reincarnation Delay (Ore1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Ore1", Label = "Reincarnation Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> ReincarnationDelay
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Ore1"); }
-                    set { Fields.Put("Ore1", value); }
+                    internal Fields(ReincarnationAOr3 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Reincarnation Delay (Ore1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Ore1", Label = "Reincarnation Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> ReincarnationDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Ore1"); }
+                        set { Store.Put("Ore1", value); }
+                    }
                 }
             }
 
@@ -3125,24 +3785,24 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReinforcedBurrowsUpgrade()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Reinforced Burrows Upgrade";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Target = "Abilities\\Spells\\Orc\\ReinforcedTrollBurrow\\ReinforcedTrollBurrowTarget.mdl";
-                    Tooltip = Levels("Reinforced Burrows");
-                    TooltipExtended = Levels("Gives Burrows Fortified armor.");
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Reinforced Burrows Upgrade";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Target = "Abilities\\Spells\\Orc\\ReinforcedTrollBurrow\\ReinforcedTrollBurrowTarget.mdl";
+                    Default.Tooltip = Levels("Reinforced Burrows");
+                    Default.TooltipExtended = Levels("Gives Burrows Fortified armor.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -3154,28 +3814,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ReinforcedDefenses()
                 {
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Icon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReinforcedBurrows.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Reinforced Defenses";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ReinforcedDefenses>();
-                    Tooltip = Levels("Reinforced Defenses");
-                    TooltipExtended = Levels("Upgrades Burrows and Watch Towers so that they have Fortified armor.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Icon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNReinforcedBurrows.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Reinforced Defenses";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.ReinforcedDefenses>();
+                    Default.Tooltip = Levels("Reinforced Defenses");
+                    Default.TooltipExtended = Levels("Upgrades Burrows and Watch Towers so that they have Fortified armor.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -3187,89 +3847,104 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Repair()
                 {
-                    AnimationNames = "stand,work";
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 1;
-                    ButtonPositionTurnOffX = 1;
-                    ButtonPositionTurnOffY = 1;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "R";
-                    HotkeyTurnOff = "R";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNRepairOn.blp";
-                    IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNRepairOff.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Repair";
-                    NavalRangeBonus = Levels(75f);
-                    Order = "repair";
-                    OrderStringActivate = "repairon";
-                    OrderStringDeactivate = "repairoff";
-                    PowerbuildCost = Levels(0f);
-                    PowerbuildRate = Levels(0f);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(50f);
-                    RepairCostRatio = Levels(0.35f);
-                    RepairTimeRatio = Levels(1.5f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Alive | global::Moonwell.Objects.Targets.Dead | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Mechanical | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.NonAncient | global::Moonwell.Objects.Targets.Friend | global::Moonwell.Objects.Targets.Bridge);
-                    Tooltip = Levels("Repair");
-                    TooltipExtended = Levels("Repairs mechanical units and structures at the cost of resources.");
-                    TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
-                    TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "stand,work";
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 1;
+                    Default.ButtonPositionTurnOffX = 1;
+                    Default.ButtonPositionTurnOffY = 1;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "R";
+                    Default.HotkeyTurnOff = "R";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNRepairOn.blp";
+                    Default.IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNRepairOff.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Repair";
+                    Default.NavalRangeBonus = Levels(75f);
+                    Default.Order = "repair";
+                    Default.OrderStringActivate = "repairon";
+                    Default.OrderStringDeactivate = "repairoff";
+                    Default.PowerbuildCost = Levels(0f);
+                    Default.PowerbuildRate = Levels(0f);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(50f);
+                    Default.RepairCostRatio = Levels(0.35f);
+                    Default.RepairTimeRatio = Levels(1.5f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Alive | global::Moonwell.Objects.Targets.Dead | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Mechanical | global::Moonwell.Objects.Targets.Structure | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.NonAncient | global::Moonwell.Objects.Targets.Friend | global::Moonwell.Objects.Targets.Bridge);
+                    Default.Tooltip = Levels("Repair");
+                    Default.TooltipExtended = Levels("Repairs mechanical units and structures at the cost of resources.");
+                    Default.TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
+                    Default.TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Repair Cost Ratio (Rep1), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Rep1", Label = "Repair Cost Ratio")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> RepairCostRatio
-                {
-                    get { return Fields.GetLevels<float>(this, "Rep1"); }
-                    set { Fields.Put("Rep1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Repair Time Ratio (Rep2), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Rep2", Label = "Repair Time Ratio")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> RepairTimeRatio
-                {
-                    get { return Fields.GetLevels<float>(this, "Rep2"); }
-                    set { Fields.Put("Rep2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Powerbuild Cost (Rep3), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Rep3", Label = "Powerbuild Cost")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> PowerbuildCost
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Rep3"); }
-                    set { Fields.Put("Rep3", value); }
-                }
+                    internal Fields(Repair owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Powerbuild Rate (Rep4), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Rep4", Label = "Powerbuild Rate")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> PowerbuildRate
-                {
-                    get { return Fields.GetLevels<float>(this, "Rep4"); }
-                    set { Fields.Put("Rep4", value); }
-                }
+                    /// <summary>Repair Cost Ratio (Rep1), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Rep1", Label = "Repair Cost Ratio")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> RepairCostRatio
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Rep1"); }
+                        set { Store.Put("Rep1", value); }
+                    }
 
-                /// <summary>Naval Range Bonus (Rep5), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Rep5", Label = "Naval Range Bonus")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> NavalRangeBonus
-                {
-                    get { return Fields.GetLevels<float>(this, "Rep5"); }
-                    set { Fields.Put("Rep5", value); }
+                    /// <summary>Repair Time Ratio (Rep2), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Rep2", Label = "Repair Time Ratio")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> RepairTimeRatio
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Rep2"); }
+                        set { Store.Put("Rep2", value); }
+                    }
+
+                    /// <summary>Powerbuild Cost (Rep3), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Rep3", Label = "Powerbuild Cost")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> PowerbuildCost
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Rep3"); }
+                        set { Store.Put("Rep3", value); }
+                    }
+
+                    /// <summary>Powerbuild Rate (Rep4), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Rep4", Label = "Powerbuild Rate")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> PowerbuildRate
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Rep4"); }
+                        set { Store.Put("Rep4", value); }
+                    }
+
+                    /// <summary>Naval Range Bonus (Rep5), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Rep5", Label = "Naval Range Bonus")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> NavalRangeBonus
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Rep5"); }
+                        set { Store.Put("Rep5", value); }
+                    }
                 }
             }
 
@@ -3281,31 +3956,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca1()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Grunt)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcGrunt>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "nchg";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Grunt)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcGrunt>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "nchg";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca1 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3317,31 +4007,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca2()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Raider)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcRaider>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "nchr";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Raider)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcRaider>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "nchr";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca2 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3353,31 +4058,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca3()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Shaman)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcWarlock>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "nchw";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Shaman)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcWarlock>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "nchw";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca3 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3389,31 +4109,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca4()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Kodo Beast)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcKodoBeast>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "nckb";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Kodo Beast)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelOrcKodoBeast>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "nckb";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca4 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3425,31 +4160,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca5()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Peon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "ncpn";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Peon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.FelPeon>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "ncpn";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca5 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3461,31 +4211,46 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Sca6()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Grommash)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.GrommashHellscreamOpgh>();
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
-                    UnitSkinList = "Opgh";
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Grommash)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.NewUnitType[1].Set<global::Moonwell.Objects.Campaign.Units.GrommashHellscreamOpgh>();
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Demon.Upgrades.Chaos>();
+                    Default.UnitSkinList = "Opgh";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>New Unit Type (Cha1).</summary>
-                [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Cha1"); }
+                    internal Fields(Sca6 owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>New Unit Type (Cha1).</summary>
+                    [global::Moonwell.Objects.Field("Cha1", Label = "New Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> NewUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Cha1"); }
+                    }
                 }
             }
 
@@ -3497,39 +4262,54 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SentryWard()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.SentryWard>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(600f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(600f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSentryWard.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(50);
-                    Name = "Sentry Ward";
-                    Order = "evileye";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f);
-                    RequiredLevel = 0;
-                    Tooltip = Levels("Sentry Ward");
-                    TooltipExtended = Levels("Summons an invisible and immovable ward that provides vision in an area. Wards are spell immune. |nCan see invisible units. |nLasts <Aeye,Dur1> seconds.");
-                    UnitSkinList = "oeye";
-                    UseNewDefaultLevelCap = false;
-                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SentryWard>();
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.SentryWard>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(600f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(600f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSentryWard.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(50);
+                    Default.Name = "Sentry Ward";
+                    Default.Order = "evileye";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f);
+                    Default.RequiredLevel = 0;
+                    Default.Tooltip = Levels("Sentry Ward");
+                    Default.TooltipExtended = Levels("Summons an invisible and immovable ward that provides vision in an area. Wards are spell immune. |nCan see invisible units. |nLasts <Aeye,Dur1> seconds.");
+                    Default.UnitSkinList = "oeye";
+                    Default.UseNewDefaultLevelCap = false;
+                    Default.WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SentryWard>();
                 }
 
-                /// <summary>Ward Unit Type (hwdu).</summary>
-                [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
+                private Fields? defaults;
+
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "hwdu"); }
+                    internal Fields(SentryWard owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Ward Unit Type (hwdu).</summary>
+                    [global::Moonwell.Objects.Field("hwdu", Label = "Ward Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "hwdu"); }
+                    }
                 }
             }
 
@@ -3541,57 +4321,72 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SerpentWard()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ward>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f, 0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(6.5f, 6.5f, 6.5f);
-                    Duration = Levels(40f, 40f, 40f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(40f, 40f, 40f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "W";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(30, 30, 30);
-                    Name = "Serpent Ward";
-                    Order = "ward";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f, 500f, 500f);
-                    RequiredLevel = 1;
-                    SummonedUnitCount = Levels(1, 1, 1);
-                    SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
-                    SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
-                    SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
-                    Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic and spell immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic and spell immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic and spell immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
-                    TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward is immune to magic and spells. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r |n|n|cffffcc00Level 1|r - <osp1,realHP> hit points, <osp1,mindmg1> - <osp1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osp2,realHP> hit points, <osp2,mindmg1> - <osp2,maxdmg1> damage. |n|cffffcc00Level 3|r - <osp3,realHP> hit points, <osp3,mindmg1> - <osp3,maxdmg1> damage.";
-                    UnitSkinList = "osp1,osp2,osp3,osp3";
-                    UseNewDefaultLevelCap = false;
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ward>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f, 0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(6.5f, 6.5f, 6.5f);
+                    Default.Duration = Levels(40f, 40f, 40f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(40f, 40f, 40f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "W";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(30, 30, 30);
+                    Default.Name = "Serpent Ward";
+                    Default.Order = "ward";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f, 500f, 500f);
+                    Default.RequiredLevel = 1;
+                    Default.SummonedUnitCount = Levels(1, 1, 1);
+                    Default.SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    Default.SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
+                    Default.SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
+                    Default.Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic and spell immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic and spell immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic and spell immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
+                    Default.TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward is immune to magic and spells. |nLasts <AOsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r |n|n|cffffcc00Level 1|r - <osp1,realHP> hit points, <osp1,mindmg1> - <osp1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osp2,realHP> hit points, <osp2,mindmg1> - <osp2,maxdmg1> damage. |n|cffffcc00Level 3|r - <osp3,realHP> hit points, <osp3,mindmg1> - <osp3,maxdmg1> damage.";
+                    Default.UnitSkinList = "osp1,osp2,osp3,osp3";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Summoned Unit Type (Hwe1).</summary>
-                [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Hwe1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
-                [global::Moonwell.Objects.Field("Hwe2", Label = "Summoned Unit Count")]
-                [global::Moonwell.Objects.Limits(1, 24)]
-                public global::Moonwell.Objects.Levels<int> SummonedUnitCount
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Hwe2"); }
-                    set { Fields.Put("Hwe2", value); }
+                    internal Fields(SerpentWard owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Summoned Unit Type (Hwe1).</summary>
+                    [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Hwe1"); }
+                    }
+
+                    /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
+                    [global::Moonwell.Objects.Field("Hwe2", Label = "Summoned Unit Count")]
+                    [global::Moonwell.Objects.Limits(1, 24)]
+                    public global::Moonwell.Objects.Levels<int> SummonedUnitCount
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Hwe2"); }
+                        set { Store.Put("Hwe2", value); }
+                    }
                 }
             }
 
@@ -3603,59 +4398,74 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SerpentWardArsw()
                 {
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ward>();
-                    ButtonPositionNormalX = 2;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 2;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f, 0f, 0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(6.5f, 6.5f, 6.5f, 6.5f);
-                    Duration = Levels(40f, 40f, 40f, 40f);
-                    EditorSuffix = "(Rokhan)";
-                    HeroAbility = true;
-                    HeroDuration = Levels(40f, 40f, 40f, 40f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "W";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(30, 30, 30, 30);
-                    Name = "Serpent Ward";
-                    Order = "Serpentward";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f, 500f, 500f, 500f);
-                    RequiredLevel = 1;
-                    SummonedUnitCount = Levels(1, 1, 1, 1);
-                    SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
-                    SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
-                    SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
-                    SummonedUnitType[4].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp4>();
-                    Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]", "Serpent Ward - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp4,realHP> hit points, is magic immune, and deals <osp4,mindmg1> - <osp4,maxdmg1> splash damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
-                    TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward is immune to magic. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r |n|n|cffffcc00Level 1|r - <osp1,realHP> hit points, <osp1,mindmg1> - <osp1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osp2,realHP> hit points, <osp2,mindmg1> - <osp2,maxdmg1> damage. |n|cffffcc00Level 3|r - <osp3,realHP> hit points, <osp3,mindmg1> - <osp3,maxdmg1> damage. |n|cffffcc00Level 4|r - <osp4,realHP> hit points, <osp4,mindmg1> - <osp4,maxdmg1> splash damage.";
-                    UnitSkinList = "osp1,osp2,osp3,osp4";
-                    UseNewDefaultLevelCap = false;
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.Ward>();
+                    Default.ButtonPositionNormalX = 2;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 2;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f, 0f, 0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(6.5f, 6.5f, 6.5f, 6.5f);
+                    Default.Duration = Levels(40f, 40f, 40f, 40f);
+                    Default.EditorSuffix = "(Rokhan)";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(40f, 40f, 40f, 40f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNSerpentWard.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "W";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(30, 30, 30, 30);
+                    Default.Name = "Serpent Ward";
+                    Default.Order = "Serpentward";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f, 500f, 500f, 500f);
+                    Default.RequiredLevel = 1;
+                    Default.SummonedUnitCount = Levels(1, 1, 1, 1);
+                    Default.SummonedUnitType[1].Set<global::Moonwell.Objects.Orc.Units.SerpentWard>();
+                    Default.SummonedUnitType[2].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp2>();
+                    Default.SummonedUnitType[3].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp3>();
+                    Default.SummonedUnitType[4].Set<global::Moonwell.Objects.Orc.Units.SerpentWardOsp4>();
+                    Default.Tooltip = Levels("Serpent Ward - [|cffffcc00Level 1|r]", "Serpent Ward - [|cffffcc00Level 2|r]", "Serpent Ward - [|cffffcc00Level 3|r]", "Serpent Ward - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp1,realHP> hit points, is magic immune, and deals <osp1,mindmg1> - <osp1,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp2,realHP> hit points, is magic immune, and deals <osp2,mindmg1> - <osp2,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp3,realHP> hit points, is magic immune, and deals <osp3,mindmg1> - <osp3,maxdmg1> damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r", "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward has <osp4,realHP> hit points, is magic immune, and deals <osp4,mindmg1> - <osp4,maxdmg1> splash damage. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r");
+                    Default.TooltipLearn = "Learn Serpent Ward - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Summons an immobile serpentine ward to attack the Shadow Hunter's enemies. The ward is immune to magic. |nLasts <Arsw,Dur1> seconds. |n|n|cffffcc00Attacks land and air units.|r |n|n|cffffcc00Level 1|r - <osp1,realHP> hit points, <osp1,mindmg1> - <osp1,maxdmg1> damage. |n|cffffcc00Level 2|r - <osp2,realHP> hit points, <osp2,mindmg1> - <osp2,maxdmg1> damage. |n|cffffcc00Level 3|r - <osp3,realHP> hit points, <osp3,mindmg1> - <osp3,maxdmg1> damage. |n|cffffcc00Level 4|r - <osp4,realHP> hit points, <osp4,mindmg1> - <osp4,maxdmg1> splash damage.";
+                    Default.UnitSkinList = "osp1,osp2,osp3,osp4";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Summoned Unit Type (Hwe1).</summary>
-                [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Hwe1"); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
-                [global::Moonwell.Objects.Field("Hwe2", Label = "Summoned Unit Count")]
-                [global::Moonwell.Objects.Limits(1, 24)]
-                public global::Moonwell.Objects.Levels<int> SummonedUnitCount
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Hwe2"); }
-                    set { Fields.Put("Hwe2", value); }
+                    internal Fields(SerpentWardArsw owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Summoned Unit Type (Hwe1).</summary>
+                    [global::Moonwell.Objects.Field("Hwe1", Label = "Summoned Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SummonedUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Hwe1"); }
+                    }
+
+                    /// <summary>Summoned Unit Count (Hwe2), 1 to 24.</summary>
+                    [global::Moonwell.Objects.Field("Hwe2", Label = "Summoned Unit Count")]
+                    [global::Moonwell.Objects.Limits(1, 24)]
+                    public global::Moonwell.Objects.Levels<int> SummonedUnitCount
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Hwe2"); }
+                        set { Store.Put("Hwe2", value); }
+                    }
                 }
             }
 
@@ -3667,81 +4477,96 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Shockwave()
                 {
-                    AnimationNames = "attack,slam";
-                    Area = Levels(125f, 125f, 125f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.ShockwaveCaster>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(8f, 8f, 8f);
-                    Damage = Levels(75f, 130f, 200f);
-                    Distance = Levels(800f, 800f, 800f);
-                    Duration = Levels(0f);
-                    FinalArea = Levels(125f, 125f, 125f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "W";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(90, 90, 90);
-                    MaximumDamage = Levels(900f, 1560f, 2400f);
-                    MissileArt = "Abilities\\Spells\\Orc\\Shockwave\\ShockwaveMissile.mdl";
-                    MissileSpeed = 1050;
-                    Name = "Shockwave";
-                    Order = "shockwave";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f, 700f, 700f);
-                    RequiredLevel = 1;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Shockwave - [|cffffcc00Level 1|r]", "Shockwave - [|cffffcc00Level 2|r]", "Shockwave - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("A wave of force that ripples outward, causing <AOsh,DataA1> damage to land units in a line.", "A wave of force that ripples outward, causing <AOsh,DataA2> damage to land units in a line.", "A wave of force that ripples outward, causing <AOsh,DataA3> damage to land units in a line.");
-                    TooltipLearn = "Learn Shockwave - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "A wave of force that ripples out from the Hero, causing damage to land units in a line. |n|n|cffffcc00Level 1|r - <AOsh,DataA1> damage. |n|cffffcc00Level 2|r - <AOsh,DataA2> damage. |n|cffffcc00Level 3|r - <AOsh,DataA3> damage.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "attack,slam";
+                    Default.Area = Levels(125f, 125f, 125f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.ShockwaveCaster>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(8f, 8f, 8f);
+                    Default.Damage = Levels(75f, 130f, 200f);
+                    Default.Distance = Levels(800f, 800f, 800f);
+                    Default.Duration = Levels(0f);
+                    Default.FinalArea = Levels(125f, 125f, 125f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "W";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(90, 90, 90);
+                    Default.MaximumDamage = Levels(900f, 1560f, 2400f);
+                    Default.MissileArt = "Abilities\\Spells\\Orc\\Shockwave\\ShockwaveMissile.mdl";
+                    Default.MissileSpeed = 1050;
+                    Default.Name = "Shockwave";
+                    Default.Order = "shockwave";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f, 700f, 700f);
+                    Default.RequiredLevel = 1;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Shockwave - [|cffffcc00Level 1|r]", "Shockwave - [|cffffcc00Level 2|r]", "Shockwave - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("A wave of force that ripples outward, causing <AOsh,DataA1> damage to land units in a line.", "A wave of force that ripples outward, causing <AOsh,DataA2> damage to land units in a line.", "A wave of force that ripples outward, causing <AOsh,DataA3> damage to land units in a line.");
+                    Default.TooltipLearn = "Learn Shockwave - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "A wave of force that ripples out from the Hero, causing damage to land units in a line. |n|n|cffffcc00Level 1|r - <AOsh,DataA1> damage. |n|cffffcc00Level 2|r - <AOsh,DataA2> damage. |n|cffffcc00Level 3|r - <AOsh,DataA3> damage.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage (Osh1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh1", Label = "Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Damage
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh1"); }
-                    set { Fields.Put("Osh1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Maximum Damage (Osh2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh2", Label = "Maximum Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MaximumDamage
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh2"); }
-                    set { Fields.Put("Osh2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Distance (Osh3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh3", Label = "Distance")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Distance
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Osh3"); }
-                    set { Fields.Put("Osh3", value); }
-                }
+                    internal Fields(Shockwave owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Final Area (Osh4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh4", Label = "Final Area")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FinalArea
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh4"); }
-                    set { Fields.Put("Osh4", value); }
+                    /// <summary>Damage (Osh1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh1", Label = "Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Damage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh1"); }
+                        set { Store.Put("Osh1", value); }
+                    }
+
+                    /// <summary>Maximum Damage (Osh2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh2", Label = "Maximum Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MaximumDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh2"); }
+                        set { Store.Put("Osh2", value); }
+                    }
+
+                    /// <summary>Distance (Osh3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh3", Label = "Distance")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Distance
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh3"); }
+                        set { Store.Put("Osh3", value); }
+                    }
+
+                    /// <summary>Final Area (Osh4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh4", Label = "Final Area")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FinalArea
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh4"); }
+                        set { Store.Put("Osh4", value); }
+                    }
                 }
             }
 
@@ -3753,82 +4578,97 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public ShockwaveAOs2()
                 {
-                    AnimationNames = "attack,slam";
-                    Area = Levels(150f, 150f, 150f, 150f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.ShockwaveCaster>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(8f, 8f, 8f, 8f);
-                    Damage = Levels(75f, 130f, 200f, 300f);
-                    Distance = Levels(800f, 800f, 800f, 800f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Cairne)";
-                    FinalArea = Levels(150f, 150f, 150f, 150f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "W";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(100, 100, 100, 100);
-                    MaximumDamage = Levels(99999f, 9999f, 9999f, 9999f);
-                    MissileArt = "Abilities\\Spells\\Orc\\Shockwave\\ShockwaveMissile.mdl";
-                    MissileSpeed = 1050;
-                    Name = "Shockwave";
-                    Order = "shockwave";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(700f, 700f, 700f, 700f);
-                    RequiredLevel = 1;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Shockwave - [|cffffcc00Level 1|r]", "Shockwave - [|cffffcc00Level 2|r]", "Shockwave - [|cffffcc00Level 3|r]", "Shockwave - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("A wave of force that ripples outward, causing <AOs2,DataA1> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA2> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA3> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA4> damage to land units in a line.");
-                    TooltipLearn = "Learn Shockwave - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "A wave of force that ripples out from the Hero, causing damage to land units in a line. |n|n|cffffcc00Level 1|r - <AOs2,DataA1> damage. |n|cffffcc00Level 2|r - <AOs2,DataA2> damage. |n|cffffcc00Level 3|r - <AOs2,DataA3> damage. |n|cffffcc00Level 4|r - <AOs2,DataA4> damage.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "attack,slam";
+                    Default.Area = Levels(150f, 150f, 150f, 150f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.ShockwaveCaster>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(8f, 8f, 8f, 8f);
+                    Default.Damage = Levels(75f, 130f, 200f, 300f);
+                    Default.Distance = Levels(800f, 800f, 800f, 800f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Cairne)";
+                    Default.FinalArea = Levels(150f, 150f, 150f, 150f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNShockWave.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "W";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(100, 100, 100, 100);
+                    Default.MaximumDamage = Levels(99999f, 9999f, 9999f, 9999f);
+                    Default.MissileArt = "Abilities\\Spells\\Orc\\Shockwave\\ShockwaveMissile.mdl";
+                    Default.MissileSpeed = 1050;
+                    Default.Name = "Shockwave";
+                    Default.Order = "shockwave";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(700f, 700f, 700f, 700f);
+                    Default.RequiredLevel = 1;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Shockwave - [|cffffcc00Level 1|r]", "Shockwave - [|cffffcc00Level 2|r]", "Shockwave - [|cffffcc00Level 3|r]", "Shockwave - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("A wave of force that ripples outward, causing <AOs2,DataA1> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA2> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA3> damage to land units in a line.", "A wave of force that ripples outward, causing <AOs2,DataA4> damage to land units in a line.");
+                    Default.TooltipLearn = "Learn Shockwave - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "A wave of force that ripples out from the Hero, causing damage to land units in a line. |n|n|cffffcc00Level 1|r - <AOs2,DataA1> damage. |n|cffffcc00Level 2|r - <AOs2,DataA2> damage. |n|cffffcc00Level 3|r - <AOs2,DataA3> damage. |n|cffffcc00Level 4|r - <AOs2,DataA4> damage.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage (Osh1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh1", Label = "Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Damage
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh1"); }
-                    set { Fields.Put("Osh1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Maximum Damage (Osh2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh2", Label = "Maximum Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MaximumDamage
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh2"); }
-                    set { Fields.Put("Osh2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Distance (Osh3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh3", Label = "Distance")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Distance
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Osh3"); }
-                    set { Fields.Put("Osh3", value); }
-                }
+                    internal Fields(ShockwaveAOs2 owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Final Area (Osh4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Osh4", Label = "Final Area")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FinalArea
-                {
-                    get { return Fields.GetLevels<float>(this, "Osh4"); }
-                    set { Fields.Put("Osh4", value); }
+                    /// <summary>Damage (Osh1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh1", Label = "Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Damage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh1"); }
+                        set { Store.Put("Osh1", value); }
+                    }
+
+                    /// <summary>Maximum Damage (Osh2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh2", Label = "Maximum Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MaximumDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh2"); }
+                        set { Store.Put("Osh2", value); }
+                    }
+
+                    /// <summary>Distance (Osh3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh3", Label = "Distance")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Distance
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh3"); }
+                        set { Store.Put("Osh3", value); }
+                    }
+
+                    /// <summary>Final Area (Osh4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Osh4", Label = "Final Area")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FinalArea
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Osh4"); }
+                        set { Store.Put("Osh4", value); }
+                    }
                 }
             }
 
@@ -3840,23 +4680,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpikedBarricades()
                 {
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Spiked Barricades";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Target = "Abilities\\Spells\\Orc\\SpikeBarrier\\SpikeBarrier.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies);
-                    UseNewDefaultLevelCap = false;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Spiked Barricades";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Target = "Abilities\\Spells\\Orc\\SpikeBarrier\\SpikeBarrier.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies);
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -3868,28 +4708,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpikedBarricadesAosp()
                 {
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Icon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSpikedBarricades.blp";
-                    ItemAbility = false;
-                    LevelCount = 2;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Spiked Barricades";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpikedBarricades>();
-                    Tooltip = Levels("Spiked Barricades", "Spiked Barricades");
-                    TooltipExtended = Levels("Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.", "Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Icon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNSpikedBarricades.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 2;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Spiked Barricades";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.SpikedBarricades>();
+                    Default.Tooltip = Levels("Spiked Barricades", "Spiked Barricades");
+                    Default.TooltipExtended = Levels("Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.", "Surrounds Orc buildings with spikes that damage enemy melee attackers. Deals <Rosp,base1> damage per attack plus an additional <Rosp,base2,%>% of the attacker's damage.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -3901,57 +4741,72 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public SpiritLink()
                 {
-                    Area = Levels(500f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.SpiritLink>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionTurnOffX = 0;
-                    ButtonPositionTurnOffY = 2;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkZapTarget.mdl";
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DistributedDamageFactor = Levels(0.5f);
-                    Duration = Levels(75f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(75f);
-                    Hotkey = "R";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritLink.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    LightningEffects = "SPLK";
-                    ManaCost = Levels(75);
-                    MaximumNumberOfTargets = Levels(4);
-                    Name = "Spirit Link";
-                    Order = "spiritlink";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(750f);
-                    RequiredLevel = 0;
-                    Target = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkZapTarget.mdl";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("Spirit Link");
-                    TooltipExtended = Levels("Links <Aspl,DataB1> units together in a chain. All units with Spirit Link on them will live longer, by distributing <Aspl,DataA1,%>% of the damage they take across other Spirit Linked units. |nLasts <Aspl,Dur1> seconds.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(500f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.SpiritLink>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionTurnOffX = 0;
+                    Default.ButtonPositionTurnOffY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkZapTarget.mdl";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DistributedDamageFactor = Levels(0.5f);
+                    Default.Duration = Levels(75f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(75f);
+                    Default.Hotkey = "R";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNSpiritLink.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.LightningEffects = "SPLK";
+                    Default.ManaCost = Levels(75);
+                    Default.MaximumNumberOfTargets = Levels(4);
+                    Default.Name = "Spirit Link";
+                    Default.Order = "spiritlink";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(750f);
+                    Default.RequiredLevel = 0;
+                    Default.Target = "Abilities\\Spells\\Orc\\SpiritLink\\SpiritLinkZapTarget.mdl";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("Spirit Link");
+                    Default.TooltipExtended = Levels("Links <Aspl,DataB1> units together in a chain. All units with Spirit Link on them will live longer, by distributing <Aspl,DataA1,%>% of the damage they take across other Spirit Linked units. |nLasts <Aspl,Dur1> seconds.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Distributed Damage Factor (spl1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("spl1", Label = "Distributed Damage Factor")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> DistributedDamageFactor
-                {
-                    get { return Fields.GetLevels<float>(this, "spl1"); }
-                    set { Fields.Put("spl1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Maximum Number of Targets (spl2), 1 to 100.</summary>
-                [global::Moonwell.Objects.Field("spl2", Label = "Maximum Number of Targets")]
-                [global::Moonwell.Objects.Limits(1, 100)]
-                public global::Moonwell.Objects.Levels<int> MaximumNumberOfTargets
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
+
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "spl2"); }
-                    set { Fields.Put("spl2", value); }
+                    internal Fields(SpiritLink owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Distributed Damage Factor (spl1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("spl1", Label = "Distributed Damage Factor")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> DistributedDamageFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "spl1"); }
+                        set { Store.Put("spl1", value); }
+                    }
+
+                    /// <summary>Maximum Number of Targets (spl2), 1 to 100.</summary>
+                    [global::Moonwell.Objects.Field("spl2", Label = "Maximum Number of Targets")]
+                    [global::Moonwell.Objects.Limits(1, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaximumNumberOfTargets
+                    {
+                        get { return Store.GetLevels<int>(Owner, "spl2"); }
+                        set { Store.Put("spl2", value); }
+                    }
                 }
             }
 
@@ -3963,28 +4818,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StandDown()
                 {
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "D";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNBacktoWork.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Stand Down";
-                    Order = "standdown";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Tooltip = Levels("Stand Down");
-                    TooltipExtended = Levels("Causes Peons within the Burrow to return to work.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "D";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNBacktoWork.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Stand Down";
+                    Default.Order = "standdown";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Tooltip = Levels("Stand Down");
+                    Default.TooltipExtended = Levels("Causes Peons within the Burrow to return to work.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -3996,91 +4851,106 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public StasisTrap()
                 {
-                    ActivationDelay = Levels(7f);
-                    Buffs.Add("Bsta");
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    DetectionRadius = Levels(175f);
-                    DetonationDelay = Levels(0.5f);
-                    DetonationRadius = Levels(350f);
-                    Duration = Levels(150f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(2f);
-                    Hotkey = "T";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNStasisTrap.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(100);
-                    Name = "Stasis Trap";
-                    Order = "stasistrap";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(500f);
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.WitchDoctorAdeptTraining>();
-                    StunDuration = Levels(4f);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
-                    Tooltip = Levels("Stasis Trap");
-                    TooltipExtended = Levels("Summons an invisible and immovable ward that stuns enemy land units around it. The trap activates when an enemy land unit approaches and destroys all other stasis wards in its area of effect. Wards are spell immune. |nThe trap lasts <Asta,Dur1> seconds. |nThe stun lasts <Asta,DataD1> seconds.");
-                    UnitSkinList = "otot";
-                    UseNewDefaultLevelCap = false;
-                    WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.StasisTrap>();
+                    Default.ActivationDelay = Levels(7f);
+                    Default.Buffs.Add("Bsta");
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.DetectionRadius = Levels(175f);
+                    Default.DetonationDelay = Levels(0.5f);
+                    Default.DetonationRadius = Levels(350f);
+                    Default.Duration = Levels(150f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(2f);
+                    Default.Hotkey = "T";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNStasisTrap.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(100);
+                    Default.Name = "Stasis Trap";
+                    Default.Order = "stasistrap";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(500f);
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.WitchDoctorAdeptTraining>();
+                    Default.StunDuration = Levels(4f);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
+                    Default.Tooltip = Levels("Stasis Trap");
+                    Default.TooltipExtended = Levels("Summons an invisible and immovable ward that stuns enemy land units around it. The trap activates when an enemy land unit approaches and destroys all other stasis wards in its area of effect. Wards are spell immune. |nThe trap lasts <Asta,Dur1> seconds. |nThe stun lasts <Asta,DataD1> seconds.");
+                    Default.UnitSkinList = "otot";
+                    Default.UseNewDefaultLevelCap = false;
+                    Default.WardUnitType[1].Set<global::Moonwell.Objects.Orc.Units.StasisTrap>();
                 }
 
-                /// <summary>Activation Delay (Sta1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Sta1", Label = "Activation Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> ActivationDelay
-                {
-                    get { return Fields.GetLevels<float>(this, "Sta1"); }
-                    set { Fields.Put("Sta1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Detection Radius (Sta2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Sta2", Label = "Detection Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DetectionRadius
-                {
-                    get { return Fields.GetLevels<float>(this, "Sta2"); }
-                    set { Fields.Put("Sta2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Detonation Radius (Sta3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Sta3", Label = "Detonation Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DetonationRadius
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Sta3"); }
-                    set { Fields.Put("Sta3", value); }
-                }
+                    internal Fields(StasisTrap owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Stun Duration (Sta4), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Sta4", Label = "Stun Duration")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> StunDuration
-                {
-                    get { return Fields.GetLevels<float>(this, "Sta4"); }
-                    set { Fields.Put("Sta4", value); }
-                }
+                    /// <summary>Activation Delay (Sta1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Sta1", Label = "Activation Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> ActivationDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sta1"); }
+                        set { Store.Put("Sta1", value); }
+                    }
 
-                /// <summary>Detonation Delay (Sta5), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Sta5", Label = "Detonation Delay")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> DetonationDelay
-                {
-                    get { return Fields.GetLevels<float>(this, "Sta5"); }
-                    set { Fields.Put("Sta5", value); }
-                }
+                    /// <summary>Detection Radius (Sta2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Sta2", Label = "Detection Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DetectionRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sta2"); }
+                        set { Store.Put("Sta2", value); }
+                    }
 
-                /// <summary>Ward Unit Type (Stau).</summary>
-                [global::Moonwell.Objects.Field("Stau", Label = "Ward Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Stau"); }
+                    /// <summary>Detonation Radius (Sta3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Sta3", Label = "Detonation Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DetonationRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sta3"); }
+                        set { Store.Put("Sta3", value); }
+                    }
+
+                    /// <summary>Stun Duration (Sta4), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Sta4", Label = "Stun Duration")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> StunDuration
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sta4"); }
+                        set { Store.Put("Sta4", value); }
+                    }
+
+                    /// <summary>Detonation Delay (Sta5), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Sta5", Label = "Detonation Delay")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> DetonationDelay
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Sta5"); }
+                        set { Store.Put("Sta5", value); }
+                    }
+
+                    /// <summary>Ward Unit Type (Stau).</summary>
+                    [global::Moonwell.Objects.Field("Stau", Label = "Ward Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> WardUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Stau"); }
+                    }
                 }
             }
 
@@ -4092,28 +4962,28 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public TrollRegeneration()
                 {
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    EditorSuffix = "(Icon)";
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNRegenerate.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    Name = "Troll Regeneration";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 0;
-                    Requires.Set<global::Moonwell.Objects.Orc.Upgrades.TrollRegeneration>();
-                    Tooltip = Levels("Troll Regeneration");
-                    TooltipExtended = Levels("Increases the hit point regeneration rate of Headhunters, Witch Doctors and Batriders.");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.EditorSuffix = "(Icon)";
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNRegenerate.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.Name = "Troll Regeneration";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 0;
+                    Default.Requires.Set<global::Moonwell.Objects.Orc.Upgrades.TrollRegeneration>();
+                    Default.Tooltip = Levels("Troll Regeneration");
+                    Default.TooltipExtended = Levels("Increases the hit point regeneration rate of Headhunters, Witch Doctors and Batriders.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
             }
 
@@ -4125,98 +4995,113 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public UnstableConcoction()
                 {
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionTurnOffX = 0;
-                    ButtonPositionTurnOffY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    FullDamageAmount = Levels(600f);
-                    FullDamageRadius = Levels(0f);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Hotkey = "C";
-                    HotkeyTurnOff = "C";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNUnstableConcoction.blp";
-                    IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNUnstableConcoction.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MaxDamage = Levels(0f);
-                    MoveSpeedBonus = Levels(280f);
-                    Name = "Unstable Concoction";
-                    Order = "unstableconcoction";
-                    OrderStringActivate = "unstableconcoctionon";
-                    OrderStringDeactivate = "unstableconcoctionoff";
-                    PartialDamageAmount = Levels(140f);
-                    PartialDamageRadius = Levels(200f);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    Range = Levels(400f);
-                    RequiredLevel = 0;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral);
-                    Tooltip = Levels("Unstable Concoction");
-                    TooltipExtended = Levels("Causes a powerful explosion that deals <Auco,DataB1> damage to a target air unit, and <Auco,DataD1> damage to nearby enemy air units.");
-                    TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
-                    TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
-                    UseNewDefaultLevelCap = false;
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionTurnOffX = 0;
+                    Default.ButtonPositionTurnOffY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.FullDamageAmount = Levels(600f);
+                    Default.FullDamageRadius = Levels(0f);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Hotkey = "C";
+                    Default.HotkeyTurnOff = "C";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNUnstableConcoction.blp";
+                    Default.IconTurnOff = "ReplaceableTextures\\CommandButtons\\BTNUnstableConcoction.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MaxDamage = Levels(0f);
+                    Default.MoveSpeedBonus = Levels(280f);
+                    Default.Name = "Unstable Concoction";
+                    Default.Order = "unstableconcoction";
+                    Default.OrderStringActivate = "unstableconcoctionon";
+                    Default.OrderStringDeactivate = "unstableconcoctionoff";
+                    Default.PartialDamageAmount = Levels(140f);
+                    Default.PartialDamageRadius = Levels(200f);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.Range = Levels(400f);
+                    Default.RequiredLevel = 0;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Neutral);
+                    Default.Tooltip = Levels("Unstable Concoction");
+                    Default.TooltipExtended = Levels("Causes a powerful explosion that deals <Auco,DataB1> damage to a target air unit, and <Auco,DataD1> damage to nearby enemy air units.");
+                    Default.TooltipTurnOff = Levels("|cffc3dbffRight-click to activate auto-casting.|r");
+                    Default.TooltipTurnOffExtended = Levels("|cffc3dbffRight-click to deactivate auto-casting.|r");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Full Damage Radius (Dda1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Dda1", Label = "Full Damage Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FullDamageRadius
-                {
-                    get { return Fields.GetLevels<float>(this, "Dda1"); }
-                    set { Fields.Put("Dda1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Full Damage Amount (Dda2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Dda2", Label = "Full Damage Amount")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> FullDamageAmount
-                {
-                    get { return Fields.GetLevels<float>(this, "Dda2"); }
-                    set { Fields.Put("Dda2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Partial Damage Radius (Dda3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Dda3", Label = "Partial Damage Radius")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> PartialDamageRadius
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Dda3"); }
-                    set { Fields.Put("Dda3", value); }
-                }
+                    internal Fields(UnstableConcoction owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Partial Damage Amount (Dda4), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Dda4", Label = "Partial Damage Amount")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> PartialDamageAmount
-                {
-                    get { return Fields.GetLevels<float>(this, "Dda4"); }
-                    set { Fields.Put("Dda4", value); }
-                }
+                    /// <summary>Full Damage Radius (Dda1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Dda1", Label = "Full Damage Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FullDamageRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Dda1"); }
+                        set { Store.Put("Dda1", value); }
+                    }
 
-                /// <summary>Max Damage (Uco5), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Uco5", Label = "Max Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> MaxDamage
-                {
-                    get { return Fields.GetLevels<float>(this, "Uco5"); }
-                    set { Fields.Put("Uco5", value); }
-                }
+                    /// <summary>Full Damage Amount (Dda2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Dda2", Label = "Full Damage Amount")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> FullDamageAmount
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Dda2"); }
+                        set { Store.Put("Dda2", value); }
+                    }
 
-                /// <summary>Move Speed Bonus (Uco6), 0 to 522.</summary>
-                [global::Moonwell.Objects.Field("Uco6", Label = "Move Speed Bonus")]
-                [global::Moonwell.Objects.Limits(0, 522)]
-                public global::Moonwell.Objects.Levels<float> MoveSpeedBonus
-                {
-                    get { return Fields.GetLevels<float>(this, "Uco6"); }
-                    set { Fields.Put("Uco6", value); }
+                    /// <summary>Partial Damage Radius (Dda3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Dda3", Label = "Partial Damage Radius")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> PartialDamageRadius
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Dda3"); }
+                        set { Store.Put("Dda3", value); }
+                    }
+
+                    /// <summary>Partial Damage Amount (Dda4), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Dda4", Label = "Partial Damage Amount")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> PartialDamageAmount
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Dda4"); }
+                        set { Store.Put("Dda4", value); }
+                    }
+
+                    /// <summary>Max Damage (Uco5), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Uco5", Label = "Max Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> MaxDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Uco5"); }
+                        set { Store.Put("Uco5", value); }
+                    }
+
+                    /// <summary>Move Speed Bonus (Uco6), 0 to 522.</summary>
+                    [global::Moonwell.Objects.Field("Uco6", Label = "Move Speed Bonus")]
+                    [global::Moonwell.Objects.Limits(0, 522)]
+                    public global::Moonwell.Objects.Levels<float> MoveSpeedBonus
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Uco6"); }
+                        set { Store.Put("Uco6", value); }
+                    }
                 }
             }
 
@@ -4228,97 +5113,112 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public VoodooSpirits()
                 {
-                    Area = Levels(800f, 800f);
-                    ButtonPositionNormalX = 3;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 3;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f, 0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(180f, 180f);
-                    DamageReturnFactor = Levels(0.75f, 1f);
-                    DamageReturnThreshold = Levels(20f, 25f);
-                    Duration = Levels(30f, 30f);
-                    EffectSoundLooping = "LocustSwarmLoop";
-                    HeroAbility = true;
-                    HeroDuration = Levels(30f, 30f);
-                    Hotkey = "V";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNLocustSwarm.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNLocustSwarm.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "V";
-                    LevelCount = 2;
-                    LevelSkipRequirement = 6;
-                    ManaCost = Levels(150, 150);
-                    MaxSwarmUnitsPerTarget = Levels(7, 12);
-                    Name = "Voodoo Spirits";
-                    NumberOfSwarmUnits = Levels(20, 35);
-                    Order = "Locustswarm";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 6;
-                    SwarmUnitType[1].Set<global::Moonwell.Objects.Undead.Units.Locust>();
-                    SwarmUnitType[2].Set<global::Moonwell.Objects.Undead.Units.Locust>();
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
-                    Tooltip = Levels("Voodoo Spirits - [|cffffcc00Level 1|r]", "Voodoo Spirits - [|cffffcc00Level 2|r]");
-                    TooltipExtended = Levels("Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.", "Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.");
-                    TooltipLearn = "Learn Voodoo Spirits - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|n|n|cffffcc00Level 1|r - <AOls,DataA1> spirits. |n|cffffcc00Level 2|r - <AOls,DataA2> spirits.|n|nLasts <AOls,HeroDur1> seconds.";
-                    UnitReleaseIntervalSeconds = Levels(0.2f, 0.2f);
-                    UnitSkinList = "uloc,uloc,uloc,uloc";
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(800f, 800f);
+                    Default.ButtonPositionNormalX = 3;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 3;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f, 0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(180f, 180f);
+                    Default.DamageReturnFactor = Levels(0.75f, 1f);
+                    Default.DamageReturnThreshold = Levels(20f, 25f);
+                    Default.Duration = Levels(30f, 30f);
+                    Default.EffectSoundLooping = "LocustSwarmLoop";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(30f, 30f);
+                    Default.Hotkey = "V";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNLocustSwarm.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNLocustSwarm.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "V";
+                    Default.LevelCount = 2;
+                    Default.LevelSkipRequirement = 6;
+                    Default.ManaCost = Levels(150, 150);
+                    Default.MaxSwarmUnitsPerTarget = Levels(7, 12);
+                    Default.Name = "Voodoo Spirits";
+                    Default.NumberOfSwarmUnits = Levels(20, 35);
+                    Default.Order = "Locustswarm";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 6;
+                    Default.SwarmUnitType[1].Set<global::Moonwell.Objects.Undead.Units.Locust>();
+                    Default.SwarmUnitType[2].Set<global::Moonwell.Objects.Undead.Units.Locust>();
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral | global::Moonwell.Objects.Targets.Structure);
+                    Default.Tooltip = Levels("Voodoo Spirits - [|cffffcc00Level 1|r]", "Voodoo Spirits - [|cffffcc00Level 2|r]");
+                    Default.TooltipExtended = Levels("Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.", "Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|nLasts <AOls,HeroDur1> seconds.");
+                    Default.TooltipLearn = "Learn Voodoo Spirits - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Creates a swarm of angry spirits that drain the life energies of nearby enemy units. They store the life energy they drain from their victims and use it to replenish Rokhan's hit points when they return.|n|n|cffffcc00Level 1|r - <AOls,DataA1> spirits. |n|cffffcc00Level 2|r - <AOls,DataA2> spirits.|n|nLasts <AOls,HeroDur1> seconds.";
+                    Default.UnitReleaseIntervalSeconds = Levels(0.2f, 0.2f);
+                    Default.UnitSkinList = "uloc,uloc,uloc,uloc";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Number of Swarm Units (Uls1), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Uls1", Label = "Number of Swarm Units")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> NumberOfSwarmUnits
-                {
-                    get { return Fields.GetLevels<int>(this, "Uls1"); }
-                    set { Fields.Put("Uls1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Unit Release Interval (seconds) (Uls2), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Uls2", Label = "Unit Release Interval (seconds)")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> UnitReleaseIntervalSeconds
-                {
-                    get { return Fields.GetLevels<float>(this, "Uls2"); }
-                    set { Fields.Put("Uls2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Max Swarm Units Per Target (Uls3), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Uls3", Label = "Max Swarm Units Per Target")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<int> MaxSwarmUnitsPerTarget
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Uls3"); }
-                    set { Fields.Put("Uls3", value); }
-                }
+                    internal Fields(VoodooSpirits owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Damage Return Factor (Uls4), 0 to 100.</summary>
-                [global::Moonwell.Objects.Field("Uls4", Label = "Damage Return Factor")]
-                [global::Moonwell.Objects.Limits(0, 100)]
-                public global::Moonwell.Objects.Levels<float> DamageReturnFactor
-                {
-                    get { return Fields.GetLevels<float>(this, "Uls4"); }
-                    set { Fields.Put("Uls4", value); }
-                }
+                    /// <summary>Number of Swarm Units (Uls1), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Uls1", Label = "Number of Swarm Units")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> NumberOfSwarmUnits
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Uls1"); }
+                        set { Store.Put("Uls1", value); }
+                    }
 
-                /// <summary>Damage Return Threshold (Uls5), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Uls5", Label = "Damage Return Threshold")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> DamageReturnThreshold
-                {
-                    get { return Fields.GetLevels<float>(this, "Uls5"); }
-                    set { Fields.Put("Uls5", value); }
-                }
+                    /// <summary>Unit Release Interval (seconds) (Uls2), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Uls2", Label = "Unit Release Interval (seconds)")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> UnitReleaseIntervalSeconds
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Uls2"); }
+                        set { Store.Put("Uls2", value); }
+                    }
 
-                /// <summary>Swarm Unit Type (Ulsu).</summary>
-                [global::Moonwell.Objects.Field("Ulsu", Label = "Swarm Unit Type")]
-                public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SwarmUnitType
-                {
-                    get { return Fields.GetRefLevels<global::Moonwell.Unit>(this, "Ulsu"); }
+                    /// <summary>Max Swarm Units Per Target (Uls3), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Uls3", Label = "Max Swarm Units Per Target")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<int> MaxSwarmUnitsPerTarget
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Uls3"); }
+                        set { Store.Put("Uls3", value); }
+                    }
+
+                    /// <summary>Damage Return Factor (Uls4), 0 to 100.</summary>
+                    [global::Moonwell.Objects.Field("Uls4", Label = "Damage Return Factor")]
+                    [global::Moonwell.Objects.Limits(0, 100)]
+                    public global::Moonwell.Objects.Levels<float> DamageReturnFactor
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Uls4"); }
+                        set { Store.Put("Uls4", value); }
+                    }
+
+                    /// <summary>Damage Return Threshold (Uls5), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Uls5", Label = "Damage Return Threshold")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> DamageReturnThreshold
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Uls5"); }
+                        set { Store.Put("Uls5", value); }
+                    }
+
+                    /// <summary>Swarm Unit Type (Ulsu).</summary>
+                    [global::Moonwell.Objects.Field("Ulsu", Label = "Swarm Unit Type")]
+                    public global::Moonwell.Objects.Levels<global::Moonwell.Objects.ObjectRef<global::Moonwell.Unit>> SwarmUnitType
+                    {
+                        get { return Store.GetRefLevels<global::Moonwell.Unit>(Owner, "Ulsu"); }
+                    }
                 }
             }
 
@@ -4330,77 +5230,92 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarDrums()
                 {
-                    Area = Levels(900f);
-                    AttackDamageIncrease = Levels(0.1f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.WarDrums>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(0f);
-                    Duration = Levels(0f);
-                    FlatBonus = Levels(false);
-                    HeroAbility = false;
-                    HeroDuration = Levels(0f);
-                    Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNDrum.blp";
-                    ItemAbility = false;
-                    LevelCount = 1;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(0);
-                    MeleeBonus = Levels(true);
-                    Name = "War Drums";
-                    PlayChannelAnimation = Levels(true);
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RangedBonus = Levels(true);
-                    RequiredLevel = 0;
-                    Target = "Abilities\\Spells\\Orc\\WarDrums\\DrumsCasterHeal.mdl";
-                    TargetAttachmentPoint1 = "origin";
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
-                    Tooltip = Levels("War Drums");
-                    TooltipExtended = Levels("Adds a damage increase to the attacks of nearby friendly units.");
-                    UseNewDefaultLevelCap = false;
+                    Default.Area = Levels(900f);
+                    Default.AttackDamageIncrease = Levels(0.1f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.WarDrums>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(0f);
+                    Default.Duration = Levels(0f);
+                    Default.FlatBonus = Levels(false);
+                    Default.HeroAbility = false;
+                    Default.HeroDuration = Levels(0f);
+                    Default.Icon = "ReplaceableTextures\\PassiveButtons\\PASBTNDrum.blp";
+                    Default.ItemAbility = false;
+                    Default.LevelCount = 1;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(0);
+                    Default.MeleeBonus = Levels(true);
+                    Default.Name = "War Drums";
+                    Default.PlayChannelAnimation = Levels(true);
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RangedBonus = Levels(true);
+                    Default.RequiredLevel = 0;
+                    Default.Target = "Abilities\\Spells\\Orc\\WarDrums\\DrumsCasterHeal.mdl";
+                    Default.TargetAttachmentPoint1 = "origin";
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Invulnerable | global::Moonwell.Objects.Targets.Self | global::Moonwell.Objects.Targets.Vulnerable | global::Moonwell.Objects.Targets.Friend);
+                    Default.Tooltip = Levels("War Drums");
+                    Default.TooltipExtended = Levels("Adds a damage increase to the attacks of nearby friendly units.");
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Attack Damage Increase (Akb1), 0 to 1.</summary>
-                [global::Moonwell.Objects.Field("Akb1", Label = "Attack Damage Increase")]
-                [global::Moonwell.Objects.Limits(0, 1)]
-                public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Akb1"); }
-                    set { Fields.Put("Akb1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Play Channel Animation (Akb2).</summary>
-                [global::Moonwell.Objects.Field("Akb2", Label = "Play Channel Animation")]
-                public global::Moonwell.Objects.Levels<bool> PlayChannelAnimation
-                {
-                    get { return Fields.GetLevels<bool>(this, "Akb2"); }
-                    set { Fields.Put("Akb2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Melee Bonus (Ear2).</summary>
-                [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
-                public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<bool>(this, "Ear2"); }
-                    set { Fields.Put("Ear2", value); }
-                }
+                    internal Fields(WarDrums owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Ranged Bonus (Ear3).</summary>
-                [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
-                public global::Moonwell.Objects.Levels<bool> RangedBonus
-                {
-                    get { return Fields.GetLevels<bool>(this, "Ear3"); }
-                    set { Fields.Put("Ear3", value); }
-                }
+                    /// <summary>Attack Damage Increase (Akb1), 0 to 1.</summary>
+                    [global::Moonwell.Objects.Field("Akb1", Label = "Attack Damage Increase")]
+                    [global::Moonwell.Objects.Limits(0, 1)]
+                    public global::Moonwell.Objects.Levels<float> AttackDamageIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Akb1"); }
+                        set { Store.Put("Akb1", value); }
+                    }
 
-                /// <summary>Flat Bonus (Ear4).</summary>
-                [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
-                public global::Moonwell.Objects.Levels<bool> FlatBonus
-                {
-                    get { return Fields.GetLevels<bool>(this, "Ear4"); }
-                    set { Fields.Put("Ear4", value); }
+                    /// <summary>Play Channel Animation (Akb2).</summary>
+                    [global::Moonwell.Objects.Field("Akb2", Label = "Play Channel Animation")]
+                    public global::Moonwell.Objects.Levels<bool> PlayChannelAnimation
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Akb2"); }
+                        set { Store.Put("Akb2", value); }
+                    }
+
+                    /// <summary>Melee Bonus (Ear2).</summary>
+                    [global::Moonwell.Objects.Field("Ear2", Label = "Melee Bonus")]
+                    public global::Moonwell.Objects.Levels<bool> MeleeBonus
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ear2"); }
+                        set { Store.Put("Ear2", value); }
+                    }
+
+                    /// <summary>Ranged Bonus (Ear3).</summary>
+                    [global::Moonwell.Objects.Field("Ear3", Label = "Ranged Bonus")]
+                    public global::Moonwell.Objects.Levels<bool> RangedBonus
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ear3"); }
+                        set { Store.Put("Ear3", value); }
+                    }
+
+                    /// <summary>Flat Bonus (Ear4).</summary>
+                    [global::Moonwell.Objects.Field("Ear4", Label = "Flat Bonus")]
+                    public global::Moonwell.Objects.Levels<bool> FlatBonus
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Ear4"); }
+                        set { Store.Put("Ear4", value); }
+                    }
                 }
             }
 
@@ -4412,67 +5327,82 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarStomp()
                 {
-                    AnimationNames = "spell,slam";
-                    Area = Levels(250f, 300f, 350f, 350f);
-                    Buffs.Set<global::Moonwell.Objects.Other.Buffs.StunnedBPSE>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\WarStomp\\WarStompCaster.mdl";
-                    CheckDependencies = true;
-                    Cooldown = Levels(6f, 6f, 6f, 6f);
-                    Damage = Levels(25f, 50f, 75f, 100f);
-                    Duration = Levels(3f, 4f, 5f, 6f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(2f, 3f, 4f, 4.5f);
-                    Hotkey = "T";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "T";
-                    LevelCount = 4;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(90, 90, 90, 90);
-                    Name = "War Stomp";
-                    Order = "stomp";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("War Stomp - [|cffffcc00Level 1|r]", "War Stomp - [|cffffcc00Level 2|r]", "War Stomp - [|cffffcc00Level 3|r]", "War Stomp - [|cffffcc00Level 4|r]");
-                    TooltipExtended = Levels("Slams the ground, dealing <AOw2,DataA1> damage to nearby enemy land units and stunning them for <AOw2,Dur1> seconds.", "Slams the ground, dealing <AOw2,DataA2> damage to nearby enemy land units and stunning them for <AOw2,Dur2> seconds.", "Slams the ground, dealing <AOw2,DataA3> damage to nearby enemy land units and stunning them for <AOw2,Dur3> seconds.", "Slams the ground, dealing <AOw2,DataA4> damage to nearby enemy land units and stunning them for <AOw2,Dur4> seconds.");
-                    TooltipLearn = "Learn War Stomp - [|cffffcc00Level %d|r].";
-                    TooltipLearnExtended = "Slams the ground, stunning and damaging nearby enemy land units. |n|n|cffffcc00Level 1|r - <AOw2,DataA1> damage, <AOw2,Dur1> second stun. |n|cffffcc00Level 2|r - <AOw2,DataA2> damage, <AOw2,Dur2> second stun. |n|cffffcc00Level 3|r - <AOw2,DataA3> damage, <AOw2,Dur3> second stun. |n|cffffcc00Level 4|r - <AOw2,DataA4> damage, <AOw2,Dur4> second stun.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,slam";
+                    Default.Area = Levels(250f, 300f, 350f, 350f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Other.Buffs.StunnedBPSE>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\WarStomp\\WarStompCaster.mdl";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(6f, 6f, 6f, 6f);
+                    Default.Damage = Levels(25f, 50f, 75f, 100f);
+                    Default.Duration = Levels(3f, 4f, 5f, 6f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(2f, 3f, 4f, 4.5f);
+                    Default.Hotkey = "T";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "T";
+                    Default.LevelCount = 4;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(90, 90, 90, 90);
+                    Default.Name = "War Stomp";
+                    Default.Order = "stomp";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("War Stomp - [|cffffcc00Level 1|r]", "War Stomp - [|cffffcc00Level 2|r]", "War Stomp - [|cffffcc00Level 3|r]", "War Stomp - [|cffffcc00Level 4|r]");
+                    Default.TooltipExtended = Levels("Slams the ground, dealing <AOw2,DataA1> damage to nearby enemy land units and stunning them for <AOw2,Dur1> seconds.", "Slams the ground, dealing <AOw2,DataA2> damage to nearby enemy land units and stunning them for <AOw2,Dur2> seconds.", "Slams the ground, dealing <AOw2,DataA3> damage to nearby enemy land units and stunning them for <AOw2,Dur3> seconds.", "Slams the ground, dealing <AOw2,DataA4> damage to nearby enemy land units and stunning them for <AOw2,Dur4> seconds.");
+                    Default.TooltipLearn = "Learn War Stomp - [|cffffcc00Level %d|r].";
+                    Default.TooltipLearnExtended = "Slams the ground, stunning and damaging nearby enemy land units. |n|n|cffffcc00Level 1|r - <AOw2,DataA1> damage, <AOw2,Dur1> second stun. |n|cffffcc00Level 2|r - <AOw2,DataA2> damage, <AOw2,Dur2> second stun. |n|cffffcc00Level 3|r - <AOw2,DataA3> damage, <AOw2,Dur3> second stun. |n|cffffcc00Level 4|r - <AOw2,DataA4> damage, <AOw2,Dur4> second stun.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage (Wrs1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Wrs1", Label = "Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Damage
-                {
-                    get { return Fields.GetLevels<float>(this, "Wrs1"); }
-                    set { Fields.Put("Wrs1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
-                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
-                [global::Moonwell.Objects.Limits(-1000, 1000)]
-                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
-                {
-                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
-                    set { Fields.Put("Wrs2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
-                    set { Fields.Put("Wrs3", value); }
+                    internal Fields(WarStomp owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage (Wrs1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Wrs1", Label = "Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Damage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Wrs1"); }
+                        set { Store.Put("Wrs1", value); }
+                    }
+
+                    /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                    [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                    [global::Moonwell.Objects.Limits(-1000, 1000)]
+                    public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Wrs2"); }
+                        set { Store.Put("Wrs2", value); }
+                    }
+
+                    /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Wrs3"); }
+                        set { Store.Put("Wrs3", value); }
+                    }
                 }
             }
 
@@ -4484,67 +5414,82 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WarStompAOws()
                 {
-                    AnimationNames = "spell,slam";
-                    Area = Levels(250f, 300f, 350f);
-                    Buffs.Set<global::Moonwell.Objects.Other.Buffs.StunnedBPSE>();
-                    ButtonPositionNormalX = 1;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 1;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    Caster = "Abilities\\Spells\\Orc\\WarStomp\\WarStompCaster.mdl";
-                    CheckDependencies = true;
-                    Cooldown = Levels(7f, 7f, 7f);
-                    Damage = Levels(30f, 60f, 90f);
-                    Duration = Levels(3f, 4f, 5f);
-                    HeroAbility = true;
-                    HeroDuration = Levels(2f, 2.5f, 3f);
-                    Hotkey = "T";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "T";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(90, 90, 90);
-                    Name = "War Stomp";
-                    Order = "stomp";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
-                    Tooltip = Levels("War Stomp - [|cffffcc00Level 1|r]", "War Stomp - [|cffffcc00Level 2|r]", "War Stomp - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Slams the ground, dealing <AOws,DataA1> damage to nearby enemy land units and stunning them for <AOws,Dur1> seconds.", "Slams the ground, dealing <AOws,DataA2> damage to nearby enemy land units and stunning them for <AOws,Dur2> seconds.", "Slams the ground, dealing <AOws,DataA3> damage to nearby enemy land units and stunning them for <AOws,Dur3> seconds.");
-                    TooltipLearn = "Learn War Stomp - [|cffffcc00Level %d|r].";
-                    TooltipLearnExtended = "Slams the ground, stunning and damaging nearby enemy land units. |n|n|cffffcc00Level 1|r - <AOws,DataA1> damage, <AOws,Dur1> second stun. |n|cffffcc00Level 2|r - <AOws,DataA2> damage, <AOws,Dur2> second stun. |n|cffffcc00Level 3|r - <AOws,DataA3> damage, <AOws,Dur3> second stun.";
-                    UseNewDefaultLevelCap = false;
+                    Default.AnimationNames = "spell,slam";
+                    Default.Area = Levels(250f, 300f, 350f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Other.Buffs.StunnedBPSE>();
+                    Default.ButtonPositionNormalX = 1;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 1;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.Caster = "Abilities\\Spells\\Orc\\WarStomp\\WarStompCaster.mdl";
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(7f, 7f, 7f);
+                    Default.Damage = Levels(30f, 60f, 90f);
+                    Default.Duration = Levels(3f, 4f, 5f);
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(2f, 2.5f, 3f);
+                    Default.Hotkey = "T";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWarStomp.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "T";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(90, 90, 90);
+                    Default.Name = "War Stomp";
+                    Default.Order = "stomp";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic, global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Organic);
+                    Default.Tooltip = Levels("War Stomp - [|cffffcc00Level 1|r]", "War Stomp - [|cffffcc00Level 2|r]", "War Stomp - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Slams the ground, dealing <AOws,DataA1> damage to nearby enemy land units and stunning them for <AOws,Dur1> seconds.", "Slams the ground, dealing <AOws,DataA2> damage to nearby enemy land units and stunning them for <AOws,Dur2> seconds.", "Slams the ground, dealing <AOws,DataA3> damage to nearby enemy land units and stunning them for <AOws,Dur3> seconds.");
+                    Default.TooltipLearn = "Learn War Stomp - [|cffffcc00Level %d|r].";
+                    Default.TooltipLearnExtended = "Slams the ground, stunning and damaging nearby enemy land units. |n|n|cffffcc00Level 1|r - <AOws,DataA1> damage, <AOws,Dur1> second stun. |n|cffffcc00Level 2|r - <AOws,DataA2> damage, <AOws,Dur2> second stun. |n|cffffcc00Level 3|r - <AOws,DataA3> damage, <AOws,Dur3> second stun.";
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Damage (Wrs1), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Wrs1", Label = "Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> Damage
-                {
-                    get { return Fields.GetLevels<float>(this, "Wrs1"); }
-                    set { Fields.Put("Wrs1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
-                [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
-                [global::Moonwell.Objects.Limits(-1000, 1000)]
-                public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
-                {
-                    get { return Fields.GetLevels<float>(this, "Wrs2"); }
-                    set { Fields.Put("Wrs2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<int>(this, "Wrs3"); }
-                    set { Fields.Put("Wrs3", value); }
+                    internal Fields(WarStompAOws owner)
+                        : base(owner)
+                    {
+                    }
+
+                    /// <summary>Damage (Wrs1), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Wrs1", Label = "Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> Damage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Wrs1"); }
+                        set { Store.Put("Wrs1", value); }
+                    }
+
+                    /// <summary>Terrain Deformation Amplitude (Wrs2), -1000 to 1000.</summary>
+                    [global::Moonwell.Objects.Field("Wrs2", Label = "Terrain Deformation Amplitude")]
+                    [global::Moonwell.Objects.Limits(-1000, 1000)]
+                    public global::Moonwell.Objects.Levels<float> TerrainDeformationAmplitude
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Wrs2"); }
+                        set { Store.Put("Wrs2", value); }
+                    }
+
+                    /// <summary>Terrain Deformation Duration (ms) (Wrs3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Wrs3", Label = "Terrain Deformation Duration (ms)")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<int> TerrainDeformationDurationMs
+                    {
+                        get { return Store.GetLevels<int>(Owner, "Wrs3"); }
+                        set { Store.Put("Wrs3", value); }
+                    }
                 }
             }
 
@@ -4556,85 +5501,100 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public WindWalk()
                 {
-                    Backstab = Levels(true, true, true);
-                    BackstabDamage = Levels(40f, 70f, 100f);
-                    Buffs.Set<global::Moonwell.Objects.Orc.Buffs.WindWalk>();
-                    ButtonPositionNormalX = 0;
-                    ButtonPositionNormalY = 2;
-                    ButtonPositionResearchX = 0;
-                    ButtonPositionResearchY = 0;
-                    CastTime = Levels(0f);
-                    CheckDependencies = true;
-                    Cooldown = Levels(2f, 2f, 2f);
-                    Duration = Levels(20f, 35f, 50f);
-                    EffectSound = "WindWalk";
-                    HeroAbility = true;
-                    HeroDuration = Levels(20f, 35f, 50f);
-                    Hotkey = "W";
-                    Icon = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
-                    IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
-                    ItemAbility = false;
-                    LearnHotkey = "W";
-                    LevelCount = 3;
-                    LevelSkipRequirement = 0;
-                    ManaCost = Levels(75, 75, 75);
-                    MovementSpeedIncrease = Levels(0.1f, 0.4f, 0.7f);
-                    Name = "Wind Walk";
-                    Order = "windwalk";
-                    PriorityForSpellSteal = 0;
-                    Race = global::Moonwell.Objects.UnitRace.Orc;
-                    RequiredLevel = 1;
-                    StartCooldownWhenDecloak = Levels(true, true, true);
-                    TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
-                    Tooltip = Levels("Wind Walk - [|cffffcc00Level 1|r]", "Wind Walk - [|cffffcc00Level 2|r]", "Wind Walk - [|cffffcc00Level 3|r]");
-                    TooltipExtended = Levels("Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB1,%>% faster for <AOwk,Dur1> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC1> bonus damage.", "Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB2,%>% faster for <AOwk,Dur2> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC2> bonus damage.", "Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB3,%>% faster for <AOwk,Dur3> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC3> bonus damage.");
-                    TooltipLearn = "Learn Wind Walk - [|cffffcc00Level %d|r]";
-                    TooltipLearnExtended = "Allows the Blademaster to become invisible, move through units, and move faster for a set amount of time. When the Blademaster attacks a unit to break invisibility, he will deal bonus damage. |n|n|cffffcc00Level 1|r - <AOwk,DataB1,%>% move, <AOwk,DataC1> bonus damage, <AOwk,Dur1> seconds. |n|cffffcc00Level 2|r - <AOwk,DataB2,%>% move, <AOwk,DataC2> bonus damage, <AOwk,Dur2> seconds. |n|cffffcc00Level 3|r - <AOwk,DataB3,%>% move, <AOwk,DataC3> bonus damage, <AOwk,Dur3> seconds.";
-                    TransitionTime = Levels(0.6f, 0.6f, 0.6f);
-                    UseNewDefaultLevelCap = false;
+                    Default.Backstab = Levels(true, true, true);
+                    Default.BackstabDamage = Levels(40f, 70f, 100f);
+                    Default.Buffs.Set<global::Moonwell.Objects.Orc.Buffs.WindWalk>();
+                    Default.ButtonPositionNormalX = 0;
+                    Default.ButtonPositionNormalY = 2;
+                    Default.ButtonPositionResearchX = 0;
+                    Default.ButtonPositionResearchY = 0;
+                    Default.CastTime = Levels(0f);
+                    Default.CheckDependencies = true;
+                    Default.Cooldown = Levels(2f, 2f, 2f);
+                    Default.Duration = Levels(20f, 35f, 50f);
+                    Default.EffectSound = "WindWalk";
+                    Default.HeroAbility = true;
+                    Default.HeroDuration = Levels(20f, 35f, 50f);
+                    Default.Hotkey = "W";
+                    Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
+                    Default.IconResearch = "ReplaceableTextures\\CommandButtons\\BTNWindWalkOn.blp";
+                    Default.ItemAbility = false;
+                    Default.LearnHotkey = "W";
+                    Default.LevelCount = 3;
+                    Default.LevelSkipRequirement = 0;
+                    Default.ManaCost = Levels(75, 75, 75);
+                    Default.MovementSpeedIncrease = Levels(0.1f, 0.4f, 0.7f);
+                    Default.Name = "Wind Walk";
+                    Default.Order = "windwalk";
+                    Default.PriorityForSpellSteal = 0;
+                    Default.Race = global::Moonwell.Objects.UnitRace.Orc;
+                    Default.RequiredLevel = 1;
+                    Default.StartCooldownWhenDecloak = Levels(true, true, true);
+                    Default.TargetsAllowed = Levels(global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral, global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground | global::Moonwell.Objects.Targets.Neutral);
+                    Default.Tooltip = Levels("Wind Walk - [|cffffcc00Level 1|r]", "Wind Walk - [|cffffcc00Level 2|r]", "Wind Walk - [|cffffcc00Level 3|r]");
+                    Default.TooltipExtended = Levels("Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB1,%>% faster for <AOwk,Dur1> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC1> bonus damage.", "Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB2,%>% faster for <AOwk,Dur2> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC2> bonus damage.", "Allows the Blademaster to become invisible, move through units, and move <AOwk,DataB3,%>% faster for <AOwk,Dur3> seconds. If the Blademaster attacks a unit to break invisibility, the attack will do <AOwk,DataC3> bonus damage.");
+                    Default.TooltipLearn = "Learn Wind Walk - [|cffffcc00Level %d|r]";
+                    Default.TooltipLearnExtended = "Allows the Blademaster to become invisible, move through units, and move faster for a set amount of time. When the Blademaster attacks a unit to break invisibility, he will deal bonus damage. |n|n|cffffcc00Level 1|r - <AOwk,DataB1,%>% move, <AOwk,DataC1> bonus damage, <AOwk,Dur1> seconds. |n|cffffcc00Level 2|r - <AOwk,DataB2,%>% move, <AOwk,DataC2> bonus damage, <AOwk,Dur2> seconds. |n|cffffcc00Level 3|r - <AOwk,DataB3,%>% move, <AOwk,DataC3> bonus damage, <AOwk,Dur3> seconds.";
+                    Default.TransitionTime = Levels(0.6f, 0.6f, 0.6f);
+                    Default.UseNewDefaultLevelCap = false;
                 }
 
-                /// <summary>Transition Time (Owk1), 0.001 to 300.</summary>
-                [global::Moonwell.Objects.Field("Owk1", Label = "Transition Time")]
-                [global::Moonwell.Objects.Limits(0.001, 300)]
-                public global::Moonwell.Objects.Levels<float> TransitionTime
-                {
-                    get { return Fields.GetLevels<float>(this, "Owk1"); }
-                    set { Fields.Put("Owk1", value); }
-                }
+                private Fields? defaults;
 
-                /// <summary>Movement Speed Increase (%) (Owk2), 0 to 10.</summary>
-                [global::Moonwell.Objects.Field("Owk2", Label = "Movement Speed Increase (%)")]
-                [global::Moonwell.Objects.Limits(0, 10)]
-                public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
-                {
-                    get { return Fields.GetLevels<float>(this, "Owk2"); }
-                    set { Fields.Put("Owk2", value); }
-                }
+                /// <summary>The values of this ability: its constructor sets them here, with the ability's own fields.</summary>
+                public new Fields Default => defaults ??= new Fields(this);
 
-                /// <summary>Backstab Damage (Owk3), 0 to 99999.</summary>
-                [global::Moonwell.Objects.Field("Owk3", Label = "Backstab Damage")]
-                [global::Moonwell.Objects.Limits(0, 99999)]
-                public global::Moonwell.Objects.Levels<float> BackstabDamage
+                /// <summary>The values of this standard class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+                /// @CSharpLua.Ignore
+                public new class Fields : global::Moonwell.Objects.StandardAbility.Fields
                 {
-                    get { return Fields.GetLevels<float>(this, "Owk3"); }
-                    set { Fields.Put("Owk3", value); }
-                }
+                    internal Fields(WindWalk owner)
+                        : base(owner)
+                    {
+                    }
 
-                /// <summary>Backstab Damage (Owk4).</summary>
-                [global::Moonwell.Objects.Field("Owk4", Label = "Backstab Damage")]
-                public global::Moonwell.Objects.Levels<bool> Backstab
-                {
-                    get { return Fields.GetLevels<bool>(this, "Owk4"); }
-                    set { Fields.Put("Owk4", value); }
-                }
+                    /// <summary>Transition Time (Owk1), 0.001 to 300.</summary>
+                    [global::Moonwell.Objects.Field("Owk1", Label = "Transition Time")]
+                    [global::Moonwell.Objects.Limits(0.001, 300)]
+                    public global::Moonwell.Objects.Levels<float> TransitionTime
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Owk1"); }
+                        set { Store.Put("Owk1", value); }
+                    }
 
-                /// <summary>Start Cooldown when Decloak (Owk5).</summary>
-                [global::Moonwell.Objects.Field("Owk5", Label = "Start Cooldown when Decloak")]
-                public global::Moonwell.Objects.Levels<bool> StartCooldownWhenDecloak
-                {
-                    get { return Fields.GetLevels<bool>(this, "Owk5"); }
-                    set { Fields.Put("Owk5", value); }
+                    /// <summary>Movement Speed Increase (%) (Owk2), 0 to 10.</summary>
+                    [global::Moonwell.Objects.Field("Owk2", Label = "Movement Speed Increase (%)")]
+                    [global::Moonwell.Objects.Limits(0, 10)]
+                    public global::Moonwell.Objects.Levels<float> MovementSpeedIncrease
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Owk2"); }
+                        set { Store.Put("Owk2", value); }
+                    }
+
+                    /// <summary>Backstab Damage (Owk3), 0 to 99999.</summary>
+                    [global::Moonwell.Objects.Field("Owk3", Label = "Backstab Damage")]
+                    [global::Moonwell.Objects.Limits(0, 99999)]
+                    public global::Moonwell.Objects.Levels<float> BackstabDamage
+                    {
+                        get { return Store.GetLevels<float>(Owner, "Owk3"); }
+                        set { Store.Put("Owk3", value); }
+                    }
+
+                    /// <summary>Backstab Damage (Owk4).</summary>
+                    [global::Moonwell.Objects.Field("Owk4", Label = "Backstab Damage")]
+                    public global::Moonwell.Objects.Levels<bool> Backstab
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Owk4"); }
+                        set { Store.Put("Owk4", value); }
+                    }
+
+                    /// <summary>Start Cooldown when Decloak (Owk5).</summary>
+                    [global::Moonwell.Objects.Field("Owk5", Label = "Start Cooldown when Decloak")]
+                    public global::Moonwell.Objects.Levels<bool> StartCooldownWhenDecloak
+                    {
+                        get { return Store.GetLevels<bool>(Owner, "Owk5"); }
+                        set { Store.Put("Owk5", value); }
+                    }
                 }
             }
         }

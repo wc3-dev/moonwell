@@ -44,6 +44,9 @@ namespace Moonwell.Build
 
         private const byte OpenCell = 0x40;
 
+        // Open ground with the format's blight flag (PathingType.Blight, 0x20): walkable, and what the living cannot build on. From the format, not from a file seen.
+        private const byte BlightedCell = OpenCell | 0x20;
+
         // The ground's tile at a corner holds the border mark in the water's two bytes.
         private const int EdgeBit = 0x40;
 
@@ -82,7 +85,7 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">The size is not allowed, the map's files cannot be resized, or placed things would be outside and <paramref name="dropOutside"/> is not set; nothing is changed.</exception>
         public static IReadOnlyList<string> Run(string projectFolder, int width, int height, bool dropOutside, TextWriter log)
         {
-            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, null, 0, 0, log);
+            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, null, 0, 0, false, log);
         }
 
         /// <summary>Makes a project's ground another size, with the old ground placed in the new one.</summary>
@@ -98,7 +101,24 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">As for the other overload, and the place would leave the old ground outside the new one, or is not a multiple of 32 tiles.</exception>
         public static IReadOnlyList<string> Run(string projectFolder, int width, int height, bool dropOutside, string? anchor, int offsetX, int offsetY, TextWriter log)
         {
-            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, anchor, offsetX, offsetY, log);
+            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, anchor, offsetX, offsetY, false, log);
+        }
+
+        /// <summary>Makes a project's ground another size, with the old ground placed in the new one, and its old border kept or opened.</summary>
+        /// <param name="projectFolder">The project's folder, or its <c>.csproj</c> file.</param>
+        /// <param name="width">The new width in tiles: a multiple of 32, 32 to 480.</param>
+        /// <param name="height">The new height in tiles.</param>
+        /// <param name="dropOutside">Whether to remove the placed things the new ground leaves outside, not refuse.</param>
+        /// <param name="anchor">Where the old ground sits in the new one: one of <see cref="Anchors"/>; null is <c>bottom-left</c>.</param>
+        /// <param name="offsetX">Tiles to the right, from the anchor; negative to the left.</param>
+        /// <param name="offsetY">Tiles up, from the anchor; negative down.</param>
+        /// <param name="keepBorder">Whether the old ground's border stays as it was (its boundary marks and blocked cells) where it lies inside the new playable area; otherwise it is opened where the ground there is plain land.</param>
+        /// <param name="log">Where what is done and dropped is told.</param>
+        /// <returns>The names of the files in the map folder that change.</returns>
+        /// <exception cref="BuildException">As for the other overloads.</exception>
+        public static IReadOnlyList<string> Run(string projectFolder, int width, int height, bool dropOutside, string? anchor, int offsetX, int offsetY, bool keepBorder, TextWriter log)
+        {
+            return Run(MapProject.Find(projectFolder), width, height, dropOutside, false, anchor, offsetX, offsetY, keepBorder, log);
         }
 
         /// <summary>The names <c>--anchor</c> takes, for where the old ground sits in the new one.</summary>
@@ -115,10 +135,10 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">See <see cref="Run(string, int, int, bool, TextWriter)"/>.</exception>
         internal static IReadOnlyList<string> Run(MapProject project, int width, int height, bool dropOutside, bool center, TextWriter log)
         {
-            return Run(project, width, height, dropOutside, center, null, 0, 0, log);
+            return Run(project, width, height, dropOutside, center, null, 0, 0, false, log);
         }
 
-        private static IReadOnlyList<string> Run(MapProject project, int width, int height, bool dropOutside, bool center, string? anchor, int offsetX, int offsetY, TextWriter log)
+        private static IReadOnlyList<string> Run(MapProject project, int width, int height, bool dropOutside, bool center, string? anchor, int offsetX, int offsetY, bool keepBorder, TextWriter log)
         {
             CheckSize(width, "width");
             CheckSize(height, "height");
@@ -159,11 +179,12 @@ namespace Moonwell.Build
 
             var before = PlayableOf(ground.Left, ground.Bottom, ground.Width, ground.Height, margins);
             var after = PlayableOf(left, bottom, width, height, margins);
-            files[MapEnvironment.FileName] = ground.Resized(width, height, left, bottom, margins, shiftX, shiftY);
+            files[MapEnvironment.FileName] = ground.Resized(width, height, left, bottom, margins, shiftX, shiftY, keepBorder, out var cleared);
+            var border = new BorderReport();
             var pathing = Path.Combine(folder, Pathing);
             if (File.Exists(pathing))
             {
-                files[Pathing] = ResizePathing(File.ReadAllBytes(pathing), ground, width, height, margins, shiftX, shiftY, mapName);
+                files[Pathing] = ResizePathing(File.ReadAllBytes(pathing), ground, ground.Terrain(mapName), width, height, margins, shiftX, shiftY, keepBorder, border, mapName);
             }
             else
             {
@@ -221,6 +242,7 @@ namespace Moonwell.Build
                 : shiftX != 0 || shiftY != 0
                     ? "note: new ground is flat (height 0, no water, the map's first tile)"
                     : $"note: the old ground stays where it is in the world, its lower left corner at {Number(ground.Left)}, {Number(ground.Bottom)}; new ground is flat (height 0, no water, the map's first tile)");
+            border.Tell(log, cleared, keepBorder, File.Exists(pathing));
             if (removed.Count > 0)
             {
                 log.WriteLine($@"note: removed from {mapName}\ as outside the new ground: {string.Join("; ", removed)}");
@@ -281,8 +303,9 @@ namespace Moonwell.Build
                 && (column < margins.Left || column >= width - margins.Right || row < margins.Bottom || row >= height - margins.Top);
         }
 
-        // The pathing: the cells that stay, the margins' marks made again, and open ground (or border) in the new cells.
-        private static byte[] ResizePathing(byte[] old, Ground ground, int width, int height, RectangleMargins margins, int shiftX, int shiftY, string mapName)
+        // The pathing: the cells that stay, the margins' marks made again, and open ground (or border) in the new cells. The old ground's border
+        // where it lies inside the new playable area is opened on plain land, by the terrain, and stays blocked on the rest; --keep-border leaves it.
+        private static byte[] ResizePathing(byte[] old, Ground ground, MapEnvironment terrain, int width, int height, RectangleMargins margins, int shiftX, int shiftY, bool keepBorder, BorderReport report, string mapName)
         {
             var cellsAcross = ground.Width * CellsPerTile;
             var cellsUp = ground.Height * CellsPerTile;
@@ -297,6 +320,9 @@ namespace Moonwell.Build
             old.AsSpan(0, 8).CopyTo(bytes);
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), across);
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(12), up);
+            var why = new string?[ground.Width * ground.Height];
+            var judged = new bool[why.Length];
+            var blighted = new bool[why.Length];
             for (var row = 0; row < up; row++)
             {
                 for (var column = 0; column < across; column++)
@@ -312,9 +338,29 @@ namespace Moonwell.Build
                     if (oldColumn >= 0 && oldColumn < cellsAcross && oldRow >= 0 && oldRow < cellsUp)
                     {
                         cell = old[16 + (oldRow * cellsAcross) + oldColumn];
-                        if (IsEdge(oldColumn / CellsPerTile, oldRow / CellsPerTile, ground.Width, ground.Height, margins) != border)
+                        var (oldTileColumn, oldTileRow) = (oldColumn / CellsPerTile, oldRow / CellsPerTile);
+                        var oldBorder = IsOldBorder(oldTileColumn, oldTileRow, ground.Width, ground.Height, margins);
+                        if (border)
                         {
-                            cell = border ? BorderCell : OpenCell;
+                            cell = oldBorder ? cell : BorderCell;
+                        }
+                        else if (oldBorder)
+                        {
+                            // The old border, now inside the playable area.
+                            var at = (oldTileRow * ground.Width) + oldTileColumn;
+                            if (!judged[at])
+                            {
+                                judged[at] = true;
+                                why[at] = keepBorder ? "kept" : Unplain(terrain, oldTileColumn, oldTileRow);
+                            }
+
+                            if (why[at] == null)
+                            {
+                                blighted[at] = !keepBorder && IsBlighted(terrain, oldTileColumn, oldTileRow);
+                                cell = blighted[at] ? BlightedCell : OpenCell;
+                            }
+
+                            report.Count(why[at], blighted[at]);
                         }
                     }
 
@@ -323,6 +369,39 @@ namespace Moonwell.Build
             }
 
             return bytes;
+        }
+
+        // Whether a tile is the old ground's border: in the margins. A boundary the mapper painted inside the playable area is the map's own, not the border.
+        private static bool IsOldBorder(int column, int row, int width, int height, RectangleMargins margins)
+        {
+            return IsEdge(column, row, width, height, margins);
+        }
+
+        private static bool IsBlighted(MapEnvironment terrain, int column, int row)
+        {
+            var columns = (int)terrain.Width + 1;
+            return terrain.TerrainTiles[(row * columns) + column].IsBlighted
+                || terrain.TerrainTiles[(row * columns) + column + 1].IsBlighted
+                || terrain.TerrainTiles[((row + 1) * columns) + column].IsBlighted
+                || terrain.TerrainTiles[((row + 1) * columns) + column + 1].IsBlighted;
+        }
+
+        // Why the ground of a tile is not plain land, which is all the terrain tells of its pathing here: a cliff (corners on more than one
+        // level), a ramp or water; null when it is land, where blight only stops building. What the game's cliff, ramp and water pathing blocks is finer than the tile.
+        private static string? Unplain(MapEnvironment terrain, int column, int row)
+        {
+            var columns = (int)terrain.Width + 1;
+            var corners = new[]
+            {
+                terrain.TerrainTiles[(row * columns) + column],
+                terrain.TerrainTiles[(row * columns) + column + 1],
+                terrain.TerrainTiles[((row + 1) * columns) + column],
+                terrain.TerrainTiles[((row + 1) * columns) + column + 1],
+            };
+            return corners.Any(corner => corner.IsRamp) ? "ramp"
+                : corners.Any(corner => corner.CliffLevel != corners[0].CliffLevel) ? "cliff"
+                : corners.Any(corner => corner.IsWater) ? "water"
+                : null;
         }
 
         // The shadows: no shadow in the new cells.
@@ -755,6 +834,53 @@ namespace Moonwell.Build
             public bool Holds(float x, float y) => x >= Left && x <= Left + Width && y >= Bottom && y <= Bottom + Height;
         }
 
+        // What became of the old border's cells inside the new playable area.
+        private sealed class BorderReport
+        {
+            private int opened;
+            private int openedBlighted;
+            private readonly SortedDictionary<string, int> blocked = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+            public void Count(string? why, bool blighted)
+            {
+                if (why == null)
+                {
+                    opened++;
+                    openedBlighted += blighted ? 1 : 0;
+                }
+                else
+                {
+                    blocked[why] = blocked.GetValueOrDefault(why) + 1;
+                }
+            }
+
+            public void Tell(TextWriter log, int cleared, bool keepBorder, bool hasPathing)
+            {
+                var left = blocked.Values.Sum();
+                if (keepBorder)
+                {
+                    log.WriteLine($"note: --keep-border: the old ground's border inside the new playable area stays as it was, {left} cells of the old border stay as they were and {cleared} corners keep their border marks");
+                    return;
+                }
+
+                if (!hasPathing)
+                {
+                    log.WriteLine($"note: the old ground's border inside the new playable area has its border marks cleared on {cleared} corners; the map has no pathing file, so no cells are opened");
+                    return;
+                }
+
+                if (opened + left == 0 && cleared == 0)
+                {
+                    return;
+                }
+
+                var reasons = new[] { ("cliff", "of a cliff"), ("ramp", "of a ramp"), ("water", "of water") };
+                var parts = reasons.Where(reason => blocked.ContainsKey(reason.Item1)).Select((reason, index) => $"{blocked[reason.Item1]}{(index == 0 ? " cells" : string.Empty)} {reason.Item2}");
+                var why = left == 0 ? string.Empty : $": {string.Join(", ", parts)}, which the terrain does not tell are open, so they keep the border's pathing (--keep-border leaves the whole border as it was)";
+                log.WriteLine($"note: the old ground's border inside the new playable area: border marks cleared on {cleared} corners, opened {opened} cells of the old border{(openedBlighted > 0 ? $" ({openedBlighted} of them blighted: open for walking, with the blight flag)" : string.Empty)}, left {left} blocked{why}");
+            }
+        }
+
         // war3map.w3e as bytes: the header up to the size, the size and place of the ground, and its corners, each a tile of 7 bytes before format 12 and 8 from it.
         private sealed class Ground
         {
@@ -817,8 +943,9 @@ namespace Moonwell.Build
             }
 
             // The file for a ground of this size and place: the corners that stay as they were, but for the border mark, and flat new ones.
-            public byte[] Resized(int width, int height, float left, float bottom, RectangleMargins margins, int shiftX, int shiftY)
+            public byte[] Resized(int width, int height, float left, float bottom, RectangleMargins margins, int shiftX, int shiftY, bool keepBorder, out int cleared)
             {
+                cleared = 0;
                 var columns = width + 1;
                 var rows = height + 1;
                 var oldColumns = Width + 1;
@@ -840,8 +967,23 @@ namespace Moonwell.Build
                         {
                             bytes.AsSpan(sizeAt + 16 + (((oldRow * oldColumns) + oldColumn) * tileSize), tileSize).CopyTo(target);
 
-                            // The border mark is the one thing about a corner that follows the size.
-                            target[3] = (byte)(edge ? target[3] | EdgeBit : target[3] & ~EdgeBit);
+                            // The new margins are marked as border. The old ground's border (its margins) that lies inside the new playable area has both marks
+                            // cleared, unless it is kept; a mark anywhere else in the old ground is the mapper's own boundary paint and stays.
+                            var marked = (target[3] & EdgeBit) != 0 || IsBoundary(target);
+                            var oldBorder = IsEdge(oldColumn, oldRow, Width, Height, margins);
+                            if (edge)
+                            {
+                                target[3] |= EdgeBit;
+                            }
+                            else if (oldBorder)
+                            {
+                                cleared += marked ? 1 : 0;
+                                if (!keepBorder)
+                                {
+                                    target[3] &= unchecked((byte)~EdgeBit);
+                                    ClearBoundary(target);
+                                }
+                            }
                         }
                         else
                         {
@@ -851,6 +993,35 @@ namespace Moonwell.Build
                 }
 
                 return result;
+            }
+
+            // The second boundary mark: the flag 0x02 of the sixth byte from format 12, the 0x80 of the fifth before it.
+            private bool IsBoundary(ReadOnlySpan<byte> corner) => Format >= (int)MapEnvironmentFormatVersion.v12 ? (corner[5] & 0x02) != 0 : (corner[4] & 0x80) != 0;
+
+            private void ClearBoundary(Span<byte> corner)
+            {
+                if (Format >= (int)MapEnvironmentFormatVersion.v12)
+                {
+                    corner[5] &= 0xFD;
+                }
+                else
+                {
+                    corner[4] &= 0x7F;
+                }
+            }
+
+            /// <summary>The ground read as War3Net's environment, for what its corners say of the terrain.</summary>
+            public MapEnvironment Terrain(string mapName)
+            {
+                try
+                {
+                    using var reader = new BinaryReader(new MemoryStream(bytes));
+                    return reader.ReadMapEnvironment();
+                }
+                catch (Exception failure) when (failure is IOException or InvalidDataException or ArgumentException or NotSupportedException)
+                {
+                    throw new BuildException($@"cannot read {mapName}\{MapEnvironment.FileName}: {failure.Message}");
+                }
             }
 
             private byte[] NewTile(bool edge)

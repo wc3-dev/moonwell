@@ -7,9 +7,9 @@ namespace Objects
     {
         public Declares()
         {
-            Set("uhhd", true);
-            Set("ucs2", "");
-            Set("unam", "");
+            Default.Set("uhhd", true);
+            Default.Set("ucs2", "");
+            Default.Set("unam", "");
         }
     }
 
@@ -20,9 +20,9 @@ namespace Objects
 
         public Runs()
         {
-            Set("uhhd", true);
-            Set("ucs2", "");
-            Set("unam", "");
+            Default.Set("uhhd", true);
+            Default.Set("ucs2", "");
+            Default.Set("unam", "");
             Made++;
         }
     }

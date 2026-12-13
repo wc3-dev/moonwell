@@ -5,9 +5,9 @@ namespace Moonwell.Objects.Tests
     {
         public DescribedBolt()
         {
-            Damage = Levels(75f, 150f, 225f);
-            Cooldown = Levels(9f, 8f, 1f);
-            Describe("Smite", tip => $"Deals {tip[Damage]} damage, {tip.Percent(0.25f)} more to {tip[ManaCost]} foes, level {tip.Level}.", TipLines.ManaCost | TipLines.Cooldown | TipLines.Area);
+            Default.Damage = Levels(75f, 150f, 225f);
+            Default.Cooldown = Levels(9f, 8f, 1f);
+            Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage, {tip.Percent(0.25f)} more to {tip[Default.ManaCost]} foes, level {tip.Level}.", TipLines.ManaCost | TipLines.Cooldown | TipLines.Area);
         }
     }
 
@@ -16,7 +16,7 @@ namespace Moonwell.Objects.Tests
     {
         public DescribedDefend()
         {
-            Describe("Guard", tip => $"Blocks {tip.Percent(PerLevel(level => 0.1f * level))} of the damage.", TipLines.Cooldown);
+            Default.Describe("Guard", tip => $"Blocks {tip.Percent(PerLevel(level => 0.1f * level))} of the damage.", TipLines.Cooldown);
         }
     }
 
@@ -29,14 +29,14 @@ namespace Moonwell.Objects.Tests
         {
             var bolt = new DescribedBolt();
 
-            Assert.Equal($"Smite - [{Gold}Level 2|r]", bolt.Tooltip[2]);
+            Assert.Equal($"Smite - [{Gold}Level 2|r]", bolt.Default.Tooltip[2]);
             Assert.Equal(
                 $"Deals {Gold}150|r damage, {Gold}25|r% more to {Gold}75|r foes, level 2.|n|nMana: {Gold}75|r|nCooldown: {Gold}8|r seconds",
-                bolt.TooltipExtended[2]);
-            Assert.Equal($"Learn Smite - [{Gold}Level %d|r]", bolt.TooltipLearn);
+                bolt.Default.TooltipExtended[2]);
+            Assert.Equal($"Learn Smite - [{Gold}Level %d|r]", bolt.Default.TooltipLearn);
             Assert.Equal(
                 "Deals 75/150/225 damage, 25% more to 75 foes, level 0.|n|nMana: 75|nCooldown: 9/8/1 seconds",
-                bolt.TooltipLearnExtended);
+                bolt.Default.TooltipLearnExtended);
         }
 
         [Fact]
@@ -44,8 +44,8 @@ namespace Moonwell.Objects.Tests
         {
             var bolt = new DescribedBolt();
 
-            Assert.EndsWith($"Cooldown: {Gold}1|r second", bolt.TooltipExtended[3]);
-            Assert.DoesNotContain("Area", bolt.TooltipLearnExtended);
+            Assert.EndsWith($"Cooldown: {Gold}1|r second", bolt.Default.TooltipExtended[3]);
+            Assert.DoesNotContain("Area", bolt.Default.TooltipLearnExtended);
         }
 
         [Fact]
@@ -53,19 +53,19 @@ namespace Moonwell.Objects.Tests
         {
             var defend = new DescribedDefend();
 
-            Assert.Equal("Guard", defend.Tooltip[1]);
-            Assert.Equal($"Blocks {Gold}10|r% of the damage.", defend.TooltipExtended[1]);
-            Assert.Equal(1, defend.TooltipExtended.Count);
+            Assert.Equal("Guard", defend.Default.Tooltip[1]);
+            Assert.Equal($"Blocks {Gold}10|r% of the damage.", defend.Default.TooltipExtended[1]);
+            Assert.Equal(1, defend.Default.TooltipExtended.Count);
         }
 
         [Fact]
         public void a_given_title_stays_and_the_rest_is_described()
         {
-            Assert.Equal("Buy Cheese", new TitledPotion().Tooltip);
-            Assert.Contains("Restores", new TitledPotion().TooltipExtended);
+            Assert.Equal("Buy Cheese", new TitledPotion().Default.Tooltip);
+            Assert.Contains("Restores", new TitledPotion().Default.TooltipExtended);
             var bolt = new TitledBolt();
-            Assert.Equal("Smite!", bolt.Tooltip[3]);
-            Assert.Equal("Learn Smite - [|cffffcc00Level %d|r]", bolt.TooltipLearn);
+            Assert.Equal("Smite!", bolt.Default.Tooltip[3]);
+            Assert.Equal("Learn Smite - [|cffffcc00Level %d|r]", bolt.Default.TooltipLearn);
         }
 
         [Fact]
@@ -75,7 +75,7 @@ namespace Moonwell.Objects.Tests
 
             Setup.Quicken(bolt);
 
-            Assert.Equal(2f, bolt.Cooldown[1]);
+            Assert.Equal(2f, bolt.Default.Cooldown[1]);
         }
     }
 
@@ -84,7 +84,7 @@ namespace Moonwell.Objects.Tests
     {
         public TitledPotion()
         {
-            Describe("Cheese", tip => "Restores " + tip.Number(250) + " life.", "Buy Cheese");
+            Default.Describe("Cheese", tip => "Restores " + tip.Number(250) + " life.", "Buy Cheese");
         }
     }
 
@@ -93,7 +93,7 @@ namespace Moonwell.Objects.Tests
     {
         public TitledBolt()
         {
-            Describe("Smite", tip => "Hits.", "Smite!");
+            Default.Describe("Smite", tip => "Hits.", "Smite!");
         }
     }
 
@@ -102,7 +102,7 @@ namespace Moonwell.Objects.Tests
     {
         public static void Quicken(StandardAbility ability)
         {
-            ability.Set("acdn", 1, 2f);
+            ability.Default.Set("acdn", 1, 2f);
         }
     }
 }

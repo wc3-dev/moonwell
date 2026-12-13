@@ -158,8 +158,8 @@ namespace Moonwell.Testing
         public static void ExperienceWithoutHandle(FakeWorld world)
         {
             var id = ObjectTypes.FourCC("H0rx");
-            ObjectTypes.Unit(id, () => new RecordingHero());
-            var hero = new RecordingHero();
+            ObjectTypes.Unit(id, () => new TypedHero());
+            var hero = new TypedHero();
             world.CallsThrow = true;
 
             var left = hero.ExperienceToNextLevel;
@@ -273,26 +273,25 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.GoneCalls, "no call to the game for the gone hero");
         }
 
-        /// <summary>A hero with no handle, in its constructor or as a default object, has no bonus: it reads 0, asking the game nothing, whatever base its type declares.</summary>
+        /// <summary>A hero with no handle, in its constructor, has no bonus: it reads 0, asking the game nothing, whatever base its type declares.</summary>
         public static void StatBonusWithoutHandle(FakeWorld world)
         {
             var id = ObjectTypes.FourCC("H0rb");
-            ObjectTypes.Unit(id, () => new RecordingHero());
+            ObjectTypes.Unit(id, () => new TypedHero());
             world.SetTypeValue(id, "ustr", 22);
-            var hero = new RecordingHero();
-            var standing = Unit.Default<RecordingHero>();
+            var hero = new TypedHero();
+            var standing = Hero.DefaultOf<TypedHero>();
             world.CallsThrow = true;
 
             var strength = hero.StrengthBonus;
             var agility = hero.AgilityBonus;
             var intelligence = hero.IntelligenceBonus;
-            var standingStrength = standing.StrengthBonus;
-
+            
             world.CallsThrow = false;
             Expect.Equal(0, strength, "strength bonus without a handle");
             Expect.Equal(0, agility, "agility bonus without a handle");
             Expect.Equal(0, intelligence, "intelligence bonus without a handle");
-            Expect.Equal(0, standingStrength, "a default object's strength bonus");
+            Expect.Equal(22, standing.Strength, "the default's strength is the type's, not a bonus");
         }
 
         /// <summary>SkillPoints reads the game's, and setting it adds or takes the difference.</summary>
@@ -467,33 +466,18 @@ namespace Moonwell.Testing
             Expect.Equal("", seen, "a gone hero whose proper name was only read");
         }
 
-        /// <summary>A hero that records what its shared members ask of the hooks, and reads each declared value as Unit does.</summary>
-        private sealed class RecordingHero : Hero
+        /// <summary>A hero of a class registered for a type, made with no handle.</summary>
+        private sealed class TypedHero : Hero
         {
-            /// <summary>The hook calls, in turn, as "read" or "declare", the field id, and the value declared.</summary>
-            public List<string> Asked = new List<string>();
-
-            /// <summary>Records the read, and reads the value as Unit does.</summary>
-            protected override T DeclaredValue<T>(string field)
-            {
-                Asked.Add("read " + field);
-                return base.DeclaredValue<T>(field);
-            }
-
-            /// <summary>Records the declared value.</summary>
-            protected override void Declare(string field, object value)
-            {
-                Asked.Add("declare " + field + " " + value);
-            }
         }
 
-        /// <summary>A hero with no handle calls no native for its stats: a set goes to Declare and a read to DeclaredValue. Its level is not declared: it reads 1, asking no hook.</summary>
+        /// <summary>A hero with no handle calls no native for its stats: a set does nothing and a read gives 0, its level too; what its type declares is on its Default, and a hero's default level is 1.</summary>
         public static void SharedWithoutHandle(FakeWorld world)
         {
             var id = ObjectTypes.FourCC("H0rc");
-            ObjectTypes.Unit(id, () => new RecordingHero());
+            ObjectTypes.Unit(id, () => new TypedHero());
             world.SetTypeValue(id, "ustr", 22);
-            var hero = new RecordingHero();
+            var hero = new TypedHero();
             world.CallsThrow = true;
 
             hero.Strength = 30;
@@ -503,18 +487,16 @@ namespace Moonwell.Testing
             var agility = hero.Agility;
             var intelligence = hero.Intelligence;
             var level = hero.Level;
+            var declared = hero.Default.Strength;
+            var declaredLevel = hero.Default.Level;
 
             world.CallsThrow = false;
-            Expect.Equal(22, strength, "the strength its type declares");
-            Expect.Equal(0, agility, "an agility its type does not declare");
+            Expect.Equal(0, strength, "strength with no handle");
+            Expect.Equal(0, agility, "agility");
             Expect.Equal(0, intelligence, "intelligence");
-            Expect.Equal(1, level, "a hero's level");
-            var expected = new string[] { "declare ustr 30", "declare uagi 31", "declare uint 32", "read ustr", "read uagi", "read uint" };
-            Expect.Equal(expected.Length, hero.Asked.Count, "hook calls");
-            for (var i = 0; i < expected.Length; i++)
-            {
-                Expect.Equal(expected[i], hero.Asked[i], "hook call " + i);
-            }
+            Expect.Equal(0, level, "level");
+            Expect.Equal(22, declared, "the strength its type declares, on its default");
+            Expect.Equal(1, declaredLevel, "the level of a hero's default");
         }
     }
 }

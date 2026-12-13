@@ -15,7 +15,7 @@ namespace SetFromOutside
     {
         public Tax(Guard guard)
         {
-            guard.GoldCost = 5;
+            guard.Default.GoldCost = 5;
         }
     }
 }

@@ -42,7 +42,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Brute()
                         {
-                            HeroAbilities.Add<Smash>();
+                            Default.HeroAbilities.Add<Smash>();
                         }
                     }
 
@@ -52,7 +52,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Quiet()
                         {
-                            HeroAbilities.Add<Smash>();
+                            Default.HeroAbilities.Add<Smash>();
                         }
                     }
 
@@ -135,9 +135,9 @@ namespace Moonwell.Build.Tests
                     {
                         public Camp()
                         {
-                            Trains.Set<WolfA, WolfB>();
-                            ResearchesAvailable.Set<PlateA, PlateB>();
-                            Sells.Set<ClawA, ClawB>();
+                            Default.Trains.Set<WolfA, WolfB>();
+                            Default.ResearchesAvailable.Set<PlateA, PlateB>();
+                            Default.Sells.Set<ClawA, ClawB>();
                         }
                     }
 
@@ -147,7 +147,7 @@ namespace Moonwell.Build.Tests
                     {
                         public QuietCamp()
                         {
-                            Trains.Set<WolfA, WolfB>();
+                            Default.Trains.Set<WolfA, WolfB>();
                         }
                     }
 
@@ -156,7 +156,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Plain()
                         {
-                            Trains.Add<WolfA>();
+                            Default.Trains.Add<WolfA>();
                         }
                     }
 
@@ -165,7 +165,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Builder()
                         {
-                            Builds.Set<Camp, QuietCamp>();
+                            Default.Builds.Set<Camp, QuietCamp>();
                         }
                     }
 
@@ -174,14 +174,14 @@ namespace Moonwell.Build.Tests
                     {
                         public Crowded()
                         {
-                            Trains.Add<Moonwell.Objects.Orc.Units.Peon>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.Raider>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.Shaman>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.WitchDoctor>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.KodoBeast>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.WindRider>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.Tauren>();
-                            Trains.Add<Moonwell.Objects.Orc.Units.SpiritWalker>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.Peon>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.Raider>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.Shaman>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.WitchDoctor>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.KodoBeast>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.WindRider>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.Tauren>();
+                            Default.Trains.Add<Moonwell.Objects.Orc.Units.SpiritWalker>();
                         }
                     }
 
@@ -218,7 +218,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Bolt()
                         {
-                            TooltipLearnExtended = "<Aslo,dur1> <Aslo,Dur1> <A001,dur1> <A001,Duration1> <A001,DataA3,%> <AHtb,Cool1>";
+                            Default.TooltipLearnExtended = "<Aslo,dur1> <Aslo,Dur1> <A001,dur1> <A001,Duration1> <A001,DataA3,%> <AHtb,Cool1>";
                         }
                     }
                 }
@@ -248,7 +248,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Bolt()
                         {
-                            TooltipLearnExtended = "{{text}} <A001,DataA3,%>";
+                            Default.TooltipLearnExtended = "{{text}} <A001,DataA3,%>";
                         }
                     }
                 }
@@ -260,9 +260,9 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("AttackDamageIncrease = 0.37f;")]
-        [InlineData("AttackDamageIncrease = Levels(0.37f);")]
-        [InlineData("Fields.PutLevel(\"Cac1\", 1, 0.37f);")]
+        [InlineData("Default.AttackDamageIncrease = 0.37f;")]
+        [InlineData("Default.AttackDamageIncrease = Levels(0.37f);")]
+        [InlineData("Default.Set(\"Cac1\", 1, 0.37f);")]
         public void cac1_on_an_ability_based_on_adca_fails_the_build_as_the_game_ignores_it(string put)
         {
             var copy = folders.TemporaryCopyOfSample();
@@ -302,7 +302,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Aura()
                         {
-                            AttackDamageIncrease = 0.37f;
+                            Default.AttackDamageIncrease = 0.37f;
                         }
                     }
 
@@ -312,8 +312,8 @@ namespace Moonwell.Build.Tests
                     {
                         public Dark()
                         {
-                            AttackDamageIncrease = 5f;
-                            MeleeBonus = false;
+                            Default.AttackDamageIncrease = 5f;
+                            Default.MeleeBonus = false;
                         }
                     }
                 }
@@ -323,12 +323,14 @@ namespace Moonwell.Build.Tests
         }
 
         [Theory]
-        [InlineData("Fields.Put(\"Oac1\", 1f);", "Sample.Aura: Oac1 is not a field of any ability (the game's metadata has no such field); check the field's id")]
-        [InlineData("Fields.PutLevel(\"Oac1\", 1, 1f);", "Sample.Aura: Oac1 is not a field of any ability (the game's metadata has no such field); check the field's id")]
+        [InlineData("Default.Set(\"Oac1\", 1f);", "Objects.cs:11: Sample.Aura's constructor threw: StandardAbility has no field Oac1 (Parameter 'field')")]
+        [InlineData("Default.Set(\"Oac1\", 1, 1f);", "Objects.cs:11: Sample.Aura's constructor threw: StandardAbility has no field Oac1 (Parameter 'field')")]
         public void a_field_the_metadata_does_not_have_fails_the_build_naming_it_and_the_class(string put, string expected)
         {
             var copy = folders.TemporaryCopyOfSample();
+            // MW0049 refuses an id the metadata does not have while compiling; the pragma leaves it to Set, which refuses it as the constructor runs in the build.
             File.WriteAllText(Path.Combine(copy, "Objects.cs"), $$"""
+                #pragma warning disable MW0049
                 using Moonwell.Objects;
 
                 namespace Sample

@@ -10,7 +10,7 @@ namespace GameCall
     {
         public Lucky()
         {
-            MaxLife = Natives.GetRandomInt(1, 2);
+            Default.MaxLife = Natives.GetRandomInt(1, 2);
         }
     }
 }

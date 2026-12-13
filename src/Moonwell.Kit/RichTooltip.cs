@@ -116,9 +116,9 @@ namespace Moonwell
         internal override Vector2 Content(float maxInner)
         {
             var hasIcon = icon.Texture != "";
-            var body = words.Measure(words.Text, maxInner);
-            var heading = title.Measure(title.Text);
-            var price = cost.Measure(cost.Text);
+            var body = words.MeasureWidest(words.Text, maxInner);
+            var heading = title.MeasureWidest(title.Text);
+            var price = cost.MeasureWidest(cost.Text);
             var width = Math.Max(body.X, Math.Max((hasIcon ? IconSize + Gap : 0.0f) + heading.X, price.X));
             var top = Above();
             var headingHeight = top > 0.0f ? top : 0.0f;

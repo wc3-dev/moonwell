@@ -6,10 +6,8 @@
 
 namespace Moonwell.Objects
 {
-    /// <summary>The fields of a destructable, which every standard destructable class has.</summary>
+    /// <summary>The standard destructable classes: a destructable has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>
     /// @CSharpLua.Ignore
-    [global::Moonwell.Objects.SharedField("bhps", "MaxLife", Label = "Hit Points", Min = 0, Max = 99999, HasLimits = true, NonNegative = true, Holds = typeof(float))]
-    [global::Moonwell.Objects.SharedField("bnam", "Name", Label = "Name", Required = true, Holds = typeof(string))]
     [global::Moonwell.LocalSafe]
     public abstract class StandardDestructable : global::Moonwell.Destructable
     {
@@ -77,496 +75,16 @@ namespace Moonwell.Objects
 
         private global::Moonwell.Objects.Declared? declared;
 
+        private Fields? defaults;
+
         /// <summary>The declared values of this object, created on first use.</summary>
-        protected global::Moonwell.Objects.Declared Fields => declared ??= new global::Moonwell.Objects.Declared(this);
+        internal global::Moonwell.Objects.Declared Store => declared ??= new global::Moonwell.Objects.Declared(this);
 
         /// <summary>The values put on this object so far, by field id; the build reads them.</summary>
-        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;
+        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Store.Values;
 
-        /// <summary>A shared field's declared value, which its live member reads with no handle.</summary>
-        protected override T DeclaredValue<T>(string field)
-        {
-            return Fields.Get<T>(this, field);
-        }
-
-        /// <summary>Puts a shared field's value, which its live member does when set with no handle.</summary>
-        protected override void Declare(string field, object value)
-        {
-            Fields.Put(field, global::Moonwell.Objects.FieldChecks.Declared(fieldTypes, field, value));
-        }
-
-        /// <summary>Armor Type (barm).</summary>
-        [global::Moonwell.Objects.Field("barm", Label = "Armor Type")]
-        public global::Moonwell.Objects.ArmorType ArmorType
-        {
-            get { return Fields.Get<global::Moonwell.Objects.ArmorType>(this, "barm"); }
-            set { Fields.Put("barm", value); }
-        }
-
-        /// <summary>Build Time (bbut), 1 to 298.</summary>
-        [global::Moonwell.Objects.Field("bbut", Label = "Build Time")]
-        [global::Moonwell.Objects.Limits(1, 298)]
-        public int BuildTime
-        {
-            get { return Fields.Get<int>(this, "bbut"); }
-            set { Fields.Put("bbut", value); }
-        }
-
-        /// <summary>Category (bcat).</summary>
-        [global::Moonwell.Objects.Field("bcat", Label = "Category")]
-        public string Category
-        {
-            get { return Fields.Get<string>(this, "bcat"); }
-            set { Fields.Put("bcat", value); }
-        }
-
-        /// <summary>Cliff Height (bclh), 0 to 50.</summary>
-        [global::Moonwell.Objects.Field("bclh", Label = "Cliff Height")]
-        [global::Moonwell.Objects.Limits(0, 50)]
-        public int CliffHeight
-        {
-            get { return Fields.Get<int>(this, "bclh"); }
-            set { Fields.Put("bclh", value); }
-        }
-
-        /// <summary>Show Dead Version in Palette (bcpd).</summary>
-        [global::Moonwell.Objects.Field("bcpd", Label = "Show Dead Version in Palette")]
-        public bool ShowDeadVersionInPalette
-        {
-            get { return Fields.Get<bool>(this, "bcpd"); }
-            set { Fields.Put("bcpd", value); }
-        }
-
-        /// <summary>Can Place Random Scale (bcpr).</summary>
-        [global::Moonwell.Objects.Field("bcpr", Label = "Can Place Random Scale")]
-        public bool CanPlaceRandomScale
-        {
-            get { return Fields.Get<bool>(this, "bcpr"); }
-            set { Fields.Put("bcpr", value); }
-        }
-
-        /// <summary>Death (bdsn).</summary>
-        [global::Moonwell.Objects.Field("bdsn", Label = "Death")]
-        public string Death
-        {
-            get { return Fields.Get<string>(this, "bdsn"); }
-            set { Fields.Put("bdsn", value); }
-        }
-
-        /// <summary>Model File (bfil).</summary>
-        [global::Moonwell.Objects.Field("bfil", Label = "Model File")]
-        public string Model
-        {
-            get { return Fields.Get<string>(this, "bfil"); }
-            set { Fields.Put("bfil", value); }
-        }
-
-        /// <summary>Fly-Over Height (bflh), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bflh", Label = "Fly-Over Height")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        public float FlyOverHeight
-        {
-            get { return Fields.Get<float>(this, "bflh"); }
-            set { Fields.Put("bflh", value); }
-        }
-
-        /// <summary>Fat Line of Sight (bflo).</summary>
-        [global::Moonwell.Objects.Field("bflo", Label = "Fat Line of Sight")]
-        public bool FatLineOfSight
-        {
-            get { return Fields.Get<bool>(this, "bflo"); }
-            set { Fields.Put("bflo", value); }
-        }
-
-        /// <summary>Fog Radius (bfra), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bfra", Label = "Fog Radius")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float FogRadius
-        {
-            get { return Fields.Get<float>(this, "bfra"); }
-            set { Fields.Put("bfra", value); }
-        }
-
-        /// <summary>Fog Visibility (bfvi).</summary>
-        [global::Moonwell.Objects.Field("bfvi", Label = "Fog Visibility")]
-        public bool FogVisibility
-        {
-            get { return Fields.Get<bool>(this, "bfvi"); }
-            set { Fields.Put("bfvi", value); }
-        }
-
-        /// <summary>Fixed Rotation (bfxr), -1 to 360.</summary>
-        [global::Moonwell.Objects.Field("bfxr", Label = "Fixed Rotation")]
-        [global::Moonwell.Objects.Limits(-1, 360)]
-        public float FixedRotation
-        {
-            get { return Fields.Get<float>(this, "bfxr"); }
-            set { Fields.Put("bfxr", value); }
-        }
-
-        /// <summary>Model File - Portrait (bgpm).</summary>
-        [global::Moonwell.Objects.Field("bgpm", Label = "Model File - Portrait")]
-        public string ModelFilePortrait
-        {
-            get { return Fields.Get<string>(this, "bgpm"); }
-            set { Fields.Put("bgpm", value); }
-        }
-
-        /// <summary>Selection Size - Game (bgsc), 1 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bgsc", Label = "Selection Size - Game")]
-        [global::Moonwell.Objects.Limits(1, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float SelectionSizeGame
-        {
-            get { return Fields.Get<float>(this, "bgsc"); }
-            set { Fields.Put("bgsc", value); }
-        }
-
-        /// <summary>Selectable In Game (bgse).</summary>
-        [global::Moonwell.Objects.Field("bgse", Label = "Selectable In Game")]
-        public bool SelectableInGame
-        {
-            get { return Fields.Get<bool>(this, "bgse"); }
-            set { Fields.Put("bgse", value); }
-        }
-
-        /// <summary>Model File - Has Lightweight Model (blit).</summary>
-        [global::Moonwell.Objects.Field("blit", Label = "Model File - Has Lightweight Model")]
-        public bool ModelFileHasLightweightModel
-        {
-            get { return Fields.Get<bool>(this, "blit"); }
-            set { Fields.Put("blit", value); }
-        }
-
-        /// <summary>Maximum Pitch Angle (degrees) (bmap), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bmap", Label = "Maximum Pitch Angle (degrees)")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float MaximumPitchAngleDegrees
-        {
-            get { return Fields.Get<float>(this, "bmap"); }
-            set { Fields.Put("bmap", value); }
-        }
-
-        /// <summary>Max Roll Angle (degrees) (bmar), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bmar", Label = "Max Roll Angle (degrees)")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float MaxRollAngleDegrees
-        {
-            get { return Fields.Get<float>(this, "bmar"); }
-            set { Fields.Put("bmar", value); }
-        }
-
-        /// <summary>Maximum Scale (bmas), 0.1 to 10.</summary>
-        [global::Moonwell.Objects.Field("bmas", Label = "Maximum Scale")]
-        [global::Moonwell.Objects.Limits(0.1, 10)]
-        [global::Moonwell.Objects.NonNegative]
-        public float MaximumScale
-        {
-            get { return Fields.Get<float>(this, "bmas"); }
-            set { Fields.Put("bmas", value); }
-        }
-
-        /// <summary>Minimum Scale (bmis), 0.1 to 10.</summary>
-        [global::Moonwell.Objects.Field("bmis", Label = "Minimum Scale")]
-        [global::Moonwell.Objects.Limits(0.1, 10)]
-        [global::Moonwell.Objects.NonNegative]
-        public float MinimumScale
-        {
-            get { return Fields.Get<float>(this, "bmis"); }
-            set { Fields.Put("bmis", value); }
-        }
-
-        /// <summary>Minimap Color 3 (Blue) (bmmb), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bmmb", Label = "Minimap Color 3 (Blue)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int MinimapColor3Blue
-        {
-            get { return Fields.Get<int>(this, "bmmb"); }
-            set { Fields.Put("bmmb", value); }
-        }
-
-        /// <summary>Minimap Color 2 (Green) (bmmg), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bmmg", Label = "Minimap Color 2 (Green)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int MinimapColor2Green
-        {
-            get { return Fields.Get<int>(this, "bmmg"); }
-            set { Fields.Put("bmmg", value); }
-        }
-
-        /// <summary>Minimap Color 1 (Red) (bmmr), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bmmr", Label = "Minimap Color 1 (Red)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int MinimapColor1Red
-        {
-            get { return Fields.Get<int>(this, "bmmr"); }
-            set { Fields.Put("bmmr", value); }
-        }
-
-        /// <summary>Hidden In Game (bnrn).</summary>
-        [global::Moonwell.Objects.Field("bnrn", Label = "Hidden In Game")]
-        public bool HiddenInGame
-        {
-            get { return Fields.Get<bool>(this, "bnrn"); }
-            set { Fields.Put("bnrn", value); }
-        }
-
-        /// <summary>Occlusion Height (boch), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("boch", Label = "Occlusion Height")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        public float OcclusionHeight
-        {
-            get { return Fields.Get<float>(this, "boch"); }
-            set { Fields.Put("boch", value); }
-        }
-
-        /// <summary>Occlusion Type (HD) (boct).</summary>
-        [global::Moonwell.Objects.Field("boct", Label = "Occlusion Type (HD)")]
-        public global::Moonwell.Objects.OcclusionType OcclusionTypeHD
-        {
-            get { return Fields.Get<global::Moonwell.Objects.OcclusionType>(this, "boct"); }
-            set { Fields.Put("boct", value); }
-        }
-
-        /// <summary>Placeable on Cliffs (bonc).</summary>
-        [global::Moonwell.Objects.Field("bonc", Label = "Placeable on Cliffs")]
-        public bool PlaceableOnCliffs
-        {
-            get { return Fields.Get<bool>(this, "bonc"); }
-            set { Fields.Put("bonc", value); }
-        }
-
-        /// <summary>Placeable on Water (bonw).</summary>
-        [global::Moonwell.Objects.Field("bonw", Label = "Placeable on Water")]
-        public bool PlaceableOnWater
-        {
-            get { return Fields.Get<bool>(this, "bonw"); }
-            set { Fields.Put("bonw", value); }
-        }
-
-        /// <summary>Pathing Texture (Dead) (bptd).</summary>
-        [global::Moonwell.Objects.Field("bptd", Label = "Pathing Texture (Dead)")]
-        public string PathingTextureDead
-        {
-            get { return Fields.Get<string>(this, "bptd"); }
-            set { Fields.Put("bptd", value); }
-        }
-
-        /// <summary>Pathing Texture (bptx).</summary>
-        [global::Moonwell.Objects.Field("bptx", Label = "Pathing Texture")]
-        public string PathingTexture
-        {
-            get { return Fields.Get<string>(this, "bptx"); }
-            set { Fields.Put("bptx", value); }
-        }
-
-        /// <summary>Elevation Sample Radius (brad), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("brad", Label = "Elevation Sample Radius")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float ElevationSampleRadius
-        {
-            get { return Fields.Get<float>(this, "brad"); }
-            set { Fields.Put("brad", value); }
-        }
-
-        /// <summary>Repair Gold Cost (breg), 0 to 100000.</summary>
-        [global::Moonwell.Objects.Field("breg", Label = "Repair Gold Cost")]
-        [global::Moonwell.Objects.Limits(0, 100000)]
-        public int RepairGoldCost
-        {
-            get { return Fields.Get<int>(this, "breg"); }
-            set { Fields.Put("breg", value); }
-        }
-
-        /// <summary>Repair Lumber Cost (brel), 0 to 100000.</summary>
-        [global::Moonwell.Objects.Field("brel", Label = "Repair Lumber Cost")]
-        [global::Moonwell.Objects.Limits(0, 100000)]
-        public int RepairLumberCost
-        {
-            get { return Fields.Get<int>(this, "brel"); }
-            set { Fields.Put("brel", value); }
-        }
-
-        /// <summary>Repair Time (bret), 1 to 10000.</summary>
-        [global::Moonwell.Objects.Field("bret", Label = "Repair Time")]
-        [global::Moonwell.Objects.Limits(1, 10000)]
-        public int RepairTime
-        {
-            get { return Fields.Get<int>(this, "bret"); }
-            set { Fields.Put("bret", value); }
-        }
-
-        /// <summary>Selection Size - Editor (bsel), 0 to 99999.</summary>
-        [global::Moonwell.Objects.Field("bsel", Label = "Selection Size - Editor")]
-        [global::Moonwell.Objects.Limits(0, 99999)]
-        [global::Moonwell.Objects.NonNegative]
-        public float SelectionSizeEditor
-        {
-            get { return Fields.Get<float>(this, "bsel"); }
-            set { Fields.Put("bsel", value); }
-        }
-
-        /// <summary>Shadow (bshd).</summary>
-        [global::Moonwell.Objects.Field("bshd", Label = "Shadow")]
-        public string Shadow
-        {
-            get { return Fields.Get<string>(this, "bshd"); }
-            set { Fields.Put("bshd", value); }
-        }
-
-        /// <summary>Minimap - Show (bsmm).</summary>
-        [global::Moonwell.Objects.Field("bsmm", Label = "Minimap - Show")]
-        public bool MinimapShow
-        {
-            get { return Fields.Get<bool>(this, "bsmm"); }
-            set { Fields.Put("bsmm", value); }
-        }
-
-        /// <summary>Looping Sound (bsnd).</summary>
-        [global::Moonwell.Objects.Field("bsnd", Label = "Looping Sound")]
-        public string LoopingSound
-        {
-            get { return Fields.Get<string>(this, "bsnd"); }
-            set { Fields.Put("bsnd", value); }
-        }
-
-        /// <summary>Editor Suffix (bsuf), at most 50 characters.</summary>
-        [global::Moonwell.Objects.Field("bsuf", Label = "Editor Suffix")]
-        [global::Moonwell.Objects.MaxLength(50)]
-        public string EditorSuffix
-        {
-            get { return Fields.Get<string>(this, "bsuf"); }
-            set { Fields.Put("bsuf", value); }
-        }
-
-        /// <summary>Targeted As (btar).</summary>
-        [global::Moonwell.Objects.Field("btar", Label = "Targeted As")]
-        public global::Moonwell.Objects.Targets TargetedAs
-        {
-            get { return Fields.Get<global::Moonwell.Objects.Targets>(this, "btar"); }
-            set { Fields.Put("btar", value); }
-        }
-
-        /// <summary>Allow Custom Team Color (btcc).</summary>
-        [global::Moonwell.Objects.Field("btcc", Label = "Allow Custom Team Color")]
-        public bool AllowCustomTeamColor
-        {
-            get { return Fields.Get<bool>(this, "btcc"); }
-            set { Fields.Put("btcc", value); }
-        }
-
-        /// <summary>Team Color (btco).</summary>
-        [global::Moonwell.Objects.Field("btco", Label = "Team Color")]
-        public global::Moonwell.Objects.TeamColor TeamColor
-        {
-            get { return Fields.Get<global::Moonwell.Objects.TeamColor>(this, "btco"); }
-            set { Fields.Put("btco", value); }
-        }
-
-        /// <summary>Tilesets (btil).</summary>
-        [global::Moonwell.Objects.Field("btil", Label = "Tilesets")]
-        public string Tilesets
-        {
-            get { return Fields.Get<string>(this, "btil"); }
-            set { Fields.Put("btil", value); }
-        }
-
-        /// <summary>Has Tileset Specific Data (btsp).</summary>
-        [global::Moonwell.Objects.Field("btsp", Label = "Has Tileset Specific Data")]
-        public bool HasTilesetSpecificData
-        {
-            get { return Fields.Get<bool>(this, "btsp"); }
-            set { Fields.Put("btsp", value); }
-        }
-
-        /// <summary>Replaceable Texture File (btxf).</summary>
-        [global::Moonwell.Objects.Field("btxf", Label = "Replaceable Texture File")]
-        public string ReplaceableTextureFile
-        {
-            get { return Fields.Get<string>(this, "btxf"); }
-            set { Fields.Put("btxf", value); }
-        }
-
-        /// <summary>Replaceable Texture ID (btxi), 0 to 1000.</summary>
-        [global::Moonwell.Objects.Field("btxi", Label = "Replaceable Texture ID")]
-        [global::Moonwell.Objects.Limits(0, 1000)]
-        public int ReplaceableTextureID
-        {
-            get { return Fields.Get<int>(this, "btxi"); }
-            set { Fields.Put("btxi", value); }
-        }
-
-        /// <summary>Show Helper Object for Selection (buch).</summary>
-        [global::Moonwell.Objects.Field("buch", Label = "Show Helper Object for Selection")]
-        public bool ShowHelperObjectForSelection
-        {
-            get { return Fields.Get<bool>(this, "buch"); }
-            set { Fields.Put("buch", value); }
-        }
-
-        /// <summary>Minimap - Use Custom Color (bumm).</summary>
-        [global::Moonwell.Objects.Field("bumm", Label = "Minimap - Use Custom Color")]
-        public bool MinimapUseCustomColor
-        {
-            get { return Fields.Get<bool>(this, "bumm"); }
-            set { Fields.Put("bumm", value); }
-        }
-
-        /// <summary>On User-Specified List (busr).</summary>
-        [global::Moonwell.Objects.Field("busr", Label = "On User-Specified List")]
-        public bool OnUserSpecifiedList
-        {
-            get { return Fields.Get<bool>(this, "busr"); }
-            set { Fields.Put("busr", value); }
-        }
-
-        /// <summary>Model File - Variations (bvar), 1 to 10.</summary>
-        [global::Moonwell.Objects.Field("bvar", Label = "Model File - Variations")]
-        [global::Moonwell.Objects.Limits(1, 10)]
-        public int ModelFileVariations
-        {
-            get { return Fields.Get<int>(this, "bvar"); }
-            set { Fields.Put("bvar", value); }
-        }
-
-        /// <summary>Tinting Color 3 (Blue) (bvcb), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bvcb", Label = "Tinting Color 3 (Blue)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor3Blue
-        {
-            get { return Fields.Get<int>(this, "bvcb"); }
-            set { Fields.Put("bvcb", value); }
-        }
-
-        /// <summary>Tinting Color 2 (Green) (bvcg), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bvcg", Label = "Tinting Color 2 (Green)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor2Green
-        {
-            get { return Fields.Get<int>(this, "bvcg"); }
-            set { Fields.Put("bvcg", value); }
-        }
-
-        /// <summary>Tinting Color 1 (Red) (bvcr), 0 to 255.</summary>
-        [global::Moonwell.Objects.Field("bvcr", Label = "Tinting Color 1 (Red)")]
-        [global::Moonwell.Objects.Limits(0, 255)]
-        public int TintingColor1Red
-        {
-            get { return Fields.Get<int>(this, "bvcr"); }
-            set { Fields.Put("bvcr", value); }
-        }
-
-        /// <summary>Is Walkable (bwal).</summary>
-        [global::Moonwell.Objects.Field("bwal", Label = "Is Walkable")]
-        public bool IsWalkable
-        {
-            get { return Fields.Get<bool>(this, "bwal"); }
-            set { Fields.Put("bwal", value); }
-        }
+        /// <summary>The values of the type: its declared class sets them here in its constructor, and everything reads them here. The members of the object itself are always the object's own.</summary>
+        public Fields Default => defaults ??= new Fields(this);
 
         /// <summary>Makes the values of a field that has one for each level, level 1 first.</summary>
         protected static global::Moonwell.Objects.Levels<T> Levels<T>(params T[] values)
@@ -580,16 +98,524 @@ namespace Moonwell.Objects
             return new global::Moonwell.Objects.Levels<T>(formula);
         }
 
-        /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given an object can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
-        public void Set(string field, object value)
+        /// <summary>The values of a standard destructable class, which its constructor sets: <c>Default.Name = "..."</c>. A declared class sets them in its constructor.</summary>
+        /// @CSharpLua.Ignore
+        public class Fields
         {
-            Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardDestructable", fieldTypes, this, field, value));
-        }
+            internal Fields(StandardDestructable owner)
+            {
+                Owner = owner;
+            }
 
-        /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
-        public void Set(string field, int level, object value)
-        {
-            Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardDestructable", fieldTypes, this, field, level, value));
+            /// <summary>The object whose values these are.</summary>
+            internal StandardDestructable Owner { get; }
+
+            /// <summary>The object's declared values.</summary>
+            internal global::Moonwell.Objects.Declared Store => Owner.Store;
+
+            /// <summary>Armor Type (barm).</summary>
+            [global::Moonwell.Objects.Field("barm", Label = "Armor Type")]
+            public global::Moonwell.Objects.ArmorType ArmorType
+            {
+                get { return Store.Get<global::Moonwell.Objects.ArmorType>(Owner, "barm"); }
+                set { Store.Put("barm", value); }
+            }
+
+            /// <summary>Build Time (bbut), 1 to 298.</summary>
+            [global::Moonwell.Objects.Field("bbut", Label = "Build Time")]
+            [global::Moonwell.Objects.Limits(1, 298)]
+            public int BuildTime
+            {
+                get { return Store.Get<int>(Owner, "bbut"); }
+                set { Store.Put("bbut", value); }
+            }
+
+            /// <summary>Category (bcat).</summary>
+            [global::Moonwell.Objects.Field("bcat", Label = "Category")]
+            public string Category
+            {
+                get { return Store.Get<string>(Owner, "bcat"); }
+                set { Store.Put("bcat", value); }
+            }
+
+            /// <summary>Cliff Height (bclh), 0 to 50.</summary>
+            [global::Moonwell.Objects.Field("bclh", Label = "Cliff Height")]
+            [global::Moonwell.Objects.Limits(0, 50)]
+            public int CliffHeight
+            {
+                get { return Store.Get<int>(Owner, "bclh"); }
+                set { Store.Put("bclh", value); }
+            }
+
+            /// <summary>Show Dead Version in Palette (bcpd).</summary>
+            [global::Moonwell.Objects.Field("bcpd", Label = "Show Dead Version in Palette")]
+            public bool ShowDeadVersionInPalette
+            {
+                get { return Store.Get<bool>(Owner, "bcpd"); }
+                set { Store.Put("bcpd", value); }
+            }
+
+            /// <summary>Can Place Random Scale (bcpr).</summary>
+            [global::Moonwell.Objects.Field("bcpr", Label = "Can Place Random Scale")]
+            public bool CanPlaceRandomScale
+            {
+                get { return Store.Get<bool>(Owner, "bcpr"); }
+                set { Store.Put("bcpr", value); }
+            }
+
+            /// <summary>Death (bdsn).</summary>
+            [global::Moonwell.Objects.Field("bdsn", Label = "Death")]
+            public string Death
+            {
+                get { return Store.Get<string>(Owner, "bdsn"); }
+                set { Store.Put("bdsn", value); }
+            }
+
+            /// <summary>Model File (bfil).</summary>
+            [global::Moonwell.Objects.Field("bfil", Label = "Model File")]
+            public string Model
+            {
+                get { return Store.Get<string>(Owner, "bfil"); }
+                set { Store.Put("bfil", value); }
+            }
+
+            /// <summary>Fly-Over Height (bflh), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bflh", Label = "Fly-Over Height")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            public float FlyOverHeight
+            {
+                get { return Store.Get<float>(Owner, "bflh"); }
+                set { Store.Put("bflh", value); }
+            }
+
+            /// <summary>Fat Line of Sight (bflo).</summary>
+            [global::Moonwell.Objects.Field("bflo", Label = "Fat Line of Sight")]
+            public bool FatLineOfSight
+            {
+                get { return Store.Get<bool>(Owner, "bflo"); }
+                set { Store.Put("bflo", value); }
+            }
+
+            /// <summary>Fog Radius (bfra), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bfra", Label = "Fog Radius")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float FogRadius
+            {
+                get { return Store.Get<float>(Owner, "bfra"); }
+                set { Store.Put("bfra", value); }
+            }
+
+            /// <summary>Fog Visibility (bfvi).</summary>
+            [global::Moonwell.Objects.Field("bfvi", Label = "Fog Visibility")]
+            public bool FogVisibility
+            {
+                get { return Store.Get<bool>(Owner, "bfvi"); }
+                set { Store.Put("bfvi", value); }
+            }
+
+            /// <summary>Fixed Rotation (bfxr), -1 to 360.</summary>
+            [global::Moonwell.Objects.Field("bfxr", Label = "Fixed Rotation")]
+            [global::Moonwell.Objects.Limits(-1, 360)]
+            public float FixedRotation
+            {
+                get { return Store.Get<float>(Owner, "bfxr"); }
+                set { Store.Put("bfxr", value); }
+            }
+
+            /// <summary>Model File - Portrait (bgpm).</summary>
+            [global::Moonwell.Objects.Field("bgpm", Label = "Model File - Portrait")]
+            public string ModelFilePortrait
+            {
+                get { return Store.Get<string>(Owner, "bgpm"); }
+                set { Store.Put("bgpm", value); }
+            }
+
+            /// <summary>Selection Size - Game (bgsc), 1 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bgsc", Label = "Selection Size - Game")]
+            [global::Moonwell.Objects.Limits(1, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float SelectionSizeGame
+            {
+                get { return Store.Get<float>(Owner, "bgsc"); }
+                set { Store.Put("bgsc", value); }
+            }
+
+            /// <summary>Selectable In Game (bgse).</summary>
+            [global::Moonwell.Objects.Field("bgse", Label = "Selectable In Game")]
+            public bool SelectableInGame
+            {
+                get { return Store.Get<bool>(Owner, "bgse"); }
+                set { Store.Put("bgse", value); }
+            }
+
+            /// <summary>Hit Points (bhps), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bhps", Label = "Hit Points")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float MaxLife
+            {
+                get { return Store.Get<float>(Owner, "bhps"); }
+                set { Store.Put("bhps", value); }
+            }
+
+            /// <summary>Model File - Has Lightweight Model (blit).</summary>
+            [global::Moonwell.Objects.Field("blit", Label = "Model File - Has Lightweight Model")]
+            public bool ModelFileHasLightweightModel
+            {
+                get { return Store.Get<bool>(Owner, "blit"); }
+                set { Store.Put("blit", value); }
+            }
+
+            /// <summary>Maximum Pitch Angle (degrees) (bmap), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bmap", Label = "Maximum Pitch Angle (degrees)")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float MaximumPitchAngleDegrees
+            {
+                get { return Store.Get<float>(Owner, "bmap"); }
+                set { Store.Put("bmap", value); }
+            }
+
+            /// <summary>Max Roll Angle (degrees) (bmar), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bmar", Label = "Max Roll Angle (degrees)")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float MaxRollAngleDegrees
+            {
+                get { return Store.Get<float>(Owner, "bmar"); }
+                set { Store.Put("bmar", value); }
+            }
+
+            /// <summary>Maximum Scale (bmas), 0.1 to 10.</summary>
+            [global::Moonwell.Objects.Field("bmas", Label = "Maximum Scale")]
+            [global::Moonwell.Objects.Limits(0.1, 10)]
+            [global::Moonwell.Objects.NonNegative]
+            public float MaximumScale
+            {
+                get { return Store.Get<float>(Owner, "bmas"); }
+                set { Store.Put("bmas", value); }
+            }
+
+            /// <summary>Minimum Scale (bmis), 0.1 to 10.</summary>
+            [global::Moonwell.Objects.Field("bmis", Label = "Minimum Scale")]
+            [global::Moonwell.Objects.Limits(0.1, 10)]
+            [global::Moonwell.Objects.NonNegative]
+            public float MinimumScale
+            {
+                get { return Store.Get<float>(Owner, "bmis"); }
+                set { Store.Put("bmis", value); }
+            }
+
+            /// <summary>Minimap Color 3 (Blue) (bmmb), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bmmb", Label = "Minimap Color 3 (Blue)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int MinimapColor3Blue
+            {
+                get { return Store.Get<int>(Owner, "bmmb"); }
+                set { Store.Put("bmmb", value); }
+            }
+
+            /// <summary>Minimap Color 2 (Green) (bmmg), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bmmg", Label = "Minimap Color 2 (Green)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int MinimapColor2Green
+            {
+                get { return Store.Get<int>(Owner, "bmmg"); }
+                set { Store.Put("bmmg", value); }
+            }
+
+            /// <summary>Minimap Color 1 (Red) (bmmr), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bmmr", Label = "Minimap Color 1 (Red)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int MinimapColor1Red
+            {
+                get { return Store.Get<int>(Owner, "bmmr"); }
+                set { Store.Put("bmmr", value); }
+            }
+
+            /// <summary>Name (bnam), not empty.</summary>
+            [global::Moonwell.Objects.Field("bnam", Label = "Name")]
+            [global::Moonwell.Objects.Required]
+            public string Name
+            {
+                get { return Store.Get<string>(Owner, "bnam"); }
+                set { Store.Put("bnam", value); }
+            }
+
+            /// <summary>Hidden In Game (bnrn).</summary>
+            [global::Moonwell.Objects.Field("bnrn", Label = "Hidden In Game")]
+            public bool HiddenInGame
+            {
+                get { return Store.Get<bool>(Owner, "bnrn"); }
+                set { Store.Put("bnrn", value); }
+            }
+
+            /// <summary>Occlusion Height (boch), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("boch", Label = "Occlusion Height")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            public float OcclusionHeight
+            {
+                get { return Store.Get<float>(Owner, "boch"); }
+                set { Store.Put("boch", value); }
+            }
+
+            /// <summary>Occlusion Type (HD) (boct).</summary>
+            [global::Moonwell.Objects.Field("boct", Label = "Occlusion Type (HD)")]
+            public global::Moonwell.Objects.OcclusionType OcclusionTypeHD
+            {
+                get { return Store.Get<global::Moonwell.Objects.OcclusionType>(Owner, "boct"); }
+                set { Store.Put("boct", value); }
+            }
+
+            /// <summary>Placeable on Cliffs (bonc).</summary>
+            [global::Moonwell.Objects.Field("bonc", Label = "Placeable on Cliffs")]
+            public bool PlaceableOnCliffs
+            {
+                get { return Store.Get<bool>(Owner, "bonc"); }
+                set { Store.Put("bonc", value); }
+            }
+
+            /// <summary>Placeable on Water (bonw).</summary>
+            [global::Moonwell.Objects.Field("bonw", Label = "Placeable on Water")]
+            public bool PlaceableOnWater
+            {
+                get { return Store.Get<bool>(Owner, "bonw"); }
+                set { Store.Put("bonw", value); }
+            }
+
+            /// <summary>Pathing Texture (Dead) (bptd).</summary>
+            [global::Moonwell.Objects.Field("bptd", Label = "Pathing Texture (Dead)")]
+            public string PathingTextureDead
+            {
+                get { return Store.Get<string>(Owner, "bptd"); }
+                set { Store.Put("bptd", value); }
+            }
+
+            /// <summary>Pathing Texture (bptx).</summary>
+            [global::Moonwell.Objects.Field("bptx", Label = "Pathing Texture")]
+            public string PathingTexture
+            {
+                get { return Store.Get<string>(Owner, "bptx"); }
+                set { Store.Put("bptx", value); }
+            }
+
+            /// <summary>Elevation Sample Radius (brad), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("brad", Label = "Elevation Sample Radius")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float ElevationSampleRadius
+            {
+                get { return Store.Get<float>(Owner, "brad"); }
+                set { Store.Put("brad", value); }
+            }
+
+            /// <summary>Repair Gold Cost (breg), 0 to 100000.</summary>
+            [global::Moonwell.Objects.Field("breg", Label = "Repair Gold Cost")]
+            [global::Moonwell.Objects.Limits(0, 100000)]
+            public int RepairGoldCost
+            {
+                get { return Store.Get<int>(Owner, "breg"); }
+                set { Store.Put("breg", value); }
+            }
+
+            /// <summary>Repair Lumber Cost (brel), 0 to 100000.</summary>
+            [global::Moonwell.Objects.Field("brel", Label = "Repair Lumber Cost")]
+            [global::Moonwell.Objects.Limits(0, 100000)]
+            public int RepairLumberCost
+            {
+                get { return Store.Get<int>(Owner, "brel"); }
+                set { Store.Put("brel", value); }
+            }
+
+            /// <summary>Repair Time (bret), 1 to 10000.</summary>
+            [global::Moonwell.Objects.Field("bret", Label = "Repair Time")]
+            [global::Moonwell.Objects.Limits(1, 10000)]
+            public int RepairTime
+            {
+                get { return Store.Get<int>(Owner, "bret"); }
+                set { Store.Put("bret", value); }
+            }
+
+            /// <summary>Selection Size - Editor (bsel), 0 to 99999.</summary>
+            [global::Moonwell.Objects.Field("bsel", Label = "Selection Size - Editor")]
+            [global::Moonwell.Objects.Limits(0, 99999)]
+            [global::Moonwell.Objects.NonNegative]
+            public float SelectionSizeEditor
+            {
+                get { return Store.Get<float>(Owner, "bsel"); }
+                set { Store.Put("bsel", value); }
+            }
+
+            /// <summary>Shadow (bshd).</summary>
+            [global::Moonwell.Objects.Field("bshd", Label = "Shadow")]
+            public string Shadow
+            {
+                get { return Store.Get<string>(Owner, "bshd"); }
+                set { Store.Put("bshd", value); }
+            }
+
+            /// <summary>Minimap - Show (bsmm).</summary>
+            [global::Moonwell.Objects.Field("bsmm", Label = "Minimap - Show")]
+            public bool MinimapShow
+            {
+                get { return Store.Get<bool>(Owner, "bsmm"); }
+                set { Store.Put("bsmm", value); }
+            }
+
+            /// <summary>Looping Sound (bsnd).</summary>
+            [global::Moonwell.Objects.Field("bsnd", Label = "Looping Sound")]
+            public string LoopingSound
+            {
+                get { return Store.Get<string>(Owner, "bsnd"); }
+                set { Store.Put("bsnd", value); }
+            }
+
+            /// <summary>Editor Suffix (bsuf), at most 50 characters.</summary>
+            [global::Moonwell.Objects.Field("bsuf", Label = "Editor Suffix")]
+            [global::Moonwell.Objects.MaxLength(50)]
+            public string EditorSuffix
+            {
+                get { return Store.Get<string>(Owner, "bsuf"); }
+                set { Store.Put("bsuf", value); }
+            }
+
+            /// <summary>Targeted As (btar).</summary>
+            [global::Moonwell.Objects.Field("btar", Label = "Targeted As")]
+            public global::Moonwell.Objects.Targets TargetedAs
+            {
+                get { return Store.Get<global::Moonwell.Objects.Targets>(Owner, "btar"); }
+                set { Store.Put("btar", value); }
+            }
+
+            /// <summary>Allow Custom Team Color (btcc).</summary>
+            [global::Moonwell.Objects.Field("btcc", Label = "Allow Custom Team Color")]
+            public bool AllowCustomTeamColor
+            {
+                get { return Store.Get<bool>(Owner, "btcc"); }
+                set { Store.Put("btcc", value); }
+            }
+
+            /// <summary>Team Color (btco).</summary>
+            [global::Moonwell.Objects.Field("btco", Label = "Team Color")]
+            public global::Moonwell.Objects.TeamColor TeamColor
+            {
+                get { return Store.Get<global::Moonwell.Objects.TeamColor>(Owner, "btco"); }
+                set { Store.Put("btco", value); }
+            }
+
+            /// <summary>Tilesets (btil).</summary>
+            [global::Moonwell.Objects.Field("btil", Label = "Tilesets")]
+            public string Tilesets
+            {
+                get { return Store.Get<string>(Owner, "btil"); }
+                set { Store.Put("btil", value); }
+            }
+
+            /// <summary>Has Tileset Specific Data (btsp).</summary>
+            [global::Moonwell.Objects.Field("btsp", Label = "Has Tileset Specific Data")]
+            public bool HasTilesetSpecificData
+            {
+                get { return Store.Get<bool>(Owner, "btsp"); }
+                set { Store.Put("btsp", value); }
+            }
+
+            /// <summary>Replaceable Texture File (btxf).</summary>
+            [global::Moonwell.Objects.Field("btxf", Label = "Replaceable Texture File")]
+            public string ReplaceableTextureFile
+            {
+                get { return Store.Get<string>(Owner, "btxf"); }
+                set { Store.Put("btxf", value); }
+            }
+
+            /// <summary>Replaceable Texture ID (btxi), 0 to 1000.</summary>
+            [global::Moonwell.Objects.Field("btxi", Label = "Replaceable Texture ID")]
+            [global::Moonwell.Objects.Limits(0, 1000)]
+            public int ReplaceableTextureID
+            {
+                get { return Store.Get<int>(Owner, "btxi"); }
+                set { Store.Put("btxi", value); }
+            }
+
+            /// <summary>Show Helper Object for Selection (buch).</summary>
+            [global::Moonwell.Objects.Field("buch", Label = "Show Helper Object for Selection")]
+            public bool ShowHelperObjectForSelection
+            {
+                get { return Store.Get<bool>(Owner, "buch"); }
+                set { Store.Put("buch", value); }
+            }
+
+            /// <summary>Minimap - Use Custom Color (bumm).</summary>
+            [global::Moonwell.Objects.Field("bumm", Label = "Minimap - Use Custom Color")]
+            public bool MinimapUseCustomColor
+            {
+                get { return Store.Get<bool>(Owner, "bumm"); }
+                set { Store.Put("bumm", value); }
+            }
+
+            /// <summary>On User-Specified List (busr).</summary>
+            [global::Moonwell.Objects.Field("busr", Label = "On User-Specified List")]
+            public bool OnUserSpecifiedList
+            {
+                get { return Store.Get<bool>(Owner, "busr"); }
+                set { Store.Put("busr", value); }
+            }
+
+            /// <summary>Model File - Variations (bvar), 1 to 10.</summary>
+            [global::Moonwell.Objects.Field("bvar", Label = "Model File - Variations")]
+            [global::Moonwell.Objects.Limits(1, 10)]
+            public int ModelFileVariations
+            {
+                get { return Store.Get<int>(Owner, "bvar"); }
+                set { Store.Put("bvar", value); }
+            }
+
+            /// <summary>Tinting Color 3 (Blue) (bvcb), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bvcb", Label = "Tinting Color 3 (Blue)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor3Blue
+            {
+                get { return Store.Get<int>(Owner, "bvcb"); }
+                set { Store.Put("bvcb", value); }
+            }
+
+            /// <summary>Tinting Color 2 (Green) (bvcg), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bvcg", Label = "Tinting Color 2 (Green)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor2Green
+            {
+                get { return Store.Get<int>(Owner, "bvcg"); }
+                set { Store.Put("bvcg", value); }
+            }
+
+            /// <summary>Tinting Color 1 (Red) (bvcr), 0 to 255.</summary>
+            [global::Moonwell.Objects.Field("bvcr", Label = "Tinting Color 1 (Red)")]
+            [global::Moonwell.Objects.Limits(0, 255)]
+            public int TintingColor1Red
+            {
+                get { return Store.Get<int>(Owner, "bvcr"); }
+                set { Store.Put("bvcr", value); }
+            }
+
+            /// <summary>Is Walkable (bwal).</summary>
+            [global::Moonwell.Objects.Field("bwal", Label = "Is Walkable")]
+            public bool IsWalkable
+            {
+                get { return Store.Get<bool>(Owner, "bwal"); }
+                set { Store.Put("bwal", value); }
+            }
+
+            /// <summary>Puts a value by its field id; a value of another type than the field holds is an error naming the field. Public, so that a setup helper given the fields can call it; the build allows it in a constructor, or in a method only constructors call.</summary>
+            public void Set(string field, object value)
+            {
+                Store.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value("StandardDestructable", fieldTypes, Owner, field, value));
+            }
+
+            /// <summary>Puts the value of one level of a field by its field id; a value of another type is an error naming the field. Public as the other is.</summary>
+            public void Set(string field, int level, object value)
+            {
+                Store.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue("StandardDestructable", fieldTypes, Owner, field, level, value));
+            }
         }
     }
 }

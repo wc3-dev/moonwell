@@ -13,11 +13,11 @@ namespace Objects
     {
         public Arthas()
         {
-            Name = "Arthas";
-            MaxLife = MaxLife * 2;
-            GoldCost = GoldCost * 2;
-            Abilities.Add<Firebolt>();
-            HeroAbilities.Remove<Moonwell.Objects.Human.Abilities.DevotionAura>();
+            Default.Name = "Arthas";
+            Default.MaxLife = Default.MaxLife * 2;
+            Default.GoldCost = Default.GoldCost * 2;
+            Default.Abilities.Add<Firebolt>();
+            Default.HeroAbilities.Remove<Moonwell.Objects.Human.Abilities.DevotionAura>();
             Components.Add(new Rage());
         }
     }
@@ -27,7 +27,7 @@ namespace Objects
     {
         public DarkArthas()
         {
-            Name = "Dark Arthas";
+            Default.Name = "Dark Arthas";
         }
     }
 
@@ -36,9 +36,9 @@ namespace Objects
     {
         public Firebolt()
         {
-            Name = "Firebolt";
-            Damage = Levels(100f, 200f, 300f);
-            Tooltip = PerLevel(level => $"Deals {Damage[level]} damage");
+            Default.Name = "Firebolt";
+            Default.Damage = Levels(100f, 200f, 300f);
+            Default.Tooltip = PerLevel(level => $"Deals {Default.Damage[level]} damage");
         }
     }
 
@@ -48,8 +48,8 @@ namespace Objects
         public Tuned()
         {
             // One level put by itself wins over the whole field Firebolt put.
-            Set("Htb1", 2, 250f);
-            Set("ahky", "T");
+            Default.Set("Htb1", 2, 250f);
+            Default.Set("ahky", "T");
         }
     }
 
@@ -58,8 +58,8 @@ namespace Objects
     {
         public Elemental()
         {
-            SummonedUnitType[1].Set<Arthas>();
-            SummonedUnitType[3].Set<Arthas>();
+            Default.SummonedUnitType[1].Set<Arthas>();
+            Default.SummonedUnitType[3].Set<Arthas>();
         }
     }
 
@@ -69,9 +69,9 @@ namespace Objects
     {
         public Horde()
         {
-            SummonedUnitType.Set<Arthas>();
-            SummonedUnitType[2].Set<Mage>();
-            LevelCount = 4;
+            Default.SummonedUnitType.Set<Arthas>();
+            Default.SummonedUnitType[2].Set<Mage>();
+            Default.LevelCount = 4;
         }
     }
 
@@ -80,8 +80,8 @@ namespace Objects
     {
         public Legion()
         {
-            LevelCount = 5;
-            SummonedUnitType.Set<Arthas>();
+            Default.LevelCount = 5;
+            Default.SummonedUnitType.Set<Arthas>();
         }
     }
 
@@ -90,7 +90,7 @@ namespace Objects
     {
         public Portal()
         {
-            SpawnedUnits.Add<Arthas>();
+            Default.SpawnedUnits.Add<Arthas>();
         }
     }
 
@@ -100,17 +100,17 @@ namespace Objects
         public Drilled()
         {
             // Every list call runs again in the game, where it does nothing.
-            Abilities.Set<Firebolt>();
-            Abilities.Set<Firebolt, Tuned>();
-            Abilities.Set<Firebolt, Tuned, Elemental>();
-            Abilities.Set<Firebolt, Tuned, Elemental, Portal>();
-            Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt>();
-            Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned>();
-            Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned, Elemental>();
-            Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned, Elemental, Portal>();
-            Abilities.Replace<Portal, Moonwell.Objects.Human.Abilities.Defend>();
-            Abilities.Add<Firebolt>();
-            Abilities.Remove<Tuned>();
+            Default.Abilities.Set<Firebolt>();
+            Default.Abilities.Set<Firebolt, Tuned>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental, Portal>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned, Elemental>();
+            Default.Abilities.Set<Firebolt, Tuned, Elemental, Portal, Firebolt, Tuned, Elemental, Portal>();
+            Default.Abilities.Replace<Portal, Moonwell.Objects.Human.Abilities.Defend>();
+            Default.Abilities.Add<Firebolt>();
+            Default.Abilities.Remove<Tuned>();
         }
     }
 
@@ -119,17 +119,17 @@ namespace Objects
     {
         public Duelist()
         {
-            if (Abilities.Contains<Moonwell.Objects.Human.Abilities.Defend>())
+            if (Default.Abilities.Contains<Moonwell.Objects.Human.Abilities.Defend>())
             {
-                Name = "Defender";
+                Default.Name = "Defender";
             }
 
-            DefaultActiveAbility.Set<Firebolt>();
-            IsABuilding = true;
+            Default.DefaultActiveAbility.Set<Firebolt>();
+            Default.IsABuilding = true;
 
-            // A lambda inside a constructor counts as the constructor.
-            System.Action learn = () => Abilities.Add<Firebolt>();
-            learn();
+            // A local function inside a constructor counts as the constructor.
+            void Learn() => Default.Abilities.Add<Firebolt>();
+            Learn();
         }
     }
 
@@ -138,7 +138,7 @@ namespace Objects
     {
         public Burn()
         {
-            Name = "Burn";
+            Default.Name = "Burn";
         }
     }
 
@@ -152,7 +152,7 @@ namespace Objects
     {
         public Claws()
         {
-            GoldCost = 900;
+            Default.GoldCost = 900;
         }
     }
 
@@ -163,9 +163,9 @@ namespace Objects
 
         public Gate()
         {
-            Name = "Gate";
-            MaxLife = 5000f;
-            Read = "" + MaxLife;
+            Default.Name = "Gate";
+            Default.MaxLife = 5000f;
+            Read = "" + Default.MaxLife;
         }
     }
 
@@ -174,7 +174,7 @@ namespace Objects
     {
         public Rock()
         {
-            Name = "Rock";
+            Default.Name = "Rock";
         }
     }
 
@@ -183,7 +183,7 @@ namespace Objects
     {
         public Forge()
         {
-            Name = Levels("Forge 1", "Forge 2", "Forge 3");
+            Default.Name = Levels("Forge 1", "Forge 2", "Forge 3");
         }
     }
 
@@ -194,12 +194,12 @@ namespace Objects
     {
         public Mage()
         {
-            AttackType = AttackType.Magic;
-            DefenseType = DefenseType.Divine;
-            Attack1TargetsAllowed = Moonwell.Objects.Targets.Air | Moonwell.Objects.Targets.Enemies;
-            DeathType = Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
-            Type = Moonwell.Objects.MoveType.Foot;
-            TargetedAs = Moonwell.Objects.Targets.Ground;
+            Default.AttackType = AttackType.Magic;
+            Default.DefenseType = DefenseType.Divine;
+            Default.Attack1TargetsAllowed = Moonwell.Objects.Targets.Air | Moonwell.Objects.Targets.Enemies;
+            Default.DeathType = Moonwell.Objects.DeathType.CanRaiseDoesNotDecay;
+            Default.Type = Moonwell.Objects.MoveType.Foot;
+            Default.TargetedAs = Moonwell.Objects.Targets.Ground;
         }
     }
 
@@ -209,7 +209,7 @@ namespace Objects
     {
         public Zap()
         {
-            TargetsAllowed = Levels(
+            Default.TargetsAllowed = Levels(
                 Moonwell.Objects.Targets.Air | Moonwell.Objects.Targets.Enemies,
                 Moonwell.Objects.Targets.Ground,
                 Moonwell.Objects.Targets.Ground | Moonwell.Objects.Targets.Structure);
@@ -222,8 +222,8 @@ namespace Objects
     {
         public Steady()
         {
-            ManaCost = 60;
-            Duration = 30f;
+            Default.ManaCost = 60;
+            Default.Duration = 30f;
         }
     }
 
@@ -233,25 +233,29 @@ namespace Objects
     {
         public Recruiter()
         {
-            GoldCost = Moonwell.Unit.Default<Veteran>().GoldCost + 5;
+            Default.GoldCost = Moonwell.Objects.StandardUnit.DefaultOf<Veteran>().GoldCost + 5;
         }
     }
 
     [Moonwell.Objects.ObjectId("h005")]
     public class Veteran : Moonwell.Objects.Human.Units.Knight
     {
+        // Written only, for a test to read: how often the game runs the constructor.
+        public static int Made;
+
         public Veteran()
         {
-            Costs.Put(this, 250);
+            Made++;
+            Costs.Put(Default, 250);
         }
     }
 
     // A setup helper: it sets a declared field of the object a constructor hands it, and runs again in the game.
     public static class Costs
     {
-        public static void Put(StandardUnit unit, int gold)
+        public static void Put(StandardUnit.Fields fields, int gold)
         {
-            unit.GoldCost = gold;
+            fields.GoldCost = gold;
         }
     }
 
@@ -263,12 +267,12 @@ namespace Objects
 
         public Sentinel()
         {
-            MaxLife = 500;
+            Default.MaxLife = 500;
         }
 
         public override void OnDeath(Moonwell.Unit? killerUnit)
         {
-            var same = Default == Moonwell.Unit.Default<Sentinel>() && this.Default == Default;
+            var same = Default == Moonwell.Objects.StandardUnit.DefaultOf<Sentinel>() && this.Default == Default;
             // An int read bare and made a float: the build writes both the receiver and the conversion.
             float gold = Default.GoldCost;
             Read = Default.MaxLife + " " + this.Default.MaxLife + " " + (same ? "same" : "other") + " " + gold;
@@ -282,12 +286,12 @@ namespace Objects
 
         public Flask()
         {
-            Charges = 3;
+            Default.Charges = 3;
         }
 
         public override void OnPickedUp(Moonwell.Unit carrierUnit)
         {
-            var same = Default == Moonwell.Item.Default<Flask>() && this.Default == Default && base.Default == Default;
+            var same = Default == Moonwell.Objects.StandardItem.DefaultOf<Flask>() && this.Default == Default && base.Default == Default;
             float charges = Default.Charges;
             Read = Default.Charges + " " + this.Default.Charges + " " + (same ? "same" : "other") + " " + charges + " " + Half(Default.Charges);
         }
@@ -303,7 +307,7 @@ namespace Objects
     {
         public StrongFootman()
         {
-            MaxLife = 600;
+            Default.MaxLife = 600;
         }
     }
 }

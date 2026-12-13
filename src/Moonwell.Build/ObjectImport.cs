@@ -441,7 +441,7 @@ namespace Moonwell.Build
             text.Append($"        public {one.ClassName}()\n        {{\n");
             foreach (var line in plain.Concat(levelled))
             {
-                text.Append("            ").Append(line).Append('\n');
+                text.Append("            Default.").Append(line).Append('\n');
             }
 
             text.Append("        }\n    }\n\n");
@@ -555,7 +555,7 @@ namespace Moonwell.Build
             {
                 lines.Add($"{property}.Clear();");
                 lines.AddRange(entries.Select(entry => One("Append", entry)));
-                return string.Join("\n            ", lines);
+                return string.Join("\n            Default.", lines);
             }
 
             var first = entries.TakeWhile(entry => !entry.IsId).Take(8).ToList();
@@ -569,7 +569,7 @@ namespace Moonwell.Build
             }
 
             lines.AddRange(entries.Skip(first.Count).Select(entry => One("Add", entry)));
-            return string.Join("\n            ", lines);
+            return string.Join("\n            Default.", lines);
         }
 
         // A value as a C# literal of the type the field holds; null when the type cannot hold it.
@@ -899,9 +899,6 @@ namespace Moonwell.Build
         /// </summary>
         internal static IReadOnlyList<string> RuleAttributes { get; } = new[] { "Limits", "NonNegative", "Required", "MaxLength", "MaxEntries", "ListedValues", "NumberList", FlagsRule };
 
-        /// <summary>The members of <c>[SharedField]</c> that import reads as rules, which RuleChecks reads of it.</summary>
-        internal static IReadOnlyList<string> SharedRuleMembers { get; } = new[] { "HasLimits", "Min", "Max", "NonNegative", "Required" };
-
         /// <summary>A field of a standard class: the type it holds, its property (null for one the class sets by id only) and limits.</summary>
         internal sealed record Field(Type Held, string? Property, Rules Rules);
 
@@ -966,7 +963,7 @@ namespace Moonwell.Build
 
             /// <summary>
             /// A standard class's fields by id: the types from its kind's table (a private static <c>fieldTypes</c> on the kind's
-            /// class), the properties and limits from the <c>[Field]</c>, <c>[Limits]</c> and <c>[SharedField]</c> of it and its bases.
+            /// class), the properties and limits from the <c>[Field]</c> and <c>[Limits]</c> of the properties of the <c>Fields</c> of it and its bases.
             /// </summary>
             public Dictionary<string, Field> FieldsOf(Type type)
             {
@@ -987,23 +984,10 @@ namespace Moonwell.Build
                         }
                     }
 
-                    foreach (var shared in current.GetCustomAttributesData().Where(attribute => attribute.AttributeType.Name == "SharedFieldAttribute"))
-                    {
-                        bool Flag(string member) => SharedRuleMembers.Contains(member) && shared.NamedArguments.Any(named => named.MemberName == member && named.TypedValue.Value is true);
-                        double Named(string member, double otherwise) => SharedRuleMembers.Contains(member) ? shared.NamedArguments.Where(named => named.MemberName == member).Select(named => System.Convert.ToDouble(named.TypedValue.Value, CultureInfo.InvariantCulture)).DefaultIfEmpty(otherwise).First() : otherwise;
-                        var hasLimits = Flag("HasLimits");
-                        names.TryAdd((string)shared.ConstructorArguments[0].Value!, ((string)shared.ConstructorArguments[1].Value!, new Rules(
-                            hasLimits ? Named("Min", double.NegativeInfinity) : double.NegativeInfinity,
-                            hasLimits ? Named("Max", double.PositiveInfinity) : double.PositiveInfinity,
-                            Flag("NonNegative"),
-                            Flag("Required"),
-                            null,
-                            null,
-                            null,
-                            false)));
-                    }
-
-                    foreach (var property in current.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                    // The properties are those of the class's Fields, the type of its Default.
+                    var properties = current.GetNestedType("Fields", BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                        ?? Array.Empty<PropertyInfo>();
+                    foreach (var property in properties)
                     {
                         var attributes = property.GetCustomAttributesData();
                         if (attributes.FirstOrDefault(attribute => attribute.AttributeType.Name == "FieldAttribute")?.ConstructorArguments[0].Value is string id)

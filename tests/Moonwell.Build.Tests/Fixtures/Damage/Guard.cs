@@ -9,7 +9,7 @@ namespace DamageFixture
     {
         public Guard()
         {
-            Name = "Guard";
+            Default.Name = "Guard";
         }
 
         public void OnTaken(Hit hit)

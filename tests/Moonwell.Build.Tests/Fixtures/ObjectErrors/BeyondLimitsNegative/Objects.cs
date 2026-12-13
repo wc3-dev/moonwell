@@ -7,12 +7,12 @@ namespace BeyondLimitsNegative
     {
     }
 
-    [BeyondLimits(nameof(CollisionSize))]
+    [BeyondLimits(nameof(Fields.CollisionSize))]
     public class Hollow : Moonwell.Objects.Human.Units.Footman
     {
         public Hollow()
         {
-            CollisionSize = -5f;
+            Default.CollisionSize = -5f;
         }
     }
 }

@@ -6,7 +6,7 @@ public class MovedTests
     [Fact]
     public void a_name_of_the_old_enums_is_an_error_beside_the_compilers()
     {
-        // Without using Moonwell, AttackType in a standard class is the property: AttackType.Magic does not compile (CS0176).
+        // Without using Moonwell, AttackType in a standard class names nothing (the property is on Default): AttackType.Magic does not compile (CS0103).
         Assert.Equal(new[]
         {
             "MW0011: AttackType",
@@ -24,7 +24,7 @@ public class MovedTests
                 {
                     public Mage()
                     {
-                        AttackType = AttackType.Magic;
+                        Default.AttackType = AttackType.Magic;
                     }
                 }
 
@@ -81,10 +81,10 @@ public class MovedTests
                 {
                     public Mage()
                     {
-                        AttackType = AttackType.Magic;
-                        DefenseType = Moonwell.DefenseType.Divine;
-                        Attack2Type = AttackType;
-                        var shown = AttackType.ToString();
+                        Default.AttackType = AttackType.Magic;
+                        Default.DefenseType = Moonwell.DefenseType.Divine;
+                        Default.Attack2Type = Default.AttackType;
+                        var shown = Default.AttackType.ToString();
                     }
 
                     public static DefenseTypeInt Uprooted => DefenseTypeInt.Divine;

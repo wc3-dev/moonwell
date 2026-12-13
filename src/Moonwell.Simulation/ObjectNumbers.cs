@@ -75,7 +75,7 @@ namespace Moonwell
                 declared = ObjectTypes.DefaultOf((Unit)null!, typeId);
             }
 
-            if (declared == null || !(standardUnit.IsInstanceOfType(declared) || standardHero.IsInstanceOfType(declared)))
+            if (declared == null || !(IsFieldsOf(declared, standardUnit) || IsFieldsOf(declared, standardHero)))
             {
                 standards ??= StandardsOf(standardUnit, standardHero);
                 if (!standards.TryGetValue(typeId, out var standard))
@@ -87,7 +87,7 @@ namespace Moonwell
             }
 
             var abilities = IdsOf(Value(declared, "Abilities"));
-            return new UnitNumbers
+            var numbers = new UnitNumbers
             {
                 Life = Convert.ToSingle(Value(declared, "MaxLife")),
                 MoveSpeed = Convert.ToSingle(Value(declared, "Speed")),
@@ -120,6 +120,19 @@ namespace Moonwell
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },
                 MagicAttacks = new[] { IsMagic(Value(declared, "AttackType")), IsMagic(Value(declared, "Attack2Type")) },
             };
+            ReadAttackTiming(declared, numbers);
+            return numbers;
+        }
+
+        /// <summary>The first attack's damage point, missile and range buffer, read in this one place. A normal weapon (a melee hit) and an instant one have no flight, whatever speed the data reads for them (the footman's missile speed reads 1500 in the game, the rifleman's hit came at its damage point, seen 12-13).</summary>
+        private static void ReadAttackTiming(object declared, UnitNumbers numbers)
+        {
+            numbers.AttackDamagePoint = Convert.ToSingle(Value(declared, "Attack1AnimationDamagePoint") ?? 0.0f);
+            var weapon = Value(declared, "Attack1WeaponType");
+            var kind = weapon == null ? 0 : Convert.ToInt32(weapon);
+            numbers.AttackMissileSpeed = kind == 0 || kind == 1 ? 0.0f : Convert.ToSingle(Value(declared, "Attack1ProjectileSpeed") ?? 0.0f);
+            numbers.AttackLaunchY = Convert.ToSingle(Value(declared, "ProjectileLaunchY") ?? 0.0f);
+            numbers.AttackRangeBuffer = Convert.ToSingle(Value(declared, "Attack1RangeMotionBuffer") ?? 250.0f);
         }
 
         /// <summary>Whether an attack type read from object data is magic.</summary>
@@ -372,9 +385,36 @@ namespace Moonwell
             return found;
         }
 
-        /// <summary>A property's value by name, from the most derived class that declares it; null when none does.</summary>
+        /// <summary>Whether an object is a Fields class nested in a kind base, or one derived from it.</summary>
+        private static bool IsFieldsOf(object fields, Type kindBase)
+        {
+            for (var type = fields.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.DeclaringType == kindBase && type.Name == "Fields")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>A declared value by property name, from the most derived class that declares it, of the Fields it is or of the Default of the object it is; null when none does.</summary>
         private static object? Value(object declared, string name)
         {
+            if (!(declared.GetType().DeclaringType != null && declared.GetType().Name == "Fields"))
+            {
+                for (var type = declared.GetType(); type != null; type = type.BaseType)
+                {
+                    var own = type.GetProperty("Default", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+                    if (own != null)
+                    {
+                        declared = own.GetValue(declared)!;
+                        break;
+                    }
+                }
+            }
+
             for (var type = declared.GetType(); type != null; type = type.BaseType)
             {
                 var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);

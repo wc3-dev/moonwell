@@ -21,7 +21,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<float>("usca");
+                    return lastScale;
                 }
 
                 if (IsGone || scaleKnown)
@@ -51,7 +51,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("usca", value);
                     return;
                 }
 

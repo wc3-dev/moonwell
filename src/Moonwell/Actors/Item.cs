@@ -41,35 +41,27 @@ namespace Moonwell
         [LocalSafe]
         public int TypeId { get; internal set; }
 
-        /// <summary>The default object of the item's type, as Unreal's class default object: the values its class declares (a type no class of the map's declares, its values as World Editor made them, standard where World Editor left them), the same whatever this item's are now and once it is gone. One per type, shared by its items, with no handle; it is gone, so its live actions do nothing.</summary>
+        /// <summary>The default of the item's type, as Unreal's class default object: the values its class declares (a type no class of the map's declares, its values as World Editor made them, standard where World Editor left them), the same whatever this item's are now and once it is gone. Values only, not an item. One per type, shared by its items. For a class of Moonwell.Objects, its kind base types it with every field of the kind (<c>StandardItem.Fields</c>).</summary>
         [LocalSafe]
-        public Item Default => ObjectTypes.DefaultOf(this, DeclaredTypeId);
+        public ItemDefault Default => ObjectTypes.DefaultOf(this, DeclaredTypeId);
+
+        /// <summary>The default of an item type as <c>Item.DefaultOf&lt;Flask&gt;()</c> gives it: the values the class declares, the same as the Default of each of its items. One per class, made on first use by the class's maker. A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
+        [LocalSafe]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        public static ItemDefault DefaultOf<T>()
+            where T : Item, new()
+        {
+            return (ItemDefault)ObjectTypes.DefaultOf<T>();
+        }
 
         /// <summary>The id of the type whose declared values the item reads: its type id, else, while its constructor runs, the id its class is registered with, else 0.</summary>
         internal int DeclaredTypeId => TypeId != 0 ? TypeId : ObjectTypes.IdOfClass(this);
 
-        /// <summary>The value the item's type declares for a field, which a shared member reads when the item has no handle (in its constructor, and on a default object). Here, the value the build wrote for the map; the standard classes read their own declared values on .NET.</summary>
+        /// <summary>The default a class of Moonwell.Objects gives, which its kind base overrides; null for any other class, whose default is read from the type id. Not for a map's code.</summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual T DeclaredValue<T>(string field)
+        protected internal virtual ItemDefault? DeclaredDefault()
         {
-            // The build has no world; the classes it reads override this.
-#if MOONWELL_LUA
-            if (Runtime.World == null)
-#else
-            if (!Runtime.HasWorld)
-#endif
-            {
-                return default(T)!;
-            }
-
-            var value = Runtime.World.TypeValue(DeclaredTypeId, field);
-            return value == null ? default(T)! : (T)value;
-        }
-
-        /// <summary>Declares the value of a field for the item's class, which a shared member does when it is set with no handle. Here, nothing: in the game the values are the build's; the standard classes keep them on .NET.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual void Declare(string field, object value)
-        {
+            return null;
         }
 
         // The instance fields are internal, not private, as a map's subclass may name a field of its own the same (see Scope).
@@ -211,7 +203,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<int>("iuse");
+                    return lastCharges;
                 }
 
                 if (IsGone)
@@ -240,7 +232,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("iuse", value);
                     return;
                 }
 
@@ -261,7 +252,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<string>("unam") ?? string.Empty;
+                    return string.Empty;
                 }
 
                 return IsGone ? string.Empty : Runtime.World.ItemNameOf(Handle);
@@ -271,7 +262,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("unam", value);
                     return;
                 }
 

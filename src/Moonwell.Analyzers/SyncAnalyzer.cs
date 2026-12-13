@@ -216,7 +216,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             {
                 ReportLocal(context, operation);
             }
-            else if (IsMachineLocal(member, write) && !IsPlainWrite(operation, member) && !DeclaredName(operation, member, write))
+            else if (IsMachineLocal(member, write) && !IsPlainWrite(operation, member))
             {
                 // 0.2.2's Name read the declared name outside the constructor too; the message says where it is now.
                 var declared = member is IPropertySymbol { Name: "Name" } && IsRuntime(member) && member.ContainingType.Name == "Unit" ? "; the declared name is Default.Name" : string.Empty;
@@ -409,69 +409,6 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         private static bool IsNamed(INamedTypeSymbol? type, string fullName) =>
             type != null && type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == "global::" + fullName;
 
-        /// <summary>
-        /// Whether a read of a unit's name (not a hero's proper name, which has no declared value) is the declared one, the same on every machine: in a declared class's
-        /// constructor on the object itself, or on a default object (<c>….Default</c> or <c>Unit.Default&lt;T&gt;()</c>).
-        /// A copy of a default object in a variable is not known to be one.
-        /// </summary>
-        private bool DeclaredName(IOperation operation, ISymbol member, bool write)
-        {
-            if (write || member is not IPropertySymbol { Name: "Name" } property || !IsRuntime(property)
-                || operation is not IPropertyReferenceOperation { Instance: { } instance })
-            {
-                return false;
-            }
-
-            if (instance is IInstanceReferenceOperation reference)
-            {
-                // In a pattern the input is what the pattern tests, which is the object itself only for this is { Name: ... }.
-                return (reference.ReferenceKind != InstanceReferenceKind.PatternInput || PatternInput(operation) is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance })
-                    && InDeclaredConstructor(operation);
-            }
-
-            return instance switch
-            {
-                IPropertyReferenceOperation { Property: { Name: "Default", IsStatic: false } defaults } => IsRuntimeObject(defaults.ContainingType),
-                IInvocationOperation { TargetMethod: { Name: "Default", IsGenericMethod: true } method } => IsRuntime(method),
-                _ => false,
-            };
-        }
-
-        /// <summary>
-        /// The value a property pattern's member is read on: the value an is, a switch or a switch expression tests, when
-        /// the property pattern is at the top of the pattern; null when it is nested (in a list, a position or another
-        /// property pattern), whose input is a part of that value.
-        /// </summary>
-        private static IOperation? PatternInput(IOperation member)
-        {
-            var up = member.Parent;
-            if (up is not IPropertySubpatternOperation)
-            {
-                return null;
-            }
-
-            up = up.Parent;
-            if (up is not IRecursivePatternOperation)
-            {
-                return null;
-            }
-
-            up = up.Parent;
-            while (up is IBinaryPatternOperation or INegatedPatternOperation)
-            {
-                up = up.Parent;
-            }
-
-            var value = up switch
-            {
-                IIsPatternOperation test => test.Value,
-                ISwitchExpressionArmOperation { Parent: ISwitchExpressionOperation choice } => choice.Value,
-                IPatternCaseClauseOperation { Parent: ISwitchCaseOperation { Parent: ISwitchOperation choice } } => choice.Value,
-                _ => null,
-            };
-            return value == null ? null : Unwrap(value);
-        }
-
         // nameof(Name) names the member without reading it, or running what reading it would.
         private static bool InNameOf(IOperation operation)
         {
@@ -502,12 +439,6 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
 
         private bool IsRuntime(ISymbol member) =>
             runtime != null && SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, runtime);
-
-        /// <summary>Whether an operation is in the body of an instance constructor of a declared class, and not in a lambda or local function there, which may run later.</summary>
-        private static bool InDeclaredConstructor(IOperation operation) =>
-            ConstructorAround(operation) is { } constructor && !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)
-            && operation.SemanticModel!.GetDeclaredSymbol(constructor)?.ContainingType is { } type
-            && DeclaredAnalyzer.IsDeclared(type);
 
         /// <summary>The constructor whose body an operation is in, and not a lambda or local function there, which may run later.</summary>
         private static ConstructorDeclarationSyntax? ConstructorAround(IOperation operation)

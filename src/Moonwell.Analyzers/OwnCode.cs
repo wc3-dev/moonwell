@@ -788,7 +788,7 @@ public sealed partial class SyncAnalyzer
 
         /// <summary>
         /// The first value in code, read outside a block, that may differ between machines, as the code names it: a
-        /// [MachineLocal] member or field (a unit's declared name on a default object aside); a member of Moonwell's own
+        /// [MachineLocal] member or field; a member of Moonwell's own
         /// code that gives one back; a field or auto-property given such a value, or written inside a block; a local given
         /// such a value. Null when it reads none.
         /// </summary>
@@ -797,8 +797,7 @@ public sealed partial class SyncAnalyzer
             var local = code switch
             {
                 IInvocationOperation call => LocalValue(call.TargetMethod, seen),
-                // A unit's declared name, read on its type's default object, is the same on every machine (DeclaredName).
-                IPropertyReferenceOperation property when !IsWritten(property) => !DeclaredName(property, property.Property, false) && LocalValue(property.Property, seen),
+                IPropertyReferenceOperation property when !IsWritten(property) => LocalValue(property.Property, seen),
                 IFieldReferenceOperation field when !IsWritten(field) => LocalValue(field.Field, seen),
                 ILocalReferenceOperation variable when !IsWritten(variable) => LocalVariable(variable.Local, seen),
                 _ => false,
