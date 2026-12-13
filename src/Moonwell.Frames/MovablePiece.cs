@@ -177,6 +177,9 @@ namespace Moonwell
             FramesSystem.GameUiOf(player).Held();
         }
 
+        /// <summary>The minimap's own place, its bottom left corner from the bottom left of the 4:3 area, in the game's units: measured from a picture of the game's own minimap in a window 1900 by 1013 (left 290 px of the area's 274.65 px start, bottom 11.8 px up, at 1688.3 px to the unit), the same in classic and Reforged graphics; not checked in other windows.</summary>
+        internal const float MinimapLeft = 0.0091f, MinimapBottom = 0.0070f;
+
         /// <summary>Reads the size the game gave the piece, once, before this machine moves it.</summary>
         private void Capture()
         {
@@ -191,10 +194,10 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Gives the piece back its own place, size and scale in the game and ties it to no frame (since 0.44.0): what Fill and Attach
+        /// Gives the piece back its own place, size and scale in the game and ties it to no frame (since 0.45.0): what Fill and Attach
         /// and Scale did is undone, Scale reads 1, and the game places the piece as it does its HUD at the start (auto position
         /// is let on, as nothing can ask the game for a frame's points). The size is the one read before the first move here,
-        /// and the minimap's is its own drawn size, given a moment after. It happens by itself when every frame the piece is
+        /// and the minimap's is its own drawn size, given a moment after, at its own place, which is given as points of its own. It happens by itself when every frame the piece is
         /// tied to has ended. A piece moved again after a reset moves from its own place. Not inside Local.For.
         /// </summary>
         public void Reset()
@@ -216,6 +219,12 @@ namespace Moonwell
                 {
                     moved = false;
                     world.ClearFramePoints(frames[0]);
+                    if (minimap)
+                    {
+                        // Auto position on does not place a minimap moved with Fill: it stayed black with a stray dot (seen 12-13). It is put at its own place, as seen in a window 1900 by 1013, from the bottom left of the 4:3 area.
+                        world.PinFrame(frames[0], (int)FramePoint.BottomLeft, MinimapLeft, MinimapBottom);
+                    }
+
                     if (drawnWidth <= 0.0f && firstWidth > 0.0f && firstHeight > 0.0f)
                     {
                         world.SizeFrame(frames[0], firstWidth, firstHeight);

@@ -291,7 +291,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   object initializer's lines does not matter and a bound that widens later gives the asked value back: `Value` of a
   `ProgressBar` and a `Slider` (within `Min` and `Max`), `ScrollLine` of a `Label` (within its lines), `Index` of an
   `AnimatedImage` (within its `Frames`) and `First` of a `ScrollList<T>` (within its `Items` and `Rows`).
-  `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 (since 0.44.0).
+  `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 (since 0.45.0).
 - `TextArea` shows lines (`Text`, `AddLine`), the last one added at the bottom; `ProgressBar` draws its `Texture` over
   the share of its width that `Value` is of `Min` to `Max`: the fill is as high as the bar, and its width is the share of
   the bar's `Width`, or of the frame it covers with `Fill` (or that frame covers), whose new size it follows (the game
@@ -326,7 +326,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   added: a row left to right, a column top to bottom, a grid in cells (`Columns`, `CellWidth`, `CellHeight`), with `Gap`
   between and `Padding` around; when one ends the rest close up. Their frames' sizes are the map's. A container's own
   `Width` and `Height` are the map's too when it sets them, but one it does not set (0) is taken from what it lays out
-  (since 0.44.0), as the game draws none of the frames in a frame of no size: a row is the widths of its frames and the
+  (since 0.45.0), as the game draws none of the frames in a frame of no size: a row is the widths of its frames and the
   `Gap`s between them, with `Padding` at both ends, by its tallest frame; a column the same turned; a grid is `Columns`
   cells across and as many lines as its frames take, with `Gap`s and `Padding` round them. Each side is taken apart, so
   `Width` set and no `Height` takes only the height, and setting a side back to 0 gives it back to the frames. It follows
@@ -397,11 +397,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   ties itself to a piece with `Attach` too: `label.Attach(FramePoint.Bottom, player.GameUi().Minimap, FramePoint.Top)`,
   with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. Moving the chat
   and the game's messages is not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
-  `Reset()` (since 0.44.0) on a piece that moves (the minimap, the buttons, the selection icons; `Portrait.Reset()` for
+  `Reset()` (since 0.45.0) on a piece that moves (the minimap, the buttons, the selection icons; `Portrait.Reset()` for
   the portrait) puts it back: it ties it to no frame, gives it the size it had before its first move on that machine
   (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
-  places it again, as nothing can ask the game for a frame's points. When other pieces are still moved they are tied
-  again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
+  places it again, as nothing can ask the game for a frame's points. The game does not place a minimap moved with `Fill`
+  by itself (seen 12-13: a black box with a stray dot), so the minimap is given points of its own, its bottom left at
+  0.0091 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
+  (not checked in other windows). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
   does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
   That the game places a piece it is let place again, and when, is not checked in the game.
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log

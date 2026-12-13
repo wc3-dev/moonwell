@@ -157,17 +157,29 @@ namespace Moonwell.Testing
             var empty = Screen.Add(new GameButton { Hotkey = "W" }, Game.Instance);
             button.Follow(Player.One, 0);
             empty.Follow(Player.One, 5);
+            // The game shows a command button only where the card has one, which the fake world is told.
+            var card = frames.GameFrames["origin 1 0"];
+            var card5 = frames.GameFrames["origin 1 5"];
+            var order = Screen.Add(new GameButton { Hotkey = "A" }, Game.Instance);
+            order.Follow(Player.One, 3);
+            card.Shown = false;
+            card5.Shown = false;
+            frames.GameFrames["origin 1 3"].Shown = false;
             world.Advance(0.06f);
             Expect.Equal(false, frames.FrameOf(button.HotkeyLabel.Handle!).Shown, "nothing selected: no hotkey");
             Expect.Equal(false, frames.FrameOf(button.CountLabel.Handle!).Shown, "no count");
             Expect.Equal(false, frames.FrameOf(button.Sweep.Handle!).Shown, "no sweep");
             world.PlayerSelects(unit.Handle, 0);
+            card.Shown = true;
+            frames.GameFrames["origin 1 3"].Shown = true;
             world.Advance(0.06f);
+            Expect.Equal(true, frames.FrameOf(order.HotkeyLabel.Handle!).Shown, "a place the game shows a button on, an order and no ability: the hotkey shows");
             Expect.Equal(true, frames.FrameOf(button.HotkeyLabel.Handle!).Shown, "an ability on the place: the hotkey");
             Expect.Equal(true, frames.FrameOf(button.CountLabel.Handle!).Shown, "the count");
             Expect.Equal(true, frames.FrameOf(button.Sweep.Handle!).Shown, "the sweep");
             Expect.Equal(false, frames.FrameOf(empty.HotkeyLabel.Handle!).Shown, "a place with no ability: none");
             world.PlayerSelects(unit.Handle, 0, false);
+            card.Shown = false;
             world.Advance(0.06f);
             Expect.Equal(false, frames.FrameOf(button.HotkeyLabel.Handle!).Shown, "deselected: hidden again");
         }
