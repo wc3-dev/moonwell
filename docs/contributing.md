@@ -87,11 +87,24 @@ the copy where it is, fails, and says where it is and the command that puts it b
 the file (`hd=0 -> hd=2`) as `preferences:` lines before its verdict. A file that did not exist is left as the game made it,
 and that is said. `PreferencesTests` fakes the game and the files' states, so none of this starts a game.
 
-`--capture <start>` (or `GameRunOptions.Capture`, repeatable) saves a PNG of the game's own window, never of the screen, when the
-run's file gets a line that starts with it: beside the run's file, as `run.<start>.png` (`run.txt` and `--capture "shot a"` give
-`run.shot_a.png`), one for each start, taken on the turn the line is seen. The run prints a `capture:` line for each before its
-verdict, and says when no line started with a stage, when the window gave no picture, and when the picture is all black, as a hidden
-desktop's is. Not checked in the game.
+`--capture <start>` (or `GameRunOptions.Capture`, repeatable) saves a picture of the game when the run's file gets a line that starts
+with it: beside the run's file, as `run.<start>.<ext>` (`run.txt` and `--capture "shot a"` give `run.shot_a.png`), one for each start,
+taken on the turn the line is seen. How it is taken is `--capture-by` (`GameRunOptions.CaptureBy`). `window` is a picture of the game's own
+window (`PrintWindow`), never of the screen; on a hidden desktop it is the window's frame around a black inside (game facts), so the
+default for `--hidden` is `key`: the game's own screenshot key (Print Screen, scan code 0x137) is posted to the game's window by message,
+as the runner's other keys are (never pressed on the user's desktop), and the new file the game writes to
+`Documents\Warcraft III\ScreenShots` (the `--docs` folder; png, jpg, tga or what appears, found by watching the folder, up to
+`--capture-wait` seconds, 10 by default) is moved beside the run's file under the stage's name. Files that were in the folder stay,
+and a `ScreenShots` folder the game made for the run is removed again once empty. Without `--hidden` the default stays `window`.
+Whether the game's screenshot key works in every graphics mode is not known (seen once, Reforged graphics).
+
+The run prints a `capture:` line for each before its verdict, with the file's size in bytes and in pixels (read from the header: png,
+jpg, bmp, tga), and says when no line started with a stage, when no file or window came, when a window picture is black inside the
+window's client area (the frame is not judged), and when a picture is the same as an earlier one (the client area's pixels for a window
+picture, the file's bytes for a screenshot). A run whose pictures show nothing, that is none saved, all of them blank, or all one picture,
+says so plainly and FAILS, as a window size not reached does; `--allow-blank-captures` still says it and passes. A screenshot file's pixels
+are not read, so a blank one is found only as being identical to another. Not checked in the game for the window picture;
+`GameRunScreenshotTests` covers the key's message, the folder watching, naming, cleanup and report without the game.
 
 Every run that may change `War3Preferences.txt` holds one lock file around it, `%LOCALAPPDATA%\Moonwell\War3Preferences.lock`
 (`--lock <file>` or `GameRunOptions.PreferencesLockFile` for another), the same for every project's runs: a run that finds it held

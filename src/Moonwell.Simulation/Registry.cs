@@ -93,6 +93,99 @@ namespace Moonwell
                     Call("BuffDisplay", type, ids[i], ObjectTypes.FourCC(carrier));
                 }
             }
+
+            RegisterChannelOrders(registered, ids);
+        }
+
+        /// <summary>
+        /// The base order of each Channel class of the map, as the build gives it (<see cref="Moonwell.Build.ChannelOrders"/>): the one the class
+        /// puts, else a string of its own, none that another class puts or a stock ability of the map's names carries. The fake casts the
+        /// ability whose order a unit is given, and <c>unit.Order&lt;T&gt;()</c> reads the order registered for the class.
+        /// </summary>
+        private static void RegisterChannelOrders(List<Type> registered, List<int> ids)
+        {
+            var orders = new Dictionary<int, string>();
+            var unset = new List<string>();
+            var unsetIds = new Dictionary<string, int>(StringComparer.Ordinal);
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < registered.Count; i++)
+            {
+                var type = registered[i];
+                if (KindOf(type) != "ability" || type.IsAbstract)
+                {
+                    continue;
+                }
+
+                var made = ObjectTypes.AbilityMaker(ids[i])?.Invoke();
+                if (made == null)
+                {
+                    continue;
+                }
+
+                if (!IsDeclared(type))
+                {
+                    var stock = ObjectNumbers.OrderOf(made);
+                    if (stock.Length > 0)
+                    {
+                        taken.Add(stock);
+                        ObjectTypes.AbilityOrder(ids[i], stock);
+                    }
+
+                    continue;
+                }
+
+                if (!RootIsChannel(type))
+                {
+                    continue;
+                }
+
+                var put = (IReadOnlyDictionary<string, object?>)KindBaseOf(type)!.GetProperty("Declared", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(made)!;
+                var sets = false;
+                foreach (var key in put.Keys)
+                {
+                    sets |= key == "Ncl6" || key.StartsWith("Ncl6:", StringComparison.Ordinal);
+                }
+
+                if (sets)
+                {
+                    var own = ObjectNumbers.BaseOrderOf(made);
+                    orders[ids[i]] = own;
+                    taken.Add(own);
+                }
+                else
+                {
+                    var name = type.FullName!.Replace('+', '.');
+                    unset.Add(name);
+                    unsetIds[name] = ids[i];
+                }
+            }
+
+            var given = Moonwell.Build.ChannelOrders.Assign(unset, taken, new List<string>());
+            foreach (var entry in given)
+            {
+                orders[unsetIds[entry.Key]] = entry.Value;
+            }
+
+            ObjectNumbers.ChannelOrders = orders;
+            foreach (var entry in orders)
+            {
+                ObjectTypes.AbilityOrder(entry.Key, entry.Value);
+            }
+        }
+
+        /// <summary>Whether a declared class's base chain reaches the standard Channel (ANcl).</summary>
+        private static bool RootIsChannel(Type type)
+        {
+            for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
+            {
+                var id = Argument(parent, StandardAttribute);
+                if (id != null)
+                {
+                    return id == "ANcl";
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Every standard class of Moonwell.Objects with its [Standard] id and maker, read once; empty without Moonwell.Objects.</summary>

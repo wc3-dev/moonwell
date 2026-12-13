@@ -483,6 +483,31 @@ namespace Moonwell.Testing
             Expect.Equal("off 1280 1280 100", fake.Blights[7], "the cleanse again");
         }
 
+        /// <summary>
+        /// The game's SetBlightRect changes the 128 tiles whose centre lies inside the rect (seen 12-13), so a rect of 64 on a tile
+        /// corner changed nothing. A rect blights, and cleanses, every tile it touches: its edges go out to the tile lines.
+        /// </summary>
+        public static void BlightRectTouchesTiles(FakeWorld world)
+        {
+            var fake = Flat();
+            var onCorner = Terrain.Blight(Bounds.FromCenter(new Vector2(1280f, 1280f), new Vector2(64f, 64f)), Game.Instance);
+            Expect.Equal("on 1152 1152 1408 1408", fake.Blights[0], "the four tiles round the corner");
+            Expect.Equal(4, fake.BlightTiles.Count, "four tiles changed");
+            Expect.True(Terrain.IsBlighted(1280f, 1280f), "the ground at the corner");
+            var before = world.Printed.Count;
+            Terrain.Cleanse(Bounds.FromCenter(new Vector2(1280f, 1280f), new Vector2(64f, 64f)), Game.Instance);
+            Expect.Equal("off 1152 1152 1408 1408", fake.Blights[1], "the same tiles taken off");
+            Expect.Equal(0, fake.BlightTiles.Count, "none left");
+            Expect.True(!Terrain.IsBlighted(1280f, 1280f), "the corner is clean");
+            Expect.Equal(before, world.Printed.Count, "no report: the centre is clean");
+            onCorner.End();
+
+            Terrain.Blight(Bounds.FromCenter(new Vector2(1344f, 1344f), new Vector2(64f, 64f)), Game.Instance);
+            Expect.Equal("on 1280 1280 1408 1408", fake.Blights[fake.Blights.Count - 1], "a rect inside one tile asks for that tile");
+            Terrain.Blight(Bounds.FromCorners(new Vector2(1500f, 1500f), new Vector2(1700f, 1530f)), Game.Instance);
+            Expect.Equal("on 1408 1408 1792 1536", fake.Blights[fake.Blights.Count - 1], "edges out to the tile lines, a thin rect too");
+        }
+
         /// <summary>A cleanse whose centre stays blighted (a building's blight) is reported.</summary>
         public static void CleanseReported(FakeWorld world)
         {

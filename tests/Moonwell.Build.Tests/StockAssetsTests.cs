@@ -92,6 +92,39 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void Classic_does_not_write_a_path_the_classic_storage_lacks()
+        {
+            var lacking = built.Standard.ClassicValue("hfoo", "umdl", null)!;
+            var stock = new StockAssets(null) { Holds = path => !string.Equals(path, lacking, StringComparison.OrdinalIgnoreCase) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            var units = Read(staged, Kind.Unit, "war3mapSkin.w3u");
+            Assert.Null(units.Original.Single(entry => entry.BaseId == "hfoo").Find("umdl", 0));
+            Assert.Equal(@"war3.w3mod:" + built.Standard.ClassicValue("hfoo", "uspa", null), TextOf(units, "hfoo", "uspa"));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_of_a_list_only_the_paths_the_classic_storage_lacks()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = path => !path.EndsWith("FlameStrike2.mdl", StringComparison.OrdinalIgnoreCase) });
+
+            Assert.Equal(
+                @"war3.w3mod:Abilities\Spells\Human\FlameStrike\FlameStrike1.mdl,war3.w3mod:Abilities\Spells\Human\FlameStrike\FlameStrike.mdl",
+                TextOf(Read(staged, Kind.Ability, "war3mapSkin.w3a"), "ACfs", "asat"));
+        }
+
+        [InstallFact]
+        public void Classic_holds_what_the_games_classic_storage_has()
+        {
+            using var game = GameFiles.Open(GameInstall.Require(null));
+            var holds = StockAssets.ClassicHolds(game);
+
+            Assert.True(holds(@"units\human\Footman\Footman"));
+            Assert.False(holds(built.Standard.ClassicValue("ctoi", "ifil", null)!));
+        }
+
+        [Fact]
         public void A_number_that_is_no_stock_assets_value_fails_the_build()
         {
             Assert.Null(StockAssets.Of(0, null, "Sample.Map"));

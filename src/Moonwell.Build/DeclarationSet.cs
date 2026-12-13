@@ -10,11 +10,13 @@ namespace Moonwell.Build
     /// The shared fields the map's code reads of a type's default object, by kind (<c>unit</c>, <c>hero</c>, <c>item</c>): the field ids
     /// whose live members' getters the map's assembly names, when it reads <c>Default</c>; empty when it does not.
     /// </param>
+    /// <param name="Warnings">What the build says of the declarations, a line each (no Base Order ID is left for a Channel class); none when null.</param>
     public sealed record DeclarationSet(
         IReadOnlyList<DeclaredObject> Objects,
         IReadOnlyDictionary<string, string> StandardClassIds,
         IReadOnlyList<UsedClass> Used,
         string Support,
         HeroBonus Bonus,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> TypeFields);
+        IReadOnlyDictionary<string, IReadOnlyList<string>> TypeFields,
+        IReadOnlyList<string>? Warnings = null);
 }

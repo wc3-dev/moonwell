@@ -264,6 +264,12 @@ namespace Moonwell.Build
             return StandardLevelCount(kind, root);
         }
 
+        /// <summary>The number of levels an object has: the count a class put, else the standard object's.</summary>
+        internal int LevelsOf(string kind, string root, IReadOnlyDictionary<string, object?> declared)
+        {
+            return LevelCount(kind, root, declared);
+        }
+
         // The number of levels the standard object has; 0 for a kind without levels, or none given.
         private int StandardLevelCount(string kind, string root)
         {

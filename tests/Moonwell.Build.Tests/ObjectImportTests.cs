@@ -132,6 +132,64 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_hero_with_a_changed_level_is_imported_as_a_set_of_ulev_and_builds()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                var hero = file.AddCustom("Hpal", "H000");
+                hero.Set("unam", 0, 0, new FieldValue.Text("Veteran"));
+                hero.Set("ulev", 0, 0, new FieldValue.Int(4));
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 1 of 1 objects are C# classes in Objects", log.ToString());
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Contains("Default.Set(\"ulev\", 4);", units);
+            Assert.DoesNotContain("Level = 4;", units);
+
+            Build(project);
+
+            Assert.Equal(new FieldValue.Int(4), Entry(Path.Combine(project, "build", "Sample"), Kind.Unit, "H000").Find("ulev", 0)!.Value);
+        }
+
+        [Fact]
+        public void the_objects_a_build_adds_to_a_map_are_skipped_and_counted()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Unit, file =>
+            {
+                file.AddCustom("hfoo", "h000").Set("unam", 0, 0, new FieldValue.Text("Captain"));
+                file.AddCustom("hfoo", "hMp0").Set("unam", 0, 0, new FieldValue.Text("Pathing helper"));
+                file.AddCustom("hfoo", "hMpb").Set("unam", 0, 0, new FieldValue.Text("Pathing helper"));
+                file.AddCustom("hfoo", "hMWd").Set("unam", 0, 0, new FieldValue.Text("Dummy (Moonwell)"));
+            });
+            Add(map, Kind.Ability, file =>
+            {
+                foreach (var id in new[] { "AMWf", "AMWd", "AMWa", "AMWs" })
+                {
+                    file.AddCustom("AHbz", id).Set("anam", 0, 0, new FieldValue.Text("Moonwell's"));
+                }
+            });
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 1 of 1 objects are C# classes in Objects", log.ToString());
+            Assert.Contains("moonwell: skipped 7 objects Moonwell's build adds to a map (AMWa, AMWd, AMWf, AMWs, hMWd, hMp0, hMpb)", log.ToString());
+            var units = File.ReadAllText(Path.Combine(project, "Objects", "Units.cs"));
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(units, "public sealed class"));
+            Assert.False(File.Exists(Path.Combine(project, "Objects", "Abilities.cs")));
+            Assert.False(File.Exists(Path.Combine(map, "war3map.w3a")));
+
+            Build(project);
+        }
+
+        [Fact]
         public void an_empty_choice_and_an_emptied_reference_come_across_as_none_and_clear_and_build_back_empty()
         {
             var project = Project();

@@ -112,6 +112,20 @@ namespace Moonwell.Build
                 }
             }
 
+            // The objects a Moonwell build adds to a map (the pathing helpers, the store of player files, the stat bonuses, the caster dummy) are
+            // the build's, not the author's: a map Moonwell built holds them, and the import leaves them out, as the next build adds them again
+            // (and refuses a source map that defines their ids).
+            var added = objects.Where(one => IsAddedByBuild(one.Kind, one.Id)).ToList();
+            foreach (var one in added)
+            {
+                foreach (var (file, entry) in one.Entries)
+                {
+                    file.Remove(entry);
+                }
+
+                objects.Remove(one);
+            }
+
             var namespaceName = project.Name + ".Objects";
             var taken = new HashSet<string>(StringComparer.Ordinal);
             var classes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -238,6 +252,21 @@ namespace Moonwell.Build
             }
 
             log.WriteLine($"moonwell: {converted} of {objects.Count} objects are C# classes in {Folder}");
+            if (added.Count > 0)
+            {
+                log.WriteLine($"moonwell: skipped {added.Count} objects Moonwell's build adds to a map ({string.Join(", ", added.Select(one => one.Id).Order(StringComparer.Ordinal))}), which the next build adds again");
+            }
+        }
+
+        // Whether an object is one Moonwell's build adds to every map that needs it, by its kind and id.
+        private static bool IsAddedByBuild(Kind kind, string id)
+        {
+            return kind switch
+            {
+                Kind.Unit => id == DummyType.Id || PathingTypes.Ids.Contains(id),
+                Kind.Ability => id == FileStore.Id || BonusAbilities.Objects.Any(bonus => bonus.PinnedId == id),
+                _ => false,
+            };
         }
 
         // The game's tables the map folder replaces with its own (Units\UnitData.slk and the others under Units and Doodads), by the paths it has them.

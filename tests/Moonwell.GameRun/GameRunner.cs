@@ -88,9 +88,27 @@ public sealed record GameRunOptions
     /// <summary>
     /// The stages to take a picture of the game's window at: when the run's file gets a line that starts with a stage's start, one
     /// picture is saved beside the run's file (<see cref="CaptureStage.PathFor"/>). None by default. Taken of the game's own window
-    /// only; on a hidden desktop the game's picture is black inside its frame (game facts), which the run says.
+    /// only; on a hidden desktop the game's picture is black inside its frame (game facts), which the run says; see <see cref="CaptureBy"/>.
     /// </summary>
     public IReadOnlyList<CaptureStage> Capture { get; init; } = Array.Empty<CaptureStage>();
+
+    /// <summary>
+    /// How the pictures of <see cref="Capture"/> are taken. <see cref="CaptureMethod.Auto"/> by default: on a hidden desktop the game's own
+    /// screenshot key, as a picture of the window is black inside its frame there (game facts), otherwise a picture of the window.
+    /// </summary>
+    public CaptureMethod CaptureBy { get; init; } = CaptureMethod.Auto;
+
+    /// <summary>Whether the pictures are taken by the game's own screenshot key: asked for, or automatic on a hidden desktop.</summary>
+    public bool CapturesByKey => CaptureBy == CaptureMethod.Key || (CaptureBy == CaptureMethod.Auto && Hidden);
+
+    /// <summary>How long to wait for the game's screenshot file after its key, for each picture (10 s by default).</summary>
+    public TimeSpan CaptureWait { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Whether a run whose pictures show nothing (none saved, all black inside the window, or all one picture) still passes. Off by default:
+    /// a run that asked for pictures and got none worth looking at fails.
+    /// </summary>
+    public bool AllowBlankCaptures { get; init; }
 
     /// <summary>Whether the launch tests play on a hidden desktop: only with MOONWELL_LAUNCH_HIDDEN=1.</summary>
     public static bool LaunchHidden => HiddenFrom(Environment.GetEnvironmentVariable("MOONWELL_LAUNCH_HIDDEN"));
@@ -181,15 +199,36 @@ public sealed record GameRunResult(
     /// <summary>What became of each stage asked to be captured (<see cref="GameRunOptions.Capture"/>), in the order given; empty when none was asked.</summary>
     public IReadOnlyList<CaptureResult> Captures { get; init; } = Array.Empty<CaptureResult>();
 
+    /// <summary>Whether a run whose pictures show nothing passes all the same (<see cref="GameRunOptions.AllowBlankCaptures"/>).</summary>
+    public bool AllowBlankCaptures { get; init; }
+
+    /// <summary>Why none of the pictures asked for is worth looking at (<see cref="CaptureReport.Nothing"/>); null when one is or none was asked for.</summary>
+    public string? CapturesShowNothing => CaptureReport.Nothing(Captures);
+
+    /// <summary>The lines to print for the pictures: one for each, and one that says plainly when they show nothing; empty when none was asked for.</summary>
+    public IReadOnlyList<string> CaptureLines
+    {
+        get
+        {
+            var lines = Captures.Select(picture => picture.Note).ToList();
+            if (CapturesShowNothing is { } nothing)
+            {
+                lines.Add($"THE PICTURES SHOW NOTHING: {nothing}");
+            }
+
+            return lines;
+        }
+    }
+
     /// <summary>What the run did to the settings file, as lines to print: a copy of an earlier run put back, and what the game changed in it; empty when nothing.</summary>
     public IReadOnlyList<string> PreferencesNotes { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// Whether the run passed: it is over, no line fails, every expected start has a line, the game was not resumed, and the settings file
-    /// the run kept is put back. What a map measures after a resume may be off, and the runner cannot tell whether it is, so such a run
+    /// the run kept is put back, and the pictures asked for show something (unless <see cref="AllowBlankCaptures"/>). What a map measures after a resume may be off, and the runner cannot tell whether it is, so such a run
     /// never passes.
     /// </summary>
-    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null && WindowMissed == null && Preferences is not { Ok: false };
+    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null && WindowMissed == null && (CapturesShowNothing == null || AllowBlankCaptures) && Preferences is not { Ok: false };
 
     /// <summary>The one line a person reads: PASS or FAIL, why, and the game's version.</summary>
     public string Verdict
@@ -219,7 +258,8 @@ public sealed record GameRunResult(
                 : "";
             var settings = Preferences is { Ok: false } kept ? "; " + kept.Message : "";
             var size = WindowMissed != null ? "; WINDOW SIZE NOT REACHED: " + WindowMissed : "";
-            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}{size}{settings}; game {GameVersion ?? "?"}";
+            var pictures = CapturesShowNothing is { } nothing ? $"; PICTURES SHOW NOTHING{(AllowBlankCaptures ? " (allowed)" : "")}: {nothing}" : "";
+            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}{size}{pictures}{settings}; game {GameVersion ?? "?"}";
         }
     }
 
@@ -398,7 +438,7 @@ public static class GameRunner
         var desktop = options.Hidden ? HiddenDesktop.Create() : null;
         var captures = new List<CaptureResult>();
         WindowSizing? sizing = null;
-        say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}{(options.Window is { } size ? $", the window's client set to {size}" : "")}; the run's file is {path}");
+        say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}{(options.Capture.Count > 0 ? (options.CapturesByKey ? ", pictures by the game's own screenshot key" : ", pictures of the window") : "")}{(options.Window is { } size ? $", the window's client set to {size}" : "")}; the run's file is {path}");
         try
         {
             sizing = Watch(options, map, say, watch, path, started, clock, desktop, preferences, captures);
@@ -424,7 +464,7 @@ public static class GameRunner
                 desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
                 $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
             }.OfType<string>());
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { Captures = FinishCaptures(options, captures), WindowNote = sizing?.Note, WindowMissed = sizing is { Held: false } ? sizing.Note : null };
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { Captures = FinishCaptures(options, captures), WindowNote = sizing?.Note, WindowMissed = sizing is { Held: false } ? sizing.Note : null, AllowBlankCaptures = options.AllowBlankCaptures };
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
@@ -438,6 +478,9 @@ public static class GameRunner
             }
 
             var lastOtherLook = TimeSpan.Zero;
+            var screenshots = options.Capture.Count > 0 && options.CapturesByKey
+                ? new ScreenshotCapture(options.Documents, () => game.PostKey(GameKey.Snapshot), options.CaptureWait, () => game.HasExited)
+                : null;
             var sizing = options.Window is { } wanted ? new WindowSizing(wanted, game.ReadWindow, game.SetWindowOuter, line => say("window: " + line)) : null;
             while (true)
             {
@@ -458,7 +501,7 @@ public static class GameRunner
                     say($"{elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s: the file holds {watch.Lines.Count} line(s), the last \"{watch.Lines.LastOrDefault()}\"");
                 }
 
-                TakePictures(options, game, watch.Lines, captures, say);
+                TakePictures(options, game, screenshots, watch.Lines, captures, say);
                 if (action == RunAction.Stop)
                 {
                     // A crashed game ends by itself and leaves its crash dialog open, in the job; it is given 2 s to show.
@@ -505,13 +548,14 @@ public static class GameRunner
                 Thread.Sleep(250);
             }
 
+            screenshots?.CleanUp();
             sizing?.Finish(clock.Elapsed);
             return sizing;
         }
     }
 
     // Takes the picture of each stage whose line has come and has none yet.
-    private static void TakePictures(GameRunOptions options, GameJob game, IReadOnlyList<string> lines, List<CaptureResult> captures, Action<string> say)
+    private static void TakePictures(GameRunOptions options, GameJob game, ScreenshotCapture? screenshots, IReadOnlyList<string> lines, List<CaptureResult> captures, Action<string> say)
     {
         foreach (var stage in options.Capture)
         {
@@ -520,7 +564,7 @@ public static class GameRunner
                 continue;
             }
 
-            var result = Picture(options, game, stage);
+            var result = CaptureReport.Judge(screenshots != null ? screenshots.Take(stage, options.FilePath) : Picture(options, game, stage), captures);
             say(result.Note);
             captures.Add(result);
         }
@@ -539,9 +583,17 @@ public static class GameRunner
         {
             var path = stage.PathFor(options.FilePath);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            System.IO.File.WriteAllBytes(path, PngWriter.Encode(frame));
-            var black = frame.IsBlack ? "; it is all black" + (options.Hidden ? " (the game's picture on a hidden desktop is black inside its frame: game facts)" : " (a window in front of the game, or a game not drawing, can do that)") : "";
-            return new CaptureResult(stage, path, $"capture \"{stage.Start}\": saved {path} ({frame.Width}x{frame.Height}){black}");
+            var png = PngWriter.Encode(frame);
+            System.IO.File.WriteAllBytes(path, png);
+            var client = frame.Client is { } area ? $", its client area {area.Width}x{area.Height}" : "";
+            return new CaptureResult(stage, path, $"capture \"{stage.Start}\": saved {path} ({frame.Width}x{frame.Height} png{client}, {png.Length} bytes) of the window")
+            {
+                Bytes = png.Length,
+                Width = frame.Width,
+                Height = frame.Height,
+                Blank = frame.IsClientBlack,
+                Fingerprint = frame.ClientHash,
+            };
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {

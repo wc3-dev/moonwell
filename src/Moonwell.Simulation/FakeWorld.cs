@@ -399,6 +399,8 @@ namespace Moonwell
             StatsSystem.ShowTexts = true;
 #if !MOONWELL_LUA
             Stat.PutBackAsMade();
+            // The base orders a simulation's register step gave the map's Channel classes belong to that game only.
+            ObjectNumbers.ChannelOrders = new System.Collections.Generic.Dictionary<int, string>();
 #endif
             Runtime.ListenForCarriers();
             return world;

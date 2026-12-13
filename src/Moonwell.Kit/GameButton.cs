@@ -49,6 +49,9 @@ namespace Moonwell
 
         internal int? countValue;
 
+        /// <summary>Whether Kit's sweep, hotkey and count show: they hide while the place followed holds nothing.</summary>
+        internal bool partsShown = true;
+
         internal bool ticking;
 
         internal bool selected;
@@ -66,10 +69,18 @@ namespace Moonwell
             sweep = Add(new Image { Texture = Image.Blank });
             sweep.Fill(this);
             hotkeyLabel = Add(new Label { Alignment = FramePoint.TopRight });
-            hotkeyLabel.Fill(this);
+            SpanInside(hotkeyLabel);
             countLabel = Add(new Label { Alignment = FramePoint.BottomRight });
-            countLabel.Fill(this);
+            SpanInside(countLabel);
             Dress();
+        }
+
+        /// <summary>Spans a label across the button, in from its edges by the thickness of the selection frame, so a selected button's frame does not cover the text.</summary>
+        private void SpanInside(Label label)
+        {
+            var edge = ActionButton.EdgeThickness;
+            label.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, edge, -edge);
+            label.Attach(FramePoint.BottomRight, this, FramePoint.BottomRight, -edge, edge);
         }
 
         /// <summary>The button's look, Kit.Theme as it was made unless set: the hotkey's and count's colour, size and font. Set it before the button is added, as the sizes and font are read when the labels are made.</summary>
@@ -109,7 +120,7 @@ namespace Moonwell
         [LocalSafe]
         public bool IsItem => forItem;
 
-        /// <summary>The key's text in the top right corner, as Q; empty unless set. It only shows the key: the game's own button takes the key press.</summary>
+        /// <summary>The key's text in the top right corner, as Q; empty unless set. It only shows the key: the game's own button takes the key press. It, the count and the sweep hide while the place followed holds nothing (a command place with no ability of the selected unit and no button of the game's shown there, an item slot with no item, or nothing selected), and show again when it fills.</summary>
         [LocalSafe]
         public string Hotkey
         {
@@ -215,6 +226,11 @@ namespace Moonwell
                 return;
             }
 
+            if (!over)
+            {
+                Errors.Warn(this, ".Follow", new MoonwellException(Names.NameOf(this) + " is below the game's HUD, where the game's button draws over Kit's sweep, hotkey and count: add it with Screen.AddOver"));
+            }
+
             followed = player;
             forItem = item;
             at = place;
@@ -291,6 +307,7 @@ namespace Moonwell
             if (forItem)
             {
                 var held = unit?.ItemIn(at);
+                ShowParts(held != null);
                 if (held != null && held.Charges > 0)
                 {
                     SetCountText(held.Charges.ToString());
@@ -304,6 +321,7 @@ namespace Moonwell
             }
 
             var ability = unit == null ? null : OnCard(unit);
+            ShowParts(ability != null || GameShows());
             var left = ability == null ? 0.0f : ability.CooldownLeft;
             var id = ability == null ? 0 : ability.Id;
             if (id != totalOf)
@@ -334,6 +352,26 @@ namespace Moonwell
                 step = now;
                 sweep.Texture = ActionButton.SweepTexture(now);
             }
+        }
+
+        /// <summary>Whether the game shows its own command button on this place: a place the card fills with an order that is no ability (Move, Stop, Attack) has its button shown, and the unit's abilities alone would call it empty. Not checked in the game for a place the card leaves empty.</summary>
+        [InStep("a read of the game's button on this machine, given only to ShowParts, which shows or hides this button's own hotkey, count and sweep frames, drawing and nothing a map reads; it is local as GameButton's Read is")]
+        private bool GameShows()
+        {
+            return followed != null && FramesSystem.World.FrameShown(followed.GameUi().CommandButtons[at].Handle);
+        }
+
+        private void ShowParts(bool filled)
+        {
+            if (filled == partsShown)
+            {
+                return;
+            }
+
+            partsShown = filled;
+            sweep.Visible = filled;
+            hotkeyLabel.Visible = filled;
+            countLabel.Visible = filled;
         }
 
         private void SetCountText(string text)

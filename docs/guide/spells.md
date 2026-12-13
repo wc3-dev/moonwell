@@ -87,6 +87,28 @@ hero.AbilityOf<Execute>().ResetCooldown();
   }
   ```
 
+**Ordering a spell from code.**
+
+`unit.Order<T>()`, `unit.OrderAt<T>(x, y)` and `unit.OrderOn<T>(target)` give the unit the order of its own ability
+`T`, and answer as `Order`, `OrderAt` and `OrderOn` do; they are false, with no order given, when the unit lacks the
+ability or no order is known for it (a development build says which). A map needs no order string for its own spells.
+
+```csharp
+hero.OrderAt<Shockwave>(target.X, target.Y);
+hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
+```
+
+- The game orders an ability by its Base Order ID, and two Channel abilities of one unit that share one reach only
+  one of them from code: a point order to `"channel"` went to the later-added of the unit's abilities that took it, and
+  the other never cast (seen 12-13). So a Channel class of the map that sets no `BaseOrderID` gets one of its own from
+  the build, one of 157 of the game's order strings that took a point, a unit and an instant order and cast (a name,
+  from a hash of the class's name, taken in name order; none that a class of the map sets or a stock ability the code names
+  carries). A class that sets one keeps it. If the 157 run out the build warns which classes share one.
+- `OrderAt("channel", x, y)` no longer reaches a template spell of the map; use `OrderAt<T>`, or set `BaseOrderID =
+  "channel"` on the one class that is to have it. The standard abilities are ordered by class only when the map's code
+  names the class (`Human.Abilities.StormBolt`), as the build registers their orders for it.
+- A player's click uses the ability's button, whatever its order.
+
 ## Casting real spells
 
 A unit, or a player with no unit, casts any spell through a hidden dummy: a Storm Bolt from a hero's passive, a trap's
@@ -387,7 +409,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
 - `WorldImage` (since 0.35.0) is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
   height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
   alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
-  mask, ubersplat), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
+  mask, ubersplat; four overlapping images, one of each, drew in that order from the top, seen 12-12), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
   be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
   that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
   game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height below 0 is

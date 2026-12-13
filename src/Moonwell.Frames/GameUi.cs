@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Moonwell.Engine;
+using Moonwell.Hosting;
 
 namespace Moonwell
 {
@@ -300,6 +301,20 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Whether a piece of this player's HUD is moved on this machine, so the game's auto position stays off.</summary>
+        internal bool AnyMoved()
+        {
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                if ((pieces[i] is MovablePiece movable && movable.moved) || (pieces[i] is PortraitPiece portrait && portrait.moved))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Sets the HUD on this machine as the map left it, and starts setting again every second what the game puts back.</summary>
         internal void Held()
         {
@@ -322,13 +337,19 @@ namespace Moonwell
                 world.ShowFrame(hud.CardBlocker, false);
                 HudFrames.Off(world, hud.CardBlocker, true);
                 blockerOff = true;
+                var holder = false;
                 for (var i = 0; i < ItemButtons.Count; i++)
                 {
-                    if (Shows(ItemButtons[i]))
+                    if (ItemButtons[i].visible && (ItemButtons[i].overHud || ItemButtons[i].Tied))
                     {
-                        // With the HUD hidden the item buttons show only once their first holder is shown (seen 11-12).
-                        world.ShowFrame(hud.ItemHolders[0], true);
-                        break;
+                        // With the HUD hidden the item buttons show only once their first holder is shown (seen 11-12). That did not draw them in 3.0.1.24371: the four levels from a button up read hidden, and showing each of them did (seen 12-13).
+                        if (!holder)
+                        {
+                            holder = true;
+                            world.ShowFrame(hud.ItemHolders[0], true);
+                        }
+
+                        ShowAbove(world, hud.ItemChains[i]);
                     }
                 }
             }
@@ -351,6 +372,21 @@ namespace Moonwell
             for (var i = 0; i < pieces.Count; i++)
             {
                 pieces[i].Hold(this);
+            }
+        }
+
+        /// <summary>Shows an item button and each frame above it that the game reads as hidden, up to the first it reads as shown: with the HUD hidden an item button reads hidden four levels up, and draws once each is shown (seen 12-13, classic and Reforged).</summary>
+        private static void ShowAbove(IFramesWorld world, framehandle[] chain)
+        {
+            var hidden = 0;
+            while (hidden < chain.Length && !world.FrameShown(chain[hidden]))
+            {
+                hidden++;
+            }
+
+            for (var i = 0; i < hidden; i++)
+            {
+                world.ShowFrame(chain[i], true);
             }
         }
 
@@ -405,7 +441,10 @@ namespace Moonwell
             var list = new List<MovablePiece>();
             for (var i = 0; i < frames.Length; i++)
             {
-                list.Add(Keep(new MovablePiece(player, frames[i], hiddenByScale, false, holders[i])));
+                // A command button's place is the card's, four to a row from the top left; an item button's the inventory's, two to a row (measured, see MovablePiece).
+                var x = hiddenByScale ? 0.6180f + (i % 4) * 0.0433f : 0.5170f + (i % 2) * 0.0394f;
+                var y = hiddenByScale ? 0.0942f - (i / 4) * 0.0438f : 0.0811f - (i / 2) * 0.0385f;
+                list.Add(Keep(new MovablePiece(player, frames[i], hiddenByScale, false, holders[i], false, 0.0f, 0.0f, x, y, hiddenByScale ? 0.039f : 0.031f)));
             }
 
             return list;

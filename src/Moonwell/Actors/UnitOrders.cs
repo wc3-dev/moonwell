@@ -118,6 +118,57 @@ namespace Moonwell
             return taken;
         }
 
+        /// <summary>
+        /// Gives the unit the order of its own ability <typeparamref name="T"/>, with no place and no target, and returns the game's answer: the
+        /// order registered for the class (a Channel class of the map has a Base Order ID of its own, given by the build when it sets none), or a
+        /// stock ability's own. False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build
+        /// says which). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
+        /// </summary>
+        public bool Order<T>()
+            where T : Ability
+        {
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "Order");
+            return order != null && Order(order);
+        }
+
+        /// <summary>Gives the unit the order of its own ability <typeparamref name="T"/> to a place, as <c>Order&lt;T&gt;()</c> does.</summary>
+        public bool OrderAt<T>(float x, float y)
+            where T : Ability
+        {
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "OrderAt");
+            return order != null && OrderAt(order, x, y);
+        }
+
+        /// <summary>Gives the unit the order of its own ability <typeparamref name="T"/> on a unit, an item or a destructable, as <c>Order&lt;T&gt;()</c> does.</summary>
+        public bool OrderOn<T>(Widget target)
+            where T : Ability
+        {
+            var order = OrderOfOwn(ObjectTypes.IdOf<T>(), "OrderOn");
+            return order != null && OrderOn(order, target);
+        }
+
+        /// <summary>The order string of an ability the unit has (a non-generic helper: the compiler to Lua calls a private generic method as a global); null once the unit is gone, when it lacks the ability or when no order is known.</summary>
+        private string? OrderOfOwn(int id, string label)
+        {
+            if (IsGone)
+            {
+                return null;
+            }
+
+            if (!HasAbility(id))
+            {
+                return null;
+            }
+
+            var order = ObjectTypes.OrderFor(id);
+            if (order == null)
+            {
+                Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the build registers the map's own abilities and, when its code orders by class, the standard ones it names");
+            }
+
+            return order;
+        }
+
         /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again, which runs <c>OnOrdered</c> again and counts as given by code when it was, so full control does not take it for a player's (a smart reads as smart and comes back as one, seen 12-06; an order the game read under another id than the one given would not be known, and would count as a player's); of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>
         public bool Queue(string order)
         {

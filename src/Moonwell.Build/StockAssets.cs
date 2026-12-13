@@ -11,8 +11,23 @@ namespace Moonwell.Build
     /// </summary>
     public sealed record StockAssets(string? Set)
     {
+        /// <summary>
+        /// Whether the game's Classic storage holds a path (a Classic file the data names but the storage lacks is not written, so
+        /// the asset check has nothing false to report); null writes every path, as a build does when no game install is found
+        /// (<see cref="ClassicHolds"/>).
+        /// </summary>
+        public Func<string, bool>? Holds { get; init; }
+
         // The kinds of object files whose standard objects get their model paths written; the others have none or are not drawn.
         private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable" };
+
+        /// <summary>What the game's Classic storage holds, for <see cref="Holds"/>: a path as the game reads it there, under the extension it is stored with.</summary>
+        /// <param name="game">The game's files.</param>
+        /// <returns>Whether the Classic storage holds the path.</returns>
+        public static Func<string, bool> ClassicHolds(Moonwell.GameData.GameFiles game)
+        {
+            return path => AssetChecks.Swapped(path).Any(other => game.Find(other, "sd", true) != null);
+        }
 
         /// <summary>The setting of the map class's <c>StockAssets</c> number, or null for <c>None</c>.</summary>
         /// <param name="number">The map class's <c>Moonwell.StockAssets</c> as its number.</param>
@@ -69,7 +84,7 @@ namespace Moonwell.Build
                 {
                     var table = field.Skin ? skin : main;
                     var entries = field.Skin ? skinEntries : mainEntries;
-                    var text = Prefixed(standard.ClassicValue(id, field.Id, Set));
+                    var text = Prefixed(standard.ClassicValue(id, field.Id, Set), Holds);
                     if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, 0) != null))
                     {
                         continue;
@@ -91,7 +106,7 @@ namespace Moonwell.Build
                 {
                     foreach (var field in fields.Where(field => (field.Skin ? skin : main) == table))
                     {
-                        var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set));
+                        var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set), Holds);
                         if (text != null && entry.Find(field.Id, 0) == null)
                         {
                             entry.Set(field.Id, 0, 0, new FieldValue.Text(text));
@@ -125,14 +140,16 @@ namespace Moonwell.Build
         }
 
         // A list of paths takes the prefix on each; null for no path, and for a path that has a storage in front of it already.
-        private static string? Prefixed(string? value)
+        // A path the storage does not hold (holds says) is left out of the list; null when none is left.
+        private static string? Prefixed(string? value, Func<string, bool>? holds)
         {
             if (string.IsNullOrEmpty(value) || value.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }
 
-            return string.Join(",", value.Split(',').Select(path => path.Length == 0 ? path : Fields.AssetPrefix + path.TrimStart()));
+            var paths = value.Split(',').Where(path => path.Length == 0 || holds == null || holds(path.Trim())).ToList();
+            return paths.All(path => path.Length == 0) ? null : string.Join(",", paths.Select(path => path.Length == 0 ? path : Fields.AssetPrefix + path.TrimStart()));
         }
     }
 }

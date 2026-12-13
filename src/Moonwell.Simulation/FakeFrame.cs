@@ -32,6 +32,12 @@ namespace Moonwell
         /// <summary>Whether the letterbox and its fade hide it and the frames in it, whatever Shown says: only the minimap and the portrait.</summary>
         public bool OffInFade;
 
+        /// <summary>Whether hiding the game's HUD hides it and the frames in it, until it or one above it is shown on purpose: each item button and its parent (seen 12-13, 3.0.1.24371: with the HUD hidden four levels from an item button up read hidden, and showing them drew it).</summary>
+        public bool HiddenWithHud;
+
+        /// <summary>Whether it was shown while the HUD was hidden, which undoes HiddenWithHud.</summary>
+        public bool ShownOverHud;
+
         /// <summary>Its points, in the order given since they were last cleared.</summary>
         public System.Collections.Generic.List<FakePoint> Points = new System.Collections.Generic.List<FakePoint>();
 

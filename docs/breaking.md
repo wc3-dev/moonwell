@@ -9,6 +9,39 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.45.0
+
+- **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`,
+  `AnimatedImage.Index` and `ScrollList<T>.First` keep the number the map set and read it within the bound, where they
+  stored the clamped number: `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 where it read 1, and a
+  bound widened later gives the asked value back where the clamped one stayed. A map that set a value past its bound
+  and relied on it staying at the bound after the bound grew sets the value again.
+- **A `Row`, `Column` or `Grid` whose `Width` or `Height` the map did not set now takes it from the frames in it.**
+  Each read 0 and had no size; they are now the frames' widths, heights, `Gap`s and `Padding` (a grid: `Columns` cells
+  across by its lines), and follow frames added, ended or resized. A frame anchored or filled to one of them, or
+  centred on it, can move or grow where it sat on a container of no size; set the `Width` and `Height` the map means,
+  which still win, to keep the old place.
+- **`Map.LightEnvironment` and `Map.SoundEnvironment` are no longer nullable.** `LightEnvironment = LightEnvironment.Dungeon;`
+  now compiles in a `Map` class (it was CS1061 on the nullable type). A map that assigned `null` (CS0037) leaves the
+  line out, which keeps World Editor's value as before; one that read either as nullable (`LightEnvironment?`, `.HasValue`,
+  `.Value`) reads the value itself: an unset `SoundEnvironment` reads `Default` and an unset `LightEnvironment` reads
+  `LordaeronSummer`, while the build still keeps World Editor's for either.
+- **A Channel class of the map that sets no `BaseOrderID` has an order of its own, so `OrderAt("channel", ...)` no longer reaches it.**
+  Each such class used to share `"channel"`, so two Channel spells on one unit could not both be ordered from code (the
+  order went to one of them). The build now gives each a different order string. A map that ordered a spell by `"channel"` orders it with
+  `unit.OrderAt<T>(x, y)` (also `Order<T>()` and `OrderOn<T>(target)`), or sets `BaseOrderID = "channel"` on that class.
+  Spell templates (`Wave`, `Dash`, `Leap`, `Blast`, `PulseChannel`, `Bolt`) are Channel classes, and so are affected. A class that
+  already sets a `BaseOrderID` is unchanged.
+- **A replaced hero's life and mana are set after its experience and items.** `Unit.Replace` set them first, so after the
+  level-up a hero's share had drifted (0.55 for 0.50 at level 2, as `ReplaceUnitBJ` does) and an `Absolute` life was
+  held to the level 1 most. A hero now ends at the state asked for: `Relative` keeps the share, `Absolute` the old
+  numbers up to the new most. A map that set life and mana again after `Replace` to correct this can drop it; a map
+  that relied on the drifted numbers reads different ones. A unit that is not a hero is unchanged.
+- **`Terrain.Blight(Bounds)` and `Cleanse(Bounds)` change every 128 tile the rect touches.** A rect that covers no tile's
+  centre (one under 128 wide on a tile corner, say) changed nothing in the game, and one of 128 there changed one tile of the four; it now changes the
+  tiles it touches, so a map that used a small rect as a no-op, or one that counted on a rect changing only the tiles
+  whose centre it covered, sees more ground blighted or cleansed. The round form is unchanged.
+
 ## 0.44.0
 
 - **A map saved by World Editor 3.0 with a custom light switched on in the Light Editor builds with that light.** The

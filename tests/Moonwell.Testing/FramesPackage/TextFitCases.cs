@@ -189,6 +189,28 @@ namespace Moonwell.Testing
             Expect.Equal("aaaaa\nbbbbb", fake.Text, "and the wheel no longer scrolls it");
         }
 
+        /// <summary>A ScrollLine set before the text, the width, the height or the size reads and draws the same as one set last, and a label that grows gives the asked line back.</summary>
+        public static void ScrollLineBeforeTheText(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var plain = Plain();
+            var h = plain.FontHeight();
+            var first = Screen.Add(new Label { ScrollLine = 2, Overflow = TextOverflow.Scroll, Font = Font, Size = 12, Width = 3.2f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc ddddd" }, Game.Instance);
+            Expect.Equal(2, first.ScrollLine, "the line first");
+            Expect.Equal("ccccc\nddddd", frames.FrameOf(first.Handle!).Text, "draws from it");
+            var last = Screen.Add(new Label { Overflow = TextOverflow.Scroll, Font = Font, Size = 12, Width = 3.2f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb ccccc ddddd", ScrollLine = 2 }, Game.Instance);
+            Expect.Equal(2, last.ScrollLine, "the line last");
+            var short_ = Screen.Add(new Label { ScrollLine = 3, Overflow = TextOverflow.Scroll, Font = Font, Size = 12, Width = 3.2f * h, Height = 2.5f * h * TextMetrics.LineSpacing, Text = "aaaaa bbbbb" }, Game.Instance);
+            Expect.Equal(0, short_.ScrollLine, "read within the lines");
+            short_.Text = "aaaaa bbbbb ccccc ddddd eeeee";
+            Expect.Equal(3, short_.ScrollLine, "more text gives the asked line back");
+            Expect.Equal("ddddd\neeeee", frames.FrameOf(short_.Handle!).Text, "and draws it");
+            short_.Height = 4.5f * h * TextMetrics.LineSpacing;
+            Expect.Equal(1, short_.ScrollLine, "a taller label holds it within its lines");
+            short_.Height = 2.5f * h * TextMetrics.LineSpacing;
+            Expect.Equal(3, short_.ScrollLine, "and a shorter one gives it back");
+        }
+
         /// <summary>A space that passes the width where the line has no space before it starts a new line, as in the game (12-12); a word still needs its following space to fit (12-11), and "a b c d" in three letters is a, b, c d (12-11).</summary>
         public static void TrailingSpace(FakeWorld world)
         {

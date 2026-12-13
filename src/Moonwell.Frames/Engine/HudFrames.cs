@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Moonwell.Hosting;
 
 namespace Moonwell.Engine
@@ -28,6 +29,9 @@ namespace Moonwell.Engine
         internal readonly framehandle[] CommandButtons;
 
         internal readonly framehandle[] ItemButtons;
+
+        /// <summary>Each item button and the frames above it, up to eight levels or to the top: with the HUD hidden the first four read hidden and the button draws only when each is shown (seen 12-13, 3.0.1.24371). Looked up here on every machine, as a frame's parent is a handle claim.</summary>
+        internal readonly framehandle[][] ItemChains;
 
         /// <summary>The SIMPLEBUTTONs the command buttons sit in, CommandButton_0 to _11: moving a button leaves its one behind, taking clicks (seen 11-13).</summary>
         internal readonly framehandle[] CommandHolders;
@@ -89,6 +93,20 @@ namespace Moonwell.Engine
             HeroButtons = Origins(world, 3, 7);
             CommandButtons = Origins(world, 1, 12);
             ItemButtons = Origins(world, 7, 6);
+            ItemChains = new framehandle[ItemButtons.Length][];
+            for (var i = 0; i < ItemChains.Length; i++)
+            {
+                var chain = new List<framehandle>();
+                var at = ItemButtons[i];
+                for (var depth = 0; depth < 8 && at != null; depth++)
+                {
+                    chain.Add(at);
+                    at = world.ParentOf(at);
+                }
+
+                ItemChains[i] = chain.ToArray();
+            }
+
             CommandHolders = Named(world, "CommandButton_", 12);
             ItemHolders = Named(world, "InventoryButton_", 6);
             CardBlocker = world.ChildAt(world.GameFrame("ConsoleUI")!, 5);

@@ -96,9 +96,34 @@ namespace Moonwell.Build.Tests
             Assert.Equal(2, Assert.IsType<int>(Value(ability, "abpy")));
         }
 
-        private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a")
+        [Fact]
+        public void each_channel_class_that_sets_no_base_order_gets_one_of_its_own()
         {
-            using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", "Spells", file)), Encoding.UTF8);
+            var folder = fixtures.Of("Spells").Folder;
+            var orders = new[] { "A0B1", "A0B2", "A0B3", "A0B4", "A0B5", "A0B6", "A0B7", "A0B8" }.Select(id => Value(AbilityIn(folder, id), "Ncl6")).ToList();
+            Assert.All(orders, order => Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(order))));
+            Assert.Equal(orders.Count, orders.Distinct().Count());
+            Assert.DoesNotContain("channel", orders.Cast<string>());
+            Assert.DoesNotContain("blizzard", orders.Cast<string>());
+        }
+
+        [Fact]
+        public void a_base_order_the_class_sets_is_kept_even_channel()
+        {
+            var folder = fixtures.Of("ChannelOrders").Folder;
+            Assert.Equal("blizzard", Value(AbilityIn(folder, "A0C1", map: "ChannelOrders"), "Ncl6"));
+            // Channel's own order is not a change of the object, so it is written as none: the class kept it, and was given nothing.
+            var plain = Value(AbilityIn(folder, "A0C4", map: "ChannelOrders"), "Ncl6");
+            Assert.True(plain == null || Equals(plain, "channel"));
+            var given = new[] { "A0C2", "A0C3" }.Select(id => Value(AbilityIn(folder, id, map: "ChannelOrders"), "Ncl6")).Cast<string>().ToList();
+            Assert.Equal(2, given.Distinct().Count());
+            Assert.DoesNotContain("channel", given);
+            Assert.DoesNotContain("blizzard", given);
+        }
+
+        private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a", string map = "Spells")
+        {
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", map, file)), Encoding.UTF8);
             return Assert.Single(reader.ReadAbilityObjectData().NewAbilities, one => one.NewId == Rawcodes.IdOf(id));
         }
 

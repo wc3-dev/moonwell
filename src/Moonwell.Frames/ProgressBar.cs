@@ -13,6 +13,7 @@ namespace Moonwell
 
         internal float max = 1.0f;
 
+        /// <summary>The value the map asked for, as it asked; Value reads it within Min and Max, so a bound set later gives it back.</summary>
         internal float value;
 
         internal string texture = "";
@@ -68,11 +69,11 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How full it is, kept within Min and Max; 0 unless set.</summary>
+        /// <summary>How full it is, read within Min and Max; 0 unless set. The value set is kept as it was set, so it does not matter whether Min and Max are set before or after it, and a range that widens later gives it back.</summary>
         [LocalSafe]
         public float Value
         {
-            get { return value; }
+            get { return Within(); }
             set
             {
                 if (HasEnded)
@@ -147,13 +148,18 @@ namespace Moonwell
             base.Resized();
         }
 
-        /// <summary>Keeps the value within the range and sizes the fill to it.</summary>
+        /// <summary>Sizes the fill to the value.</summary>
         private void Keep()
+        {
+            Refill();
+        }
+
+        /// <summary>The value asked for, held within the range.</summary>
+        private float Within()
         {
             var low = min < max ? min : max;
             var high = min < max ? max : min;
-            value = value < low ? low : value > high ? high : value;
-            Refill();
+            return value < low ? low : value > high ? high : value;
         }
 
         private void Refill()
@@ -180,7 +186,7 @@ namespace Moonwell
 
         private float Share()
         {
-            return max == min ? 0.0f : (value - min) / (max - min);
+            return max == min ? 0.0f : (Within() - min) / (max - min);
         }
 
         // Paints the fill: a bar's look its step copy nearest the share (the build's LookFiles.StepPath), again only when the step

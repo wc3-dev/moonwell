@@ -19,6 +19,9 @@ namespace Moonwell
 
         internal float value;
 
+        /// <summary>The value the map asked for, or the player last dragged to, as it was; value is that held within the range.</summary>
+        internal float asked;
+
         /// <summary>Values the map set that the game has not sent back yet; their events run nothing, whatever came between.</summary>
         internal List<float>? sent;
 
@@ -85,7 +88,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The value: what the last drag brought, or what the map last set, kept within Min and Max, the same on every machine; 0 unless set.</summary>
+        /// <summary>The value: what the last drag brought, or what the map last set, read within Min and Max, the same on every machine; 0 unless set. The value set is kept as it was set, so it does not matter whether Min and Max are set before or after it, and a range that widens later gives it back.</summary>
         [LocalSafe]
         public float Value
         {
@@ -97,6 +100,7 @@ namespace Moonwell
                     return;
                 }
 
+                asked = value;
                 var kept = value < min ? min : value > max ? max : value;
                 // A set to the value it reads is not given to the game, where it would undo a drag on its way and come back as the player's (review G4).
                 if (handle != null && kept != this.value)
@@ -122,7 +126,7 @@ namespace Moonwell
         /// <summary>Keeps the value within a new range and gives both to the game, so the value the game sends back for its own clamp is the one Value reads, and runs nothing.</summary>
         private void KeepValue()
         {
-            var kept = value < min ? min : value > max ? max : value;
+            var kept = asked < min ? min : asked > max ? max : asked;
             if (handle != null)
             {
                 Expect(kept);
@@ -180,6 +184,7 @@ namespace Moonwell
             }
 
             value = eventValue;
+            asked = eventValue;
             Raise(valueChanged, who, eventValue, "ValueChanged");
         }
 

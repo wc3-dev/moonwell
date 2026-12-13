@@ -41,11 +41,24 @@ namespace Moonwell
 
         /// <summary>Whether the piece has been moved on this machine; written on its player's machine only, and again after a load.</summary>
         [MachineLocal]
-        private bool moved;
+        internal bool moved;
 
-        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
+        /// <summary>The size the game gave the piece before this machine first moved it, read then; 0 by 0 when it gave none to read. Reset gives it back. Looked up again with the frame after a load.</summary>
+        [MachineLocal]
+        private float firstWidth, firstHeight;
+
+        [MachineLocal]
+        private bool captured;
+
+        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. Measured from a picture of the game's own HUD in a window 1900 by 1013 (seen 12-13, the same in classic and Reforged), not in other windows.</summary>
+        private readonly float homeX, homeY, homeSide;
+
+        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f, float homeX = 0.0f, float homeY = 0.0f, float homeSide = 0.0f)
             : base(player, new[] { frame })
         {
+            this.homeX = homeX;
+            this.homeY = homeY;
+            this.homeSide = homeSide;
             this.drawnWidth = drawnWidth;
             this.drawnHeight = drawnHeight;
             this.hiddenByScale = hiddenByScale;
@@ -102,8 +115,10 @@ namespace Moonwell
 
             filling = other;
             ties = new List<Tie> { new Tie(FramePoint.Center, other, null, FramePoint.Center, 0.0f, 0.0f) };
+            other.PieceTied(this);
             if (Here())
             {
+                Capture();
                 Fit(true);
             }
 
@@ -159,6 +174,7 @@ namespace Moonwell
 
             ties ??= new List<Tie>();
             ties.Add(new Tie(point, other, null, otherPoint, x, y));
+            other.PieceTied(this);
             if (Here())
             {
                 Tie(ties[ties.Count - 1]);
@@ -167,12 +183,131 @@ namespace Moonwell
             FramesSystem.GameUiOf(player).Held();
         }
 
+        /// <summary>The minimap's own place, its bottom left corner from the bottom left of the 4:3 area, in the game's units: measured from a picture of the game's own minimap in a window 1900 by 1013 (left 290 px of the area's 274.65 px start, bottom 11.8 px up, at 1688.3 px to the unit), the same in classic and Reforged graphics; not checked in other windows.</summary>
+        internal const float MinimapLeft = 0.0097f, MinimapBottom = 0.0070f;
+
+        /// <summary>Whether the piece is tied to a map frame, with Fill or Attach.</summary>
+        internal bool Tied => ties != null;
+
+        /// <summary>Reads the size the game gave the piece, once, before this machine moves it.</summary>
+        private void Capture()
+        {
+            if (captured)
+            {
+                return;
+            }
+
+            captured = true;
+            firstWidth = FramesSystem.World.FrameWidth(frames[0]);
+            firstHeight = FramesSystem.World.FrameHeight(frames[0]);
+        }
+
+        /// <summary>
+        /// Gives the piece back its own place, size and scale in the game and ties it to no frame (since 0.45.0): what Fill and Attach
+        /// and Scale did is undone, Scale reads 1, and the game places the piece as it does its HUD at the start (auto position
+        /// is let on, as nothing can ask the game for a frame's points). The size is the one read before the first move here,
+        /// and the minimap's is its own drawn size, given a moment after, at its own place, which is given as points of its own. It happens by itself when every frame the piece is
+        /// tied to has ended. A piece moved again after a reset moves from its own place. Not inside Local.For.
+        /// </summary>
+        public void Reset()
+        {
+            var tied = ties != null;
+            if (!tied && scale == 1.0f)
+            {
+                return;
+            }
+
+            ties = null;
+            filling = null;
+            scale = 1.0f;
+            fitted = 0.0f;
+            if (Here())
+            {
+                var world = FramesSystem.World;
+                if (moved)
+                {
+                    moved = false;
+                    world.ClearFramePoints(frames[0]);
+                    if (minimap)
+                    {
+                        // Auto position on does not place a minimap moved with Fill: it stayed black with a stray dot (seen 12-13). It is put at its own place, as seen in a window 1900 by 1013, from the bottom left of the 4:3 area.
+                        world.PinFrame(frames[0], (int)FramePoint.BottomLeft, MinimapLeft, MinimapBottom);
+                    }
+
+                    if (holder != null && homeSide > 0.0f)
+                    {
+                        // The holder the game put off the screen goes back to the place of its slot, and the button back in it. Auto position on does not place a moved piece (as for the minimap), so the button stayed where Fill put it (seen 12-13).
+                        world.ClearFramePoints(holder);
+                        world.PinFrame(holder, (int)FramePoint.BottomLeft, homeX, homeY);
+                        world.SizeFrame(holder, homeSide, homeSide);
+                        world.PlaceFrame(frames[0], (int)FramePoint.Center, holder, (int)FramePoint.Center, 0.0f, 0.0f);
+                        world.SizeFrame(frames[0], homeSide, homeSide);
+                    }
+                    else if (drawnWidth <= 0.0f && firstWidth > 0.0f && firstHeight > 0.0f)
+                    {
+                        world.SizeFrame(frames[0], firstWidth, firstHeight);
+                    }
+                }
+
+                if (visible || !hiddenByScale)
+                {
+                    GiveScale();
+                }
+            }
+
+            if (drawnWidth > 0.0f)
+            {
+                Game.Instance.After(RetieAfter, Retie);
+            }
+
+            if (tied)
+            {
+                FramesSystem.PutHudBack(Here());
+            }
+
+            FramesSystem.GameUiOf(player).Held();
+        }
+
+        /// <summary>A frame the piece is tied to ended: its ties to it go, and with none left the piece is back in its place.</summary>
+        internal override void TargetEnded(Frame frame)
+        {
+            if (ties == null)
+            {
+                return;
+            }
+
+            for (var i = ties.Count - 1; i >= 0; i--)
+            {
+                if (ties[i].Other == frame)
+                {
+                    ties.RemoveAt(i);
+                }
+            }
+
+            if (filling == frame)
+            {
+                filling = null;
+            }
+
+            if (ties.Count == 0)
+            {
+                Reset();
+            }
+            else if (moved && Here())
+            {
+                // The point tied to the ended frame goes; the others are given again.
+                FramesSystem.World.ClearFramePoints(frames[0]);
+                TieAll();
+            }
+        }
+
         /// <summary>Gives the game one point on this machine, moving the piece out of the game's place the first time.</summary>
         private void Tie(Tie tie)
         {
             var world = FramesSystem.World;
             if (!moved)
             {
+                Capture();
                 moved = true;
                 FramesSystem.StopAutoPosition();
                 if (minimap)
@@ -223,6 +358,7 @@ namespace Moonwell
             base.Rebind(fresh);
             holder = ((MovablePiece)fresh).holder;
             scaledInPlace = 0.0f;
+            captured = false;
             if (drawnWidth > 0.0f && scale != 1.0f)
             {
                 // Here, as this runs on every machine and Restore on one: the timer must be on all.

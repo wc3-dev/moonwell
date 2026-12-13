@@ -3,11 +3,13 @@ namespace Moonwell
     public partial class Unit
     {
         /// <summary>
-        /// Puts a unit of another type in this unit's place, as Blizzard.j's ReplaceUnitBJ does: a new unit of the type is made
-        /// for the same owner, at the same place and facing, in the scope, after this unit is hidden so the game does not push the new
-        /// one aside (it stood at 368,528 instead of 300,600 when this one was still shown, seen 12-11); its life and mana are set by <paramref name="state"/>;
-        /// a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
-        /// hero and picked up by the new one in slot order; and this unit is removed. Returns the new unit, which is also the one
+        /// Puts a unit of another type in this unit's place, as Blizzard.j's ReplaceUnitBJ does, but for when a hero's life and
+        /// mana are set: a new unit of the type is made for the same owner, at the same place and facing, in the scope, after this unit
+        /// is hidden so the game does not push the new one aside (it stood at 368,528 instead of 300,600 when this one was still shown,
+        /// seen 12-11); a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
+        /// hero and picked up by the new one in slot order; then its life and mana are set by <paramref name="state"/>, after the level-up and the
+        /// items have changed the new hero's most (ReplaceUnitBJ sets them first, so a hero's share drifts, 0.55 for 0.50 at level 2, and an
+        /// absolute life is held to the level 1 most, seen 12-13); and this unit is removed. Returns the new unit, which is also the one
         /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. When the new unit cannot be made, the exception of
         /// <c>Create</c> reaches the caller and this unit is left as it was, shown or hidden. Nothing else is kept: the game's own answer for a
         /// non-hero replaced by a hero was its life percentage only, with abilities, items, damage, armor and move speed those of
@@ -52,6 +54,27 @@ namespace Moonwell
                 throw;
             }
 
+            var gold = Resources;
+            if (gold > 0)
+            {
+                made.Resources = gold;
+            }
+
+            if (this is Hero oldHero && made is Hero newHero)
+            {
+                newHero.AddExperience(oldHero.Experience, false);
+                var slots = InventorySize;
+                for (var slot = 0; slot < slots; slot++)
+                {
+                    var carried = ItemIn(slot);
+                    if (carried != null)
+                    {
+                        Drop(carried);
+                        made.Give(carried);
+                    }
+                }
+            }
+
             if (state == ReplaceState.Relative)
             {
                 if (mostLife > 0.0f)
@@ -76,27 +99,6 @@ namespace Moonwell
             {
                 made.Life = made.MaxLife;
                 made.Mana = made.MaxMana;
-            }
-
-            var gold = Resources;
-            if (gold > 0)
-            {
-                made.Resources = gold;
-            }
-
-            if (this is Hero oldHero && made is Hero newHero)
-            {
-                newHero.AddExperience(oldHero.Experience, false);
-                var slots = InventorySize;
-                for (var slot = 0; slot < slots; slot++)
-                {
-                    var carried = ItemIn(slot);
-                    if (carried != null)
-                    {
-                        Drop(carried);
-                        made.Give(carried);
-                    }
-                }
             }
 
             Remove();

@@ -48,6 +48,22 @@ namespace Moonwell
 
         internal bool sized;
 
+        /// <summary>Whether the map set the width (to something but 0), or the height: a container that fits itself to what it lays out leaves a side the map set, and sizes the other.</summary>
+        internal bool widthSet, heightSet;
+
+        /// <summary>The pieces of the game's HUD that are tied to or fill this frame, told when it ends so they go back to their own place.</summary>
+        internal List<GamePiece>? piecesHere;
+
+        /// <summary>Keeps a piece tied to this frame, to tell it when this one ends.</summary>
+        internal void PieceTied(GamePiece piece)
+        {
+            piecesHere ??= new List<GamePiece>();
+            if (!piecesHere.Contains(piece))
+            {
+                piecesHere.Add(piece);
+            }
+        }
+
         /// <summary>The size the game gave the frame from its template, read as it was made: this machine's own reading, given to the game for a side the map leaves at 0 and never read back; 0 by 0 for a frame made by type.</summary>
         internal float madeWidth, madeHeight;
 
@@ -169,7 +185,7 @@ namespace Moonwell
         public float Width
         {
             get { return width; }
-            set { Size(value, height); }
+            set { Size(value, height, true, false); }
         }
 
         /// <summary>The frame's height in the game's units; 0 unless set, which leaves the size its template gives.</summary>
@@ -177,7 +193,7 @@ namespace Moonwell
         public float Height
         {
             get { return height; }
-            set { Size(width, value); }
+            set { Size(width, value, false, true); }
         }
 
         /// <summary>The frame's scale, with its children's; 1 unless set.</summary>
@@ -834,7 +850,7 @@ namespace Moonwell
         {
             var fromWidth = width;
             var fromHeight = height;
-            return Tweened(TweenSize, seconds, ease, t => Size(Maths.Lerp(fromWidth, toWidth, t), Maths.Lerp(fromHeight, toHeight, t)));
+            return Tweened(TweenSize, seconds, ease, t => Size(Maths.Lerp(fromWidth, toWidth, t), Maths.Lerp(fromHeight, toHeight, t), true, true));
         }
 
         /// <summary>Scales the frame to a new Scale over the seconds, eased; it stops the frame's last ScaleTo.</summary>
@@ -909,7 +925,7 @@ namespace Moonwell
             var unit = 0.6f / Screen.DesignHeight;
             child.Anchor = FramePoint.TopLeft;
             child.Offset = new Vector2(x * unit, -y * unit);
-            child.Size(width * unit, height * unit);
+            child.Size(width * unit, height * unit, true, true);
             return child.Parent == this ? child : Add(child);
         }
 
@@ -1658,10 +1674,41 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Keeps a size and gives it to the game. Does nothing once it has ended.</summary>
-        private void Size(float newWidth, float newHeight)
+        /// <summary>Keeps a size the map gave and gives it to the game; the sides it names are the map's from now on (unless 0), so a container leaves them be. This is the one way the map's size comes in; FitSize is the container's own. Does nothing once it has ended.</summary>
+        private void Size(float newWidth, float newHeight, bool setsWidth, bool setsHeight)
         {
             if (HasEnded)
+            {
+                return;
+            }
+
+            if (setsWidth)
+            {
+                widthSet = newWidth != 0.0f;
+            }
+
+            if (setsHeight)
+            {
+                heightSet = newHeight != 0.0f;
+            }
+
+            width = newWidth;
+            height = newHeight;
+            sized = true;
+            if (handle != null)
+            {
+                GiveSize();
+            }
+
+            Resized();
+            FitContent();
+            (Parent as Frame)?.ChildResized(this);
+        }
+
+        /// <summary>Gives a container the size it takes from what it lays out, on the sides the map did not set: it keeps it and gives it to the game, and tells the frames covering it and the container it is in. Does nothing when the size is the same, so a container that fits and one it is in cannot loop.</summary>
+        internal void FitSize(float newWidth, float newHeight)
+        {
+            if (HasEnded || (newWidth == width && newHeight == height))
             {
                 return;
             }
@@ -1675,6 +1722,27 @@ namespace Moonwell
             }
 
             Resized();
+            (Parent as Frame)?.ChildResized(this);
+        }
+
+        /// <summary>The size a container with frames in it gives the game on a side its frames bring to 0: the game draws a container's frames at their template sizes only when the container has some size on both sides, and collapses them to nothing when one is 0 (seen 12-13, classic and Reforged: 0.02 by 0, 0 by 0.02, 0 by 0 and never sized collapsed them; 0.0001 by 0.0001 drew them whole).</summary>
+        internal const float TinySize = 0.0001f;
+
+        /// <summary>A side a container fits: what its frames bring, or TinySize when that is 0 and it has frames in it; 0 for an empty container.</summary>
+        internal float Fitted(float brought, int frames)
+        {
+            return frames > 0 && brought <= 0.0f ? TinySize : brought;
+        }
+
+        /// <summary>Runs when the frame is given a size it did not have, or sets one of the map's: a container takes the size of what it lays out on the sides the map did not set. Nothing for most frames.</summary>
+        internal virtual void FitContent()
+        {
+        }
+
+        /// <summary>Runs when a frame in this one is added, ended or given a new size: a container fits itself to what it lays out.</summary>
+        internal virtual void ChildResized(Frame child)
+        {
+            FitContent();
         }
 
         /// <summary>The frame whose size is this one's: itself, or the frame it covers, or the one that one covers. A kind that draws by its size reads it here, as the game reads a frame's size only some time after it is placed (seen 11-05).</summary>
@@ -1797,6 +1865,16 @@ namespace Moonwell
             if (Parent is Frame holder && !holder.ending && !holder.HasEnded)
             {
                 holder.ChildEnded(this);
+            }
+
+            if (piecesHere != null)
+            {
+                var pieces = piecesHere;
+                piecesHere = null;
+                for (var i = 0; i < pieces.Count; i++)
+                {
+                    pieces[i].TargetEnded(this);
+                }
             }
 
             if (handle == null)

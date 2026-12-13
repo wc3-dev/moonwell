@@ -287,6 +287,11 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   limit cannot be given back. Moonwell draws the check box from the game's textures, as the game's own cannot be set
   from code (seen).
   A slider being dragged sends about 85 events a second, each synced; what that costs online is not measured yet.
+- A value that a bound limits keeps what the map asked for, and reads and draws it within the bound, so the order of an
+  object initializer's lines does not matter and a bound that widens later gives the asked value back: `Value` of a
+  `ProgressBar` and a `Slider` (within `Min` and `Max`), `ScrollLine` of a `Label` (within its lines), `Index` of an
+  `AnimatedImage` (within its `Frames`) and `First` of a `ScrollList<T>` (within its `Items` and `Rows`).
+  `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 (since 0.45.0).
 - `TextArea` shows lines (`Text`, `AddLine`), the last one added at the bottom; `ProgressBar` draws its `Texture` over
   the share of its width that `Value` is of `Min` to `Max`: the fill is as high as the bar, and its width is the share of
   the bar's `Width`, or of the frame it covers with `Fill` (or that frame covers), whose new size it follows (the game
@@ -319,7 +324,17 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   as a frame's place on the screen cannot be read.
 - `Row`, `Column` and `Grid` draw nothing unless given a `Template`, and place the frames added to them in the order
   added: a row left to right, a column top to bottom, a grid in cells (`Columns`, `CellWidth`, `CellHeight`), with `Gap`
-  between and `Padding` around; when one ends the rest close up. Their size, and their frames', are the map's.
+  between and `Padding` around; when one ends the rest close up. Their frames' sizes are the map's. A container's own
+  `Width` and `Height` are the map's too when it sets them, but one it does not set (0) is taken from what it lays out
+  (since 0.45.0), as the game draws none of the frames in a frame of no size: a row is the widths of its frames and the
+  `Gap`s between them, with `Padding` at both ends, by its tallest frame; a column the same turned; a grid is `Columns`
+  cells across and as many lines as its frames take, with `Gap`s and `Padding` round them. Each side is taken apart, so
+  `Width` set and no `Height` takes only the height, and setting a side back to 0 gives it back to the frames. It follows
+  frames added, ended or given a new `Width` or `Height`, and counts a hidden frame, which keeps its place in the layout.
+  A frame of no `Width` or `Height` counts as none (a frame's template size is only the game's, not read), and an empty container has no size.
+  The game draws a container's frames whole only when the container has some size on both sides (seen 12-13): given 0 on
+  one side, or none, it collapses them to nothing. So a container with frames in it that bring no size on a side, as a row
+  of buttons that take their size from their template, is given 0.0001 there (`Width` and `Height` read it).
 - `shownTo: player` makes a frame for that player only: it is made on every machine, so the game's handles stay the same
   everywhere, and shown on that player's. A frame added to it is shown to the same player. Seen in single player; with
   two players it is not checked yet.
@@ -349,6 +364,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
   when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  An item button set `Visible` or filled into a frame draws over the hidden HUD (since 0.45.0): with the HUD hidden it reads hidden four levels up, and each of those is shown for it (seen 12-13, classic and Reforged). `Reset()` on a command or item button puts it back in its own place, which the game's auto position does not do for a moved piece.
   `Find(name, context)` gives any other frame of the game's by the name in its `.fdf` and its create context (0 for most;
   the game's dialog frames `ScriptDialog`, `ScriptDialogBackdrop` and `ScriptDialogButton` have contexts of their own,
   0 to 256) as a piece with `Visible`, and `null` where the game has none; `Parent` on it gives the frame's parent in
@@ -384,6 +400,15 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   ties itself to a piece with `Attach` too: `label.Attach(FramePoint.Bottom, player.GameUi().Minimap, FramePoint.Top)`,
   with the label added by `Screen.AddOver`, as the console's art covers a frame beneath the HUD there. Moving the chat
   and the game's messages is not offered, nor moving the hero icons, as the game crashes or draws them wrong (seen).
+  `Reset()` (since 0.45.0) on a piece that moves (the minimap, the buttons, the selection icons; `Portrait.Reset()` for
+  the portrait) puts it back: it ties it to no frame, gives it the size it had before its first move on that machine
+  (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
+  places it again, as nothing can ask the game for a frame's points. The game does not place a minimap moved with `Fill`
+  by itself (seen 12-13: a black box with a stray dot), so the minimap is given points of its own, its bottom left at
+  0.0097 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
+  (not checked in other windows). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
+  does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
+  That the game places a piece it is let place again, and when, is not checked in the game.
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
   on that player's screen, as a click on the top bar's button does, even with the top bar or the HUD hidden, so a map's
   own button can stand in for them: `menu.Clicked += who => who.GameUi().OpenMenu();`.

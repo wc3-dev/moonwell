@@ -417,7 +417,7 @@ namespace Moonwell.Engine
                     Blight(change, change.On);
                     if (!change.On && Terrain.World.IsBlighted(change.X, change.Y))
                     {
-                        Dev.Report("Terrain.Cleanse", "the ground at its centre is still blighted: the game can't take off blight a building made");
+                        Dev.Report("Terrain.Cleanse", "the ground at its centre is still blighted after the cleanse: the game can't take off the blight of a building, so one standing near it (a Necropolis, a Haunted Gold Mine) may hold it");
                     }
 
                     break;
@@ -790,7 +790,14 @@ namespace Moonwell.Engine
         {
             if (change.Radius < 0f)
             {
-                Terrain.World.Blight(change.MinX, change.MinY, change.MaxX, change.MaxY, on);
+                // The game's SetBlightRect changes the 128 tiles whose centre lies inside the rect, so a rect smaller than that, or
+                // with its edges short of a centre, changed nothing (seen 12-13): ask for every tile the rect touches, edges out to the tile lines.
+                var grid = Terrain.Grid;
+                var minX = grid.Left + (float)Math.Floor((change.MinX - grid.Left) / 128f) * 128f;
+                var minY = grid.Bottom + (float)Math.Floor((change.MinY - grid.Bottom) / 128f) * 128f;
+                var maxX = grid.Left + (float)Math.Ceiling((change.MaxX - grid.Left) / 128f) * 128f;
+                var maxY = grid.Bottom + (float)Math.Ceiling((change.MaxY - grid.Bottom) / 128f) * 128f;
+                Terrain.World.Blight(minX, minY, maxX, maxY, on);
             }
             else
             {

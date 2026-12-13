@@ -13,7 +13,14 @@ namespace Moonwell
 
         /// <summary>Whether this machine has stopped the game placing its HUD again, as the portrait moved after it was not seen to vanish (seen 11-13).</summary>
         [MachineLocal]
-        private bool moved;
+        internal bool moved;
+
+        /// <summary>The size the game gave the portrait before this machine moved it, read then; 0 by 0 when none could be read.</summary>
+        [MachineLocal]
+        private float firstWidth, firstHeight;
+
+        [MachineLocal]
+        private bool captured;
 
         private bool pictureVisible = true;
 
@@ -59,6 +66,7 @@ namespace Moonwell
             }
 
             filling = other;
+            other.PieceTied(this);
             Place();
             FramesSystem.GameUiOf(player).Held();
         }
@@ -88,6 +96,13 @@ namespace Moonwell
 
             if (!moved)
             {
+                if (!captured)
+                {
+                    captured = true;
+                    firstWidth = world.FrameWidth(frames[0]);
+                    firstHeight = world.FrameHeight(frames[0]);
+                }
+
                 moved = true;
                 FramesSystem.StopAutoPosition();
             }
@@ -97,6 +112,44 @@ namespace Moonwell
             world.ClearFramePoints(frames[0]);
             world.PinFrame(frames[0], (int)FramePoint.Center, ((left + right) / 2.0f - 0.4f + across / 2.0f) * squeeze, (bottom + top) / 2.0f);
             world.SizeFrame(frames[0], (right - left) * squeeze, top - bottom);
+        }
+
+        /// <summary>
+        /// Gives the portrait back its own place and size in the game and holds it by no frame (since 0.45.0): the game places it as
+        /// it does its HUD at the start (auto position is let on, as nothing can ask the game for a frame's points), at the size read
+        /// before it was first moved here. It happens by itself when the frame it fills ends. Does nothing for a portrait that fills
+        /// no frame; moved again by Fill after. Not inside Local.For.
+        /// </summary>
+        public void Reset()
+        {
+            if (filling == null)
+            {
+                return;
+            }
+
+            filling = null;
+            if (Here() && moved)
+            {
+                var world = FramesSystem.World;
+                moved = false;
+                world.ClearFramePoints(frames[0]);
+                if (firstWidth > 0.0f && firstHeight > 0.0f)
+                {
+                    world.SizeFrame(frames[0], firstWidth, firstHeight);
+                }
+            }
+
+            FramesSystem.PutHudBack(Here());
+            FramesSystem.GameUiOf(player).Held();
+        }
+
+        /// <summary>The frame the portrait fills ended: it goes back to its own place.</summary>
+        internal override void TargetEnded(Frame frame)
+        {
+            if (filling == frame)
+            {
+                Reset();
+            }
         }
 
         /// <summary>Scales the picture to nothing on this machine, or back to its own scale once it was.</summary>
@@ -109,6 +162,13 @@ namespace Moonwell
 
             pictureOff = !pictureVisible;
             FramesSystem.World.ScaleFrame(frames[0], pictureVisible ? 1.0f : 0.00001f);
+        }
+
+        /// <summary>Takes the portrait's game frame looked up again after a load, whose size is the game's own again.</summary>
+        internal override void Rebind(GamePiece fresh)
+        {
+            base.Rebind(fresh);
+            captured = false;
         }
 
         /// <summary>Places the portrait and hides its picture again after a load, as the load may give it back as the game starts it.</summary>

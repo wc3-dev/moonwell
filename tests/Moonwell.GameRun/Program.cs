@@ -11,6 +11,7 @@ const string Usage = """
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--hd <0|2>] [--window <width>x<height>] [--game <exe>] [--docs <folder>]
                             [--kept-in <folder>] [--lock <file>] [--capture <start>]...
+                            [--capture-by <window|key>] [--capture-wait <s>] [--allow-blank-captures]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData; GameRun reads only
                     lines framed via Preload("\")\n" + line + "\n//") and ignores plain Preload(line) calls
       --over        the line that ends the run (default "-- run over")
@@ -38,11 +39,20 @@ const string Usage = """
       --lock        the lock file held while the settings file may change, the same for every project's runs so that two
                     runners never change the file at once (default %LOCALAPPDATA%\Moonwell\War3Preferences.lock). A run
                     waits for it as long as --wait-free says. Another program takes part by opening that file with no sharing
-      --capture     a start of a line the map writes: when the run's file gets a line that starts with it, a picture of the
-                    game's own window is saved as a PNG beside the run's file, named after it and the start (run.txt and
-                    "shot a" give run.shot_a.png); repeatable, one picture for each. The picture is of the game's window
-                    only, never of the screen. On a hidden desktop it is black inside its frame (game facts), and the run says
-                    so ("capture:" lines before the verdict)
+      --capture     a start of a line the map writes: when the run's file gets a line that starts with it, a picture is saved
+                    beside the run's file, named after it and the start (run.txt and "shot a" give run.shot_a.png, or the
+                    game's own extension); repeatable, one picture for each. Each is said before the verdict ("capture:"
+                    lines) with its size in bytes and pixels, and when it is black inside the window's client area or the
+                    same as an earlier one. When none of the pictures shows anything the run says so plainly and FAILS
+      --capture-by  how the picture is taken. key: the game's own screenshot key (Print Screen) is posted to the game's window
+                    only, never pressed on your desktop, and the file the game writes to Documents\Warcraft III\ScreenShots
+                    (png, jpg or tga, whatever it makes) is moved beside the run's file; files that were there stay, and a
+                    ScreenShots folder the game made for the run is removed again once it is empty. window: a picture of the
+                    game's window (PrintWindow), which on a hidden desktop is black inside its frame (game facts). Default:
+                    key with --hidden, window without
+      --capture-wait seconds to wait for the game's screenshot file after its key, for each picture (default 10)
+      --allow-blank-captures  do not fail a run whose pictures show nothing (none saved, all black inside the window, or all one
+                    picture); it is still said
 
     The game saves --hd, --hidden's windowmode=0 and --window's size (windowwidth, windowheight, windowx, windowy) to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
@@ -65,6 +75,9 @@ string? docs = null;
 string? keptIn = null;
 string? lockFile = null;
 var capture = new List<string>();
+var captureBy = CaptureMethod.Auto;
+var captureWait = TimeSpan.FromSeconds(10);
+var allowBlank = false;
 var waitFree = TimeSpan.Zero;
 var hidden = false;
 int? hd = null;
@@ -98,6 +111,9 @@ for (var i = 0; i < args.Length; i++)
             case "--kept-in": keptIn = Value(); break;
             case "--lock": lockFile = Value(); break;
             case "--capture": capture.Add(Value()); break;
+            case "--capture-by": captureBy = Value() switch { "key" => CaptureMethod.Key, "window" => CaptureMethod.Window, _ => throw new ArgumentException("--capture-by needs key or window") }; break;
+            case "--capture-wait": captureWait = SecondsValue(); break;
+            case "--allow-blank-captures": allowBlank = true; break;
             default:
                 if (argument.StartsWith("--", StringComparison.Ordinal) || map != null)
                 {
@@ -149,6 +165,9 @@ var options = new GameRunOptions
     Hd = hd,
     Window = window,
     Capture = stages,
+    CaptureBy = captureBy,
+    CaptureWait = captureWait,
+    AllowBlankCaptures = allowBlank,
     StandInGame = Environment.GetEnvironmentVariable("MOONWELL_GAMERUN_STAND_IN") == "1",
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
 };
@@ -198,9 +217,9 @@ if (result.WindowNote != null)
     Console.WriteLine("window: " + result.WindowNote);
 }
 
-foreach (var picture in result.Captures)
+foreach (var line in result.CaptureLines)
 {
-    Console.WriteLine("capture: " + picture.Note);
+    Console.WriteLine("capture: " + line);
 }
 
 Console.WriteLine(result.Verdict);

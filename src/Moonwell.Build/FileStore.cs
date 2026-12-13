@@ -34,7 +34,96 @@ namespace Moonwell.Build
         {
             return Declarations.ReferencesType(assemblyPath, "Moonwell", "PlayerFile")
                 || Declarations.ReferencesType(assemblyPath, "Moonwell", "SaveGame")
-                || CompiledFiles.MapAssemblies(assemblyPath).Any(ReadsFiles);
+                || CompiledFiles.MapAssemblies(assemblyPath).Any(ReadsFiles)
+                || UsesPackageThatReadsFiles(assemblyPath);
+        }
+
+        // A Moonwell package the map uses (Moonwell.Kit's SettingsWindow) may read or write a player file itself, with nothing of that in the map's code: the map uses the files when its code names a type of such a package that does.
+        private static bool UsesPackageThatReadsFiles(string assemblyPath)
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(assemblyPath))!;
+            foreach (var package in CompiledFiles.UsedPackages(assemblyPath))
+            {
+                var path = Path.Combine(folder, package + ".dll");
+                if (package != "Moonwell" && File.Exists(path)
+                    && TypesReadingFiles(path).Any(type => Declarations.ReferencesType(assemblyPath, type.Namespace, type.Name)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // The outer types of an assembly with a method that calls PlayerFile, SaveGame or a scope's ReadFile.
+        private static List<(string Namespace, string Name)> TypesReadingFiles(string assemblyPath)
+        {
+            var found = new List<(string, string)>();
+            using var stream = File.OpenRead(assemblyPath);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+            var calls = new HashSet<int>();
+            foreach (var handle in metadata.MemberReferences)
+            {
+                var member = metadata.GetMemberReference(handle);
+                if (member.Parent.Kind != System.Reflection.Metadata.HandleKind.TypeReference)
+                {
+                    continue;
+                }
+
+                var type = metadata.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)member.Parent);
+                if (metadata.GetString(type.Namespace) != "Moonwell")
+                {
+                    continue;
+                }
+
+                var owner = metadata.GetString(type.Name);
+                if (owner is "PlayerFile" or "SaveGame" || (owner == "Scope" && metadata.GetString(member.Name) == "ReadFile"))
+                {
+                    calls.Add(System.Reflection.Metadata.Ecma335.MetadataTokens.GetToken(handle));
+                }
+            }
+
+            if (calls.Count == 0)
+            {
+                return found;
+            }
+
+            foreach (var typeHandle in metadata.TypeDefinitions)
+            {
+                var type = metadata.GetTypeDefinition(typeHandle);
+                foreach (var methodHandle in type.GetMethods())
+                {
+                    var method = metadata.GetMethodDefinition(methodHandle);
+                    if (method.RelativeVirtualAddress == 0)
+                    {
+                        continue;
+                    }
+
+                    var il = pe.GetMethodBody(method.RelativeVirtualAddress).GetILBytes()!;
+                    for (var position = 0; position < il.Length;)
+                    {
+                        var code = il[position++];
+                        var opCode = SetterScan.OpCodesByValue[code == 0xFE ? unchecked((short)(0xFE00 | il[position++])) : code];
+                        if ((opCode == System.Reflection.Emit.OpCodes.Call || opCode == System.Reflection.Emit.OpCodes.Callvirt)
+                            && calls.Contains(BitConverter.ToInt32(il, position)))
+                        {
+                            var outer = type;
+                            while (outer.IsNested)
+                            {
+                                outer = metadata.GetTypeDefinition(outer.GetDeclaringType());
+                            }
+
+                            found.Add((metadata.GetString(outer.Namespace), metadata.GetString(outer.Name)));
+                            break;
+                        }
+
+                        position += SetterScan.OperandSize(opCode.OperandType, il, position);
+                    }
+                }
+            }
+
+            return found;
         }
 
         /// <summary>
