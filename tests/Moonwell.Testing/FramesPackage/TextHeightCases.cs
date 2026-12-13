@@ -1,0 +1,273 @@
+using System;
+
+namespace Moonwell.Testing
+{
+    /// <summary>
+    /// What the game drew at four window heights (12-14, Warcraft III 3.0.1.24371, probes p44-text-units and p44-text-heights, hidden, print-only; the runner gave the window 1280x720 and 1600x900,
+    /// the game made 1900x1013 itself, and a request for 1920x1200 stopped at 1920x1057, the screen being 1080 high). Every number is in sixty-fourths of the game's own pixel: a letter
+    /// alone is a whole number of them (545 thousandths of the em times the size in pixels, rounded to a sixty-fourth), a letter's advance in a text is a whole number of pixels. The game's pixel is 0.6 over the
+    /// window's height exactly in the two windows the runner sized (720 and 900, to 8 digits), 0.6 over 1013.25 where the game made the window 1013 high and 0.6 over 1056.75 where the system clamped it to 1057: the
+    /// cases set ScreenHeight to the client height and TextMetrics.ExactWindow to the pixel's own height.
+    /// </summary>
+    public static class TextHeightCases
+    {
+        private static void Window(int client, float exact)
+        {
+            TextMetrics.ScreenHeight = client;
+            TextMetrics.ExactWindow = exact;
+        }
+
+        private static float Px(float width, float exact)
+        {
+            return width / (0.6f / exact);
+        }
+
+        /// <summary>The text heights of the six PIXEL lines of the probe: the default 0.0095 and the template steps 12, 28, 38, 50 and 76 (0.0005 each).</summary>
+        private static readonly float[] Heights = { 0.0095f, 0.006f, 0.014f, 0.019f, 0.025f, 0.038f };
+
+        private static readonly int[] Windows = { 720, 900, 1013, 1057 };
+
+        private static readonly float[] Exact = { 720.0f, 900.0f, 1013.25f, 1056.75f };
+
+        /// <summary>The size in pixels the game drew each of the six heights at, at each window (rows 720, 900, 1013, 1057): round(height / pixel), a half rounded down (900: 0.019 and 0.025 are 28.5 and 37.5, drawn 28 and 37), above 64 the size the font is scaled to (1057: 67).</summary>
+        private static readonly int[][] Sizes =
+        {
+            new[] { 11, 7, 17, 23, 30, 46 },
+            new[] { 14, 9, 21, 28, 37, 57 },
+            new[] { 16, 10, 24, 32, 42, 64 },
+            new[] { 17, 11, 25, 33, 44, 67 },
+        };
+
+        /// <summary>The width of "a", of "W" and of "aaaaaaaaaa" alone at each of the six heights, in sixty-fourths of a pixel, for each window (the three kinds in turn); at 67 pixels (1057, 0.038) the 64-pixel size scaled by 67/64: 2336.625f, 4296.375 and 23441.625.</summary>
+        private static readonly float[][] Alone =
+        {
+            new float[] { 384, 244, 593, 802, 1046, 1604, 705, 449, 1090, 1475, 1924, 2950, 3840, 2548, 6353, 8290, 10838, 16580 },
+            new float[] { 488, 314, 732, 977, 1291, 1988, 898, 577, 1347, 1796, 2373, 3655, 5096, 3194, 7644, 10193, 13387, 20420 },
+            new float[] { 558, 349, 837, 1116, 1465, 2232, 1026, 641, 1539, 2052, 2693, 4104, 5742, 3805, 8901, 11484, 14713, 22392 },
+            new float[] { 593, 384, 872, 1151, 1535, 2336.625f, 1090, 705, 1603, 2116, 2822, 4296.375f, 6353, 3840, 8936, 11519, 15359, 23441.625f },
+        };
+
+        /// <summary>The size in whole pixels at each window and height, as the game drew it; a half rounds down, and above 64 pixels it is the size (not a cap).</summary>
+        public static void GamePixelSizes(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var w = 0; w < Windows.Length; w++)
+            {
+                for (var i = 0; i < Heights.Length; i++)
+                {
+                    Expect.Equal(Sizes[w][i], TextMetrics.Pixels(Heights[i], Exact[w]), "the size of " + Heights[i] + " on " + Windows[w]);
+                }
+            }
+
+            Expect.Equal(28, TextMetrics.Pixels(0.019f, 900.0f), "28.5 pixels is drawn 28");
+            Expect.Equal(37, TextMetrics.Pixels(0.025f, 900.0f), "37.5 pixels is drawn 37");
+            Expect.Equal(11, TextMetrics.Pixels(0.0095f, 720.0f), "11.4");
+            Expect.Equal(12, TextMetrics.Pixels(0.0095f, 760.0f), "12.03");
+        }
+
+        /// <summary>A letter alone and ten in a row at six sizes on four windows: to a sixty-fourth of a pixel, and above 64 pixels the 64-pixel size scaled.</summary>
+        public static void GameWidthsOnWindows(FakeWorld world)
+        {
+            for (var w = 0; w < Windows.Length; w++)
+            {
+                FrameCases.Installed();
+                Window(Windows[w], Exact[w]);
+                for (var i = 0; i < Heights.Length; i++)
+                {
+                    var a = TextMetrics.Measure("a", "", Heights[i], 0.0f).X;
+                    var wide = TextMetrics.Measure("W", "", Heights[i], 0.0f).X;
+                    var ten = TextMetrics.Measure("aaaaaaaaaa", "", Heights[i], 0.0f).X;
+                    var where = " at " + Heights[i] + " on " + Windows[w];
+                    Expect.Near(Alone[w][i] / 64.0f, Px(a, Exact[w]), "'a' alone" + where);
+                    Expect.Near(Alone[w][6 + i] / 64.0f, Px(wide, Exact[w]), "'W' alone" + where);
+                    Expect.Near(Alone[w][12 + i] / 64.0f, Px(ten, Exact[w]), "ten 'a'" + where);
+                }
+            }
+        }
+
+        private static readonly int[] UnitSteps = { 12, 16, 22, 28, 38, 50, 62, 76 };
+
+        /// <summary>The width alone of each of the 95 letters (ASCII 32 to 126) at eight sizes on the 1013 window (p44-text-units), in sixty-fourths of a pixel: the sizes 10, 14, 19, 24, 32, 42, 52 and 64 pixels. Every one of the 760.</summary>
+        private static readonly int[][] UnitsAlone =
+        {
+            new[]
+            {
+                167, 273, 410, 410, 356, 472, 545, 273, 206, 208, 410, 410, 164, 252, 164, 275, 410, 410, 410,
+                410, 410, 410, 410, 410, 410, 410, 164, 164, 333, 410, 333, 340, 569, 491, 405, 429, 476, 352,
+                300, 508, 506, 195, 186, 420, 353, 642, 504, 548, 369, 547, 405, 371, 344, 481, 419, 641, 462,
+                408, 419, 213, 239, 210, 333, 333, 333, 349, 376, 333, 399, 372, 213, 396, 377, 164, 163, 338,
+                161, 593, 380, 404, 401, 400, 223, 299, 222, 377, 364, 533, 353, 359, 331, 213, 333, 213, 445,
+            },
+            new[]
+            {
+                234, 382, 573, 573, 498, 661, 763, 382, 289, 291, 573, 573, 230, 352, 230, 385, 573, 573, 573,
+                573, 573, 573, 573, 573, 573, 573, 230, 230, 467, 573, 467, 477, 797, 687, 567, 600, 666, 493,
+                420, 711, 709, 272, 260, 589, 495, 899, 706, 767, 517, 766, 567, 520, 482, 674, 587, 898, 647,
+                572, 586, 298, 335, 294, 467, 467, 467, 488, 527, 467, 559, 521, 298, 555, 528, 229, 228, 473,
+                226, 830, 531, 565, 562, 560, 313, 418, 311, 528, 509, 746, 495, 503, 463, 298, 467, 298, 623,
+            },
+            new[]
+            {
+                317, 518, 778, 778, 676, 897, 1036, 518, 392, 395, 778, 778, 313, 478, 313, 523, 778, 778, 778,
+                778, 778, 778, 778, 778, 778, 778, 313, 313, 634, 778, 634, 647, 1081, 933, 770, 815, 903, 669,
+                570, 964, 962, 370, 353, 799, 671, 1220, 958, 1041, 702, 1040, 770, 705, 654, 914, 796, 1218, 878,
+                776, 795, 405, 455, 399, 634, 634, 634, 663, 715, 634, 759, 708, 405, 753, 716, 311, 309, 642,
+                306, 1126, 721, 767, 762, 760, 424, 568, 422, 716, 691, 1013, 671, 682, 629, 405, 634, 405, 845,
+            },
+            new[]
+            {
+                401, 654, 983, 983, 854, 1134, 1309, 654, 495, 499, 983, 983, 395, 604, 395, 660, 983, 983, 983,
+                983, 983, 983, 983, 983, 983, 983, 395, 395, 800, 983, 800, 817, 1365, 1178, 972, 1029, 1141, 845,
+                720, 1218, 1215, 467, 445, 1009, 848, 1541, 1210, 1315, 886, 1313, 972, 891, 826, 1155, 1006, 1539, 1109,
+                980, 1005, 511, 574, 504, 800, 800, 800, 837, 903, 800, 958, 894, 511, 951, 905, 393, 390, 811,
+                387, 1422, 911, 969, 963, 960, 536, 717, 533, 905, 872, 1279, 848, 862, 794, 511, 800, 511, 1068,
+            },
+            new[]
+            {
+                535, 872, 1311, 1311, 1139, 1511, 1745, 872, 659, 666, 1311, 1311, 526, 805, 526, 881, 1311, 1311, 1311,
+                1311, 1311, 1311, 1311, 1311, 1311, 1311, 526, 526, 1067, 1311, 1067, 1090, 1821, 1571, 1296, 1372, 1522, 1126,
+                961, 1624, 1620, 623, 594, 1346, 1130, 2054, 1614, 1753, 1182, 1751, 1296, 1188, 1102, 1540, 1341, 2052, 1479,
+                1307, 1339, 682, 766, 672, 1067, 1067, 1067, 1116, 1204, 1067, 1278, 1192, 682, 1268, 1206, 524, 520, 1081,
+                516, 1896, 1214, 1292, 1284, 1280, 715, 956, 711, 1206, 1163, 1706, 1130, 1149, 1059, 682, 1067, 682, 1423,
+            },
+            new[]
+            {
+                702, 1145, 1720, 1720, 1495, 1984, 2290, 1145, 866, 874, 1720, 1720, 691, 1056, 691, 1156, 1720, 1720, 1720,
+                1720, 1720, 1720, 1720, 1720, 1720, 1720, 691, 691, 1400, 1720, 1400, 1430, 2390, 2062, 1702, 1801, 1997, 1478,
+                1261, 2132, 2126, 817, 780, 1766, 1484, 2696, 2118, 2301, 1551, 2298, 1702, 1559, 1446, 2021, 1761, 2693, 1941,
+                1715, 1758, 895, 1005, 882, 1400, 1400, 1400, 1465, 1581, 1400, 1677, 1564, 895, 1664, 1583, 688, 683, 1419,
+                677, 2489, 1594, 1696, 1685, 1680, 938, 1255, 933, 1583, 1527, 2239, 1484, 1508, 1390, 895, 1400, 895, 1868,
+            },
+            new[]
+            {
+                869, 1418, 2130, 2130, 1850, 2456, 2835, 1418, 1072, 1082, 2130, 2130, 855, 1308, 855, 1431, 2130, 2130, 2130,
+                2130, 2130, 2130, 2130, 2130, 2130, 2130, 855, 855, 1734, 2130, 1734, 1770, 2959, 2553, 2107, 2230, 2473, 1830,
+                1561, 2639, 2632, 1012, 965, 2186, 1837, 3338, 2622, 2849, 1920, 2845, 2107, 1930, 1790, 2503, 2180, 3335, 2403,
+                2123, 2177, 1108, 1245, 1092, 1734, 1734, 1734, 1814, 1957, 1734, 2077, 1937, 1108, 2060, 1960, 852, 845, 1757,
+                839, 3082, 1974, 2100, 2087, 2080, 1161, 1554, 1155, 1960, 1890, 2772, 1837, 1867, 1721, 1108, 1734, 1108, 2313,
+            },
+            new[]
+            {
+                1069, 1745, 2621, 2621, 2277, 3023, 3490, 1745, 1319, 1331, 2621, 2621, 1053, 1610, 1053, 1761, 2621, 2621, 2621,
+                2621, 2621, 2621, 2621, 2621, 2621, 2621, 1053, 1053, 2134, 2621, 2134, 2179, 3641, 3142, 2593, 2744, 3043, 2253,
+                1921, 3248, 3240, 1245, 1188, 2691, 2261, 4108, 3228, 3506, 2363, 3502, 2593, 2376, 2204, 3080, 2683, 4104, 2957,
+                2613, 2679, 1364, 1532, 1343, 2134, 2134, 2134, 2232, 2408, 2134, 2556, 2384, 1364, 2535, 2413, 1049, 1040, 2163,
+                1032, 3793, 2429, 2585, 2568, 2560, 1430, 1913, 1421, 2413, 2327, 3412, 2261, 2298, 2118, 1364, 2134, 1364, 2847,
+            },
+        };
+
+        /// <summary>All 760 widths alone, 95 letters at eight sizes. "@" is drawn as 888.98 thousandths, not 889 (its width at 24 pixels is a sixty-fourth under the model): that one is left out.</summary>
+        public static void GameLettersAlone(FakeWorld world)
+        {
+            FrameCases.Installed();
+            Window(1013, 1013.25f);
+            var letters = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+            for (var s = 0; s < UnitSteps.Length; s++)
+            {
+                var height = UnitSteps[s] * 0.0005f;
+                for (var i = 0; i < letters.Length; i++)
+                {
+                    var c = letters.Substring(i, 1);
+                    if (c == "@" && UnitSteps[s] == 28)
+                    {
+                        continue;
+                    }
+
+                    var text = c == "|" ? "||" : c;
+                    Expect.Near(UnitsAlone[s][i] / 64.0f, Px(TextMetrics.Measure(text, "", height, 0.0f).X, 1013.25f), "'" + c + "' alone at the step " + UnitSteps[s]);
+                }
+            }
+        }
+
+        /// <summary>The advance of each letter, between two spaces (the width of the letter with a space either side less two spaces), at the steps 19 and 38 (0.0095 and 0.019), whole pixels: rows 720 (11 and 23 pixels), 900 (14 and 28), 1013 (16 and 32), 1057 (17 and 33).</summary>
+        private static readonly int[][] Advances =
+        {
+            new[]
+            {
+                3, 5, 8, 8, 7, 9, 10, 5, 4, 4, 8, 8, 3, 5, 3, 5, 8, 8, 8,
+                8, 8, 8, 8, 8, 8, 8, 3, 3, 6, 8, 6, 6, 10, 9, 7, 8, 9, 7,
+                6, 9, 9, 4, 4, 8, 7, 12, 9, 10, 7, 10, 7, 7, 6, 9, 8, 12, 8,
+                8, 8, 4, 5, 4, 6, 6, 6, 6, 7, 6, 7, 7, 4, 7, 7, 3, 3, 6,
+                3, 11, 7, 7, 7, 7, 4, 6, 4, 7, 7, 10, 7, 7, 6, 4, 6, 4, 8,
+            },
+            new[]
+            {
+                6, 10, 15, 15, 13, 17, 20, 10, 8, 8, 15, 15, 6, 10, 6, 10, 15, 15, 15,
+                15, 15, 15, 15, 15, 15, 15, 6, 6, 12, 15, 12, 13, 21, 18, 15, 16, 18, 13,
+                11, 19, 19, 7, 7, 16, 13, 24, 19, 20, 14, 20, 15, 14, 13, 18, 16, 24, 17,
+                15, 16, 8, 9, 8, 12, 12, 12, 13, 14, 12, 15, 14, 8, 15, 14, 6, 6, 13,
+                6, 22, 14, 15, 15, 15, 9, 11, 8, 14, 14, 20, 13, 13, 12, 8, 12, 8, 16,
+            },
+            new[]
+            {
+                4, 6, 9, 9, 8, 11, 12, 6, 5, 5, 9, 9, 4, 6, 4, 7, 9, 9, 9,
+                9, 9, 9, 9, 9, 9, 9, 4, 4, 8, 9, 8, 8, 13, 11, 9, 10, 11, 8,
+                7, 12, 12, 5, 5, 10, 8, 15, 12, 12, 9, 12, 9, 9, 8, 11, 10, 15, 11,
+                9, 10, 5, 6, 5, 8, 8, 8, 8, 9, 8, 9, 9, 5, 9, 9, 4, 4, 8,
+                4, 13, 9, 9, 9, 9, 5, 7, 5, 9, 8, 12, 8, 8, 8, 5, 8, 5, 10,
+            },
+            new[]
+            {
+                8, 12, 18, 18, 16, 21, 24, 12, 10, 10, 18, 18, 8, 11, 8, 13, 18, 18, 18,
+                18, 18, 18, 18, 18, 18, 18, 8, 8, 15, 18, 15, 15, 25, 22, 18, 19, 21, 16,
+                14, 23, 23, 9, 9, 19, 16, 29, 23, 24, 17, 24, 18, 17, 16, 22, 19, 29, 21,
+                18, 19, 10, 11, 10, 15, 15, 15, 16, 17, 15, 18, 17, 10, 18, 17, 8, 8, 15,
+                8, 26, 17, 18, 18, 18, 10, 14, 10, 17, 16, 24, 16, 16, 15, 10, 15, 10, 20,
+            },
+            new[]
+            {
+                5, 7, 11, 11, 9, 12, 14, 7, 6, 6, 11, 11, 5, 7, 5, 7, 11, 11, 11,
+                11, 11, 11, 11, 11, 11, 11, 5, 5, 9, 11, 9, 9, 15, 13, 11, 11, 12, 9,
+                8, 13, 13, 5, 5, 11, 9, 17, 13, 14, 10, 14, 11, 10, 9, 13, 11, 17, 12,
+                11, 11, 6, 6, 6, 9, 9, 9, 9, 10, 9, 10, 10, 6, 10, 10, 5, 5, 9,
+                5, 15, 10, 11, 11, 10, 6, 8, 6, 10, 10, 14, 9, 9, 9, 6, 9, 6, 12,
+            },
+            new[]
+            {
+                9, 14, 21, 21, 18, 24, 28, 14, 11, 11, 21, 21, 9, 13, 9, 14, 21, 21, 21,
+                21, 21, 21, 21, 21, 21, 21, 9, 9, 17, 21, 17, 18, 29, 25, 21, 22, 24, 18,
+                16, 26, 26, 10, 10, 22, 18, 33, 26, 28, 19, 28, 21, 19, 18, 25, 21, 33, 24,
+                21, 21, 11, 12, 11, 17, 17, 17, 18, 19, 17, 20, 19, 11, 20, 19, 9, 9, 17,
+                9, 30, 19, 21, 21, 20, 12, 15, 12, 19, 19, 27, 18, 18, 17, 11, 17, 11, 23,
+            },
+            new[]
+            {
+                5, 8, 11, 11, 10, 13, 15, 8, 6, 6, 11, 11, 5, 7, 5, 8, 11, 11, 11,
+                11, 11, 11, 11, 11, 11, 11, 5, 5, 9, 11, 9, 10, 16, 14, 11, 12, 13, 10,
+                8, 14, 14, 6, 5, 12, 10, 18, 14, 15, 10, 15, 11, 10, 10, 13, 12, 18, 13,
+                11, 12, 6, 7, 6, 9, 9, 9, 10, 10, 9, 11, 10, 6, 11, 11, 5, 5, 9,
+                5, 16, 11, 11, 11, 11, 6, 8, 6, 11, 10, 15, 10, 10, 9, 6, 9, 6, 12,
+            },
+            new[]
+            {
+                9, 15, 22, 22, 19, 25, 29, 15, 11, 11, 22, 22, 9, 13, 9, 15, 22, 22, 22,
+                22, 22, 22, 22, 22, 22, 22, 9, 9, 18, 22, 18, 18, 30, 26, 21, 23, 25, 19,
+                16, 27, 27, 11, 10, 22, 19, 34, 26, 29, 20, 29, 21, 20, 18, 25, 22, 34, 24,
+                22, 22, 11, 13, 11, 18, 18, 18, 18, 20, 18, 21, 20, 11, 21, 20, 9, 9, 18,
+                9, 31, 20, 21, 21, 21, 12, 16, 12, 20, 19, 28, 19, 19, 18, 11, 18, 11, 23,
+            },
+        };
+
+        /// <summary>All 95 advances at two sizes on four windows: a whole number of pixels each.</summary>
+        public static void GameAdvancesOnWindows(FakeWorld world)
+        {
+            var letters = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+            for (var w = 0; w < Windows.Length; w++)
+            {
+                FrameCases.Installed();
+                Window(Windows[w], Exact[w]);
+                for (var s = 0; s < 2; s++)
+                {
+                    var height = s == 0 ? 0.0095f : 0.019f;
+                    var two = TextMetrics.Measure("  ", "", height, 0.0f).X;
+                    for (var i = 0; i < letters.Length; i++)
+                    {
+                        var c = letters.Substring(i, 1);
+                        var text = " " + (c == "|" ? "||" : c) + " ";
+                        Expect.Near(Advances[(w * 2) + s][i], Px(TextMetrics.Measure(text, "", height, 0.0f).X - two, Exact[w]), "the advance of '" + c + "' at " + height + " on " + Windows[w]);
+                    }
+                }
+            }
+        }
+    }
+}

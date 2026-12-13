@@ -15,6 +15,15 @@ namespace Moonwell.Testing
         /// <summary>The window height the probes' widths were measured in (the client area, 12-13): the cases that pin them set TextMetrics.ScreenHeight to it; the next case's FrameCases.Installed puts it back.</summary>
         private const int MeasuredWindow = 1013;
 
+        /// <summary>
+        /// Sets the window the probes of 12-13 measured: the client 1013 high, in which the game's pixel was 0.6 over 1013.25 (seen 12-14, probe p44-text-units, 760 widths of one pixel to 8 digits).
+        /// </summary>
+        private static void Measured()
+        {
+            TextMetrics.ScreenHeight = MeasuredWindow;
+            TextMetrics.ExactWindow = 1013.25f;
+        }
+
         /// <summary>A text's width in the game's font at a label's text height, in multiples of the game's line height 0.009375 as the probes print it.</summary>
         private static float Wide(string text)
         {
@@ -58,7 +67,7 @@ namespace Moonwell.Testing
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, wrapped.Y, "two lines");
             var long_ = label.Measure("aaaaaaaaaaaa", 3.0f * h);
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, long_.Y, "a word with no space breaks in the word: 6 and 6 letters");
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var game = new Label { Size = 0.0095f };
             var g = game.FontHeight();
             var seen = game.Measure("aaaa bbbb cccc dddd", 5.263f * GameHeight);
@@ -201,7 +210,7 @@ namespace Moonwell.Testing
         public static void GameWidths(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var texts = new[]
             {
                 "a", "aaaaa", "aaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaa", "i", "iiiiiiiiii", "iiiiiiiiiiiiiiiiiiii",
@@ -232,7 +241,7 @@ namespace Moonwell.Testing
         public static void GameLetters(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var letters = "!$&(,-/1:AEJKLMTVYbgjkqtwxz~";
             var alone = new[]
             {
@@ -258,7 +267,7 @@ namespace Moonwell.Testing
         public static void GameKerning(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var control = new[]
             {
                 "AV", "VA", "To", "oT", "Ty", "WA", "AW", "LT",
@@ -335,7 +344,7 @@ namespace Moonwell.Testing
         public static void GameSizes(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var texts = new[] { "a", "aaaaa", "aaaaaaaaaa", "W", "WWWWWWWWWW", "a a", "AV", "To" };
             var heights = new[] { 0.0095f, 0.014f, 0.019f, 0.03f };
             var widths = new[]
@@ -362,7 +371,7 @@ namespace Moonwell.Testing
         public static void GamePixelAdvances(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var letters = " aeimWw0171,.?$@&mATVfy";
             var steps = new[] { 10, 24, 38, 53, 64, 76, 80 };
             var advances = new[]
@@ -403,7 +412,7 @@ namespace Moonwell.Testing
         public static void GameLongRun(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
             var steps = new[] { 19, 28, 38, 47, 60 };
             var pixels = new[] { 701.26f, 1026.35f, 1340.48f, 1664.62f, 2111.64f };
@@ -419,11 +428,11 @@ namespace Moonwell.Testing
         {
             FrameCases.Installed();
             Expect.Equal(1080, TextMetrics.ScreenHeight, "1080 unless set");
-            var pixel1080 = 0.6f / 1080.0f * 0.99974f;
+            var pixel1080 = 0.6f / 1080.0f;
             Expect.Near(9.265f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / pixel1080, "a alone at 0.0095 on 1080: 17 pixels");
             TextMetrics.ScreenHeight = 720;
             Expect.Equal(720, TextMetrics.ScreenHeight, "set");
-            Expect.Near(5.995f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / (0.6f / 720.0f * 0.99974f), "a alone at 0.0095 on 720: 11 pixels");
+            Expect.Near(6.0f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / (0.6f / 720.0f), "a alone at 0.0095 on 720: 11 pixels, 384 sixty-fourths");
             TextMetrics.ScreenHeight = 0;
             Expect.Equal(720, TextMetrics.ScreenHeight, "0 refused, 720 kept");
             TextMetrics.ScreenHeight = 100000;
@@ -520,7 +529,7 @@ namespace Moonwell.Testing
         public static void GameWrapCounts(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var texts = new[]
             {
                 "aaaaa", "aaaaa ", "aaaaa  ",
@@ -566,7 +575,7 @@ namespace Moonwell.Testing
         public static void WrapLeadingSpaces(FakeWorld world)
         {
             FrameCases.Installed();
-            TextMetrics.ScreenHeight = MeasuredWindow;
+            Measured();
             var texts = new[]
             {
                 "aaaaa", " aaaaa", "  aaaaa", "   aaaaa",

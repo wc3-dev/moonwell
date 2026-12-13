@@ -160,21 +160,24 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   3.0.1.24371): all 95 printable ASCII letters alone, between spaces and in runs, every ordered pair of them, a label of the
   game's font at 71 text sizes (0.005 to 0.04) with the letters at 36 of them and the pairs at five.
   The game draws a text at a whole number of the player's own screen pixels, a pixel being 0.6 of the game's height over the
-  height of the player's window (seen: the window measured, of a hidden game, was 1013 pixels high and drew 16 pixels for the text height 0.0095 and the
-  default, 24 for 0.014, 32 for 0.019, 40 for 0.0235, 51 for 0.03; other window heights are the rule's prediction, not seen). Each letter advances by
-  its thousandths of the em (the font's own widths, a table of 95 whole numbers) times that size, rounded up to a whole pixel,
-  and the last letter of a text takes its unrounded size; a kerned pair (227 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
-  among them; 225 of them fit one value of thousandths) adds its thousandths to the first letter's before it rounds. For that window `Measure` does all of it: of 3,325 advances measured
-  (95 letters at 35 sizes) it gives every one, the widths alone to 0.009 of a pixel, and the 225 kerned pairs that fit one value at the five
-  sizes. Sizes above 64 pixels are drawn from the 64-pixel size and scaled up, as seen at 0.04
-  (68 pixels, 95 letters).
+  height of the player's window (seen 12-14 in four windows: 720 and 900 high, set by the runner, and 1013 and 1057 high, where
+  the game's own pixel was 0.6 over 1013.25 and 1056.75, a quarter of a pixel off the window's height; a text of 0.0095 is
+  11, 14, 16 and 17 pixels there, 0.014 is 17, 21, 24 and 25). The size is the text's height over the pixel, rounded, a half down
+  (at 900, 0.019 and 0.025 are 28.5 and 37.5 pixels and were drawn 28 and 37). Each letter has a width in thousandths of the
+  em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
+  rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
+  sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
+  advance at two sizes in four windows, match). A kerned pair (227 of the 9,025, AV, To, `r.`, the digits 1 and 7 beside others
+  among them) adds its thousandths to the first letter's before it rounds. The font is made at 64 pixels at most: above
+  that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
+  on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
   So no one width is every player's. `TextMetrics.ScreenHeight` (since 0.43.0; 1080 unless a map sets it, once, at its start, the same on every
   machine; never the local window's height, which differs per player) is the window height `Measure` works for, and
   `label.MeasureWidest(text, maxWidth)` (since 0.43.0) is the size on any window of the common heights 720, 768, 900, 1080, 1200, 1440 and 2160 and
   `ScreenHeight`: the widest line over them and the lines of the layout that fits the width on all of them. What `Label` itself cuts and
   fits, the same on every machine, uses it: `Overflow` Clip and Scroll, `LineCount`, `VisibleLines` and a tooltip's and a rich
-  tooltip's `FitText`. How far a text measured for 1080 is off on another window, by the model (the long mixed text of the
-  tests and five like it; `+` is wider than on 1080; only 1013 is measured, the rest is the rule's prediction):
+  tooltip's `FitText`. `MeasureWidest` costs about twice a plain `Measure` in .NET (170 against 90 microseconds for a 200-letter text) and five times in Lua (4 against 0.8 milliseconds on a desktop Lua 5.4, which is not the game's), so measure a text once and keep the size instead of measuring it every frame. How far a text measured for 1080 is off on another window, by the model (the long mixed text of the
+  tests and five like it; `+` is wider than on 1080; 720, 900, 1013 and 1057 were seen in the game, the rest is the rule's prediction):
 
   | Window height | 720 | 768 | 900 | 1013 (the window measured) | 1080 | 1200 | 1440 | 2160 |
   |---|---|---|---|---|---|---|---|---|

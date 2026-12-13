@@ -42,8 +42,13 @@ namespace Moonwell
 
         private static int screenHeight = 1080;
 
-        /// <summary>The pixel of the machine the widths were measured on over 0.6 over its window's height: 0.99974 (1013 pixels high, 0.00059215 where 0.6/1013 is 0.000592301): the game's own unit of a pixel is a little smaller than the window's height says. Seen at that one height.</summary>
-        private const float PixelRatio = 0.99974f;
+        /// <summary>
+        /// The window height a test measured the game's widths in, when the game's own pixel was not exactly 0.6 over the client height (seen 12-14: 0.6 over 1013.25 in
+        /// the 1900 by 1013 window the game made, 0.6 over 1056.75 in a client of 1057 the system clamped a window to, and exactly 0.6 over the client height, to 8 digits, in the 720 and 900
+        /// high windows the runner set). 0 unless a test sets it; it replaces ScreenHeight in the pixel only, so that the numbers measured can be pinned to the digit. Not for a map: nothing in a
+        /// map can know the game's own pixel more exactly than the window's height.
+        /// </summary>
+        internal static float ExactWindow;
 
         /// <summary>The heights of window common among players, in pixels; the widest measure counts the widest text over them and ScreenHeight.</summary>
         private static int[] CommonHeights()
@@ -97,6 +102,7 @@ namespace Moonwell
             tables = new Dictionary<string, Dictionary<string, float>>();
             unlisted = new Dictionary<string, float>();
             screenHeight = 1080;
+            ExactWindow = 0.0f;
         }
 
         /// <summary>
@@ -147,17 +153,29 @@ namespace Moonwell
         }
 
         /// <summary>The size in whole pixels the game draws a text height at on a window of a height: the height over a pixel, rounded; at least 1.</summary>
-        internal static int Pixels(float height, int window)
+        internal static int Pixels(float height, float window)
         {
-            var pixels = (int)((height * window / 0.6f) + 0.5f);
+            // A half rounds down (seen 12-14 at a window 900 high: 0.019 and 0.025 are 28.5 and 37.5 pixels and the game drew 28 and 37); the small amount keeps a half that a float works out a hair over.
+            var pixels = (int)Math.Ceiling((height * window / 0.6f) - 0.5f - 0.0005f);
             return pixels < 1 ? 1 : pixels;
+        }
+
+        /// <summary>The window height the pixel is worked out from at a view: the view itself, or ExactWindow for ScreenHeight when a test gave one.</summary>
+        private static float WindowOf(int view)
+        {
+            return ExactWindow > 0.0f && view == screenHeight ? ExactWindow : view;
         }
 
         /// <summary>A letter's advance in whole pixels at a size: its thousandths of the em times the size in pixels, rounded to a sixty-fourth of a pixel and then up (seen 12-13: no letter of the 3,325 measured differs). Whole numbers all the way but the last division, so the Lua of a map and the .NET one agree.</summary>
         internal static float Advance(int units, int pixels)
         {
-            var sixtyFourths = Math.Floor(((units * pixels * 64.0f) + 500.0f) / 1000.0f);
-            return (float)Math.Ceiling(sixtyFourths / 64.0f);
+            return (float)Math.Ceiling(Drawn(units, pixels));
+        }
+
+        /// <summary>A letter's width in pixels at a size, to a sixty-fourth of a pixel: the width the game draws a letter alone, or the last letter of a text, at (seen 12-14, probe p44-text-units: 760 widths at 8 sizes and 24 more at 720 and 900, every one, exact in sixty-fourths).</summary>
+        internal static float Drawn(int units, int pixels)
+        {
+            return (float)Math.Floor(((units * pixels * 64.0f) + 500.0f) / 1000.0f) / 64.0f;
         }
 
         /// <summary>A piece of a text: a letter, a space, a colour code (|cAARRGGBB or |r, no width) or a line break.</summary>
@@ -266,10 +284,11 @@ namespace Moonwell
             var registered = tables.ContainsKey(font.ToLowerInvariant());
             for (var v = 0; v < views.Length; v++)
             {
-                var size = Pixels(height, views[v]);
+                var window = WindowOf(views[v]);
+                var size = Pixels(height, window);
                 var pixels = Math.Min(size, MaxPixels);
-                var unit = 0.6f / views[v] * PixelRatio * size / pixels;
-                pass.Slack[v] = registered ? WrapSlack * height : WrapSlack * size * 0.6f / views[v] * PixelRatio;
+                var unit = 0.6f / window * size / pixels;
+                pass.Slack[v] = registered ? WrapSlack * height : WrapSlack * size * 0.6f / window;
                 for (var i = 0; i < atoms.Count; i++)
                 {
                     var atom = atoms[i];
@@ -289,7 +308,7 @@ namespace Moonwell
                     var advance = Advance(units, pixels);
                     pass.Advances++;
                     pass.Advance[at] = advance * unit;
-                    pass.Trail[at] = (advance - (units * pixels / 1000.0f)) * unit;
+                    pass.Trail[at] = (advance - Drawn(units, pixels)) * unit;
                     if (i > 0 && atoms[i - 1].Kind <= 1)
                     {
                         pass.Kern[at] = KernPixels(atoms[i - 1], atom, pixels) * unit;
