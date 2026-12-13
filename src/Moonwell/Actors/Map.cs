@@ -69,11 +69,25 @@ namespace Moonwell
         /// <summary>The playable area, which the camera stays in and the game takes as the playable map area; null keeps the one World Editor set. The build writes it into war3map.w3i and the script's main sets the camera bounds from it.</summary>
         public CameraBounds? CameraBounds { get; protected set; }
 
-        /// <summary>The tileset whose day and night models light the map, as World Editor's lighting; null keeps the one World Editor set, which is the tileset's own unless it was changed.</summary>
-        public LightEnvironment? LightEnvironment { get; protected set; }
+        /// <summary>The tileset whose day and night models light the map, as World Editor's lighting; a map that sets none keeps the one World Editor set, which is the tileset's own unless it was changed, and this reads LordaeronSummer.</summary>
+        public LightEnvironment LightEnvironment
+        {
+            get { return LightEnvironmentSetting ?? LightEnvironment.LordaeronSummer; }
+            protected set { LightEnvironmentSetting = value; }
+        }
 
-        /// <summary>The sound environment, as World Editor's; null keeps the one World Editor set.</summary>
-        public SoundEnvironment? SoundEnvironment { get; protected set; }
+        /// <summary>The lighting the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal LightEnvironment? LightEnvironmentSetting { get; private set; }
+
+        /// <summary>The sound environment, as World Editor's; a map that sets none keeps the one World Editor set, and this reads Default.</summary>
+        public SoundEnvironment SoundEnvironment
+        {
+            get { return SoundEnvironmentSetting ?? SoundEnvironment.Default; }
+            protected set { SoundEnvironmentSetting = value; }
+        }
+
+        /// <summary>The sound environment the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal SoundEnvironment? SoundEnvironmentSetting { get; private set; }
 
         /// <summary>The graphics modes the map says it supports, which the build writes into <c>war3map.w3i</c>, where World Editor keeps them (<c>GraphicsModes.Classic | GraphicsModes.Reforged</c>); null keeps the modes the source map has.</summary>
         public GraphicsModes? SupportedGraphics { get; protected set; }
@@ -81,7 +95,7 @@ namespace Moonwell
         /// <summary>World Editor's "Masked areas are partially visible", which the build writes into <c>war3map.w3i</c>: true draws a masked area (the black of ground no unit has seen) partly see-through, false black; null keeps the one World Editor set.</summary>
         public bool? MaskedPartlyVisible { get; protected set; }
 
-        /// <summary>The HUD race the map names, which the build writes into <c>war3map.w3i</c>, as World Editor's: it picks the game's HUD, and with a loading screen the emblem over its picture. Selectable is the default; with a loading screen it draws no emblem (seen).</summary>
+        /// <summary>The HUD race the map names, which the build writes into <c>war3map.w3i</c>, as World Editor's HUD race of the map's properties: seen to draw the emblem over a loading screen's picture. It was not seen to change the game's HUD (seen 12-13, game 3.0.1.24371): the HUD a player sees is that of the player's race, <c>HudRace.Orc</c> on a new map still drew the Night Elf HUD, and a slot whose race is selectable gets a race at the start, so the HUD differed from start to start (Undead, Night Elf, Orc in three starts of one map); set the slot's race to fix it. Selectable is the default; with a loading screen it draws no emblem (seen).</summary>
         public HudRace HudRace { get; protected set; } = HudRace.Selectable;
 
         /// <summary>

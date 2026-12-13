@@ -100,7 +100,7 @@ namespace Moonwell.Build
                 ((IEnumerable<int>?)SettingOf(map, "Tiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) ?? Enumerable.Empty<int>()).ToList(),
                 ReadLoadingScreen(map, name),
                 ReadCameraBounds(map),
-                SettingOf(map, "LightEnvironment").GetValue(map) is { } light ? Convert.ToInt32(light, CultureInfo.InvariantCulture) : null,
+                ReadOptionalNumber(map, "LightEnvironmentSetting"),
                 ReadSoundEnvironment(map, name),
                 ReadAmbient(map, "Day"),
                 ReadAmbient(map, "Night"),
@@ -190,7 +190,7 @@ namespace Moonwell.Build
 
         private static string ReadSoundEnvironment(object map, string name)
         {
-            if (SettingOf(map, "SoundEnvironment").GetValue(map) is not { } environment)
+            if (SettingOf(map, "SoundEnvironmentSetting", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) is not { } environment)
             {
                 return string.Empty;
             }
