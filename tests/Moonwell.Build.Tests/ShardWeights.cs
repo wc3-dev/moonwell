@@ -48,6 +48,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.TileListBuildTests"] = 31,
             ["Moonwell.Build.Tests.BonusAbilitiesBuildTests"] = 29,
             ["Moonwell.Build.Tests.OrdersBuildTests"] = 29,
+            ["Moonwell.Build.Tests.OrdersByTests"] = 1,
             ["Moonwell.Build.Tests.SelectionBuildTests"] = 28,
             ["Moonwell.Build.Tests.CommandButtonPlacesTests"] = 25,
             ["Moonwell.Build.Tests.SummonsBuildTests"] = 24,

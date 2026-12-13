@@ -107,6 +107,8 @@ hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
 - `OrderAt("channel", x, y)` no longer reaches a template spell of the map; use `OrderAt<T>`, or set `BaseOrderID =
   "channel"` on the one class that is to have it. The standard abilities are ordered by class only when the map's code
   names the class (`Human.Abilities.StormBolt`), as the build registers their orders for it.
+- `Nodes.Cast<T>` and the `Spell` factories of the AI packages (`Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()`,
+  `At<T>()`) take the same order, and the build registers it for them as for `Order<T>` (see the AI chapter).
 - A player's click uses the ability's button, whatever its order.
 
 ## Casting real spells

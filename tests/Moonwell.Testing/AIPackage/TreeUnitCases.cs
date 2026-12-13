@@ -162,6 +162,11 @@ namespace Moonwell.Testing
             }
 
             Expect.True(threw, "a class with no order known throws");
+
+            ObjectTypes.AbilityOrder(ObjectTypes.FourCC("A0E2"), "shockwave");
+            world.SetCurrentOrder(brain.Unit.Handle, 0);
+            new Tree(brain, Nodes.Cast<LearnedAbility>(() => foe)).Run();
+            Expect.Equal("target shockwave", world.Orders[world.Orders.Count - 1], "the order registered for the class, as a Channel class's or a stock ability's is, with no dummy order");
         }
 
         /// <summary>Cast orders the spell, then runs while the unit's order id is the one read just after and succeeds once it differs, or at once when it was 0; a second cast of the same plain spell is sent; a unit still carrying it out as the brain gave it is only watched, but the same spell on another target is sent; a null or dead target and a refused cast fail.</summary>

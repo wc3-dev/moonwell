@@ -214,11 +214,11 @@ namespace Moonwell.AI
             return new CastNode(order, null, null, target);
         }
 
-        /// <summary>The order the ability's class casts with, from the order the build registered for it, or the engine's for the standard spells whose data has none; throws when none is known.</summary>
+        /// <summary>The order the ability's class casts with: the one the build registered for the class (a Channel class's own, a stock ability's, the map's code naming it in a <c>Cast</c>), else the one a dummy casts it with, or the engine's for the standard spells whose data has none; throws when none is known.</summary>
         private static string OrderOfAbility<T>()
             where T : Ability
         {
-            var order = ObjectTypes.OrderOf(ObjectTypes.IdOf<T>());
+            var order = ObjectTypes.OrderFor(ObjectTypes.IdOf<T>());
             if (string.IsNullOrEmpty(order))
             {
                 throw new MoonwellException("Nodes.Cast<" + typeof(T).Name + ">: no order is known for the ability: the build registers the map's own abilities and the standard ones its code names, so name its class, or give the order string to Nodes.Cast");

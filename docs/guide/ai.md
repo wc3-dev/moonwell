@@ -362,7 +362,9 @@ public sealed class Guard : UnitBrain
     target; a cast the unit still carries out as its brain last gave it is only watched. `Cast<Human.Abilities.Thunderclap>()`,
     with the same forms, takes the order from the ability's class: the one the build registered for it, or for Life Drain
     (`ANdr`, `ACdr`) and Firebolt (`ANfb`, `ACfb`, `Awfb`), whose game data gives no order, the engine's `"drain"` and
-    `"firebolt"`. A class with no order known throws; give `Cast` the string then.
+    `"firebolt"`. A Channel class of the map without a `BaseOrderID` and a stock ability the map's code names have one
+    too, as for `unit.Order<T>()` ([Ordering a spell from code](spells.md)). A class with no order
+    known throws; give `Cast` the string then.
   - `FollowRoute(() => route)` walks a `Route`'s points from the end of the stretch between two points nearest the
     unit; `FollowRoute(() => route, Orders.Attack)` attack-moves. A route has no loop, so a patrol is a way out and a
     way back, repeated. A map gets a `Route` from `unit.FindPath(x, y)` (Moonwell.Pathing) or a procgen road's
@@ -431,7 +433,10 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
 ```
 
 - `StormBolt` and the others are ability ids, `ObjectTypes.FourCC("AHtb")`; `Spell.On<StormBolt>("thunderbolt")`
-  takes a registered ability class instead. The order string is the one the game casts the ability with.
+  takes a registered ability class instead. The order string is the one the game casts the ability with. A class
+  needs none: `Spell.On<StormBolt>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` read the order the build
+  registered for it, the same one `unit.Order<T>()` gives (a Channel class's own, a stock ability's); one with no order
+  known throws when the spell is made.
 - A lane walker thinks every 0.25 s with full control ([Full control](#full-control)), both set in its `OnAdded`; a
   map's own `OnAdded` changes them after `base.OnAdded()`. Its tree, built at its first think, pulls back while it
   should, else fights while it meets an enemy, else walks its route.

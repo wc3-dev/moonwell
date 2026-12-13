@@ -9,6 +9,15 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.47.0
+
+- **`Nodes.Cast<T>` reads the order registered for the class, and the build registers it.** It threw "no order is
+  known for the ability" for a Channel class that sets no `BaseOrderID`, and for a stock ability such as
+  `Human.Abilities.StormBolt`. A map that gave `Nodes.Cast` the order string for these may use the class instead; one
+  that kept the string is unchanged. `Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` are new
+  overloads with no order string (the ones that take it stay). A map whose code only called `Nodes.Cast<T>` or these
+  now has the standard abilities it names registered for ordering, as one that called `Unit.Order<T>` does.
+
 ## 0.45.0
 
 - **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`,
