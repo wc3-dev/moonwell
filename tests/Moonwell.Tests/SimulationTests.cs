@@ -544,5 +544,17 @@ namespace Moonwell.Tests
             Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(2), "hi"));
             Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(7), "hi"));
         }
+
+        /// <summary>A Moonwell.Physics call in a simulation has no world: it throws an InvalidOperationException naming the package and what to do, not a BadImageFormatException from a native.</summary>
+        [Fact]
+        public void PhysicsCallInASimulationNamesThePackage()
+        {
+            Simulation.Start(new EmptyMap());
+            var caster = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var error = Assert.Throws<InvalidOperationException>(() => caster.Fire(new Dart(), 800.0f, 0.0f, Game.Instance));
+            Assert.Contains("Moonwell.Physics", error.Message);
+            Assert.Contains("simulation", error.Message);
+            Assert.Contains("in the game", error.Message);
+        }
     }
 }
