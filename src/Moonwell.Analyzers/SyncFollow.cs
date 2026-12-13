@@ -411,8 +411,8 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
-            // On .NET a class's default object is made at its first read, by the class's constructor, so that runs here as a new would
-            // (in the game a default is read from a table and no constructor runs, so the check only asks what a simulation does).
+            // A class with no [ObjectId] is never registered, so its default object is made at its first read, by the class's constructor,
+            // and that runs here as a new would. A registered class's default is read from the object the start made: no constructor runs.
             if (DefaultMade(operation) is { } maker && Rejected(new Reach(maker), walk, from) is { } making)
             {
                 return making.Through(Name(((IInvocationOperation)operation).TargetMethod));
@@ -448,7 +448,7 @@ public sealed partial class SyncAnalyzer
 
         /// <summary>
         /// The constructor that makes the default object Unit.DefaultOf&lt;T&gt;() (and Hero's, Item's) gives for a class of
-        /// the map, its parameterless one: on .NET the default object is made at the first read, wherever that is. Null for any other
+        /// the map that has no [ObjectId], its parameterless one: the default object of a class that is never registered is made at the first read, wherever that is. Null for any other
         /// operation. A unit's or item's Default property is DefaultsMade's.
         /// </summary>
         // Whether the code being read now is the body of a declared class's constructor (DeclaredAnalyzer.IsDeclared).
@@ -460,7 +460,7 @@ public sealed partial class SyncAnalyzer
 
         private IMethodSymbol? DefaultMade(IOperation operation) =>
             operation is IInvocationOperation { TargetMethod: { Name: "DefaultOf", IsGenericMethod: true, TypeArguments.Length: 1 } method }
-            && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made)
+            && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made) && !Registered(made)
                 ? made.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0)
                 : null;
 
@@ -479,11 +479,14 @@ public sealed partial class SyncAnalyzer
             }
 
             return (mapClasses ??= CodeTypes.Where(type => type.TypeKind == TypeKind.Class && !type.IsAbstract).ToList())
-                .Where(type => Converts(type, receiver))
+                .Where(type => Converts(type, receiver) && !Registered(type))
                 .Select(type => type.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0))
                 .Where(constructor => constructor != null)
                 .Select(constructor => constructor!);
         }
+
+        /// <summary>Whether a class has an [ObjectId]: it is registered when the map starts, and no read of its default runs its constructor.</summary>
+        private static bool Registered(INamedTypeSymbol type) => type.GetAttributes().Any(data => data.AttributeClass?.Name == "ObjectIdAttribute");
 
         /// <summary>The classes of the code that may be made, found once (DefaultsMade).</summary>
         private List<INamedTypeSymbol>? mapClasses;

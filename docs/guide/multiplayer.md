@@ -15,8 +15,9 @@ which is in each player's language. The build rejects, as compile errors:
   result) is MW0039: write the lambda in place.
 - A member of Moonwell's inside it that its package does not mark safe (MW0001 too), in every package: a member is
   allowed there only when it reads, or changes only what one player sees or hears, as each section says. A unit's or
-  item's `Default` is made at its first read by its class's constructor, so inside a block the constructor of each class
-  of yours the object may be is checked, as a `new` is.
+  item's `Default` of a class with an `[ObjectId]` runs no constructor; one of a class with none is made at its first
+  read by the class's constructor, so inside a block the constructor of each such class of yours the object may be is
+  checked, as a `new` is.
 - A library's method, property, constructor or operator inside it (MW0039 too): a library project of your own, or a
   NuGet package. The analyzer cannot see a library's code, so the library says what a block may call, with
   `[LocalSafe]` or `[MachineLocal]` (below). .NET's own classes need no mark.
