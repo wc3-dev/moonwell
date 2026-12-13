@@ -105,7 +105,8 @@ namespace Moonwell
         /// <summary>A player clicks a frame, as in the game: the frame's click reaction runs with that player, as a button's Clicked does. Throws when the player could not click it: it is not shown to them, does not take the mouse (for everyone, or for them by SetEnabledFor), or has no reaction to a click.</summary>
         public void Click(Frame frame, Player player)
         {
-            var fake = Of(frame);
+            Of(frame);
+            var fake = Frames.FrameOf(frame.MouseHandle ?? frame.Handle!);
             if (!ShownTo(frame, player))
             {
                 throw new ExpectationFailed("the player cannot click a frame that is not shown to them");

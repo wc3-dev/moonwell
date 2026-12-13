@@ -2219,6 +2219,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.simulation-start-screen", Run = SimulationFramesCases.StartScreen });
             list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
             list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
+            list.Add(new Case { Name = "frames.simulation-click-panel-with-clicked", Run = SimulationFramesCases.ClickPanelWithClicked });
         }
 
         /// <summary>Adds the frames package's cases.</summary>

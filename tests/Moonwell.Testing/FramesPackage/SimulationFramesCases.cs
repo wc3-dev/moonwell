@@ -112,6 +112,19 @@ namespace Moonwell.Testing
             Expect.Equal(2, clicked, "set back on, player two's runs");
         }
 
+        /// <summary>A click on a panel that has Clicked runs it: the listener is on the panel's catcher, which Click goes by.</summary>
+        public static void ClickPanelWithClicked(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var panel = Screen.Add(new Panel { Width = 0.1f, Height = 0.1f }, Game.Instance);
+            var plain = Screen.Add(new Panel { Width = 0.1f, Height = 0.1f }, Game.Instance);
+            Player? clicked = null;
+            panel.Clicked += player => clicked = player;
+            sim.Click(panel, Player.One);
+            Expect.Same(Player.One, clicked, "the panel's Clicked ran with the player");
+            Expect.Throws<ExpectationFailed>(() => sim.Click(plain, Player.One), "a panel nothing listens to");
+        }
+
         /// <summary>An empty simulation has the frames world too: a frame made in the case, before any start, is readable and clickable.</summary>
         public static void BeforeStart(FakeWorld world)
         {
