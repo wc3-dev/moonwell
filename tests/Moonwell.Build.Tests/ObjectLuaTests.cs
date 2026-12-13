@@ -109,6 +109,37 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_heros_default_level_is_one_whatever_ulev_a_class_sets()
+        {
+            using var game = compiled.Start();
+
+            // A hero's Fields has no Level and HeroDefault.Level reads 1: the declared ulev (the level the game uses for kill experience)
+            // is set by id (Default.Set("ulev", 3)) and read only by id. The game's first read of it gave 3 (a probe, 12-13).
+            Assert.Equal("1", Query(game, "return tostring(MoonwellDefault(Objects.Arthas):getLevel())"));
+            game.Run("MoonwellObjectValues['Objects.Arthas']['ulev'] = 3");
+            Assert.Equal("1", Query(game, "return tostring(MoonwellDefault(Objects.Arthas):getLevel())"));
+            Assert.Equal("1", Query(game, "return tostring(MoonwellDefault(Objects.DarkArthas):getLevel())"));
+            Assert.Equal("1", Query(game, "return tostring(MoonwellDefault(Moonwell.Objects.Human.Units.Paladin):getLevel())"));
+            Assert.Equal("3", Query(game, "return tostring(MoonwellObjectValues['Objects.Arthas']['ulev'])"));
+            // A unit's keeps its level: the footman's, and a declared class's.
+            Assert.Equal("2", Query(game, "return tostring(MoonwellDefault(Moonwell.Objects.Human.Units.Footman):getLevel())"));
+            Assert.Equal("2", Query(game, "return tostring(MoonwellDefault(Objects.StrongFootman):getLevel())"));
+        }
+
+        [Fact]
+        public void a_default_of_a_standard_or_declared_class_has_the_types_id()
+        {
+            using var game = compiled.Start();
+
+            // The class's id as the registry gave it (ObjectTypes.Id): a standard class's is its game id, which the Lua side gave as 0.
+            Assert.Equal("hfoo", Query(game, "local id = MoonwellDefault(Moonwell.Objects.Human.Units.Footman):getTypeId(); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+            Assert.Equal("Hpal", Query(game, "local id = MoonwellDefault(Moonwell.Objects.Human.Units.Paladin):getTypeId(); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+            Assert.Equal("H001", Query(game, "local id = MoonwellDefault(Objects.Arthas):getTypeId(); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+            Assert.Equal("I002", Query(game, "local id = MoonwellDefault(Objects.Flask):getTypeId(); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+            Assert.Equal("phea", Query(game, "local id = MoonwellDefault(Moonwell.Objects.Items.PotionOfHealing):getTypeId(); return string.char(id >> 24, (id >> 16) & 255, (id >> 8) & 255, id & 255)"));
+        }
+
+        [Fact]
         public void type_values_read_the_types_the_map_makes_or_changes_in_world_editor()
         {
             // World Editor changed the knight and made a recruit (a footman with a name only) and a hero on the paladin; it also
