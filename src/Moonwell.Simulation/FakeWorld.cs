@@ -4218,7 +4218,7 @@ namespace Moonwell
             return UsedItem(unit, item, "useitem target");
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; an item outside its inventory gives false and leaves the order.</summary>
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order.</summary>
         private bool UsedItem(unit unit, item item, string call)
         {
             NoteGone(unit);
@@ -4235,6 +4235,12 @@ namespace Moonwell
                         if (Listening.Contains(GameEvent.ItemUse))
                         {
                             Inbound.ItemUsed(unit, item);
+                        }
+
+                        // A use with no aim is done inside the call and leaves no order to read (seen 11-30), unless the event gave the unit another.
+                        if (call == "useitem" && currentOrders.TryGetValue(unit, out var now) && now == 852008 + i)
+                        {
+                            currentOrders[unit] = 0;
                         }
                     }
 
