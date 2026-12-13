@@ -70,10 +70,11 @@ public sealed record CaptureStage(string Start, string Name)
 
     /// <summary>The picture's file: beside the run's file, named by it and the stage, <c>run.stage.png</c> for <c>run.txt</c>.</summary>
     /// <param name="runFile">The full path of the run's file.</param>
-    public string PathFor(string runFile)
+    /// <param name="extension">The picture's extension with its dot (a screenshot of the game's own keeps the file's), <c>.png</c> by default.</param>
+    public string PathFor(string runFile, string extension = ".png")
     {
         var folder = Path.GetDirectoryName(runFile) ?? "";
-        return Path.Combine(folder, Path.GetFileNameWithoutExtension(runFile) + "." + Name + ".png");
+        return Path.Combine(folder, Path.GetFileNameWithoutExtension(runFile) + "." + Name + extension);
     }
 }
 
@@ -81,28 +82,151 @@ public sealed record CaptureStage(string Start, string Name)
 /// <param name="Stage">The stage.</param>
 /// <param name="Path">The saved file, or null when no picture was saved.</param>
 /// <param name="Note">One line that says it: where it was saved and its size, or why none was.</param>
-public sealed record CaptureResult(CaptureStage Stage, string? Path, string Note);
+public sealed record CaptureResult(CaptureStage Stage, string? Path, string Note)
+{
+    /// <summary>The saved file's size in bytes; 0 when none was saved.</summary>
+    public long Bytes { get; init; }
+
+    /// <summary>The saved picture's width in pixels; 0 when none was saved or its format is not read.</summary>
+    public int Width { get; init; }
+
+    /// <summary>The saved picture's height in pixels; 0 when none was saved or its format is not read.</summary>
+    public int Height { get; init; }
+
+    /// <summary>Whether the picture is black inside the window's client area: the game drew nothing there (a window capture only; a screenshot file's pixels are not read).</summary>
+    public bool Blank { get; init; }
+
+    /// <summary>What two pictures are the same by: a hash of the client area's pixels for a window capture, of the file's bytes for the game's screenshot; null when none was saved.</summary>
+    public string? Fingerprint { get; init; }
+
+    /// <summary>The start of the earlier stage whose picture this one equals; null when it equals none.</summary>
+    public string? IdenticalTo { get; init; }
+
+    /// <summary>Whether a picture was saved that is not blank and equals no earlier one.</summary>
+    public bool Shows => Path != null && !Blank && IdenticalTo == null;
+}
+
+/// <summary>Judges the pictures of a run: which are blank, which equal an earlier one, and whether any of them shows anything.</summary>
+public static class CaptureReport
+{
+    /// <summary>Marks the picture identical to the first earlier saved one that has its fingerprint, and says so in its note.</summary>
+    public static CaptureResult Judge(CaptureResult picture, IReadOnlyList<CaptureResult> earlier)
+    {
+        var same = picture.Path == null || picture.Fingerprint == null
+            ? null
+            : earlier.FirstOrDefault(other => other.Path != null && other.Fingerprint == picture.Fingerprint);
+        var note = picture.Note;
+        if (picture.Blank)
+        {
+            note += "; BLANK: black inside the window's client area, it shows nothing";
+        }
+
+        if (same != null)
+        {
+            note += picture.Blank
+                ? $"; and the same as the one of \"{same.Stage.Start}\""
+                : $"; IDENTICAL to the picture of \"{same.Stage.Start}\" (byte for byte the same pixels or bytes): the scenes did not differ in it, or the picture is not of the scene";
+        }
+
+        return picture with { Note = note, IdenticalTo = same?.Stage.Start };
+    }
+
+    /// <summary>
+    /// Why none of the pictures is worth looking at, or null when one is or none was asked for: none was saved, every one saved is
+    /// blank, or those that are not blank are all one picture (two or more that equal each other).
+    /// </summary>
+    public static string? Nothing(IReadOnlyList<CaptureResult> pictures)
+    {
+        if (pictures.Count == 0)
+        {
+            return null;
+        }
+
+        var saved = pictures.Where(picture => picture.Path != null).ToList();
+        if (saved.Count == 0)
+        {
+            return $"none of the {pictures.Count} picture(s) asked for was saved";
+        }
+
+        var seen = saved.Where(picture => !picture.Blank).ToList();
+        if (seen.Count == 0)
+        {
+            return $"all {saved.Count} saved picture(s) are black inside the window's client area";
+        }
+
+        if (seen.Count >= 2 && seen.Select(picture => picture.Fingerprint).Distinct().Count() == 1)
+        {
+            return $"all {seen.Count} pictures are the same one" + (saved.Count > seen.Count ? $" (and {saved.Count - seen.Count} more are black)" : "");
+        }
+
+        return null;
+    }
+}
 
 /// <summary>A picture of a window: its width and height, and its pixels as 32-bit blue, green, red and a byte that is not read, row by row from the top.</summary>
+/// <param name="Width">The picture's width, the window's with its frame.</param>
+/// <param name="Height">The picture's height.</param>
+/// <param name="Pixels">The pixels.</param>
 public sealed record WindowPicture(int Width, int Height, byte[] Pixels)
 {
-    /// <summary>Whether no pixel has any colour (a window the game did not draw into: game facts say a hidden desktop's is black inside its frame).</summary>
-    public bool IsBlack
+    /// <summary>Where the window's client area is in the picture (the frame is around it); null when not known, then the whole picture is taken as it.</summary>
+    public PictureRect? Client { get; init; }
+
+    /// <summary>Whether no pixel of the whole picture, frame included, has any colour.</summary>
+    public bool IsBlack => AllBlack(new PictureRect(0, 0, Width, Height));
+
+    /// <summary>
+    /// Whether no pixel inside the window's client area has any colour (a window the game did not draw into: game facts say a hidden
+    /// desktop's gives the frame and a black inside). The frame is never judged: it draws on its own.
+    /// </summary>
+    public bool IsClientBlack => AllBlack(ClientArea);
+
+    /// <summary>A hash of the client area's pixels: equal for two pictures whose client areas are the same.</summary>
+    public string ClientHash
     {
         get
         {
-            for (var at = 0; at + 2 < Pixels.Length; at += 4)
+            var area = ClientArea;
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            for (var y = area.Y; y < area.Y + area.Height; y++)
             {
-                if (Pixels[at] != 0 || Pixels[at + 1] != 0 || Pixels[at + 2] != 0)
+                hash.AppendData(Pixels, (y * Width + area.X) * 4, area.Width * 4);
+            }
+
+            return Convert.ToHexString(hash.GetHashAndReset());
+        }
+    }
+
+    private PictureRect ClientArea
+    {
+        get
+        {
+            var whole = new PictureRect(0, 0, Width, Height);
+            return Client is { } client && client.X >= 0 && client.Y >= 0 && client.Width > 0 && client.Height > 0
+                && client.X + client.Width <= Width && client.Y + client.Height <= Height ? client : whole;
+        }
+    }
+
+    private bool AllBlack(PictureRect area)
+    {
+        for (var y = area.Y; y < area.Y + area.Height; y++)
+        {
+            var at = (y * Width + area.X) * 4;
+            for (var x = 0; x < area.Width; x++, at += 4)
+            {
+                if (at + 2 < Pixels.Length && (Pixels[at] != 0 || Pixels[at + 1] != 0 || Pixels[at + 2] != 0))
                 {
                     return false;
                 }
             }
-
-            return true;
         }
+
+        return true;
     }
 }
+
+/// <summary>A rectangle of a picture, in its pixels from the top left.</summary>
+public readonly record struct PictureRect(int X, int Y, int Width, int Height);
 
 /// <summary>Writes a <see cref="WindowPicture"/> as a PNG of 8-bit red, green and blue.</summary>
 public static class PngWriter
