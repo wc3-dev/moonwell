@@ -36,6 +36,11 @@ namespace Moonwell
         [LocalSafe]
         public bool HasGameBuff(int buffId) => !IsGone && Runtime.World.AbilityLevel(Handle, buffId) > 0;
 
+        /// <summary>Whether the unit has the game buff a buff class stands for (a declared buff's object id, or the class a spell lists), as <c>HasGameBuff(int)</c> asks the game for its id. Throws a MoonwellException when the class is not registered. False once the unit is gone.</summary>
+        [LocalSafe]
+        public bool HasGameBuff<T>()
+            where T : Buff => HasGameBuff(ObjectTypes.IdOf<T>());
+
         /// <summary>Adds a component to the unit, and returns it; held by a scope, it also ends when that scope ends (decision 164).</summary>
         public T Add<T>(T component, Scope? heldBy = null)
             where T : UnitComponent => AddComponent(component, heldBy);

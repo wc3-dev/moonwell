@@ -44,6 +44,13 @@ namespace Moonwell
             return Train(ObjectTypes.IdOf<T>());
         }
 
+        /// <summary>Has the unit, a building, research an upgrade of a class, and returns the game's answer: the order by the upgrade's id, as <c>Train&lt;T&gt;</c> orders a unit by its type id (the <c>Order(id)</c> a map used before). False, with no call to the game, once the building is gone; what the game answers for too little gold or an upgrade the building doesn't research is as it answers <c>Train</c> and has not been checked for research.</summary>
+        public bool Research<T>()
+            where T : Upgrade
+        {
+            return Train(ObjectTypes.IdOf<T>());
+        }
+
         /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
         public bool Train(int typeId)
         {
