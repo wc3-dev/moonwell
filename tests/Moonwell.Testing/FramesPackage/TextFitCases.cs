@@ -12,6 +12,9 @@ namespace Moonwell.Testing
 
         private const float LabelHeight = 0.0095f;
 
+        /// <summary>The window height the probes' widths were measured in (the client area, 12-13): the cases that pin them set TextMetrics.ScreenHeight to it; the next case's FrameCases.Installed puts it back.</summary>
+        private const int MeasuredWindow = 1013;
+
         /// <summary>A text's width in the game's font at a label's text height, in multiples of the game's line height 0.009375 as the probes print it.</summary>
         private static float Wide(string text)
         {
@@ -55,6 +58,7 @@ namespace Moonwell.Testing
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, wrapped.Y, "two lines");
             var long_ = label.Measure("aaaaaaaaaaaa", 3.0f * h);
             Expect.Near(2.0f * h * TextMetrics.LineSpacing, long_.Y, "a word with no space breaks in the word: 6 and 6 letters");
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var game = new Label { Size = 0.0095f };
             var g = game.FontHeight();
             var seen = game.Measure("aaaa bbbb cccc dddd", 5.263f * GameHeight);
@@ -197,6 +201,7 @@ namespace Moonwell.Testing
         public static void GameWidths(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var texts = new[]
             {
                 "a", "aaaaa", "aaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaa", "i", "iiiiiiiiii", "iiiiiiiiiiiiiiiiiiii",
@@ -227,6 +232,7 @@ namespace Moonwell.Testing
         public static void GameLetters(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var letters = "!$&(,-/1:AEJKLMTVYbgjkqtwxz~";
             var alone = new[]
             {
@@ -252,6 +258,7 @@ namespace Moonwell.Testing
         public static void GameKerning(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var control = new[]
             {
                 "AV", "VA", "To", "oT", "Ty", "WA", "AW", "LT",
@@ -328,6 +335,7 @@ namespace Moonwell.Testing
         public static void GameSizes(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var texts = new[] { "a", "aaaaa", "aaaaaaaaaa", "W", "WWWWWWWWWW", "a a", "AV", "To" };
             var heights = new[] { 0.0095f, 0.014f, 0.019f, 0.03f };
             var widths = new[]
@@ -354,6 +362,7 @@ namespace Moonwell.Testing
         public static void GamePixelAdvances(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var letters = " aeimWw0171,.?$@&mATVfy";
             var steps = new[] { 10, 24, 38, 53, 64, 76, 80 };
             var advances = new[]
@@ -394,6 +403,7 @@ namespace Moonwell.Testing
         public static void GameLongRun(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
             var steps = new[] { 19, 28, 38, 47, 60 };
             var pixels = new[] { 701.26f, 1026.35f, 1340.48f, 1664.62f, 2111.64f };
@@ -404,10 +414,121 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>TextMetrics.ScreenHeight is 1080 unless set, refuses nonsense (kept, reported), and a reset puts it back; the game's pixel is 0.6 over it, so the same text is another size of pixels on another height: a lone a at 0.0095 is 17 pixels at 1080 (545 thousandths of 17: 9.265) and 16 at 1013.</summary>
+        public static void ScreenHeightSetting(FakeWorld world)
+        {
+            FrameCases.Installed();
+            Expect.Equal(1080, TextMetrics.ScreenHeight, "1080 unless set");
+            var pixel1080 = 0.6f / 1080.0f * 0.99974f;
+            Expect.Near(9.265f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / pixel1080, "a alone at 0.0095 on 1080: 17 pixels");
+            TextMetrics.ScreenHeight = 720;
+            Expect.Equal(720, TextMetrics.ScreenHeight, "set");
+            Expect.Near(5.45f, TextMetrics.Measure("a", "", LabelHeight, 0.0f).X / (0.6f / 720.0f * 0.99974f), "a alone at 0.0095 on 720: 10 pixels");
+            TextMetrics.ScreenHeight = 0;
+            Expect.Equal(720, TextMetrics.ScreenHeight, "0 refused, 720 kept");
+            TextMetrics.ScreenHeight = 100000;
+            Expect.Equal(720, TextMetrics.ScreenHeight, "100000 refused");
+            Expect.True(world.Logged.Exists(line => line.Contains("ScreenHeight")), "reported: " + string.Join(" | ", world.Logged));
+            FrameCases.Installed();
+            Expect.Equal(1080, TextMetrics.ScreenHeight, "a reset puts 1080 back");
+        }
+
+        /// <summary>The model's width of a long text of the game's font on each window height, against 1080 (the guide's table): the game rounds every letter to the player's own pixels, so the same text is 2% to 4% off for another height. 1013 is the measured one (0.4152, p43-text-px); the others are the model's prediction.</summary>
+        public static void WidthsOnOtherWindows(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var text = "The quick brown fox jumps over 13 lazy dogs: 7 AVAs, To Wa. 1l1! WAVE Yo-yo, PA 7.7";
+            var windows = new[] { 720, 1013, 1080, 1440 };
+            var widths = new[] { 0.398263f, 0.415237f, 0.405939f, 0.400196f };
+            for (var i = 0; i < windows.Length; i++)
+            {
+                TextMetrics.ScreenHeight = windows[i];
+                var width = TextMetrics.Measure(text, "", LabelHeight, 0.0f).X;
+                Expect.True(System.Math.Abs((width / widths[i]) - 1.0f) < 0.0005f, "the text on " + windows[i] + " is " + widths[i] + ", got " + width);
+            }
+
+            TextMetrics.ScreenHeight = 1080;
+            var wide = TextMetrics.MeasureWidest(text, "", LabelHeight, 0.0f).X;
+            var every = new[] { 720, 768, 900, 1013, 1080, 1200, 1440, 2160 };
+            for (var i = 0; i < every.Length; i++)
+            {
+                TextMetrics.ScreenHeight = every[i];
+                Expect.True(TextMetrics.Measure(text, "", LabelHeight, 0.0f).X <= wide + 0.00001f, "the widest measure is not narrower than the text on " + every[i]);
+            }
+        }
+
+        /// <summary>The widest measure counts every common window height and ScreenHeight: a text of the game's font is as wide as on the widest, wraps where it would on any of them, and a Label's LineCount, Overflow and a tooltip's FitText use it; a font given to Register has no pixels and one reading.</summary>
+        public static void WidestMeasure(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var text = "aaaaa bbbbb ccccc ddddd eeeee fffff ggggg";
+            var label = new Label { Size = 0.0095f };
+            var exact = label.Measure(text);
+            var widest = label.MeasureWidest(text);
+            Expect.True(widest.X > exact.X, "wider than 1080's: " + widest.X + " against " + exact.X);
+            var windows = new[] { 720, 768, 900, 1080, 1200, 1440, 2160 };
+            var most = 0.0f;
+            for (var i = 0; i < windows.Length; i++)
+            {
+                TextMetrics.ScreenHeight = windows[i];
+                most = System.Math.Max(most, label.Measure(text).X);
+            }
+
+            TextMetrics.ScreenHeight = 1080;
+            Expect.Near(most, widest.X, "the widest over the common heights");
+            var narrow = widest.X * 0.5f;
+            var cut = label.MeasureWidest(text, narrow);
+            for (var i = 0; i < windows.Length; i++)
+            {
+                TextMetrics.ScreenHeight = windows[i];
+                var lines = TextMetrics.Layout(text, "", LabelHeight, narrow);
+                Expect.True(lines.Count <= cut.Y / LabelHeight + 0.001f, "no more lines than the widest layout on " + windows[i]);
+                var wide = TextMetrics.LayoutWidest(text, "", LabelHeight, narrow);
+                for (var j = 0; j < wide.Count; j++)
+                {
+                    Expect.True(TextMetrics.Measure(wide[j].Raw, "", LabelHeight, 0.0f).X <= narrow + 0.0001f, "each line of the widest layout fits on " + windows[i] + ": " + wide[j].Raw);
+                }
+            }
+
+            TextMetrics.ScreenHeight = 1080;
+            var counted = new Label { Size = 0.0095f, Width = exact.X * 0.99f + 0.0f, Text = "aaaaa bbbbb ccccc ddddd eeeee fffff ggggg" };
+            Expect.Equal(TextMetrics.LayoutWidest(text, "", LabelHeight, counted.Width).Count, counted.LineCount, "LineCount counts the widest layout");
+            Plain();
+            var plain = new Label { Font = Font, Size = 12 };
+            Expect.Near(plain.Measure("aaaa bbbb").X, plain.MeasureWidest("aaaa bbbb").X, "a registered font's widest is its one reading");
+        }
+
+        /// <summary>The cost of the widest measure stays linear in the letters and in the heights counted: one advance for each letter and view (the heights and ScreenHeight when it is not one of them), none for a pair without kerning, and twice the letters is twice the advances.</summary>
+        public static void WidestMeasureCost(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var hundred = "";
+            for (var i = 0; i < 10; i++)
+            {
+                hundred += "abcdefghij";
+            }
+
+            var views = 7;
+            TextMetrics.AdvanceCalls = 0;
+            TextMetrics.Measure(hundred, "", LabelHeight, 0.0f);
+            Expect.Equal(100, TextMetrics.AdvanceCalls, "100 letters, one view: 100 advances");
+            TextMetrics.AdvanceCalls = 0;
+            TextMetrics.MeasureWidest(hundred, "", LabelHeight, 0.0f);
+            Expect.Equal(100 * views, TextMetrics.AdvanceCalls, "100 letters, " + views + " views: " + (100 * views) + " advances");
+            TextMetrics.AdvanceCalls = 0;
+            TextMetrics.MeasureWidest(hundred + hundred, "", LabelHeight, 0.0f);
+            Expect.Equal(200 * views, TextMetrics.AdvanceCalls, "twice the letters, twice the advances");
+            TextMetrics.ScreenHeight = 1013;
+            TextMetrics.AdvanceCalls = 0;
+            TextMetrics.MeasureWidest(hundred, "", LabelHeight, 0.0f);
+            Expect.Equal(100 * (views + 1), TextMetrics.AdvanceCalls, "a ScreenHeight that is not a common one is one view more");
+        }
+
         /// <summary>The line counts the game gave at the widths of the first round (12-12, probe p42-wrap-trailing-space, the width in line heights, 36 texts), 7 of which differed from a table that made each letter narrower: the game's font at one line height.</summary>
         public static void GameWrapCounts(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var texts = new[]
             {
                 "aaaaa", "aaaaa ", "aaaaa  ",
@@ -453,6 +574,7 @@ namespace Moonwell.Testing
         public static void WrapLeadingSpaces(FakeWorld world)
         {
             FrameCases.Installed();
+            TextMetrics.ScreenHeight = MeasuredWindow;
             var texts = new[]
             {
                 "aaaaa", " aaaaa", "  aaaaa", "   aaaaa",
