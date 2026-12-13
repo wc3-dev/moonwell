@@ -77,6 +77,9 @@ namespace Moonwell
             get { return slots[index]; }
         }
 
+        /// <summary>A slot grid sizes itself in Fit, from its slots.</summary>
+        internal override bool FitsItself => false;
+
         /// <summary>Columns set: the slots are made or ended to match now, after the frames are laid out again.</summary>
         internal override void ColumnsSet()
         {

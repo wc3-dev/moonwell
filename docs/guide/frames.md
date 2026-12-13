@@ -324,7 +324,14 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   as a frame's place on the screen cannot be read.
 - `Row`, `Column` and `Grid` draw nothing unless given a `Template`, and place the frames added to them in the order
   added: a row left to right, a column top to bottom, a grid in cells (`Columns`, `CellWidth`, `CellHeight`), with `Gap`
-  between and `Padding` around; when one ends the rest close up. Their size, and their frames', are the map's.
+  between and `Padding` around; when one ends the rest close up. Their frames' sizes are the map's. A container's own
+  `Width` and `Height` are the map's too when it sets them, but one it does not set (0) is taken from what it lays out
+  (since 0.44.0), as the game draws none of the frames in a frame of no size: a row is the widths of its frames and the
+  `Gap`s between them, with `Padding` at both ends, by its tallest frame; a column the same turned; a grid is `Columns`
+  cells across and as many lines as its frames take, with `Gap`s and `Padding` round them. Each side is taken apart, so
+  `Width` set and no `Height` takes only the height, and setting a side back to 0 gives it back to the frames. It follows
+  frames added, ended or given a new `Width` or `Height`, and counts a hidden frame, which keeps its place in the layout.
+  A frame of no `Width` or `Height` counts as none, and an empty container has no size.
 - `shownTo: player` makes a frame for that player only: it is made on every machine, so the game's handles stay the same
   everywhere, and shown on that player's. A frame added to it is shown to the same player. Seen in single player; with
   two players it is not checked yet.

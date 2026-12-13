@@ -2418,6 +2418,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.animated-image-index-before-frames", Run = OrderFreeCases.AnimatedImageIndexBeforeFrames });
             list.Add(new Case { Name = "frames.label-scroll-line-before-text", Run = TextFitCases.ScrollLineBeforeTheText });
             list.Add(new Case { Name = "kit.list-first-before-items", Run = KitCases.ListFirstBeforeItems });
+            list.Add(new Case { Name = "frames.row-fits-itself", Run = ContainerSizeCases.RowFitsItself });
+            list.Add(new Case { Name = "frames.row-keeps-the-maps-size", Run = ContainerSizeCases.RowKeepsTheMapsSize });
+            list.Add(new Case { Name = "frames.column-fits-itself", Run = ContainerSizeCases.ColumnFitsItself });
+            list.Add(new Case { Name = "frames.grid-fits-itself", Run = ContainerSizeCases.GridFitsItself });
+            list.Add(new Case { Name = "frames.containers-nest", Run = ContainerSizeCases.ContainersNest });
             list.Add(new Case { Name = "frames.animated-image-plays", Run = AnimatedImageCases.Plays });
             list.Add(new Case { Name = "frames.animated-image-stops-on-the-last", Run = AnimatedImageCases.StopsOnTheLast });
             list.Add(new Case { Name = "frames.animated-image-preloads-first", Run = AnimatedImageCases.PreloadsFirst });
