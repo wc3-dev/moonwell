@@ -43,6 +43,9 @@ namespace Moonwell
         /// <summary>The order string a dummy casts each spell with, keyed by the ability's id; a lookup only.</summary>
         private static Dictionary<int, string> castOrders = new Dictionary<int, string>();
 
+        /// <summary>The order each ability class is given by code with, by id.</summary>
+        private static Dictionary<int, string> abilityOrders = new Dictionary<int, string>();
+
         /// <summary>The map's abilities based on Channel (ANcl), whose follow through time is how long they channel.</summary>
         private static HashSet<int> channels = new HashSet<int>();
 
@@ -360,6 +363,19 @@ namespace Moonwell
         internal static bool IsHelper(int unitTypeId)
         {
             return unitTypeId == DummyTypeId || helperTypes.Contains(unitTypeId);
+        }
+
+        /// <summary>Registers the order string a unit is given to cast its own ability of a class (<c>unit.Order&lt;T&gt;()</c>).</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void AbilityOrder(int abilityId, string order)
+        {
+            abilityOrders[abilityId] = order;
+        }
+
+        /// <summary>The order string a unit is given to cast an ability: the one registered for its class (<see cref="AbilityOrder"/>), else the one a dummy casts it with; null when none is known.</summary>
+        internal static string? OrderFor(int abilityId)
+        {
+            return abilityOrders.TryGetValue(abilityId, out var order) ? order : OrderOf(abilityId);
         }
 
         /// <summary>Registers the order string a dummy casts a spell with, and whether the spell's targets are only its caster.</summary>
@@ -998,6 +1014,7 @@ namespace Moonwell
             carriers = new Dictionary<object, int>();
             helperAbilities = new HashSet<int>();
             castOrders = new Dictionary<int, string>();
+            abilityOrders = new Dictionary<int, string>();
             channels = new HashSet<int>();
             landsOnCaster = new HashSet<int>();
             requirements = new Dictionary<int, List<(int Tech, int Level)>>();

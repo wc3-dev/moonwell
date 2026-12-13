@@ -17,6 +17,9 @@ namespace Moonwell
         /// <summary>The standard unit and hero classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? standards;
 
+        /// <summary>The order string of each Channel class of the map that the build would give: the Base Order ID it puts, else one of its own from the pool (<see cref="Moonwell.Build.ChannelOrders"/>), by ability id. Set at the map's register step.</summary>
+        internal static Dictionary<int, string> ChannelOrders = new Dictionary<int, string>();
+
         /// <summary>The standard ability classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? abilityStandards;
 
@@ -311,7 +314,7 @@ namespace Moonwell
             var cooldown = Value(declared, "Cooldown");
             var manaCost = Value(declared, "ManaCost");
             var targets = Value(declared, "TargetsAllowed");
-            var numbers = new SpellNumbers { Order = Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Targets = new int[targets == null ? 0 : levels] };
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Targets = new int[targets == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
@@ -323,6 +326,18 @@ namespace Moonwell
             }
 
             return numbers;
+        }
+
+        /// <summary>The Base Order ID an ability object puts or starts with, at level 1; "" for an object with none.</summary>
+        internal static string BaseOrderOf(object ability)
+        {
+            return At(Value(ability, "BaseOrderID"), 1) as string ?? "";
+        }
+
+        /// <summary>The order string a standard ability object starts with; "" for none.</summary>
+        internal static string OrderOf(object ability)
+        {
+            return Value(ability, "Order") as string ?? "";
         }
 
         /// <summary>An ability type's object: the map's class registered for the id when it is a standard ability, else a new object of the Moonwell.Objects standard class of the id; null with neither.</summary>

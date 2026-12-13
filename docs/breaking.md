@@ -26,6 +26,12 @@ the notes of each release and from the guide's "since" remarks.
   line out, which keeps World Editor's value as before; one that read either as nullable (`LightEnvironment?`, `.HasValue`,
   `.Value`) reads the value itself: an unset `SoundEnvironment` reads `Default` and an unset `LightEnvironment` reads
   `LordaeronSummer`, while the build still keeps World Editor's for either.
+- **A Channel class of the map that sets no `BaseOrderID` has an order of its own, so `OrderAt("channel", ...)` no longer reaches it.**
+  Each such class used to share `"channel"`, so two Channel spells on one unit could not both be ordered from code (the
+  order went to one of them). The build now gives each a different order string. A map that ordered a spell by `"channel"` orders it with
+  `unit.OrderAt<T>(x, y)` (also `Order<T>()` and `OrderOn<T>(target)`), or sets `BaseOrderID = "channel"` on that class.
+  Spell templates (`Wave`, `Dash`, `Leap`, `Blast`, `PulseChannel`, `Bolt`) are Channel classes, and so are affected. A class that
+  already sets a `BaseOrderID` is unchanged.
 - **A replaced hero's life and mana are set after its experience and items.** `Unit.Replace` set them first, so after the
   level-up a hero's share had drifted (0.55 for 0.50 at level 2, as `ReplaceUnitBJ` does) and an `Absolute` life was
   held to the level 1 most. A hero now ends at the state asked for: `Relative` keeps the share, `Absolute` the old
