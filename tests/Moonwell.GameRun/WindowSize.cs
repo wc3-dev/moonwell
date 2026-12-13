@@ -71,6 +71,12 @@ public sealed class WindowSizing
     /// <summary>How many times a window is set again while it keeps the same size it had at the last try, before it is given up on.</summary>
     public const int TriesPerReading = 3;
 
+    /// <summary>
+    /// How long a set window is left to take its size before it is judged or set again: the call is asynchronous and the game's window is busy
+    /// during its start (seen: a set at 2.1 s took until 3.7 s to show). A size is called refused only after this long, <see cref="TriesPerReading"/> times.
+    /// </summary>
+    public static readonly TimeSpan Settle = TimeSpan.FromSeconds(4);
+
     private readonly WindowSize target;
     private readonly Func<WindowReading?> read;
     private readonly Func<WindowSize, bool> setOuter;
@@ -84,6 +90,8 @@ public sealed class WindowSizing
     private bool everHeld;
     private bool saidRefusal;
     private TimeSpan? firstHeldAt;
+    private TimeSpan? lastSetAt;
+    private string? note;
 
     /// <summary>Makes the holder of one size.</summary>
     /// <param name="target">The client size to give the window.</param>
@@ -106,6 +114,9 @@ public sealed class WindowSizing
 
     /// <summary>How many times the window had the size asked for and then did not: the game, or the system, changed it.</summary>
     public int Resets => resets;
+
+    /// <summary>The line <see cref="Finish"/> gave: what was asked, set and read back; null before it.</summary>
+    public string? Note => note;
 
     /// <summary>Whether the window had the size asked for at the last look.</summary>
     public bool Held => held;
@@ -144,6 +155,11 @@ public sealed class WindowSizing
             say($"{Seconds(at)}: the window's client became {reading.Client} after it was {target}: setting it again");
         }
 
+        if (lastSetAt is { } setAt && at - setAt < Settle)
+        {
+            return;
+        }
+
         if (tried == reading.Client)
         {
             if (triesOfThatReading >= TriesPerReading)
@@ -168,6 +184,7 @@ public sealed class WindowSizing
 
         var outer = reading.OuterFor(target);
         sets++;
+        lastSetAt = at;
         say($"{Seconds(at)}: the window's client is {reading.Client}: setting the window to {outer} for a client of {target}{(setOuter(outer) ? "" : " (Windows refused the call)")}");
     }
 
@@ -177,6 +194,12 @@ public sealed class WindowSizing
     /// </summary>
     /// <param name="at">How long into the run it is.</param>
     public string Finish(TimeSpan at)
+    {
+        note = Describe(at);
+        return note;
+    }
+
+    private string Describe(TimeSpan at)
     {
         var now = read();
         if (now is { } reading)
@@ -193,7 +216,7 @@ public sealed class WindowSizing
         var counts = string.Create(CultureInfo.InvariantCulture, $"set {sets} time(s), changed by the game or system {resets} time(s)");
         if (last is not { } back)
         {
-            return $"asked for a client of {target}; the game's window was never seen, so nothing was set";
+            return $"asked for a client of {target}; the game's window was never seen, so nothing was set: NOT the size asked for";
         }
 
         var readBack = now is null ? "read back at the last look (the window was gone or minimised at the end)" : "read back at the end";
@@ -203,8 +226,8 @@ public sealed class WindowSizing
         }
 
         return everHeld
-            ? $"asked for a client of {target}; set it, but it did not stay: {counts}; {readBack}: {back.Client}, NOT the size asked for"
-            : $"asked for a client of {target}; NOT SET: {counts}; {readBack}: {back.Client} (the window with its frame is {back.OuterWidth}x{back.OuterHeight})";
+            ? $"asked for a client of {target}; set it, but it did not stay: {counts}; {readBack}: {back.Client}, NOT the size asked for: the run's numbers are for that size, not {target}"
+            : $"asked for a client of {target}; NOT SET: {counts}; {readBack}: {back.Client}, NOT the size asked for (the window with its frame is {back.OuterWidth}x{back.OuterHeight}); the run's numbers are for that size, not {target}";
     }
 
     private static string Seconds(TimeSpan at)

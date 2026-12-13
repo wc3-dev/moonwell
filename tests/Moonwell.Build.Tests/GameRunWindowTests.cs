@@ -104,12 +104,37 @@ namespace Moonwell.Build.Tests
             window.ClientWidth = 1900;
             window.ClientHeight = 1013;
             sizing.Look(TimeSpan.FromSeconds(3));
-            sizing.Look(TimeSpan.FromSeconds(4));
+            Assert.False(sizing.Held);
+            Assert.Equal(1, sizing.Sets);
+            sizing.Look(TimeSpan.FromSeconds(1) + WindowSizing.Settle);
+            sizing.Look(TimeSpan.FromSeconds(6));
 
             Assert.True(sizing.Held);
             Assert.Equal(2, sizing.Sets);
             Assert.Equal(1, sizing.Resets);
             Assert.Contains("changed by the game or system 1 time(s)", sizing.Finish(TimeSpan.FromSeconds(5)));
+        }
+
+        [Fact]
+        public void a_window_set_is_given_time_to_take_its_size_before_it_is_set_again_or_called_refused()
+        {
+            // A game whose window is busy: it shows the size asked for only some seconds after the call.
+            var window = new FakeWindow();
+            var said = new List<string>();
+            var slow = new WindowSizing(new WindowSize(1280, 720), window.Read, _ => true, said.Add);
+
+            slow.Look(TimeSpan.FromSeconds(0));
+            slow.Look(TimeSpan.FromSeconds(1));
+            slow.Look(TimeSpan.FromSeconds(2));
+            slow.Look(WindowSizing.Settle - TimeSpan.FromMilliseconds(1));
+
+            Assert.Equal(1, slow.Sets);
+            Assert.DoesNotContain(said, line => line.Contains("refuses"));
+            window.ClientWidth = 1280;
+            window.ClientHeight = 720;
+            slow.Look(WindowSizing.Settle);
+            Assert.True(slow.Held);
+            Assert.Equal(1, slow.Sets);
         }
 
         [Fact]
@@ -133,7 +158,7 @@ namespace Moonwell.Build.Tests
             sizing.Look(TimeSpan.FromSeconds(1));
 
             Assert.Equal(0, window.Calls);
-            Assert.Equal("asked for a client of 1280x720; the game's window was never seen, so nothing was set", sizing.Finish(TimeSpan.FromSeconds(5)));
+            Assert.Equal("asked for a client of 1280x720; the game's window was never seen, so nothing was set: NOT the size asked for", sizing.Finish(TimeSpan.FromSeconds(5)));
 
             window.Present = true;
             sizing.Look(TimeSpan.FromSeconds(6));
@@ -155,10 +180,12 @@ namespace Moonwell.Build.Tests
 
             // The first look sees 1900x1013 and sets; the next sees 1900x1033 (clamped) and sets again; then the reading no longer changes.
             Assert.False(sizing.Held);
-            Assert.True(window.Calls <= 2 + WindowSizing.TriesPerReading);
+            Assert.True(window.Calls <= 1 + WindowSizing.TriesPerReading);
             Assert.Equal(1, said.Count(line => line.Contains("refuses that size")));
             var end = sizing.Finish(TimeSpan.FromSeconds(30));
             Assert.Contains("NOT SET", end);
+            Assert.Contains("NOT the size asked for", end);
+            Assert.Equal(end, sizing.Note);
             Assert.Contains("read back at the end: 1900x1033", end);
             Assert.Contains("asked for a client of 3000x2000", end);
         }
@@ -177,6 +204,18 @@ namespace Moonwell.Build.Tests
 
             Assert.Contains("did not stay", end);
             Assert.Contains("read back at the end: 1900x1013, NOT the size asked for", end);
+        }
+
+        [Fact]
+        public void a_run_whose_window_missed_the_size_fails_and_the_verdict_says_so()
+        {
+            var over = new GameRunResult(RunOutcome.Over, new[] { "DONE" }, Array.Empty<string>(), "", "3.0.1");
+
+            Assert.True(over.Passed);
+            var missed = over with { WindowMissed = "asked for a client of 1920x1200; NOT SET" };
+            Assert.False(missed.Passed);
+            Assert.Contains("WINDOW SIZE NOT REACHED: asked for a client of 1920x1200", missed.Verdict);
+            Assert.StartsWith("FAIL", missed.Verdict);
         }
 
         [Fact]
