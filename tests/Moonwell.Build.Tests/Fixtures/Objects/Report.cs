@@ -30,12 +30,21 @@ namespace Objects
             return elemental.Default.SummonedUnitType[1].Is<Arthas>() + " " + elemental.Default.SummonedUnitType[2].Is<Arthas>() + " " + elemental.Default.SummonedUnitType[3].Is<Arthas>();
         }
 
-        // One default object of a class: from its object, as the kind base's Default and as the core's, and from the class.
+        // One default of a class: from its object, as the kind base's Default and as the core's, from another object of the class and from
+        // the class, for a unit, a hero and an item, as a key too; the default of another class is another.
         public static bool SameDefault()
         {
             var arthas = new Arthas();
+            var other = new Arthas();
             Unit unit = arthas;
-            return arthas.Default == Unit.DefaultOf<Arthas>() && unit.Default == Unit.DefaultOf<Arthas>();
+            var counted = new System.Collections.Generic.Dictionary<UnitDefault, int> { [arthas.Default] = 1 };
+            return arthas.Default == Unit.DefaultOf<Arthas>() && unit.Default == Unit.DefaultOf<Arthas>()
+                && arthas.Default == arthas.Default && arthas.Default == other.Default && other.Default == unit.Default
+                && arthas.Default == Hero.DefaultOf<Arthas>() && arthas.Default == Moonwell.Objects.StandardHero.DefaultOf<Arthas>()
+                && arthas.Default.Equals(other.Default) && counted[other.Default] == 1
+                && arthas.Default != Unit.DefaultOf<DarkArthas>() && arthas.Default != new DarkArthas().Default
+                && new Claws().Default == new Claws().Default && new Claws().Default == Item.DefaultOf<Claws>()
+                && new Claws().Default == Moonwell.Objects.StandardItem.DefaultOf<Claws>() && new Claws().Default != Item.DefaultOf<Flask>();
         }
 
         // An ability has no default object: its declared values read on the object a unit has of it.

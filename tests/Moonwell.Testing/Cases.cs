@@ -2179,6 +2179,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.shared-without-handle", Run = UnitCases.SharedWithoutHandle });
             list.Add(new Case { Name = "defaults.reads-type-values", Run = UnitCases.DefaultReadsTypeValues });
             list.Add(new Case { Name = "defaults.once-per-type", Run = UnitCases.DefaultOncePerType });
+            list.Add(new Case { Name = "defaults.of-one-class-are-equal", Run = UnitCases.DefaultsOfOneClassAreEqual });
             list.Add(new Case { Name = "defaults.removed-unit", Run = UnitCases.DefaultOfRemovedUnit });
             list.Add(new Case { Name = "defaults.make-no-unit", Run = UnitCases.DefaultMakesNoUnit });
             list.Add(new Case { Name = "defaults.read-in-its-constructor", Run = UnitCases.DefaultReadInItsConstructor });
