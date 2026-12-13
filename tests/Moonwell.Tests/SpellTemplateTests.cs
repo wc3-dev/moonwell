@@ -205,6 +205,36 @@ namespace Moonwell.Tests
             Expect.True(world.Dealt[0].StartsWith("100 ", System.StringComparison.Ordinal) && world.Dealt[1].StartsWith("50 ", System.StringComparison.Ordinal) && world.Dealt[2].StartsWith("25 ", System.StringComparison.Ordinal), "each jump half the last");
         }
 
+        /// <summary>A chain whose next target is removed or killed in the delay does not hit it: it jumps to the nearest living enemy there is then.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ChainJumpsPastATargetLostInTheDelay(bool remove)
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestChain());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            var first = At(world, 1, 100.0f, 0.0f);
+            var lost = At(world, 1, 300.0f, 0.0f);
+            At(world, 1, 450.0f, 0.0f);
+            Cast(world, caster, first, 100.0f, 0.0f);
+            Expect.Equal("chain 100", string.Join(",", TestLog.Lines), "the first hit at once");
+            world.Advance(0.1f);
+            if (remove)
+            {
+                lost.Remove();
+            }
+            else
+            {
+                lost.Kill();
+            }
+
+            world.Advance(0.25f);
+            world.Advance(0.25f);
+            Expect.Equal("chain 100,chain 450", string.Join(",", TestLog.Lines), "the lost unit is not hit, the next nearest is");
+        }
+
         /// <summary>A summon template summons its count for its lifetime, kept to its limit.</summary>
         [Fact]
         public void SummonsToLimit()
