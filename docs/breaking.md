@@ -18,6 +18,16 @@ the notes of each release and from the guide's "since" remarks.
   or switch the custom light off in the editor. A switched-on light whose model file is missing from the map folder now
   stops the build: save the map in World Editor again.
 - **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`, `AnimatedImage.Index` and `ScrollList<T>.First` keep the number the map set and read it within the bound, where they stored the clamped number: `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 where it read 1, and a bound widened later gives the asked value back where the clamped one stayed. A map that set a value past its bound and relied on it staying at the bound after the bound grew sets the value again.
+- **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`,
+  `AnimatedImage.Index` and `ScrollList<T>.First` keep the number the map set and read it within the bound, where they
+  stored the clamped number: `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 where it read 1, and a
+  bound widened later gives the asked value back where the clamped one stayed. A map that set a value past its bound
+  and relied on it staying at the bound after the bound grew sets the value again.
+- **A `Row`, `Column` or `Grid` whose `Width` or `Height` the map did not set now takes it from the frames in it.**
+  Each read 0 and had no size; they are now the frames' widths, heights, `Gap`s and `Padding` (a grid: `Columns` cells
+  across by its lines), and follow frames added, ended or resized. A frame anchored or filled to one of them, or
+  centred on it, can move or grow where it sat on a container of no size; set the `Width` and `Height` the map means,
+  which still win, to keep the old place.
 
 ## 0.43.1
 

@@ -35,6 +35,7 @@ namespace Moonwell
 
                 gap = value;
                 LayFrom(0);
+                FitContent();
             }
         }
 
@@ -52,6 +53,7 @@ namespace Moonwell
 
                 padding = value;
                 LayFrom(0);
+                FitContent();
             }
         }
 
@@ -59,6 +61,7 @@ namespace Moonwell
         {
             items.Add(child);
             Lay(items.Count - 1);
+            FitContent();
         }
 
         internal override void ChildEnded(Frame child)
@@ -69,7 +72,28 @@ namespace Moonwell
             {
                 items.RemoveAt(index);
                 LayFrom(index);
+                FitContent();
             }
+        }
+
+        /// <summary>Takes the width and height of the frames laid out on the sides the map did not set.</summary>
+        internal override void FitContent()
+        {
+            if (widthSet && heightSet)
+            {
+                return;
+            }
+
+            var wide = 0.0f;
+            var down = 0.0f;
+            for (var i = 0; i < items.Count; i++)
+            {
+                down += items[i].height;
+                wide = items[i].width > wide ? items[i].width : wide;
+            }
+
+            down = items.Count == 0 ? 0.0f : down + (items.Count - 1) * gap + 2.0f * padding;
+            FitSize(widthSet ? width : wide, heightSet ? height : down);
         }
 
         private void LayFrom(int index)

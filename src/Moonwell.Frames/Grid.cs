@@ -5,8 +5,10 @@ namespace Moonwell
     /// <summary>
     /// A panel that puts the frames added to it in cells, in the order added, left to right and then the next line: each
     /// frame's top left at its cell's, the cells CellWidth by CellHeight with Gap between them and Padding around them. It
-    /// draws nothing unless a Template is set, and neither its size nor its frames' is set by it. When one of its frames
-    /// ends, those after it move up a cell.
+    /// draws nothing unless a Template is set, and it sets none of its frames' sizes. A Width or Height the map sets is its
+    /// own; a side it does not set is Columns cells and the Gaps between them across and as many lines of cells as the
+    /// frames in it take, each with a Gap, with Padding round them, kept in step as frames are added or ended. When one of
+    /// its frames ends, those after it move up a cell.
     /// </summary>
     public class Grid : Panel
     {
@@ -65,6 +67,7 @@ namespace Moonwell
 
                 cellWidth = value;
                 LayFrom(0);
+                FitContent();
             }
         }
 
@@ -82,6 +85,7 @@ namespace Moonwell
 
                 cellHeight = value;
                 LayFrom(0);
+                FitContent();
             }
         }
 
@@ -123,12 +127,31 @@ namespace Moonwell
         internal virtual void SpacingSet()
         {
             LayFrom(0);
+            FitContent();
+        }
+
+        /// <summary>Whether the grid takes its size from its cells when the map sets none; a slot grid sizes itself.</summary>
+        internal virtual bool FitsItself => true;
+
+        /// <summary>Takes the size of the cells the frames fill on the sides the map did not set; none for an empty grid.</summary>
+        internal override void FitContent()
+        {
+            if (!FitsItself || (widthSet && heightSet))
+            {
+                return;
+            }
+
+            var lines = (items.Count + columns - 1) / columns;
+            var across = items.Count == 0 ? 0.0f : 2.0f * padding + columns * cellWidth + (columns - 1) * gap;
+            var down = items.Count == 0 ? 0.0f : 2.0f * padding + lines * cellHeight + (lines - 1) * gap;
+            FitSize(widthSet ? width : across, heightSet ? height : down);
         }
 
         internal override void Adopted(Frame child)
         {
             items.Add(child);
             Lay(items.Count - 1);
+            FitContent();
         }
 
         internal override void ChildEnded(Frame child)
@@ -139,6 +162,7 @@ namespace Moonwell
             {
                 items.RemoveAt(index);
                 LayFrom(index);
+                FitContent();
             }
         }
 

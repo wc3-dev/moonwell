@@ -48,6 +48,9 @@ namespace Moonwell
 
         internal bool sized;
 
+        /// <summary>Whether the map set the width (to something but 0), or the height: a container that fits itself to what it lays out leaves a side the map set, and sizes the other.</summary>
+        internal bool widthSet, heightSet;
+
         /// <summary>The size the game gave the frame from its template, read as it was made: this machine's own reading, given to the game for a side the map leaves at 0 and never read back; 0 by 0 for a frame made by type.</summary>
         internal float madeWidth, madeHeight;
 
@@ -169,7 +172,11 @@ namespace Moonwell
         public float Width
         {
             get { return width; }
-            set { Size(value, height); }
+            set
+            {
+                widthSet = value != 0.0f;
+                Size(value, height);
+            }
         }
 
         /// <summary>The frame's height in the game's units; 0 unless set, which leaves the size its template gives.</summary>
@@ -177,7 +184,11 @@ namespace Moonwell
         public float Height
         {
             get { return height; }
-            set { Size(width, value); }
+            set
+            {
+                heightSet = value != 0.0f;
+                Size(width, value);
+            }
         }
 
         /// <summary>The frame's scale, with its children's; 1 unless set.</summary>
@@ -1675,6 +1686,39 @@ namespace Moonwell
             }
 
             Resized();
+            FitContent();
+            (Parent as Frame)?.ChildResized(this);
+        }
+
+        /// <summary>Gives a container the size it takes from what it lays out, on the sides the map did not set: it keeps it and gives it to the game, and tells the frames covering it and the container it is in. Does nothing when the size is the same, so a container that fits and one it is in cannot loop.</summary>
+        internal void FitSize(float newWidth, float newHeight)
+        {
+            if (HasEnded || (newWidth == width && newHeight == height))
+            {
+                return;
+            }
+
+            width = newWidth;
+            height = newHeight;
+            sized = true;
+            if (handle != null)
+            {
+                GiveSize();
+            }
+
+            Resized();
+            (Parent as Frame)?.ChildResized(this);
+        }
+
+        /// <summary>Runs when the frame is given a size it did not have, or sets one of the map's: a container takes the size of what it lays out on the sides the map did not set. Nothing for most frames.</summary>
+        internal virtual void FitContent()
+        {
+        }
+
+        /// <summary>Runs when a frame in this one is added, ended or given a new size: a container fits itself to what it lays out.</summary>
+        internal virtual void ChildResized(Frame child)
+        {
+            FitContent();
         }
 
         /// <summary>The frame whose size is this one's: itself, or the frame it covers, or the one that one covers. A kind that draws by its size reads it here, as the game reads a frame's size only some time after it is placed (seen 11-05).</summary>
