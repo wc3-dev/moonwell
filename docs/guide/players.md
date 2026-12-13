@@ -403,7 +403,7 @@ A hero given the equipment slots (`AEqu`) and the bag (`AIni`) has nine equipmen
 rings, primary, offhand, trinket, in that order) and a bag of 30, with the game's own panel:
 
 ```csharp
-hero.Equip(ring);               // from the ground, the six slots or the bag; false when its slots are full (it goes to the bag)
+hero.Equip(ring);               // from the ground, the six slots or the bag; false when its slots are full (it goes to the bag), and for a unit with no `AEqu`
 hero.Unequip(ring);             // into the bag
 var worn = hero.Equipped;       // a new list each read, in slot order
 var bagged = hero.Bag;
@@ -422,6 +422,8 @@ public sealed class Helm : Items.AncientBronzeHelmet
   where the item went, in `OnDropped` too. `Item.Carry` runs in the equipment slots, so a gift
   `heldBy: Item.Carry` holds while the item is worn and ends when it goes to the bag, where an item's abilities do
   nothing.
+- `Equip` asks for the equipment slots (`AEqu`) only: a unit with `AEqu` and no bag (`AIni`) equips (until 0.47.0 it
+  answered false, as it asked for the bag). A unit with only the bag equips nothing.
 - `Equipped` and `Bag` take in items Moonwell has not seen, so they are not for `Local.For`. Items do not stack: the game
   never stacked any in the probes, the Max Stacks field set or not.
 

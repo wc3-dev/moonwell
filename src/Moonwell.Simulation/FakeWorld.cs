@@ -1651,6 +1651,7 @@ namespace Moonwell
         {
             RemovedItems.Add(item);
             TakeFromHolder(item);
+            TakeFromGear(item);
             VanishItem(item);
         }
 

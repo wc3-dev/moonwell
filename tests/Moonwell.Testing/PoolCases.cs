@@ -34,6 +34,29 @@ namespace Moonwell.Testing
             Expect.Equal(false, third.Handle == handle, "none kept: a new unit made");
         }
 
+        /// <summary>A kept unit has its 3.0 equipped and bag items removed, and none is on the unit given out again.</summary>
+        public static void GearRemoved(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            world.SetAbilityLevel(handle, ObjectTypes.FourCC("AEqu"), 1);
+            world.BagSizes[handle] = 30;
+            var worn = Item.Of(world.NewItem(ObjectTypes.FourCC("ebtf")))!;
+            var bagged = Item.Of(world.NewItem(ObjectTypes.FourCC("ebtf")))!;
+            Expect.Equal(true, first.Equip(worn), "equipped");
+            world.PutInBag(handle, bagged.Handle);
+            first.Remove();
+
+            Expect.Equal(1, world.PutAwayUnits.Count, "put away");
+            Expect.Equal(true, worn.IsGone, "the equipped item removed");
+            Expect.Equal(true, bagged.IsGone, "the bag item removed");
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(0, second.Equipped.Count, "nothing equipped");
+            Expect.Equal(0, second.Bag.Count, "nothing in the bag");
+        }
+
         /// <summary>A dead unit, a unit of a type not pooled, and a scope's unit when nothing is kept are removed as before.</summary>
         public static void NotKept(FakeWorld world)
         {
