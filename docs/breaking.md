@@ -26,8 +26,8 @@ the notes of each release and from the guide's "since" remarks.
   - CS0307 on `Unit.Default<T>()`, `Hero.Default<T>()`, `Item.Default<T>()`: `Unit.DefaultOf<T>()`; where it is read for
     a field the live object has not, `StandardUnit.DefaultOf<T>()` (`StandardHero`, `StandardItem`).
   - CS1061 and CS1503 where a default was used as a unit: `unit.Default` is a `UnitDefault` (`HeroDefault`, `ItemDefault`),
-    values only, and on a standard class its `Fields`; it has no `Damage(...)` and two reads of it are not one object to
-    compare.
+    values only, and on a standard class its `Fields`; it has no `Damage(...)`. Two reads of a class's default are equal
+    (`==`, `Equals`, a dictionary key), so a comparison needs no change.
   - CS1061 on `unit.GoldCost` of a `StandardUnit`: `unit.Default.GoldCost`. A setup helper that took the object
     (`Look(StandardUnit unit)`) takes its fields (`Look(StandardUnit.Fields fields)`) and is called with `Default`.
   - `[BeyondLimits(nameof(GoldCost))]` is `[BeyondLimits(nameof(Fields.GoldCost))]`.
@@ -38,14 +38,17 @@ the notes of each release and from the guide's "since" remarks.
   each unit, and the build writes the same object files. An ability, buff, upgrade, destructable and doodad class has a
   `Default` of its own now (`Default.Damage` in `OnCast`).
 - **MW0015 and MW0037 are gone.** The compiler refuses what each refused: a unit's `Level` has no setter, and `Unit.DefaultOf<T>()` takes only a unit class. A `#pragma warning disable` of them can be deleted.
-- **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one width per letter. They are now the game's rule: the text height is a whole number of the player's screen pixels
-  (`0.6` over the window's height, `TextMetrics.ScreenHeight`, 1080 unless a map sets it), each letter advances by the font's width rounded up to a
-  whole pixel, with the game's kerning, so a text's width differs from the old table's by a few percent, a kerned pair such as `AV` or `To` is narrower,
-  and a width depends on the window height (a text measured for 1080 is up to 6% off on another, by the model). A text measured or wrapped at a width close to a line's width can now wrap at another word, a line that
-  starts with spaces breaks at them, and a test that pins a measured width, a line count or a clipped text changes to the new
-  number. What `Label` cuts and fits itself (`Overflow` Clip and Scroll, `LineCount`, a tooltip's `FitText`) uses the new
-  `Label.MeasureWidest`, the widest over the common window heights, so a cut text may be a line longer than `Measure`'s on 1080. A
-  font given to `TextMetrics.Register` keeps its widths, as advances, with no kerning, no rounding and no window.
+- **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one width
+  per letter. They are now the game's rule: the text height is a whole number of the player's screen pixels (`0.6` over the
+  window's height, `TextMetrics.ScreenHeight`, 1080 unless a map sets it), each letter advances by the font's width rounded
+  up to a whole pixel, with the game's kerning, so a text's width differs from the old table's by a few percent, a kerned
+  pair such as `AV` or `To` is narrower, and a width depends on the window height (a text measured for 1080 is up to 6% off
+  on another, by the model). A text measured or wrapped at a width close to a line's width can now wrap at another word, a
+  line that starts with spaces breaks at them, and a test that pins a measured width, a line count or a clipped text changes
+  to the new number. What `Label` cuts and fits itself (`Overflow` Clip and Scroll, `LineCount`, a tooltip's `FitText`) uses
+  the new `Label.MeasureWidest`, the widest over the common window heights, so a cut text may be a line longer than
+  `Measure`'s on 1080. A font given to `TextMetrics.Register` keeps its widths, as advances, with no kerning, no rounding and
+  no window.
 - **`moonwell resize` opens the old ground's border.** A ground made larger put the old ground's border inside the
   new playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at
   the terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff
