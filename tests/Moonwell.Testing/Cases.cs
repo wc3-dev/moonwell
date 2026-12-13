@@ -2232,6 +2232,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.game-sizes", Run = TextFitCases.GameSizes });
             list.Add(new Case { Name = "frames.text.game-pixel-advances", Run = TextFitCases.GamePixelAdvances });
             list.Add(new Case { Name = "frames.text.game-long-run", Run = TextFitCases.GameLongRun });
+            list.Add(new Case { Name = "frames.text.screen-height", Run = TextFitCases.ScreenHeightSetting });
+            list.Add(new Case { Name = "frames.text.windows", Run = TextFitCases.WidthsOnOtherWindows });
+            list.Add(new Case { Name = "frames.text.widest", Run = TextFitCases.WidestMeasure });
+            list.Add(new Case { Name = "frames.text.widest-cost", Run = TextFitCases.WidestMeasureCost });
             list.Add(new Case { Name = "frames.text.game-wrap-counts", Run = TextFitCases.GameWrapCounts });
             list.Add(new Case { Name = "frames.text.wrap-leading-spaces", Run = TextFitCases.WrapLeadingSpaces });
             list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
