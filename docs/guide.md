@@ -618,7 +618,7 @@ each unit of the class.
   `MoveSpeed`. So are the live members that also have a declared value (`MaxLife`, `MaxMana`, `Mana`, `Level`, `Scale`,
   `FlyHeight`, `Name` and `Icon` of a unit, `Strength`, `Agility` and `Intelligence` of a hero, `Charges` and `Name` of an item,
   `MaxLife` and `Name` of a destructable): without `Default.` they are the object's own, and the message says to write
-  `Default.MaxLife`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Default.Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
+  `Default.MaxLife`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Default.Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine, but what it counts is not the units made: in the game a class's constructor runs once for the class when the map starts, once for each unit, and once more for the first read of the class's default through a plain `Unit`, `Hero` or `Item` (`Unit.DefaultOf<T>()`, the `Default` or `TypeDefault` of a unit typed as a plain `Unit`), on an object that is not kept; a later read runs none, and neither does `Default` of a standard class or `StandardUnit.DefaultOf<T>()`, which read the values the build wrote. On .NET (the simulation and tests) the first `StandardUnit.DefaultOf<T>()` of a class runs it too, and a simulation's first unit of a class once more, as it reads the class's default for the unit's numbers.
   A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070 (since 0.37.0), and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
@@ -793,7 +793,8 @@ unit has none yet, and `.Default` of it the class's declared values. Only a unit
 `DefaultOf<T>()`.
 
 `Default` of a type made or changed in World Editor reads its values as World Editor made them; a class of the map with
-its id wins over them.
+its id wins over them. A value the game keeps for each graphics mode (a unit's `Scale` and `Icon`) reads Reforged's there, on every
+machine, so a footman's `Default.Scale` is 0.8 where its unit in Classic graphics reads 1.0.
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
 `Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` on a

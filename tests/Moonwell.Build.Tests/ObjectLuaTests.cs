@@ -127,6 +127,29 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_constructor_runs_for_a_default_only_when_the_core_reads_it()
+        {
+            using var game = compiled.Start();
+
+            // The registry runs a registered class's constructor once at the start. Veteran has a counter its constructor adds to.
+            var started = int.Parse(Query(game, "return tostring(Objects.Veteran.Made)"), CultureInfo.InvariantCulture);
+            Assert.True(started >= 1, "registering Veteran runs its constructor");
+
+            // The default of a class of Moonwell.Objects reads the values the build wrote: no constructor runs, as the kind base's
+            // Default and StandardUnit.DefaultOf<T>() are compiled in the game.
+            Assert.Equal("250", Query(game, "return tostring(MoonwellDefault(Objects.Veteran):getGoldCost())"));
+            Assert.Equal("250", Query(game, "return tostring(MoonwellDefault(Objects.Veteran):getGoldCost())"));
+            Assert.Equal(started.ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
+
+            // The core's read (Unit.DefaultOf<T>(), Default and TypeDefault of a plain Unit) makes the class's default once, with its
+            // constructor on an object that is not kept, and no later read runs it again.
+            Query(game, "return tostring(Moonwell.ObjectTypes.DefaultOf(Objects.Veteran):getMaxLife())");
+            Assert.Equal((started + 1).ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
+            Query(game, "return tostring(Moonwell.ObjectTypes.DefaultOf(Objects.Veteran):getMaxLife())");
+            Assert.Equal((started + 1).ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
+        }
+
+        [Fact]
         public void a_default_of_a_standard_or_declared_class_has_the_types_id()
         {
             using var game = compiled.Start();

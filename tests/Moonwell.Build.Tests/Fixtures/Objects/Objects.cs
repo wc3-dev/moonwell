@@ -240,8 +240,12 @@ namespace Objects
     [Moonwell.Objects.ObjectId("h005")]
     public class Veteran : Moonwell.Objects.Human.Units.Knight
     {
+        // Written only, for a test to read: how often the game runs the constructor.
+        public static int Made;
+
         public Veteran()
         {
+            Made++;
             Costs.Put(Default, 250);
         }
     }
