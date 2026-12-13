@@ -138,7 +138,7 @@ namespace Moonwell.Build.Tests
                 "    {",
                 "        public PaintedSpan()",
                 "        {",
-                "            Model = \"Doodads\\\\Painted\\\\Span.mdl\";",
+                "            Default.Model = \"Doodads\\\\Painted\\\\Span.mdl\";",
                 "        }",
                 "    }",
                 "}",
