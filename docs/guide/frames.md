@@ -160,15 +160,18 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   3.0.1.24371): all 95 printable ASCII letters alone, between spaces and in runs, every ordered pair of them, a label of the
   game's font at 71 text sizes (0.005 to 0.04) with the letters at 36 of them and the pairs at five.
   The game draws a text at a whole number of the player's own screen pixels, a pixel being 0.6 of the game's height over the
-  height of the player's window (seen 12-14 in four windows: 720 and 900 high, set by the runner, and 1013 and 1057 high, where
-  the game's own pixel was 0.6 over 1013.25 and 1056.75, a quarter of a pixel off the window's height; a text of 0.0095 is
-  11, 14, 16 and 17 pixels there, 0.014 is 17, 21, 24 and 25). The size is the text's height over the pixel, rounded, a half down
-  (at 900, 0.019 and 0.025 are 28.5 and 37.5 pixels and were drawn 28 and 37). Each letter has a width in thousandths of the
-  em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
+  height of the player's window (seen 12-13 in 14 windows from 600 to 1057 high: in the 720 and 900 the runner sized, whose widths were read to the digit, the pixel was exactly 0.6
+  over the height, in the 1013 the game made and the 1057 the system clamped it was 0.6 over 1013.25 and over 1056.75, a quarter of a pixel
+  off; a text of 0.0095 is 11, 14, 16 and 17 pixels at 720, 900, 1013 and 1057, 0.014 is 17, 21, 24 and 25). The size is the text's height over 0.6,
+  times the window's height, plus a half, rounded down, all in single precision and in that order: that is how an exact half goes down in
+  some windows and up in one (0.0095 and 0.0165 at 600, 0.019 and 0.025 at 900 went down, 0.011 at 900 went up; 136 readings, seven of them
+  halves, all as `Pixels` gives them; in a desktop Lua, where a number is a double, the steps are rounded to single precision by hand). Each
+  letter has a width in thousandths of the em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
   rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
   sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
-  advance at two sizes in four windows, match). A kerned pair (340 of the 9,025 kern at some size from 7 to 64 pixels: AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its whole thousandths to the first letter's before it rounds; 332 of them fit every size measured with one value. The font is made at 64 pixels at most: above
+  advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 66 pixels: AV, To, `r.`, the digits 1 and 7 beside others
+  among them) adds its thousandths, in steps of half a thousandth, to the first letter's before it rounds; 331 of them fit all 53 sizes measured with one value, and 18 have readings (37 of 18,497) that need a value of their own, the pair `11` most.
+  The game drew the same text in Reforged and in classic graphics (the 59 lines of `p44-text-heights` at the 1013 window, none differing). The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
   So no one width is every player's. `TextMetrics.ScreenHeight` (since 0.43.0; 1080 unless a map sets it, once, at its start, the same on every
@@ -182,23 +185,21 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   | Window height | 720 (seen) | 768 | 900 (seen) | 1013 (seen) | 1080 | 1200 | 1440 | 2160 |
   |---|---|---|---|---|---|---|---|---|
   | long text at 0.0095, against 1080 | -1.9% | +3.8% | -1.3% | +2.3% | 0 | -1.2% | -1.5% | -3.6% |
-  | worst of ten texts at 0.0095 | 4.3% | 6.1% | 1.9% | 4.0% | 0 | 2.8% | 2.4% | 4.1% |
+  | worst of ten texts at 0.0095 | 4.3% | 6.1% | 1.9% | 4.0% | 0 | 2.8% | 2.4% | 3.9% |
   | typical of ten texts at 0.0095 | 1.9% | 3.7% | 1.0% | 2.5% | 0 | 1.1% | 1.2% | 3.1% |
-  | long text at 0.014, against 1080 | +4.4% | +2.4% | +2.4% | +4.2% | 0 | +1.2% | +0.7% | -1.4% |
-  | worst of ten texts at 0.014 | 4.9% | 3.8% | 3.5% | 5.2% | 0 | 2.1% | 1.8% | 1.5% |
-  | typical of ten texts at 0.014 | 4.0% | 2.9% | 2.7% | 4.1% | 0 | 1.6% | 0.8% | 1.0% |
+  | long text at 0.014, against 1080 | +4.4% | +2.4% | +2.4% | +4.2% | 0 | +1.2% | +0.6% | -1.4% |
+  | worst of ten texts at 0.014 | 4.9% | 3.8% | 3.5% | 5.2% | 0 | 2.1% | 1.8% | 1.6% |
+  | typical of ten texts at 0.014 | 4.0% | 2.9% | 2.8% | 4.1% | 0 | 1.6% | 0.8% | 1.1% |
 
   (1057 was seen too, in a window the system clamped; its widths are pinned in the tests.) The ten texts are those the probe
   measured: short, long, with the digits 1 and 7, with kerned pairs, a colour code and spaces.
 
-  Not measured: the kerning at a size in pixels the probe did not cover (it covered 7, 10, 11, 13, 14, 16, 17, 19, 20, 23, 24, 28, 30,
-  32, 36, 42, 46, 51 and 64 pixels, with 21, 25, 33, 45 and 53 seen only through texts; a pair's kerning is a whole number
-  of thousandths of the em, fitted to those sizes within a range 4 thousandths wide on average, so at a size in between a pair
-  can be a pixel off: up to about 10 of the 340 pairs that kern at the sizes near 30, 40 and 60 pixels, and a pair that kerns at no
-  measured size is taken as not kerning), the pair `11` (8 of the sizes carry a value of their own and the others follow its
-  thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), the sizes of 65 to
-  67 pixels (a size above 64 scales the 64-pixel size, as seen at 67 and 68), `@` (888.98 thousandths, taken as 889), a window height
-  other than 720, 900, 1013 and 1057 (the rule is the same, a size changes only where a height lands near a half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
+  Not measured: the kerning at the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels (53 of the sizes from 6 to 66 were: a pair's value is
+  the middle of the half thousandths that fit, 1.6 thousandths wide on average, so at a size not measured 10 to 30 of the 349 pairs can be a
+  pixel off; a pair that kerns at none of the 53 is taken as not kerning), the pair `11` (15 sizes have a value of their own and the
+  rest follow its thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98
+  thousandths, taken as 889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a half),
+  other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
   reading for every window), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack

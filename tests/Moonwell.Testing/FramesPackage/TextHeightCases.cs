@@ -3,7 +3,7 @@ using System;
 namespace Moonwell.Testing
 {
     /// <summary>
-    /// What the game drew at four window heights (12-14, Warcraft III 3.0.1.24371, probes p44-text-units and p44-text-heights, hidden, print-only; the runner gave the window 1280x720 and 1600x900,
+    /// What the game drew at four window heights (12-13, Warcraft III 3.0.1.24371, probes p44-text-units and p44-text-heights, hidden, print-only; the runner gave the window 1280x720 and 1600x900,
     /// the game made 1900x1013 itself, and a request for 1920x1200 stopped at 1920x1057, the screen being 1080 high). Every number is in sixty-fourths of the game's own pixel: a letter
     /// alone is a whole number of them (545 thousandths of the em times the size in pixels, rounded to a sixty-fourth), a letter's advance in a text is a whole number of pixels. The game's pixel is 0.6 over the
     /// window's height exactly in the two windows the runner sized (720 and 900, to 8 digits), 0.6 over 1013.25 where the game made the window 1013 high and 0.6 over 1056.75 where the system clamped it to 1057: the
@@ -29,7 +29,7 @@ namespace Moonwell.Testing
 
         private static readonly float[] Exact = { 720.0f, 900.0f, 1013.25f, 1056.75f };
 
-        /// <summary>The size in pixels the game drew each of the six heights at, at each window (rows 720, 900, 1013, 1057): round(height / pixel), a half rounded down (900: 0.019 and 0.025 are 28.5 and 37.5, drawn 28 and 37), above 64 the size the font is scaled to (1057: 67).</summary>
+        /// <summary>The size in pixels the game drew each of the six heights at, at each window (rows 720, 900, 1013, 1057): round(height / pixel), a half as the game's single-precision sum gives it (900: 0.019 and 0.025 are 28.5 and 37.5, drawn 28 and 37), above 64 the size the font is scaled to (1057: 67).</summary>
         private static readonly int[][] Sizes =
         {
             new[] { 11, 7, 17, 23, 30, 46 },
@@ -47,7 +47,7 @@ namespace Moonwell.Testing
             new float[] { 593, 384, 872, 1151, 1535, 2336.625f, 1090, 705, 1603, 2116, 2822, 4296.375f, 6353, 3840, 8936, 11519, 15359, 23441.625f },
         };
 
-        /// <summary>The size in whole pixels at each window and height, as the game drew it; a half rounds down, and above 64 pixels it is the size (not a cap).</summary>
+        /// <summary>The size in whole pixels at each window and height, as the game drew it; an exact half goes as the single-precision sum goes, and above 64 pixels it is the size (not a cap).</summary>
         public static void GamePixelSizes(FakeWorld world)
         {
             FrameCases.Installed();
@@ -334,6 +334,132 @@ namespace Moonwell.Testing
                         Expect.Near(TextWidths[w][(s * 10) + i] / 64.0f, Px(width, Exact[w]), "'" + Texts[i] + "' at the step " + TextSteps[s] + " on " + Windows[w]);
                     }
                 }
+            }
+        }
+
+        /// <summary>The size in pixels the game drew a text height at, 136 readings in 14 windows (12-13, probes p44-text-kern and p44-text-heights): the template steps (0.0005 each; 19 is the default 0.0095), the window height (1013 and 1057 are the game's own 1013.25 and 1056.75), and the pixels. Seven are exact halves: the game went down at 600 (0.0095, 0.0165), 780, 900 (0.019, 0.025) and 1000, and up once, at 900 for 0.011; the model does it in single precision as the game does.</summary>
+        private static readonly int[] PixelObservations =
+        {
+            12, 600, 6, 12, 680, 7, 12, 720, 7, 12, 780, 8, 12, 800, 8, 12, 840, 8,
+            12, 880, 9, 12, 900, 9, 12, 940, 9, 12, 960, 10, 12, 1000, 10, 12, 1013, 10,
+            12, 1040, 10, 12, 1057, 11, 16, 600, 8, 16, 680, 9, 16, 720, 10, 16, 780, 10,
+            16, 800, 11, 16, 840, 11, 16, 880, 12, 16, 900, 12, 16, 940, 13, 16, 960, 13,
+            16, 1000, 13, 16, 1013, 14, 16, 1040, 14, 19, 600, 9, 19, 680, 11, 19, 720, 11,
+            19, 780, 12, 19, 800, 13, 19, 840, 13, 19, 880, 14, 19, 900, 14, 19, 940, 15,
+            19, 960, 15, 19, 1000, 16, 19, 1013, 16, 19, 1040, 16, 19, 1057, 17, 22, 600, 11,
+            22, 680, 12, 22, 720, 13, 22, 780, 14, 22, 800, 15, 22, 840, 15, 22, 880, 16,
+            22, 900, 17, 22, 940, 17, 22, 960, 18, 22, 1000, 18, 22, 1013, 19, 22, 1040, 19,
+            28, 600, 14, 28, 680, 16, 28, 720, 17, 28, 780, 18, 28, 800, 19, 28, 840, 20,
+            28, 880, 21, 28, 900, 21, 28, 940, 22, 28, 960, 22, 28, 1000, 23, 28, 1013, 24,
+            28, 1040, 24, 28, 1057, 25, 33, 600, 16, 33, 680, 19, 33, 720, 20, 33, 780, 21,
+            33, 800, 22, 33, 840, 23, 33, 880, 24, 33, 900, 25, 33, 940, 26, 33, 960, 26,
+            33, 1000, 27, 33, 1013, 28, 33, 1040, 29, 38, 600, 19, 38, 680, 22, 38, 720, 23,
+            38, 780, 25, 38, 800, 25, 38, 840, 27, 38, 880, 28, 38, 900, 28, 38, 940, 30,
+            38, 960, 30, 38, 1000, 32, 38, 1013, 32, 38, 1040, 33, 38, 1057, 33, 50, 600, 25,
+            50, 680, 28, 50, 720, 30, 50, 780, 32, 50, 800, 33, 50, 840, 35, 50, 880, 37,
+            50, 900, 37, 50, 940, 39, 50, 960, 40, 50, 1000, 42, 50, 1013, 42, 50, 1040, 43,
+            50, 1057, 44, 60, 600, 30, 60, 680, 34, 60, 720, 36, 60, 780, 39, 60, 800, 40,
+            60, 840, 42, 60, 880, 44, 60, 900, 45, 60, 940, 47, 60, 960, 48, 60, 1000, 50,
+            60, 1013, 51, 60, 1040, 52, 76, 600, 38, 76, 680, 43, 76, 720, 46, 76, 780, 49,
+            76, 800, 51, 76, 840, 53, 76, 880, 56, 76, 900, 57, 76, 940, 60, 76, 960, 61,
+            76, 1000, 63, 76, 1013, 64, 76, 1040, 66, 76, 1057, 67,
+        };
+
+        public static void GamePixelSizesAtEveryWindow(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var i = 0; i < PixelObservations.Length; i += 3)
+            {
+                var window = PixelObservations[i + 1] == 1013 ? 1013.25f : PixelObservations[i + 1] == 1057 ? 1056.75f : (float)PixelObservations[i + 1];
+                var height = PixelObservations[i] == 19 ? 0.0095f : PixelObservations[i] * 0.0005f;
+                Expect.Equal(PixelObservations[i + 2], TextMetrics.Pixels(height, window), "the size of the step " + PixelObservations[i] + " on " + PixelObservations[i + 1]);
+            }
+        }
+
+        /// <summary>For each size from 6 to 64 pixels (53 sizes measured but 31, 41, 54, 55, 58, 59, 62 and 65): how many ordered pairs of ASCII 32 to 126 the game kerned and the sum of their kerning in whole pixels (p44-text-kern, 13 windows); "|" was not measured.</summary>
+        private static readonly int[] KernCounts =
+        {
+            6, 64, -60,
+            7, 104, -100,
+            8, 179, -175,
+            9, 93, -89,
+            10, 144, -140,
+            11, 185, -194,
+            12, 151, -147,
+            13, 190, -193,
+            14, 173, -172,
+            15, 183, -185,
+            16, 227, -256,
+            17, 199, -212,
+            18, 220, -240,
+            19, 235, -291,
+            20, 231, -268,
+            21, 241, -309,
+            22, 229, -310,
+            23, 276, -356,
+            24, 256, -335,
+            25, 242, -323,
+            26, 268, -357,
+            27, 264, -391,
+            28, 270, -380,
+            29, 271, -413,
+            30, 261, -429,
+            32, 281, -460,
+            33, 279, -482,
+            34, 274, -459,
+            35, 282, -479,
+            36, 272, -484,
+            37, 285, -503,
+            38, 287, -541,
+            39, 278, -497,
+            40, 296, -576,
+            42, 291, -564,
+            43, 284, -589,
+            44, 289, -604,
+            45, 294, -591,
+            46, 313, -702,
+            47, 304, -666,
+            48, 285, -632,
+            49, 300, -700,
+            50, 302, -657,
+            51, 296, -701,
+            52, 311, -729,
+            53, 302, -707,
+            56, 308, -753,
+            57, 299, -786,
+            60, 306, -853,
+            61, 314, -855,
+            63, 299, -864,
+            64, 315, -875,
+        };
+
+        public static void GameKerningAtEverySize(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var i = 0; i < KernCounts.Length; i += 3)
+            {
+                var count = 0;
+                var sum = 0.0f;
+                for (var first = 32; first < 127; first++)
+                {
+                    for (var second = 32; second < 127; second++)
+                    {
+                        if (first == 124 || second == 124)
+                        {
+                            continue;
+                        }
+
+                        var kern = TextMetrics.PairKerning(first, second, KernCounts[i]);
+                        if (kern != 0.0f)
+                        {
+                            count++;
+                            sum += kern;
+                        }
+                    }
+                }
+
+                Expect.Equal(KernCounts[i + 1], count, "the pairs the game kerned at " + KernCounts[i] + " pixels");
+                Expect.Near(KernCounts[i + 2], sum, "the kerning of all pairs at " + KernCounts[i] + " pixels");
             }
         }
     }

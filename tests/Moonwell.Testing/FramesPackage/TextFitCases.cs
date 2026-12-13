@@ -16,7 +16,7 @@ namespace Moonwell.Testing
         private const int MeasuredWindow = 1013;
 
         /// <summary>
-        /// Sets the window the probes of 12-13 measured: the client 1013 high, in which the game's pixel was 0.6 over 1013.25 (seen 12-14, probe p44-text-units, 760 widths of one pixel to 8 digits).
+        /// Sets the window the probes of 12-13 measured: the client 1013 high, in which the game's pixel was 0.6 over 1013.25 (seen 12-13, probe p44-text-units, 760 widths of one pixel to 8 digits).
         /// </summary>
         private static void Measured()
         {
@@ -408,7 +408,7 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>A long run of mixed letters with 16 kerned pairs at four of the sizes the game was measured at (16, 24, 32 and 51 pixels), its width the sum of the advances and kerning of the probes' own numbers and the width alone of the last letter, in pixels. 12-14 moved two of them: p44-text-kern shows `ro` (-1 at 32), `yo` (-1 at 51) kern at sizes the 12-13 probes did not see them at, so 32 is 1339.49 where 12-13 summed 1340.48, and 51 is 2110.64 where it summed 2111.64; the 40-pixel size (not measured in 12-14) is dropped.</summary>
+        /// <summary>A long run of mixed letters with 16 kerned pairs at four of the sizes the game was measured at (16, 24, 32 and 51 pixels), its width the sum of the advances and kerning of the probes' own numbers and the width alone of the last letter, in pixels. 12-13 moved two of them: p44-text-kern shows `ro` (-1 at 32), `yo` (-1 at 51) kern at sizes the 12-13 probes did not see them at, so 32 is 1339.49 where 12-13 summed 1340.48, and 51 is 2110.64 where it summed 2111.64; the 40-pixel size (not measured in 12-13) is dropped.</summary>
         public static void GameLongRun(FakeWorld world)
         {
             FrameCases.Installed();
