@@ -130,6 +130,19 @@ namespace Moonwell.Testing
             Expect.True(!Unit.Of(second)!.IsUnderConstruction, "cancelled");
         }
 
+        /// <summary>A map that listens for construction from its start (the build does, for a map that reads IsUnderConstruction) reads true while its first building is built.</summary>
+        public static void FirstBuildingUnderConstruction(FakeWorld world)
+        {
+            Moonwell.Runtime.ListenForConstruction();
+            Expect.True(world.Listening.Contains(GameEvent.Construction), "listening from the start");
+
+            var first = world.NewUnit(ObjectTypes.FourCC("hhou"));
+            world.StartConstruction(first);
+            Expect.True(Unit.Of(first)!.IsUnderConstruction, "the first building is being built");
+            world.FinishConstruction(first);
+            Expect.True(!Unit.Of(first)!.IsUnderConstruction, "built");
+        }
+
         /// <summary>Notes whether the unit was hidden when a unit of the type was created.</summary>
         private sealed class HiddenAtCreation : GameComponent
         {

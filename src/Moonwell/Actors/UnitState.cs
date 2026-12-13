@@ -7,10 +7,9 @@ namespace Moonwell
         /// <summary>
         /// Whether the building is being built, from the game's construction events: true from the construction's start
         /// (CONSTRUCT_START) until it finishes or is cancelled, false for any other unit and once the unit is gone. The game has
-        /// no read for it, so Moonwell keeps it from the events, and starts listening for them at the first read of this
-        /// property on any unit (as a construction reaction does): a building whose construction began before that reads false
-        /// until it finishes. Not for Local.For code: the first read registers the game's events, which every machine must do.
-        /// Whether a direct read exists is not checked in the game.
+        /// no read for it, so Moonwell keeps it from the events: the build sees a read of this property in the map's code and
+        /// starts listening for constructions when the map starts, so the map's first building reads true too. Not for
+        /// Local.For code. Whether a direct read exists is not checked in the game.
         /// </summary>
         public bool IsUnderConstruction
         {

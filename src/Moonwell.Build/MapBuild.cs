@@ -264,6 +264,12 @@ namespace Moonwell.Build
             options.Step?.Invoke("Pack the map");
             // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
             var stock = StockAssets.Of(settings.StockAssets, data.ValueSet, settings.TypeName);
+            using var classicFiles = stock == null ? null : OpenClassicFiles(log);
+            if (stock != null && classicFiles != null)
+            {
+                stock = stock with { Holds = StockAssets.ClassicHolds(classicFiles) };
+            }
+
             if (written.Count == 0 && stock == null)
             {
                 StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
@@ -413,6 +419,11 @@ namespace Moonwell.Build
             if (ReadsTransports(targetPath))
             {
                 installs.Add("global::Moonwell.Runtime.ListenForTransports();");
+            }
+
+            if (ReadsConstruction(targetPath))
+            {
+                installs.Add("global::Moonwell.Runtime.ListenForConstruction();");
             }
 
             if (ReadsSummons(targetPath))
@@ -613,6 +624,13 @@ namespace Moonwell.Build
             return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_Transport", "get_Cargo"));
         }
 
+        /// <summary>Whether a map's code reads whether a unit is under construction (Unit.IsUnderConstruction), which only listening for constructions from the start has right for the map's first building. A library of the map's own counts as its code; no package of Moonwell's reads it.</summary>
+        /// <param name="assemblyPath">The map's built assembly.</param>
+        internal static bool ReadsConstruction(string assemblyPath)
+        {
+            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_IsUnderConstruction", "get_IsUnderConstruction"));
+        }
+
         /// <summary>
         /// Whether a map's code reads what a player spent (Player.GoldSpent or Player.LumberSpent), which only watching every
         /// player's gold and lumber from the start counts. A library of the map's own counts as its code; no package of
@@ -652,6 +670,27 @@ namespace Moonwell.Build
             }
 
             return false;
+        }
+
+        // The game's files, for the paths StockAssets.Classic must not write when the Classic storage lacks them; null with no install (every path is written then, as before).
+        private static Moonwell.GameData.GameFiles? OpenClassicFiles(TextWriter log)
+        {
+            var folder = Moonwell.GameData.GameInstall.Find();
+            if (folder == null)
+            {
+                log.WriteLine("note: no game install was found, so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not");
+                return null;
+            }
+
+            try
+            {
+                return Moonwell.GameData.GameFiles.Open(folder);
+            }
+            catch (Exception failure) when (failure is IOException or InvalidDataException)
+            {
+                log.WriteLine($"note: the game's files cannot be read ({failure.Message}), so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not");
+                return null;
+            }
         }
 
         private static void StageWith(MapProject project, Action stage)

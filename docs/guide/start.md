@@ -201,9 +201,12 @@ StartHidden = true;                                            // black screen a
 - **`HudRace`** (since 0.35.0) is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
   default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
   writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
-  Selectable, no longer Forsaken). The build notes a value that replaces a different one. What each race's HUD looks like
-  in the game has not been checked in the game, apart from the emblem over a loading screen ([The loading
-  screen](#the-loading-screen)).
+  Selectable, no longer Forsaken). The build notes a value that replaces a different one. It is seen to draw the emblem
+  over a loading screen ([The loading screen](#the-loading-screen)) and is World Editor's map property. It was seen not to
+  change the game's HUD (seen 12-13, game 3.0.1.24371): the HUD a player sees is that of the player's race. On a
+  `moonwell new` map `HudRace.Orc` still drew the Night Elf HUD, while slot 0's race set to Orc
+  (`new Slot(0, team, Controller.User, Race.Orc)`) drew the Orc one; and a slot whose race is selectable gets a race at the
+  start, so three starts of one unchanged map drew the Undead, Night Elf and Orc HUDs. Set the slot's race to fix the HUD.
 - **`StartHidden`** (since 0.35.0; `StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
   the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
   runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
@@ -252,7 +255,8 @@ StartHidden = true;                                            // black screen a
   one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
   already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
   Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
-  written. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
+  written. A path the game's Classic storage does not hold (seven in the data: `tomeBlue.mdl` and others) is left out, so the
+  asset check has nothing false to report; with no game install found the build writes every path and says so. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
   icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
   `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
   new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
@@ -319,7 +323,8 @@ LoadingScreen = new LoadingScreen(@"loading\Siege.png")
   line, and colour codes work.
 - A HUD race of one race, such as Forsaken, draws its emblem over the picture, above the texts; Selectable and none draw
   none (seen). The build notes it and leaves the HUD race as the map class's `HudRace` (Selectable unless set) or World
-  Editor set it, as it picks the game's HUD too; set `HudRace` to `Selectable` or `None` for the picture alone.
+  Editor set it; set `HudRace` to `Selectable` or `None` for the picture alone. (It was not seen to pick the game's HUD; see
+  `HudRace` above.)
 - Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
   build notes what it replaced.
 - The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is

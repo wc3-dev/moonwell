@@ -61,6 +61,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.BuildTimeCodeTests"] = 18,
             ["Moonwell.Build.Tests.SpellsBuildTests"] = 16,
             ["Moonwell.Build.Tests.TransportBuildTests"] = 16,
+            ["Moonwell.Build.Tests.ConstructionBuildTests"] = 16,
             ["Moonwell.Build.Tests.ObjectLuaTests"] = 15,
             ["Moonwell.Build.Tests.StageTests"] = 13,
             ["Moonwell.Build.Tests.MinimapPictureTests"] = 12,
