@@ -1,0 +1,370 @@
+# Getting started
+
+[Guide](../guide.md)
+
+## Start a map
+
+Moonwell needs the .NET 10 SDK and Warcraft III 3.0, whose `common.j` and `Blizzard.j` the build reads from the
+install. Name an install outside `C:\Program Files (x86)\Warcraft III` with the `MOONWELL_WAR3` environment variable.
+The build keeps a copy of those two files in `%LOCALAPPDATA%\Moonwell\scripts`; the `MOONWELL_SCRIPTS` environment
+variable names another folder for it, and `moonwell game scripts` fills it, which helps where the build may not write.
+Install the `moonwell` command once:
+
+```
+dotnet tool install --global Moonwell.Cli
+```
+
+Then make a map and play it:
+
+```
+moonwell new MyMap
+cd MyMap
+moonwell run
+```
+
+`dotnet new moonwell -n MyMap` makes the same project, after `dotnet new install Moonwell.Templates`.
+
+The folder keeps the name as you give it. The project file and the code's namespace come from it: the name is split at
+`-`, `.` and spaces, each part starts with a capital, and `_` stays, so `moonwell new peasant-life-moonwell` makes the
+folder `peasant-life-moonwell` with `PeasantLifeMoonwell.csproj` and the namespace `PeasantLifeMoonwell`. A name that
+starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <Name>` picks the namespace instead
+(`moonwell new peasant-life-moonwell --namespace PeasantLife`); it takes letters, digits and `_`, not starting with a
+digit and not a reserved C# keyword such as `class`, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
+too; before it `moonwell new` refused a name that was no namespace.
+
+The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
+width and height in tiles, each a multiple of 32 from 32 to 480. To change the size of a map
+that exists, see [Another size for the ground](old-maps.md#another-size-for-the-ground).
+
+A map builds with the Moonwell version its `Moonwell.*` package references name. If you update the global `moonwell` and
+the map is still on an older version, `moonwell build`, `run`, `watch`, `clean` and `objects` pass the command on to that
+version, when this machine has it, and say so. It finds that version in the map's local tool manifest
+(`dotnet new tool-manifest`, then `dotnet tool install Moonwell.Cli --version 0.27.0 --local`), or in a folder of its
+own, `%USERPROFILE%\.moonwell\0.27.0` (`dotnet tool install Moonwell.Cli --version 0.27.0 --tool-path %USERPROFILE%\.moonwell\0.27.0`).
+When it has neither, the build stops and the message names those commands and, when the map's version is the older one
+(since 0.41.0), the [page of what a map has to change](../breaking.md) between the two. A map whose package references name
+different versions, or one in a property, is built by the installed version as before.
+
+To move a map to a newer version, change its `Moonwell.*` package references to that version, then read
+[What a map has to change, by version](../breaking.md): every entry after the map's old version, up to the new one, is
+something to check in the map's code and tests. A map that skips versions has to read every entry in between.
+
+`moonwell import <map> --terrain` without `--write` only reads the ground files, so when this machine has no matching
+version it prints a warning and goes on (since 0.41.0); with `--write`, and for every command that builds, it stops.
+
+The game opens the map and shows the Moonwell version. Player 1 has a Champion, a Paladin of the map's own, with
+three footmen to fight. Learn Smite and cast it: the screen names the target. Each kill shows the Champion's count and heals it a tenth of its life.
+
+## The project
+
+| Path | What it is |
+|---|---|
+| `MyMap.csproj` | The C# project; the built map takes its name |
+| `Map.cs` | The map's settings, and the components the game starts with |
+| `Start.cs` | The game's start: makes the Champion and the footmen |
+| `Heroes/` | One feature: the Champion, its spell and its kill counter |
+| `.gitattributes` | Marks `map.w3x/**` as `-text`, so git stores the map's files (the CRLF ones too) as they are, whatever `core.autocrlf` is |
+| `map.w3x/` | The World Editor map, saved as a folder |
+| `assets/` | Files packed into the map at the same paths (models, icons, sounds; a PNG becomes a BLP; a `.looks.csv` or `.models.csv` lists copies the build makes), named with ASCII characters only; make it when you need it ([Assets](build.md#assets)) |
+| `buildtime/` | Code that runs while the map builds and reads the map's files; make it when you need it ([Code that runs while the map builds](build-time.md#code-that-runs-while-the-map-builds)) |
+| `build/` | What the build writes: the staged map and `MyMap.w3x`; do not commit it |
+
+Code can sit in any folder and any namespace not named like a native (MW0044): the build finds objects and the map
+class by what they inherit. The template keeps one folder per feature, each with its own namespace (`MyMap.Heroes`).
+Don't name one after a group of `Moonwell.Objects` (`Human`, `Items`): with `MyMap.Items` in the project, `Items.X`
+finds that namespace and fails with CS0234.
+
+Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
+`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
+CS0234; only `Moonwell.Objects`, `Moonwell.AI`, `Moonwell.AI.Combat`, `Moonwell.Procgen`, `Moonwell.Spells`, `Moonwell.Json` and
+`Moonwell.BuildTime` have a namespace of their own.
+
+World Editor is for terrain and placed things: regions, cameras, units, items, trees. Open `map.w3x/` in World Editor,
+change it and save (Ctrl+S): the save goes into the same folder, and the next build takes it. Objects, triggers and
+the map's settings are in code; the build replaces the saved script.
+
+A project made before 0.20.1 has the folder as `map/`, and still builds. World Editor does not save into a folder of
+that name: it saves a new folder, `map.w3m/`, beside it, which the build does not read. Rename `map/` to `map.w3x/`
+once, and saves go into it. With both there, the build takes `map.w3x/`. A map saved inside the map folder stops the
+build, which names it.
+
+## The map's settings
+
+`Map.cs` holds the one class of the project that inherits `Map`. Its constructor sets `Name`, `Author`, `Description`
+and `RecommendedPlayers`; one left empty keeps World Editor's value, and one that replaces a different value there is
+noted by the build. `DataSet` and `DataVersion` pick the balance the
+map plays with, as World Editor's Data Set and Data Version; a map that sets neither keeps the ones World Editor saved in
+`war3map.w3i`, which is what an imported map plays with (the build notes a map that changes them). `Components` lists the game components the game
+starts with: `Components.Add(new Start(), new Rules());` adds them, and `Components = new() { new Start(), new Rules() };`
+replaces the list.
+
+`PlayerComponents` lists what every player in the game starts with, people and computers:
+`PlayerComponents.Add(() => new Aim(), () => new Score());`. A component is on one actor only, so each `() =>` makes a
+new one for each player. They are added when the game starts, before the units already in the map come in, so their
+`OnUnitCreated` hears of their own player's units among those. One added later, such as `player.Add(new Aim())` for a
+single player or a neutral one, does not.
+
+`Slots` sets up the player slots in place of World Editor's players and forces. Each slot, numbered from 0 as
+`Player.Get` takes it, is on a team, played by a person or a computer, with a race or, without one, the player's pick.
+A team is declared on the map class as a static field, so code finds it by name; its players are allies, and
+`SharedVision` and `SharedControl` share more between them. `AlliedVictory` is World Editor's Allied Victory: the
+team's players win together in the game's own victory checks, such as the melee ones.
+
+```csharp
+public sealed class Arena : Map
+{
+    public static readonly Team West = new("West") { SharedVision = true };
+    public static readonly Team East = new("East") { SharedVision = true };
+
+    public Arena()
+    {
+        Slots.Add(
+            new Slot(0, West, Controller.User),
+            new Slot(1, West, Controller.User),
+            new Slot(4, East, Controller.User, Race.Orc),
+            new Slot(10, East, Controller.Computer, Race.Undead) { Name = "The Scourge" });
+    }
+}
+```
+
+The build writes them into the map's `war3map.w3i` with fixed player settings: the lobby shows the teams, nobody changes
+their team or race there, and the game starts with each team's alliances set. Teams are numbered in the order the
+slots first name them. A slot starts at its start location placed in World Editor; one without starts in the map's
+middle, and the build notes it. `Start` sets it in code instead, `new Slot(0, West, Controller.User) { Start = new(64,
+5120) }`, and two slots may share one. The game reads only the code's start then: World Editor's start location for
+that slot is left in the map but not used, and the build notes a slot whose two starts are in different places. The lobby's map preview still shows
+World Editor's markers, as it draws them from `war3map.mmp`. Fixed settings lock alliance changes: the Allies menu (F11) is greyed out, and only
+code changes alliances. A map with no slots keeps World Editor's setup.
+
+A `moonwell run` game seats the computers World Editor's players set up on a map without custom forces, or with custom
+forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
+them empty and seats a computer in slot 1 instead; the build notes such a map.
+
+### The playable area, lighting and sounds
+
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds`, `SupportedGraphics`, `MaskedPartlyVisible` and `HudRace` set what World Editor's Scenario menu sets, with
+no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
+build.
+
+```csharp
+CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, right, top
+LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
+SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
+AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
+MaskedPartlyVisible = true;                                    // masked areas drawn part see-through (since 0.35.0)
+HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken (since 0.35.0)
+StartHidden = true;                                            // black screen and no HUD until Game.Reveal() (since 0.35.0)
+```
+
+- **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
+  tiles on each side, and the script's `main` (World Editor's own, written the same way by the build) reads it there:
+  `SetCameraBounds(left + GetCameraMargin(CAMERA_MARGIN_LEFT), bottom + GetCameraMargin(CAMERA_MARGIN_BOTTOM), right -
+  GetCameraMargin(CAMERA_MARGIN_RIGHT), top - GetCameraMargin(CAMERA_MARGIN_TOP), ...)`, with the area's edges. The game's
+  playable map area (`GetPlayableMapRect`) is the same rectangle. `CameraBounds` writes it into the info file, so nothing
+  else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
+  edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
+  higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
+  area's camera bounds. `CameraBounds` cannot make the ground larger, as it stays inside the ground; `moonwell resize`
+  makes the ground itself another size ([Another size for the ground](old-maps.md#another-size-for-the-ground)).
+- **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
+  at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
+  after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
+  moved in by those: for the area above, -2048, -1792 to 1792, 2304, as the build writes them into the info file. A map
+  cannot set the margins, and its camera bounds need no second `SetCameraBounds`; to let the camera go further out, give
+  a larger `CameraBounds`. A smaller margin (256 and 128 while the map loaded) was once reported and did not come back in
+  these runs, so code should read `GetCameraMargin` when it needs it, never keep a number.
+- **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
+  units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
+  the `main` turns into `SetDayNightModels`.
+- **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
+  `NewSoundEnvironment`.
+- **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
+  Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
+  `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
+  labels.
+- **`SupportedGraphics`** is World Editor's Supported Modes: the graphics modes the map says it plays in, Classic (SD),
+  Reforged (HD) and DefinitiveEdition (DE), combined with `|`. The build writes them into the info file. A map that sets
+  none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
+  that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
+  ([Objects](objects.md#objects)).
+- **`MaskedPartlyVisible`** (since 0.35.0) is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
+  draws the black of ground no unit has seen part see-through, `false` solid black. Left out, it keeps World Editor's, and
+  a value that replaces a different one is noted. How the game draws it has not been checked in the game.
+- **`HudRace`** (since 0.35.0) is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
+  default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
+  writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
+  Selectable, no longer Forsaken). The build notes a value that replaces a different one. What each race's HUD looks like
+  in the game has not been checked in the game, apart from the emblem over a loading screen ([The loading
+  screen](#the-loading-screen)).
+- **`StartHidden`** (since 0.35.0; `StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
+  the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
+  runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
+  `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
+  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
+  `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
+  been checked in the game.
+- **`KeepPathing`** (since 0.36.0; `KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
+  `Terrain.StartingPathing` ([Terrain](terrain.md#terrain)): it needs the map to reference the terrain package, and costs two
+  characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
+  the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
+  sets it without the package.
+- **`OrderedDictionaries`** (since 0.37.0; `OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
+  the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
+  hash order ([Dictionary order](multiplayer.md#dictionary-order) has what it costs).
+- **`Cliffs`** (since 0.36.0; `Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
+  ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
+  raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
+  level (0 to 15; 2 is the ground at height 0, each level 128 higher, as `Terrain.CliffLevel` reads it) and, when `tile` is
+  given, a cliff type: the cliff `Tile` constants (`Tile.LordaeronSummerGrassCliff`, `cLc1`) are the ids the game's
+  scripts give a cliff's ground tile, and the build lists the cliff type war3map.w3e knows it by (`CLgr`, the id World
+  Editor's palette uses) in the map's cliff list, marked custom like a tile of another tileset, up to the 16 a corner can
+  name. `Cliff.OnRamp(left, bottom, right, top)` marks corners as ramp corners (`ramp: false` clears the mark). The
+  changes apply in list order; a corner is one of the points 128 apart from the ground's left and bottom edge, and the
+  build refuses a level outside 0 to 15 and a tile that is no cliff tile. A tile with corners on more than one level and no
+  ramp corner is a cliff, as `Terrain.IsCliff` reads it: the build blocks walking and building on its 4 by 4 cells of
+  `war3map.wpm` (flying stays), and opens the cells of a tile a change made level or a ramp. World Editor writes a
+  cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
+  what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
+  note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
+- **`ScopeLeakBudget`** (since 0.41.0; `ScopeLeakBudget = 5000;`, 500 by default) sets how many things a scope may hold, that
+  it has not ended, before a development build reports it as a leak ([The leak check](build.md#the-leak-check)). Raise it for a
+  component that makes many things on purpose and keeps them, such as permanent scenery made at the start. A release build
+  reports no leaks, so the setting changes nothing there; a value under 1 is reported and the 500 stays.
+- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+  `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
+  terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
+  stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
+  first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
+  sheet as the game's own has not been checked in a game.
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
+  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
+  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
+  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
+  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
+  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
+  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
+  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
+  written. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
+  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
+  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
+  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
+  looked at.
+- The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
+  in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
+
+### The minimap's picture
+
+`MinimapPicture` puts a picture of the map's own on the minimap, with no World Editor step:
+
+```csharp
+MinimapPicture = @"minimap\Siege.png";
+```
+
+- The picture is a PNG or a JPG in `assets\` of the playable area, of any size. The build does not pack it as a texture:
+  it writes it over the map's `war3mapMap.blp`, 256 by 256 pixels. Without `MinimapPicture`, the one World Editor saved
+  is kept.
+- On a map that is not square the game shows the playable area in the middle of the square minimap, the longer side
+  across all of it (seen), so the build scales the picture into that part and leaves the rest black. Give the picture the
+  area's shape (520 by 200 for an area of 52 by 20 tiles); another shape is stretched to it, which the build notes.
+- The picture is the minimap's ground only: the game draws units, icons, fog and the camera's frame over it. A
+  see-through part shows black (seen).
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG or JPG or can't be read, and
+  for a file in `assets\` that would be `war3mapMap.blp` too.
+
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Blp`, the default, writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side, which
+    the model shows at full resolution.
+  - `LoadingTexture.Pieces` cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the game's own
+    loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Keep `Blp` or `Pieces` for a picture of soft gradients.
+  - All three, at 1920 by 1080 and one BLP or DDS at 4096 by 2304, were seen in classic and Reforged graphics.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- A HUD race of one race, such as Forsaken, draws its emblem over the picture, above the texts; Selectable and none draw
+  none (seen). The build notes it and leaves the HUD race as the map class's `HudRace` (Selectable unless set) or World
+  Editor set it, as it picks the game's HUD too; set `HudRace` to `Selectable` or `None` for the picture alone.
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
+### The command card's buttons
+
+`Commands` sets the command card's own buttons (Move, Attack, Rally and the rest), which are no object data: the texts
+(`Tip`, the name in the tooltip; `Ubertip`, its description; `Hotkey`), the place on the card (`Column` and `Row`) and the
+picture (`Art`). A setting left out keeps the game's.
+
+```csharp
+Commands.Rally = new CommandButton { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandButton { Tip = "Halt", Column = 2, Row = 1 };
+Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandButtons\BTNStop.blp" };
+```
+
+- The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
+  Abilities), `Purchase` (Sell Items), `Cancel`, `CancelBuild`, `CancelTrain`, `CancelRevive`, `Build` and the workers'
+  `BuildHuman`, `BuildOrc`, `BuildNightElf`, `BuildUndead` and `BuildNaga`: one for each section `[Cmd...]` of the
+  game's `Units\CommandStrings.txt`.
+- **The build writes the whole file.** A `Units\CommandStrings.txt` in a map replaces the game's whole file, so a button
+  it leaves out loses its text. When `Commands` sets any text, the build writes the file into the map: it starts from
+  the map's own copy when it has one (`assets\Units\CommandStrings.txt`, then the map's folder), else from the game's
+  file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
+  different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
+- **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
+  language shows English command texts, the ones it sets and the game's. The game reads a map's strings file for the
+  player's language (`assets\_Locales\deDE.w3mod\Units\...`) over the map's `Units\` one (seen with unit names), so a
+  `CommandStrings.txt` the map has there stands for that language, in place of what `Commands` writes.
+- A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
+  the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
+  only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
+- **Places.** `Column` is 0 to 3 from the left and `Row` 0 to 2 from the top, as the game's `Buttonpos=x,y` reads. Set both
+  or neither: the build stops, naming the button, for one alone or a number outside the card. The places are in
+  `Units\CommandFunc.txt`, which the game also replaces as a whole (a button it leaves out loses its art and place), so the
+  build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
+  `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
+  free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
+  placing it stops the build. Seen: Stop and Hold Position, placed anew, stood there on a footman's card, a peasant's
+  and two other workers', and the other buttons of the footman's kept their places.
+- **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
+  there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
+  the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
+  from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
+  names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
+  build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
+  `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
+  `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
+  button's `Art`; another race's HUD is not seen. The build still writes those keys, and warns when `Build.Art` or
+  `BuildHuman.Art` is set. The path is not checked, and a wrong one shows a green square.
+- The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
+  map has no copy of its own.
