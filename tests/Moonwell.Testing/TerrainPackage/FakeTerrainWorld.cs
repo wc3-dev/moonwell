@@ -213,10 +213,36 @@ namespace Moonwell.Testing
         public void Blight(float x, float y, float radius, bool on) => Blights.Add((on ? "on " : "off ") + (int)x + " " + (int)y + " " + (int)radius);
 
         /// <summary>Records blight in a rect.</summary>
-        public void Blight(float minX, float minY, float maxX, float maxY, bool on) => Blights.Add((on ? "on " : "off ") + (int)minX + " " + (int)minY + " " + (int)maxX + " " + (int)maxY);
+        public void Blight(float minX, float minY, float maxX, float maxY, bool on)
+        {
+            Blights.Add((on ? "on " : "off ") + (int)minX + " " + (int)minY + " " + (int)maxX + " " + (int)maxY);
+            // The game's rule (seen 12-13): the 128 tiles whose centre is strictly inside the rect change.
+            for (var column = (int)Math.Floor(minX / 128f) - 1; column <= (int)Math.Ceiling(maxX / 128f) + 1; column++)
+            {
+                for (var row = (int)Math.Floor(minY / 128f) - 1; row <= (int)Math.Ceiling(maxY / 128f) + 1; row++)
+                {
+                    var centreX = column * 128f + 64f;
+                    var centreY = row * 128f + 64f;
+                    if (centreX > minX && centreX < maxX && centreY > minY && centreY < maxY)
+                    {
+                        if (on)
+                        {
+                            BlightTiles.Add(column + "," + row);
+                        }
+                        else
+                        {
+                            BlightTiles.Remove(column + "," + row);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The 128 tiles (column,row from the map's corner) a rect blight has blighted.</summary>
+        public readonly HashSet<string> BlightTiles = new HashSet<string>();
 
         /// <summary>Whether a point reads blighted.</summary>
-        public bool IsBlighted(float x, float y) => Blighted(x, y);
+        public bool IsBlighted(float x, float y) => Blighted(x, y) || BlightTiles.Contains((int)Math.Floor(x / 128f) + "," + (int)Math.Floor(y / 128f));
 
         /// <summary>Records a water tint.</summary>
         public void TintWater(int red, int green, int blue, int alpha) => Tints.Add(red + " " + green + " " + blue + " " + alpha);

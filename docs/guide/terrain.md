@@ -175,8 +175,14 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   scope, spacing: 4, radius: 768f)` gives the amounts one every `spacing` corners, each moving the corners within its
   radius by its amount x cos(90 degrees x distance / radius), so a corner moves by the sum of those that reach it; it
   is a shape, not a saving: each corner it moves still takes a crater.
-- The game can't take off blight a building made, and a development build reports a `Cleanse` whose centre stays
-  blighted. Blight the map was made with goes under an ended `Blight` too.
+- Blight and cleanse work on the game's 128 tiles: a rect (`Blight(Bounds)`, `Cleanse(Bounds)`) changes every tile it
+  touches, so even a rect of 32 changes one tile, or four on a tile corner. The game's own `SetBlightRect` changes only
+  the tiles whose centre lies inside the rect, which left a rect under 128 on a corner changing nothing, so Moonwell
+  moves the rect's edges out to the tile lines first (seen 12-13). The round form is a block of 2 by 2 tiles at the
+  least (a radius of 16 to 160 gave the same 256 square, 3.0.1.24371).
+- The game can't take off the blight of a building, and a development build reports a `Cleanse` whose centre stays
+  blighted, saying a building near it may hold it (it has not looked). Blight the map was made with goes under an
+  ended `Blight` too.
 - Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
   load, so don't rely on it there. Seen with two blights of radius 256 on Lordaeron Summer, before a save and after
   each of three loads: rough dirt, at most 572 from a blight's centre, which is what that run saw and not a known
