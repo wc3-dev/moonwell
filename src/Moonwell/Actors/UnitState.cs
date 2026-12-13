@@ -9,7 +9,13 @@ namespace Moonwell
         /// (CONSTRUCT_START) until it finishes or is cancelled, false for any other unit and once the unit is gone. The game has
         /// no read for it, so Moonwell keeps it from the events: the build sees a read of this property in the map's code and
         /// starts listening for constructions when the map starts, so the map's first building reads true too. Not for
-        /// Local.For code. Whether a direct read exists is not checked in the game.
+        /// Local.For code. Whether a direct read exists is not checked in the game. The game's enter event for a building a
+        /// worker has just started comes before its construction start (seen 12-13 on 0.45.0, an isolated map), so inside
+        /// <c>OnUnitCreated</c> and the building's <c>OnCreated</c> this reads false, and it reads true from
+        /// <c>OnConstructionStarted</c> on (a read 0.5 s after the building came in read true); read it there, or a tick
+        /// later. How long the game takes between the two events was not measured. A probe that settles it logs, for the same
+        /// building, the game time and this read in <c>OnUnitCreated</c>, in <c>OnConstructionStarted</c> and every 0.1 s after,
+        /// and whether any native the game answers for a building under construction already differs at the enter event.
         /// </summary>
         public bool IsUnderConstruction
         {
