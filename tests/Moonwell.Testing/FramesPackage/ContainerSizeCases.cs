@@ -109,5 +109,76 @@ namespace Moonwell.Testing
             Expect.Near(0.2f, frames.FrameOf(outer.Handle!).Width, "given to the game");
             Expect.Same(outer, cover.SizedBy(), "a frame covering it is sized by it");
         }
+
+        /// <summary>A size given through Add(child, x, y, width, height) is the map's: a row and a grid with content keep it.</summary>
+        public static void SizeGivenByAddIsKept(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var host = Screen.Add(new Panel { Width = 1.0f, Height = 1.0f }, Game.Instance);
+            var unit = 0.6f / Screen.DesignHeight;
+            var row = host.Add(new Row(), 10.0f, 10.0f, 200.0f, 50.0f);
+            row.Add(new Panel { Width = 0.1f, Height = 0.04f });
+            Expect.Near(200.0f * unit, row.Width, "the row keeps the width it was added with");
+            Expect.Near(50.0f * unit, row.Height, "and the height");
+            var grid = host.Add(new Grid { Columns = 2, CellWidth = 0.1f, CellHeight = 0.05f }, 10.0f, 80.0f, 300.0f, 120.0f);
+            grid.Add(new Panel());
+            Expect.Near(300.0f * unit, grid.Width, "the grid keeps its width");
+            Expect.Near(120.0f * unit, grid.Height, "and its height");
+        }
+
+        /// <summary>A size tweened with SizeTo is the map's: read half way and at its end, a row and a grid with content hold it, and content added later does not take it back.</summary>
+        public static void SizeToIsKept(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var row = Screen.Add(new Row(), Game.Instance);
+            row.Add(new Panel { Width = 0.1f, Height = 0.04f });
+            row.SizeTo(0.5f, 0.3f, 1.0f);
+            world.Advance(0.5f);
+            Expect.True(row.Width > 0.11f && row.Width < 0.49f, "half way across: " + row.Width);
+            Expect.True(row.Height > 0.05f && row.Height < 0.29f, "half way down: " + row.Height);
+            world.Advance(0.7f);
+            Expect.Near(0.5f, row.Width, "at its end");
+            Expect.Near(0.3f, row.Height, "and its height");
+            row.Add(new Panel { Width = 0.2f, Height = 0.4f });
+            Expect.Near(0.5f, row.Width, "a frame added later leaves it");
+            var grid = Screen.Add(new Grid { Columns = 2, CellWidth = 0.1f, CellHeight = 0.05f }, Game.Instance);
+            grid.Add(new Panel());
+            grid.SizeTo(0.7f, 0.4f, 1.0f);
+            world.Advance(0.5f);
+            Expect.True(grid.Width > 0.21f && grid.Width < 0.69f, "the grid half way: " + grid.Width);
+            world.Advance(0.7f);
+            Expect.Near(0.7f, grid.Width, "the grid at its end");
+            Expect.Near(0.4f, grid.Height, "and its height");
+        }
+
+        /// <summary>A container with frames in it that take no size from them warns once, naming what to do; an empty one, one whose sides the map set, and one whose frames have a size do not.</summary>
+        public static void NoSizeWarns(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var row = Screen.Add(new Row(), Game.Instance);
+            row.Add(new Button());
+            row.Add(new Button());
+            Expect.True(!world.Logged.Exists(line => line.Contains("takes no")), "not at once, as the frames may be sized next");
+            world.Advance(0.1f);
+            var warnings = world.Logged.FindAll(line => line.Contains("takes no width or height"));
+            Expect.Equal(1, warnings.Count, "once: " + string.Join(" | ", world.Logged));
+            Expect.True(warnings[0].Contains("give its frames a size"), "says what to do");
+            row.Add(new Button());
+            world.Advance(0.1f);
+            Expect.Equal(1, world.Logged.FindAll(line => line.Contains("takes no width or height")).Count, "and not again");
+
+            world.Logged.Clear();
+            Screen.Add(new Row(), Game.Instance);
+            Screen.Add(new Column { Width = 0.2f, Height = 0.2f }, Game.Instance).Add(new Button());
+            var sized = Screen.Add(new Grid { Columns = 2, CellWidth = 0.1f, CellHeight = 0.05f }, Game.Instance);
+            sized.Add(new Button());
+            var late = Screen.Add(new Row(), Game.Instance);
+            late.Add(new Button { Width = 0.1f, Height = 0.04f });
+            var after = late.Add(new Button());
+            after.Width = 0.1f;
+            after.Height = 0.04f;
+            world.Advance(0.1f);
+            Expect.True(!world.Logged.Exists(line => line.Contains("takes no")), "none for an empty container, one the map sized, a grid of cells, or frames sized: " + string.Join(" | ", world.Logged));
+        }
     }
 }
