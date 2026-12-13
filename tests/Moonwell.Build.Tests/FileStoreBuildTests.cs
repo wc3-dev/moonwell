@@ -59,6 +59,27 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void map_with_only_a_settings_window_gets_the_store_ability_and_its_folder()
+        {
+            var project = folders.TemporaryCopyOf("Sample");
+            var csproj = Path.Combine(project, "Sample.csproj");
+            File.WriteAllText(
+                csproj,
+                File.ReadAllText(csproj).Replace(
+                    "</ItemGroup>\n\n</Project>",
+                    "  <ProjectReference Include=\"..\\..\\..\\..\\src\\Moonwell.Kit\\Moonwell.Kit.csproj\" />\n  </ItemGroup>\n\n</Project>"));
+            File.WriteAllText(
+                Path.Combine(project, "Settings.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Settings : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            var window = new SettingsWindow();\n            window.Check(\"Sound\", true);\n        }\n    }\n}\n");
+
+            Build(project);
+
+            Assert.NotNull(StoreIn(Path.Combine(project, "build"), "war3mapSkin.w3a"));
+            Assert.NotNull(StoreIn(Path.Combine(project, "build"), "war3map.w3a"));
+            Assert.Contains("global::Moonwell.Runtime.InstallSaveFolder(\"Samplemap\");", File.ReadAllText(Path.Combine(project, "build", "generated", "MapMain.g.cs")));
+        }
+
+        [Fact]
         public void the_folder_is_the_maps_SaveFolder_when_it_sets_one()
         {
             var project = folders.TemporaryCopyOf("Sample");
