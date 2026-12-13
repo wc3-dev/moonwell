@@ -2183,6 +2183,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.order-target", Run = UnitCases.OrderTarget });
             list.Add(new Case { Name = "units.order-gone", Run = UnitCases.OrderGone });
             list.Add(new Case { Name = "units.use-item", Run = UnitCases.UseItem });
+            list.Add(new Case { Name = "units.add-ability-an-item-gives", Run = UnitCases.AddAbilityAnItemGives });
             list.Add(new Case { Name = "units.name", Run = UnitCases.NameReadAndSet });
             list.Add(new Case { Name = "units.given-name", Run = UnitCases.GivenNameRead });
             list.Add(new Case { Name = "units.icon", Run = UnitCases.IconRead });
