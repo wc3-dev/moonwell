@@ -2290,11 +2290,11 @@ namespace Moonwell
             return !IsAllyOf(source, other);
         }
 
-        /// <summary>Records an add-ability call; a unit that lacks the ability gets it at level 1, kept among those code gave it, and the answer is true, as UnitAddAbility does (seen 11-02).</summary>
+        /// <summary>Records an add-ability call; a unit that lacks the ability gets it at level 1, kept among those code gave it, and the answer is true, as UnitAddAbility does (seen 11-02); one that a carried item gives is the unit's already, so the call fails with false and keeps no copy, and the unit loses the ability with the item (seen in the game, 0.45.0).</summary>
         public bool AddAbility(unit unit, int abilityId)
         {
             AbilityCalls.Add("add " + abilityId);
-            if (OwnAbilityLevel(unit, abilityId) > 0)
+            if (OwnAbilityLevel(unit, abilityId) > 0 || NewestItemInstance(unit, abilityId) != null)
             {
                 return false;
             }
