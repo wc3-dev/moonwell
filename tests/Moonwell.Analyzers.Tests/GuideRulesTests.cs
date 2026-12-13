@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
-/// The guide's list of the analyzer's rules against Rules: one row for each rule there and none more, with the rule's
+/// The guide's list of the analyzer's rules (docs/guide/rules.md) against Rules: one row for each rule there and none more, with the rule's
 /// title and a warning marked; and each row's lines through every analyzer, the rejected one getting its rule and the
 /// one to write instead getting none. Both must build, but a rejected line the compiler refuses too.
 /// </summary>
@@ -13,25 +13,29 @@ public class GuideRulesTests
 {
     private const string Heading = "The analyzer's rules";
 
+    // The chapter of docs/guide that holds the list.
+    private const string RulesChapter = "rules";
+
     private const string Usings = "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing Moonwell;\nusing Moonwell.Objects;\n\n";
 
     // The rules whose rejected line the C# compiler refuses too: the enum is gone from Moonwell.Objects, and Damage is a field there.
     private static readonly HashSet<string> BesideTheCompiler = new() { "MW0011", "MW0050" };
 
-    private sealed record Row(string Id, bool Warning, string Title, string Anchor, string Rejected, string? Instead);
+    private sealed record Row(string Id, bool Warning, string Title, string Chapter, string Anchor, string Rejected, string? Instead);
 
     private static readonly Lazy<List<Row>> Rows = new(Read);
 
     private static List<Row> Read()
     {
-        var headings = Guide.Headings();
+        var chapter = Guide.Chapters.Single(c => c.Name == RulesChapter);
+        var headings = Guide.Headings(chapter.Lines);
         var at = headings.Single(h => h.Level == 2 && h.Text == Heading);
         var next = headings.FirstOrDefault(h => h.Line > at.Line && h.Level <= 2);
-        var end = next.Text == null ? Guide.Lines.Length : next.Line;
+        var end = next.Text == null ? chapter.Lines.Length : next.Line;
         var rows = new List<Row>();
         for (var i = at.Line + 1; i < end; i++)
         {
-            var line = Guide.Lines[i];
+            var line = chapter.Lines[i];
             if (!line.StartsWith("| MW", StringComparison.Ordinal))
             {
                 continue;
@@ -41,11 +45,11 @@ public class GuideRulesTests
             Assert.True(cells.Count == 4, "four cells: " + line);
             var rule = Regex.Match(cells[0], @"^(MW\d{4})( \(warning\))?$");
             Assert.True(rule.Success, "a rule's id, and (warning) for a warning: " + cells[0]);
-            var link = Regex.Match(cells[1], @"^\[(.+)\]\(#([^)]+)\)$");
+            var link = Regex.Match(cells[1], @"^\[(.+)\]\((?:([a-z-]+)\.md)?#([^)]+)\)$");
             var title = Unescape(link.Success ? link.Groups[1].Value : cells[1]);
             var rejected = Code(cells[2]);
             Assert.True(rejected != null, rule.Groups[1].Value + " gives a rejected line in backticks");
-            rows.Add(new Row(rule.Groups[1].Value, rule.Groups[2].Success, title, link.Success ? link.Groups[2].Value : "", rejected!, Code(cells[3])));
+            rows.Add(new Row(rule.Groups[1].Value, rule.Groups[2].Success, title, link.Success && link.Groups[2].Success ? link.Groups[2].Value : RulesChapter, link.Success ? link.Groups[3].Value : "", rejected!, Code(cells[3])));
         }
 
         return rows;
@@ -92,9 +96,9 @@ public class GuideRulesTests
     [Fact]
     public void each_title_leads_to_a_heading()
     {
-        var anchors = Guide.Headings().Select(h => h.Anchor).ToHashSet();
+        var anchors = Guide.ChapterHeadings().Select(h => (h.Chapter, h.Anchor)).ToHashSet();
 
-        Assert.Empty(Rows.Value.Where(r => !anchors.Contains(r.Anchor)).Select(r => r.Id + ": #" + r.Anchor).ToList());
+        Assert.Empty(Rows.Value.Where(r => !anchors.Contains((r.Chapter, r.Anchor))).Select(r => r.Id + ": " + r.Chapter + ".md#" + r.Anchor).ToList());
     }
 
     public static IEnumerable<object[]> Ids() => Descriptors().Select(d => new object[] { d.Id });

@@ -39,7 +39,7 @@ the notes of each release and from the guide's "since" remarks.
 
   `moonwell migrate objects` lists these changes in a map project and `--write` makes them, whether the project has the
   new packages yet or not; what it cannot change it lists, with what to do ([Migrating from
-  0.42.0](guide.md#migrating-from-0420)). Unchanged: `Levels(...)`, `PerLevel(...)` and `Components` stay members, the
+  0.42.0](guide/objects.md#migrating-from-0420)). Unchanged: `Levels(...)`, `PerLevel(...)` and `Components` stay members, the
   constructor still runs in the build and for each unit, and the build writes the same object files. An ability, buff,
   upgrade, destructable and doodad class has a `Default` of its own now (`Default.Damage` in `OnCast`).
 - **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one
