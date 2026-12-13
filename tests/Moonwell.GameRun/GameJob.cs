@@ -34,6 +34,11 @@ public sealed class GameJob : IDisposable
     private const uint KeyUp = 0x101;
     private const uint OwnerOf = 4;
     private const uint RenderFullContent = 2;
+    private const uint NoZOrder = 0x4;
+    private const uint NoMove = 0x2;
+    private const uint NoActivate = 0x10;
+    private const uint AsyncWindowPos = 0x4000;
+    private static readonly nint PerMonitorAwareV2 = -4;
 
     private readonly SafeFileHandle job;
     private readonly SafeProcessHandle process;
@@ -202,32 +207,7 @@ public sealed class GameJob : IDisposable
             return null;
         }
 
-        nint best = 0;
-        var bestArea = 0L;
-        WindowVisitor visit = (window, _) =>
-        {
-            GetWindowThreadProcessId(window, out var owner);
-            if (owner == ProcessId && IsWindowVisible(window) && GetWindow(window, OwnerOf) == 0 && GetWindowRect(window, out var rect))
-            {
-                var area = (long)(rect.Right - rect.Left) * (rect.Bottom - rect.Top);
-                if (area > bestArea)
-                {
-                    best = window;
-                    bestArea = area;
-                }
-            }
-
-            return true;
-        };
-        if (desktop == null)
-        {
-            EnumWindows(visit, 0);
-        }
-        else
-        {
-            EnumDesktopWindows(desktop.Handle, visit, 0);
-        }
-
+        var best = MainWindow();
         if (best == 0 || !GetWindowRect(best, out var size))
         {
             return null;
@@ -277,6 +257,119 @@ public sealed class GameJob : IDisposable
         finally
         {
             DeleteDC(memory);
+        }
+    }
+
+    /// <summary>
+    /// The game's own largest shown top window, on the game's desktop; 0 when it has none (yet, or any more).
+    /// </summary>
+    private nint MainWindow()
+    {
+        nint best = 0;
+        var bestArea = 0L;
+        WindowVisitor visit = (window, _) =>
+        {
+            GetWindowThreadProcessId(window, out var owner);
+            if (owner == ProcessId && IsWindowVisible(window) && GetWindow(window, OwnerOf) == 0 && GetWindowRect(window, out var rect))
+            {
+                var area = (long)(rect.Right - rect.Left) * (rect.Bottom - rect.Top);
+                if (area > bestArea)
+                {
+                    best = window;
+                    bestArea = area;
+                }
+            }
+
+            return true;
+        };
+        if (desktop == null)
+        {
+            EnumWindows(visit, 0);
+        }
+        else
+        {
+            EnumDesktopWindows(desktop.Handle, visit, 0);
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// What the game's main window measures now, in the screen's own pixels (the call is made per-monitor DPI aware, so a scaled
+    /// screen does not shrink what is read). Null when the game has no such window yet or it is minimised.
+    /// </summary>
+    public WindowReading? ReadWindow()
+    {
+        if (HasExited || !OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        var window = MainWindow();
+        if (window == 0)
+        {
+            return null;
+        }
+
+        var before = Aware();
+        try
+        {
+            return IsIconic(window) || !GetWindowRect(window, out var outer) || !GetClientRect(window, out var client)
+                ? null
+                : new WindowReading(outer.Right - outer.Left, outer.Bottom - outer.Top, client.Right - client.Left, client.Bottom - client.Top);
+        }
+        finally
+        {
+            Restore(before);
+        }
+    }
+
+    /// <summary>
+    /// Sets the size of the game's main window with its frame, without moving, raising or waiting for the game to handle it.
+    /// </summary>
+    /// <returns>False when the game has no window or Windows refused the call.</returns>
+    public bool SetWindowOuter(WindowSize outer)
+    {
+        if (HasExited || !OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        var window = MainWindow();
+        if (window == 0)
+        {
+            return false;
+        }
+
+        var before = Aware();
+        try
+        {
+            return SetWindowPos(window, 0, 0, 0, outer.Width, outer.Height, NoMove | NoZOrder | NoActivate | AsyncWindowPos);
+        }
+        finally
+        {
+            Restore(before);
+        }
+    }
+
+    // Makes this thread per-monitor DPI aware (v2) for the call, so the sizes read and set are the screen's pixels; the old context, or 0 when it cannot be.
+    private static nint Aware()
+    {
+        try
+        {
+            return SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return 0;
+        }
+    }
+
+    private static void Restore(nint before)
+    {
+        if (before != 0)
+        {
+            SetThreadDpiAwarenessContext(before);
         }
     }
 
@@ -475,6 +568,21 @@ public sealed class GameJob : IDisposable
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(nint window, out WindowRect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetClientRect(nint window, out WindowRect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(nint window);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern nint SetThreadDpiAwarenessContext(nint context);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

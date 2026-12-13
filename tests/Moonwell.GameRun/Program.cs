@@ -9,7 +9,7 @@ Console.OutputEncoding = new UTF8Encoding(false);
 const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
-                            [--wait-free <s>] [--hidden] [--hd <0|2>] [--game <exe>] [--docs <folder>]
+                            [--wait-free <s>] [--hidden] [--hd <0|2>] [--window <width>x<height>] [--game <exe>] [--docs <folder>]
                             [--kept-in <folder>] [--lock <file>] [--capture <start>]...
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData; GameRun reads only
                     lines framed via Preload("\")\n" + line + "\n//") and ignores plain Preload(line) calls
@@ -30,6 +30,10 @@ const string Usage = """
       --hidden      play on a hidden desktop of the runner's own: the game neither shows on the screen nor takes or
                     loses the focus there. A crash dialog there can't be seen or answered: the run fails with the crash
       --hd          start the game in a graphics mode: 0 is classic, 2 is Reforged, which reads the Definitive Edition art (the game's -hd)
+      --window      the game's window client size, as 1280x720: what BlzGetLocalClientWidth and BlzGetLocalClientHeight report. It
+                    is set as soon as the window exists and held: set again if the game changes it (said, and counted). A size the
+                    system or the game refuses (larger than the screen, say) is reported with the size the window kept, and
+                    the run goes on. The line "window:" before the verdict says the size asked for, set and read back at the end
       --kept-in     where the copy of the settings file is kept (default %LOCALAPPDATA%\Moonwell\runs)
       --lock        the lock file held while the settings file may change, the same for every project's runs so that two
                     runners never change the file at once (default %LOCALAPPDATA%\Moonwell\War3Preferences.lock). A run
@@ -40,11 +44,11 @@ const string Usage = """
                     only, never of the screen. On a hidden desktop it is black inside its frame (game facts), and the run says
                     so ("capture:" lines before the verdict)
 
-    The game saves --hd, and --hidden's windowmode=0, to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
+    The game saves --hd, --hidden's windowmode=0 and --window's size (windowwidth, windowheight, windowx, windowy) to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
     game has closed, however the run ends: it fails, times out, crashes, is cut off by Ctrl+C or the console's closing. If the
     runner itself is killed, the next run puts the copy back first and says so, unless you changed the file in between (in more
-    than its hd= and windowmode= lines): then the file is left as you have it, the copy is moved aside to a dated name beside it
+    than the lines of those settings): then the file is left as you have it, the copy is moved aside to a dated name beside it
     and the lines that differ are said. The file is never written while a Warcraft III
     or its crash dialog is open: the runner waits up to 60 s for them to go, and if they do not, it leaves the copy where it is,
     fails, and says where the copy is and the command that puts it back. What the game changed in the file (hd=0 -> hd=2) is
@@ -64,6 +68,7 @@ var capture = new List<string>();
 var waitFree = TimeSpan.Zero;
 var hidden = false;
 int? hd = null;
+WindowSize? window = null;
 for (var i = 0; i < args.Length; i++)
 {
     var argument = args[i];
@@ -87,6 +92,7 @@ for (var i = 0; i < args.Length; i++)
             case "--wait-free": waitFree = SecondsValue(orNone: true); break;
             case "--hidden": hidden = true; break;
             case "--hd": hd = Value() switch { "0" => 0, "2" => 2, _ => throw new ArgumentException("--hd needs 0 (classic) or 2 (Reforged)") }; break;
+            case "--window": window = WindowSize.Parse(Value()); break;
             case "--game": program = Value(); break;
             case "--docs": docs = Value(); break;
             case "--kept-in": keptIn = Value(); break;
@@ -141,6 +147,7 @@ var options = new GameRunOptions
     WaitForTurn = waitFree,
     Hidden = hidden,
     Hd = hd,
+    Window = window,
     Capture = stages,
     StandInGame = Environment.GetEnvironmentVariable("MOONWELL_GAMERUN_STAND_IN") == "1",
     Progress = line => Console.Error.WriteLine("gamerun: " + line),
@@ -184,6 +191,11 @@ foreach (var line in result.Lines)
 foreach (var note in result.PreferencesNotes)
 {
     Console.WriteLine("preferences: " + note);
+}
+
+if (result.WindowNote != null)
+{
+    Console.WriteLine("window: " + result.WindowNote);
 }
 
 foreach (var picture in result.Captures)
