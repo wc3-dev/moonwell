@@ -95,6 +95,7 @@ namespace Moonwell.Testing
         /// <summary>A grid of no size set takes the size of its lines again when Columns changes after frames were added, as Gap and Padding do.</summary>
         public static void GridFitsItselfAfterColumns(FakeWorld world)
         {
+            FrameCases.Installed();
             var grid = Screen.Add(new Grid { CellWidth = 0.1f, CellHeight = 0.05f }, Game.Instance);
             grid.Add(new Panel { Width = 0.1f, Height = 0.05f });
             grid.Add(new Panel { Width = 0.1f, Height = 0.05f });
