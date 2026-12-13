@@ -185,11 +185,7 @@ namespace Moonwell
         public float Width
         {
             get { return width; }
-            set
-            {
-                widthSet = value != 0.0f;
-                Size(value, height);
-            }
+            set { Size(value, height, true, false); }
         }
 
         /// <summary>The frame's height in the game's units; 0 unless set, which leaves the size its template gives.</summary>
@@ -197,11 +193,7 @@ namespace Moonwell
         public float Height
         {
             get { return height; }
-            set
-            {
-                heightSet = value != 0.0f;
-                Size(width, value);
-            }
+            set { Size(width, value, false, true); }
         }
 
         /// <summary>The frame's scale, with its children's; 1 unless set.</summary>
@@ -858,7 +850,7 @@ namespace Moonwell
         {
             var fromWidth = width;
             var fromHeight = height;
-            return Tweened(TweenSize, seconds, ease, t => Size(Maths.Lerp(fromWidth, toWidth, t), Maths.Lerp(fromHeight, toHeight, t)));
+            return Tweened(TweenSize, seconds, ease, t => Size(Maths.Lerp(fromWidth, toWidth, t), Maths.Lerp(fromHeight, toHeight, t), true, true));
         }
 
         /// <summary>Scales the frame to a new Scale over the seconds, eased; it stops the frame's last ScaleTo.</summary>
@@ -933,7 +925,7 @@ namespace Moonwell
             var unit = 0.6f / Screen.DesignHeight;
             child.Anchor = FramePoint.TopLeft;
             child.Offset = new Vector2(x * unit, -y * unit);
-            child.Size(width * unit, height * unit);
+            child.Size(width * unit, height * unit, true, true);
             return child.Parent == this ? child : Add(child);
         }
 
@@ -1682,12 +1674,22 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Keeps a size and gives it to the game. Does nothing once it has ended.</summary>
-        private void Size(float newWidth, float newHeight)
+        /// <summary>Keeps a size the map gave and gives it to the game; the sides it names are the map's from now on (unless 0), so a container leaves them be. This is the one way the map's size comes in; FitSize is the container's own. Does nothing once it has ended.</summary>
+        private void Size(float newWidth, float newHeight, bool setsWidth, bool setsHeight)
         {
             if (HasEnded)
             {
                 return;
+            }
+
+            if (setsWidth)
+            {
+                widthSet = newWidth != 0.0f;
+            }
+
+            if (setsHeight)
+            {
+                heightSet = newHeight != 0.0f;
             }
 
             width = newWidth;
@@ -1721,6 +1723,33 @@ namespace Moonwell
 
             Resized();
             (Parent as Frame)?.ChildResized(this);
+        }
+
+        private bool fitWarned, fitQueued;
+
+        /// <summary>A container with frames in it that still has no width or height on a side the map did not set, a moment after, warns once: its frames have no size of the map's, and the game gives a template's only to itself.</summary>
+        internal void CheckFitted(int count)
+        {
+            if (count == 0 || fitWarned || fitQueued || HasEnded || ((widthSet || width != 0.0f) && (heightSet || height != 0.0f)))
+            {
+                return;
+            }
+
+            fitQueued = true;
+            After(0.01f, () =>
+            {
+                fitQueued = false;
+                var noWidth = !widthSet && width == 0.0f;
+                var noHeight = !heightSet && height == 0.0f;
+                if (fitWarned || (!noWidth && !noHeight))
+                {
+                    return;
+                }
+
+                fitWarned = true;
+                var side = noWidth && noHeight ? "width or height" : noWidth ? "width" : "height";
+                Errors.Warn(this, ".Size", new MoonwellException(Names.NameOf(this) + " has frames in it but takes no " + side + " from them, as none has a Width or Height set (a size from a frame's template is only the game's): give its frames a size, or give it one"));
+            });
         }
 
         /// <summary>Runs when the frame is given a size it did not have, or sets one of the map's: a container takes the size of what it lays out on the sides the map did not set. Nothing for most frames.</summary>

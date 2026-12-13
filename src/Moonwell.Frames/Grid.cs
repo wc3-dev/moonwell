@@ -145,6 +145,7 @@ namespace Moonwell
             var across = items.Count == 0 ? 0.0f : 2.0f * padding + columns * cellWidth + (columns - 1) * gap;
             var down = items.Count == 0 ? 0.0f : 2.0f * padding + lines * cellHeight + (lines - 1) * gap;
             FitSize(widthSet ? width : across, heightSet ? height : down);
+            CheckFitted(items.Count);
         }
 
         internal override void Adopted(Frame child)

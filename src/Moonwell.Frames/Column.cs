@@ -94,6 +94,7 @@ namespace Moonwell
 
             down = items.Count == 0 ? 0.0f : down + (items.Count - 1) * gap + 2.0f * padding;
             FitSize(widthSet ? width : wide, heightSet ? height : down);
+            CheckFitted(items.Count);
         }
 
         private void LayFrom(int index)
