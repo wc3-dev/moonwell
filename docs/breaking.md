@@ -17,6 +17,18 @@ the notes of each release and from the guide's "since" remarks.
   that kept the string is unchanged. `Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` are new
   overloads with no order string (the ones that take it stay). A map whose code only called `Nodes.Cast<T>` or these
   now has the standard abilities it names registered for ordering, as one that called `Unit.Order<T>` does.
+- **A simulated unit that used an item with no place and no target has no order.** `unit.UseItem(item)` left the order
+  852008 plus the slot for ever in a simulation, so `Nodes.UseItem` never succeeded; it now reads idle as the game's does,
+  and the node succeeds at once. A test that read `CurrentOrder` after such a use, or waited for the order to end,
+  stops expecting it. A use at a place or on a target keeps its order as before.
+- **`AddAbility` on a simulated unit that carries an item giving that ability answers false** and keeps no copy on the unit,
+  as `UnitAddAbility` does in the game: the unit loses the ability with the item. A test that added the ability and
+  expected it to stay after the item was dropped adds it after the drop.
+- **A simulated attack taken on its own ends when its target becomes an ally.** Idle enemies that were fighting stop at
+  `MakeAllies`; an attack that was ordered goes on. A test that cleared the attack orders at the alliance change can drop it.
+- **A cast through the dummy in a simulation with no dummy type or order registered stops the next `sim.Run` in a
+  development build,** with a message that names `ObjectTypes.DummyType` and `ObjectTypes.CastOrder`; before it, the
+  cast returned false and said nothing a test saw. See the [simulation chapter](guide/simulation.md).
 
 ## 0.45.0
 

@@ -90,6 +90,19 @@ public class GuardTests
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
+- A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
+  spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
+  `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
+  in the map's `Generated/ObjectRegistry.g.cs`, and gives the spell an effect:
+  `ObjectTypes.DummyType(ObjectTypes.FourCC("hMWd"))`, `ObjectTypes.CastOrder(abilityId, "thunderbolt", false)` and
+  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`. In a development
+  build a cast made without them stops the next `sim.Run` with a message that says so; a release build returns false
+  from the cast as before.
+- Using an item with `unit.UseItem(item)`, with no place and no target, leaves the unit with no order, as the game's
+  does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a place
+  or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
+  item. `AddAbility` on a unit that carries an item giving the same ability answers false and keeps no copy, so the unit
+  has the ability only while it holds the item, as the game's `UnitAddAbility` does.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -327,6 +340,10 @@ public class GuardTests
   The game read each archer as not visible to the other's owner; the simulation has no vision or invisibility, so an idle
   unit acquires by range alone. The Elven Archer carries Shadow Meld (`Ashm`), which is the likely cause; not separated.
   A map's test of idle archers (or any unit that can hide) fights in the simulation where the game's may not.
+- An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
+  `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
+  lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
+  game for an acquired attack: it is the simulation's choice.
 - The [Damage](spells.md#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
