@@ -8,8 +8,12 @@ namespace Moonwell.Build
     /// The base order each of a map's Channel classes gets when the map sets none (seen 12-13: two Channel abilities on one unit that
     /// share a base order cast only one of them, whichever order they are given). A class gets a string of its own from a pool of the
     /// game's order strings that took a point, a unit and a no-target order and cast once for each as a Channel's base order (3.0.1.24371,
-    /// 12-13, 249 of 251 strings tried), less the toggles (the ...on and ...off orders, and an order with its un... pair) and "channel".
-    /// The build and the simulation both read this file, so a class has the same order in each.
+    /// 12-13, 249 of 251 strings tried). The pool leaves out, as applied: "channel"; the toggles, every string that is another with "on" or
+    /// "off" put after it and that other too (the state a unit switches, not a spell), including a pair with no plain member
+    /// (manaflareon and manaflareoff); each "un..." pair (burrow and unburrow, magicdefense and magicundefense) and the couple and decouple
+    /// pair; and the orders a building or a worker keeps for its own state (militia, standdown, battlestations, revive, awaken, townbellon and
+    /// townbelloff), which a town hall or a peasant given a map's spell would meet. That leaves 157 of the 249. The build and the
+    /// simulation both read this file, so a class has the same order in each.
     /// </summary>
     internal static class ChannelOrders
     {
@@ -17,30 +21,27 @@ namespace Moonwell.Build
         internal static readonly string[] Pool = new string[]
         {
             "acidbomb", "ambush", "animatedead", "antimagicshell", "attributemodskill", "autodispel", "avatar",
-            "awaken", "banish", "batteringram", "battleroar", "battlestations", "berserk", "blackarrow", "blink",
-            "blizzard", "bloodlust", "breathoffire", "cannibalize", "carrionscarabs", "carrionswarm",
-            "chainlightning", "challengingcall", "charm", "chemicalrage", "cleansingfire", "cloudoffog",
-            "clusterrockets", "consecration", "controlmagic", "corrosivebreath", "coupletarget", "creepdevour",
-            "creepthunderbolt", "creepthunderclap", "cripple", "curse", "cyclone", "darkconversion", "darkritual",
-            "darksummoning", "deathanddecay", "deathcoil", "deathpact", "decouple", "detonate", "devour", "dispel",
-            "doom", "drunkenhaze", "earthquake", "eattree", "elementalfury", "ensnare", "entangle",
-            "entanglingroots", "evileye", "faeriefire", "fanofknives", "farsight", "flamestrike", "flare",
-            "forceofnature", "forkedlightning", "freezingbreath", "frenzy", "frostarmor", "frostnova", "grabtree",
-            "headsplitter", "heal", "healingspray", "healingward", "healingwave", "heroicchallenge", "heroicslash",
-            "hex", "holybolt", "howlofterror", "impale", "incineratearrow", "inferno", "innerfire", "inspirecourage",
-            "invisibility", "lightningshield", "locustswarm", "magicdefense", "magicleash", "magicundefense",
-            "manaburn", "manaflareoff", "manaflareon", "manashieldoff", "manashieldon", "massteleport",
-            "metamorphosis", "militia", "mindrot", "mirrorimage", "monsoon", "neutralspell", "parasite",
+            "banish", "batteringram", "battleroar", "berserk", "blackarrow", "blink", "blizzard", "bloodlust",
+            "breathoffire", "cannibalize", "carrionscarabs", "carrionswarm", "chainlightning", "challengingcall",
+            "charm", "chemicalrage", "cleansingfire", "cloudoffog", "clusterrockets", "consecration", "controlmagic",
+            "corrosivebreath", "creepdevour", "creepthunderbolt", "creepthunderclap", "cripple", "curse", "cyclone",
+            "darkconversion", "darkritual", "darksummoning", "deathanddecay", "deathcoil", "deathpact", "detonate",
+            "devour", "dispel", "doom", "drunkenhaze", "earthquake", "eattree", "elementalfury", "ensnare",
+            "entangle", "entanglingroots", "evileye", "faeriefire", "fanofknives", "farsight", "flamestrike",
+            "flare", "forceofnature", "forkedlightning", "freezingbreath", "frenzy", "frostarmor", "frostnova",
+            "grabtree", "headsplitter", "heal", "healingspray", "healingward", "healingwave", "heroicchallenge",
+            "heroicslash", "hex", "holybolt", "howlofterror", "impale", "incineratearrow", "inferno", "innerfire",
+            "inspirecourage", "invisibility", "lightningshield", "locustswarm", "magicleash", "manaburn",
+            "massteleport", "metamorphosis", "mindrot", "mirrorimage", "monsoon", "neutralspell", "parasite",
             "phaseshift", "poisonarrowstarg", "polymorph", "possession", "purge", "rainoffire", "raisedead",
             "rejuvination", "renew", "replenish", "replenishlife", "replenishmana", "restoration", "resurrection",
-            "revive", "righteousfury", "roar", "sacrifice", "scout", "selfdestruct", "sentinel", "shadowstrike",
-            "shockwave", "silence", "sleep", "slow", "soulburn", "soulpreservation", "spellshield", "spellsteal",
-            "spiritlink", "spiritofvengeance", "spiritwolf", "stampede", "standdown", "starfall", "stasistrap",
-            "stomp", "summonfactory", "summongrizzly", "summonphoenix", "summonquillbeast", "summonwareagle",
-            "sweepingstrike", "taunt", "thunderbolt", "thunderclap", "tornado", "townbelloff", "townbellon",
-            "tranquility", "transmute", "undeadvengeance", "unholyfrenzy", "unholyfrenzyaoe", "unstableconcoction",
-            "unsummon", "valiantcharge", "vengeance", "volcano", "voodoo", "warcry", "ward", "waterelemental",
-            "wateryminion", "web", "whirlwind", "windwalk", "witheringfire"
+            "righteousfury", "roar", "sacrifice", "scout", "selfdestruct", "sentinel", "shadowstrike", "shockwave",
+            "silence", "sleep", "slow", "soulburn", "soulpreservation", "spellshield", "spellsteal", "spiritlink",
+            "spiritofvengeance", "spiritwolf", "stampede", "starfall", "stasistrap", "stomp", "summonfactory",
+            "summongrizzly", "summonphoenix", "summonquillbeast", "summonwareagle", "sweepingstrike", "taunt",
+            "thunderbolt", "thunderclap", "tornado", "tranquility", "transmute", "undeadvengeance", "unholyfrenzy",
+            "unholyfrenzyaoe", "unstableconcoction", "unsummon", "valiantcharge", "vengeance", "volcano", "voodoo",
+            "warcry", "ward", "waterelemental", "wateryminion", "web", "whirlwind", "windwalk", "witheringfire"
         };
 
         /// <summary>
