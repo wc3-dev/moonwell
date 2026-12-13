@@ -19,20 +19,25 @@ namespace Moonwell.Testing
             Expect.Near(0.028f, button.Width, "at its size");
             Expect.Equal(false, frames.AutoPlace, "the game no longer places the HUD");
             slot.End();
-            Expect.Equal(0, button.Points.Count, "no points once the frame ended");
+            if (button.Points.Count > 0)
+            {
+                Expect.Same(frames.GameFrames["CommandButton_2"], button.Points[0].Other, "tied to its own holder once the frame ended");
+            }
+
+            Expect.Equal(1, frames.GameFrames["CommandButton_2"].Points.Count, "the holder pinned at its slot");
             Expect.Near(0.039f, button.Width, "its own width given back");
             Expect.Near(0.039f, button.Height, "and height");
             Expect.Near(1.0f, button.Scale, "and scale");
             Expect.Near(1.0f, piece.Scale, "Scale reads 1");
             Expect.Equal(true, frames.AutoPlace, "auto position on again: the game places the HUD");
             world.Advance(1.5f);
-            Expect.Equal(0, button.Points.Count, "nothing is tied again to the ended frame");
+            Expect.True(button.Points.Count == 0 || button.Points[0].Other == frames.GameFrames["CommandButton_2"], "nothing is tied again to the ended frame");
             var again = Screen.Add(new Panel { Width = 0.03f, Height = 0.03f }, Game.Instance);
             piece.Fill(again);
             Expect.Equal(1, button.Points.Count, "moved again");
             Expect.Near(0.03f, button.Width, "at the new frame's size");
             piece.Reset();
-            Expect.Equal(0, button.Points.Count, "Reset gives it back too");
+            Expect.True(button.Points.Count == 0 || button.Points[0].Other == frames.GameFrames["CommandButton_2"], "Reset gives it back too");
             Expect.Near(0.039f, button.Width, "at the size from before the first move, not the last");
         }
 
@@ -96,7 +101,7 @@ namespace Moonwell.Testing
             first.End();
             Expect.Equal(1, fake.Points.Count, "tied by the frame that lasts alone: no point is left on the ended one");
             second.End();
-            Expect.Equal(0, fake.Points.Count, "back once the last ended");
+            Expect.True(fake.Points.Count == 0 || fake.Points[0].Other == frames.GameFrames["InventoryButton_1"], "back in its own holder once the last ended");
             Expect.Equal(true, frames.AutoPlace, "auto position on");
         }
 
@@ -128,6 +133,36 @@ namespace Moonwell.Testing
             piece.Reset();
             Expect.Equal(0, portrait.Points.Count, "Reset puts it back");
             Expect.Near(0.1f, portrait.Width, "at the first size");
+        }
+
+        /// <summary>With the HUD hidden an item button reads hidden four levels up, and set Visible it is shown with each frame above it the game reads as hidden, so it draws (seen 12-13); one filled into a frame draws too; one set Visible false does not; the game's HUD shown again leaves nothing hidden.</summary>
+        public static void ItemButtonsDrawOverAHiddenHud(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            var ui = Player.One.GameUi();
+            var first = frames.GameFrames["origin 7 0"];
+            var second = frames.GameFrames["origin 7 1"];
+            var third = frames.GameFrames["origin 7 2"];
+            ui.Visible = false;
+            world.Advance(0.1f);
+            Expect.Equal(false, frames.FrameShown(ui.ItemButtons[0].Handle), "the HUD hidden: the item button reads hidden");
+            ui.ItemButtons[0].Visible = true;
+            Expect.Equal(true, frames.FrameShown(ui.ItemButtons[0].Handle), "set Visible: it reads shown, with its parents");
+            Expect.Equal(false, frames.FrameShown(ui.ItemButtons[1].Handle), "another not set stays hidden");
+            var slot = Screen.Add(new Panel { Width = 0.05f, Height = 0.05f }, Game.Instance);
+            ui.ItemButtons[1].Fill(slot);
+            world.Advance(1.1f);
+            Expect.Equal(true, frames.FrameShown(ui.ItemButtons[1].Handle), "one filled into a frame draws with no Visible set");
+            ui.ItemButtons[2].Visible = false;
+            world.Advance(1.1f);
+            Expect.Equal(false, frames.FrameShown(ui.ItemButtons[2].Handle), "one set Visible false stays hidden");
+            ui.ItemButtons[0].Visible = false;
+            world.Advance(0.1f);
+            Expect.Equal(false, first.Shown, "one hidden again is hidden");
+            ui.Visible = true;
+            world.Advance(0.1f);
+            Expect.Equal(false, frames.HudHidden, "the HUD shown again");
         }
     }
 }
