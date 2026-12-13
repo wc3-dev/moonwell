@@ -442,7 +442,9 @@ namespace Moonwell
         /// <summary>Shows or hides a frame on this machine.</summary>
         public void ShowFrame(framehandle frame, bool shown)
         {
-            Asked(frame).Shown = shown;
+            var fake = Asked(frame);
+            fake.Shown = shown;
+            fake.ShownOverHud = shown && HudHidden;
         }
 
         /// <summary>The fake behind a frame handle, counting the call.</summary>
@@ -598,7 +600,7 @@ namespace Moonwell
             var fake = Asked(frame);
             for (FakeFrame? at = fake; at != null; at = at.Parent)
             {
-                if (at.OffInFade)
+                if (at.OffInFade || (HudHidden && at.HiddenWithHud && !at.ShownOverHud))
                 {
                     return false;
                 }
@@ -699,6 +701,19 @@ namespace Moonwell
         public void HideHud(bool hidden)
         {
             HudHidden = hidden;
+            for (var i = 0; i < 6; i++)
+            {
+                var button = OriginFrame(7, i);
+                if (button == null)
+                {
+                    continue;
+                }
+
+                frames[button].HiddenWithHud = true;
+                frames[ParentOf(button)].HiddenWithHud = true;
+                frames[button].ShownOverHud = false;
+                frames[ParentOf(button)].ShownOverHud = false;
+            }
         }
 
         /// <summary>Gives a frame another parent, or the one it has again, which sets its opacity and that of the frames under it to 255 (read 11-30 on a map's frame; the minimap left the frames over it alone).</summary>

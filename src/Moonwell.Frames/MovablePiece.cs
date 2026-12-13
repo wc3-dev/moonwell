@@ -50,9 +50,15 @@ namespace Moonwell
         [MachineLocal]
         private bool captured;
 
-        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f)
+        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. Measured from a picture of the game's own HUD in a window 1900 by 1013 (seen 12-13, the same in classic and Reforged), not in other windows.</summary>
+        private readonly float homeX, homeY, homeSide;
+
+        internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f, float homeX = 0.0f, float homeY = 0.0f, float homeSide = 0.0f)
             : base(player, new[] { frame })
         {
+            this.homeX = homeX;
+            this.homeY = homeY;
+            this.homeSide = homeSide;
             this.drawnWidth = drawnWidth;
             this.drawnHeight = drawnHeight;
             this.hiddenByScale = hiddenByScale;
@@ -178,7 +184,10 @@ namespace Moonwell
         }
 
         /// <summary>The minimap's own place, its bottom left corner from the bottom left of the 4:3 area, in the game's units: measured from a picture of the game's own minimap in a window 1900 by 1013 (left 290 px of the area's 274.65 px start, bottom 11.8 px up, at 1688.3 px to the unit), the same in classic and Reforged graphics; not checked in other windows.</summary>
-        internal const float MinimapLeft = 0.0091f, MinimapBottom = 0.0070f;
+        internal const float MinimapLeft = 0.0097f, MinimapBottom = 0.0070f;
+
+        /// <summary>Whether the piece is tied to a map frame, with Fill or Attach.</summary>
+        internal bool Tied => ties != null;
 
         /// <summary>Reads the size the game gave the piece, once, before this machine moves it.</summary>
         private void Capture()
@@ -225,7 +234,16 @@ namespace Moonwell
                         world.PinFrame(frames[0], (int)FramePoint.BottomLeft, MinimapLeft, MinimapBottom);
                     }
 
-                    if (drawnWidth <= 0.0f && firstWidth > 0.0f && firstHeight > 0.0f)
+                    if (holder != null && homeSide > 0.0f)
+                    {
+                        // The holder the game put off the screen goes back to the place of its slot, and the button back in it. Auto position on does not place a moved piece (as for the minimap), so the button stayed where Fill put it (seen 12-13).
+                        world.ClearFramePoints(holder);
+                        world.PinFrame(holder, (int)FramePoint.BottomLeft, homeX, homeY);
+                        world.SizeFrame(holder, homeSide, homeSide);
+                        world.PlaceFrame(frames[0], (int)FramePoint.Center, holder, (int)FramePoint.Center, 0.0f, 0.0f);
+                        world.SizeFrame(frames[0], homeSide, homeSide);
+                    }
+                    else if (drawnWidth <= 0.0f && firstWidth > 0.0f && firstHeight > 0.0f)
                     {
                         world.SizeFrame(frames[0], firstWidth, firstHeight);
                     }

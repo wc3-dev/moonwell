@@ -364,6 +364,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `UnitName` (the selected unit's or building's name with its class or level line), `BuildQueue` (a building's
   training or research: its name, the "Training" line and bar, the icon in progress and the queued icons, which cancel
   when clicked), `InventoryText` and `InventoryCover` (the stone over the slots of a unit with no inventory) and
+  An item button set `Visible` or filled into a frame draws over the hidden HUD (since 0.45.0): with the HUD hidden it reads hidden four levels up, and each of those is shown for it (seen 12-13, classic and Reforged). `Reset()` on a command or item button puts it back in its own place, which the game's auto position does not do for a moved piece.
   `Find(name, context)` gives any other frame of the game's by the name in its `.fdf` and its create context (0 for most;
   the game's dialog frames `ScriptDialog`, `ScriptDialogBackdrop` and `ScriptDialogButton` have contexts of their own,
   0 to 256) as a piece with `Visible`, and `null` where the game has none; `Parent` on it gives the frame's parent in
@@ -404,7 +405,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
   places it again, as nothing can ask the game for a frame's points. The game does not place a minimap moved with `Fill`
   by itself (seen 12-13: a black box with a stray dot), so the minimap is given points of its own, its bottom left at
-  0.0091 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
+  0.0097 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
   (not checked in other windows). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
   does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
   That the game places a piece it is let place again, and when, is not checked in the game.

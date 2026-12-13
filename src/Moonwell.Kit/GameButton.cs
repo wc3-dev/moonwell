@@ -355,6 +355,7 @@ namespace Moonwell
         }
 
         /// <summary>Whether the game shows its own command button on this place: a place the card fills with an order that is no ability (Move, Stop, Attack) has its button shown, and the unit's abilities alone would call it empty. Not checked in the game for a place the card leaves empty.</summary>
+        [InStep("a read of the game's button on this machine, given only to ShowParts, which shows or hides this button's own hotkey, count and sweep frames, drawing and nothing a map reads; it is local as GameButton's Read is")]
         private bool GameShows()
         {
             return followed != null && FramesSystem.World.FrameShown(followed.GameUi().CommandButtons[at].Handle);
