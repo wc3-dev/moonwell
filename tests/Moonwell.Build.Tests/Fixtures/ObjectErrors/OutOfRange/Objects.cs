@@ -10,7 +10,7 @@ namespace OutOfRange
     {
         public Giant()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 }

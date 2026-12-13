@@ -33,7 +33,7 @@ namespace Moonwell.Build.Tests
             Assert.Null(arthas.CarrierId);
             Assert.Equal(new[] { "uabi", "ugol", "uhab", "uhpm", "unam" }, arthas.Changed.Keys);
             Assert.Equal("Arthas", arthas.Changed["unam"]);
-            // MaxLife = MaxLife * 2 doubles the Paladin's total, its base and its strength's life; the base field is the total less what its strength gives.
+            // Default.MaxLife = Default.MaxLife * 2 doubles the Paladin's total, its base and its strength's life; the base field is the total less what its strength gives.
             var strength = BaseInt("Hpal", "ustr") * 25;
             Assert.Equal((2 * (BaseInt("Hpal", "uhpm") + strength)) - strength, arthas.Changed["uhpm"]);
             Assert.Equal(2 * BaseInt("Hpal", "ugol"), arthas.Changed["ugol"]);
@@ -720,19 +720,6 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_units_level_set_outside_its_constructor_is_an_error()
-        {
-            AssertFails("LevelOutsideCtor", "LevelOutsideCtor.Veteran.Promote sets Level; a unit's level is set only in its declared class's constructor");
-        }
-
-        [Fact]
-        public void a_units_level_set_in_the_constructor_of_a_class_that_declares_nothing_is_an_error()
-        {
-            // The map has no class of Moonwell.Objects, so its assembly does not reference the library.
-            AssertFails("LevelInOtherCtor", "LevelInOtherCtor.Drill's constructor sets Level; a unit's level is set only in its declared class's constructor");
-        }
-
-        [Fact]
         public void a_units_level_set_in_the_constructor_of_an_abstract_or_generic_base_is_declared()
         {
             var project = MapProject.Find(Path.Combine(TestFolders.Fixture("ObjectErrors"), "LevelInAbstractBase"));
@@ -742,12 +729,6 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal(3, Find(declared.Objects, "LevelInAbstractBase.Veteran").Changed["ulev"]);
             Assert.Equal(4, Find(declared.Objects, "LevelInAbstractBase.Sergeant").Changed["ulev"]);
-        }
-
-        [Fact]
-        public void a_units_level_set_in_a_class_of_its_own_inside_a_declared_class_is_an_error()
-        {
-            AssertFails("LevelInNestedHelper", "LevelInNestedHelper.Veteran.Promoter's constructor sets Level; a unit's level is set only in its declared class's constructor");
         }
 
         [Fact]

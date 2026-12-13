@@ -324,9 +324,6 @@ namespace Moonwell.Build
                 log.WriteLine("warning: the map calls IsTree or uses Moonwell.Interactions without Moonwell.Objects: IsTree needs Moonwell.Objects (its standard data makes the table of tree types), so it is false for every destructable and Find.ClosestTree finds none");
             }
 
-            // The build reads no declarations, but a unit's Level is still set only in a declared class's constructor.
-            Declarations.CheckSetters(targetPath);
-
             // The Classic paths come from the standard data, which only Moonwell.Objects carries.
             if (settings.StockAssets != 0)
             {

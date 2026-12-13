@@ -4,23 +4,19 @@ using System.Reflection.Emit;
 namespace Moonwell.Build
 {
     // Finds a change to a declared field from code that does not run only while a class is declared (design call 5): a call to
-    // its setter, to Add or Remove of its list, to Set of its reference, or to a kind base's Set or Describe. Declared fields are
+    // its setter, to Add or Remove of its list, to Set of its reference, or to the Set or Describe of a kind base's Fields. Declared fields are
     // class defaults, set once while the class is declared: in the game the sets do nothing, so one made later would be lost
     // without a word. A lambda inside a constructor is compiled to a method whose name holds <.ctor>, and counts as the
     // constructor. A method that only constructors call, straight or through other such methods, may set them too (decision
-    // 277): a setup helper that classes with different bases share. A shared field's live member (MaxLife) is this object's
-    // value outside the constructor, set anywhere; but a unit's Level has no live setter (the game has none), so it is set only
-    // in a declared class's constructor.
+    // 277): a setup helper that classes with different bases share, which takes the Fields (a class's Default). A live member
+    // (MaxLife) is this object's own value, set anywhere, and is no declared field.
     internal static class SetterScan
     {
         private const string FieldAttributeName = "Moonwell.Objects.FieldAttribute";
 
-        // The name a set of a unit's Level is reported with.
-        private const string UnitLevel = "Level";
-
         internal static readonly Dictionary<short, OpCode> OpCodesByValue = ReadOpCodes();
 
-        /// <summary>Throws for the first change to a declared field that code other than a constructor can reach, or to a unit's Level outside a declared class's constructor.</summary>
+        /// <summary>Throws for the first change to a declared field that code other than a constructor can reach.</summary>
         public static void Check(Assembly map)
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -34,20 +30,15 @@ namespace Moonwell.Build
             var only = ConstructorOnly(methods, callers);
             foreach (var method in methods)
             {
-                if (Declares(method))
+                if (Declares(method) || only.Contains(method.MetadataToken))
                 {
                     continue;
                 }
 
-                var found = FirstChangeCalled(method, only.Contains(method.MetadataToken));
+                var found = FirstChangeCalled(method);
                 if (found == null)
                 {
                     continue;
-                }
-
-                if (found.Value.Name == UnitLevel)
-                {
-                    throw new BuildException($"{Where(method)} sets {UnitLevel}; a unit's level is set only in its declared class's constructor");
                 }
 
                 var outside = method.IsVirtual ? null : Outside(method, callers, only, new HashSet<int>());
@@ -65,7 +56,7 @@ namespace Moonwell.Build
         }
 
         // A declared class's constructor, or a lambda inside it: the code that runs while the class is declared.
-        private static bool Declares(MethodBase method)
+        internal static bool Declares(MethodBase method)
         {
             return (method.Name == ".ctor" || method.Name.Contains("<.ctor>", StringComparison.Ordinal)) && InDeclaredClass(method.DeclaringType!);
         }
@@ -145,7 +136,7 @@ namespace Moonwell.Build
         }
 
         // Each instruction of a method's body, with its operand where that is four bytes, as the token of a method or a string is.
-        private static IEnumerable<(OpCode Code, int Operand)> Instructions(MethodBase method)
+        internal static IEnumerable<(OpCode Code, int Operand)> Instructions(MethodBase method)
         {
             var il = method.GetMethodBody()?.GetILAsByteArray();
             for (var position = 0; il != null && position < il.Length;)
@@ -158,8 +149,8 @@ namespace Moonwell.Build
             }
         }
 
-        // The first change a method makes; in a method that only constructors call (levelOnly), only a set of a unit's Level.
-        private static (string Verb, string Name)? FirstChangeCalled(MethodBase method, bool levelOnly)
+        // The first change a method makes to a declared field.
+        private static (string Verb, string Name)? FirstChangeCalled(MethodBase method)
         {
             // The list or reference being changed was read from its property just before; Set names its field by a string before it.
             string? lastProperty = null;
@@ -173,12 +164,7 @@ namespace Moonwell.Build
                 else if (opCode == OpCodes.Call || opCode == OpCodes.Callvirt)
                 {
                     var target = Resolve(method, operand);
-                    if (target != null && target.Name == "set_Level" && target.DeclaringType?.FullName == "Moonwell.Unit")
-                    {
-                        return ("sets", UnitLevel);
-                    }
-
-                    if (target != null && !levelOnly)
+                    if (target != null)
                     {
                         var setter = FieldPropertyOf(target, "set_");
                         if (setter != null)
@@ -195,11 +181,11 @@ namespace Moonwell.Build
                         {
                             return ("changes", lastProperty ?? "a list or reference");
                         }
-                        else if (target.Name == "Set" && Declarations.KindOfBase.ContainsKey(target.DeclaringType!.FullName ?? string.Empty))
+                        else if (target.Name == "Set" && IsKindFields(target.DeclaringType))
                         {
                             return ("changes", lastString ?? "a field");
                         }
-                        else if (target.Name == "Describe" && Declarations.KindOfBase.ContainsKey(target.DeclaringType!.FullName ?? string.Empty))
+                        else if (target.Name == "Describe" && IsKindFields(target.DeclaringType))
                         {
                             return ("changes", "the tooltips");
                         }
@@ -208,6 +194,12 @@ namespace Moonwell.Build
             }
 
             return null;
+        }
+
+        // The Fields of a kind base, where Set and Describe are.
+        private static bool IsKindFields(Type? type)
+        {
+            return type is { Name: "Fields", DeclaringType: { } owner } && Declarations.KindOfBase.ContainsKey(owner.FullName ?? string.Empty);
         }
 
         private static bool IsListOrReferenceChange(MethodBase target)
@@ -224,7 +216,7 @@ namespace Moonwell.Build
                 || (definition == "Moonwell.Objects.Levels`1" && target.Name == "Set");
         }
 
-        private static MethodBase? Resolve(MethodBase method, int token)
+        internal static MethodBase? Resolve(MethodBase method, int token)
         {
             var typeArguments = method.DeclaringType!.IsGenericType ? method.DeclaringType.GetGenericArguments() : null;
             var methodArguments = method is MethodInfo { IsGenericMethod: true } generic ? generic.GetGenericArguments() : null;

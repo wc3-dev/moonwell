@@ -14,9 +14,9 @@ namespace UnreadBaseValues
     {
         public Gatherer()
         {
-            Attack1WeaponType = WeaponType.Normal;
-            ShadowImageUnit = ShadowImage.Shadow;
-            OcclusionTypeHD = OcclusionType.Auto;
+            Default.Attack1WeaponType = WeaponType.Normal;
+            Default.ShadowImageUnit = ShadowImage.Shadow;
+            Default.OcclusionTypeHD = OcclusionType.Auto;
         }
     }
 
@@ -26,9 +26,9 @@ namespace UnreadBaseValues
     {
         public Runner()
         {
-            AnimationRunSpeed = AnimationRunSpeed + 0f;
-            MaxLife = MaxLife + 0;
-            Attack1WeaponType = Attack1WeaponType;
+            Default.AnimationRunSpeed = Default.AnimationRunSpeed + 0f;
+            Default.MaxLife = Default.MaxLife + 0;
+            Default.Attack1WeaponType = Default.Attack1WeaponType;
         }
     }
 
@@ -39,7 +39,7 @@ namespace UnreadBaseValues
     {
         public Thrower()
         {
-            Attack1ProjectileArt = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
+            Default.Attack1ProjectileArt = "Abilities\\Weapons\\Axe\\AxeMissile.mdl";
         }
     }
 }

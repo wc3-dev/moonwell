@@ -10,7 +10,7 @@ namespace SetListOutsideCtor
     {
         public void Learn()
         {
-            Abilities.Set<Moonwell.Objects.Human.Abilities.Defend>();
+            Default.Abilities.Set<Moonwell.Objects.Human.Abilities.Defend>();
         }
     }
 }

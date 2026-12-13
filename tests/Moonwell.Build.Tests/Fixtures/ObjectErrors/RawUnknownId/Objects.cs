@@ -10,7 +10,7 @@ namespace RawUnknownId
     {
         public Nobody()
         {
-            Set("zzzz", 1);
+            Default.Set("zzzz", 1);
         }
     }
 }

@@ -10,7 +10,7 @@ namespace SetByIdOutsideCtor
     {
         public void Retune()
         {
-            Set("uhpm", 5);
+            Default.Set("uhpm", 5);
         }
     }
 }

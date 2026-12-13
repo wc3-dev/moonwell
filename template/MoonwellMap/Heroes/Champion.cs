@@ -9,9 +9,9 @@ namespace MoonwellMap.Heroes
     {
         public Champion()
         {
-            Name = "Champion";
-            MaxLife = MaxLife + 200;
-            HeroAbilities.Replace<Human.Abilities.HolyLight, Smite>();
+            Default.Name = "Champion";
+            Default.MaxLife += 200;
+            Default.HeroAbilities.Replace<Human.Abilities.HolyLight, Smite>();
             Components.Add(new KillCounter());
         }
     }

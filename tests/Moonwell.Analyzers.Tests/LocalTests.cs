@@ -899,8 +899,9 @@ public class LocalTests
     }
 
     [Fact]
-    public void name_read_in_a_constructor_and_on_default_is_accepted()
+    public void name_read_on_default_is_accepted_whatever_holds_the_default()
     {
+        // A default is values only: its Name is the type's declared name, the same on every machine, in a variable too.
         Assert.Empty(MapCode.CheckFile("""
             using System;
             using Moonwell;
@@ -912,8 +913,8 @@ public class LocalTests
                 {
                     public Mage()
                     {
-                        Name = "Mage";
-                        Tooltip = Name + " " + this.Name + " " + base.Name;
+                        Default.Name = "Mage";
+                        Default.Tooltip = Default.Name + " " + this.Default.Name + " " + base.Default.Name;
                     }
                 }
 
@@ -921,16 +922,17 @@ public class LocalTests
                 {
                     public Champion()
                     {
-                        Tooltip = Name;
+                        Default.Tooltip = Default.Name;
                     }
                 }
 
                 public static class Use
                 {
-                    public static string Run(Unit unit, Hero hero)
+                    public static string Run(Unit unit, Hero hero, Item item)
                     {
-                        return unit.Default.Name + hero.Default.Name + Unit.Default<Mage>().Name
-                            + Hero.Default<Champion>().Name + Unit.Default<Mage>().Default.Name;
+                        var copy = unit.Default;
+                        return unit.Default.Name + hero.Default.Name + unit.TypeDefault.Name + copy.Name + item.Default.Name + Unit.DefaultOf<Mage>().Name
+                            + Hero.DefaultOf<Champion>().Name + StandardUnit.DefaultOf<Mage>().Name;
                     }
                 }
             }
@@ -938,28 +940,27 @@ public class LocalTests
     }
 
     [Fact]
-    public void proper_name_on_default_is_mw0002()
+    public void name_read_in_a_constructor_is_the_live_name_and_is_mw0002_beside_mw0012()
     {
-        // A proper name has no declared value: only Name is exempt.
-        Assert.Equal(new[] { "MW0002: hero.Default.ProperName", "MW0002: Hero.Default<Champion>().ProperName" }, MapCode.CheckFile("""
+        // Name there is the object's own: the declared name is Default.Name.
+        var found = MapCode.CheckFile("""
+            using System;
             using Moonwell;
             using Moonwell.Objects;
 
             namespace Map
             {
-                public class Champion : Human.Units.Paladin
+                public class Mage : Human.Units.Footman
                 {
-                }
-
-                public static class Use
-                {
-                    public static string Run(Hero hero)
+                    public Mage()
                     {
-                        return hero.Default.ProperName + Hero.Default<Champion>().ProperName;
+                        Default.Tooltip = Name;
                     }
                 }
             }
-            """));
+            """);
+
+        Assert.Equal(new[] { "MW0002: Name", "MW0012: Name" }, found.OrderBy(line => line, StringComparer.Ordinal).ToList());
     }
 
     [Fact]
@@ -977,21 +978,10 @@ public class LocalTests
                     public Mage(Unit other)
                     {
                         Action later = () => Console.WriteLine(Name);
-                        Tooltip = other.Name;
+                        Default.Tooltip = other.Name;
                     }
                 }
             }
-            """));
-    }
-
-    [Fact]
-    public void name_on_a_local_copy_of_default_is_mw0002()
-    {
-        // The plan accepts this false alarm: only a read straight on Default is known to be declared.
-        Assert.Equal(new[] { "MW0002: copy.Name" }, MapCode.Check("""
-            var unit = Unit.Of(u)!;
-            var copy = unit.Default;
-            var name = copy.Name;
             """));
     }
 
@@ -1016,8 +1006,8 @@ public class LocalTests
     [Fact]
     public void a_pattern_on_another_units_name_in_a_constructor_is_mw0002()
     {
-        // Wave 1: every pattern input counted as the object itself.
-        Assert.Equal(new[] { "MW0002: Name", "MW0002: Name", "MW0002: Name" }, MapCode.CheckFile("""
+        // Wave 1: every pattern input counted as the object itself. The object itself is MW0012 as well, as it is live there.
+        Assert.Equal(new[] { "MW0002: Name", "MW0002: Name", "MW0002: Name", "MW0002: Name", "MW0012: Name" }, MapCode.CheckFile("""
             using Moonwell;
             using Moonwell.Objects;
 

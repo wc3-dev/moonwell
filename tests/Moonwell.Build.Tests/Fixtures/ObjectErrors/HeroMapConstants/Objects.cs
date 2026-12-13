@@ -11,8 +11,8 @@ namespace HeroMapConstants
     {
         public Champion()
         {
-            MaxLife = MaxLife + 100;
-            Strength = 30;
+            Default.MaxLife = Default.MaxLife + 100;
+            Default.Strength = 30;
         }
     }
 }

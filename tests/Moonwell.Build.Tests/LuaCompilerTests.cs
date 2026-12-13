@@ -141,7 +141,7 @@ namespace Moonwell.Build.Tests
                             Moonwell.Natives.DisplayTextToPlayer(Moonwell.Natives.Player(0), 0f, 0f, "air " + (int)Moonwell.Objects.Targets.Air);
                 #endif
                 #if __CSharpLua__
-                            Moonwell.Natives.DisplayTextToPlayer(Moonwell.Natives.Player(0), 0f, 0f, nameof(Moonwell.Objects.Human.Units.Paladin.GoldCost));
+                            Moonwell.Natives.DisplayTextToPlayer(Moonwell.Natives.Player(0), 0f, 0f, nameof(Moonwell.Objects.Human.Units.Paladin.Fields.GoldCost));
                 #endif
                         }
                     }

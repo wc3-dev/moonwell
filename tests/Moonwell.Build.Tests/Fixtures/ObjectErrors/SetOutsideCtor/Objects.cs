@@ -10,14 +10,14 @@ namespace SetOutsideCtor
     {
         public Reset()
         {
-            // A lambda inside a constructor counts as the constructor.
-            System.Action rename = () => Name = "Reset";
-            rename();
+            // A local function inside a constructor counts as the constructor.
+            void Rename() => Default.Name = "Reset";
+            Rename();
         }
 
         public void Heal()
         {
-            GoldCost = 1000;
+            Default.GoldCost = 1000;
         }
     }
 }

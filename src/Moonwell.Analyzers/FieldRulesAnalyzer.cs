@@ -20,10 +20,10 @@ namespace Moonwell.Analyzers;
 /// does not have (MW0049), with the text of <c>Moonwell.Objects.FieldChecks</c>.
 /// </summary>
 /// <remarks>
-/// The rules are read from the attributes of the property the field belongs to; a shared field, which has no property,
-/// has them on its kind base's <c>[SharedField]</c>, and is checked where it is declared: set by id, or by its live member
-/// on the object itself in its class's constructor (elsewhere that member is the live value). A hero's most life, most
-/// mana and starting mana set by their live members are the totals it starts with, whose base fields the build checks. A <c>[BeyondLimits]</c> on the class that
+/// The rules are read from the attributes of the property the field belongs to, a property of the nested <c>Fields</c>
+/// class of a standard class (<c>Default.MaxLife = 600000</c>, or the same on a <c>Fields</c> a setup helper is given). A hero's
+/// most life, most mana and starting mana set by their property are the totals it starts with, whose base fields the
+/// build checks; set by id (<c>Default.Set("uhpm", 600000)</c>) they are the base fields. A <c>[BeyondLimits]</c> on the class that
 /// holds the assignment, or on one of its base classes, lifts a range, a length or a number of entries but never a negative
 /// where none is allowed, an empty required name or a choice that is no member (the build names the class that is being
 /// constructed instead; the analyzer only sees the class that holds the assignment). The analyzer also reports a
@@ -87,39 +87,25 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         var assignment = (ISimpleAssignmentOperation)context.Operation;
         if (assignment.Target is IPropertyReferenceOperation reference
             && EnclosingType(context.ContainingSymbol) is { } holder
-            && (ReadField(reference.Property, holder) ?? SharedAssignment(context, reference, holder)) is { } field)
+            && ReadField(reference.Property, holder) is { } field)
         {
+            // A hero's most life, most mana and starting mana are the totals it starts with: the build checks their base fields.
+            if (HeroTotals.Contains(field.Id) && IsHeroFields(reference.Property.ContainingType))
+            {
+                return;
+            }
+
+            field.Whole = WholeFields.Contains(field.Id);
             Value(context, field, null, assignment.Value);
         }
-    }
-
-    /// <summary>The shared field a live member declares: set on the object itself in its class's constructor; null anywhere else, and for a hero's total.</summary>
-    private static Field? SharedAssignment(OperationAnalysisContext context, IPropertyReferenceOperation reference, INamedTypeSymbol holder)
-    {
-        if (context.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor, IsStatic: false }
-            || reference.Instance is not IInstanceReferenceOperation
-            || reference.Property.ContainingType?.ContainingNamespace is not { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true }
-            || InLambda(reference)
-            || SharedFieldOf(holder, null, reference.Property.Name) is not { } shared)
-        {
-            return null;
-        }
-
-        var field = ReadShared(shared, holder);
-        if (HeroTotals.Contains(field.Id) && IsHero(holder))
-        {
-            return null;
-        }
-
-        field.Whole = WholeFields.Contains(field.Id);
-        return field;
     }
 
     private static void Call(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
-        if (method.Name != "Set" || !IsObjects(method.ContainingType, "") || method.Parameters.Length is not (2 or 3)
+        if (method.Name != "Set" || !IsFieldsType(method.ContainingType) || call.Instance?.Type is not INamedTypeSymbol fields
+            || method.Parameters.Length is not (2 or 3)
             || method.Parameters[0].Type.SpecialType != SpecialType.System_String
             || method.Parameters[method.Parameters.Length - 1].Type.SpecialType != SpecialType.System_Object
             || call.Arguments.Length != method.Parameters.Length)
@@ -134,36 +120,35 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // A Set on another object (a helper's own.Set("acdn", ...)) is checked against that object's class; on this one, the class it is in.
-        var holder = call.Instance?.Type as INamedTypeSymbol ?? EnclosingType(context.ContainingSymbol);
-        if (holder == null)
-        {
-            return;
-        }
-
+        // The class a message names: the one being constructed when the code is in a declared class, else the class the fields belong to.
+        var holder = EnclosingType(context.ContainingSymbol) is { } enclosing && DeclaredAnalyzer.IsStandardClass(enclosing) ? enclosing : fields.ContainingType ?? fields;
         var value = Unbox(Argument(method.Parameters.Length - 1));
         var oneLevel = method.Parameters.Length == 3;
         int? level = oneLevel && Argument(1).ConstantValue is { HasValue: true, Value: int at } ? at : null;
-        var property = PropertyOf(holder, id);
-        var shared = property == null ? SharedFieldOf(holder, id, null) : null;
+        var property = PropertyOf(fields, id);
 
-        // A unit file holds the hero's fields too, so a unit that is no hero may carry one by id.
-        if (property == null && shared == null && method.ContainingType.Name == "StandardUnit"
-            && method.ContainingType.ContainingNamespace.GetTypeMembers("StandardHero").FirstOrDefault() is { } hero)
+        // A unit's fields hold the hero's too, so a unit that is no hero may carry one by id; a hero's level is the unit's.
+        var kind = method.ContainingType.ContainingType;
+        if (property == null && kind is { Name: "StandardUnit" })
         {
-            property = PropertyOf(hero, id);
-            shared = property == null ? SharedFieldOf(hero, id, null) : null;
+            property = PropertyOf(HeroFieldsOf(kind), id);
+        }
+        else if (property == null && IsHeroFields(fields) && kind != null && kind.ContainingNamespace.GetTypeMembers("StandardUnit").FirstOrDefault() is { } unit)
+        {
+            property = PropertyOf(FieldsOf(unit), id);
         }
 
-        var held = property != null ? property.Type : shared == null ? null : HeldByShared(shared);
-        // A helper given a kind base (StandardAbility) sets a field its object may have, which only the build can tell.
-        if (held == null && shared == null && holder.IsAbstract && IsObjects(holder, ""))
+        // A whole-number field whose property is a float (a unit's most life and mana) holds an int.
+        var held = property != null && WholeFields.Contains(IdOf(property)) && property.Type.SpecialType == SpecialType.System_Single
+            ? context.Compilation.GetSpecialType(SpecialType.System_Int32)
+            : property?.Type;
+        // A helper given a kind base's fields (StandardAbility.Fields) sets a field its object may have, which only the build can tell.
+        if (held == null && Unwrap(call.Instance) is IParameterReferenceOperation && fields.ContainingType is { IsAbstract: true } outer && IsObjects(outer, ""))
         {
             return;
         }
 
-        // A [SharedField] that does not say what it holds is still the field: only the build can tell its type.
-        if ((held != null || shared == null) && WrongSet(context.Compilation, method.ContainingType, holder, id, held, oneLevel, level, value) is { } wrong)
+        if (WrongSet(context.Compilation, kind ?? method.ContainingType, StandardOwner(fields), id, held, oneLevel, level, value) is { } wrong)
         {
             context.ReportDiagnostic(Diagnostic.Create(Rules.SetById, value.Syntax.GetLocation(), wrong));
             return;
@@ -174,11 +159,62 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var field = property != null ? ReadField(property, holder) : shared != null ? ReadShared(shared, holder) : null;
+        var field = property != null ? ReadField(property, holder) : null;
         if (field != null)
         {
             Value(context, field.Raw(), level, value);
         }
+    }
+
+    private static IOperation? Unwrap(IOperation? operation)
+    {
+        while (operation is IConversionOperation conversion)
+        {
+            operation = conversion.Operand;
+        }
+
+        return operation;
+    }
+
+    private static string IdOf(IPropertySymbol property) => FieldAttributeOf(property)?.ConstructorArguments[0].Value as string ?? string.Empty;
+
+    /// <summary>The fields a standard class holds: the nested <c>Fields</c> class of the class, or of the nearest base that has one.</summary>
+    private static INamedTypeSymbol? FieldsOf(INamedTypeSymbol? type)
+    {
+        for (var parent = type; parent != null; parent = parent.BaseType)
+        {
+            if (parent.GetTypeMembers("Fields").FirstOrDefault() is { } fields)
+            {
+                return fields;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The hero's fields, in the namespace of the unit's.</summary>
+    private static INamedTypeSymbol? HeroFieldsOf(INamedTypeSymbol unit) =>
+        FieldsOf(unit.ContainingNamespace.GetTypeMembers("StandardHero").FirstOrDefault());
+
+    /// <summary>The standard class the nested fields type belongs to, which names what the object is in a message: the class of the nearest base with a <c>[Standard]</c>.</summary>
+    private static INamedTypeSymbol StandardOwner(INamedTypeSymbol fields) => fields.ContainingType ?? fields;
+
+    /// <summary>Whether a type is a <c>Fields</c> class of Moonwell.Objects: the values a standard class declares.</summary>
+    private static bool IsFieldsType(INamedTypeSymbol? type) =>
+        type is { Name: "Fields", ContainingType: not null } && IsObjects(type, "");
+
+    /// <summary>Whether a type is the fields of a standard hero, which derive from Moonwell's <c>HeroDefault</c>.</summary>
+    private static bool IsHeroFields(INamedTypeSymbol? type)
+    {
+        for (var parent = type; parent != null; parent = parent.BaseType)
+        {
+            if (parent.Name == "HeroDefault" && parent.ContainingNamespace is { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The text of <c>FieldChecks</c> for a put by id it refuses; null for one it takes, or one only the build can tell.</summary>
@@ -240,20 +276,6 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         return conversion.IsUnboxing || conversion.IsReference;
     }
 
-    /// <summary>The type a shared field holds, from its <c>[SharedField]</c>; null when it does not say.</summary>
-    private static ITypeSymbol? HeldByShared(AttributeData shared)
-    {
-        foreach (var named in shared.NamedArguments)
-        {
-            if (named.Key == "Holds" && named.Value.Value is ITypeSymbol type)
-            {
-                return type;
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>Whether a class under <paramref name="container"/> that inherits <paramref name="kind"/> has a field with this id.</summary>
     private static bool IsFieldOfAnAbility(INamespaceOrTypeSymbol container, INamedTypeSymbol kind, string id)
     {
@@ -265,7 +287,7 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             }
 
             if (member is INamedTypeSymbol type && SymbolEqualityComparer.Default.Equals(type.BaseType, kind)
-                && type.GetMembers().OfType<IPropertySymbol>().Any(property => FieldAttributeOf(property) is { } field && (string?)field.ConstructorArguments[0].Value == id))
+                && type.GetTypeMembers("Fields").Any(fields => fields.GetMembers().OfType<IPropertySymbol>().Any(property => FieldAttributeOf(property) is { } field && (string?)field.ConstructorArguments[0].Value == id)))
             {
                 return true;
             }
@@ -597,100 +619,6 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         return result;
     }
 
-    // Code in a lambda or a local function may run later in the game, where a shared member is the live value.
-    private static bool InLambda(IOperation operation)
-    {
-        for (var parent = operation.Parent; parent != null; parent = parent.Parent)
-        {
-            if (parent is IAnonymousFunctionOperation or ILocalFunctionOperation)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>The rules of a shared field as the class that holds the put has them, from its <c>[SharedField]</c>.</summary>
-    private static Field ReadShared(AttributeData shared, INamedTypeSymbol holder)
-    {
-        var member = (string)shared.ConstructorArguments[1].Value!;
-        var result = new Field
-        {
-            Property = ClassName(holder) + "." + member,
-            Id = (string)shared.ConstructorArguments[0].Value!,
-            Lifted = BeyondLimitsOf(holder).Contains(member),
-        };
-        var min = double.NegativeInfinity;
-        var max = double.PositiveInfinity;
-        foreach (var named in shared.NamedArguments)
-        {
-            switch (named.Key)
-            {
-                case "Label" when named.Value.Value is string label:
-                    result.Label = label;
-                    break;
-                case "Min" when named.Value.Value != null:
-                    min = Convert.ToDouble(named.Value.Value, CultureInfo.InvariantCulture);
-                    break;
-                case "Max" when named.Value.Value != null:
-                    max = Convert.ToDouble(named.Value.Value, CultureInfo.InvariantCulture);
-                    break;
-                case "HasLimits" when named.Value.Value is bool limited:
-                    result.HasLimits = limited;
-                    break;
-                case "NonNegative" when named.Value.Value is bool nonNegative:
-                    result.NonNegative = nonNegative;
-                    break;
-                case "Required" when named.Value.Value is bool required:
-                    result.Required = required;
-                    break;
-            }
-        }
-
-        // As the build: the range is read only when the attribute says the field has one.
-        if (result.HasLimits)
-        {
-            result.Min = min;
-            result.Max = max;
-        }
-
-        return result;
-    }
-
-    /// <summary>The <c>[SharedField]</c> on the class or its bases with this id, or for this live member; null when none is.</summary>
-    private static AttributeData? SharedFieldOf(INamedTypeSymbol type, string? id, string? member)
-    {
-        for (var parent = type; parent != null; parent = parent.BaseType)
-        {
-            foreach (var attribute in parent.GetAttributes())
-            {
-                if (IsObjects(attribute.AttributeClass, "SharedFieldAttribute") && attribute.ConstructorArguments.Length == 2
-                    && attribute.ConstructorArguments[0].Value is string sharedId && attribute.ConstructorArguments[1].Value is string sharedMember
-                    && (id == null || sharedId == id) && (member == null || sharedMember == member))
-                {
-                    return attribute;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // A class that inherits Moonwell's Hero.
-    private static bool IsHero(INamedTypeSymbol type)
-    {
-        for (var parent = (INamedTypeSymbol?)type; parent != null; parent = parent.BaseType)
-        {
-            if (parent.Name == "Hero" && parent.ContainingNamespace is { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true })
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private static AttributeData? FieldAttributeOf(IPropertySymbol property)
     {
         foreach (var attribute in property.GetAttributes())
@@ -706,7 +634,7 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>The property of the class or its bases that is the field with this id; null when none is.</summary>
-    private static IPropertySymbol? PropertyOf(INamedTypeSymbol type, string id)
+    private static IPropertySymbol? PropertyOf(INamedTypeSymbol? type, string id)
     {
         for (var parent = type; parent != null; parent = parent.BaseType)
         {
@@ -751,7 +679,7 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             ? attribute.ConstructorArguments[0].Values
             : ImmutableArray<TypedConstant>.Empty;
 
-    /// <summary>Reports a <c>[BeyondLimits]</c> name that is no field property or shared member of the class or its bases.</summary>
+    /// <summary>Reports a <c>[BeyondLimits]</c> name that is no field property of the class or its bases.</summary>
     private static void Declaration(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -777,20 +705,19 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
         }
     }
 
+    // A name a [BeyondLimits] may lift: a field property of the nested Fields of the class or one of its bases.
     private static bool IsFieldProperty(INamedTypeSymbol type, string name)
     {
-        if (SharedFieldOf(type, null, name) != null)
-        {
-            return true;
-        }
-
         for (var parent = type; parent != null; parent = parent.BaseType)
         {
-            foreach (var property in parent.GetMembers(name).OfType<IPropertySymbol>())
+            foreach (var fields in parent.GetTypeMembers("Fields"))
             {
-                if (FieldAttributeOf(property) != null)
+                for (var at = fields; at != null; at = at.BaseType)
                 {
-                    return true;
+                    if (at.GetMembers(name).OfType<IPropertySymbol>().Any(property => FieldAttributeOf(property) != null))
+                    {
+                        return true;
+                    }
                 }
             }
         }

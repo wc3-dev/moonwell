@@ -41,7 +41,7 @@ namespace Moonwell.Objects.Tests
         {
             public SixSeatHold()
             {
-                Set("Car1", 1, 6);
+                Default.Set("Car1", 1, 6);
             }
         }
 
@@ -54,10 +54,10 @@ namespace Moonwell.Objects.Tests
         public void a_standard_list_entry_after_a_space_is_its_class()
         {
             // The Hydra's abilities are "Aspo, Aspt": with no build the constructor's list, with one the build's text.
-            Assert.True(new PlainHydra().Abilities.Contains<Creeps.Abilities.SpawnHydraHatchling>());
+            Assert.True(new PlainHydra().Default.Abilities.Contains<Creeps.Abilities.SpawnHydraHatchling>());
 
             StandardValues.Read = (id, field, level) => id == "nhyd" && field == "uabi" && level == 0 ? "Aspo, Aspt,," : null;
-            var abilities = new PlainHydra().Abilities;
+            var abilities = new PlainHydra().Default.Abilities;
             Assert.True(abilities.Contains<Creeps.Abilities.SpawnHydraHatchling>());
             Assert.Equal(2, abilities.Count);
         }
@@ -67,7 +67,7 @@ namespace Moonwell.Objects.Tests
         {
             public SixBolt()
             {
-                LevelCount = 6;
+                Default.LevelCount = 6;
             }
         }
 
@@ -78,11 +78,11 @@ namespace Moonwell.Objects.Tests
             StandardValues.Read = (id, field, level) => ValueOf(id, level == 0 ? field : field + ":" + level);
             var bolt = new SixBolt();
 
-            Assert.Equal(310f, bolt.Damage[3]);
-            Assert.Equal(325f, bolt.Damage[4]);
-            Assert.Equal(325f, bolt.Damage[6]);
-            Assert.Equal(75, bolt.ManaCost[5]);
-            Assert.Equal(9f, bolt.Cooldown[6]);
+            Assert.Equal(310f, bolt.Default.Damage[3]);
+            Assert.Equal(325f, bolt.Default.Damage[4]);
+            Assert.Equal(325f, bolt.Default.Damage[6]);
+            Assert.Equal(75, bolt.Default.ManaCost[5]);
+            Assert.Equal(9f, bolt.Default.Cooldown[6]);
         }
 
         // A standard value of the generated values, as the build reads it; null for none.
@@ -98,10 +98,10 @@ namespace Moonwell.Objects.Tests
         public void the_placement_fields_hold_world_editors_names()
         {
             // Decision 70: a human building's preventPlace "unbuildable" is World Editor's "Placement Requires: Buildable".
-            Assert.Equal(PathingRequire.Buildable, new Human.Units.Barracks().PlacementRequires);
+            Assert.Equal(PathingRequire.Buildable, new Human.Units.Barracks().Default.PlacementRequires);
             Assert.Equal("unbuildable", typeof(PathingRequire).GetField(nameof(PathingRequire.Buildable))!.GetCustomAttribute<GameValueAttribute>()!.Text);
             Assert.Equal("blighted", typeof(PathingPrevent).GetField(nameof(PathingPrevent.Unblighted))!.GetCustomAttribute<GameValueAttribute>()!.Text);
-            Assert.Equal(typeof(PathingPrevent), typeof(StandardUnit).GetProperty("PlacementPreventedBy")!.PropertyType);
+            Assert.Equal(typeof(PathingPrevent), typeof(StandardUnit.Fields).GetProperty("PlacementPreventedBy")!.PropertyType);
         }
 
         [Fact]
@@ -117,8 +117,8 @@ namespace Moonwell.Objects.Tests
         {
             public HardBolt()
             {
-                Set("Htb1", 2, 250f);
-                ReadInConstructor = Damage[2];
+                Default.Set("Htb1", 2, 250f);
+                ReadInConstructor = Default.Damage[2];
             }
 
             public float ReadInConstructor { get; }
@@ -129,8 +129,8 @@ namespace Moonwell.Objects.Tests
         {
             public EvenBolt()
             {
-                Damage = Levels(10f, 20f, 30f);
-                Set("Htb1", 2, 250f);
+                Default.Damage = Levels(10f, 20f, 30f);
+                Default.Set("Htb1", 2, 250f);
             }
         }
 
@@ -140,17 +140,17 @@ namespace Moonwell.Objects.Tests
             // The build writes a level put by itself over the field's; reading the field gives the same.
             var hard = new HardBolt();
             Assert.Equal(250f, hard.ReadInConstructor);
-            Assert.Equal(250f, hard.Damage[2]);
-            Assert.Equal(100f, hard.Damage[1]);
+            Assert.Equal(250f, hard.Default.Damage[2]);
+            Assert.Equal(100f, hard.Default.Damage[1]);
 
             var even = new EvenBolt();
-            Assert.Equal(new[] { 10f, 250f, 30f }, new[] { even.Damage[1], even.Damage[2], even.Damage[3] });
-            Assert.Equal(3, even.Damage.Count);
+            Assert.Equal(new[] { 10f, 250f, 30f }, new[] { even.Default.Damage[1], even.Default.Damage[2], even.Default.Damage[3] });
+            Assert.Equal(3, even.Default.Damage.Count);
 
             StandardValues.Read = (id, field, level) => field == "Htb1" ? (level * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             var built = new HardBolt();
-            Assert.Equal(250f, built.Damage[2]);
-            Assert.Equal(300f, built.Damage[3]);
+            Assert.Equal(250f, built.Default.Damage[2]);
+            Assert.Equal(300f, built.Default.Damage[3]);
         }
 
         /// <summary>A Druid of the Talon of a map's own that sets nothing.</summary>
@@ -162,13 +162,13 @@ namespace Moonwell.Objects.Tests
         public void a_reference_starts_as_the_standard_objects_in_the_build_as_on_net()
         {
             // With no build the constructor's Faerie Fire; in the build the data set's (udaa is Afae), as a list starts.
-            Assert.True(new PlainTalon().DefaultActiveAbility.Is<NightElf.Abilities.FaerieFire>());
+            Assert.True(new PlainTalon().Default.DefaultActiveAbility.Is<NightElf.Abilities.FaerieFire>());
 
             StandardValues.Read = (id, field, level) => id == "edot" && field == "udaa" && level == 0 ? "Afae" : null;
-            Assert.True(new PlainTalon().DefaultActiveAbility.Is<NightElf.Abilities.FaerieFire>());
+            Assert.True(new PlainTalon().Default.DefaultActiveAbility.Is<NightElf.Abilities.FaerieFire>());
 
             StandardValues.Read = (id, field, level) => null;
-            Assert.Null(new PlainTalon().DefaultActiveAbility.Type);
+            Assert.Null(new PlainTalon().Default.DefaultActiveAbility.Type);
         }
 
         [Fact]
@@ -181,7 +181,7 @@ namespace Moonwell.Objects.Tests
 
         private static IEnumerable<string> FieldsOf(Type type)
         {
-            return type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            return (type.GetNestedType("Fields", BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly) ?? Array.Empty<PropertyInfo>())
                 .Select(property => property.GetCustomAttribute<FieldAttribute>()?.Id)
                 .Where(id => id != null)
                 .Select(id => id!);

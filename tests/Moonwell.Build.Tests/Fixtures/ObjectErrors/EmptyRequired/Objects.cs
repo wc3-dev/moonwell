@@ -10,7 +10,7 @@ namespace EmptyRequired
     {
         public Nobody()
         {
-            Name = "";
+            Default.Name = "";
         }
     }
 }

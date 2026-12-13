@@ -9,7 +9,8 @@ namespace Moonwell.Build
     internal sealed class ChangedFields
     {
         private const BindingFlags Internal = BindingFlags.Instance | BindingFlags.NonPublic;
-        private const string SharedFieldAttributeName = "Moonwell.Objects.SharedFieldAttribute";
+        private const string FieldAttributeName = "Moonwell.Objects.FieldAttribute";
+        private const string LimitsAttributeName = "Moonwell.Objects.LimitsAttribute";
         private const string BeyondLimitsAttributeName = "Moonwell.Objects.BeyondLimitsAttribute";
 
         private readonly StandardData standard;
@@ -172,25 +173,26 @@ namespace Moonwell.Build
             }
         }
 
-        // A base outside its field's limits ([SharedField] on the kind base, lifted by [BeyondLimits] of its live member): the
-        // total and what the attribute gives are named, with the totals the limits allow.
+        // A base outside its field's limits ([Limits] on the property of the kind base's Fields, lifted by [BeyondLimits] of its name):
+        // the total and what the attribute gives are named, with the totals the limits allow.
         private void CheckBase(Type type, string field, int total, int value, int points, float given, StackTrace? putAt)
         {
-            var rule = type.GetCustomAttributesData().Concat(KindBaseAttributes(type))
-                .FirstOrDefault(data => data.AttributeType.FullName == SharedFieldAttributeName && (string?)data.ConstructorArguments[0].Value == field);
-            if (rule == null || Named<bool>(rule, "HasLimits") != true)
+            var property = Declarations.KindBaseOf(type)?.GetNestedType("Fields", BindingFlags.Public)?.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .FirstOrDefault(one => one.GetCustomAttributesData().Any(data => data.AttributeType.FullName == FieldAttributeName && (string?)data.ConstructorArguments[0].Value == field));
+            var rule = property?.GetCustomAttributesData().FirstOrDefault(data => data.AttributeType.FullName == LimitsAttributeName);
+            if (property == null || rule == null)
             {
                 return;
             }
 
-            var member = (string)rule.ConstructorArguments[1].Value!;
+            var member = property.Name;
             if (Lifted(type, member))
             {
                 return;
             }
 
-            var min = Named<double>(rule, "Min") ?? double.NegativeInfinity;
-            var max = Named<double>(rule, "Max") ?? double.PositiveInfinity;
+            var min = (double)rule.ConstructorArguments[0].Value!;
+            var max = (double)rule.ConstructorArguments[1].Value!;
             var attribute = HeroBonus.AttributeOf(field) == "ustr" ? "strength" : "intelligence";
             var shown = given.ToString("R", CultureInfo.InvariantCulture);
             string? problem = null;
@@ -212,18 +214,6 @@ namespace Moonwell.Build
             }
         }
 
-        // The attributes of the classes above the declared one, up to the kind base that carries the shared fields.
-        private static IEnumerable<CustomAttributeData> KindBaseAttributes(Type type)
-        {
-            for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
-            {
-                foreach (var data in parent.GetCustomAttributesData())
-                {
-                    yield return data;
-                }
-            }
-        }
-
         // Whether [BeyondLimits] on the class or a base names the member.
         private static bool Lifted(Type type, string member)
         {
@@ -242,20 +232,6 @@ namespace Moonwell.Build
             }
 
             return false;
-        }
-
-        private static T? Named<T>(CustomAttributeData data, string name)
-            where T : struct
-        {
-            foreach (var named in data.NamedArguments)
-            {
-                if (named.MemberName == name)
-                {
-                    return (T)named.TypedValue.Value!;
-                }
-            }
-
-            return null;
         }
 
         // The class's name as its rules' errors name it, without its namespace (RuleChecks in Moonwell.Objects): Champion, Heroes.Champion for a nested class.

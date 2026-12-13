@@ -24,7 +24,7 @@ namespace Moonwell.Objects.Tests
     {
         public Arthas()
         {
-            MaxLife = MaxLife * 2;
+            Default.MaxLife = Default.MaxLife * 2;
         }
     }
 
@@ -32,12 +32,12 @@ namespace Moonwell.Objects.Tests
     {
         public Uther()
         {
-            MaxLife = 900;
+            Default.MaxLife = 900;
         }
 
         public void Put(int level, int value)
         {
-            Set("uhpm", level, value);
+            Default.Set("uhpm", level, value);
         }
     }
 
@@ -45,7 +45,7 @@ namespace Moonwell.Objects.Tests
     {
         public Scholar()
         {
-            Set("uhpm", 800);
+            Default.Set("uhpm", 800);
         }
     }
 
@@ -53,7 +53,7 @@ namespace Moonwell.Objects.Tests
     {
         public Captain()
         {
-            Damage = Levels(100f, 200f);
+            Default.Damage = Levels(100f, 200f);
         }
     }
 
@@ -61,10 +61,10 @@ namespace Moonwell.Objects.Tests
     {
         public Trainer()
         {
-            Trains.Add<Footman>();
-            Trains.Add<Arthas>();
-            Trains.Add<Footman>();
-            UpgradesTo.Set<Arthas>();
+            Default.Trains.Add<Footman>();
+            Default.Trains.Add<Arthas>();
+            Default.Trains.Add<Footman>();
+            Default.UpgradesTo.Set<Arthas>();
         }
     }
 
@@ -72,8 +72,8 @@ namespace Moonwell.Objects.Tests
     {
         public Barracks()
         {
-            Trains.Remove<Moonwell.Objects.Human.Units.Footman>();
-            Trains.Add<Arthas>();
+            Default.Trains.Remove<Moonwell.Objects.Human.Units.Footman>();
+            Default.Trains.Add<Arthas>();
         }
     }
 
@@ -81,13 +81,13 @@ namespace Moonwell.Objects.Tests
     {
         public Thin()
         {
-            Damage = PerLevel(l => l * 10f);
+            Default.Damage = PerLevel(l => l * 10f);
         }
 
         public Levels<float> Resolved(int count)
         {
-            Damage.Resolve(count);
-            return Damage;
+            Default.Damage.Resolve(count);
+            return Default.Damage;
         }
     }
 
@@ -95,13 +95,13 @@ namespace Moonwell.Objects.Tests
     {
         public Even()
         {
-            Damage = 25f;
+            Default.Damage = 25f;
         }
 
         public Levels<float> Resolved(int count)
         {
-            Damage.Resolve(count);
-            return Damage;
+            Default.Damage.Resolve(count);
+            return Default.Damage;
         }
     }
 
@@ -109,7 +109,7 @@ namespace Moonwell.Objects.Tests
     {
         public Giant()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 
@@ -117,7 +117,7 @@ namespace Moonwell.Objects.Tests
     {
         public GiantById()
         {
-            Set("uhpm", 600000);
+            Default.Set("uhpm", 600000);
         }
     }
 
@@ -125,27 +125,27 @@ namespace Moonwell.Objects.Tests
     {
         public Ghost()
         {
-            CollisionSize = -5f;
+            Default.CollisionSize = -5f;
         }
     }
 
-    [BeyondLimits(nameof(MaxLife))]
+    [BeyondLimits(nameof(Fields.MaxLife))]
     public class Titan : Moonwell.Objects.Human.Units.Footman
     {
         public Titan()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 
     // Hit points have a minimum of 1, a range [BeyondLimits] lifts; collision size (ucol) is forced by the game never to go below 0, which [BeyondLimits] lifts too.
-    [BeyondLimits(nameof(MaxLife), nameof(CollisionSize))]
+    [BeyondLimits(nameof(Fields.MaxLife), nameof(Fields.CollisionSize))]
     public class NegativeTitan : Moonwell.Objects.Human.Units.Footman
     {
         public NegativeTitan()
         {
-            MaxLife = -5;
-            CollisionSize = -5f;
+            Default.MaxLife = -5;
+            Default.CollisionSize = -5f;
         }
     }
 
@@ -153,16 +153,16 @@ namespace Moonwell.Objects.Tests
     {
         public TitanChild()
         {
-            MaxLife = 700000;
+            Default.MaxLife = 700000;
         }
     }
 
-    [BeyondLimits(nameof(Name))]
+    [BeyondLimits(nameof(Fields.Name))]
     public class WrongLift : Moonwell.Objects.Human.Units.Footman
     {
         public WrongLift()
         {
-            MaxLife = 600000;
+            Default.MaxLife = 600000;
         }
     }
 
@@ -170,7 +170,7 @@ namespace Moonwell.Objects.Tests
     {
         public Nameless()
         {
-            Name = "";
+            Default.Name = "";
         }
     }
 
@@ -178,16 +178,16 @@ namespace Moonwell.Objects.Tests
     {
         public NullName()
         {
-            Name = null!;
+            Default.Name = null!;
         }
     }
 
-    [BeyondLimits(nameof(Name))]
+    [BeyondLimits(nameof(Fields.Name))]
     public class LiftedNameless : Moonwell.Objects.Human.Units.Footman
     {
         public LiftedNameless()
         {
-            Name = "";
+            Default.Name = "";
         }
     }
 
@@ -195,7 +195,7 @@ namespace Moonwell.Objects.Tests
     {
         public LongSuffix()
         {
-            NameEditorSuffix = new string('x', 51);
+            Default.NameEditorSuffix = new string('x', 51);
         }
     }
 
@@ -203,7 +203,7 @@ namespace Moonwell.Objects.Tests
     {
         public ManyNames()
         {
-            ProperNames = string.Join(",", Enumerable.Range(1, 33).Select(n => "N" + n));
+            Default.ProperNames = string.Join(",", Enumerable.Range(1, 33).Select(n => "N" + n));
         }
     }
 
@@ -211,7 +211,7 @@ namespace Moonwell.Objects.Tests
     {
         public OddAttack()
         {
-            AttackType = (AttackType)42;
+            Default.AttackType = (AttackType)42;
         }
     }
 
@@ -219,7 +219,7 @@ namespace Moonwell.Objects.Tests
     {
         public OddDeath()
         {
-            DeathType = (DeathType)9;
+            Default.DeathType = (DeathType)9;
         }
     }
 
@@ -227,16 +227,16 @@ namespace Moonwell.Objects.Tests
     {
         public OddPathing()
         {
-            PlacementRequires = (PathingRequire)64;
+            Default.PlacementRequires = (PathingRequire)64;
         }
     }
 
-    [BeyondLimits(nameof(AttackType))]
+    [BeyondLimits(nameof(Fields.AttackType))]
     public class LiftedOddAttack : Moonwell.Objects.Human.Units.Footman
     {
         public LiftedOddAttack()
         {
-            AttackType = (AttackType)42;
+            Default.AttackType = (AttackType)42;
         }
     }
 
@@ -244,9 +244,9 @@ namespace Moonwell.Objects.Tests
     {
         public GoodChoices()
         {
-            AttackType = AttackType.Magic;
-            Attack1TargetsAllowed = Targets.Air | Targets.Enemies;
-            PlacementRequires = 0;
+            Default.AttackType = AttackType.Magic;
+            Default.Attack1TargetsAllowed = Targets.Air | Targets.Enemies;
+            Default.PlacementRequires = 0;
         }
     }
 
@@ -254,7 +254,7 @@ namespace Moonwell.Objects.Tests
     {
         public SlowBolt()
         {
-            Cooldown = Levels(1f, 2f, 5000f);
+            Default.Cooldown = Levels(1f, 2f, 5000f);
         }
     }
 
@@ -262,12 +262,12 @@ namespace Moonwell.Objects.Tests
     {
         public GrowingBolt()
         {
-            Cooldown = PerLevel(level => 1000f * level);
+            Default.Cooldown = PerLevel(level => 1000f * level);
         }
 
         public void Resolve(int count)
         {
-            Cooldown.Resolve(count);
+            Default.Cooldown.Resolve(count);
         }
     }
 
@@ -275,7 +275,7 @@ namespace Moonwell.Objects.Tests
     {
         public LevelByIdBolt()
         {
-            Set("acdn", 2, 5000f);
+            Default.Set("acdn", 2, 5000f);
         }
     }
 
@@ -283,7 +283,7 @@ namespace Moonwell.Objects.Tests
     {
         public DamageBolt()
         {
-            Damage = Levels(100f, -1f);
+            Default.Damage = Levels(100f, -1f);
         }
     }
 
@@ -291,7 +291,7 @@ namespace Moonwell.Objects.Tests
     {
         public DeepRequirements()
         {
-            RequirementsLevels = "1,200";
+            Default.RequirementsLevels = "1,200";
         }
     }
 
@@ -299,7 +299,7 @@ namespace Moonwell.Objects.Tests
     {
         public ShallowRequirements()
         {
-            RequirementsLevels = "1,100";
+            Default.RequirementsLevels = "1,100";
         }
     }
 
@@ -307,27 +307,27 @@ namespace Moonwell.Objects.Tests
     {
         public Shop()
         {
-            Sells.Add<Moonwell.Objects.Items.AlleriasFluteOfAccuracy>();
-            Sells.Add<Moonwell.Objects.Items.AmuletOfRecall>();
-            Sells.Add<Moonwell.Objects.Items.AmuletOfSpellShield>();
-            Sells.Add<Moonwell.Objects.Items.AmuletOfTheWild>();
-            Sells.Add<Moonwell.Objects.Items.AncestralStaff>();
-            Sells.Add<Moonwell.Objects.Items.AncientFigurine>();
-            Sells.Add<Moonwell.Objects.Items.AncientJanggoOfEndurance>();
-            Sells.Add<Moonwell.Objects.Items.AnkhOfReincarnation>();
-            Sells.Add<Moonwell.Objects.Items.AntiMagicPotion>();
-            Sells.Add<Moonwell.Objects.Items.ArcaneScroll>();
-            Sells.Add<Moonwell.Objects.Items.ArcaniteShield>();
-            Sells.Add<Moonwell.Objects.Items.AssassinsBlade>();
+            Default.Sells.Add<Moonwell.Objects.Items.AlleriasFluteOfAccuracy>();
+            Default.Sells.Add<Moonwell.Objects.Items.AmuletOfRecall>();
+            Default.Sells.Add<Moonwell.Objects.Items.AmuletOfSpellShield>();
+            Default.Sells.Add<Moonwell.Objects.Items.AmuletOfTheWild>();
+            Default.Sells.Add<Moonwell.Objects.Items.AncestralStaff>();
+            Default.Sells.Add<Moonwell.Objects.Items.AncientFigurine>();
+            Default.Sells.Add<Moonwell.Objects.Items.AncientJanggoOfEndurance>();
+            Default.Sells.Add<Moonwell.Objects.Items.AnkhOfReincarnation>();
+            Default.Sells.Add<Moonwell.Objects.Items.AntiMagicPotion>();
+            Default.Sells.Add<Moonwell.Objects.Items.ArcaneScroll>();
+            Default.Sells.Add<Moonwell.Objects.Items.ArcaniteShield>();
+            Default.Sells.Add<Moonwell.Objects.Items.AssassinsBlade>();
         }
 
         public void AddOneMore()
         {
-            Sells.Add<Moonwell.Objects.Items.BattleStandard>();
+            Default.Sells.Add<Moonwell.Objects.Items.BattleStandard>();
         }
     }
 
-    [BeyondLimits(nameof(Sells))]
+    [BeyondLimits(nameof(Fields.Sells))]
     public class BigShop : Shop
     {
         public BigShop()
@@ -340,9 +340,9 @@ namespace Moonwell.Objects.Tests
     {
         public TinyTree()
         {
-            Scale = 0.01f;
-            MinimumScale = 0.01f;
-            MaximumScale = 100f;
+            Default.Scale = 0.01f;
+            Default.MinimumScale = 0.01f;
+            Default.MaximumScale = 100f;
         }
     }
 
@@ -350,7 +350,7 @@ namespace Moonwell.Objects.Tests
     {
         public TooTinyTree()
         {
-            Scale = MathF.BitDecrement(0.01f);
+            Default.Scale = MathF.BitDecrement(0.01f);
         }
     }
 
@@ -358,25 +358,37 @@ namespace Moonwell.Objects.Tests
     {
         public TooTallTree()
         {
-            MaximumScale = MathF.BitIncrement(100f);
+            Default.MaximumScale = MathF.BitIncrement(100f);
         }
     }
 
     /// <summary>A unit with a per-level field whose limits a float cannot hold exactly (0.3f is above 0.3 as a double).</summary>
     public class FineUnit : TestUnitBase
     {
+        private Fields? fine;
+
         public FineUnit(Levels<float> fine)
         {
-            Fine = fine;
+            Default.Fine = fine;
         }
 
-        [Field("ufin", Label = "Fine")]
-        [Limits(0.1, 0.3)]
-        [NonNegative]
-        public Levels<float> Fine
+        public new Fields Default => fine ??= new Fields(this);
+
+        public new class Fields : TestUnitBase.Fields
         {
-            get { return Fields.GetLevels<float>(this, "ufin"); }
-            protected set { Fields.Put("ufin", value); }
+            internal Fields(FineUnit owner)
+                : base(owner)
+            {
+            }
+
+            [Field("ufin", Label = "Fine")]
+            [Limits(0.1, 0.3)]
+            [NonNegative]
+            public Levels<float> Fine
+            {
+                get { return Store.GetLevels<float>(Owner, "ufin"); }
+                set { Store.Put("ufin", value); }
+            }
         }
 
         public static Levels<float> Of(params float[] values)
@@ -406,19 +418,19 @@ namespace Moonwell.Objects.Tests
         [Fact]
         public void put_then_get()
         {
-            Assert.Equal(900, new Uther().MaxLife);
+            Assert.Equal(900, new Uther().Default.MaxLife);
         }
 
         [Fact]
         public void unset_reads_standard()
         {
-            Assert.Equal(650, new Paladin().MaxLife);
+            Assert.Equal(650, new Paladin().Default.MaxLife);
         }
 
         [Fact]
         public void constructor_reads_standard_then_puts()
         {
-            Assert.Equal(1300, new Arthas().MaxLife);
+            Assert.Equal(1300, new Arthas().Default.MaxLife);
         }
 
         [Fact]
@@ -431,11 +443,11 @@ namespace Moonwell.Objects.Tests
                 return "5";
             };
 
-            Assert.Equal(10, new Arthas().MaxLife);
+            Assert.Equal(10, new Arthas().Default.MaxLife);
             Assert.Equal(new[] { "Hpal/uhpm/0" }, seen);
 
             seen.Clear();
-            Assert.Equal(5, new Sir().MaxLife);
+            Assert.Equal(5, new Sir().Default.MaxLife);
             Assert.Equal(new[] { "Hkni/uhpm/0" }, seen);
         }
 
@@ -448,28 +460,28 @@ namespace Moonwell.Objects.Tests
                 : id == "hfoo" && field == "ua1t" ? "normal"
                 : null;
 
-            Assert.Equal(Targets.Alive | Targets.Enemies, new OpenStormBolt().TargetsAllowed[1]);
-            Assert.Equal(AttackType.Normal, new Moonwell.Objects.Human.Units.Footman().AttackType);
-            Assert.Equal(AttackType.Unknown, new Moonwell.Objects.Human.Units.Rifleman().AttackType);
+            Assert.Equal(Targets.Alive | Targets.Enemies, new OpenStormBolt().Default.TargetsAllowed[1]);
+            Assert.Equal(AttackType.Normal, new Moonwell.Objects.Human.Units.Footman().Default.AttackType);
+            Assert.Equal(AttackType.Unknown, new Moonwell.Objects.Human.Units.Rifleman().Default.AttackType);
         }
 
         [Fact]
         public void no_standard_in_chain_reads_default()
         {
-            Assert.Equal(0, new Footman().MaxLife);
+            Assert.Equal(0, new Footman().Default.MaxLife);
         }
 
         [Fact]
         public void read_returning_null_reads_default()
         {
             StandardValues.Read = (id, field, level) => null;
-            Assert.Equal(0, new Paladin().MaxLife);
+            Assert.Equal(0, new Paladin().Default.MaxLife);
         }
 
         [Fact]
         public void levels_index_from_one()
         {
-            var levels = new Captain().Damage;
+            var levels = new Captain().Default.Damage;
 
             Assert.Equal(2, levels.Count);
             Assert.Equal(100f, levels[1]);
@@ -502,7 +514,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "uatk" ? (level * 1.5).ToString(CultureInfo.InvariantCulture) : null;
 
-            Assert.Equal(3f, new Paladin().Damage[2]);
+            Assert.Equal(3f, new Paladin().Default.Damage[2]);
         }
 
         [Fact]
@@ -520,7 +532,7 @@ namespace Moonwell.Objects.Tests
         public void set_drops_standard_entries()
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" && level == 0 ? "hfoo,zzzz" : null;
-            var trains = new Paladin().Trains;
+            var trains = new Paladin().Default.Trains;
 
             trains.Set<Arthas>();
 
@@ -585,7 +597,7 @@ namespace Moonwell.Objects.Tests
         [Fact]
         public void list_keeps_order_once()
         {
-            var trains = new Trainer().Trains;
+            var trains = new Trainer().Default.Trains;
 
             Assert.Equal(2, trains.Count);
             Assert.Equal(new[] { typeof(Footman), typeof(Arthas) }, trains.Types);
@@ -600,7 +612,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" && level == 0 ? "hfoo,zzzz,Hpal" : null;
 
-            var trains = new Paladin().Trains;
+            var trains = new Paladin().Default.Trains;
 
             Assert.Equal(3, trains.Count);
             Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Units.Footman), "zzzz", typeof(Moonwell.Objects.Human.Units.Paladin) }, trains.Entries);
@@ -614,7 +626,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" && level == 0 ? "hfoo,zzzz" : null;
 
-            var trains = new Barracks().Trains;
+            var trains = new Barracks().Default.Trains;
 
             Assert.Equal(new object[] { "zzzz", typeof(Arthas) }, trains.Entries);
             Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Units.Footman), "zzzz" }, trains.Standard);
@@ -626,7 +638,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => id == "Hpal" && field == "utra" && level == 1 ? "hfoo" : null;
 
-            var trains = new Paladin().Trains;
+            var trains = new Paladin().Default.Trains;
 
             Assert.Equal(new object[] { typeof(Moonwell.Objects.Human.Units.Footman) }, trains.Entries);
         }
@@ -636,17 +648,17 @@ namespace Moonwell.Objects.Tests
         {
             var unit = new Trainer();
 
-            Assert.True(unit.UpgradesTo.Is<Arthas>());
-            Assert.False(unit.UpgradesTo.Is<Footman>());
-            Assert.Equal(typeof(Arthas), unit.UpgradesTo.Type);
-            Assert.Null(new Footman().UpgradesTo.Type);
+            Assert.True(unit.Default.UpgradesTo.Is<Arthas>());
+            Assert.False(unit.Default.UpgradesTo.Is<Footman>());
+            Assert.Equal(typeof(Arthas), unit.Default.UpgradesTo.Type);
+            Assert.Null(new Footman().Default.UpgradesTo.Type);
         }
 
         [Fact]
         public void values_hold_only_put()
         {
             var plain = new Paladin();
-            Assert.Equal(650, plain.MaxLife);
+            Assert.Equal(650, plain.Default.MaxLife);
             Assert.Empty(plain.Declared);
 
             var arthas = new Arthas();
@@ -660,7 +672,7 @@ namespace Moonwell.Objects.Tests
         [Fact]
         public void set_by_field_id()
         {
-            Assert.Equal(800, new Scholar().MaxLife);
+            Assert.Equal(800, new Scholar().Default.MaxLife);
         }
 
         [Fact]
@@ -670,7 +682,7 @@ namespace Moonwell.Objects.Tests
             uther.Put(2, 1500);
 
             Assert.Equal(1500, uther.Declared["uhpm:2"]);
-            Assert.Equal(900, uther.MaxLife);
+            Assert.Equal(900, uther.Default.MaxLife);
         }
 
         [Fact]
@@ -678,7 +690,7 @@ namespace Moonwell.Objects.Tests
         {
             var captain = new Captain();
 
-            Assert.Same(captain.Damage, captain.Declared["uatk"]);
+            Assert.Same(captain.Default.Damage, captain.Declared["uatk"]);
         }
 
         [Fact]
@@ -723,10 +735,10 @@ namespace Moonwell.Objects.Tests
         [Fact]
         public void beyond_limits_lifts_the_range_and_a_negative()
         {
-            Assert.Equal(600000, new Titan().MaxLife);
-            Assert.Equal(700000, new TitanChild().MaxLife);
+            Assert.Equal(600000, new Titan().Default.MaxLife);
+            Assert.Equal(700000, new TitanChild().Default.MaxLife);
 
-            Assert.Equal(-5f, new NegativeTitan().CollisionSize);
+            Assert.Equal(-5f, new NegativeTitan().Default.CollisionSize);
         }
 
         [Fact]
@@ -768,11 +780,11 @@ namespace Moonwell.Objects.Tests
         public void an_object_list_too_long_fails_at_the_add_that_passes_the_limit()
         {
             var shop = new Shop();
-            Assert.Equal(12, shop.Sells.Count);
+            Assert.Equal(12, shop.Default.Sells.Count);
 
             var error = Assert.Throws<FieldRuleException>(() => shop.AddOneMore());
             Assert.Equal("Shop.Sells is 13 entries; Items Sold (usei) allows at most 12 entries; [BeyondLimits] goes past it", error.Message);
-            Assert.Equal(13, new BigShop().Sells.Count);
+            Assert.Equal(13, new BigShop().Default.Sells.Count);
         }
 
         [Fact]
@@ -790,7 +802,7 @@ namespace Moonwell.Objects.Tests
             Assert.Equal(
                 "LiftedOddAttack.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType",
                 Assert.Throws<FieldRuleException>(() => new LiftedOddAttack()).Message);
-            Assert.Equal(AttackType.Magic, new GoodChoices().AttackType);
+            Assert.Equal(AttackType.Magic, new GoodChoices().Default.AttackType);
         }
 
         [Fact]
@@ -834,7 +846,7 @@ namespace Moonwell.Objects.Tests
             Assert.Equal(
                 "DeepRequirements.RequirementsLevels is \"1,200\"; Requirements - Levels (arqa) allows at most 100 for each number; [BeyondLimits] goes past it",
                 Assert.Throws<FieldRuleException>(() => new DeepRequirements()).Message);
-            Assert.Equal("1,100", new ShallowRequirements().RequirementsLevels);
+            Assert.Equal("1,100", new ShallowRequirements().Default.RequirementsLevels);
         }
 
         [Fact]
@@ -843,13 +855,13 @@ namespace Moonwell.Objects.Tests
             // 0.01f is 0.0099999997... as a double, below the limit 0.01; the value is compared as a float.
             var tree = new TinyTree();
 
-            Assert.Equal(0.01f, tree.Scale);
-            Assert.Equal(100f, tree.MaximumScale);
-            Assert.Equal(new[] { 0.1f, 0.3f }, new FineUnit(FineUnit.Of(0.1f, 0.3f)).Fine.Values);
+            Assert.Equal(0.01f, tree.Default.Scale);
+            Assert.Equal(100f, tree.Default.MaximumScale);
+            Assert.Equal(new[] { 0.1f, 0.3f }, new FineUnit(FineUnit.Of(0.1f, 0.3f)).Default.Fine.Values);
 
             var formula = new FineUnit(FineUnit.Formula(level => level == 1 ? 0.1f : 0.3f));
-            formula.Fine.Resolve(2);
-            Assert.Equal(new[] { 0.1f, 0.3f }, formula.Fine.Values);
+            formula.Default.Fine.Resolve(2);
+            Assert.Equal(new[] { 0.1f, 0.3f }, formula.Default.Fine.Values);
         }
 
         [Fact]
@@ -871,7 +883,7 @@ namespace Moonwell.Objects.Tests
         {
             StandardValues.Read = (id, field, level) => field == "uhpm" ? "999999" : null;
 
-            Assert.Equal(999999, new Moonwell.Objects.Human.Units.Footman().MaxLife);
+            Assert.Equal(999999, new Moonwell.Objects.Human.Units.Footman().Default.MaxLife);
         }
 
         [Theory]

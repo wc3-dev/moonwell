@@ -28,7 +28,7 @@ public class StaticWriteTests
                         Count++;
                         Registry.Next += 2;
                         (Total, Other) = (1, 2);
-                        Name = "Mage " + Count;
+                        Default.Name = "Mage " + Count;
                     }
                 }
 
@@ -36,7 +36,7 @@ public class StaticWriteTests
                 {
                     public Knight()
                     {
-                        Name = "Knight " + Registry.Next + Mage.Total;
+                        Default.Name = "Knight " + Registry.Next + Mage.Total;
                     }
                 }
             }
@@ -84,7 +84,7 @@ public class StaticWriteTests
                         total++;
                         this.total = 2;
                         Ids.Add(this);
-                        Read = "" + MaxLife;
+                        Read = "" + Default.MaxLife;
                         Ticks++;
                         later = () => Count++;
                         void Bump() { Ticks++; }

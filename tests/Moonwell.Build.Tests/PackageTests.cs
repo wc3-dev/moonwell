@@ -590,7 +590,7 @@ namespace Moonwell.Build.Tests
             var script = File.ReadAllText(Path.Combine(map, "build", "Keep", "war3map.lua"));
             Assert.Contains("[\"Keep.Heroes.Champion\"]", script);
 
-            // The Champion is a Paladin whose MaxLife = MaxLife + 200 starts him at 850: his base field is that less his 22 strength's 550.
+            // The Champion is a Paladin whose Default.MaxLife += 200 starts him at 850: his base field is that less his 22 strength's 550.
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(map, "build", "Keep", "war3map.w3u")), System.Text.Encoding.UTF8);
             var champion = Assert.Single(reader.ReadUnitObjectData().NewUnits);
             Assert.Equal(300, Assert.Single(champion.Modifications, one => one.Id == BitConverter.ToInt32(System.Text.Encoding.ASCII.GetBytes("uhpm"), 0)).Value);

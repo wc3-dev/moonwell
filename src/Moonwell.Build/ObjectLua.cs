@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
@@ -15,8 +16,8 @@ namespace Moonwell.Build
     public static class ObjectLua
     {
         private const string FieldAttributeName = "Moonwell.Objects.FieldAttribute";
-        private const string SharedFieldAttributeName = "Moonwell.Objects.SharedFieldAttribute";
         private const string RuntimeAssemblyName = "Moonwell";
+        private const BindingFlags AllMembers = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         // The library's last line: a statement, not a comment, so that a release build keeps it. The compiled code is after it.
         private const string LibraryEnd = "local endOfMoonwellObjects = true";
         private const string ObjectsNamespace = "Moonwell.Objects";
@@ -30,24 +31,25 @@ namespace Moonwell.Build
 
         private static readonly Regex Getter = new Regex("\\bget[A-Za-z_][A-Za-z0-9_]*", RegexOptions.CultureInvariant);
 
-        // The hooks a kind base overrides, which the core's shared members call for an object with no handle: its stub has them,
-        // so that CSharp.lua calls them on the object, and the library writes them.
-        private static readonly string[] Hooks = { "DeclaredValue", "Declare" };
-
-        // The classes whose Default, or Default<T>(), gives a type's default object.
+        // The classes whose Default, TypeDefault or DefaultOf<T>() gives a type's default object, and the members that do.
         private static readonly HashSet<string> DefaultOwners = new HashSet<string>(StringComparer.Ordinal)
         {
             "Moonwell.Unit", "Moonwell.Hero", "Moonwell.Item", "Moonwell.Widget",
             "Moonwell.Objects.StandardUnit", "Moonwell.Objects.StandardHero", "Moonwell.Objects.StandardItem",
         };
 
-        // The kinds whose types have a default object, each with the kind base that carries its shared fields and the core
-        // classes whose members are their live values.
+        // The fields of a hero's attributes, which a unit's Default has no member for.
+        private static readonly HashSet<string> HeroAttributes = new HashSet<string>(StringComparer.Ordinal) { "ustr", "uagi", "uint" };
+
+        private static readonly HashSet<string> DefaultMembers = new HashSet<string>(StringComparer.Ordinal) { "get_Default", "get_TypeDefault", "DefaultOf" };
+
+        // The kinds whose types have a default object, each with the kind base that carries its shared fields and the classes
+        // whose members read them: the default objects, the live members of the core, and the Fields of the kind bases (a hero is a unit).
         private static readonly (string Kind, string KindBase, string[] Owners)[] TypeKinds =
         {
-            ("unit", "Moonwell.Objects.StandardUnit", new[] { "Moonwell.Unit" }),
-            ("hero", "Moonwell.Objects.StandardHero", new[] { "Moonwell.Unit", "Moonwell.Hero" }),
-            ("item", "Moonwell.Objects.StandardItem", new[] { "Moonwell.Item" }),
+            ("unit", "Moonwell.Objects.StandardUnit", new[] { "Moonwell.UnitDefault", "Moonwell.Unit", "Moonwell.Objects.StandardUnit+Fields", "Moonwell.Objects.StandardHero+Fields" }),
+            ("hero", "Moonwell.Objects.StandardHero", new[] { "Moonwell.UnitDefault", "Moonwell.HeroDefault", "Moonwell.Unit", "Moonwell.Hero", "Moonwell.Objects.StandardUnit+Fields", "Moonwell.Objects.StandardHero+Fields" }),
+            ("item", "Moonwell.Objects.StandardItem", new[] { "Moonwell.ItemDefault", "Moonwell.Item", "Moonwell.Objects.StandardItem+Fields" }),
         };
 
         /// <summary>
@@ -190,6 +192,12 @@ namespace Moonwell.Build
         // A type of Moonwell.Objects the map uses: a class of a kind is stubbed, and the enums and ignored types it names come with it.
         private static void Use(Type type, List<Type> starts, HashSet<Type> enums, HashSet<Type> ignored)
         {
+            // The Fields of a class, the type of its Default, is stubbed with the class.
+            if (type.IsNested && type.Name == "Fields" && type.DeclaringType != null)
+            {
+                Use(type.DeclaringType, starts, enums, ignored);
+            }
+
             if (IsKindBase(type) || Declarations.KindBaseOf(type) != null)
             {
                 starts.Add(type);
@@ -474,14 +482,37 @@ namespace Moonwell.Build
         /// fields whose live members' getters the map's assembly, or a library of its own, names. Empty when they name no
         /// <c>Default</c> nor <c>Default&lt;T&gt;()</c>, so that a map that never reads one gets no table of the types' values.
         /// </summary>
-        /// <param name="objects">The map's copy of <c>Moonwell.Objects</c>, whose kind bases carry the shared fields.</param>
+        /// <param name="map">The map assembly, whose methods are read.</param>
+        /// <param name="objects">The map's copy of <c>Moonwell.Objects</c>.</param>
         /// <param name="assemblyPath">The map assembly's file, whose metadata holds the member references.</param>
         /// <returns>The field ids of each kind that has any, in ordinal order.</returns>
-        internal static IReadOnlyDictionary<string, IReadOnlyList<string>> TypeFields(Assembly objects, string assemblyPath)
+        internal static IReadOnlyDictionary<string, IReadOnlyList<string>> TypeFields(Assembly map, Assembly objects, string assemblyPath)
         {
             var getters = new HashSet<string>(StringComparer.Ordinal);
             var readsDefault = false;
-            foreach (var path in CompiledFiles.MapAssemblies(assemblyPath))
+
+            // The map's own methods, but the constructors of its object classes: a class's constructor sets and reads its own Default,
+            // which is the class's values, not a type's.
+            foreach (var type in map.GetTypes())
+            {
+                foreach (var method in type.GetMethods(AllMembers).Concat<MethodBase>(type.GetConstructors(AllMembers)))
+                {
+                    var declares = SetterScan.Declares(method);
+                    foreach (var (code, token) in SetterScan.Instructions(method))
+                    {
+                        if ((code != OpCodes.Call && code != OpCodes.Callvirt) || SetterScan.Resolve(method, token) is not { DeclaringType: { } owner } target)
+                        {
+                            continue;
+                        }
+
+                        var parent = (owner.IsGenericType ? owner.GetGenericTypeDefinition() : owner).FullName!;
+                        Note(parent, target.Name, declares, getters, ref readsDefault);
+                    }
+                }
+            }
+
+            // A library of the map's own declares no object class.
+            foreach (var path in CompiledFiles.MapAssemblies(assemblyPath).Skip(1))
             {
                 using var pe = new PEReader(new MemoryStream(File.ReadAllBytes(path)));
                 var reader = pe.GetMetadataReader();
@@ -495,16 +526,9 @@ namespace Moonwell.Build
 
                     var parentHandle = (TypeReferenceHandle)member.Parent;
                     var parent = TypeNameIn(reader, parentHandle, RuntimeAssemblyName) ?? TypeNameIn(reader, parentHandle, Declarations.ObjectsAssemblyName);
-                    if (parent == null)
+                    if (parent != null)
                     {
-                        continue;
-                    }
-
-                    var name = reader.GetString(member.Name);
-                    readsDefault |= DefaultOwners.Contains(parent) && (name == "get_Default" || name == "Default");
-                    if (name.StartsWith("get_", StringComparison.Ordinal))
-                    {
-                        getters.Add(parent + "." + name.Substring(4));
+                        Note(parent, reader.GetString(member.Name), false, getters, ref readsDefault);
                     }
                 }
             }
@@ -517,7 +541,7 @@ namespace Moonwell.Build
 
             foreach (var (kind, kindBase, owners) in TypeKinds)
             {
-                var read = SharedFieldsOf(objects.GetType(kindBase, true)!)
+                var read = SharedFieldsOf(kind)
                     .Where(field => owners.Any(owner => getters.Contains(owner + "." + field.Property)))
                     .Select(field => field.FieldId)
                     .ToList();
@@ -528,6 +552,20 @@ namespace Moonwell.Build
             }
 
             return fields;
+        }
+
+        // A call of a member of a type: a getter is a field read, and one of the members that give a default object is a read of one.
+        private static void Note(string owner, string name, bool declares, HashSet<string> getters, ref bool readsDefault)
+        {
+            if (!declares)
+            {
+                readsDefault |= DefaultOwners.Contains(owner) && DefaultMembers.Contains(name);
+            }
+
+            if (name.StartsWith("get_", StringComparison.Ordinal))
+            {
+                getters.Add(owner + "." + name.Substring(4));
+            }
         }
 
         // The changes the map's World Editor makes to standard types, by id, but to those a class of the map's has the id of: the
@@ -766,29 +804,42 @@ namespace Moonwell.Build
                 ObjectStubs.AddEnums(type, names, enums);
             }
 
-            var shared = inObjects ? SharedFieldsOf(type) : Array.Empty<UsedField>();
-            IReadOnlySet<string> stubbed = shared.Count > 0 ? new HashSet<string>(names.Concat(Hooks), StringComparer.Ordinal) : names;
+            var kind = Declarations.KindOfBase[kindBase.FullName!];
+
+            // The class's own Fields, the type of its Default, and the names the map's assembly gives of it.
+            var fields = inObjects ? type.GetNestedType("Fields", BindingFlags.Public | BindingFlags.DeclaredOnly) : null;
+            IReadOnlySet<string> fieldNames = members.TryGetValue(name + ".Fields", out var named) ? named : new HashSet<string>();
+            if (fields != null)
+            {
+                ObjectStubs.AddEnums(fields, fieldNames, enums);
+            }
+
+            var shared = inObjects && type == kindBase ? SharedFieldsOf(kind) : Array.Empty<UsedField>();
             used.Add(new UsedClass(
                 name,
                 MapClasses.Describe(type.BaseType!),
-                Declarations.KindOfBase[kindBase.FullName!],
+                kind,
                 Declarations.StandardIdOf(type),
                 inObjects,
-                inObjects ? FieldsOf(type, names) : Array.Empty<UsedField>(),
+                fields != null ? FieldsOf(fields, fieldNames) : Array.Empty<UsedField>(),
                 inObjects ? ObjectStubs.Methods(type, names) : Array.Empty<UsedMethod>(),
-                inObjects ? ObjectStubs.Class(type, stubbed) : string.Empty,
+                inObjects ? ObjectStubs.Class(type, names, fieldNames) : string.Empty,
                 shared,
-                !inObjects && type.GetCustomAttributesData().Any(data => data.AttributeType.FullName == "Moonwell.PooledAttribute")));
+                !inObjects && type.GetCustomAttributesData().Any(data => data.AttributeType.FullName == "Moonwell.PooledAttribute"),
+                fields != null ? ObjectStubs.Methods(fields, fieldNames) : Array.Empty<UsedMethod>()));
         }
 
-        // The shared fields a class itself carries ([SharedField] on a kind base), each by its live member, in id order.
-        private static IReadOnlyList<UsedField> SharedFieldsOf(Type type)
+        // The shared fields of a kind (SharedFields), each by its live member's name, in id order. A hero has the unit's and its attributes.
+        private static IReadOnlyList<UsedField> SharedFieldsOf(string kind)
         {
-            return type.GetCustomAttributesData()
-                .Where(data => data.AttributeType.FullName == SharedFieldAttributeName)
-                .Select(data => new UsedField((string)data.ConstructorArguments[1].Value!, (string)data.ConstructorArguments[0].Value!, "value"))
-                .OrderBy(field => field.FieldId, StringComparer.Ordinal)
-                .ToList();
+            var shared = kind switch
+            {
+                "unit" or "hero" => Moonwell.GameData.SharedFields.Of(Moonwell.GameData.Kind.Unit),
+                "item" => Moonwell.GameData.SharedFields.Of(Moonwell.GameData.Kind.Item),
+                "destructable" => Moonwell.GameData.SharedFields.Of(Moonwell.GameData.Kind.Destructable),
+                _ => new Dictionary<string, string>(),
+            };
+            return shared.Where(entry => kind != "unit" || !HeroAttributes.Contains(entry.Key)).Select(entry => new UsedField(entry.Value, entry.Key, "value")).OrderBy(field => field.FieldId, StringComparer.Ordinal).ToList();
         }
 
         // The reflection name of a type a reference names in an assembly, such as Moonwell.Objects (a nested type after a +); null
@@ -864,24 +915,41 @@ namespace Moonwell.Build
             text.Append("      end");
             foreach (var method in one.Methods)
             {
-                text.Append(",\n      ").Append(method.LuaName).Append(method.Void ? " = nothing" : " = none");
+                // DefaultOf<T>() takes the class as its first argument, as CSharp.lua passes a method's type arguments.
+                text.Append(",\n      ").Append(method.LuaName).Append(method.Void ? " = nothing" : method.LuaName.StartsWith("DefaultOf", StringComparison.Ordinal) ? " = function (class) return MoonwellDefault(class) end" : " = none");
             }
 
-            foreach (var field in one.Fields)
+            // The class's Default: its getters read the class's values (MoonwellField in moonwell.lua) and its setters and methods do nothing,
+            // as the values are written into the object files. MoonwellDefault finds the table in the class or the first class under it.
+            if (one.Fields.Count > 0 || (one.FieldMethods?.Count ?? 0) > 0)
             {
-                text.Append(",\n      get").Append(field.Property).Append(" = function (this) return MoonwellField(this, ")
-                    .Append(Quote(field.FieldId)).Append(", ").Append(Quote(field.Access)).Append(") end");
-                if (field.Access is "value" or "levels")
+                text.Append(",\n      MoonwellFields = {");
+                var separator = "\n";
+                foreach (var method in one.FieldMethods ?? Array.Empty<UsedMethod>())
                 {
-                    text.Append(",\n      set").Append(field.Property).Append(" = nothing");
+                    text.Append(separator).Append("        ").Append(method.LuaName).Append(method.Void ? " = nothing" : " = none");
+                    separator = ",\n";
                 }
+
+                foreach (var field in one.Fields)
+                {
+                    text.Append(separator).Append("        get").Append(field.Property).Append(" = function (this) return MoonwellField(this, ")
+                        .Append(Quote(field.FieldId)).Append(", ").Append(Quote(field.Access)).Append(") end");
+                    separator = ",\n";
+                    if (field.Access is "value" or "levels")
+                    {
+                        text.Append(",\n        set").Append(field.Property).Append(" = nothing");
+                    }
+                }
+
+                text.Append("\n      }");
             }
 
-            // A kind base's hooks: a shared member with no handle reads the class's value and puts nothing, as a field's accessors do.
-            if (one.Shared.Count > 0)
+            // A unit's or an item's default object, which the core reads where the type has a class of the map's: the class's.
+            if (one.Shared.Count > 0 && one.Kind is "unit" or "hero" or "item")
             {
-                text.Append(",\n      DeclaredValue = function (this, field, T) return MoonwellField(this, field, \"value\") end");
-                text.Append(",\n      Declare = nothing");
+                text.Append(",\n      MoonwellKind = \"").Append(one.Kind == "hero" ? "HeroDefault" : one.Kind == "item" ? "ItemDefault" : "UnitDefault").Append("\"");
+                text.Append(",\n      DeclaredDefault = function (this) return MoonwellDefault(getmetatable(this)) end");
             }
 
             text.Append("\n    }\n");

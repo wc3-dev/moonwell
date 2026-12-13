@@ -36,7 +36,7 @@ namespace BuildTimeFixture
     {
         public Lumberjack()
         {
-            GoldCost = 50 + Data.Trees.Arena.Count;
+            Default.GoldCost = 50 + Data.Trees.Arena.Count;
         }
     }
 }

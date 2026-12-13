@@ -4,7 +4,7 @@ using Moonwell.Objects;
 namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
-/// MW0009 on one value for every level (<c>Cooldown = 3900f;</c>, the implicit conversion to <c>Levels&lt;T&gt;</c>): the build
+/// MW0009 on one value for every level (<c>Default.Cooldown = 3900f;</c>, the implicit conversion to <c>Levels&lt;T&gt;</c>): the build
 /// checks it at each level when it counts the levels, so the text is the one it gives at level 1.
 /// </summary>
 public class FieldRulesEveryLevelTests
@@ -20,7 +20,7 @@ public class FieldRulesEveryLevelTests
     {
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 1 is 3900; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages("Cooldown = 3900f;"));
+            Messages("Default.Cooldown = 3900f;"));
     }
 
     [Fact]
@@ -28,19 +28,19 @@ public class FieldRulesEveryLevelTests
     {
         Assert.Equal(
             new[] { "Bolt.Cooldown at level 1 is 4000; Cooldown (acdn) allows 0 to 3600; [BeyondLimits] goes past it" },
-            Messages("Cooldown = 4000;"));
+            Messages("Default.Cooldown = 4000;"));
     }
 
     [Fact]
     public void one_value_for_every_level_within_range_is_not_reported()
     {
-        Assert.Empty(Messages("Cooldown = 5f;"));
+        Assert.Empty(Messages("Default.Cooldown = 5f;"));
     }
 
     [Theory]
-    [InlineData("Cooldown = 3900f;")]
-    [InlineData("Cooldown = -1f;")]
-    [InlineData("Cooldown = 4000;")]
+    [InlineData("Default.Cooldown = 3900f;")]
+    [InlineData("Default.Cooldown = -1f;")]
+    [InlineData("Default.Cooldown = 4000;")]
     public void the_text_is_the_one_the_build_gives_when_it_counts_the_levels(string statement)
     {
         var bolt = Activator.CreateInstance(MapCode.Load(Source(statement)).GetType("Map.Bolt")!)!;

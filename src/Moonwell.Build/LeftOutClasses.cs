@@ -21,13 +21,6 @@ namespace Moonwell.Build
     {
         private const string Ignore = "/// @CSharpLua.Ignore";
 
-        // The classes of the runtime whose members a kind base's shared fields are (MaxLife, Name): with no handle, as while a
-        // class is declared, their setters declare, which does nothing in the game, and their getters read the class's values.
-        private static readonly HashSet<string> SharedOwners = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "Moonwell.Unit", "Moonwell.Hero", "Moonwell.Item", "Moonwell.Destructable",
-        };
-
         // The library's types whose calls a constructor may make and do nothing else: text and numbers, and the copy of an array's
         // values into it (RuntimeHelpers.InitializeArray, which Levels(1f, 2f, 3f) compiles to).
         private static readonly HashSet<string> PureLibraryTypes = new HashSet<string>(StringComparer.Ordinal)
@@ -44,15 +37,14 @@ namespace Moonwell.Build
         /// <summary>
         /// The declared classes of the map's assembly that CSharp.lua may leave out, each with the full name of the class it inherits:
         /// a class at the top of a namespace, not generic, that no class of the map inherits, whose only member is one constructor
-        /// with no parameters, and whose constructor calls only <c>Moonwell.Objects</c>, the shared fields' live members of the
-        /// runtime (<see cref="SharedOwners"/>) and its base's constructor. A constructor that does anything else, such as adding a
+        /// with no parameters, and whose constructor calls only <c>Moonwell.Objects</c> (its <c>Default</c> and the fields on it) and its
+        /// base's constructor. A constructor that does anything else, such as adding a
         /// component, calling the map's own code or a lambda, or setting a static field, runs in the game, so its class is compiled.
         /// </summary>
         /// <param name="assemblyPath">The map's assembly.</param>
         /// <param name="declared">The declared objects (their <see cref="DeclaredObject.ClassName"/> is the class's full name).</param>
-        /// <param name="used">The used classes, whose kind bases carry the shared fields.</param>
         /// <returns>The full name of each class that may be left out, and of its base.</returns>
-        public static IReadOnlyDictionary<string, string> Find(string assemblyPath, IReadOnlyList<DeclaredObject> declared, IReadOnlyList<UsedClass> used)
+        public static IReadOnlyDictionary<string, string> Find(string assemblyPath, IReadOnlyList<DeclaredObject> declared)
         {
             var found = new Dictionary<string, string>(StringComparer.Ordinal);
             if (declared.Count == 0)
@@ -61,7 +53,6 @@ namespace Moonwell.Build
             }
 
             var names = declared.Select(one => one.ClassName).ToHashSet(StringComparer.Ordinal);
-            var shared = used.SelectMany(one => one.Shared).Select(field => field.Property).ToHashSet(StringComparer.Ordinal);
             using var pe = new PEReader(new MemoryStream(File.ReadAllBytes(assemblyPath)));
             var reader = pe.GetMetadataReader();
 
@@ -93,7 +84,7 @@ namespace Moonwell.Build
                 }
 
                 var baseName = BaseName(reader, type.BaseType);
-                if (baseName == null || !IsLuaName(baseName) || !OnlyConstructs(reader, pe, type, shared))
+                if (baseName == null || !IsLuaName(baseName) || !OnlyConstructs(reader, pe, type))
                 {
                     continue;
                 }
@@ -253,7 +244,7 @@ namespace Moonwell.Build
         }
 
         // Whether a type's only member is a constructor with no parameters whose calls are all ones that do nothing in the game.
-        private static bool OnlyConstructs(MetadataReader reader, PEReader pe, TypeDefinition type, IReadOnlySet<string> shared)
+        private static bool OnlyConstructs(MetadataReader reader, PEReader pe, TypeDefinition type)
         {
             if (type.GetFields().Count > 0 || type.GetProperties().Count > 0 || type.GetEvents().Count > 0 || type.GetNestedTypes().Length > 0
                 || type.GetInterfaceImplementations().Count > 0 || type.GetMethods().Count != 1)
@@ -275,7 +266,7 @@ namespace Moonwell.Build
                 var opCode = SetterScan.OpCodesByValue[code == 0xFE ? unchecked((short)(0xFE00 | il[position++])) : code];
                 // A token (typeof, an array's data for InitializeArray) is no code that runs; a call or a field may be.
                 if (opCode.OperandType is OperandType.InlineMethod or OperandType.InlineField
-                    && !Allowed(reader, MetadataTokens.EntityHandle(BitConverter.ToInt32(il, position)), type, shared))
+                    && !Allowed(reader, MetadataTokens.EntityHandle(BitConverter.ToInt32(il, position)), type))
                 {
                     return false;
                 }
@@ -292,12 +283,12 @@ namespace Moonwell.Build
         }
 
         // Whether a constructor may call, read or take this method, field or type and still do nothing in the game.
-        private static bool Allowed(MetadataReader reader, EntityHandle handle, TypeDefinition type, IReadOnlySet<string> shared)
+        private static bool Allowed(MetadataReader reader, EntityHandle handle, TypeDefinition type)
         {
             switch (handle.Kind)
             {
                 case HandleKind.MethodSpecification:
-                    return Allowed(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, type, shared);
+                    return Allowed(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, type);
                 case HandleKind.MethodDefinition:
                 {
                     // The map's own code runs in the game, but for the constructor of its base when that is a class of the map's.
@@ -320,8 +311,7 @@ namespace Moonwell.Build
                         return owner.Type != "System.Runtime.CompilerServices.RuntimeHelpers" || name == "InitializeArray";
                     }
 
-                    return owner.Assembly == "Moonwell" && owner.Type != null && SharedOwners.Contains(owner.Type) && member.GetKind() == MemberReferenceKind.Method
-                        && (name.StartsWith("get_", StringComparison.Ordinal) || name.StartsWith("set_", StringComparison.Ordinal)) && shared.Contains(name.Substring(4));
+                    return false;
                 }
 
                 default:

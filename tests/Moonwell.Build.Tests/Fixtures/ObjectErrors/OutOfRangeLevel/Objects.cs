@@ -10,7 +10,7 @@ namespace OutOfRangeLevel
     {
         public Bolt()
         {
-            Cooldown = PerLevel(level => 1300f * level);
+            Default.Cooldown = PerLevel(level => 1300f * level);
         }
     }
 }

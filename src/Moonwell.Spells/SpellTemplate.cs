@@ -16,10 +16,10 @@ namespace Moonwell.Spells
         protected SpellTemplate()
         {
 #if !MOONWELL_LUA
-            Options = ChannelFlags.Visible;
-            FollowThroughTime = 0.0f;
-            ButtonPositionNormalX = 0;
-            ButtonPositionNormalY = 2;
+            Default.Options = ChannelFlags.Visible;
+            Default.FollowThroughTime = 0.0f;
+            Default.ButtonPositionNormalX = 0;
+            Default.ButtonPositionNormalY = 2;
 #endif
         }
 

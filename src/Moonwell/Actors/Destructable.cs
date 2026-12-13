@@ -74,30 +74,6 @@ namespace Moonwell
         /// <summary>The id of the type whose declared values the destructable reads: its type id, else, while its constructor runs, the id its class is registered with, else 0.</summary>
         internal int DeclaredTypeId => TypeId != 0 ? TypeId : ObjectTypes.IdOfClass(this);
 
-        /// <summary>The value the destructable's type declares for a field, which a shared member reads when the destructable has no handle (in its constructor). Here, the value the build wrote for the map; the standard classes read their own declared values on .NET.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual T DeclaredValue<T>(string field)
-        {
-            // The build has no world; the classes it reads override this.
-#if MOONWELL_LUA
-            if (Runtime.World == null)
-#else
-            if (!Runtime.HasWorld)
-#endif
-            {
-                return default(T)!;
-            }
-
-            var value = Runtime.World.TypeValue(DeclaredTypeId, field);
-            return value == null ? default(T)! : (T)value;
-        }
-
-        /// <summary>Declares the value of a field for the destructable's class, which a shared member does when it is set with no handle. Here, nothing: in the game the values are the build's; the standard classes keep them on .NET.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual void Declare(string field, object value)
-        {
-        }
-
         /// <summary>Whether a getter that read 0 read it from a destructable the game has removed: the game gives 0 for everything then, and the type id 0, before the sweep finds it. The getter then keeps the last value instead of the 0.</summary>
         internal bool RemovedByGame()
         {
@@ -144,7 +120,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The most life the destructable can have, which the game keeps as a whole number (80.7 is 81). A full destructable stays full, and one above a lower most falls to it. Once the game has removed it, the last value read or set, and setting does nothing. In a declared class's constructor, the most life every destructable of the class starts with (bhps).</summary>
+        /// <summary>The most life the destructable can have, which the game keeps as a whole number (80.7 is 81). A full destructable stays full, and one above a lower most falls to it. Once the game has removed it, the last value read or set, and setting does nothing. A destructable with no handle reads 0; the most life its type declares is on its Default.</summary>
         [LocalSafe]
         public float MaxLife
         {
@@ -152,7 +128,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<float>("bhps");
+                    return lastMaxLife;
                 }
 
                 if (IsGone)
@@ -181,7 +157,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("bhps", value);
                     return;
                 }
 
@@ -488,7 +463,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The name of the destructable's type, without World Editor's suffix ("Long Stone Bridge"). The game gives it in each player's language, so it is read only inside Local.For. Empty once it is gone. In a declared class's constructor, the name of the class's type (bnam), the same on every machine; the game has no way to rename one destructable.</summary>
+        /// <summary>The name of the destructable's type, without World Editor's suffix ("Long Stone Bridge"). The game gives it in each player's language, so it is read only inside Local.For. Empty once it is gone. The game has no way to rename one destructable. One with no handle reads empty; the name its type declares is on its Default.</summary>
         public string Name
         {
             [MachineLocal]
@@ -496,18 +471,10 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<string>("bnam") ?? string.Empty;
+                    return string.Empty;
                 }
 
                 return IsGone ? string.Empty : Runtime.World.DestructableNameOf(Handle);
-            }
-
-            protected set
-            {
-                if (Handle == null)
-                {
-                    Declare("bnam", value);
-                }
             }
         }
 

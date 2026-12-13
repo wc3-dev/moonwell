@@ -204,39 +204,31 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The default object of the unit's type, as Unreal's class default object: the values its class declares (a type no class of the map's declares, its values as World Editor made them, standard where World Editor left them), the same whatever this unit's are now and once it is gone. One per type, shared by its units, with no handle; it is gone, so its live actions do nothing. A unit that has morphed keeps the default object of the type it came in as, as it keeps its class.</summary>
+        /// <summary>The default of the unit's type, as Unreal's class default object: the values its class declares (a type no class of the map's declares, its values as World Editor made them, standard where World Editor left them), the same whatever this unit's are now and once it is gone. Values only, not a unit: the unit's own members are always the unit's. One per type, shared by its units. A unit that has morphed keeps the default of the type it came in as, as it keeps its class. For a class of Moonwell.Objects, its kind base types it with every field of the kind (<c>StandardUnit.Fields</c>), which the class's constructor sets.</summary>
         [LocalSafe]
-        public Unit Default => ObjectTypes.DefaultOf(this, firstTypeId != 0 ? firstTypeId : DeclaredTypeId);
+        public UnitDefault Default => ObjectTypes.DefaultOf(this, firstTypeId != 0 ? firstTypeId : DeclaredTypeId);
 
-        /// <summary>The default object of the unit's type now, as TypeId reads it: after a morph or a building's upgrade, the new type's, where Default keeps the type the unit came in as. The new type's default is the object of the class the map registered for it, or a standard one, and not necessarily of this unit's class. Once the game has removed the unit, the default object of the type it last had.</summary>
+        /// <summary>The default of the unit's type now, as TypeId reads it: after a morph or a building's upgrade, the new type's, where Default keeps the type the unit came in as. The new type's default is the one of the class the map registered for it, or a standard one, and not necessarily of this unit's class. Once the game has removed the unit, the default of the type it last had.</summary>
         [LocalSafe]
-        public Unit TypeDefault => ObjectTypes.DefaultOf(this, DeclaredTypeId);
+        public UnitDefault TypeDefault => ObjectTypes.DefaultOf(this, DeclaredTypeId);
+
+        /// <summary>The default of a unit's type as <c>Unit.DefaultOf&lt;Champion&gt;()</c> gives it: the values the class declares, the same as the Default of each of its units. One per class, made on first use by the class's maker; the class's constructor runs once, on an object that is not kept. A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
+        [LocalSafe]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        public static UnitDefault DefaultOf<T>()
+            where T : Unit, new()
+        {
+            return (UnitDefault)ObjectTypes.DefaultOf<T>();
+        }
 
         /// <summary>The id of the type whose declared values the unit reads: its type id, else, while its constructor runs, the id its class is registered with, else 0.</summary>
         internal int DeclaredTypeId => TypeId != 0 ? TypeId : ObjectTypes.IdOfClass(this);
 
-        /// <summary>The value the unit's type declares for a field, which a shared member reads when the unit has no handle (in its constructor, and on a default object). Here, the value the build wrote for the map; the standard classes read their own declared values on .NET.</summary>
+        /// <summary>The default a class of Moonwell.Objects gives, which its kind base overrides; null for any other class, whose default is read from the type id. Not for a map's code.</summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual T DeclaredValue<T>(string field)
+        protected internal virtual UnitDefault? DeclaredDefault()
         {
-            // The build has no world; the classes it reads override this.
-#if MOONWELL_LUA
-            if (Runtime.World == null)
-#else
-            if (!Runtime.HasWorld)
-#endif
-            {
-                return default(T)!;
-            }
-
-            var value = Runtime.World.TypeValue(DeclaredTypeId, field);
-            return value == null ? default(T)! : (T)value;
-        }
-
-        /// <summary>Declares the value of a field for the unit's class, which a shared member does when it is set with no handle. Here, nothing: in the game the values are the build's; the standard classes keep them on .NET.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected virtual void Declare(string field, object value)
-        {
+            return null;
         }
 
         /// <summary>Adds a unit classification (UnitAddType), such as <see cref="UnitKind.Summoned"/> or <see cref="UnitKind.Worker"/>. Does nothing once the unit is gone.</summary>

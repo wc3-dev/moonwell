@@ -10,7 +10,8 @@ a member its package does not have (CS0103, CS1061).
 - [The project](#the-project)
 - [The map's settings](#the-maps-settings)
 - [Objects](#objects): [Turning](#turning), [Setup that classes share](#setup-that-classes-share),
-  [The default object and the name](#the-default-object-and-the-name)
+  [The default object and the name](#the-default-object-and-the-name), [What a member means](#what-a-member-means),
+  [Migrating from 0.42.0](#migrating-from-0420)
 - [Components and reactions](#components-and-reactions)
 - [Units, heroes and items](#units-heroes-and-items)
 - [Placed things](#placed-things)
@@ -445,8 +446,8 @@ from `Moonwell.Objects`, by race and kind: `Human.Units.Paladin`, `Human.Abiliti
 World Editor lists without an editor suffix keeps it and the others get their id added: `Orc.Abilities.Shockwave` is
 the Tauren Chieftain's, `Orc.Abilities.ShockwaveAOs2` Cairne's. Campaign units that share a name all get their id
 (`ArthasHart`, `ArthasUear`). A class's hover shows its name, editor suffix and id: "Shockwave (Cairne), AOs2."
-Its constructor changes fields; a field it does not change keeps its base's value, and a value it sets that is the base's
-is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
+Its constructor sets fields on `Default`; a field it does not set keeps its base's value, and a value it sets that is the
+base's is not written. A value the game reads differently from the base's is written: a choice the base leaves empty (the game
 reads an empty weapon type as none, not as `WeaponType.Normal`), a field the map's data set has no value for (it reads
 0, false or none, not the base tables' value), and a value that is the base's in one graphics mode but another in
 another (a Footman's run speed in Classic). Every new object
@@ -470,29 +471,33 @@ public sealed class Champion : Human.Units.Paladin
 {
     public Champion()
     {
-        Name = "Champion";
-        MaxLife = MaxLife + 200;
-        HeroAbilities.Replace<Human.Abilities.HolyLight, Smite>();
+        Default.Name = "Champion";
+        Default.MaxLife += 200;
+        Default.HeroAbilities.Replace<Human.Abilities.HolyLight, Smite>();
         Components.Add(new KillCounter());
     }
 }
 ```
 
+The class's own members are the object's, live values and the object's code; the values it declares are on `Default`
+([What a member means](#what-a-member-means)). `Components.Add(new KillCounter())` is no field: it adds a component to
+each unit of the class.
+
 - A field's hover in the editor gives World Editor's label, its id and what it allows:
   `Acquisition Range (uacq), 0 to 20000.`
 - A field with levels takes `Levels(75f, 150f, 225f)`, one value for each level (another count fails the build),
   `PerLevel(level => ...)` to compute each level, or one value for every level: an upgrade's
-  `Name = "Sharpened Blades"`. Raising an ability's `LevelCount` past the game's writes every level you give; a field
+  `Default.Name = "Sharpened Blades"`. Raising an ability's `LevelCount` past the game's writes every level you give; a field
   you leave keeps the game's own data there (a Storm Bolt of 6 levels deals 325 at levels 4 to 6, its table's 4th
   level), and reads so.
 - A field World Editor offers a list of values for holds an enum of them, named as the game's data spells them, or
   from World Editor's label where the data has a code, which stays in the hover (`WeaponType.MissileSplash`,
-  `UpgradeEffect.HitPointBonus`): `AttackType = AttackType.Magic`. One that takes several, such as the targets, holds flags:
-  `Attack1TargetsAllowed = Targets.Air | Targets.Ground`. A flags field of 0 has none of them; `Targets.None` is
+  `UpgradeEffect.HitPointBonus`): `Default.AttackType = AttackType.Magic`. One that takes several, such as the targets, holds flags:
+  `Default.Attack1TargetsAllowed = Targets.Air | Targets.Ground`. A flags field of 0 has none of them; `Targets.None` is
   World Editor's target "none", a value of its own. The numbers are Moonwell's, in World Editor's order, not the
   natives' (JASS's `ATTACK_TYPE_MAGIC` is 4, `AttackType.Magic` is 6): never cast one to or from a native's value.
-  The placement fields are the exception, named as World Editor shows them: `PlacementRequires =
-  PathingRequire.Buildable`, `PlacementPreventedBy = PathingPrevent.Unblighted`. The game stores each as its opposite
+  The placement fields are the exception, named as World Editor shows them: `Default.PlacementRequires =
+  PathingRequire.Buildable`, `Default.PlacementPreventedBy = PathingPrevent.Unblighted`. The game stores each as its opposite
   ("unbuildable", "blighted"), and the build writes that.
   In the game an enum of `Moonwell.Objects` has its numbers only, no names: `ToString` (also `choice?.ToString()`), a
   string made with one (`+`, `+=`, interpolation, or a call that takes an `object`: `string.Format`,
@@ -504,59 +509,62 @@ public sealed class Champion : Human.Units.Paladin
   `Moonwell.Objects.AttackType` is error MW0011. `Attack1WeaponSound` takes `None` and the 13 sounds World Editor lists: the
   stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
   unit is not known. In a unit's class the field goes straight into a hit:
-  `this.Damage(target, 10f, sound: Attack1WeaponSound)`.
-- A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has one name for both. In the
-  constructor it sets what every object of the class starts with; anywhere else it is this object (`MaxLife += 10` in
-  `OnKill`). The names are `MaxLife`, `MaxMana`, `Mana` (what it starts with), `Scale`, `FlyHeight`, `Name` and `Icon` on a
-  unit and hero, `Level` on a unit that is not a hero, `Strength`, `Agility` and `Intelligence` on a hero, `Name` and `Charges` on an
-  item, and `MaxLife` on a destructable. They were `HitPoints`, `ManaPoints`, `ManaInitialAmount`, `ScalingValue`,
-  `Height`, `UnitLevel`, `StartingStrength`, `StartingAgility`, `StartingIntelligence`, `NumberOfCharges` and a
-  destructable's `HitPoints`, which are gone. Outside the constructor the old names read the declared value; write
-  `Default.MaxLife` (`Default.Name`) for that on a unit or item. A destructable has no `Default`, so its declared most
-  life is read only in its constructor. An item's `Level`, `Scale` and `HitPoints` and a doodad's `Scale` keep their
-  names, and six ability fields are
-  named apart: `Inferno.InfernalDuration`, `Taunt.PreferHostiles` and `PreferFriendlies`, `WindWalk.BackstabDamage` and
-  `Backstab`, `HealingModifier.HealingPercent`.
-- A field with no live value (`Model`, `Tooltip`, `GoldCost`) keeps World Editor's name, is set only in the constructor
-  or in a method that only constructors call (Setup that classes share, below), and reads the declared value anywhere,
-  inside `Local.For` too, as do a `Levels` value, a field's `Is<T>()` and a list field's `Count` and `Contains<T>()`.
-  A set anywhere else fails the build, which names the class and method but no line:
+  `this.Damage(target, 10f, sound: Default.Attack1WeaponSound)`.
+- A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has the same name there and on
+  `Default`, and the two mean two things (since 0.43.0): `MaxLife += 10` in `OnKill` is this unit's, and
+  `Default.MaxLife += 200` in the constructor is what every unit of the class starts with. In a declared class's
+  constructor the bare name is error MW0012, which says to write `Default.`. The names are `MaxLife`, `MaxMana`, `Mana`
+  (what it starts with), `Scale`, `FlyHeight`, `Name` and `Icon` on a unit and hero, `Level` on a unit that is not a
+  hero, `Strength`, `Agility` and `Intelligence` on a hero, `Name` and `Charges` on an item, and `MaxLife` and `Name` on a
+  destructable. They were `HitPoints`, `ManaPoints`, `ManaInitialAmount`, `ScalingValue`, `Height`, `UnitLevel`,
+  `StartingStrength`, `StartingAgility`, `StartingIntelligence`, `NumberOfCharges` and a destructable's `HitPoints`,
+  which are gone. An item's `Level`, `Scale` and `HitPoints` and a doodad's `Scale` keep their names on `Default`, and six
+  ability fields are named apart: `Inferno.InfernalDuration`, `Taunt.PreferHostiles` and `PreferFriendlies`,
+  `WindWalk.BackstabDamage` and `Backstab`, `HealingModifier.HealingPercent`.
+- A field with no live value (`Model`, `Tooltip`, `GoldCost`) keeps World Editor's name and is on `Default` only: a bare
+  `GoldCost` is error CS0103, since the class has no such member. It is set only in the constructor
+  (`Default.GoldCost = 120`) or in a method that only constructors call, which takes the fields (Setup that classes
+  share, below), and it reads the declared value anywhere (`Default.GoldCost`, `unit.Default.GoldCost`), inside
+  `Local.For` too, as do a `Levels` value, a field's `Is<T>()` and a list field's `Count` and `Contains<T>()`.
+  A set anywhere else is error MW0054, and the build fails it too, naming the class and method but no line:
   `MyMap.Heroes.Champion.OnKill sets GoldCost; declared fields are set only in the constructor, or in a method that only
-  constructors call`. C# itself accepts `unit.GoldCost = 5` in any code, as the setter is public for such a method to
-  reach; the build is what stops it.
+  constructors call`. C# itself accepts `unit.Default.GoldCost = 5` in any code on a standard class, as the setter is
+  public for such a method to reach; the analyzer and the build are what stop it.
 - A unit's portrait follows its `Model` by itself: a class that sets only `Model` shows that model in the portrait
   box, though the unit it is based on names a portrait file of its own. `PortraitModelFile` need not be set. Seen in
   classic graphics; HD graphics was not tried.
-- A hero's `MaxLife`, `MaxMana` and `Mana` in its constructor are the totals it starts with: `MaxLife = 800` starts a
-  Paladin at 800 life. The build takes off what its starting strength and intelligence give (25 life per strength and
-  15 mana per intelligence, or the map's own in `war3mapMisc.txt`) and writes the rest as the base field. A total the
-  attributes alone pass fails the build with its line: `Champion.MaxLife is 400; its 30 strength already give 750
-  (751 at least)`. A hero class that sets `Strength` but not `MaxLife` keeps its base, so its life follows the strength.
-  A hero starts at level 1: `Level = ...` in a hero's constructor is error MW0012; use `SetLevel` in the game.
-  `Set("ulev", 1)` in a hero's constructor declares World Editor's Stats - Level of the type, which standard heroes
-  have as 5 and which the build writes into the object file as for any unit. The game reads it for the experience a
-  kill of the hero gives: a nearby level-1 Paladin gained 80 for a standard Paladin, 40 for one of `ulev` 1 and 27 for one
-  of `ulev` 9, each of hero level 1, while `Level` read the hero level, 1 (seen 12-11; the rule behind the numbers is not
-  known). A unit's `Level` is set only in its declared class's constructor, since the game has no setter: anywhere
-  else it is error MW0015, and a build error too.
+- A hero's `Default.MaxLife`, `Default.MaxMana` and `Default.Mana` are the totals it starts with: `Default.MaxLife = 800`
+  starts a Paladin at 800 life. The build takes off what its starting strength and intelligence give (25 life per
+  strength and 15 mana per intelligence, or the map's own in `war3mapMisc.txt`) and writes the rest as the base field. A
+  total the attributes alone pass fails the build with its line: `Champion.MaxLife is 400; its 30 strength already give
+  750 (751 at least)`. A hero class that sets `Default.Strength` but not `Default.MaxLife` keeps its base, so its life
+  follows the strength. A hero starts at level 1: `Level` in a hero's constructor is error MW0012, and `Default.Level`
+  has no setter on a hero; use `SetLevel` in the game. `Default.Set("ulev", 1)` in a hero's constructor declares World
+  Editor's Stats - Level of the type, which standard heroes have as 5 and which the build writes into the object file
+  as for any unit. The game reads it for the experience a kill of the hero gives: a nearby level-1 Paladin gained 80
+  for a standard Paladin, 40 for one of `ulev` 1 and 27 for one of `ulev` 9, each of hero level 1, while `Level` read
+  the hero level, 1 (seen 12-11; the rule behind the numbers is not known). A unit's `Level` has no setter, since the
+  game has none: `Default.Level = 3` in its declared class's constructor declares it, and `unit.Level = 3` does not
+  compile (error CS0200).
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
-  and `Remove<T>()`. Where the game's list differs by level, as a tiered upgrade's requirements do, the build makes the
-  same changes to each level's own list: `Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and
-  Castle its later levels need. Read in C#, such a list is level 1's with the changes. `At(level)` (since 0.36.0) changes the list of one
-  level only, after what is done to the list itself: `Requires.At(2).Set<Keep>()` changes level 2's requirements and
+  and `Remove<T>()`, each on `Default` (`Default.Abilities.Add<Smite>()`). Where the game's list differs by level, as a
+  tiered upgrade's requirements do, the build makes the same changes to each level's own list:
+  `Default.Requires.Add<Blacksmith>()` on a copy of Iron Forged Swords keeps the Keep and Castle its later levels need.
+  Read in C#, such a list is level 1's with the changes. `At(level)` (since 0.36.0) changes the list of one
+  level only, after what is done to the list itself: `Default.Requires.At(2).Set<Keep>()` changes level 2's requirements and
   leaves the others, and a field with no list for each level fails the build. The list keeps each class once; where the
   game's own data repeats an entry (an item listing one ability four times), `Clear()` and then `Append<T>()` for each
   keeps the repeat, and the build counts it toward the field's most entries. An object no class names (one an imported
-  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id (since 0.36.0): `Requires.Add("tec1")`,
+  map keeps in its object files, or a standard one Moonwell has no class of) is named by its id (since 0.36.0): `Default.Requires.Add("tec1")`,
   `Remove("tec1")`, `Append("tec1")`, `Contains("tec1")`. The id is not checked in the C#; the build writes it as it is.
   Not checked in the game.
 - A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
   `Clear()` for none (`Set("tec1")`, `Clear()`, `Is<T>()`, `Is("tec1")` and `IsNone()` are since 0.36.0), where the standard object has one and the map's has not (a summoning ability that summons nothing
   at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
-  `SummonedUnitType[2].Set<Boss>()` or `SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
-  Levels count from 1. Read it with `SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
-  that has one. Since 0.31.0 `SummonedUnitType.Set<Boss>()` with no level did not compile; since 0.41.0 it sets every level,
+  `Default.SummonedUnitType[2].Set<Boss>()` or `Default.SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
+  Levels count from 1. Read it with `Default.SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
+  that has one. Since 0.31.0 `SummonedUnitType.Set<Boss>()` with no level did not compile; since 0.41.0 `Default.SummonedUnitType.Set<Boss>()` sets every level,
   as before 0.31.0, whether the ability's `LevelCount` is put before or after it, and a level set by itself after it wins
   at that level. The compiler does not check that the class fits the field (a unit for `SummonedUnitType`): the build's run of the
   constructor stops with the class named. `Clear()` and `Set("tec1")` have no every-level form: put them on each level.
@@ -565,8 +573,8 @@ public sealed class Champion : Human.Units.Paladin
   holds the empty text for it, and a standard object whose value is empty reads as `None`. Not checked in the game.
 - A requirement counts unit types, so a class based on a standard building does not count as it: a copy of the
   Stronghold does not meet the "requires Stronghold" a class based on the Beastiary inherits. Two ways out. Name the
-  map's own class, `Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
-  standard building, by listing it on that building: `DependencyEquivalents.Add<MyHold>()` in a `[Replaces]` class of
+  map's own class, `Default.Requires.Set<MyHold>()`; a real Stronghold then does not count. Or make the class count as the
+  standard building, by listing it on that building: `Default.DependencyEquivalents.Add<MyHold>()` in a `[Replaces]` class of
   `Orc.Units.Stronghold`. Listing the Stronghold on the copy does nothing. A hero's tier requirements name buildings
   the same way; they were not tried in the game.
 - The tooltips are World Editor's four: `Tooltip` (Tooltip - Normal), `TooltipExtended` (Tooltip - Normal - Extended),
@@ -577,36 +585,40 @@ public sealed class Champion : Human.Units.Paladin
   first comma, quoted or not, so a comma in it fails the build, and placeholders, which hold one, cannot go in it. A new
   buff that keeps a standard text with a comma (Flame Strike's) fails too: set `TooltipExtended`. Write `‚` (U+201A)
   for a comma there: the game draws it as one and does not cut the text at it.
-- `Describe` writes an ability's, an item's or an upgrade's tooltips from one text, so they show its own numbers:
-  `Describe("Smite", tip => $"Deals {tip[Damage]} damage.", TipLines.Cooldown)`. In a level's text `tip[Damage]` is
+- `Default.Describe` writes an ability's, an item's or an upgrade's tooltips from one text, so they show its own numbers:
+  `Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage.", TipLines.Cooldown)`. In a level's text `tip[Default.Damage]` is
   that level's value in the game's tooltip gold; in the learn tooltip, which tells of every level, it is `75/150/225`,
   or one number when every level has the same. `tip.Percent(...)` shows 0.25 as 25%, `tip.Number(250)` a number that
   doesn't change by level, and `tip.Level` the level (0 in the learn tooltip). An ability gets its four tooltips,
   titled as the game's own (`Smite - [Level 2]`, the name alone for a unit's ability of one level, and
   `Learn Smite - [Level %d]`); `TipLines` adds mana, cooldown, range, area and duration lines from its fields, each
   left out where it is 0. An item gets `Purchase Tonic` and its extended tooltip. An upgrade gets `Upgrade to` each
-  level's name, as in `Describe(Levels("Iron Swords", "Steel Swords", "Mithril Swords"), ...)`, and each level's
-  text. A title of your own goes last, `Describe("Cheese", tip => ..., "Buy Cheese")`, and replaces the made title (for
+  level's name, as in `Default.Describe(Levels("Iron Swords", "Steel Swords", "Mithril Swords"), ...)`, and each level's
+  text. A title of your own goes last, `Default.Describe("Cheese", tip => ..., "Buy Cheese")`, and replaces the made title (for
   an ability or an upgrade, at every level); the learn title and the texts are still made. `Describe` reads the fields when it is called, so it goes after the values it shows, and a tooltip set after
   it wins. Like a set, it belongs in the constructor: anywhere else fails the build.
-- A field with no name of its own is set by its id: `Set("Htb1", 2, 250f)`, or `Set("ua1w", WeaponType.Missile)` for a
+- A field with no name of its own is set by its id: `Default.Set("Htb1", 2, 250f)`, or `Default.Set("ua1w", WeaponType.Missile)` for a
   choice. The value has exactly the type the field holds, so `1.5f` or `5` in the wrong field, a choice's number and an
   id the class doesn't have are error MW0049. Since 0.42.0 `Set` takes any field id the object's file kind has, so a
-  unit that is no hero may carry a hero's field (`Set("uhhd", true)` on a Footman class); an id no field of that kind
+  unit that is no hero may carry a hero's field (`Default.Set("uhhd", true)` on a Footman class); an id no field of that kind
   has is still MW0049. A choice may also be given as the game's text (since 0.42.0), which is written as given, and the build refuses
-  a text that is none of the choice's values: `Set("ucs2", "")`
-  puts the empty text, which no member of `WeaponSound` says (`WeaponSound.None` writes `Nothing`). `Set("unam", "")`
+  a text that is none of the choice's values: `Default.Set("ucs2", "")`
+  puts the empty text, which no member of `WeaponSound` says (`WeaponSound.None` writes `Nothing`). `Default.Set("unam", "")`
   (since 0.42.0) puts an empty name, which `[Required]` (MW0009) allows only in this form, as the class then says in so many words
-  that the field is empty; `Name = ""` is still error MW0009. A list of numbers held as text (`RequirementsLevels = "1,2"`) is only
+  that the field is empty; `Default.Name = ""` is still error MW0009. A list of numbers held as text (`Default.RequirementsLevels = "1,2"`) is only
   numbers: any other part is error MW0009, which `[BeyondLimits]` doesn't lift.
 - A constructor may compute, but must not call the game: the build fails at such a line. The build runs it before any
   game exists, with the class's field initializers, its static setup and the components it makes (the map class's too),
   so a native, a timer (`After`), `Game.Print`, a player's gold or any other call that needs the game fails the build,
   naming the line and the call. Such work goes in the class's `OnCreated` (a unit, hero, item or destructable),
   `OnLearned` (an ability), `OnResearched` (an upgrade) or `OnApply` (a buff), a component's `OnAdded`, or a game
-  component's `OnGameStart` (the map class, a doodad). A live member with no declared
-  field there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to set instead where there is one: a unit
-  or destructable starts with full life, so set `MaxLife`, and a unit's speed is the declared `Speed`, not `MoveSpeed`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
+  component's `OnGameStart` (the map class, a doodad). A live member
+  there (`Life = 300`, `Kill()`, `X`) is error MW0012, which says what to write instead where there is one: a unit
+  or destructable starts with full life, so set `Default.MaxLife`, and a unit's speed is the declared `Default.Speed`, not
+  `MoveSpeed`. So are the live members that also have a declared value (`MaxLife`, `MaxMana`, `Mana`, `Level`, `Scale`,
+  `FlyHeight`, `Name` and `Icon` of a unit, `Strength`, `Agility` and `Intelligence` of a hero, `Charges` and `Name` of an item,
+  `MaxLife` and `Name` of a destructable): without `Default.` they are the object's own, and the message says to write
+  `Default.MaxLife`. A static field or property that a declared class's constructor writes and a declared class's constructor reads (`Count++` in one, `Default.Name = "Mage " + Count` in it or another) is error MW0069: the build runs the constructors in its own order with no game, so the fields baked into the map depend on that run, while the game starts the static fresh; keep the value in the class's declared fields or set it in the code that runs in the game, such as `OnCreated`. A static only written there, for a test to read, is fine.
   A native, or a member of Moonwell that makes a handle or changes the game (marked `[CreatesHandle]`, `[ChangesState]` or `[Desyncs]`), called there is error MW0070 (since 0.37.0), and so is one the constructor reaches through the map's own methods, accessors and constructors (a component it makes included, no lambda): it names the call and the way. A setup call that does nothing with the game is accepted by the mark `[BuildSafe]` (a `Stat` made there has it); a map's library marks its own the same way.
 - A class with no `[ObjectId]` is error MW0013, and the build names a free id to use. A new buff also gives the id of
   its carrier, the hidden ability the build makes to show its icon, so no class of the map declares that id:
@@ -642,7 +654,7 @@ public sealed class Champion : Human.Units.Paladin
   become a keep. Everything else stays the first class's: the object, its reactions and components, its declared
   fields and its `Default`. The new type's class runs nothing for it, `OnCreated` neither, but the unit's own
   `OnTypeChanged` does (since 0.43.0; [A unit's type changing](#a-units-type-changing)); its declared values are
-  `Unit.Default<Keep>()`'s, and `unit.TypeDefault` is the default object of the type the unit has now, which is not
+  `Unit.DefaultOf<Keep>()`'s, and `unit.TypeDefault` is the default object of the type the unit has now, which is not
   always an object of the unit's own class (`Default` stays the first type's, as the class it came in as does). A unit
   of a `[Pooled]` class that has morphed is removed, not kept.
 
@@ -653,7 +665,7 @@ a constant is marked in the editor as error MW0009:
 Heroes/Giant.cs:12: Giant.MaxLife is 600000; Hit Points Maximum (Base) (uhpm) allows 1 to 500000; [BeyondLimits] goes past it
 ```
 
-`[BeyondLimits(nameof(MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths, counts and a
+`[BeyondLimits(nameof(Fields.MaxLife))]` on the class goes past a range on purpose. It lifts ranges, lengths, counts and a
 negative on a field the game never lets go below 0 (a duration of -1, say), as World Editor refuses all of these. An
 empty name and a choice that is none of the enum's values still fail. The values a standard class has are the game's, and
 are never checked. A maximum is never below a value a standard object holds, though World Editor's own is: the Taunt's
@@ -690,7 +702,7 @@ Four fields of a unit's class set how it turns. Measured in the game (3.0.1, cla
 | `PropulsionWindowDegrees` (1 to 180) | how far off its heading the unit may be and still walk. A wider one lets a slow-turning unit set off sooner, turning as it goes: at `TurnRate` 0.3, 0.38 s at 1, 0.26 s at 60 and at once at 180 |
 | `AnimationBlendTimeSeconds` (0 to 1) | the time the model takes to blend from one animation into the next, as from walking into standing. Looks only: nothing about turning or walking changes |
 
-- For a snappy turn, set `TurnRate = 3` and `OrientationInterpolation = 6` (or 0). At `TurnRate` 3 the unit sets
+- For a snappy turn, set `Default.TurnRate = 3` and `Default.OrientationInterpolation = 6` (or 0). At `TurnRate` 3 the unit sets
   off at once, so the window adds nothing.
 - With a high `TurnRate` and a slow interpolation the unit walks off before its facing has come round.
 - `Facing = 180` (and `SetUnitFacing`) turns at the interpolation's speed whatever the `TurnRate`.
@@ -699,12 +711,12 @@ Four fields of a unit's class set how it turns. Measured in the game (3.0.1, cla
 ### Setup that classes share
 
 Classes with different bases cannot share a base class. What their constructors have in common goes in a method that
-takes the object, a setup helper, and each constructor calls it:
+takes the fields of the kind, a setup helper, and each constructor calls it with its `Default`:
 
 ```csharp
 public static class Clan
 {
-    public static void Look(StandardUnit unit, string name, string model, int x, int y)
+    public static void Look(StandardUnit.Fields unit, string name, string model, int x, int y)
     {
         unit.Name = name;
         unit.Model = @"war3mapImported\Clan_" + model + ".mdx";
@@ -720,7 +732,7 @@ public sealed class ClanGrunt : Orc.Units.Grunt
 {
     public ClanGrunt()
     {
-        Clan.Look(this, "Clan Grunt", "Grunt", 0, 0);
+        Clan.Look(Default, "Clan Grunt", "Grunt", 0, 0);
     }
 }
 
@@ -729,53 +741,63 @@ public sealed class ClanRaider : Orc.Units.Raider
 {
     public ClanRaider()
     {
-        Clan.Look(this, "Clan Raider", "Raider", 1, 0);
-        AttackRange = 450;
+        Clan.Look(Default, "Clan Raider", "Raider", 1, 0);
+        Default.AttackRange = 450;
     }
 }
 ```
 
-- The helper takes the kind base its classes share: `StandardUnit`, `StandardHero`, `StandardItem`, `StandardAbility`,
-  `StandardBuff`, `StandardUpgrade`, `StandardDestructable` or `StandardDoodad`. A hero is not a `StandardUnit`, so
-  heroes take a helper of their own.
-- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id is public, so a helper
-  calls it on the object it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the type and the
-  limits as for a class's own `Set`, against the class the helper is given. For a kind base (`StandardAbility`) a field
-  only some abilities have is left to the build. `Describe` is protected, so it stays in the class. A unit's `Level`
-  stays in the constructor.
+- The helper takes the `Fields` of the kind base its classes share: `StandardUnit.Fields`, `StandardHero.Fields`,
+  `StandardItem.Fields`, `StandardAbility.Fields`, `StandardBuff.Fields`, `StandardUpgrade.Fields`,
+  `StandardDestructable.Fields` or `StandardDoodad.Fields`; an ability with fields of its own has its own
+  (`Human.Abilities.StormBolt.Fields`). A hero's fields are not a `StandardUnit.Fields`, so heroes take a helper of their
+  own. A helper that takes the object itself (`StandardUnit unit`) no longer reaches the fields: `unit.GoldCost` is not a
+  member, error CS1061.
+- It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are on
+  the fields, so a helper calls them on what it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the
+  type and the limits as for a class's own `Set`, against the fields the helper is given. For a kind base
+  (`StandardAbility.Fields`) a field only some abilities have is left to the build.
 - Only constructors call a helper, straight or through another helper, as its sets do nothing in the game. A call from
   anywhere else fails the build, naming the caller:
   `MyMap.Clan.Look sets Model, and MyMap.ClanGrunt.OnDeath calls it; declared fields are set only in the constructor, or
   in a method that only constructors call`. A helper held as a delegate (`var look = Clan.Look;`), a set in a lambda
-  inside a helper and a helper nothing calls fail the same way.
+  inside a helper and a helper nothing calls fail the same way. The analyzer reports a set through a `Default` anywhere
+  but in a standard class's own constructor (MW0054), except on a helper's parameter, and does not follow a helper handed
+  a `Default` from run-time code: the build catches that call.
 
 ### The default object and the name
 
 `Default` is the class's declared values as an object, which never changes when the unit does. Every unit, hero and
 item has it, a plain standard unit too: `unit.Default.MaxMana` is 255 whatever this Champion's is now. From the class
-alone it is `Unit.Default<Champion>().MaxMana`: `Unit.Default<T>()` takes a unit class (`Hero.Default<T>()` works too),
-`Item.Default<T>()` an item class; a class of another kind (`Item.Default<Guard>()`) or a destructable class, which has
-no default object, is error MW0037. On a declared class `Default` is typed as its kind base (`StandardUnit`,
-`StandardHero` or `StandardItem`), so it holds every field of it (`Default.Model`, `Default.GoldCost`); the class's own
-members come through `Unit.Default<T>()`. Its live actions do nothing. In the class's own constructor the default
-object is what the constructor is making, so `Default` and `Unit.Default<T>()` of the class there are error MW0012:
-read the field itself (`MaxLife`, not `Default.MaxLife`). Setting a member through a default object anywhere else
-(`unit.Default.MaxLife = 500`) is error MW0054: in the game it does nothing, and in the build, which runs on .NET, it
-changes the one object every read of that default gives, so the build and the game would differ. Declare the value in
-the class's constructor, or set it on the unit or item.
+alone it is `Unit.DefaultOf<Champion>().MaxMana`: `Unit.DefaultOf<T>()` takes a unit class (`Hero.DefaultOf<T>()` works too),
+`Item.DefaultOf<T>()` an item class; a class of another kind (`Item.DefaultOf<Guard>()` for a unit class) does not compile, as
+the type parameter is limited to its kind. On a plain `Unit`, `Hero` or `Item` it is a `UnitDefault`, `HeroDefault` or
+`ItemDefault`: the values only, read-only, with the twelve a unit also has live (`MaxLife`, `MaxMana`, `Mana`, `Level`,
+`Scale`, `FlyHeight`, `Name`, `Icon`, a hero's `Strength`, `Agility` and `Intelligence`, an item's `Charges` and `Name`)
+and `TypeId`; it is not a unit, so it cannot be given where a unit is wanted, and two reads of it are views, not one
+object to compare. On a standard class `Default` is typed as the fields of its kind
+(`StandardUnit.Fields`, `StandardHero.Fields`, `StandardItem.Fields`), so it holds every field of it (`Default.Model`,
+`Default.GoldCost`), and `StandardUnit.DefaultOf<T>()` gives them from the class alone. A class's constructor sets its
+values there (`Default.MaxLife += 200`), and a setup helper that several classes share takes the fields
+(`Look(StandardUnit.Fields fields)`) and is called with `Default`. Setting a value through a `Default` or
+`DefaultOf<T>()` anywhere else (`unit.Default.MaxLife = 500` on a standard class, a `Default.Damage = ...` in `OnCast`) is
+error MW0054: in the game it does nothing, and in the build, which runs on .NET, it changes the one object every read of
+that default gives, so the build and the game would differ. Declare the value in the class's constructor, or in a helper
+it calls with `Default`. On a plain `Unit` or `Item` the compiler refuses the set, as its `Default` is read-only.
 
-An ability class has no default object either. `unit.AbilityOf<Smite>()` is the object a unit has of it, made if the
-unit has none yet, and its fields read what the class declares. A destructable's read on one in the game.
+An ability, buff, upgrade, destructable and doodad class has a `Default` as well, typed as its fields
+(`Default.Damage` in a `StormBolt` class, `Default.Cooldown`), which its constructor sets and its reactions read:
+`Default.Damage[cast.Level]` in `OnCast`. `unit.AbilityOf<Smite>()` is the object a unit has of the ability, made if the
+unit has none yet, and `.Default` of it the class's declared values. Only a unit, hero and item have a static
+`DefaultOf<T>()`.
 
 `Default` of a type made or changed in World Editor reads its values as World Editor made them; a class of the map with
 its id wins over them.
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
-`Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` in a declared class's constructor, and on
-`Default`, is allowed, and the same on every machine. A local copy of a default (`var d = unit.Default; d.Name`) is
-still MW0002, a false alarm: write `unit.Default.Name`. A hero's `Name` is its type's ("Paladin"). `Hero.ProperName`
-("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and empty on a
-default.
+`Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` on a
+`Default` (`unit.Default.Name`, or a copy of one) is allowed, and the same on every machine; in a declared class's constructor a bare `Name` is the unit's own, so it is MW0002 and MW0012 both: write `Default.Name`. A hero's `Name` is its type's ("Paladin"). `Hero.ProperName`
+("Arius the Seeker") has no declared value: it is read inside `Local.For` only, set anywhere outside it, and a hero's default has no such member.
 
 `unit.GivenName` (since 0.38.0) is the last name the map set with `unit.Name = ...`, kept in Moonwell's own state, so it is
 the same on every machine and may be read anywhere: in synced code, in a line printed to everyone and inside
@@ -799,6 +821,90 @@ standard root's; World Editor's changes included), into a map whose own code cal
 machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
 never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
 Not checked in the game.
+
+### What a member means
+
+A member of a unit, hero, item or destructable is always the live value of that object, and `Default` is always what its
+class declares (since 0.43.0). Where the code is written no longer changes which one a name is.
+
+```csharp
+public sealed class Champion : Human.Units.Paladin
+{
+    public Champion()
+    {
+        Default.MaxLife += 200;          // what every Champion starts with
+        Default.GoldCost = 450;          // a field with no live value is on Default only
+    }
+
+    public override void OnKill(Unit killedUnit)
+    {
+        MaxLife += 10;                   // this Champion's, now
+        var start = Default.MaxLife;     // the class's, whatever this one's is now
+    }
+}
+```
+
+- A member (`MaxLife`, `Mana`, `Name`, `Level`) is the live value, in a constructor too. In a declared class's
+  constructor a live member is error MW0012, and the message says to write `Default.`.
+- `Default` on an object is its type's declared values: `unit.Default.MaxLife`, and for a standard class every field
+  (`unit.Default.GoldCost`). On the class it is `Unit.DefaultOf<Champion>()` for the twelve names a unit, hero or item has
+  live, and `StandardUnit.DefaultOf<Champion>()` (`StandardHero`, `StandardItem`) for every field.
+- A class sets its values on `Default` in its constructor, or in a helper that takes the fields
+  (`StandardUnit.Fields`) and is called with `Default`; a set through `Default` anywhere else is error MW0054. In the game
+  the constructor's lines do nothing, as before: the build writes the values into the object files.
+- A field with no live value has no member of its own name: a bare `GoldCost` is error CS0103, and `unit.GoldCost` error
+  CS1061.
+
+### Migrating from 0.42.0
+
+A map that declared its values as members of the class (`Name = "Champion"; MaxLife = MaxLife + 200;`) moves to
+`Default`. `moonwell migrate objects [folder]` does it:
+
+```
+moonwell migrate objects             # lists each change: file(line): old → new; ends with 1 when anything would change
+moonwell migrate objects --write     # makes the changes in place
+```
+
+It reads the project as `dotnet build` does (it restores the packages, takes the C# files and the references the project
+compiles with), so the project must name `Moonwell.Objects` and may already have the 0.43.0 packages, in which the old
+code no longer compiles: the command does not need it to. It finds a field by the name in the `Fields` class of the
+class's standard base, not by what the name binds to. A project still on 0.42.0 works too. It changes only the text it
+must: each file keeps its line endings, its encoding with or without a byte order mark, its indentation and its comments,
+and a second run changes nothing. A file that does not parse is not touched, and named.
+
+- A bare field name in a declared class's constructor, in its methods and in the helpers it calls, bare or after `this.`,
+  gets `Default.` (`Mana = MaxMana` is `Default.Mana = Default.MaxMana`), as do `Set(...)`, `Describe(...)` and the list
+  calls (`Abilities.Add<T>()`), also inside a lambda.
+- `other.MaxMana` of another object of a declared class, and `unit.GoldCost` read anywhere, become `other.Default.MaxMana`
+  and `unit.Default.GoldCost`; a live member outside a constructor (`unit.MaxLife += 50` in an event) stays.
+- `Level = 3` on a hero becomes `Default.Set("ulev", 3)`, as a hero's fields have no `Level`.
+- `[BeyondLimits(nameof(MaxLife))]` becomes `[BeyondLimits(nameof(Fields.MaxLife))]`.
+- `Unit.Default<T>()` (and `Hero.`, `Item.`) becomes `Unit.DefaultOf<T>()`; where a field only the standard class has is read
+  from it, the receiver becomes `StandardUnit` (`StandardHero`, `StandardItem`).
+- A helper that sets the fields of its parameter, called only from constructors with `this`, takes `StandardUnit.Fields` in
+  place of `StandardUnit` and is called with `Default`, one helper calling another included.
+
+What it leaves for the hand, each reported with its line and what to do: a helper it cannot change (it is called with
+something other than `this`, outside a constructor or as a delegate: split it, or give it the fields), a field set outside
+a constructor (move the set into the constructor, or into a helper that takes the fields), a field set in a lambda in a
+constructor (MW0054 reports it: write the lambda as a local function), another object's field set from a constructor,
+and a default used as a unit: passed as one (`Take(Default)`), compared with another (`Default == Unit.Default<T>()`,
+which are two views now: compare `TypeId`), asked for a member it has not (`Default.Damage(...)`), or read for fields
+from `Unit.Default<T>()` where the code uses it as a unit.
+
+A map on the 0.43.0 packages that has not migrated sees these errors, each fixed by what the command does:
+
+| Error | Where | Write |
+|---|---|---|
+| CS0103 `The name 'GoldCost' does not exist in the current context` | a field with no live value, bare in a constructor or a method | `Default.GoldCost` |
+| MW0012 | a live name (`MaxLife`, `Name`) bare in a constructor | `Default.MaxLife` |
+| CS0200 `Property or indexer 'Unit.Level' cannot be assigned to` | `Level = 3` on a unit or `unit.Level = 3` | `Default.Level = 3` (a hero: `Default.Set("ulev", 3)`) |
+| CS0307 `The property 'Unit.Default' cannot be used with type arguments` | `Unit.Default<T>()` | `Unit.DefaultOf<T>()` |
+| CS1061 `'StandardUnit' does not contain a definition for 'GoldCost'` | `unit.GoldCost` | `unit.Default.GoldCost`, or a helper's parameter of the `Fields` type |
+| CS1061 `'UnitDefault' does not contain a definition for ...`, or CS1503 | `Default.Damage(...)`, a default passed where a unit is wanted | the live unit, or the values on `Default` |
+
+Run the command before upgrading the packages or after; the result is the same. `moonwell build` after it says what is
+left.
 
 ## Components and reactions
 
@@ -937,7 +1043,7 @@ public sealed class KillCounter : UnitComponent
   only reads `unit.RemoveGameBuffs(negative: false, magic: true)`. They reach the game's buffs only, not one put on by
   `Apply`. A test says a buff's kind with the flags of `GameBuffs.Give` (negative and magic unless given). A gone unit
   counts 0 and takes no removal.
-- A buff class a spell lists (`Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
+- A buff class a spell lists (`Default.Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
   strongest aura holder in reach, and its `Level` that ability's level (null and 0 when nothing matched). A second cast,
@@ -1093,11 +1199,11 @@ members here read only fields every unit, hero and building has.
 | Unit | |
 |---|---|
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
-| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed (150 to 400 under standard gameplay constants, configurable in map constants and in tests via `sim.World.MinMoveSpeed` and `sim.World.MaxMoveSpeed`); 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Speed` |
+| `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](#the-games-stats-and-owning-one) put on it, held to the map's least and most speed (150 to 400 under standard gameplay constants, configurable in map constants and in tests via `sim.World.MinMoveSpeed` and `sim.World.MaxMoveSpeed`); 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Default.Speed` |
 | `Owner` | read and set; the player the unit belongs to; setting gives the unit the new owner's colour |
 | `X`, `Y` | read; `MoveTo(x, y)` through the game's pathing, `PlaceAt(x, y)` with none, not even the map's edge |
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
-| `Level` | read; a hero's hero level; a unit's level is set only in its declared class's constructor |
+| `Level` | read; a hero's hero level; a unit's level is declared with `Default.Level` in its class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
 | `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then. It changes only the death of a unit that leaves a corpse: one that leaves none (a Water Elemental, a Flying Machine, a Wisp) goes when its death time ends either way. Once the unit is gone it reads the last value and setting does nothing |
 | `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
@@ -1124,7 +1230,7 @@ members here read only fields every unit, hero and building has.
 | `IsPaused`, `Scale`, `FlyHeight` | read and set; a paused unit takes no orders but still animates; `Scale` reads its type's scale until set; `FlyHeight` also lifts a ground unit |
 | `Name` | read inside `Local.For` only (each player's language), set anywhere outside it |
 | `GivenName` | the last name the map set, empty when none; the same on every machine, read anywhere (since 0.38.0) |
-| `Icon` | its type's icon path, read inside `Local.For` only, as the game picks a type's icon by each player's graphics mode (the game's Phoenix names one icon for Reforged and another for the other modes); set only in its declared class's constructor, as the game has no icon per unit |
+| `Icon` | its type's icon path, read inside `Local.For` only, as the game picks a type's icon by each player's graphics mode (the game's Phoenix names one icon for Reforged and another for the other modes); declared with `Default.Icon` in its class's constructor, as the game has no icon per unit |
 | `Tint(red, green, blue, alpha)` | colours the model, each value clamped to 0-255; an alpha of 0 makes the unit's portrait black too, where a `Scale` of 0.01 hides the model and keeps the portrait |
 | `SetTeamColor(PlayerColor.Blue)` | draws the model's team-coloured parts in that colour, whoever owns the unit; nothing to read back; a new `Owner`, or a set of the owner's `Color`, gives it that player's colour again |
 | `PlayAnimation(name)`, `QueueAnimation(name)` | as an effect's ([below](#special-effects)); it plays once, then an idle unit stands; a walking unit keeps walking and only stutters; a name the model lacks plays its stand, and a name picks no variant (`"attack 2"` is any attack) |
@@ -1212,7 +1318,7 @@ to 5400 for level 10. The build gives the map's own to the runtime.
 | Item | |
 |---|---|
 | `Charges`, `Owner` | read and set; 0 charges leaves the item in place; `Owner` is the player the item belongs to: each pick-up makes it the carrier's player, and a drop leaves it |
-| `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; in a class's constructor it sets the name every item of the class starts with |
+| `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; the name every item of the class starts with is `Default.Name`, set in its class's constructor |
 | `Item.InRange(x, y, radius)`, `Item.InRect(left, bottom, right, top)` | the items lying on the ground there, as a new list, or into a list you keep as `Unit.InRange` does, with the same last argument, a filter; an item counts by its place; one a unit carries is not in it; not for `Local.For`. For where a unit can stand, `Terrain.CanStand` (Moonwell.Terrain) is the walkability check |
 | `X`, `Y` | read; `MoveTo(x, y)` goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
@@ -1944,7 +2050,7 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - Cooldown and mana, per unit: `CooldownLeft` reads what is left; `StartCooldown(seconds)` starts it at any length,
   shown on the button, and 0 makes the spell ready, as `ResetCooldown()` does. `LiveCooldown` and `LiveManaCost` read
   and set the full cooldown and the cost at the ability's level now, for its next casts, where the declared fields
-  `Cooldown` and `ManaCost` set every unit's in the constructor; a level gained later has its own. On a unit without
+  `Default.Cooldown` and `Default.ManaCost` set every unit's in the constructor; a level gained later has its own. On a unit without
   the ability they read 0 and setting does nothing; a development build reports it. `LiveRange` does the same for the
   cast range, as the game's `ABILITY_RLF_CAST_RANGE`.
 - Each of the three keeps the ability's own number for each level as its base, read from the game the first time it is
@@ -2022,7 +2128,7 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   [ObjectId("A0P1")]
   public sealed class DummyPolymorph : Human.Abilities.Polymorph
   {
-      public DummyPolymorph() { Requires.Remove<Human.Upgrades.SorceressAdeptTraining>(); }
+      public DummyPolymorph() { Default.Requires.Remove<Human.Upgrades.SorceressAdeptTraining>(); }
   }
   ```
 - A spell aimed at its caster lands on the dummy: one whose targets are only "self" is reported in a development build,
@@ -2336,8 +2442,9 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
 `OnDamaged` sees a hit after armor. `source.Damage(target, 10f)` deals damage from code, as a spell does: magic,
 of the spells attack type. `DamageKind.Fire`, `attackType:`, `isAttack:`, `ranged:`, `sound:` and `tag:` (read back as
 `damage.Tag`) change it. The reactions run inside the call, which returns the damage they saw, or null when the game
-dealt nothing. In a unit's own class, write `this.Damage(target, 10f)`: there `Damage` alone is the field, attack 1's
-base damage, and is error MW0050.
+dealt nothing. In a unit's own class, write `this.Damage(target, 10f)`: `Damage` is an extension method, which C# finds
+only after a dot, so a bare `Damage(...)` binds to the type `Damage` and is error MW0050 beside the compiler's CS1955 (attack 1's base
+damage is the field `Default.Damage`).
 
 For more, add the `Moonwell.Damage` package to the project, at the same version as
 Moonwell (the template's `.csproj` has the line, commented). The build starts it once the map's code uses one of its
@@ -3979,7 +4086,7 @@ public class GuardTests
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
   unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
-  mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `MaxLife`
+  mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
   with no map, read the base field (100).
 - Every order holds the unit 0.16 s (8 steps) before it starts, a repeat of the same order too, as the game holds a
@@ -4298,8 +4405,8 @@ public sealed class Firebolt : Bolt
 {
     public Firebolt()
     {
-        Name = "Firebolt";
-        Model = @"Abilities\Weapons\RedDragonBreath\RedDragonMissile.mdl";
+        Default.Name = "Firebolt";
+        Model = @"Abilities\Weapons\RedDragonBreath\RedDragonMissile.mdl";   // the template's own numbers are members
         Damage = new PerLevel(75f, 150f, 225f); // or Damage = 75f at every level
     }
 
@@ -4321,7 +4428,7 @@ public sealed class Firebolt : Bolt
 - Every template but `Summon<T>` deals `Damage` (by the cast's level, magic unless `DamageKind` says otherwise) to
   each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
   chooses whom it hits: living enemies of the caster's player unless overridden.
-- The map's class adds what the game needs: its name, icon, hotkey and levels, an Area of Effect for the targeting
+- The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
   circle, and a Base Order ID of its own when one unit has two Channel abilities. A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
   (0, 2), the bottom row's left: two on one unit need a Button Position of their own.
@@ -5064,7 +5171,7 @@ heroes.Picked += (who, hero) => who.Select(hero);
   entry carries it.
 
   ```csharp
-  var potion = Item.Default<Items.PotionOfHealing>();
+  var potion = StandardItem.DefaultOf<Items.PotionOfHealing>();
   var shop = Screen.Add(new ShopWindow { Buyer = hero }, this, shownTo: hero.Owner);
   shop.Sell<Items.PotionOfHealing>(new ShopEntry { Icon = potion.Icon, Name = potion.Name, Cost = potion.GoldCost, Stock = 3, Restock = 30f });
   ```
@@ -6317,7 +6424,7 @@ Smite,75;150;225,9            1,Footman,10
 ```
 
 ```csharp
-Damage = Levels(Data.Abilities.Smite.Damage);          // in Smite's constructor
+Default.Damage = Levels(Data.Abilities.Smite.Damage);   // in Smite's constructor
 foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Unit, wave.Count
 ```
 
@@ -6633,21 +6740,21 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - The map's files go into `map`, all but its script, and its settings stay World Editor's, as `Map.cs` sets none.
 - A `.gitattributes` with `map.w3x/** -text` comes with the project, as with `moonwell new`, so git keeps the map's SLK, txt, fdf and toc files byte for byte.
 - Its object data becomes declared classes in `Objects/`, one file per tab: a new object with its `[ObjectId]`, a changed
-  standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, a
+  standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, on `Default`, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of) stays whole in the object
   files, which the build keeps beside the classes; `import` lists each with why. An object that names one kept in the
-  files, or one of the game's that Moonwell has no class of, names it by its id (`Requires.Add("tec1")`). An emptied
+  files, or one of the game's that Moonwell has no class of, names it by its id (`Default.Requires.Add("tec1")`). An emptied
   reference is `Clear()` and an empty choice `None`. Since 0.42.0 a field the typed member cannot say, such as an empty
   text a choice has no member for (`ucs2`), an empty name, or a hero's field on a unit that is no hero's, is a raw
-  `Set("id", value)` line with a short comment saying why, instead of leaving the object in the files. A list that repeats an entry is built by `Append`, and a list the
+  `Default.Set("id", value)` line with a short comment saying why, instead of leaving the object in the files. A list that repeats an entry is built by `Append`, and a list the
   game has for each level (an upgrade's requirements, a spell book's spells) comes across level by level, `At(2)`.
   Each value is held to the limits the build holds a class to, read from the same attributes: one the build takes only
   under `[BeyondLimits]` (a range, a length, a number of entries, a negative where the field allows 0 or more) gets it,
   and one it refuses even then (a choice World Editor does not list) keeps its object in the files, named with why. A list or reference that names an id no object of the map or the game has (an ability listing a buff `B031`
   that nothing defines) cannot be said by a class either: its object stays in the files, and `import` warns with the
   object, the field and the id. A reference of each level, such as a Water Elemental's summoned unit, comes across one
-  level at a time, `SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
+  level at a time, `Default.SummonedUnitType[2].Set<...>()`. A hero's life and mana come across as the totals the build takes
   back to the file's base fields. A name another class took gets the object's id added, its characters that no C# name
   can hold written `_`; a new buff whose
   extended tooltip holds a comma (its own or its base's) gets the text up to the first comma, which is what the game
@@ -7089,6 +7196,7 @@ ends with 2.
 | `moonwell watch` | Builds, then builds again each time a file of the project changes (the code, `assets/`, `map.w3x/`), until Ctrl+C; a failed build is shown and the watch goes on |
 | `moonwell watch --run` | The same, starting the game with the map after each build, and closing the game it started before the next |
 | `moonwell clean` | Deletes `build/` |
+| `moonwell migrate objects [folder] [--write]` | Rewrites the map's object classes from the shape 0.42.0 declared them in to `Default` (since 0.43.0): lists each change, and ends with 1 when anything would change; `--write` makes the changes in place, keeping each file's line endings and encoding, and a second run changes nothing; what it cannot change it lists for the hand ([Migrating from 0.42.0](#migrating-from-0420)) |
 | `moonwell objects` | Lists the map's classes of object data, a line each: its id, its kind, the class and the standard object it is based on |
 | `moonwell objects --to-map` | Builds, showing the checklist, then writes the built object files, the files from `assets/` and the list that names them into `map.w3x/`, so World Editor lists the objects declared in code and shows their models and icons; close World Editor first |
 | `moonwell game find <path>` | Says whether the game has a file, by the storage path it is read from (`moonwell game find Textures\HeroFarseer.blp`). A folder, or a path with `*`, lists the files there (`moonwell game find Units\Orc\HeroTaurenChieftain`). A texture named with a tileset's letter in front, as Hive models name a tileset's own textures (`ReplaceableTextures\Splats\N_HumanTownHallUberSplat.blp`), is found last in that tileset's files without the letter (`War3.w3mod:_tilesets/n.w3mod:ReplaceableTextures/Splats/HumanTownHallUberSplat.dds`); `moonwell mdx`, the build's texture warnings and Moonwell Editor's preview find it the same way |
@@ -7315,13 +7423,12 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0005 | [Number type the game cannot carry](#multiplayer) | `long total = 0;` | `int total = 0;` |
 | MW0006 | [Desyncs wherever it runs](#multiplayer) | `Natives.SelectGroupForPlayerBJ(Natives.CreateGroup(), p.Handle);` | `p.Select(u);` |
 | MW0008 | [using static Moonwell.Natives](#the-build) | `using static Moonwell.Natives;` | `var x = Natives.GetUnitX(u.Handle);` |
-| MW0009 | [Value World Editor does not allow](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 600000; } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { MaxLife = 6000; } }` |
+| MW0009 | [Value World Editor does not allow](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Default.MaxLife = 600000; } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Default.MaxLife = 6000; } }` |
 | MW0010 | [Name of a Moonwell.Objects enum](#objects) | `var text = ArmorType.Metal.ToString();` | `var text = ((int)ArmorType.Metal).ToString();` |
 | MW0011 | [Choice enum moved to namespace Moonwell](#objects) | `var type = Moonwell.Objects.AttackType.Magic;` | `var type = AttackType.Magic;` |
-| MW0012 | [The game in a declared class's constructor](#objects) | `[ObjectId("H001")] public sealed class Champion : Human.Units.Paladin { public Champion() { Level = 5; } }` | `if (u is Hero hero) { hero.SetLevel(5); }`, in the game |
+| MW0012 | [The game in a declared class's constructor](#objects) | `[ObjectId("H001")] public sealed class Champion : Human.Units.Paladin { public Champion() { MaxLife += 200; } }` | `[ObjectId("H001")] public sealed class Champion : Human.Units.Paladin { public Champion() { Default.MaxLife += 200; } }` |
 | MW0013 | [A declared object without its id](#objects) | `public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }` |
 | MW0014 | [An object id the game cannot take](#objects) | `[ObjectId("H001")] public sealed class Giant : Human.Units.Footman { }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { }`: a hero's id starts with an upper-case letter, another unit's with a lower-case one |
-| MW0015 | [A unit's level set outside its declared class's constructor](#objects) | `u.Level = 5;` | `[ObjectId("h001")] public sealed class Veteran : Human.Units.Footman { public Veteran() { Level = 5; } }` |
 | MW0023 | [Declaration CSharp.lua writes wrong](#c-the-games-lua-cannot-run) | `public interface IKind { static abstract int Size { get; } }` | `public interface IKind { int Size { get; } }` |
 | MW0025 | [ref return, ref local of a call, or ref reassignment](#c-the-games-lua-cannot-run) | `int x = 1, y = 2; ref int r = ref x; r = ref y;` | `int x = 1, y = 2; ref int r = ref x; ref int s = ref y;`, a new ref local |
 | MW0028 | [char or enum turned into an object](#c-the-games-lua-cannot-run) | `object day = DayOfWeek.Monday;` | `string day = DayOfWeek.Monday.ToString();` |
@@ -7329,7 +7436,6 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0032 | [Enum shown as text](#c-the-games-lua-cannot-run) | `var day = Enum.Parse(typeof(DayOfWeek), "Monday");` | `var day = Enum.Parse<DayOfWeek>("Monday");` |
 | MW0035 | [Type check of a handle](#c-the-games-lua-cannot-run) | `object data = u.Handle; var known = data is unit;` | `object data = u.Handle; var handle = (unit)data;` |
 | MW0036 | [Reaction a package never calls](#damage) | `public class Guard : Unit, IDamageTarget { void OnTaken(Hit hit) { } }` | `public class Guard : Unit, IDamageTarget { public void OnTaken(Hit hit) { } }` |
-| MW0037 | [Default\<T>() of a class of another kind](#the-default-object-and-the-name) | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Unit.Default<Sentry>(); } }` | `[ObjectId("I001")] public class Sentry : Items.ClawsOfAttack15 { } public static class Code { public static void Run() { var sentry = Item.Default<Sentry>(); } }` |
 | MW0038 | [Random without a seed](#random-numbers) | `var roll = new Random().Next(1, 7);` | `var roll = Game.Random.Int(1, 6);` |
 | MW0039 | [Code inside Local.For the analyzer cannot follow](#multiplayer) | `var draws = new List<Action>(); Local.For(p, draws[0]);` | `Local.For(p, () => Game.Print(u.Name));`, the lambda in place |
 | MW0040 | [Code of one machine where it runs on every machine](#multiplayer) | `public sealed class Hud : GameComponent { [MachineLocal] public override void OnGameStart() { } }` | `public sealed class Hud : GameComponent { public override void OnGameStart() { } }`, with the machine-local code in `Local.For` |
@@ -7341,11 +7447,11 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0046 | [new of a class whose objects the game has](#objects) | `var guard = new Unit();` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static Unit Run(Player p) => Unit.Create<Guard>(p, 0f, 0f, Game.Instance); }` |
 | MW0047 | [Reaction called by hand](#components-and-reactions) | `public sealed class Rules : GameComponent { public override void OnGameStart() { } public void Again() { OnGameStart(); } }` | `public sealed class Rules : GameComponent { public override void OnGameStart() { Begin(); } public void Again() { Begin(); } private void Begin() { } }` |
 | MW0048 | [Shared value changed inside Local.For](#multiplayer) | `var seen = new List<Unit>(); Local.For(p, () => seen.Add(u));` | `var seen = new List<Unit>(); seen.Add(u);`, outside the block |
-| MW0049 | [Set with a value its field does not hold](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 1.5f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Set("ua1b", 15); } }` |
+| MW0049 | [Set with a value its field does not hold](#objects) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Default.Set("ua1b", 1.5f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public Giant() { Default.Set("ua1b", 15); } }` |
 | MW0050 | [Damage without this in a unit class](#damage) | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { Damage(target, 10f); } }` | `[ObjectId("h001")] public sealed class Giant : Human.Units.Footman { public void Hit(Unit target) { this.Damage(target, 10f); } }` |
-| MW0051 | [A buff a spell lists](#components-and-reactions) | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { public Frozen() { Duration = 5f; } }` | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { }` |
+| MW0051 | [A buff a spell lists](#components-and-reactions) | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Default.Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { public Frozen() { Duration = 5f; } }` | `[ObjectId("A010")] public sealed class FrostBolt : Human.Abilities.StormBolt { public FrostBolt() { Default.Buffs.Set<Frozen>(); } } [ObjectId("B010", Carrier = "A011")] public sealed class Frozen : Other.Buffs.StunnedBPSE { }` |
 | MW0052 | [A save the build cannot write](#saves) | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(1)] public int Level; }` | `public sealed class RpgSave : SaveGame { [Saved(1)] public int Gold; [Saved(2)] public int Level; }` |
-| MW0054 | [A set on a default object](#the-default-object-and-the-name) | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static void Run() { Unit.Default<Guard>().MaxLife = 500; } }` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { public Guard() { MaxLife = 500; } }` |
+| MW0054 | [A set on a default outside a constructor](#the-default-object-and-the-name) | `[ObjectId("h001")] public class Guard : Human.Units.Footman { } public static class Code { public static void Run() { StandardUnit.DefaultOf<Guard>().MaxLife = 500; } }` | `[ObjectId("h001")] public class Guard : Human.Units.Footman { public Guard() { Default.MaxLife = 500; } }` |
 | MW0055 (warning) | [Remove\<T>() when an item is dropped](#components-and-reactions) | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste()); } public override void OnDropped(Unit carrierUnit) { carrierUnit.Remove<Haste>(); } }` | `public sealed class Haste : UnitComponent { } public sealed class Boots : Item { public override void OnPickedUp(Unit carrierUnit) { carrierUnit.Add(new Haste(), heldBy: Carry); } }` |
 | MW0056 | [A dictionary keyed by a class with static setup](#the-build) | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly Dictionary<Wave, int> Spawned = new(); }` | `public sealed class Wave { public static readonly List<Wave> All = new(); } public static class Code { public static readonly OrderedSet<Wave> Spawned = new(); }` |
 | MW0057 | [A native the game crashes on, given one of its Strings or Textures](#frames) | `Natives.BlzFrameSetVisible(Natives.BlzGetFrameByName("SimpleNameValue", 0), false);` | `var name = Natives.BlzGetFrameByName("SimpleNameValue", 0); Natives.BlzFrameClearAllPoints(name); Natives.BlzFrameSetAbsPoint(name, Natives.FRAMEPOINT_CENTER, -1f, -1f);`, moved off the screen |
@@ -7358,5 +7464,5 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0065 | [An interpolated string that reads the StringBuilder it is appended to](#c-the-games-lua-cannot-run) | `var sb = new System.Text.StringBuilder("ab"); sb.Append($"[{sb.Length}]");` | `var sb = new System.Text.StringBuilder("ab"); var length = sb.Length; sb.Append($"[{length}]");` |
 | MW0067 | [ObjectTypes.IdOf\<T>() while the game makes the map](#the-build) | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { static readonly int BlinkId = ObjectTypes.IdOf<Blink>(); }` | `public sealed class Blink : Ability { } public sealed class Settings : Moonwell.Map { public static int BlinkId => ObjectTypes.IdOf<Blink>(); }`, read in `OnGameStart` or later |
 | MW0068 (warning) | [Return to Game in the F10 menu disabled](#frames) | `p.GameUi().Menu.Return.Enabled = false;` | `p.GameUi().Menu.Return.Visible = false;`, which leaves Esc working |
-| MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
+| MW0069 | [A static written and read in declared classes' constructors](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Count++; Default.Name = "Blink " + Count; } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public static int Count; public Blink() { Default.Name = "Blink"; } protected override void OnCreated() { Count++; } }`, in the game |
 | MW0070 | [A declared class's constructor that reaches the game](#objects) | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { public Blink() { Natives.CreateTimer(); } }` | `[ObjectId("h001")] public sealed class Blink : Human.Units.Footman { protected override void OnCreated() { Natives.CreateTimer(); } }`, in the game |

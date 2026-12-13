@@ -10,7 +10,7 @@ namespace FormulaThrows
     {
         public Bolt()
         {
-            Tooltip = PerLevel<string>(level => throw new System.InvalidOperationException("no level " + level));
+            Default.Tooltip = PerLevel<string>(level => throw new System.InvalidOperationException("no level " + level));
         }
     }
 }

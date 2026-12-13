@@ -38,8 +38,8 @@ namespace Moonwell.Build.Tests
                     {
                         public Smite()
                         {
-                            Damage = Levels(75f, 150f, 225f);
-                            Describe("Smite", tip => $"Deals {tip[Damage]} damage.", TipLines.Cooldown);
+                            Default.Damage = Levels(75f, 150f, 225f);
+                            Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage.", TipLines.Cooldown);
                         }
                     }
 
@@ -48,7 +48,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Tonic()
                         {
-                            Describe("Tonic", tip => $"Heals {tip.Number(250)} life.");
+                            Default.Describe("Tonic", tip => $"Heals {tip.Number(250)} life.");
                         }
                     }
 
@@ -57,7 +57,7 @@ namespace Moonwell.Build.Tests
                     {
                         public Sharp()
                         {
-                            Describe("Sharp Swords", tip => $"Rank {tip.Level}.");
+                            Default.Describe("Sharp Swords", tip => $"Rank {tip.Level}.");
                         }
                     }
                 }

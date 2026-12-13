@@ -18,6 +18,7 @@ namespace Moonwell.Build.Tests
             "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads [--stock]] [--write]\n" +
+            "moonwell migrate       objects [folder] [--write]\n" +
             "moonwell clean         [folder]\n" +
             "moonwell objects       [folder] [--to-map]\n" +
             "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +
@@ -216,6 +217,10 @@ namespace Moonwell.Build.Tests
         [InlineData("--write needs --terrain", "import", "old.w3x", "One", "--write")]
         [InlineData("unknown option '--terrain' for new", "new", "One", "--terrain")]
         [InlineData("unknown option '--release' for clean", "clean", "--release")]
+        [InlineData("migrate needs what to migrate: objects", "migrate")]
+        [InlineData("migrate needs what to migrate: objects", "migrate", "terrain")]
+        [InlineData("unknown option '--release' for migrate", "migrate", "objects", "--release")]
+        [InlineData("unexpected argument 'extra'", "migrate", "objects", "folder", "extra")]
         [InlineData("unknown option '--run' for objects", "objects", "--run")]
         [InlineData("unknown option '--to-map' for build", "build", "--to-map")]
         [InlineData("--game needs --run", "watch", "--game", "game.exe")]

@@ -19,6 +19,7 @@ namespace Moonwell.Tool
             ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
+            ("migrate", "objects [folder] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
             ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
@@ -135,6 +136,9 @@ namespace Moonwell.Tool
 
                         say.Result($"Made {imported}");
                         break;
+                    case "migrate":
+                        MigrateObjects(options, say);
+                        break;
                     case "clean":
                         Clean(options.Folder, say);
                         break;
@@ -187,7 +191,9 @@ namespace Moonwell.Tool
         // is no map's, or the map is pinned to this version or to none, or this is the version a command was passed to.
         private static int? PassOn(Options options, string[] args, Say say)
         {
+            // migrate runs here: a map that has taken a newer version no longer builds in the shape it migrates from.
             if (options.Command is "new" or "import" or "resize" && !options.Terrain
+                || options.Command == "migrate"
                 || Environment.GetEnvironmentVariable(PinnedVersion.PassedOn) != null)
             {
                 return null;
@@ -505,6 +511,48 @@ namespace Moonwell.Tool
             }
         }
 
+        // migrate objects: lists what changes in the map's C# when its object classes move to the shape of 0.43.0, and with --write changes it.
+        private static void MigrateObjects(Options options, Say say)
+        {
+            ObjectMigration.Outcome outcome;
+            using (var log = say.Log())
+            {
+                outcome = ObjectMigration.Run(options.Folder, options.Write, log);
+            }
+
+            foreach (var change in outcome.Changes)
+            {
+                say.Line($"{change.File}({change.Line}): {change.Old} → {change.New}".EscapeMarkup());
+            }
+
+            foreach (var skipped in outcome.Unreadable)
+            {
+                say.Message("warning", $"{skipped.File}({skipped.Line}) {skipped.What}");
+            }
+
+            foreach (var place in outcome.LeftForHand)
+            {
+                say.Message("warning", $"{place.File}({place.Line}): {place.What}");
+            }
+
+            var files = outcome.Texts.Count;
+            var kinds = string.Join(", ", outcome.ByKind.Select(kind => $"{kind.Count} {kind.Kind}"));
+            var summary = $"{outcome.Changes.Count} rewrites in {files} {(files == 1 ? "file" : "files")}{(kinds.Length > 0 ? $" ({kinds})" : string.Empty)}; {outcome.LeftForHand.Count} {(outcome.LeftForHand.Count == 1 ? "place" : "places")} left for the hand";
+            if (outcome.Changes.Count == 0)
+            {
+                say.Message("note", $"the object classes need no change; {outcome.LeftForHand.Count} {(outcome.LeftForHand.Count == 1 ? "place" : "places")} left for the hand");
+            }
+            else if (options.Write)
+            {
+                say.Result("Wrote " + summary);
+            }
+            else
+            {
+                say.Message("note", summary + "; nothing is written yet, run the command again with --write");
+                throw new ReportedException();
+            }
+        }
+
         private static void Objects(string folder, Say say)
         {
             var objects = MapObjects.List(folder, TextWriter.Null);
@@ -695,7 +743,7 @@ namespace Moonwell.Tool
         private static bool TryParse(string[] args, out Options options, out string problem)
         {
             options = new Options();
-            if (args.Length == 0 || !new[] { "build", "run", "watch", "new", "resize", "import", "clean", "objects" }.Contains(args[0]))
+            if (args.Length == 0 || !new[] { "build", "run", "watch", "new", "resize", "import", "clean", "objects", "migrate" }.Contains(args[0]))
             {
                 // moonwell alone, or asked for help, is no mistake: it gets the usage with no error.
                 problem = args.Length == 0 || args[0] is "--help" or "-h" ? string.Empty : $"unknown command '{args[0]}'";
@@ -746,7 +794,7 @@ namespace Moonwell.Tool
                 {
                     options.Stock = true;
                 }
-                else if (argument == "--write" && options.Command == "import")
+                else if (argument == "--write" && options.Command is "import" or "migrate")
                 {
                     options.Write = true;
                 }
@@ -789,7 +837,7 @@ namespace Moonwell.Tool
                     options.Graphics = graphics;
                     i++;
                 }
-                else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command == "import" ? 2 : options.Command == "resize" ? 3 : 1))
+                else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command is "import" or "migrate" ? 2 : options.Command == "resize" ? 3 : 1))
                 {
                     problem = argument == "--namespace" && options.Command == "new" ? "--namespace needs a name"
                         : argument == "--anchor" && options.Command == "resize" ? $"--anchor takes {string.Join(", ", MapResize.Anchors)}"
@@ -828,6 +876,11 @@ namespace Moonwell.Tool
                     options.Folder = positionals.Count == 3 ? positionals[0] : ".";
                 }
             }
+            else if (options.Command == "migrate")
+            {
+                // migrate objects, then the folder.
+                options.Folder = positionals.Count > 1 ? positionals[1] : ".";
+            }
             else if (positionals.Count == 1)
             {
                 options.Folder = positionals[0];
@@ -842,7 +895,8 @@ namespace Moonwell.Tool
                 : options.Doodads && !options.Terrain ? "--doodads needs --terrain"
                 : options.Stock && !options.Terrain ? "--stock needs --terrain"
                 : options.Stock && !options.Doodads ? "--stock needs --doodads"
-                : options.Write && !options.Terrain ? "--write needs --terrain"
+                : options.Command == "migrate" && (positionals.Count == 0 || positionals[0] != "objects") ? "migrate needs what to migrate: objects"
+                : options.Write && options.Command == "import" && !options.Terrain ? "--write needs --terrain"
                 : options.Terrain && positionals.Count == 0 ? "import --terrain needs a map"
                 : options.Command == "import" && !options.Terrain && positionals.Count != 2 ? "import needs a map and a name"
                 : string.Empty;

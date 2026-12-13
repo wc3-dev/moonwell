@@ -17,19 +17,19 @@ namespace Moonwell.Generator.Objects;
 /// its enum's members (a flags enum's joined with <c>|</c>), or a cast of the number when no member has it.
 /// </para>
 /// <para>
-/// A field with a value for each level is <c>Name = Levels(...)</c> when its levels from 1 have values with no gap,
-/// else one <c>Set("id", level, value)</c> for each level that has one; only levels up to the object's level count
+/// A field with a value for each level is <c>Default.Name = Levels(...)</c> when its levels from 1 have values with no gap,
+/// else one <c>Default.Set("id", level, value)</c> for each level that has one; only levels up to the object's level count
 /// (its <c>LevelCount</c>) are set, not the values an ability's table holds past it. A list (its entries trimmed, an empty one left
-/// out) is <c>Name.Set&lt;...&gt;()</c> of up to
-/// eight standard classes, then <c>Name.Add&lt;...&gt;()</c> for each further one; an id with no standard class of
-/// the list's kind is <c>Name.Add("id")</c> in its place; a list that repeats an entry is <c>Name.Append&lt;...&gt;()</c> for
-/// each entry, which keeps the repeat. A reference is <c>Name.Set&lt;...&gt;()</c>, or <c>Name.Set("id")</c> for an id with
+/// out) is <c>Default.Name.Set&lt;...&gt;()</c> of up to
+/// eight standard classes, then <c>Default.Name.Add&lt;...&gt;()</c> for each further one; an id with no standard class of
+/// the list's kind is <c>Default.Name.Add("id")</c> in its place; a list that repeats an entry is <c>Default.Name.Append&lt;...&gt;()</c> for
+/// each entry, which keeps the repeat. A reference is <c>Default.Name.Set&lt;...&gt;()</c>, or <c>Default.Name.Set("id")</c> for an id with
 /// no class. A list or reference with a value for each level has the one of level 1, which its property reads.
 /// </para>
 /// <para>
-/// A shared field (<see cref="SharedFields"/>) is set by its live name (<c>MaxMana = 300;</c>), which puts it while the
-/// object has no handle, except a hero's most life, most mana, starting mana and level: <c>Set("uhpm", 100);</c>, since
-/// the hero's live members read and put the totals it starts with, and its level is not declared.
+/// A shared field (<see cref="SharedFields"/>) is set by its live name like another (<c>Default.MaxMana = 300;</c>), except a
+/// hero's most life, most mana, starting mana and level: <c>Default.Set("uhpm", 100);</c>, since its <c>Fields</c> reads and puts
+/// the totals the hero starts with, and its level is not declared.
 /// </para>
 /// <para>
 /// What a standard class sets is not declared by a map: Moonwell.Objects keeps it apart, never checks it and never
@@ -128,7 +128,7 @@ public sealed class StandardConstructors
                 if (FirstOf(obj, field) is { } reference)
                 {
                     var target = ClassOf(reference, field);
-                    lines.Add(target == null ? $"{field.Name}.Set({Text(reference)});" : $"{field.Name}.Set<{target}>();");
+                    lines.Add(target == null ? $"Default.{field.Name}.Set({Text(reference)});" : $"Default.{field.Name}.Set<{target}>();");
                 }
 
                 return;
@@ -141,7 +141,7 @@ public sealed class StandardConstructors
                 // A flags choice of no flags is 0, which C# converts to any enum; in Levels(...) or Set the cast stays, as it gives the type.
                 var value = field.Type == FieldType.Choice && field.Choice!.Flags && ChoiceNumber(field.Choice, text) == 0
                     && !field.Choice.Members.Any(member => member.Value == 0) ? "0" : Value(field, text);
-                lines.Add(obj.IsHero && SharedFields.HeroSetsById(field.Id) ? $"Set({Text(field.Id)}, {value});" : $"{field.Name} = {value};");
+                lines.Add(obj.IsHero && SharedFields.HeroSetsById(field.Id) ? $"Default.Set({Text(field.Id)}, {value});" : $"Default.{field.Name} = {value};");
             }
 
             return;
@@ -169,13 +169,13 @@ public sealed class StandardConstructors
 
         if (levels.Keys.SequenceEqual(Enumerable.Range(1, levels.Count)))
         {
-            lines.Add($"{field.Name} = Levels({string.Join(", ", levels.Values.Select(text => Value(field, text)))});");
+            lines.Add($"Default.{field.Name} = Levels({string.Join(", ", levels.Values.Select(text => Value(field, text)))});");
             return;
         }
 
         foreach (var (level, text) in levels)
         {
-            lines.Add($"Set({Text(field.Id)}, {level.ToString(CultureInfo.InvariantCulture)}, {Value(field, text)});");
+            lines.Add($"Default.Set({Text(field.Id)}, {level.ToString(CultureInfo.InvariantCulture)}, {Value(field, text)});");
         }
     }
 
@@ -211,7 +211,7 @@ public sealed class StandardConstructors
 
             var target = ClassOf(reference, field);
             var number = level.ToString(CultureInfo.InvariantCulture);
-            lines.Add(target == null ? $"{field.Name}[{number}].Set({Text(reference)});" : $"{field.Name}[{number}].Set<{target}>();");
+            lines.Add(target == null ? $"Default.{field.Name}[{number}].Set({Text(reference)});" : $"Default.{field.Name}[{number}].Set<{target}>();");
         }
     }
 
@@ -231,7 +231,7 @@ public sealed class StandardConstructors
             foreach (var entry in entries)
             {
                 var repeated = ClassOf(entry, field);
-                lines.Add(repeated == null ? $"{field.Name}.Append({Text(entry)});" : $"{field.Name}.Append<{repeated}>();");
+                lines.Add(repeated == null ? $"Default.{field.Name}.Append({Text(entry)});" : $"Default.{field.Name}.Append<{repeated}>();");
             }
 
             return;
@@ -240,13 +240,13 @@ public sealed class StandardConstructors
         var first = entries.TakeWhile(entry => ClassOf(entry, field) != null).Take(MostInSet).Select(entry => ClassOf(entry, field)!).ToList();
         if (first.Count > 0)
         {
-            lines.Add($"{field.Name}.Set<{string.Join(", ", first)}>();");
+            lines.Add($"Default.{field.Name}.Set<{string.Join(", ", first)}>();");
         }
 
         foreach (var entry in entries.Skip(first.Count))
         {
             var target = ClassOf(entry, field);
-            lines.Add(target == null ? $"{field.Name}.Add({Text(entry)});" : $"{field.Name}.Add<{target}>();");
+            lines.Add(target == null ? $"Default.{field.Name}.Add({Text(entry)});" : $"Default.{field.Name}.Add<{target}>();");
         }
     }
 

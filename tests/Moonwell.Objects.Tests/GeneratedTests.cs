@@ -8,17 +8,17 @@ namespace Moonwell.Objects.Tests
     {
         public void Put(string field, object value)
         {
-            Set(field, value);
+            Default.Set(field, value);
         }
 
         public void PutLevel(string field, int level, object value)
         {
-            Set(field, level, value);
+            Default.Set(field, level, value);
         }
 
         public void SetMaxLife(int value)
         {
-            MaxLife = value;
+            Default.MaxLife = value;
         }
     }
 
@@ -27,12 +27,12 @@ namespace Moonwell.Objects.Tests
     {
         public void Put(string field, object value)
         {
-            Set(field, value);
+            Default.Set(field, value);
         }
 
         public void PutLevel(string field, int level, object value)
         {
-            Set(field, level, value);
+            Default.Set(field, level, value);
         }
 
         public Levels<float> PerLevelOf(float first, float second)
@@ -110,7 +110,7 @@ namespace Moonwell.Objects.Tests
             // A hero's life set by its live name is its total, kept apart from the base field.
             Assert.Equal(1300, arthas.Totals["uhpm"]);
             Assert.Empty(arthas.Declared);
-            Assert.Equal(1300, arthas.MaxLife);
+            Assert.Equal(1300, arthas.Default.MaxLife);
         }
 
         [Fact]
@@ -118,8 +118,8 @@ namespace Moonwell.Objects.Tests
         {
             var stormBolt = Objects.GetType("Moonwell.Objects.Human+Abilities+StormBolt")!;
 
-            var damage = stormBolt.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Single(p => p.GetCustomAttribute<FieldAttribute>()!.Id == "Htb1");
+            var damage = stormBolt.GetNestedType("Fields")!.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Single(p => p.GetCustomAttribute<FieldAttribute>()?.Id == "Htb1");
 
             Assert.Equal(typeof(Levels<float>), damage.PropertyType);
             Assert.Equal("Damage", damage.Name);
@@ -132,7 +132,7 @@ namespace Moonwell.Objects.Tests
         {
             var ability = Objects.GetType("Moonwell.Objects.StandardAbility")!;
 
-            var cooldown = ability.GetProperties().Single(p => p.GetCustomAttribute<FieldAttribute>()?.Id == "acdn");
+            var cooldown = ability.GetNestedType("Fields")!.GetProperties().Single(p => p.GetCustomAttribute<FieldAttribute>()?.Id == "acdn");
 
             Assert.Equal(typeof(Levels<float>), cooldown.PropertyType);
             Assert.Equal("Cooldown", cooldown.Name);
@@ -165,7 +165,8 @@ namespace Moonwell.Objects.Tests
                 }
             }
 
-            Assert.Equal(StandardClasses().Count + 8, checkedTypes);
+            // The classes, the eight kind bases and the Fields nested in each of them.
+            Assert.Equal(StandardClasses().Count + 16, checkedTypes);
         }
 
         [Fact]
@@ -232,7 +233,7 @@ namespace Moonwell.Objects.Tests
             var arthas = new OpenPaladin();
             arthas.Put("uhpm", 800);
 
-            Assert.Equal(800, arthas.MaxLife);
+            Assert.Equal(800, arthas.Default.MaxLife);
             Assert.Equal(800, arthas.Declared["uhpm"]);
         }
 
@@ -244,7 +245,7 @@ namespace Moonwell.Objects.Tests
             bolt.Put("Htb1", bolt.PerLevelOf(10f, 20f));
 
             Assert.Equal(5f, bolt.Declared["acdn:2"]);
-            Assert.Equal(20f, bolt.Damage[2]);
+            Assert.Equal(20f, bolt.Default.Damage[2]);
         }
 
         [Fact]
@@ -288,9 +289,9 @@ namespace Moonwell.Objects.Tests
         {
             var footman = new Moonwell.Objects.Human.Units.Footman();
 
-            footman.Set("uhhd", true);
-            footman.Set("unam", string.Empty);
-            footman.Set("ucs2", string.Empty);
+            footman.Default.Set("uhhd", true);
+            footman.Default.Set("unam", string.Empty);
+            footman.Default.Set("ucs2", string.Empty);
 
             Assert.Equal(true, footman.Declared["uhhd"]);
             Assert.Equal(string.Empty, footman.Declared["unam"]);
@@ -302,11 +303,11 @@ namespace Moonwell.Objects.Tests
         {
             var footman = new Moonwell.Objects.Human.Units.Footman();
 
-            Assert.StartsWith("StandardUnit field uhhd holds bool, not string", Assert.Throws<ArgumentException>(() => footman.Set("uhhd", "yes")).Message);
-            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Set("zzzz", 1)).Message);
-            Assert.StartsWith("StandardUnit field ua1b holds int, not string", Assert.Throws<ArgumentException>(() => footman.Set("ua1b", string.Empty)).Message);
-            Assert.StartsWith("StandardUnit field uhhd holds bool, which has no levels", Assert.Throws<ArgumentException>(() => footman.Set("uhhd", 1, true)).Message);
-            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Set("zzzz", 1, 1)).Message);
+            Assert.StartsWith("StandardUnit field uhhd holds bool, not string", Assert.Throws<ArgumentException>(() => footman.Default.Set("uhhd", "yes")).Message);
+            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Default.Set("zzzz", 1)).Message);
+            Assert.StartsWith("StandardUnit field ua1b holds int, not string", Assert.Throws<ArgumentException>(() => footman.Default.Set("ua1b", string.Empty)).Message);
+            Assert.StartsWith("StandardUnit field uhhd holds bool, which has no levels", Assert.Throws<ArgumentException>(() => footman.Default.Set("uhhd", 1, true)).Message);
+            Assert.StartsWith("StandardUnit has no field zzzz", Assert.Throws<ArgumentException>(() => footman.Default.Set("zzzz", 1, 1)).Message);
             Assert.Throws<FieldRuleException>(() => new TypedEmptyName());
         }
 
@@ -314,7 +315,7 @@ namespace Moonwell.Objects.Tests
         {
             public TypedEmptyName()
             {
-                Name = string.Empty;
+                Default.Name = string.Empty;
             }
         }
 

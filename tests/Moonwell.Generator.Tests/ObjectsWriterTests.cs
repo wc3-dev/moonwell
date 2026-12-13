@@ -208,7 +208,7 @@ public class ObjectsWriterTests
             Assert.DoesNotContain("<summary>WESTRING", source);
         }
 
-        Assert.Contains("            Name = \"WESTRING_DEST_SUMMER_TREE_WALL\";\n", destructables);
+        Assert.Contains("            Default.Name = \"WESTRING_DEST_SUMMER_TREE_WALL\";\n", destructables);
     }
 
     [Fact]
@@ -242,12 +242,12 @@ public class ObjectsWriterTests
 
         Assert.Contains(
             "[global::Moonwell.Objects.Field(\"Htb1\", Label = \"Damage\")]\n"
-            + "                [global::Moonwell.Objects.Limits(0, 99999)]\n"
-            + "                public global::Moonwell.Objects.Levels<float> Damage\n"
-            + "                {\n"
-            + "                    get { return Fields.GetLevels<float>(this, \"Htb1\"); }\n"
-            + "                    set { Fields.Put(\"Htb1\", value); }\n"
-            + "                }\n",
+            + "                    [global::Moonwell.Objects.Limits(0, 99999)]\n"
+            + "                    public global::Moonwell.Objects.Levels<float> Damage\n"
+            + "                    {\n"
+            + "                        get { return Store.GetLevels<float>(Owner, \"Htb1\"); }\n"
+            + "                        set { Store.Put(\"Htb1\", value); }\n"
+            + "                    }\n",
             stormBolt);
         Assert.DoesNotContain("AmountHealedDamaged", stormBolt);
         Assert.Contains("Hhb1", Class(MiniFiles.Value["Human/Abilities.g.cs"], "HolyLight"));
@@ -260,19 +260,19 @@ public class ObjectsWriterTests
         var unit = MiniFiles.Value["Kinds/StandardUnit.g.cs"];
 
         Assert.Contains(
-            "        [global::Moonwell.Objects.Field(\"ugol\", Label = \"Gold Cost\")]\n"
-            + "        [global::Moonwell.Objects.Limits(0, 100000)]\n"
-            + "        public int GoldCost\n"
-            + "        {\n"
-            + "            get { return Fields.Get<int>(this, \"ugol\"); }\n"
-            + "            set { Fields.Put(\"ugol\", value); }\n"
-            + "        }\n",
+            "            [global::Moonwell.Objects.Field(\"ugol\", Label = \"Gold Cost\")]\n"
+            + "            [global::Moonwell.Objects.Limits(0, 100000)]\n"
+            + "            public int GoldCost\n"
+            + "            {\n"
+            + "                get { return Store.Get<int>(Owner, \"ugol\"); }\n"
+            + "                set { Store.Put(\"ugol\", value); }\n"
+            + "            }\n",
             unit);
         Assert.Contains(
             "public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> Abilities\n"
-            + "        {\n"
-            + "            get { return Fields.GetList<global::Moonwell.Ability>(this, \"uabi\"); }\n"
-            + "        }\n",
+            + "            {\n"
+            + "                get { return Store.GetList<global::Moonwell.Ability>(Owner, \"uabi\"); }\n"
+            + "            }\n",
             unit);
         Assert.Contains(
             "public global::Moonwell.Objects.ObjectList<object> Requires\n",
@@ -288,21 +288,21 @@ public class ObjectsWriterTests
         Assert.Contains("internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes => fieldTypes;", hero);
 
         Assert.Contains(
-            "        [global::Moonwell.Objects.Field(\"unsf\", Label = \"Name - Editor Suffix\")]\n"
-            + "        [global::Moonwell.Objects.MaxLength(50)]\n"
-            + "        public string ",
+            "            [global::Moonwell.Objects.Field(\"unsf\", Label = \"Name - Editor Suffix\")]\n"
+            + "            [global::Moonwell.Objects.MaxLength(50)]\n"
+            + "            public string ",
             unit);
         Assert.Contains(
-            "        [global::Moonwell.Objects.Field(\"ucun\", Label = \"Caster Upgrade Names\")]\n"
-            + "        [global::Moonwell.Objects.MaxEntries(32)]\n"
-            + "        public string ",
+            "            [global::Moonwell.Objects.Field(\"ucun\", Label = \"Caster Upgrade Names\")]\n"
+            + "            [global::Moonwell.Objects.MaxEntries(32)]\n"
+            + "            public string ",
             unit);
-        Assert.Contains("        [global::Moonwell.Objects.MaxEntries(12)]\n        public global::Moonwell.Objects.ObjectList<global::Moonwell.Item> ", unit);
-        Assert.Contains("        [global::Moonwell.Objects.MaxEntries(5)]\n        public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> ", hero);
+        Assert.Contains("            [global::Moonwell.Objects.MaxEntries(12)]\n            public global::Moonwell.Objects.ObjectList<global::Moonwell.Item> ", unit);
+        Assert.Contains("            [global::Moonwell.Objects.MaxEntries(5)]\n            public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> ", hero);
 
         // A choice has no rule attribute: its enum is the rule. A list without a maxVal has none either.
-        Assert.Contains("[global::Moonwell.Objects.Field(\"ua1t\", Label = \"Attack 1 - Attack Type\")]\n        public global::Moonwell.AttackType ", unit);
-        Assert.Contains("[global::Moonwell.Objects.Field(\"uabi\", Label = \"Normal\")]\n        public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> Abilities\n", unit);
+        Assert.Contains("[global::Moonwell.Objects.Field(\"ua1t\", Label = \"Attack 1 - Attack Type\")]\n            public global::Moonwell.AttackType ", unit);
+        Assert.Contains("[global::Moonwell.Objects.Field(\"uabi\", Label = \"Normal\")]\n            public global::Moonwell.Objects.ObjectList<global::Moonwell.Ability> Abilities\n", unit);
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class ObjectsWriterTests
 
         var source = ObjectsWriter.Kind(Kind.Unit, new[] { field }, false);
 
-        Assert.Contains("[global::Moonwell.Objects.ListedValues(6)]\n        public global::Moonwell.WeaponSound Attack1WeaponSound\n", source);
+        Assert.Contains("[global::Moonwell.Objects.ListedValues(6)]\n            public global::Moonwell.WeaponSound Attack1WeaponSound\n", source);
     }
 
     [Fact]
@@ -352,8 +352,8 @@ public class ObjectsWriterTests
     public void a_fields_hover_is_written_on_its_property()
     {
         Assert.Contains(
-            "        /// <summary>Cooldown (acdn), 0 to 3600.</summary>\n"
-            + "        [global::Moonwell.Objects.Field(\"acdn\", Label = \"Cooldown\")]\n",
+            "            /// <summary>Cooldown (acdn), 0 to 3600.</summary>\n"
+            + "            [global::Moonwell.Objects.Field(\"acdn\", Label = \"Cooldown\")]\n",
             MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
     }
 
@@ -372,10 +372,10 @@ public class ObjectsWriterTests
     {
         // acdn has forceNonNeg 1 and no standard negative; uhpm and Htb1 (forceNonNeg 0) have only their range.
         Assert.Contains(
-            "        [global::Moonwell.Objects.Field(\"acdn\", Label = \"Cooldown\")]\n"
-            + "        [global::Moonwell.Objects.Limits(0, 3600)]\n"
-            + "        [global::Moonwell.Objects.NonNegative]\n"
-            + "        public global::Moonwell.Objects.Levels<float> Cooldown\n",
+            "            [global::Moonwell.Objects.Field(\"acdn\", Label = \"Cooldown\")]\n"
+            + "            [global::Moonwell.Objects.Limits(0, 3600)]\n"
+            + "            [global::Moonwell.Objects.NonNegative]\n"
+            + "            public global::Moonwell.Objects.Levels<float> Cooldown\n",
             MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
     }
 
@@ -387,9 +387,9 @@ public class ObjectsWriterTests
         var plain = new Field(Kind.Unit, "ufoo", "Foo", FieldType.Int, null, false, 0, false, Array.Empty<string>(), "foo");
         var source = ObjectsWriter.Kind(Kind.Unit, new[] { floor, plain }, false);
 
-        Assert.Contains("[global::Moonwell.Objects.Limits(-1000, 1000)]\n        public float FlyHeight\n", source);
+        Assert.Contains("[global::Moonwell.Objects.Limits(-1000, 1000)]\n            public float FlyHeight\n", source);
         Assert.DoesNotContain("NonNegative", source);
-        Assert.Contains("        [global::Moonwell.Objects.Field(\"ufoo\")]\n        public int Foo\n", source);
+        Assert.Contains("            [global::Moonwell.Objects.Field(\"ufoo\")]\n            public int Foo\n", source);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public class ObjectsWriterTests
             Rules: new FieldRules(null, null, false, true, null, "Requirements - Levels", NumberList: true));
         var source = ObjectsWriter.Kind(Kind.Unit, new[] { list }, false);
 
-        Assert.Contains("[global::Moonwell.Objects.NumberList]\n        public string RequirementsLevels\n", source);
+        Assert.Contains("[global::Moonwell.Objects.NumberList]\n            public string RequirementsLevels\n", source);
     }
 
     [Fact]
@@ -409,17 +409,17 @@ public class ObjectsWriterTests
             Rules: new FieldRules(null, 100, false, false, null, "Requirements - Levels"));
         var source = ObjectsWriter.Kind(Kind.Ability, new[] { levels }, false);
 
-        Assert.Contains("[global::Moonwell.Objects.Limits(double.NegativeInfinity, 100)]\n        public string RequirementsLevels\n", source);
+        Assert.Contains("[global::Moonwell.Objects.Limits(double.NegativeInfinity, 100)]\n            public string RequirementsLevels\n", source);
     }
 
     [Fact]
     public void a_kind_base_summary_has_the_right_article()
     {
-        Assert.Contains("/// <summary>The fields of a unit, which every standard unit class has.</summary>", MiniFiles.Value["Kinds/StandardUnit.g.cs"]);
-        Assert.Contains("/// <summary>The fields of a hero, which every standard hero class has.</summary>", MiniFiles.Value["Kinds/StandardHero.g.cs"]);
-        Assert.Contains("/// <summary>The fields of an item, which every standard item class has.</summary>", MiniFiles.Value["Kinds/StandardItem.g.cs"]);
-        Assert.Contains("/// <summary>The fields of an upgrade, which every standard upgrade class has.</summary>", MiniFiles.Value["Kinds/StandardUpgrade.g.cs"]);
-        Assert.Contains("/// <summary>The fields of an ability, which every standard ability class has.</summary>", MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
+        Assert.Contains("/// <summary>The standard unit classes: a unit has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>", MiniFiles.Value["Kinds/StandardUnit.g.cs"]);
+        Assert.Contains("/// <summary>The standard hero classes: a hero has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>", MiniFiles.Value["Kinds/StandardHero.g.cs"]);
+        Assert.Contains("/// <summary>The standard item classes: an item has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>", MiniFiles.Value["Kinds/StandardItem.g.cs"]);
+        Assert.Contains("/// <summary>The standard upgrade classes: an upgrade has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>", MiniFiles.Value["Kinds/StandardUpgrade.g.cs"]);
+        Assert.Contains("/// <summary>The standard ability classes: an ability has its fields on its <c>Default</c>, which is a <c>Fields</c>.</summary>", MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
     }
 
     [Fact]
@@ -428,15 +428,19 @@ public class ObjectsWriterTests
         var unit = MiniFiles.Value["Kinds/StandardUnit.g.cs"];
 
         Assert.Contains("public abstract class StandardUnit : global::Moonwell.Unit\n", unit);
-        Assert.Contains("protected global::Moonwell.Objects.Declared Fields => declared ??= new global::Moonwell.Objects.Declared(this);", unit);
+        Assert.Contains("internal global::Moonwell.Objects.Declared Store => declared ??= new global::Moonwell.Objects.Declared(this);", unit);
         Assert.Contains("protected static global::Moonwell.Objects.Levels<T> Levels<T>(params T[] values)", unit);
         Assert.Contains("protected static global::Moonwell.Objects.Levels<T> PerLevel<T>(global::System.Func<int, T> formula)", unit);
-        Assert.Contains("public void Set(string field, object value)", unit);
-        Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Fields.Values;", unit);
-        Assert.Contains("public void Set(string field, int level, object value)", unit);
+        Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Declared => Store.Values;", unit);
+        // The fields, and the two ways to put one by its id, are on the Fields the object's Default is; the object has neither.
+        Assert.Contains("\n        public new Fields Default => defaults ??= new Fields(this);", unit);
+        Assert.Contains("\n        public class Fields : global::Moonwell.UnitDefault\n", unit);
+        Assert.Contains("            public void Set(string field, object value)", unit);
+        Assert.Contains("            public void Set(string field, int level, object value)", unit);
+        Assert.DoesNotContain("\n        public void Set(", unit);
         // A unit that is no hero's may be given a hero's field by its id: the hero's table is passed as also allowed.
-        Assert.Contains("Fields.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value(\"StandardUnit\", fieldTypes, this, field, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
-        Assert.Contains("Fields.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue(\"StandardUnit\", fieldTypes, this, field, level, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
+        Assert.Contains("Store.PutRaw(field, global::Moonwell.Objects.FieldChecks.Value(\"StandardUnit\", fieldTypes, Owner, field, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
+        Assert.Contains("Store.PutLevel(field, level, global::Moonwell.Objects.FieldChecks.LevelValue(\"StandardUnit\", fieldTypes, Owner, field, level, value, global::Moonwell.Objects.StandardHero.FieldTypes));", unit);
         Assert.DoesNotContain("internal static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Type> FieldTypes", unit);
         Assert.Contains("[\"uhpm\"] = typeof(int),", unit);
         Assert.Contains("[\"ua1b\"] = typeof(int),", unit);
@@ -444,6 +448,7 @@ public class ObjectsWriterTests
         var ability = MiniFiles.Value["Kinds/StandardAbility.g.cs"];
         Assert.Contains("[\"Htb1\"] = typeof(global::Moonwell.Objects.Levels<float>),", ability);
         Assert.Contains("public abstract class StandardAbility : global::Moonwell.Ability\n", ability);
+        Assert.Contains("\n        public Fields Default => defaults ??= new Fields(this);", ability);
     }
 
     [Fact]
@@ -455,99 +460,97 @@ public class ObjectsWriterTests
         Assert.DoesNotContain("\"ustr\"", unit);
         Assert.DoesNotContain("Strength", unit);
         Assert.Contains("[\"ustr\"] = typeof(int),", hero);
-        Assert.Contains("[global::Moonwell.Objects.SharedField(\"ustr\", \"Strength\", Label = \"Starting Strength\", Min = 1, Max = 100, HasLimits = true, Holds = typeof(int))]\n", hero);
+        Assert.Contains(
+            "            [global::Moonwell.Objects.Field(\"ustr\", Label = \"Starting Strength\")]\n"
+            + "            [global::Moonwell.Objects.Limits(1, 100)]\n"
+            + "            public new int Strength\n",
+            hero);
         Assert.Contains("public abstract class StandardHero : global::Moonwell.Hero\n", hero);
+        Assert.Contains("\n        public class Fields : global::Moonwell.HeroDefault\n", hero);
     }
 
     [Fact]
-    public void a_shared_field_has_no_property_and_its_rules_are_on_the_kind_base()
+    public void a_shared_field_is_an_ordinary_property_of_the_fields_with_its_rules()
     {
         var unit = MiniFiles.Value["Kinds/StandardUnit.g.cs"];
         var hero = MiniFiles.Value["Kinds/StandardHero.g.cs"];
         var item = MiniFiles.Value["Kinds/StandardItem.g.cs"];
-
-        Assert.Contains(
-            "    /// @CSharpLua.Ignore\n"
-            + "    [global::Moonwell.Objects.SharedField(\"uhpm\", \"MaxLife\", Label = \"Hit Points Maximum (Base)\", Min = 1, Max = 500000, HasLimits = true, Holds = typeof(int))]\n",
-            unit);
-        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"unam\", \"Name\", Label = \"Name\", Required = true, Holds = typeof(string))]\n", unit);
-        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"umpm\", \"MaxMana\", Label = \"Mana Maximum\", Min = 0, Max = 100000, HasLimits = true, Holds = typeof(int))]\n", unit);
-        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"iuse\", \"Charges\", Label = \"Number of Charges\", Min = 0, Max = 1000, HasLimits = true, Holds = typeof(int))]\n", item);
         var destructable = MiniFiles.Value["Kinds/StandardDestructable.g.cs"];
-        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"bhps\", \"MaxLife\", Label = \"Hit Points\", Min = 0, Max = 99999, HasLimits = true, NonNegative = true, Holds = typeof(float))]\n", destructable);
-        Assert.DoesNotContain(" HitPoints\n        {", destructable);
-        Assert.Contains("            MaxLife = 50f;\n", MiniFiles.Value["Destructables.g.cs"]);
-        foreach (var old in new[] { "HitPoints", "ManaPoints", "UnitLevel", "ScalingValue", "Height", "Name" })
+
+        // It is named as the live member it shares its name with, which it hides on the core's default; most life, most mana and mana are floats there.
+        Assert.Contains(
+            "            [global::Moonwell.Objects.Field(\"uhpm\", Label = \"Hit Points Maximum (Base)\")]\n"
+            + "            [global::Moonwell.Objects.Limits(1, 500000)]\n"
+            + "            public new float MaxLife\n"
+            + "            {\n"
+            + "                get { return Store.Get<int>(Owner, \"uhpm\"); }\n"
+            + "                set { Store.Put(\"uhpm\", (int)value); }\n"
+            + "            }\n",
+            unit);
+        Assert.Contains("            [global::Moonwell.Objects.Required]\n            public new string Name\n", unit);
+        Assert.Contains("            [global::Moonwell.Objects.Limits(0, 100000)]\n            public new float MaxMana\n", unit);
+        Assert.Contains("            [global::Moonwell.Objects.Limits(0, 1000)]\n            public new int Charges\n", item);
+        Assert.Contains("            [global::Moonwell.Objects.Required]\n            public new string Name\n", item);
+        // A destructable's default is no core class: nothing to hide.
+        Assert.Contains(
+            "            [global::Moonwell.Objects.NonNegative]\n"
+            + "            public float MaxLife\n",
+            destructable);
+        Assert.Contains("            Default.MaxLife = 50f;\n", MiniFiles.Value["Destructables.g.cs"]);
+        Assert.Contains("[\"uhpm\"] = typeof(int),", unit);
+        Assert.Contains("[\"iuse\"] = typeof(int),", item);
+        foreach (var source in MiniFiles.Value.Values)
         {
-            Assert.DoesNotContain(" " + old + "\n        {", unit);
-            Assert.DoesNotContain(" " + old + "\n        {", hero);
+            Assert.DoesNotContain("SharedField", source);
         }
 
+        Assert.DoesNotContain("HitPoints", unit + hero);
+        Assert.DoesNotContain("NumberOfCharges", item);
         foreach (var old in new[] { "StartingStrength", "StartingAgility", "StartingIntelligence" })
         {
             Assert.DoesNotContain(old, hero);
         }
-
-        Assert.DoesNotContain("NumberOfCharges", item);
-        Assert.DoesNotContain("Objects.Field(\"uhpm\"", unit);
-        Assert.Contains("[\"uhpm\"] = typeof(int),", unit);
-        Assert.Contains("[\"unam\"] = typeof(string),", unit);
-        Assert.Contains("[\"iuse\"] = typeof(int),", item);
-        // An item's name is a live value too (Item.Name): it has no property.
-        Assert.Contains("    [global::Moonwell.Objects.SharedField(\"unam\", \"Name\", Label = \"Name\", Required = true, Holds = typeof(string))]\n", item);
-        Assert.DoesNotContain(" Name\n        {", item);
     }
 
     [Fact]
-    public void every_shared_field_with_a_range_says_it_has_limits()
-    {
-        var shared = MiniFiles.Value.Where(f => f.Key.StartsWith("Kinds/", StringComparison.Ordinal))
-            .SelectMany(f => f.Value.Split('\n'))
-            .Where(line => line.Contains("SharedField(", StringComparison.Ordinal))
-            .ToList();
-
-        Assert.True(shared.Count >= 10, shared.Count + " shared fields");
-        foreach (var line in shared)
-        {
-            Assert.Equal(line.Contains("Min =", StringComparison.Ordinal) || line.Contains("Max =", StringComparison.Ordinal), line.Contains("HasLimits = true", StringComparison.Ordinal));
-        }
-    }
-
-    [Fact]
-    public void a_kind_with_shared_fields_reads_and_declares_them_through_its_fields()
+    public void a_kind_gives_the_core_its_default_and_the_values_its_own_class_declares()
     {
         var unit = MiniFiles.Value["Kinds/StandardUnit.g.cs"];
         var item = MiniFiles.Value["Kinds/StandardItem.g.cs"];
 
-        foreach (var (source, name) in new[] { (unit, "StandardUnit"), (item, "StandardItem") })
+        foreach (var (source, name, core) in new[] { (unit, "StandardUnit", "UnitDefault"), (item, "StandardItem", "ItemDefault") })
         {
-            Assert.Contains($"        public new global::Moonwell.Objects.{name} Default => (global::Moonwell.Objects.{name})base.Default;\n", source);
-            Assert.Contains("        protected override T DeclaredValue<T>(string field)\n        {\n            return Fields.Get<T>(this, field);\n        }\n", source);
-            Assert.Contains(
-                "        protected override void Declare(string field, object value)\n        {\n"
-                + "            Fields.Put(field, global::Moonwell.Objects.FieldChecks.Declared(fieldTypes, field, value));\n        }\n",
-                source);
+            Assert.Contains("        public new Fields Default => defaults ??= new Fields(this);\n", source);
+            Assert.Contains($"        protected override global::Moonwell.{core}? DeclaredDefault()\n        {{\n            return Default;\n        }}\n", source);
+            Assert.Contains($"        public static new Fields DefaultOf<T>()\n            where T : {name}, new()\n", source);
+            Assert.Contains("            protected override T DeclaredValue<T>(string field)\n            {\n                return Store.Get<T>(Owner, field);\n            }\n", source);
+            Assert.DoesNotContain("override void Declare(", source);
         }
 
-        Assert.DoesNotContain("Default", MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
+        Assert.DoesNotContain("DeclaredDefault", MiniFiles.Value["Kinds/StandardAbility.g.cs"]);
 
-        // A destructable reads and declares its most life the same way, but has no default object.
+        // A destructable has its fields on its Default as a unit does, but the core has no default of a destructable to give.
         var destructable = MiniFiles.Value["Kinds/StandardDestructable.g.cs"];
-        Assert.Contains("        protected override T DeclaredValue<T>(string field)\n        {\n            return Fields.Get<T>(this, field);\n        }\n", destructable);
-        Assert.Contains("        protected override void Declare(string field, object value)\n", destructable);
-        Assert.DoesNotContain("Default", destructable);
+        Assert.Contains("        public Fields Default => defaults ??= new Fields(this);\n", destructable);
+        Assert.Contains("        public class Fields\n", destructable);
+        Assert.DoesNotContain("DeclaredValue", destructable);
+        Assert.DoesNotContain("DeclaredDefault", destructable);
     }
 
     [Fact]
-    public void a_hero_reads_its_life_and_mana_as_totals_and_declares_no_level()
+    public void a_hero_reads_its_life_and_mana_as_totals_and_has_no_level_to_declare()
     {
         var hero = MiniFiles.Value["Kinds/StandardHero.g.cs"];
 
-        Assert.Contains("        public new global::Moonwell.Objects.StandardHero Default => (global::Moonwell.Objects.StandardHero)base.Default;\n", hero);
-        Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Totals => Fields.Totals;", hero);
-        Assert.Contains("return global::Moonwell.Objects.HeroTotals.Read<T>(Fields, this, field);", hero);
-        Assert.Contains("throw new global::System.InvalidOperationException(\"a hero starts at level 1; its level is not declared\");", hero);
-        Assert.Contains("Fields.PutTotal(field, global::Moonwell.Objects.FieldChecks.Declared(fieldTypes, field, value));", hero);
+        Assert.Contains("        public new Fields Default => defaults ??= new Fields(this);\n", hero);
+        Assert.Contains("\n        internal global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Totals => Store.Totals;", hero);
+        Assert.Contains("return global::Moonwell.Objects.HeroTotals.Read<T>(Store, Owner, field);", hero);
+        Assert.Contains("get { return global::Moonwell.Objects.HeroTotals.Read<int>(Store, Owner, \"uhpm\"); }", hero);
+        Assert.Contains("set { Store.PutTotal(\"uhpm\", (int)value); }", hero);
+        // A hero starts at level 1: its Fields has no Level, and the core's default of a hero reads 1.
+        Assert.DoesNotContain("\"ulev\", value", hero);
+        Assert.DoesNotContain(" Level\n", hero);
+        Assert.Contains("public new int Level\n", MiniFiles.Value["Kinds/StandardUnit.g.cs"]);
         Assert.DoesNotContain("Totals", MiniFiles.Value["Kinds/StandardUnit.g.cs"]);
     }
 
@@ -657,7 +660,7 @@ public class ObjectsWriterTests
             "Moonwell.Objects.Human.Abilities", new[] { (storm, new ClassName("Moonwell.Objects.Human.Abilities", "Damage")) }, fields);
 
         Assert.Contains("public global::Moonwell.Objects.Levels<float> DamageHtb1\n", text);
-        Assert.Empty(Compile(new[] { MiniFiles.Value["Choices.g.cs"], MiniFiles.Value["Kinds/StandardAbility.g.cs"], text }));
+        Assert.Empty(Compile(new[] { MiniFiles.Value["Choices.g.cs"], MiniFiles.Value["Kinds/StandardAbility.g.cs"], "#nullable enable\n" + text }));
     }
 
     [Fact]

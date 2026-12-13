@@ -10,7 +10,7 @@ namespace HeroLevel
     {
         public Veteran()
         {
-            Set("ulev", 3);
+            Default.Set("ulev", 3);
         }
     }
 }

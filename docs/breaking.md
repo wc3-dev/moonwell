@@ -11,6 +11,33 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.43.0
 
+- **Declared values are on `Default`.** A class of `Moonwell.Objects` no longer has its fields as members. Its constructor
+  sets them on `Default` (`Default.Name = "Champion"`, `Default.MaxLife += 200`, `Default.Abilities.Add<Smite>()`,
+  `Default.Set("Htb1", 2, 250f)`, `Default.Describe(...)`), and code reads them there (`Default.Damage[cast.Level]`,
+  `unit.Default.GoldCost`). A member of a unit, hero, item or destructable is always the object's live value, in a
+  constructor too. What a map sees, and the line that fixes it:
+  - CS0103 on a field's bare name (`GoldCost = 100;`, `Damage[cast.Level]`, `Set(...)`, `Describe(...)`, `Abilities.Add<T>()`),
+    in a constructor or anywhere in a declared class: write `Default.GoldCost = 100;`.
+  - MW0012 on `MaxLife`, `MaxMana`, `Mana`, `Level`, `Scale`, `FlyHeight`, `Name`, `Icon`, `Strength`, `Agility`,
+    `Intelligence` and `Charges` without `Default.` in a constructor: they were the declared value there and are the
+    object's own now; write `Default.MaxLife`. A hero's `Level = 5` is `Default.Set("ulev", 5)`.
+  - CS0200 on a unit's `Level` or `Icon` set (`Level = 3`, `unit.Level = 3`): `Default.Level = 3` in the class's
+    constructor. The game has no setter for either.
+  - CS0307 on `Unit.Default<T>()`, `Hero.Default<T>()`, `Item.Default<T>()`: `Unit.DefaultOf<T>()`; where it is read for
+    a field the live object has not, `StandardUnit.DefaultOf<T>()` (`StandardHero`, `StandardItem`).
+  - CS1061 and CS1503 where a default was used as a unit: `unit.Default` is a `UnitDefault` (`HeroDefault`, `ItemDefault`),
+    values only, and on a standard class its `Fields`; it has no `Damage(...)` and two reads of it are not one object to
+    compare.
+  - CS1061 on `unit.GoldCost` of a `StandardUnit`: `unit.Default.GoldCost`. A setup helper that took the object
+    (`Look(StandardUnit unit)`) takes its fields (`Look(StandardUnit.Fields fields)`) and is called with `Default`.
+  - `[BeyondLimits(nameof(GoldCost))]` is `[BeyondLimits(nameof(Fields.GoldCost))]`.
+
+  `moonwell migrate objects` lists these changes in a map project and `--write` makes them, whether the project has the
+  new packages yet or not; what it cannot change it lists, with what to do ([Migrating from 0.42.0](guide.md#migrating-from-0420)).
+  Unchanged: `Levels(...)`, `PerLevel(...)` and `Components` stay members, the constructor still runs in the build and for
+  each unit, and the build writes the same object files. An ability, buff, upgrade, destructable and doodad class has a
+  `Default` of its own now (`Default.Damage` in `OnCast`).
+- **MW0015 and MW0037 are gone.** The compiler refuses what each refused: a unit's `Level` has no setter, and `Unit.DefaultOf<T>()` takes only a unit class. A `#pragma warning disable` of them can be deleted.
 - **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one width per letter. They are now the game's rule: the text height is a whole number of the player's screen pixels
   (`0.6` over the window's height, `TextMetrics.ScreenHeight`, 1080 unless a map sets it), each letter advances by the font's width rounded up to a
   whole pixel, with the game's kerning, so a text's width differs from the old table's by a few percent, a kerned pair such as `AV` or `To` is narrower,

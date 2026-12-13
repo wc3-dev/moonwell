@@ -17,7 +17,7 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void a_set_by_id_does_nothing_in_lua_in_a_class_left_out_and_in_one_that_runs()
         {
-            var leftOut = LeftOutClasses.Find(compiled.AssemblyPath, compiled.Declarations.Objects, compiled.Declarations.Used);
+            var leftOut = LeftOutClasses.Find(compiled.AssemblyPath, compiled.Declarations.Objects);
             Assert.Equal(new[] { "Objects.Declares" }, leftOut.Keys.OrderBy(name => name, StringComparer.Ordinal));
 
             using var game = compiled.Start();

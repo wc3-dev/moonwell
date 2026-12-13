@@ -22,23 +22,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public AbolishMagic()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDryadDispelMagic.blp");
-                    LevelCount = 1;
-                    LumberBase = 50;
-                    LumberIncrement = 0;
-                    Name = Levels("Abolish Magic");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 45;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Abolish Magic");
-                    TooltipExtended = Levels("Gives the Couatl the ability to dispel positive buffs from enemy units, and negative buffs from friendly units. |nDamages summoned units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNDryadDispelMagic.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Abolish Magic");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 45;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Abolish Magic");
+                    Default.TooltipExtended = Levels("Gives the Couatl the ability to dispel positive buffs from enemy units, and negative buffs from friendly units. |nDamages summoned units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -50,27 +50,27 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CoralBlades()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Melee;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect1Base = 1f;
-                    Effect1Mod = 1f;
-                    GoldBase = 150;
-                    GoldIncrement = 75;
-                    Hotkey = Levels("B", "B", "B");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp1.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp2.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp3.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 150;
-                    Name = Levels("Coral Blades", "Chitinous Blades", "Razorspine Blades");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Coral Blades", "Upgrade to Chitinous Blades", "Upgrade to Razorspine Blades");
-                    TooltipExtended = Levels("Increases the attack damage of Naga attack units.", "Further increases the attack damage of Naga attack units.", "Further increases the attack damage of Naga attack units.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Melee;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect1Base = 1f;
+                    Default.Effect1Mod = 1f;
+                    Default.GoldBase = 150;
+                    Default.GoldIncrement = 75;
+                    Default.Hotkey = Levels("B", "B", "B");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp1.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp2.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaWeaponUp3.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 150;
+                    Default.Name = Levels("Coral Blades", "Chitinous Blades", "Razorspine Blades");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Coral Blades", "Upgrade to Chitinous Blades", "Upgrade to Razorspine Blades");
+                    Default.TooltipExtended = Levels("Increases the attack damage of Naga attack units.", "Further increases the attack damage of Naga attack units.", "Further increases the attack damage of Naga attack units.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -82,25 +82,25 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public CoralScales()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 1;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Armor;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
-                    GoldBase = 125;
-                    GoldIncrement = 100;
-                    Hotkey = Levels("C", "C", "C");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp1.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp2.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp3.blp");
-                    LevelCount = 3;
-                    LumberBase = 75;
-                    LumberIncrement = 150;
-                    Name = Levels("Coral Scales", "Chitinous Scales", "Razorspine Scales");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Upgrade to Coral Scales", "Upgrade to Chitinous Scales", "Upgrade to Razorspine Scales");
-                    TooltipExtended = Levels("Increases the armor of Naga attack units.", "Further increases the armor of Naga attack units.", "Further increases the the armor of Naga attack units.");
-                    TransferWithUnitOwnership = false;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 1;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Armor;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ApplyDefenseUpgradeBonus;
+                    Default.GoldBase = 125;
+                    Default.GoldIncrement = 100;
+                    Default.Hotkey = Levels("C", "C", "C");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp1.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp2.blp", "ReplaceableTextures\\CommandButtons\\BTNNagaArmorUp3.blp");
+                    Default.LevelCount = 3;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 150;
+                    Default.Name = Levels("Coral Scales", "Chitinous Scales", "Razorspine Scales");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Upgrade to Coral Scales", "Upgrade to Chitinous Scales", "Upgrade to Razorspine Scales");
+                    Default.TooltipExtended = Levels("Increases the armor of Naga attack units.", "Further increases the armor of Naga attack units.", "Further increases the the armor of Naga attack units.");
+                    Default.TransferWithUnitOwnership = false;
                 }
             }
 
@@ -112,23 +112,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Ensnare()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    GoldBase = 50;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("N");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp");
-                    LevelCount = 1;
-                    LumberBase = 75;
-                    LumberIncrement = 0;
-                    Name = Levels("Ensnare");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 40;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Ensnare");
-                    TooltipExtended = Levels("Enables Naga Myrmidons to use the Ensnare ability. Ensnare causes a target enemy unit to be bound to the ground so that it cannot move. Air units that are ensnared can be attacked as though they were land units.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 50;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("N");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNEnsnare.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 75;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Ensnare");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 40;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Ensnare");
+                    Default.TooltipExtended = Levels("Enables Naga Myrmidons to use the Ensnare ability. Ensnare causes a target enemy unit to be bound to the ground so that it cannot move. Air units that are ensnared can be attacked as though they were land units.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -140,36 +140,36 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public NagaSirenAdeptTraining()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 0;
-                    ButtonPositionY = 2;
-                    Class = global::Moonwell.Objects.UpgradeClass.Caster;
-                    Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
-                    Effect1Base = 100f;
-                    Effect1Mod = 100f;
-                    Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
-                    Effect2Base = 0.325f;
-                    Effect2Mod = 0.325f;
-                    Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
-                    Effect3Base = 40f;
-                    Effect3Mod = 40f;
-                    Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
-                    Effect4Base = 0f;
-                    Effect4Mod = 0f;
-                    GoldBase = 100;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("N", "N");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSirenAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNSirenMaster.blp");
-                    LevelCount = 2;
-                    LumberBase = 50;
-                    LumberIncrement = 100;
-                    Name = Levels("Naga Siren Adept Training", "Naga Siren Master Training");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 60;
-                    TimeIncrement = 15;
-                    Tooltip = Levels("Research Naga Siren Adept Training", "Research Naga Siren Master Training");
-                    TooltipExtended = Levels("Increases Naga Sirens' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Frost Armor.", "Increases Naga Sirens' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Cyclone.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 0;
+                    Default.ButtonPositionY = 2;
+                    Default.Class = global::Moonwell.Objects.UpgradeClass.Caster;
+                    Default.Effect1 = global::Moonwell.Objects.UpgradeEffect.ManaPointBonus;
+                    Default.Effect1Base = 100f;
+                    Default.Effect1Mod = 100f;
+                    Default.Effect2 = global::Moonwell.Objects.UpgradeEffect.ManaRegeneration;
+                    Default.Effect2Base = 0.325f;
+                    Default.Effect2Mod = 0.325f;
+                    Default.Effect3 = global::Moonwell.Objects.UpgradeEffect.HitPointBonus;
+                    Default.Effect3Base = 40f;
+                    Default.Effect3Mod = 40f;
+                    Default.Effect4 = global::Moonwell.Objects.UpgradeEffect.AttackDiceBonus;
+                    Default.Effect4Base = 0f;
+                    Default.Effect4Mod = 0f;
+                    Default.GoldBase = 100;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("N", "N");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNSirenAdept.blp", "ReplaceableTextures\\CommandButtons\\BTNSirenMaster.blp");
+                    Default.LevelCount = 2;
+                    Default.LumberBase = 50;
+                    Default.LumberIncrement = 100;
+                    Default.Name = Levels("Naga Siren Adept Training", "Naga Siren Master Training");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 60;
+                    Default.TimeIncrement = 15;
+                    Default.Tooltip = Levels("Research Naga Siren Adept Training", "Research Naga Siren Master Training");
+                    Default.TooltipExtended = Levels("Increases Naga Sirens' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Frost Armor.", "Increases Naga Sirens' mana capacity, mana regeneration rate, hit points, and gives them the ability to cast Cyclone.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
 
@@ -181,23 +181,23 @@ namespace Moonwell.Objects
                 /// <summary>Makes the object with the values of the base tables, World Editor's Default.</summary>
                 public Submerge()
                 {
-                    AppliesToAllUnits = false;
-                    ButtonPositionX = 2;
-                    ButtonPositionY = 2;
-                    GoldBase = 25;
-                    GoldIncrement = 0;
-                    Hotkey = Levels("U");
-                    Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaBurrow.blp");
-                    LevelCount = 1;
-                    LumberBase = 25;
-                    LumberIncrement = 0;
-                    Name = Levels("Submerge");
-                    Race = global::Moonwell.Objects.UnitRace.Naga;
-                    TimeBase = 20;
-                    TimeIncrement = 0;
-                    Tooltip = Levels("Research Submerge");
-                    TooltipExtended = Levels("Gives Naga Myrmidons and Snap Dragons the ability to submerge under water, hiding them from view.");
-                    TransferWithUnitOwnership = true;
+                    Default.AppliesToAllUnits = false;
+                    Default.ButtonPositionX = 2;
+                    Default.ButtonPositionY = 2;
+                    Default.GoldBase = 25;
+                    Default.GoldIncrement = 0;
+                    Default.Hotkey = Levels("U");
+                    Default.Icon = Levels("ReplaceableTextures\\CommandButtons\\BTNNagaBurrow.blp");
+                    Default.LevelCount = 1;
+                    Default.LumberBase = 25;
+                    Default.LumberIncrement = 0;
+                    Default.Name = Levels("Submerge");
+                    Default.Race = global::Moonwell.Objects.UnitRace.Naga;
+                    Default.TimeBase = 20;
+                    Default.TimeIncrement = 0;
+                    Default.Tooltip = Levels("Research Submerge");
+                    Default.TooltipExtended = Levels("Gives Naga Myrmidons and Snap Dragons the ability to submerge under water, hiding them from view.");
+                    Default.TransferWithUnitOwnership = true;
                 }
             }
         }

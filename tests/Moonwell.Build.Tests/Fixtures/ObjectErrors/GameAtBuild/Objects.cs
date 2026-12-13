@@ -181,7 +181,7 @@ namespace GameAtBuild
                 case "null": Probe.Keep(Probe.Nothing!.Length); break; // null buff
             }
 
-            TooltipExtended = "Avatar";
+            Default.TooltipExtended = "Avatar";
         }
     }
 

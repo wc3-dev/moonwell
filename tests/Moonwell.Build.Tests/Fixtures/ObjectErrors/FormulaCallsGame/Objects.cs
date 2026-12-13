@@ -10,7 +10,7 @@ namespace FormulaCallsGame
     {
         public Bolt()
         {
-            Tooltip = PerLevel(level => "Deals " + Natives.GetRandomInt(1, 2));
+            Default.Tooltip = PerLevel(level => "Deals " + Natives.GetRandomInt(1, 2));
         }
     }
 }

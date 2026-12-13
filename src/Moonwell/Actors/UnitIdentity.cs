@@ -52,7 +52,7 @@ namespace Moonwell
         /// <summary>The name last set.</summary>
         internal string lastName = "";
 
-        /// <summary>The unit's level; a hero's hero level. Once the game has removed the unit, the last level read. The game has no setter: a set in a declared class's constructor is the level every unit of the class has (ulev), and one on a unit in the game does nothing (the build rejects it). A hero's level is not declared: it starts at 1, which a hero with no handle reads. On a default object, its type's.</summary>
+        /// <summary>The unit's level; a hero's hero level. Once the game has removed the unit, the last level read. The game has no setter. A unit with no handle, as one a declared class's constructor is making, reads 0; the level its type declares is on its Default.</summary>
         [LocalSafe]
         public int Level
         {
@@ -60,7 +60,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return this is Hero ? 1 : DeclaredValue<int>("ulev");
+                    return lastLevel;
                 }
 
                 if (IsGone)
@@ -84,17 +84,9 @@ namespace Moonwell
 
                 return now;
             }
-
-            set
-            {
-                if (Handle == null)
-                {
-                    Declare("ulev", value);
-                }
-            }
         }
 
-        /// <summary>The unit's name (GetUnitName): a hero's is its type's name, not its proper name (seen 10-21). The game gives it in each player's language, so it is read only inside Local.For. Setting it (BlzSetUnitName) renames this unit only, the same on every machine. Once the game has removed the unit, the last name set (a read keeps nothing, as it differs by machine), and setting does nothing. In a declared class's constructor, the name of the class's type (unam), the same on every machine; on a default object, its type's, empty for a type the build's table does not hold.</summary>
+        /// <summary>The unit's name (GetUnitName): a hero's is its type's name, not its proper name (seen 10-21). The game gives it in each player's language, so it is read only inside Local.For. Setting it (BlzSetUnitName) renames this unit only, the same on every machine. Once the game has removed the unit, the last name set (a read keeps nothing, as it differs by machine), and setting does nothing. A unit with no handle reads empty; the name its type declares is on its Default.</summary>
         public string Name
         {
             [MachineLocal]
@@ -102,7 +94,7 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<string>("unam") ?? string.Empty;
+                    return lastName;
                 }
 
                 if (IsGone)
@@ -125,7 +117,6 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    Declare("unam", value);
                     return;
                 }
 
@@ -138,22 +129,17 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The last name the map set with Name (since 0.38.0), empty when it set none, kept in Moonwell's own state, so it is the same on every machine and may be read anywhere, in synced code and in Local.For. Name is the game's own, in each player's language, and reads only inside Local.For. A name set only by the game or by a native call is not seen here; a gone unit gives the last name set; in a declared class's constructor, the name the class declares so far.</summary>
+        /// <summary>The last name the map set with Name (since 0.38.0), empty when it set none, kept in Moonwell's own state, so it is the same on every machine and may be read anywhere, in synced code and in Local.For. Name is the game's own, in each player's language, and reads only inside Local.For. A name set only by the game or by a native call is not seen here; a gone unit gives the last name set.</summary>
         [LocalSafe]
         public string GivenName
         {
             get
             {
-                if (Handle == null)
-                {
-                    return DeclaredValue<string>("unam") ?? string.Empty;
-                }
-
                 return lastName;
             }
         }
 
-        /// <summary>The unit's icon: its type's (BlzGetAbilityIcon of TypeId), so a morph changes it, and once the game has removed the unit, the icon of the type it last had. A unit type's icon can differ by graphics mode (Art:sd, Art:hd and Art:de in the game's unitskin.txt) and each machine has its own, so it is read only inside Local.For. In a declared class's constructor, the icon the class declares (uico), set there; the game has no icon per unit, so a set on a unit in the game does nothing. On a default object, its type's.</summary>
+        /// <summary>The unit's icon: its type's (BlzGetAbilityIcon of TypeId), so a morph changes it, and once the game has removed the unit, the icon of the type it last had. A unit type's icon can differ by graphics mode (Art:sd, Art:hd and Art:de in the game's unitskin.txt) and each machine has its own, so it is read only inside Local.For. The game has no icon per unit, so there is no setter; the icon its type declares is on its Default.</summary>
         public string Icon
         {
             [MachineLocal]
@@ -161,18 +147,10 @@ namespace Moonwell
             {
                 if (Handle == null)
                 {
-                    return DeclaredValue<string>("uico") ?? string.Empty;
+                    return string.Empty;
                 }
 
                 return Runtime.World.IconOf(TypeId);
-            }
-
-            set
-            {
-                if (Handle == null)
-                {
-                    Declare("uico", value);
-                }
             }
         }
     }

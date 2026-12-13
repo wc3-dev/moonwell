@@ -411,7 +411,8 @@ public sealed partial class SyncAnalyzer
                 }
             }
 
-            // A class's default object is made at its first read, by the class's constructor, so that runs here as a new would.
+            // On .NET a class's default object is made at its first read, by the class's constructor, so that runs here as a new would
+            // (in the game a default is read from a table and no constructor runs, so the check only asks what a simulation does).
             if (DefaultMade(operation) is { } maker && Rejected(new Reach(maker), walk, from) is { } making)
             {
                 return making.Through(Name(((IInvocationOperation)operation).TargetMethod));
@@ -446,8 +447,8 @@ public sealed partial class SyncAnalyzer
         }
 
         /// <summary>
-        /// The constructor that makes the default object Unit.Default&lt;T&gt;() (and Item's, Widget's) gives for a class of
-        /// the map, its parameterless one: the default object is made at the first read, wherever that is. Null for any other
+        /// The constructor that makes the default object Unit.DefaultOf&lt;T&gt;() (and Hero's, Item's) gives for a class of
+        /// the map, its parameterless one: on .NET the default object is made at the first read, wherever that is. Null for any other
         /// operation. A unit's or item's Default property is DefaultsMade's.
         /// </summary>
         // Whether the code being read now is the body of a declared class's constructor (DeclaredAnalyzer.IsDeclared).
@@ -458,7 +459,7 @@ public sealed partial class SyncAnalyzer
             && DeclaredAnalyzer.IsDeclared(type);
 
         private IMethodSymbol? DefaultMade(IOperation operation) =>
-            operation is IInvocationOperation { TargetMethod: { Name: "Default", IsGenericMethod: true, TypeArguments.Length: 1 } method }
+            operation is IInvocationOperation { TargetMethod: { Name: "DefaultOf", IsGenericMethod: true, TypeArguments.Length: 1 } method }
             && IsRuntime(method) && method.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Class } made && IsMap(made)
                 ? made.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.Length == 0)
                 : null;
@@ -539,9 +540,9 @@ public sealed partial class SyncAnalyzer
                     return new Finding(name, "changes game state");
                 }
 
-                // In a declared class's constructor, setting a member of the object being made declares the class's value
-                // (Declare): the object has nothing in the game behind it, as a default object made at Default<T>() has not.
-                if (write && reach.OnThis && member is IPropertySymbol && InDeclaredConstructor(walk))
+                // In a declared class's constructor, the standard class's own members (its Default, the fields and lists
+                // the constructor sets on it) declare the class's values: they have nothing in the game behind them.
+                if (member.ContainingType is { } owner && IsObjects(owner) && InDeclaredConstructor(walk))
                 {
                     return null;
                 }
@@ -665,6 +666,10 @@ public sealed partial class SyncAnalyzer
 
             return false;
         }
+
+        // A type of Moonwell.Objects, whatever nests it: a standard class, its Fields, the lists and levels of a field.
+        private static bool IsObjects(INamedTypeSymbol type) =>
+            type.ContainingNamespace is { Name: "Objects", ContainingNamespace: { Name: "Moonwell", ContainingNamespace.IsGlobalNamespace: true } };
 
         private bool IsMoonwell(ISymbol member) =>
             IsRuntime(member) || packages.Any(package => SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, package));

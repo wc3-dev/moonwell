@@ -121,27 +121,27 @@ public class StandardConstructorsTests
 
         Assert.Contains("                public Paladin()\n                {\n", paladin);
         // A hero's life and mana are set by id as base values, which its MaxLife and MaxMana read as totals.
-        Assert.Contains("                    Set(\"uhpm\", 100);\n", paladin);
-        Assert.DoesNotContain("MaxLife = ", paladin);
-        Assert.DoesNotContain("MaxMana = ", paladin);
-        Assert.Contains("                    Strength = 22;\n", paladin);
-        Assert.Contains("                    AttackCooldown = 2f;\n", paladin);
-        Assert.Contains("                    AgilityPerLevel = 1.5f;\n", paladin);
-        Assert.Contains("                    ManaRegen = 0.01f;\n", paladin);
-        Assert.Contains("                    Name = \"Paladin\";\n", paladin);
-        Assert.Contains("                    Icon = \"ReplaceableTextures\\\\CommandButtons\\\\BTNHeroPaladin.blp\";\n", paladin);
-        Assert.Contains("                    AttackType = global::Moonwell.AttackType.Hero;\n", paladin);
-        Assert.Contains("                    PrimaryAttribute = global::Moonwell.Objects.AttributeType.Strength;\n", paladin);
+        Assert.Contains("                    Default.Set(\"uhpm\", 100);\n", paladin);
+        Assert.DoesNotContain("Default.MaxLife = ", paladin);
+        Assert.DoesNotContain("Default.MaxMana = ", paladin);
+        Assert.Contains("                    Default.Strength = 22;\n", paladin);
+        Assert.Contains("                    Default.AttackCooldown = 2f;\n", paladin);
+        Assert.Contains("                    Default.AgilityPerLevel = 1.5f;\n", paladin);
+        Assert.Contains("                    Default.ManaRegen = 0.01f;\n", paladin);
+        Assert.Contains("                    Default.Name = \"Paladin\";\n", paladin);
+        Assert.Contains("                    Default.Icon = \"ReplaceableTextures\\\\CommandButtons\\\\BTNHeroPaladin.blp\";\n", paladin);
+        Assert.Contains("                    Default.AttackType = global::Moonwell.AttackType.Hero;\n", paladin);
+        Assert.Contains("                    Default.PrimaryAttribute = global::Moonwell.Objects.AttributeType.Strength;\n", paladin);
         // A list names the standard classes; an id with no class in the export is added by its id.
         Assert.Contains(
-            "                    HeroAbilities.Set<global::Moonwell.Objects.Human.Abilities.HolyLight>();\n"
-            + "                    HeroAbilities.Add(\"AHds\");\n"
-            + "                    HeroAbilities.Add(\"AHre\");\n"
-            + "                    HeroAbilities.Add(\"AHad\");\n",
+            "                    Default.HeroAbilities.Set<global::Moonwell.Objects.Human.Abilities.HolyLight>();\n"
+            + "                    Default.HeroAbilities.Add(\"AHds\");\n"
+            + "                    Default.HeroAbilities.Add(\"AHre\");\n"
+            + "                    Default.HeroAbilities.Add(\"AHad\");\n",
             paladin);
-        Assert.Contains("                    RequirementsTier2.Add(\"hkee\");\n", paladin);
+        Assert.Contains("                    Default.RequirementsTier2.Add(\"hkee\");\n", paladin);
         // A field with no value in the base tables gets no line.
-        Assert.DoesNotContain("Description =", paladin);
+        Assert.DoesNotContain("Default.Description =", paladin);
     }
 
     [Fact]
@@ -150,20 +150,20 @@ public class StandardConstructorsTests
         var bolt = Class(MiniFiles.Value["Human/Abilities.g.cs"], "StormBolt");
 
         Assert.Contains("                public StormBolt()\n                {\n", bolt);
-        Assert.Contains("                    Damage = Levels(100f, 200f, 310f);\n", bolt);
-        Assert.Contains("                    Cooldown = Levels(9f, 9f, 9f);\n", bolt);
+        Assert.Contains("                    Default.Damage = Levels(100f, 200f, 310f);\n", bolt);
+        Assert.Contains("                    Default.Cooldown = Levels(9f, 9f, 9f);\n", bolt);
         // Only level 1 has a value in the tables.
-        Assert.Contains("                    CastTime = Levels(0f);\n", bolt);
-        Assert.Contains("                    Tooltip = Levels(\"Storm Bolt - [|cffffcc00Level 1|r]\", \"Storm Bolt - [|cffffcc00Level 2|r]\", \"Storm Bolt - [|cffffcc00Level 3|r]\");\n", bolt);
+        Assert.Contains("                    Default.CastTime = Levels(0f);\n", bolt);
+        Assert.Contains("                    Default.Tooltip = Levels(\"Storm Bolt - [|cffffcc00Level 1|r]\", \"Storm Bolt - [|cffffcc00Level 2|r]\", \"Storm Bolt - [|cffffcc00Level 3|r]\");\n", bolt);
         Assert.Contains(
-            "                    TargetsAllowed = Levels("
+            "                    Default.TargetsAllowed = Levels("
             + "global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground, "
             + "global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground, "
             + "global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies | global::Moonwell.Objects.Targets.Ground);\n",
             bolt);
         // A list of each level is set as its property reads it, from level 1.
-        Assert.Contains("                    Buffs.Add(\"BPSE\");\n", bolt);
-        Assert.Contains("                    LevelCount = 3;\n", bolt);
+        Assert.Contains("                    Default.Buffs.Add(\"BPSE\");\n", bolt);
+        Assert.Contains("                    Default.LevelCount = 3;\n", bolt);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class StandardConstructorsTests
     {
         var lines = UnitLines(new Dictionary<string, string> { ["uhpm"] = "420", ["unam"] = "Knight", ["ua1c"] = "1.5" });
 
-        Assert.Equal(new[] { "AttackCooldown = 1.5f;", "MaxLife = 420;", "Name = \"Knight\";" }, lines);
+        Assert.Equal(new[] { "Default.AttackCooldown = 1.5f;", "Default.MaxLife = 420;", "Default.Name = \"Knight\";" }, lines);
     }
 
     [Fact]
@@ -190,8 +190,8 @@ public class StandardConstructorsTests
         var unit = UnitLines(values.Where(p => p.Key != "ustr").ToDictionary(p => p.Key, p => p.Value));
         var hero = Constructors().Lines(Object(Kind.Unit, "Hkni", values), Array.Empty<Field>());
 
-        Assert.Equal(new[] { "Level = 5;", "MaxLife = 420;", "MaxMana = 200;", "Name = \"Knight\";" }, unit);
-        Assert.Equal(new[] { "Set(\"ulev\", 5);", "Set(\"uhpm\", 420);", "Set(\"umpm\", 200);", "Name = \"Knight\";", "Strength = 22;" }, hero);
+        Assert.Equal(new[] { "Default.Level = 5;", "Default.MaxLife = 420;", "Default.MaxMana = 200;", "Default.Name = \"Knight\";" }, unit);
+        Assert.Equal(new[] { "Default.Set(\"ulev\", 5);", "Default.Set(\"uhpm\", 420);", "Default.Set(\"umpm\", 200);", "Default.Name = \"Knight\";", "Default.Strength = 22;" }, hero);
     }
 
     [Fact]
@@ -209,11 +209,11 @@ public class StandardConstructorsTests
         Assert.Equal(
             new[]
             {
-                "AttackCooldown = 1E-05f;",
-                "AttackType = global::Moonwell.AttackType.Hero;",
-                "Dropped = true;",
-                "MaxLife = -7;",
-                "TargetsAllowed = global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies;",
+                "Default.AttackCooldown = 1E-05f;",
+                "Default.AttackType = global::Moonwell.AttackType.Hero;",
+                "Default.Dropped = true;",
+                "Default.MaxLife = -7;",
+                "Default.TargetsAllowed = global::Moonwell.Objects.Targets.Air | global::Moonwell.Objects.Targets.Enemies;",
             },
             lines);
     }
@@ -223,7 +223,7 @@ public class StandardConstructorsTests
     {
         var lines = UnitLines(new Dictionary<string, string> { ["uhpm"] = "12.75", ["ua1c"] = "fast", ["udro"] = "0" });
 
-        Assert.Equal(new[] { "AttackCooldown = 0f;", "Dropped = false;", "MaxLife = 12;" }, lines);
+        Assert.Equal(new[] { "Default.AttackCooldown = 0f;", "Default.Dropped = false;", "Default.MaxLife = 12;" }, lines);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class StandardConstructorsTests
     {
         var lines = UnitLines(new Dictionary<string, string> { ["ua1t"] = "-3", ["ua1g"] = "debris" });
 
-        Assert.Equal(new[] { "AttackType = (global::Moonwell.AttackType)(-3);", "TargetsAllowed = 0;" }, lines);
+        Assert.Equal(new[] { "Default.AttackType = (global::Moonwell.AttackType)(-3);", "Default.TargetsAllowed = 0;" }, lines);
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public class StandardConstructorsTests
     {
         var lines = Constructors().Lines(Object(Kind.Ability, "A000", new Dictionary<string, string> { ["atar:1"] = "debris", ["atar:2"] = "air" }), AbilityFields);
 
-        Assert.Contains("AbilityTargets = Levels((global::Moonwell.Objects.Targets)0, global::Moonwell.Objects.Targets.Air);", lines);
+        Assert.Contains("Default.AbilityTargets = Levels((global::Moonwell.Objects.Targets)0, global::Moonwell.Objects.Targets.Air);", lines);
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public class StandardConstructorsTests
     {
         var lines = UnitLines(new Dictionary<string, string> { ["unam"] = "a \"b\" \\c\nd\te\u2028" });
 
-        Assert.Equal(new[] { "Name = \"a \\\"b\\\" \\\\c\\nd\\te\\u2028\";" }, lines);
+        Assert.Equal(new[] { "Default.Name = \"a \\\"b\\\" \\\\c\\nd\\te\\u2028\";" }, lines);
     }
 
     [Fact]
@@ -258,12 +258,12 @@ public class StandardConstructorsTests
         Assert.Equal(
             new[]
             {
-                "Abilities.Set<global::Moonwell.Objects.Human.Abilities.Ability0, global::Moonwell.Objects.Human.Abilities.Ability1, "
+                "Default.Abilities.Set<global::Moonwell.Objects.Human.Abilities.Ability0, global::Moonwell.Objects.Human.Abilities.Ability1, "
                 + "global::Moonwell.Objects.Human.Abilities.Ability2, global::Moonwell.Objects.Human.Abilities.Ability3, "
                 + "global::Moonwell.Objects.Human.Abilities.Ability4, global::Moonwell.Objects.Human.Abilities.Ability5, "
                 + "global::Moonwell.Objects.Human.Abilities.Ability6, global::Moonwell.Objects.Human.Abilities.Ability7>();",
-                "Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability8>();",
-                "Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability9>();",
+                "Default.Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability8>();",
+                "Default.Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability9>();",
             },
             lines);
     }
@@ -277,11 +277,11 @@ public class StandardConstructorsTests
         Assert.Equal(
             new[]
             {
-                "Abilities.Add(\"zzzz\");",
-                "Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability1>();",
-                "Abilities.Add(\"hfoo\");",
-                "Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability2>();",
-                "Trains.Set<global::Moonwell.Objects.Human.Units.Footman>();",
+                "Default.Abilities.Add(\"zzzz\");",
+                "Default.Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability1>();",
+                "Default.Abilities.Add(\"hfoo\");",
+                "Default.Abilities.Add<global::Moonwell.Objects.Human.Abilities.Ability2>();",
+                "Default.Trains.Set<global::Moonwell.Objects.Human.Units.Footman>();",
             },
             lines);
     }
@@ -295,8 +295,8 @@ public class StandardConstructorsTests
         Assert.Equal(
             new[]
             {
-                "Abilities.Set<global::Moonwell.Objects.Human.Abilities.Ability1, global::Moonwell.Objects.Human.Abilities.Ability2>();",
-                "Abilities.Add(\"zzzz\");",
+                "Default.Abilities.Set<global::Moonwell.Objects.Human.Abilities.Ability1, global::Moonwell.Objects.Human.Abilities.Ability2>();",
+                "Default.Abilities.Add(\"zzzz\");",
             },
             lines);
     }
@@ -305,9 +305,9 @@ public class StandardConstructorsTests
     public void a_reference_is_set_to_its_class_or_its_id()
     {
         Assert.Equal(
-            new[] { "DeathAbility.Set<global::Moonwell.Objects.Human.Abilities.Ability3>();" },
+            new[] { "Default.DeathAbility.Set<global::Moonwell.Objects.Human.Abilities.Ability3>();" },
             UnitLines(new Dictionary<string, string> { ["udaa"] = "A003" }));
-        Assert.Equal(new[] { "DeathAbility.Set(\"hfoo\");" }, UnitLines(new Dictionary<string, string> { ["udaa"] = "hfoo" }));
+        Assert.Equal(new[] { "Default.DeathAbility.Set(\"hfoo\");" }, UnitLines(new Dictionary<string, string> { ["udaa"] = "hfoo" }));
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public class StandardConstructorsTests
             Object(Kind.Ability, "A000", new Dictionary<string, string> { ["acdn:1"] = "5", ["acdn:3"] = "7.5", ["atp1:1"] = "One", ["atp1:2"] = "Two" }),
             Array.Empty<Field>());
 
-        Assert.Equal(new[] { "Set(\"acdn\", 1, 5f);", "Set(\"acdn\", 3, 7.5f);", "Tooltip = Levels(\"One\", \"Two\");" }, lines);
+        Assert.Equal(new[] { "Default.Set(\"acdn\", 1, 5f);", "Default.Set(\"acdn\", 3, 7.5f);", "Default.Tooltip = Levels(\"One\", \"Two\");" }, lines);
     }
 
     [Fact]
