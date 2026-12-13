@@ -155,6 +155,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.weapon-enabled-and-targets", Run = Release032GapCases.WeaponEnabledAndTargets });
             list.Add(new Case { Name = "release032.unit-remove-kind-and-game-buffs", Run = Release032GapCases.RemoveKindAndGameBuffs });
             list.Add(new Case { Name = "release032.unit-under-construction", Run = Release032GapCases.UnderConstruction });
+            list.Add(new Case { Name = "release044.first-building-under-construction", Run = Release032GapCases.FirstBuildingUnderConstruction });
             list.Add(new Case { Name = "release032.unit-replace", Run = Release032GapCases.ReplaceUnit });
             list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });

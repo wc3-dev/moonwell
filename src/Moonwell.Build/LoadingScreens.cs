@@ -98,7 +98,7 @@ namespace Moonwell.Build
                 log.WriteLine($"note: the map's loading screen in World Editor ({string.Join(", ", held)}) is replaced by the map class's");
             }
 
-            // The HUD race picks the game's HUD too, so the loading screen leaves it as the map class or World Editor set it (decision 413). One race draws its
+            // The loading screen leaves the HUD race as the map class or World Editor set it (decision 413): it draws the emblem, and was not seen to change the game's HUD, which follows the player's race: a selectable slot gets a race at each start (seen 12-13, 3.0.1.24371). One race draws its
             // emblem (Human and Forsaken seen); Selectable and none draw none.
             if (info.RaceHud != 0 && !info.RaceHud.HasFlag(PlayerRaceHud.Selectable))
             {

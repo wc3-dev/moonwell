@@ -133,7 +133,7 @@ namespace Moonwell
         Classic = 1,
     }
 
-    /// <summary>The HUD race of a map, its <c>HudRace</c>: which race's HUD the game draws, as World Editor's HUD race of the map's properties.</summary>
+    /// <summary>The HUD race of a map, its <c>HudRace</c>, as World Editor's HUD race of the map's properties: seen to draw the emblem over a loading screen's picture, not seen to change the game's HUD, which follows the player's race (seen 12-13): set the slot's race.</summary>
     public enum HudRace
     {
         /// <summary>No HUD race: the game's own default HUD.</summary>

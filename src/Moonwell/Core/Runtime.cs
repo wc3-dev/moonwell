@@ -215,6 +215,13 @@ namespace Moonwell
             Events.Need(Hook.OnTransport);
         }
 
+        /// <summary>Listens for constructions from the start, so that Unit.IsUnderConstruction is true for the map's first building too: the map's Main calls it, in the register step, when the map's code reads it.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void ListenForConstruction()
+        {
+            Events.Listen(GameEvent.Construction);
+        }
+
         /// <summary>Gives the day the map's dawn, dusk and hours; the map's Main calls it, before anything registers, when the map's gameplay constants change the standard ones.</summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public static void InstallDay(float dawn, float dusk, float hours)
