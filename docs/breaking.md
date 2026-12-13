@@ -11,70 +11,81 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.43.0
 
-- **Declared values are on `Default`.** A class of `Moonwell.Objects` no longer has its fields as members. Its constructor
-  sets them on `Default` (`Default.Name = "Champion"`, `Default.MaxLife += 200`, `Default.Abilities.Add<Smite>()`,
-  `Default.Set("Htb1", 2, 250f)`, `Default.Describe(...)`), and code reads them there (`Default.Damage[cast.Level]`,
-  `unit.Default.GoldCost`). A member of a unit, hero, item or destructable is always the object's live value, in a
-  constructor too. What a map sees, and the line that fixes it:
-  - CS0103 on a field's bare name (`GoldCost = 100;`, `Damage[cast.Level]`, `Set(...)`, `Describe(...)`, `Abilities.Add<T>()`),
-    in a constructor or anywhere in a declared class: write `Default.GoldCost = 100;`.
+- **Declared values are on `Default`.** A class of `Moonwell.Objects` no longer has its fields as members. Its
+  constructor sets them on `Default` (`Default.Name = "Champion"`, `Default.MaxLife += 200`,
+  `Default.Abilities.Add<Smite>()`, `Default.Set("Htb1", 2, 250f)`, `Default.Describe(...)`), and code reads them there
+  (`Default.Damage[cast.Level]`, `unit.Default.GoldCost`). A member of a unit, hero, item or destructable is always the
+  object's live value, in a constructor too. What a map sees, and the line that fixes it:
+  - CS0103 on a field's bare name (`GoldCost = 100;`, `Damage[cast.Level]`, `Set(...)`, `Describe(...)`,
+    `Abilities.Add<T>()`), in a constructor or anywhere in a declared class: write `Default.GoldCost = 100;`.
   - MW0012 on `MaxLife`, `MaxMana`, `Mana`, `Level`, `Scale`, `FlyHeight`, `Name`, `Icon`, `Strength`, `Agility`,
     `Intelligence` and `Charges` without `Default.` in a constructor: they were the declared value there and are the
     object's own now; write `Default.MaxLife`. A hero's `Level = 5` is `Default.Set("ulev", 5)`.
   - CS0200 on a unit's `Level` or `Icon` set (`Level = 3`, `unit.Level = 3`): `Default.Level = 3` in the class's
-    constructor. The game has no setter for either.
-  - CS0307 on `Unit.Default<T>()`, `Hero.Default<T>()`, `Item.Default<T>()`: `Unit.DefaultOf<T>()`; where it is read for
-    a field the live object has not, `StandardUnit.DefaultOf<T>()` (`StandardHero`, `StandardItem`).
-  - CS1061 and CS1503 where a default was used as a unit: `unit.Default` is a `UnitDefault` (`HeroDefault`, `ItemDefault`),
-    values only, and on a standard class its `Fields`; it has no `Damage(...)`. Two reads of a class's default are equal
-    (`==`, `Equals`, a dictionary key), so a comparison needs no change.
+    constructor. The game has no setter for either, and a destructable's `Name` has none now either: its class sets
+    `Default.Name`.
+  - CS0307 on `Unit.Default<T>()`, `Hero.Default<T>()`, `Item.Default<T>()` (`Widget.Default<T>()` is gone):
+    `Unit.DefaultOf<T>()`; where it is read for a field the live object has not, `StandardUnit.DefaultOf<T>()`
+    (`StandardHero`, `StandardItem`).
+  - CS1061 and CS1503 where a default was used as a unit: `unit.Default` is a `UnitDefault` (`HeroDefault`,
+    `ItemDefault`), values only, and on a standard class its `Fields`; it has no `Damage(...)`. Two reads of a class's
+    default are equal (`==`, `Equals`, a dictionary key), so a comparison needs no change.
   - CS1061 on `unit.GoldCost` of a `StandardUnit`: `unit.Default.GoldCost`. A setup helper that took the object
     (`Look(StandardUnit unit)`) takes its fields (`Look(StandardUnit.Fields fields)`) and is called with `Default`.
   - `[BeyondLimits(nameof(GoldCost))]` is `[BeyondLimits(nameof(Fields.GoldCost))]`.
+  - MW0054 now means a set on a default outside a declared class's constructor (`unit.Default.MaxLife = 5` in an event,
+    a `Default.Damage = ...` in `OnCast`). It was every set on a default object. A `#pragma warning disable MW0054` of
+    the old meaning has nothing left to hide.
 
   `moonwell migrate objects` lists these changes in a map project and `--write` makes them, whether the project has the
-  new packages yet or not; what it cannot change it lists, with what to do ([Migrating from 0.42.0](guide.md#migrating-from-0420)).
-  Unchanged: `Levels(...)`, `PerLevel(...)` and `Components` stay members, the constructor still runs in the build and for
-  each unit, and the build writes the same object files. An ability, buff, upgrade, destructable and doodad class has a
-  `Default` of its own now (`Default.Damage` in `OnCast`).
-- **MW0015 and MW0037 are gone.** The compiler refuses what each refused: a unit's `Level` has no setter, and `Unit.DefaultOf<T>()` takes only a unit class. A `#pragma warning disable` of them can be deleted.
-- **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one width
-  per letter. They are now the game's rule: the text height is a whole number of the player's screen pixels (`0.6` over the
-  window's height, `TextMetrics.ScreenHeight`, 1080 unless a map sets it), each letter advances by the font's width rounded
-  up to a whole pixel, with the game's kerning, so a text's width differs from the old table's by a few percent, a kerned
-  pair such as `AV` or `To` is narrower, and a width depends on the window height (a text measured for 1080 is up to 6% off
-  on another, by the model). A text measured or wrapped at a width close to a line's width can now wrap at another word, a
-  line that starts with spaces breaks at them, and a test that pins a measured width, a line count or a clipped text changes
-  to the new number. What `Label` cuts and fits itself (`Overflow` Clip and Scroll, `LineCount`, a tooltip's `FitText`) uses
-  the new `Label.MeasureWidest`, the widest over the common window heights, so a cut text may be a line longer than
-  `Measure`'s on 1080. A font given to `TextMetrics.Register` keeps its widths, as advances, with no kerning, no rounding and
-  no window.
-- **`moonwell resize` opens the old ground's border.** A ground made larger put the old ground's border inside the
-  new playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at
-  the terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff
-  or water. Now both marks are cleared and the cells opened where the old border lies inside the new playable area and
-  the terrain there is plain land; a cliff, a ramp and water stay blocked, blight is opened for walking and stays
-  unbuildable, and the report counts what was opened and what was left. The old border's pathing cells are no longer all set open: a tile that is not plain land
-  keeps its blocked cells. To keep the old border whole where it lies inside the new ground (its marks and its cells,
-  which the earlier version did not do either), run the command with `--keep-border`. A map resized with an earlier
-  version keeps what that wrote; resize its earlier files again, or open the ring in World Editor.
-- **`moonwell resize` leaves a boundary inside the old playable area alone.** 0.42.0 cleared the corner's first border mark on
-  every corner outside the new margins, also a boundary the mapper painted inside the playable area; now only the old
-  ground's own margins lose their marks, and a painted boundary (either mark) stays, as its pathing cells do.
-- **A simulated attack lands a damage point after the swing, and an arrow flies.** A swing dealt its damage in the step the
-  attacked event came in; the game's lands it a damage point later for a melee unit (a footman's 0.50 s) and, for a ranged
-  one, when the missile arrives (an archer's 0.72 s, then the way less its launch over 900 a second: 1.00 s at 300 away).
-  A simulation now plays a unit type by its object data's damage point, weapon type, missile speed and launch Y, and
-  `UnitNumbers` has `AttackDamagePoint`, `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` for numbers a test
-  gives. There is no switch for the whole simulation. For a map's own simulation tests this changes: a hit lands
-  later by the damage point or the flight, so a test that waits a fixed time for it may find none yet, and a count of
-  hits over a fixed time may be one less; a unit that dies, is
-  removed, is paused or is given another order (a stop, a move, an attack again) before its damage point deals no hit; a
-  target that is hidden, loaded, dead or invulnerable before the hit takes none; an arrow in the air lands whatever its
-  archer is then given, with the archer as the killer even if it died. To wait for a hit, run until its effect shows
-  (`sim.RunUntil(() => target.Life < before, 3.0f)`) or the reaction hears it (`OnDamaged`), rather than a number of
-  steps after the swing (`OnAttacking`). A type given numbers with `AttackDamagePoint` left at 0 (the default) lands its
-  hit in the swing's own step as before, with no flight.
+  new packages yet or not; what it cannot change it lists, with what to do ([Migrating from
+  0.42.0](guide.md#migrating-from-0420)). Unchanged: `Levels(...)`, `PerLevel(...)` and `Components` stay members, the
+  constructor still runs in the build and for each unit, and the build writes the same object files. An ability, buff,
+  upgrade, destructable and doodad class has a `Default` of its own now (`Default.Damage` in `OnCast`).
+- **`Label.Measure` and wrapping follow the game's own drawing.** Since 0.42.0 the built-in widths were a table of one
+  width per letter. They are now the game's rule: the text height is a whole number of the player's screen pixels (`0.6`
+  over the window's height, `TextMetrics.ScreenHeight`, 1080 unless a map sets it), each letter advances by the font's
+  width rounded up to a whole pixel, with the game's kerning, so a text's width differs from the old table's by a few
+  percent, a kerned pair such as `AV` or `To` is narrower, and a width depends on the window height (a text measured for
+  1080 is up to 6% off on another, by the model). A text measured or wrapped at a width close to a line's width can now
+  wrap at another word, a line that starts with spaces breaks at them, and a test that pins a measured width, a line
+  count or a clipped text changes to the new number. What `Label` cuts and fits itself (`Overflow` Clip and Scroll,
+  `LineCount`, a tooltip's `FitText`) uses the new `Label.MeasureWidest`, the widest over the common window heights, so
+  a cut text may be a line longer than `Measure`'s on 1080. A font given to `TextMetrics.Register` keeps its widths, as
+  advances, with no kerning, no rounding and no window.
+- **A simulated attack lands a damage point after the swing, and an arrow flies.** A swing dealt its damage in the step
+  the attacked event came in; the game's lands it a damage point later for a melee unit (a footman's 0.50 s) and, for a
+  ranged one, when the missile arrives (an archer's 0.72 s, then the way less its launch over 900 a second: 1.00 s at
+  300 away). A simulation now plays a unit type by its object data's damage point, weapon type, missile speed and launch
+  Y, and `UnitNumbers` has `AttackDamagePoint`, `AttackMissileSpeed`, `AttackLaunchY` and `AttackRangeBuffer` for
+  numbers a test gives. There is no switch for the whole simulation. For a map's own simulation tests this changes: a
+  hit lands later by the damage point or the flight, so a test that waits a fixed time for it may find none yet, and a
+  count of hits over a fixed time may be one less; a unit that dies, is removed, is paused or is given another order (a
+  stop, a move, an attack again) before its damage point deals no hit; a target that is hidden, loaded, dead or
+  invulnerable before the hit takes none; an arrow in the air lands whatever its archer is then given, with the archer
+  as the killer even if it died. To wait for a hit, run until its effect shows (`sim.RunUntil(() => target.Life <
+  before, 3.0f)`) or the reaction hears it (`OnDamaged`), rather than a number of steps after the swing (`OnAttacking`).
+  A type given numbers with `AttackDamagePoint` left at 0 (the default) lands its hit in the swing's own step as before,
+  with no flight.
+- **MW0015 and MW0037 are gone.** The compiler refuses what each refused: a unit's `Level` has no setter, and
+  `Unit.DefaultOf<T>()` takes only a unit class. A `#pragma warning disable` of them can be deleted. The build's own
+  check of the built assembly for a `Level` set outside a constructor is gone with MW0015.
+- **`SharedFieldAttribute` is deleted,** and the `protected virtual DeclaredValue<T>` and `Declare` of `Unit`, `Item`
+  and `Destructable` with it. Only the generated classes used them; a map that named either of them stops compiling, and
+  has nothing to put in their place.
+- **`moonwell resize` opens the old ground's border.** A ground made larger put the old ground's border inside the new
+  playable area. Resize cleared only the corners' first border mark there and set the cells open without looking at the
+  terrain; the second boundary mark of a corner stayed, and so did the border where the terrain made it a cliff or
+  water. Now both marks are cleared and the cells opened where the old border lies inside the new playable area and the
+  terrain there is plain land; a cliff, a ramp and water stay blocked, blight is opened for walking and stays
+  unbuildable, and the report counts what was opened and what was left. The old border's pathing cells are no longer all
+  set open: a tile that is not plain land keeps its blocked cells. To keep the old border whole where it lies inside the
+  new ground (its marks and its cells, which the earlier version did not do either), run the command with
+  `--keep-border`. A map resized with an earlier version keeps what that wrote; resize its earlier files again, or open
+  the ring in World Editor.
+- **`moonwell resize` leaves a boundary inside the old playable area alone.** 0.42.0 cleared the corner's first border
+  mark on every corner outside the new margins, also a boundary the mapper painted inside the playable area; now only
+  the old ground's own margins lose their marks, and a painted boundary (either mark) stays, as its pathing cells do.
 
 ## 0.42.0
 
