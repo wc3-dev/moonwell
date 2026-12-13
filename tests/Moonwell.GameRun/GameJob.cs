@@ -16,6 +16,9 @@ public enum GameKey
 
     /// <summary>Closes the menu and returns to the game.</summary>
     Escape = 0x1B,
+
+    /// <summary>The game's own screenshot key (Print Screen, <c>VK_SNAPSHOT</c>): the game writes the picture it renders to its ScreenShots folder.</summary>
+    Snapshot = 0x2C,
 }
 
 /// <summary>
@@ -154,6 +157,20 @@ public sealed class GameJob : IDisposable
     }
 
     /// <summary>
+    /// What a key message carries besides the key: a count of one, the key's scan code (bits 16 to 23), the extended-key bit (24) for a
+    /// scan code of 0x100 and over (Print Screen's is 0x137), and for a release the two bits that say so (30 and 31).
+    /// </summary>
+    /// <returns>The values of the press's and the release's lParam.</returns>
+    public static (nint Down, nint Up) KeyMessage(GameKey key)
+    {
+        var scan = key switch { GameKey.Space => 0x39, GameKey.F10 => 0x44, GameKey.Snapshot => 0x137, _ => 0x01 };
+        var extended = scan > 0xFF ? 1 << 24 : 0;
+        nint down = 1 | ((scan & 0xFF) << 16) | extended;
+        nint up = down | unchecked((nint)0xC0000000);
+        return (down, up);
+    }
+
+    /// <summary>
     /// Posts a press and a release of the key to the game's own shown top windows, without giving them the focus. They are
     /// looked for on the game's desktop: a hidden one's windows are not among this process's desktop's.
     /// </summary>
@@ -165,10 +182,7 @@ public sealed class GameJob : IDisposable
             return false;
         }
 
-        // What a key message carries besides the key: a count of one and the key's scan code, and for a release the two bits that say so.
-        nint scan = key switch { GameKey.Space => 0x39, GameKey.F10 => 0x44, _ => 0x01 };
-        nint down = (scan << 16) | 1;
-        nint up = unchecked((nint)0xC0000001) | (scan << 16);
+        var (down, up) = KeyMessage(key);
         var posted = false;
         WindowVisitor visit = (window, _) =>
         {
@@ -195,7 +209,8 @@ public sealed class GameJob : IDisposable
     }
 
     /// <summary>
-    /// A picture of the game's own largest shown top window (<c>PrintWindow</c> with <c>PW_RENDERFULLCONTENT</c>), whole with its frame.
+    /// A picture of the game's own largest shown top window (<c>PrintWindow</c> with <c>PW_RENDERFULLCONTENT</c>), whole with its frame; the
+    /// picture says where the window's client area is in it.
     /// Only a window of the game's own process is ever drawn: never the screen or another program's window. On a hidden desktop
     /// the game's picture is black inside its frame (game facts, 3.0.1.24371). Not checked in the game for this runner.
     /// </summary>
@@ -247,7 +262,7 @@ public sealed class GameJob : IDisposable
 
                 var pixels = new byte[width * height * 4];
                 Marshal.Copy(bits, pixels, 0, pixels.Length);
-                return new WindowPicture(width, height, pixels);
+                return new WindowPicture(width, height, pixels) { Client = ClientIn(best, size) };
             }
             finally
             {
@@ -258,6 +273,15 @@ public sealed class GameJob : IDisposable
         {
             DeleteDC(memory);
         }
+    }
+
+    // Where the window's client area is within its picture; null when Windows does not say.
+    private static PictureRect? ClientIn(nint window, WindowRect outer)
+    {
+        var origin = new Point();
+        return GetClientRect(window, out var client) && ClientToScreen(window, ref origin)
+            ? new PictureRect(origin.X - outer.Left, origin.Y - outer.Top, client.Right - client.Left, client.Bottom - client.Top)
+            : null;
     }
 
     /// <summary>
@@ -572,6 +596,16 @@ public sealed class GameJob : IDisposable
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetClientRect(nint window, out WindowRect rect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X, Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ClientToScreen(nint window, ref Point point);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

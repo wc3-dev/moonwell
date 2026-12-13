@@ -94,6 +94,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.ErrorLinesTests"] = 1,
             ["Moonwell.Build.Tests.GameDayTests"] = 1,
             ["Moonwell.Build.Tests.GameRunCaptureTests"] = 1,
+            ["Moonwell.Build.Tests.GameRunScreenshotTests"] = 1,
             ["Moonwell.Build.Tests.GameRunTests"] = 1,
             ["Moonwell.Build.Tests.HeroExperienceTests"] = 1,
             ["Moonwell.Build.Tests.LeftOutClassesTests"] = 1,
