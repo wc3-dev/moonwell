@@ -164,5 +164,34 @@ namespace Moonwell.Testing
             world.Advance(0.1f);
             Expect.Equal(false, frames.HudHidden, "the HUD shown again");
         }
+
+        /// <summary>With the HUD hidden, the minimap and the portrait filling a map's frame show over it, as the item buttons do, and nothing is set Visible; one set Visible false stays hidden.</summary>
+        public static void FilledPiecesShowOverAHiddenHud(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var frames = FrameCases.Installed();
+            frames.WindowWidth = 1200;
+            frames.WindowHeight = 900;
+            var ui = Player.One.GameUi();
+            var minimap = frames.GameFrames["MiniMapFrame"];
+            var portrait = frames.GameFrames["origin 16 0"];
+            portrait.Width = 0.1f;
+            portrait.Height = 0.12f;
+            ui.Visible = false;
+            minimap.HiddenWithHud = true;
+            portrait.HiddenWithHud = true;
+            Expect.Equal(false, frames.FrameShown(ui.Minimap.Handle), "the HUD hidden: the minimap reads hidden");
+            var ring = Screen.Add(new Panel { Width = 0.1f, Height = 0.0690625f }, Game.Instance);
+            var face = Screen.Add(new Panel { Width = 0.08f, Height = 0.08f }, Game.Instance);
+            ui.Minimap.Fill(ring);
+            ui.Portrait.Fill(face);
+            Expect.Equal(true, frames.FrameShown(ui.Minimap.Handle), "the minimap filling a frame shows");
+            Expect.Equal(true, frames.FrameShown(ui.Portrait.Handle), "and so does the portrait");
+            ui.Minimap.Reset();
+            ui.Minimap.Visible = false;
+            ui.Minimap.Fill(ring);
+            world.Advance(1.1f);
+            Expect.Equal(false, frames.FrameShown(ui.Minimap.Handle), "one set Visible false stays hidden");
+        }
     }
 }

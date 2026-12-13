@@ -465,7 +465,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   The game plays a unit's voice, when it is selected or ordered, only while the portrait shows. With
   `Portrait.Visible = false`, or the whole HUD hidden, the unit says nothing. `Portrait.PictureVisible = false` hides
   the picture and keeps the voice. With the whole HUD hidden, set `Portrait.Visible = true` as well:
-  `ui.Visible = false; ui.Portrait.PictureVisible = false; ui.Portrait.Visible = true;`. A portrait filled into a frame
+  `ui.Visible = false; ui.Portrait.PictureVisible = false; ui.Portrait.Visible = true;`. A piece tied to a map's frame (`Fill` or `Attach`) shows over a hidden HUD without that, as the item buttons do, unless the map set it `Visible = false` (since 0.47.0, not checked in the game). A portrait filled into a frame
   off the screen keeps the voice too, but there is no call that puts it back in its own place (heard, classic
   graphics). In a
   development build, `-frames` writes the game's frame tree to `CustomMapData\Moonwell\frames.txt`:

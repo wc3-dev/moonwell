@@ -187,7 +187,7 @@ namespace Moonwell
         internal const float MinimapLeft = 0.0097f, MinimapBottom = 0.0070f;
 
         /// <summary>Whether the piece is tied to a map frame, with Fill or Attach.</summary>
-        internal bool Tied => ties != null;
+        internal override bool Tied => ties != null;
 
         /// <summary>Reads the size the game gave the piece, once, before this machine moves it.</summary>
         private void Capture()
