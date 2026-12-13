@@ -108,14 +108,22 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_base_order_the_class_sets_is_kept()
+        public void a_base_order_the_class_sets_is_kept_even_channel()
         {
-            Assert.Equal("blizzard", Value(AbilityIn(fixtures.Of("Spells").Folder, "A0B9"), "Ncl6"));
+            var folder = fixtures.Of("ChannelOrders").Folder;
+            Assert.Equal("blizzard", Value(AbilityIn(folder, "A0C1", map: "ChannelOrders"), "Ncl6"));
+            // Channel's own order is not a change of the object, so it is written as none: the class kept it, and was given nothing.
+            var plain = Value(AbilityIn(folder, "A0C4", map: "ChannelOrders"), "Ncl6");
+            Assert.True(plain == null || Equals(plain, "channel"));
+            var given = new[] { "A0C2", "A0C3" }.Select(id => Value(AbilityIn(folder, id, map: "ChannelOrders"), "Ncl6")).Cast<string>().ToList();
+            Assert.Equal(2, given.Distinct().Count());
+            Assert.DoesNotContain("channel", given);
+            Assert.DoesNotContain("blizzard", given);
         }
 
-        private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a")
+        private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a", string map = "Spells")
         {
-            using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", "Spells", file)), Encoding.UTF8);
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", map, file)), Encoding.UTF8);
             return Assert.Single(reader.ReadAbilityObjectData().NewAbilities, one => one.NewId == Rawcodes.IdOf(id));
         }
 

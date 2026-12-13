@@ -86,16 +86,6 @@ namespace SpellsFixture
         }
     }
 
-    [ObjectId("A0B9")]
-    public sealed class Ripple : Wave
-    {
-        public Ripple()
-        {
-            Default.Name = "Ripple";
-            Default.BaseOrderID = "blizzard";
-        }
-    }
-
     [ObjectId("h0B1")]
     public sealed class Squire : Human.Units.Footman
     {
