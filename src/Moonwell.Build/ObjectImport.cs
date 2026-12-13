@@ -126,6 +126,23 @@ namespace Moonwell.Build
                 objects.Remove(one);
             }
 
+            // A buff's carrier (Carriers.cs) has an id its class's [ObjectId(Carrier = ...)] gave it, so no fixed id marks it: it is
+            // known by its shape, the four values the build writes on an Aasl and nothing else, and by naming a buff of the map. It
+            // is left out, and its id stays as the Carrier of that buff's class, so the next build writes it again under that id.
+            var carried = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var one in objects.Where(one => CarriedBuff(one, objects) is not null).ToList())
+            {
+                if (carried.TryAdd(CarriedBuff(one, objects)!, one.Id))
+                {
+                    foreach (var (file, entry) in one.Entries)
+                    {
+                        file.Remove(entry);
+                    }
+
+                    objects.Remove(one);
+                }
+            }
+
             var namespaceName = project.Name + ".Objects";
             var taken = new HashSet<string>(StringComparer.Ordinal);
             var classes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -146,11 +163,17 @@ namespace Moonwell.Build
             }
 
             // Each buff's carrier takes an ability id nothing else has: AZ00, AZ01 and on.
-            var used = new HashSet<string>(objects.Select(one => one.Id), StringComparer.Ordinal);
+            var used = new HashSet<string>(objects.Select(one => one.Id).Concat(carried.Values), StringComparer.Ordinal);
             const string Digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             var next = 0;
             foreach (var buff in objects.Where(one => one.Kind == Kind.Buff))
             {
+                if (carried.TryGetValue(buff.Id, out var carrierId))
+                {
+                    buff.Carrier = carrierId;
+                    continue;
+                }
+
                 string id;
                 do
                 {
@@ -256,6 +279,40 @@ namespace Moonwell.Build
             {
                 log.WriteLine($"moonwell: skipped {added.Count} objects Moonwell's build adds to a map ({string.Join(", ", added.Select(one => one.Id).Order(StringComparer.Ordinal))}), which the next build adds again");
             }
+
+            if (carried.Count > 0)
+            {
+                log.WriteLine($"moonwell: skipped {carried.Count} buff carrier abilities ({string.Join(", ", carried.Values.Order(StringComparer.Ordinal))}), which the next build writes again from the Carrier of their buffs");
+            }
+        }
+
+        // The id of the buff a buff carrier applies, or null for an object that is not one: a new ability on Aasl whose only values are
+        // the four Carriers.Of writes (the buff, a self target, an area of 1, a speed change of 0), the buff being an object of the map.
+        private static string? CarriedBuff(MapObject one, IReadOnlyList<MapObject> objects)
+        {
+            if (one.Kind != Kind.Ability || !one.IsNew || one.BaseId != "Aasl")
+            {
+                return null;
+            }
+
+            var mods = one.Entries.SelectMany(part => part.Entry.Mods).ToList();
+            FieldMod? Of(string field) => mods.FirstOrDefault(mod => mod.Field == field && mod.Level == 1 && mod.Pointer == 0);
+            static float? Number(FieldMod? mod) => mod?.Value switch
+            {
+                FieldValue.Real real => real.Value,
+                FieldValue.Unreal unreal => unreal.Value,
+                _ => null,
+            };
+
+            var buff = Of("abuf")?.Value as FieldValue.Text;
+            return mods.Count == 4
+                && buff is { Value.Length: 4 }
+                && Of("atar")?.Value is FieldValue.Text { Value: "self" }
+                && Number(Of("aare")) == 1f
+                && Number(Of("Slo1")) == 0f
+                && objects.Any(other => other.Kind == Kind.Buff && other.Id == buff.Value)
+                ? buff.Value
+                : null;
         }
 
         // Whether an object is one Moonwell's build adds to every map that needs it, by its kind and id.

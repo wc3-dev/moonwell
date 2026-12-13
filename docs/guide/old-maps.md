@@ -11,7 +11,7 @@ folder, so it plays as it did and its triggers move to C# one at a time:
 - A `.gitattributes` with `map.w3x/** -text` comes with the project, as with `moonwell new`, so git keeps the map's SLK, txt, fdf and toc files byte for byte.
 - Its object data becomes declared classes in `Objects/`, one file per tab (the objects Moonwell's build adds to a map it
   built, the pathing helpers, the file store, the stat bonuses and the caster dummy, are left out, and `import` says how
-  many): a new object with its `[ObjectId]`, a changed
+  many; so is a buff's carrier ability, known by its shape, and its id becomes the `Carrier` of the buff's class): a new object with its `[ObjectId]`, a changed
   standard one `[Replaces]`, each named from its name in the editor, each field set as the standard classes have it, on `Default`, a
   value past World Editor's limits under `[BeyondLimits]`, a buff given a free carrier id. An object with a field the
   classes cannot say (a field Moonwell has no table of) stays whole in the object

@@ -189,6 +189,53 @@ namespace Moonwell.Build.Tests
             Build(project);
         }
 
+        // J595: a buff's carrier has an id of its class's choosing, so it is known by its shape and its buff, and its id stays as the buff's Carrier.
+        [Fact]
+        public void a_buffs_carrier_ability_is_skipped_and_its_id_stays_the_carrier_of_the_buff()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Buff, file => file.AddCustom("Bbsk", "B006").Set("fnam", 0, 0, new FieldValue.Text("Rage")));
+            Add(map, Kind.Ability, file => AddCarrier(file, "A0AA", "B006"));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.Contains("moonwell: 1 of 1 objects are C# classes in Objects", log.ToString());
+            Assert.Contains("moonwell: skipped 1 buff carrier abilities (A0AA)", log.ToString());
+            Assert.False(File.Exists(Path.Combine(project, "Objects", "Abilities.cs")));
+            Assert.False(File.Exists(Path.Combine(map, "war3map.w3a")));
+            Assert.Contains("Carrier = \"A0AA\"", File.ReadAllText(Path.Combine(project, "Objects", "Buffs.cs")));
+
+            Build(project);
+
+            var carrier = Entry(Path.Combine(project, "build", "Sample"), Kind.Ability, "A0AA");
+            Assert.Equal("Aasl", carrier.BaseId);
+            Assert.Equal(new FieldValue.Text("B006"), carrier.Find("abuf", 1)!.Value);
+        }
+
+        [Fact]
+        public void an_ability_shaped_like_a_carrier_whose_buff_is_not_in_the_map_is_not_skipped()
+        {
+            var project = Project();
+            var map = Path.Combine(project, "map");
+            Add(map, Kind.Ability, file => AddCarrier(file, "A0AA", "B999"));
+            var log = new StringWriter();
+
+            ObjectImport.Run(project, log);
+
+            Assert.DoesNotContain("buff carrier", log.ToString());
+        }
+
+        private static void AddCarrier(ObjectFile file, string id, string buff)
+        {
+            var carrier = file.AddCustom("Aasl", id);
+            carrier.Set("abuf", 1, 0, new FieldValue.Text(buff));
+            carrier.Set("atar", 1, 0, new FieldValue.Text("self"));
+            carrier.Set("aare", 1, 0, new FieldValue.Unreal(1f));
+            carrier.Set("Slo1", 1, 0, new FieldValue.Unreal(0f));
+        }
+
         [Fact]
         public void an_empty_choice_and_an_emptied_reference_come_across_as_none_and_clear_and_build_back_empty()
         {
