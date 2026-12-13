@@ -23,8 +23,33 @@ namespace Moonwell
 
         private static Dictionary<string, float> unlisted = new Dictionary<string, float>();
 
-        /// <summary>One screen pixel of the machine the game's widths were measured on (12-13, 3.0.1.24371, a hidden window; about 0.6 over 1013.3, in the game's units; any value from 0.00059184 to 0.00059259 fits the measurements), in the game's units. The game draws a text at a whole number of pixels: its height over a pixel, rounded.</summary>
-        private const float Pixel = 0.00059215f;
+        /// <summary>The window's height the game's widths are worked out for, in pixels: the game draws a text at a whole number of the player's own pixels, a pixel being 0.6 of the game's height over the window's height (seen 12-13: the client window 1013 high drew 16 pixels for the text height 0.0095, 24 for 0.014, 32, 40 and 51 for 0.019, 0.0235 and 0.03). 1080, the commonest, unless a map sets it; set it once, before measuring, to the same value on every machine. Refused unless between 200 and 8640.</summary>
+        public static int ScreenHeight
+        {
+            get { return screenHeight; }
+            set
+            {
+                if (value >= 200 && value <= 8640)
+                {
+                    screenHeight = value;
+                }
+                else
+                {
+                    Errors.Refuse("TextMetrics.ScreenHeight", value + " is not between 200 and 8640: kept at " + screenHeight);
+                }
+            }
+        }
+
+        private static int screenHeight = 1080;
+
+        /// <summary>The pixel of the machine the widths were measured on over 0.6 over its window's height: 0.99974 (1013 pixels high, 0.00059215 where 0.6/1013 is 0.000592301): the game's own unit of a pixel is a little smaller than the window's height says. Seen at that one height.</summary>
+        private const float PixelRatio = 0.99974f;
+
+        /// <summary>The heights of window common among players, in pixels; the widest measure counts the widest text over them and ScreenHeight.</summary>
+        private static int[] CommonHeights()
+        {
+            return new[] { 720, 768, 900, 1080, 1200, 1440, 2160 };
+        }
 
         /// <summary>The largest text size in pixels the game rasterises its font at: a text of a larger size (height above about 0.0384, 65 pixels and up) is drawn from the 64-pixel size, every width scaled up by the size over 64 (seen 12-13 at 68: every advance 17/16 of the 64-pixel one).</summary>
         private const int MaxPixels = 64;
@@ -71,6 +96,7 @@ namespace Moonwell
         {
             tables = new Dictionary<string, Dictionary<string, float>>();
             unlisted = new Dictionary<string, float>();
+            screenHeight = 1080;
         }
 
         /// <summary>
@@ -120,10 +146,10 @@ namespace Moonwell
             return table;
         }
 
-        /// <summary>The size in whole pixels the game draws a text height at: the height over a pixel, rounded; at least 1.</summary>
-        internal static int Pixels(float height)
+        /// <summary>The size in whole pixels the game draws a text height at on a window of a height: the height over a pixel, rounded; at least 1.</summary>
+        internal static int Pixels(float height, int window)
         {
-            var pixels = (int)((height / Pixel) + 0.5f);
+            var pixels = (int)((height * window / 0.6f) + 0.5f);
             return pixels < 1 ? 1 : pixels;
         }
 
@@ -134,38 +160,41 @@ namespace Moonwell
             return (float)Math.Ceiling(sixtyFourths / 64.0f);
         }
 
-        /// <summary>The em the game draws a text height at: the height rounded to a whole number of pixels, for the game's font (a font given to Register takes the height as it is).</summary>
-        internal static float Em(string font, float height)
-        {
-            if (tables.ContainsKey(font.ToLowerInvariant()))
-            {
-                return height;
-            }
-
-            return Pixels(height) * Pixel;
-        }
-
         /// <summary>A piece of a text: a letter, a space, a colour code (|cAARRGGBB or |r, no width) or a line break.</summary>
         private sealed class Atom
         {
             internal string Raw = "";
 
-            internal float Width;
-
-            /// <summary>How far this atom's last drawn width is short of Width (TrailOf), times the em.</summary>
-            internal float Trail;
-
-            /// <summary>How much wider this atom is drawn after the atom before it (negative for a pair drawn closer), times the em; 0 for a font given to Register and for the first atom of a line, which the layout leaves off.</summary>
-            internal float Kern;
+            /// <summary>The letter as the font's table has it ("|" for a drawn bar).</summary>
+            internal string Letter = "";
 
             /// <summary>The letter's code (32 to 126), or -1 for anything else: the key of its kerning.</summary>
             internal int Code = -1;
 
-            /// <summary>The letter's thousandths of the em in the game's font (0 for a font given to Register).</summary>
-            internal int Units;
-
             /// <summary>0 for a letter, 1 a space, 2 a colour code, 3 a line break.</summary>
             internal int Kind;
+        }
+
+        /// <summary>
+        /// What each atom is drawn as at each window height counted (the views), in screen units, one flat array each so a text makes three
+        /// of them, not three for each letter: the advance, how far the last letter on a line draws short of it (its trail), and how much wider
+        /// the atom is drawn after the atom before it (a kerned pair). Atom i at view v is at i * Views + v.
+        /// </summary>
+        private sealed class Pass
+        {
+            internal int Views;
+
+            /// <summary>How many letter advances were worked out (a pair's kerning works out two more): what the cost grows with.</summary>
+            internal int Advances;
+
+            internal float[] Advance = new float[0];
+
+            internal float[] Trail = new float[0];
+
+            internal float[] Kern = new float[0];
+
+            /// <summary>How much more than its drawn width a line may hold at each view, before the game breaks it.</summary>
+            internal float[] Slack = new float[0];
         }
 
         /// <summary>One line of a text laid out: its words with their codes, its width, and the colour code in force where it starts, which the text over it must be given again if the line is shown alone.</summary>
@@ -178,48 +207,100 @@ namespace Moonwell
             internal string Code = "";
         }
 
-        /// <summary>How much wider the atom before is drawn for the letter that follows it, in screen units: in the game's font the difference of its advance with and without the pair's kerning, and the pair's pixels; 0 when that is not a letter, or the font is a registered one.</summary>
-        private static float KernAfter(List<Atom> atoms, int code, string font, int pixels, float unit)
+        /// <summary>The window heights a layout counts: the one ScreenHeight, or with <c>widest</c> the common ones and ScreenHeight too; a font given to Register has no pixels, so one view.</summary>
+        private static int[] Views(string font, bool widest)
         {
-            if (atoms.Count == 0 || code < 32 || code > 126 || tables.ContainsKey(font.ToLowerInvariant()))
+            if (!widest || tables.ContainsKey(font.ToLowerInvariant()))
+            {
+                return new[] { screenHeight };
+            }
+
+            var common = CommonHeights();
+            var present = false;
+            for (var i = 0; i < common.Length; i++)
+            {
+                present = present || common[i] == screenHeight;
+            }
+
+            var views = new int[present ? common.Length : common.Length + 1];
+            for (var i = 0; i < common.Length; i++)
+            {
+                views[i] = common[i];
+            }
+
+            if (!present)
+            {
+                views[common.Length] = screenHeight;
+            }
+
+            return views;
+        }
+
+        /// <summary>The kerning of a pair in the game's font at a size, in pixels: the difference of the first letter's advance with and without the pair's thousandths, and the pair's own pixels; 0 for most pairs, with no advance worked out for them.</summary>
+        private static float KernPixels(Atom before, Atom now, int pixels)
+        {
+            if (before.Code < 32 || now.Code < 32 || before.Code > 126 || now.Code > 126)
             {
                 return 0.0f;
             }
 
-            var before = atoms[atoms.Count - 1];
-            if (before.Code < 32)
+            var at = ((before.Code - 32) * 95) + now.Code - 32;
+            if (kerning[at] == 0.0f && kernPixels[at] == 0.0f)
             {
                 return 0.0f;
             }
 
-            var at = ((before.Code - 32) * 95) + code - 32;
-            var wider = Advance(before.Units + (int)kerning[at], pixels) - Advance(before.Units, pixels) + kernPixels[at];
-            return wider * unit;
+            var units = GameUnits[before.Code - 32];
+            return Advance(units + (int)kerning[at], pixels) - Advance(units, pixels) + kernPixels[at];
         }
 
-        /// <summary>A letter's atom: in the game's font its advance in pixels at the size (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there) with the trail that makes the last letter its unrounded size; in a registered font its width times the height.</summary>
-        private static Atom Letter(List<Atom> atoms, string raw, string letter, int code, string font, float height)
+        /// <summary>Works out every atom's advance, trail and kerning at every view: in the game's font its size in pixels at the window height (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there), in a registered font its width times the height.</summary>
+        private static Pass Work(List<Atom> atoms, string font, float height, int[] views)
         {
-            var atom = new Atom { Raw = raw, Code = code, Kind = letter == " " ? 1 : 0 };
-            if (tables.ContainsKey(font.ToLowerInvariant()))
+            var pass = new Pass { Views = views.Length };
+            var count = atoms.Count * views.Length;
+            pass.Advance = new float[count];
+            pass.Trail = new float[count];
+            pass.Kern = new float[count];
+            pass.Slack = new float[views.Length];
+            var registered = tables.ContainsKey(font.ToLowerInvariant());
+            for (var v = 0; v < views.Length; v++)
             {
-                atom.Width = WidthOf(font, letter) * height;
-                return atom;
+                var size = Pixels(height, views[v]);
+                var pixels = Math.Min(size, MaxPixels);
+                var unit = 0.6f / views[v] * PixelRatio * size / pixels;
+                pass.Slack[v] = registered ? WrapSlack * height : WrapSlack * size * 0.6f / views[v] * PixelRatio;
+                for (var i = 0; i < atoms.Count; i++)
+                {
+                    var atom = atoms[i];
+                    if (atom.Kind > 1)
+                    {
+                        continue;
+                    }
+
+                    var at = (i * views.Length) + v;
+                    if (registered)
+                    {
+                        pass.Advance[at] = WidthOf(font, atom.Letter) * height;
+                        continue;
+                    }
+
+                    var units = atom.Code >= 32 && atom.Code <= 126 ? GameUnits[atom.Code - 32] : (int)(UnlistedWidth * 1000.0f);
+                    var advance = Advance(units, pixels);
+                    pass.Advances++;
+                    pass.Advance[at] = advance * unit;
+                    pass.Trail[at] = (advance - (units * pixels / 1000.0f)) * unit;
+                    if (i > 0 && atoms[i - 1].Kind <= 1)
+                    {
+                        pass.Kern[at] = KernPixels(atoms[i - 1], atom, pixels) * unit;
+                    }
+                }
             }
 
-            var size = Pixels(height);
-            var pixels = Math.Min(size, MaxPixels);
-            var unit = Pixel * size / pixels;
-            var units = code >= 32 && code <= 126 ? GameUnits[code - 32] : (int)(UnlistedWidth * 1000.0f);
-            var advance = Advance(units, pixels);
-            atom.Units = units;
-            atom.Width = advance * unit;
-            atom.Trail = (advance - (units * pixels / 1000.0f)) * unit;
-            atom.Kern = KernAfter(atoms, code, font, pixels, unit);
-            return atom;
+            return pass;
         }
 
-        private static List<Atom> Atoms(string text, string font, float height)
+        private static List<Atom> Atoms(string text)
         {
             var atoms = new List<Atom>();
             var i = 0;
@@ -244,7 +325,7 @@ namespace Moonwell
                 }
                 else if (c == "|" && next == "|")
                 {
-                    atoms.Add(Letter(atoms, "||", "|", 124, font, height));
+                    atoms.Add(new Atom { Raw = "||", Letter = "|", Code = 124 });
                     i += 2;
                 }
                 else if (c == "\n")
@@ -258,7 +339,7 @@ namespace Moonwell
                 }
                 else
                 {
-                    atoms.Add(Letter(atoms, c, c, (int)text[i], font, height));
+                    atoms.Add(new Atom { Raw = c, Letter = c, Code = (int)text[i], Kind = c == " " ? 1 : 0 });
                     i++;
                 }
             }
@@ -275,37 +356,48 @@ namespace Moonwell
         /// breaks before the letter that passes the width, a space too: "aaaaa " in a width of five letters
         /// is 2 lines, the second a space. A line holds what is drawn within WrapSlack of the width, a text drawn as wide as its
         /// advances added up less the last letter's trail (seen 12-13). Kerning acts between neighbours on a line, not across a break or a colour code. A line that starts with spaces breaks at them (seen 12-13):
-        /// "_aaaaa" too narrow for the word is the space alone and then the word. An empty text has no lines.
+        /// "_aaaaa" too narrow for the word is the space alone and then the word. An empty text has no lines. The game's font is laid out as the game draws it on a window ScreenHeight high.
         /// </summary>
         internal static List<TextLine> Layout(string text, string font, float height, float maxWidth)
         {
-            var atoms = Atoms(text, font, height);
-            var slack = WrapSlack * Em(font, height);
+            return Lay(text, font, height, maxWidth, false);
+        }
+
+        /// <summary>The same layout for every window height in the common ones and ScreenHeight at once: a line breaks where it would at any of them, so every line fits the width at all of them, and a line's width is its widest.</summary>
+        internal static List<TextLine> LayoutWidest(string text, string font, float height, float maxWidth)
+        {
+            return Lay(text, font, height, maxWidth, true);
+        }
+
+        private static List<TextLine> Lay(string text, string font, float height, float maxWidth, bool widest)
+        {
+            var atoms = Atoms(text);
             var lines = new List<TextLine>();
             if (atoms.Count == 0)
             {
                 return lines;
             }
 
+            var pass = Work(atoms, font, height, Views(font, widest));
+            var width = new float[pass.Views];
             var code = "";
             var running = "";
             var before = new List<string>();
             var start = 0;
             var breakAt = -1;
             var skipping = false;
-            var width = 0.0f;
             for (var i = 0; i <= atoms.Count; i++)
             {
                 if (i == atoms.Count || atoms[i].Kind == 3)
                 {
                     if (!(skipping && start >= i))
                     {
-                        lines.Add(Make(atoms, start, i, code));
+                        lines.Add(Make(atoms, pass, start, i, code));
                     }
 
                     code = running;
                     start = i + 1;
-                    width = 0.0f;
+                    Clear(width);
                     breakAt = -1;
                     skipping = false;
                     if (i < atoms.Count)
@@ -342,7 +434,7 @@ namespace Moonwell
                     skipping = false;
                 }
 
-                while (maxWidth > 0.0f && width > 0.0f && width + atom.Width + (i > start ? atom.Kern : 0.0f) - atom.Trail > maxWidth + slack + 0.00001f)
+                while (maxWidth > 0.0f && width[0] > 0.0f && Passes(pass, width, i, i > start, maxWidth))
                 {
                     if (breakAt >= 0)
                     {
@@ -352,7 +444,7 @@ namespace Moonwell
                             onlySpaces = onlySpaces && atoms[j].Kind != 0;
                         }
 
-                        lines.Add(Make(atoms, start, onlySpaces ? breakAt + 1 : breakAt, code));
+                        lines.Add(Make(atoms, pass, start, onlySpaces ? breakAt + 1 : breakAt, code));
                         code = before[breakAt];
                         start = breakAt + 1;
                         while (start <= i && atoms[start].Kind == 1)
@@ -371,20 +463,20 @@ namespace Moonwell
 
                         if (start > i)
                         {
-                            width = 0.0f;
+                            Clear(width);
                             skipping = true;
                             code = running;
                             break;
                         }
 
-                        width = Sum(atoms, start, i);
+                        Sum(pass, width, start, i);
                     }
                     else
                     {
-                        lines.Add(Make(atoms, start, i, code));
+                        lines.Add(Make(atoms, pass, start, i, code));
                         code = running;
                         start = i;
-                        width = 0.0f;
+                        Clear(width);
                     }
                 }
 
@@ -398,46 +490,100 @@ namespace Moonwell
                     breakAt = i;
                 }
 
-                width += atom.Width + (i > start ? atom.Kern : 0.0f);
+                for (var v = 0; v < pass.Views; v++)
+                {
+                    width[v] += pass.Advance[(i * pass.Views) + v] + (i > start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
+                }
             }
 
             return lines;
         }
 
-        private static TextLine Make(List<Atom> atoms, int start, int end, string code)
+        private static void Clear(float[] width)
         {
-            var line = new TextLine { Code = code };
-            var trail = 0.0f;
-            for (var i = start; i < end; i++)
+            for (var v = 0; v < width.Length; v++)
             {
-                line.Raw += atoms[i].Raw;
-                line.Width += atoms[i].Width + (i > start ? atoms[i].Kern : 0.0f);
-                if (atoms[i].Kind != 2)
+                width[v] = 0.0f;
+            }
+        }
+
+        /// <summary>Whether adding atom i to the line, which is <c>width</c> wide at each view, passes the width at any view (the kerning with the atom before counts when the line has one).</summary>
+        private static bool Passes(Pass pass, float[] width, int i, bool kerned, float maxWidth)
+        {
+            for (var v = 0; v < pass.Views; v++)
+            {
+                var at = (i * pass.Views) + v;
+                if (width[v] + pass.Advance[at] + (kerned ? pass.Kern[at] : 0.0f) - pass.Trail[at] > maxWidth + pass.Slack[v] + 0.00001f)
                 {
-                    trail = atoms[i].Trail;
+                    return true;
                 }
             }
 
-            line.Width -= trail;
+            return false;
+        }
+
+        private static TextLine Make(List<Atom> atoms, Pass pass, int start, int end, string code)
+        {
+            var line = new TextLine { Code = code };
+            for (var i = start; i < end; i++)
+            {
+                line.Raw += atoms[i].Raw;
+            }
+
+            var widths = new float[pass.Views];
+            Sum(pass, widths, start, end);
+            var last = -1;
+            for (var i = start; i < end; i++)
+            {
+                if (atoms[i].Kind != 2)
+                {
+                    last = i;
+                }
+            }
+
+            for (var v = 0; v < pass.Views; v++)
+            {
+                var trail = last >= 0 ? pass.Trail[(last * pass.Views) + v] : 0.0f;
+                line.Width = Math.Max(line.Width, widths[v] - trail);
+            }
 
             return line;
         }
 
-        private static float Sum(List<Atom> atoms, int start, int end)
+        /// <summary>The advances of atoms start to end less one, with their kerning, at each view, into <c>width</c>.</summary>
+        private static void Sum(Pass pass, float[] width, int start, int end)
         {
-            var width = 0.0f;
+            Clear(width);
             for (var i = start; i < end; i++)
             {
-                width += atoms[i].Width + (i > start ? atoms[i].Kern : 0.0f);
+                for (var v = 0; v < pass.Views; v++)
+                {
+                    width[v] += pass.Advance[(i * pass.Views) + v] + (i > start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
+                }
             }
-
-            return width;
         }
 
-        /// <summary>A text's size at a font and text height: the widest line, and the lines' count times the line's height; wrapped at <c>maxWidth</c> when it is above 0. An empty text is 0 by 0.</summary>
+        /// <summary>A text's size at a font and text height: the widest line, and the lines' count times the line's height; wrapped at <c>maxWidth</c> when it is above 0. An empty text is 0 by 0. As the game draws it on a window ScreenHeight high.</summary>
         internal static Vector2 Measure(string text, string font, float height, float maxWidth)
         {
-            var lines = Layout(text, font, height, maxWidth);
+            return Size(Layout(text, font, height, maxWidth), height);
+        }
+
+        /// <summary>The size a text needs on any window of the common heights and ScreenHeight: its widest line over them, and the lines' count of the layout that fits all of them, wrapped at <c>maxWidth</c> when it is above 0.</summary>
+        internal static Vector2 MeasureWidest(string text, string font, float height, float maxWidth)
+        {
+            return Size(LayoutWidest(text, font, height, maxWidth), height);
+        }
+
+        /// <summary>How many letter advances a layout of a text works out, one for each letter at each window height it counts: what the cases pin to keep the cost linear in the letters and the heights.</summary>
+        internal static int Cost(string text, string font, float height, bool widest)
+        {
+            var atoms = Atoms(text);
+            return Work(atoms, font, height, Views(font, widest)).Advances;
+        }
+
+        private static Vector2 Size(List<TextLine> lines, float height)
+        {
             var widest = 0.0f;
             for (var i = 0; i < lines.Count; i++)
             {

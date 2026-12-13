@@ -259,8 +259,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>How many lines the text has at the label's Width, as TextMetrics lays it out; 0 for an empty text. Set Width before reading it.</summary>
-        public int LineCount => TextMetrics.Layout(local ?? text, font, FontHeight(), width).Count;
+        /// <summary>How many lines the text has at the label's Width, as TextMetrics lays it out so that every line fits on a window of any common height (MeasureWidest); 0 for an empty text. Set Width before reading it.</summary>
+        public int LineCount => TextMetrics.LayoutWidest(local ?? text, font, FontHeight(), width).Count;
 
         /// <summary>How many lines the label's Height holds, at least 1; every line (LineCount) when it has no Height.</summary>
         public int VisibleLines
@@ -276,10 +276,16 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The width and height a text takes at the label's Font and Size (and Scale), as TextMetrics adds up its letters: the widest line, and the lines' count times a line's height. Line breaks (a newline or |n) end lines and colour codes take no room; a <c>maxWidth</c> above 0 wraps the text at the last space before it, as the game wraps a label of that width. The game gives no measure of text, so this is an estimate that is not checked in the game: leave a little room, or give a font its own widths with TextMetrics.Register.</summary>
+        /// <summary>The width and height a text takes at the label's Font and Size (and Scale), as TextMetrics adds up its letters: the widest line, and the lines' count times a line's height. Line breaks (a newline or |n) end lines and colour codes take no room; a <c>maxWidth</c> above 0 wraps the text at the last space before it, as the game wraps a label of that width. The game gives no measure of text, so this is a model of the game's own drawing on a window TextMetrics.ScreenHeight high (the guide says what was measured): leave a little room, or give a font its own widths with TextMetrics.Register.</summary>
         public Vector2 Measure(string measured, float maxWidth = 0.0f)
         {
             return TextMetrics.Measure(measured, font, FontHeight(), maxWidth);
+        }
+
+        /// <summary>The size a text needs at the label's Font and Size on a window of any common height (720, 768, 900, 1080, 1200, 1440 and 2160 pixels high, and TextMetrics.ScreenHeight): the widest line over them, and the lines' count of the layout that fits the <c>maxWidth</c> on all of them. The game draws each letter at the player's own pixels, so no one width is every player's; what a map cuts or sizes from a measure, the same on every machine, should hold on any of them, so Overflow, LineCount and a tooltip's FitText use this one. Measure is the width on a window ScreenHeight high.</summary>
+        public Vector2 MeasureWidest(string measured, float maxWidth = 0.0f)
+        {
+            return TextMetrics.MeasureWidest(measured, font, FontHeight(), maxWidth);
         }
 
         /// <summary>The height of the label's text as the game draws it, in the game's units: the template's step for its Size, as MakeTemplate takes it, times Scale.</summary>
@@ -302,7 +308,7 @@ namespace Moonwell
                 return source;
             }
 
-            var lines = TextMetrics.Layout(source, font, FontHeight(), width);
+            var lines = TextMetrics.LayoutWidest(source, font, FontHeight(), width);
             var visible = height <= 0.0f ? lines.Count : Math.Max(1, (int)(height / (FontHeight() * TextMetrics.LineSpacing) + 0.0001f));
             var first = overflow == TextOverflow.Scroll ? Math.Min(scrollLine, Math.Max(0, lines.Count - visible)) : 0;
             var shown = "";
