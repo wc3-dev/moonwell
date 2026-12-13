@@ -7,9 +7,9 @@ namespace Moonwell
     /// How wide and tall a text is drawn, worked out from a width for each letter of its font: Label.Measure, Tooltip.FitText
     /// and Label.Overflow add up letters, which every machine works out alike (a frame's size read from the game is this
     /// machine's own). The game's own font has a table of the widths the game draws (seen 12-11, 12-13); a font of the map's own has
-    /// the game's table until it is given its own with Register. The game's font's table is in steps of a sixteenth of the em, the
-    /// text height drawn at a whole number of pixels, with a kerning of the pairs measured; a registered font's widths are in
-    /// multiples of the text's height.
+    /// the game's table until it is given its own with Register. The game's font is the font's own widths in thousandths of the em, drawn as the game
+    /// draws them: at the text height as a whole number of pixels, each letter's advance rounded up to a whole pixel, with the pairs'
+    /// kerning; a registered font's widths are in multiples of the text's height.
     /// </summary>
     public static class TextMetrics
     {
@@ -23,68 +23,48 @@ namespace Moonwell
 
         private static Dictionary<string, float> unlisted = new Dictionary<string, float>();
 
-        /// <summary>One screen pixel of the machine the game's widths were measured on (12-13, 3.0.1.24371, a hidden window; 0.6 over 1013.25), in the game's units. The game draws a text at a whole number of pixels, 16 of them for the text height 0.0095 and the default 0.009375, 24 for 0.014, 32 for 0.019, 51 for 0.03, and its letters are widths of that size: a letter's advance in pixels grew with the size as the font does, rounded up to a whole pixel, so only the 16-pixel and the 32-pixel sizes are exact multiples of one table (seen with p43-text-sizes). Whether the pixel is the window's own on another screen is not seen.</summary>
+        /// <summary>One screen pixel of the machine the game's widths were measured on (12-13, 3.0.1.24371, a hidden window; about 0.6 over 1013.3, in the game's units; any value from 0.00059184 to 0.00059259 fits the measurements), in the game's units. The game draws a text at a whole number of pixels: its height over a pixel, rounded.</summary>
         private const float Pixel = 0.00059215f;
 
-        /// <summary>How many steps make one em: the game draws every advance, trail and kerning of its font at 16 pixels as a whole number of steps of a sixteenth of the em (seen 12-13).</summary>
-        private const float StepsPerEm = 16.0f;
+        /// <summary>The largest text size in pixels the game rasterises its font at: a text of a larger size (height above about 0.0384, 65 pixels and up) is drawn from the 64-pixel size, every width scaled up by the size over 64 (seen 12-13 at 68: every advance 17/16 of the 64-pixel one).</summary>
+        private const int MaxPixels = 64;
 
         /// <summary>
-        /// The game's font's advances, of the letters 32 (a space) to 126, in steps of a sixteenth of the em (the text's height as the
-        /// game draws it, 16 pixels at 0.0095), as the game drew them (seen 12-13 in 3.0.1.24371, probes p43-text-widths and p43-text-kerning):
-        /// (width of the letter ten times in a row minus its width alone) over 9, in the run's own width over the line height 0.009375,
-        /// over a step of 0.063163 of it, a whole number for all 95; the digits 1 and 7 are 11, as the digit 1 against any letter
-        /// and the 7 against any letter showed, their run of ten being narrower by the kerning of the pair.
+        /// The game's font's advances of the letters 32 (a space) to 126, in thousandths of the em (seen 12-13 in 3.0.1.24371, probe p43-text-px:
+        /// the width of each letter alone at the 35 template sizes from 0.005 to 0.038, in pixels over the pixel size, to the whole thousandth).
+        /// A letter's advance in pixels is its size in pixels times this, over 1000, rounded to a sixty-fourth and then up to a whole pixel; a text is
+        /// as wide as its letters' advances added up, but for the last letter, whose width is the unrounded size times this over 1000
+        /// (seen at all 35 sizes: all 3,325 advances measured and the 3,325 widths alone, to 0.009 of a pixel).
         /// </summary>
-        private static readonly int[] GameAdvances =
+        private static readonly int[] GameUnits =
         {
-            5, 7, 11, 11, 9, 12, 14, 7, 6, 6, 11, 11, 5, 7, 5, 7, 11, 11, 11,
-            11, 11, 11, 11, 11, 11, 11, 5, 5, 9, 11, 9, 9, 15, 13, 11, 11, 12, 9,
-            8, 13, 13, 5, 5, 11, 9, 17, 13, 14, 10, 14, 11, 10, 9, 13, 11, 17, 12,
-            11, 11, 6, 6, 6, 9, 9, 9, 9, 10, 9, 10, 10, 6, 10, 10, 5, 5, 9,
-            5, 15, 10, 11, 11, 10, 6, 8, 6, 10, 10, 14, 9, 9, 9, 6, 9, 6, 12,
+            261, 426, 640, 640, 556, 738, 852, 426, 322, 325, 640, 640, 257, 393, 257, 430, 640, 640, 640,
+            640, 640, 640, 640, 640, 640, 640, 257, 257, 521, 640, 521, 532, 889, 767, 633, 670, 743, 550,
+            469, 793, 791, 304, 290, 657, 552, 1003, 788, 856, 577, 855, 633, 580, 538, 752, 655, 1002, 722,
+            638, 654, 333, 374, 328, 521, 521, 521, 545, 588, 521, 624, 582, 333, 619, 589, 256, 254, 528,
+            252, 926, 593, 631, 627, 625, 349, 467, 347, 589, 568, 833, 552, 561, 517, 333, 521, 333, 695,
         };
 
         /// <summary>
-        /// How far the last letter of a text draws short of its advance, in steps, for the letters 32 to 126 (seen 12-13): the advance
-        /// minus the letter's width alone, so a text is drawn as wide as its advances added up, less the last letter's entry
-        /// (a negative one would overhang). Only the last letter counts: "a", "a_a" and "_a" end in the one a, and "a_" and "_a_" in the same space.
-        /// Not listed for a font given to Register.
+        /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p43-text-kerning at 16 pixels and p43-text-px at
+        /// 16, 24, 32, 40 and 51: every ordered pair of ASCII 32 to 126; 225 of the 9,025 pairs), by the first letter's advance: the game adds the kerning, in
+        /// thousandths of the em, to the first letter's advance before it rounds, so the kerning in pixels is the difference of the two rounded advances. The value is the middle of the
+        /// thousandths that fit the five sizes (up to 19 wide: where a size not measured falls inside, a pair can be a pixel off). Six characters each, the two letters,
+        /// a sign and three digits, as in "AV-062".
         /// </summary>
-        private static readonly float[] GameTrails =
-        {
-            0.829f, 0.188f, 0.766f, 0.766f, 0.109f, 0.187f, 0.375f, 0.188f,
-            0.844f, 0.797f, 0.766f, 0.766f, 0.891f, 0.720f, 0.891f, 0.125f,
-            0.766f, 0.766f, 0.766f, 0.766f, 0.766f, 0.766f, 0.766f, 0.766f,
-            0.766f, 0.766f, 0.891f, 0.891f, 0.656f, 0.766f, 0.656f, 0.484f,
-            0.781f, 0.735f, 0.874f, 0.281f, 0.109f, 0.203f, 0.500f, 0.312f,
-            0.344f, 0.141f, 0.359f, 0.484f, 0.171f, 0.953f, 0.390f, 0.297f,
-            0.766f, 0.313f, 0.874f, 0.719f, 0.391f, 0.969f, 0.516f, 0.969f,
-            0.452f, 0.797f, 0.531f, 0.672f, 0.015f, 0.750f, 0.656f, 0.656f,
-            0.656f, 0.281f, 0.594f, 0.656f, 0.016f, 0.688f, 0.672f, 0.094f,
-            0.578f, 0.906f, 0.937f, 0.546f, 0.969f, 0.188f, 0.516f, 0.906f,
-            0.969f, -0.001f, 0.422f, 0.531f, 0.452f, 0.578f, 0.906f, 0.672f,
-            0.171f, 0.031f, 0.734f, 0.672f, 0.656f, 0.672f, 0.874f,
-        };
+        private const string GameKerning = ",1-086-T-041-V-030-W-019-Y-064.1-08601-08407-0431,-0751.-07510-07511-13512-08413-11014-09515-09516-09517-12318-08419-09521-10427-06831-10437-06841-09547-06851-10457-06861-10467-0757,-0957.-09571-09572-06173-06174-09575-04976-06877-04978-0437:-08481-07587-04391-07594-03697-043AC-054AG-054AO-054AQ-054AT-045AU-054AV-073AW-073AY-073Ac-032Ad-032Ae-032Ag-054Ao-032Aq-032At-032Au-032Av-054Aw-045Ay-060BA-042BV-036BW-036BY-054DY-062F,-066F.-066FA-066Fa-048Fr-035Fu-041K--053KC-053KG-053KO-053Ke-041Ko-041Ky-078LT-069LV-079LW-069LY-108Ly-057OA-048OX-048OY-060P,-104P--032P.-104PA-082PJ-021Pa-050Pe-041Po-041R--036RC-029RG-029RO-029RT-017RU-029RV-047RW-054RY-054Re-017Ro-017Ru-017Ry-017SA-035T,-055T--043T.-055T:-069T;-065TA-043Ta-075Tc-069Te-065Tg-094To-069Tr-065Ts-065Tu-065Tv-065Tw-065Ty-065Um-004Un-004Ur-004V,-069V.-064V:-039V;-039VA-076VG-039VO-039Va-058Ve-051Vg-064Vo-051W,-048W--012W.-048W:-038W;-038WA-063WC-012WG-012WO-012WS-012Wa-043We-038Wg-056Wi-012Wo-038Wr-012Wu-012X--051XC-051XO-051XQ-051Xe-051Xo-041Xu-035Xy-069Y,-082Y--066Y.-082Y:-082Y;-082YA-073YC-052YG-052YO-052YS-022Ya-082Ye-082Yg-102Yo-082Yp-047Yu-052Yv-022Zv-050Zy-057bv-032by-032ev-026ew-026ey-032fa-027hy-033k--045ke-033kg-045ko-033nT-066nv-037ny-037oT-066ot-015ov-034ow-015ox-027oy-034pt-011py-030r,-043r.-043v,-051v.-051va-032vc-023ve-023vg-032vo-023vs-012w,-045w.-045wa-025wg-025";
 
-        /// <summary>
-        /// The pairs of letters the game's font draws closer or further than their advances say (seen 12-13, probe p43-text-kerning: every
-        /// ordered pair of ASCII 32 to 126, measured as two-letter texts; 227 of the 9,025 differ from the sum of advances and the second's
-        /// trail by a third of a step or more, all by whole steps): four characters each, the two letters, a sign and the steps, as in "AV-1".
-        /// The first letters of a text are drawn without it: only a pair of neighbours on a line has it, as the game breaks a line between two.
-        /// A font given to Register has none.
-        /// </summary>
-        private const string GameKerning = ",1-2-T-1-V-1-W-1-Y-1.1-201-207-11,-11.-110-111-212-213-214-215-216-217-218-219-21l+121-227-131-237-141-247-151-257-161-267-17,-27.-271-272-173-174-275-176-177-178-17:-281-187-191-194-197-1AC-1AG-1AO-1AQ-1AT-1AU-1AV-1AW-1AY-1Ac-1Ad-1Ae-1Ag-1Ao-1Aq-1At-1Au-1Av-1Aw-1Ay-1BA-1BV-1BW-1BY-1DY-1F,-1F.-1FA-1Fa-1Fr-1Fu-1K--1KC-1KG-1KO-1Ke-1Ko-1Ky-1LT-1LV-1LW-1LY-1Ly-1OA-1OX-1OY-1P,-2P--1P.-2PA-2PJ-1Pa-1Pe-1Po-1R--1RC-1RG-1RO-1RT-1RU-1RV-1RW-1RY-1Re-1Ro-1Ru-1Ry-1SA-1T,-1T--1T.-1T:-1T;-1TA-1Ta-1Tc-1Te-1Tg-1To-1Tr-1Ts-1Tu-1Tv-1Tw-1Ty-1Um-1Un-1Ur-1V,-1V.-1V:-1V;-1VA-1VG-1VO-1Va-1Ve-1Vg-1Vo-1W,-1W--1W.-1W:-1W;-1WA-1WC-1WG-1WO-1WS-1Wa-1We-1Wg-1Wi-1Wo-1Wr-1Wu-1X--1XC-1XO-1XQ-1Xe-1Xo-1Xu-1Xy-1Y,-2Y--1Y.-2Y:-2Y;-2YA-1YC-1YG-1YO-1YS-1Ya-2Ye-2Yg-2Yo-2Yp-1Yu-1Yv-1Zv-1Zy-1bv-1by-1ev-1ew-1ey-1fa-1hy-1k--1ke-1kg-1ko-1l1+1nT-1nv-1ny-1oT-1ot-1ov-1ow-1ox-1oy-1pt-1py-1r,-1r.-1v,-1v.-1va-1vc-1ve-1vg-1vo-1vs-1w,-1w.-1wa-1wg-1";
+        /// <summary>The two pairs that are a pixel wider in every size from 16 to 51 pixels, kept in pixels (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
+        private const string GamePixelKerning = "1l+1l1+1";
 
         /// <summary>How much more than its drawn width a line may hold before the game breaks it, in multiples of the em (seen 12-12 and 12-13): "aaaaa", drawn 2.825 high, fit a frame of 2.805 and one of 2.8, and "aaaaa aaaaa", drawn 5.983, did not fit one of 5.902, so the slack is between 0.025 and 0.081. 0.05 is the middle of that; where it lies within is not seen.</summary>
         private const float WrapSlack = 0.05f;
 
-        private static readonly Dictionary<string, float> game = Game(GameAdvances);
+        /// <summary>The kerning in thousandths of the em for each ordered pair of letters 32 to 126, by (first - 32) * 95 + (second - 32), read from GameKerning once.</summary>
+        private static readonly float[] kerning = Kerning(GameKerning, 6, 3);
 
-        private static readonly Dictionary<string, float> gameTrails = Game(GameTrails);
-
-        /// <summary>The steps of kerning for each ordered pair of letters 32 to 126, by (first - 32) * 95 + (second - 32), read from GameKerning once.</summary>
-        private static readonly float[] kerning = Kerning();
+        /// <summary>The kerning in pixels of the pairs that have it as a pixel, by the same index.</summary>
+        private static readonly float[] kernPixels = Kerning(GamePixelKerning, 4, 1);
 
         /// <summary>Forgets the fonts given with Register, as the frames package is installed: register them in a component's OnGameStart, not before.</summary>
         internal static void Reset()
@@ -111,62 +91,47 @@ namespace Moonwell
             unlisted[key] = unlistedWidth;
         }
 
-        /// <summary>A letter's width in multiples of the text's height, in a font's table or the game's.</summary>
+        /// <summary>A letter's width in multiples of the text's height in a font given to Register: its entry, or the font's unlisted width.</summary>
         internal static float WidthOf(string font, string letter)
         {
             var key = font.ToLowerInvariant();
-            var table = tables.ContainsKey(key) ? tables[key] : game;
-            if (table.ContainsKey(letter))
+            if (!tables.ContainsKey(key))
             {
-                return table[letter];
+                return UnlistedWidth;
             }
 
-            return tables.ContainsKey(key) ? unlisted[key] : UnlistedWidth;
+            return tables[key].ContainsKey(letter) ? tables[key][letter] : unlisted[key];
         }
 
-        /// <summary>How far a letter's last drawn width is short of its advance: the game's font's entry, and 0 for a font given to Register.</summary>
-        internal static float TrailOf(string font, string letter)
-        {
-            if (tables.ContainsKey(font.ToLowerInvariant()))
-            {
-                return 0.0f;
-            }
-
-            return gameTrails.ContainsKey(letter) ? gameTrails[letter] : 0.0f;
-        }
-
-        private static Dictionary<string, float> Game(int[] steps)
-        {
-            var table = new Dictionary<string, float>();
-            for (var i = 0; i < steps.Length; i++)
-            {
-                table[((char)(32 + i)).ToString()] = steps[i] / StepsPerEm;
-            }
-
-            return table;
-        }
-
-        private static Dictionary<string, float> Game(float[] steps)
-        {
-            var table = new Dictionary<string, float>();
-            for (var i = 0; i < steps.Length; i++)
-            {
-                table[((char)(32 + i)).ToString()] = steps[i] / StepsPerEm;
-            }
-
-            return table;
-        }
-
-        private static float[] Kerning()
+        private static float[] Kerning(string source, int size, int digits)
         {
             var table = new float[95 * 95];
-            for (var i = 0; i + 3 < GameKerning.Length; i += 4)
+            for (var i = 0; i + size <= source.Length; i += size)
             {
-                var steps = (int)GameKerning[i + 3] - 48;
-                table[(((int)GameKerning[i] - 32) * 95) + (int)GameKerning[i + 1] - 32] = GameKerning[i + 2] == '-' ? -steps : steps;
+                var amount = 0;
+                for (var d = 0; d < digits; d++)
+                {
+                    amount = (amount * 10) + (int)source[i + 3 + d] - 48;
+                }
+
+                table[(((int)source[i] - 32) * 95) + (int)source[i + 1] - 32] = source[i + 2] == '-' ? -amount : amount;
             }
 
             return table;
+        }
+
+        /// <summary>The size in whole pixels the game draws a text height at: the height over a pixel, rounded; at least 1.</summary>
+        internal static int Pixels(float height)
+        {
+            var pixels = (int)((height / Pixel) + 0.5f);
+            return pixels < 1 ? 1 : pixels;
+        }
+
+        /// <summary>A letter's advance in whole pixels at a size: its thousandths of the em times the size in pixels, rounded to a sixty-fourth of a pixel and then up (seen 12-13: no letter of the 3,325 measured differs). Whole numbers all the way but the last division, so the Lua of a map and the .NET one agree.</summary>
+        internal static float Advance(int units, int pixels)
+        {
+            var sixtyFourths = Math.Floor(((units * pixels * 64.0f) + 500.0f) / 1000.0f);
+            return (float)Math.Ceiling(sixtyFourths / 64.0f);
         }
 
         /// <summary>The em the game draws a text height at: the height rounded to a whole number of pixels, for the game's font (a font given to Register takes the height as it is).</summary>
@@ -177,8 +142,7 @@ namespace Moonwell
                 return height;
             }
 
-            var pixels = (int)((height / Pixel) + 0.5f);
-            return pixels < 1 ? height : pixels * Pixel;
+            return Pixels(height) * Pixel;
         }
 
         /// <summary>A piece of a text: a letter, a space, a colour code (|cAARRGGBB or |r, no width) or a line break.</summary>
@@ -197,6 +161,9 @@ namespace Moonwell
             /// <summary>The letter's code (32 to 126), or -1 for anything else: the key of its kerning.</summary>
             internal int Code = -1;
 
+            /// <summary>The letter's thousandths of the em in the game's font (0 for a font given to Register).</summary>
+            internal int Units;
+
             /// <summary>0 for a letter, 1 a space, 2 a colour code, 3 a line break.</summary>
             internal int Kind;
         }
@@ -211,21 +178,49 @@ namespace Moonwell
             internal string Code = "";
         }
 
-        /// <summary>The kerning of a letter after the atom before it, in the width of an em: 0 when that is not a letter, or the font is a registered one.</summary>
-        private static float KernAfter(List<Atom> atoms, int code, string font, float em)
+        /// <summary>How much wider the atom before is drawn for the letter that follows it, in screen units: in the game's font the difference of its advance with and without the pair's kerning, and the pair's pixels; 0 when that is not a letter, or the font is a registered one.</summary>
+        private static float KernAfter(List<Atom> atoms, int code, string font, int pixels, float unit)
         {
             if (atoms.Count == 0 || code < 32 || code > 126 || tables.ContainsKey(font.ToLowerInvariant()))
             {
                 return 0.0f;
             }
 
-            var before = atoms[atoms.Count - 1].Code;
-            return before < 32 ? 0.0f : kerning[((before - 32) * 95) + code - 32] / StepsPerEm * em;
+            var before = atoms[atoms.Count - 1];
+            if (before.Code < 32)
+            {
+                return 0.0f;
+            }
+
+            var at = ((before.Code - 32) * 95) + code - 32;
+            var wider = Advance(before.Units + (int)kerning[at], pixels) - Advance(before.Units, pixels) + kernPixels[at];
+            return wider * unit;
+        }
+
+        /// <summary>A letter's atom: in the game's font its advance in pixels at the size (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there) with the trail that makes the last letter its unrounded size; in a registered font its width times the height.</summary>
+        private static Atom Letter(List<Atom> atoms, string raw, int code, string font, float height)
+        {
+            var atom = new Atom { Raw = raw, Code = code, Kind = raw == " " ? 1 : 0 };
+            if (tables.ContainsKey(font.ToLowerInvariant()))
+            {
+                atom.Width = WidthOf(font, raw) * height;
+                return atom;
+            }
+
+            var size = Pixels(height);
+            var pixels = Math.Min(size, MaxPixels);
+            var unit = Pixel * size / pixels;
+            var units = code >= 32 && code <= 126 ? GameUnits[code - 32] : (int)(UnlistedWidth * 1000.0f);
+            var advance = Advance(units, pixels);
+            atom.Units = units;
+            atom.Width = advance * unit;
+            atom.Trail = (advance - (units * pixels / 1000.0f)) * unit;
+            atom.Kern = KernAfter(atoms, code, font, pixels, unit);
+            return atom;
         }
 
         private static List<Atom> Atoms(string text, string font, float height)
         {
-            var em = Em(font, height);
             var atoms = new List<Atom>();
             var i = 0;
             while (i < text.Length)
@@ -249,7 +244,9 @@ namespace Moonwell
                 }
                 else if (c == "|" && next == "|")
                 {
-                    atoms.Add(new Atom { Raw = "||", Width = WidthOf(font, "|") * em, Trail = TrailOf(font, "|") * em, Code = 124, Kern = KernAfter(atoms, 124, font, em) });
+                    var bar = Letter(atoms, "|", 124, font, height);
+                    bar.Raw = "||";
+                    atoms.Add(bar);
                     i += 2;
                 }
                 else if (c == "\n")
@@ -263,8 +260,7 @@ namespace Moonwell
                 }
                 else
                 {
-                    var code = (int)text[i];
-                    atoms.Add(new Atom { Raw = c, Width = WidthOf(font, c) * em, Trail = TrailOf(font, c) * em, Code = code, Kern = KernAfter(atoms, code, font, em), Kind = c == " " ? 1 : 0 });
+                    atoms.Add(Letter(atoms, c, (int)text[i], font, height));
                     i++;
                 }
             }
