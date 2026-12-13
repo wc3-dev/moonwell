@@ -267,7 +267,10 @@ StartHidden = true;                                            // black screen a
   Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
   written. A path the game's Classic storage does not hold (seven in the data: `tomeBlue.mdl` and others) is left out, so the
   asset check has nothing false to report; with no game install found the build writes every path and says so. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
-  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  icons (a unit's, ability's or item's button art keeps the file the mode gives it), and the effect lists of abilities
+  (`EfctID`, which hold effect ids, not paths). A path a class sets itself, or a value with a storage in front of it,
+  keeps exactly the path it was given, so a model path wants `war3.w3mod:` written by hand to read the Classic file;
+  whether the game honors the prefix on an icon has not been checked. Whether the game reads
   `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
   new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
   hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
