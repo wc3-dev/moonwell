@@ -42,8 +42,13 @@ namespace Moonwell
 
         private static int screenHeight = 1080;
 
-        /// <summary>The pixel of the machine the widths were measured on over 0.6 over its window's height: 0.99974 (1013 pixels high, 0.00059215 where 0.6/1013 is 0.000592301): the game's own unit of a pixel is a little smaller than the window's height says. Seen at that one height.</summary>
-        private const float PixelRatio = 0.99974f;
+        /// <summary>
+        /// The window height a test measured the game's widths in, when the game's own pixel was not exactly 0.6 over the client height (seen 12-13: 0.6 over 1013.25 in
+        /// the 1900 by 1013 window the game made, 0.6 over 1056.75 in a client of 1057 the system clamped a window to, and exactly 0.6 over the client height, to 8 digits, in the 720 and 900
+        /// high windows the runner set). 0 unless a test sets it; it replaces ScreenHeight in the pixel only, so that the numbers measured can be pinned to the digit. Not for a map: nothing in a
+        /// map can know the game's own pixel more exactly than the window's height.
+        /// </summary>
+        internal static float ExactWindow;
 
         /// <summary>The heights of window common among players, in pixels; the widest measure counts the widest text over them and ScreenHeight.</summary>
         private static int[] CommonHeights()
@@ -71,15 +76,20 @@ namespace Moonwell
         };
 
         /// <summary>
-        /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p43-text-kerning at 16 pixels and p43-text-px at
-        /// 16, 24, 32, 40 and 51: every ordered pair of ASCII 32 to 126; 225 of the 9,025 pairs), by the first letter's advance: the game adds the kerning, in
-        /// thousandths of the em, to the first letter's advance before it rounds, so the kerning in pixels is the difference of the two rounded advances. The value is the middle of the
-        /// thousandths that fit the five sizes (up to 19 wide: where a size not measured falls inside, a pair can be a pixel off). Six characters each, the two letters,
-        /// a sign and three digits, as in "AV-062".
+        /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p44-text-kern: every ordered pair of ASCII 32 to 126 but "|", at 53 pixel sizes from 6 to 66 in 13
+        /// windows, all but 31, 41, 54, 55, 58, 59, 62 and 65; 349 pairs kern at some size), by the first letter's advance: the game adds the kerning, in thousandths of the em, to the first letter's advance before it rounds, so the
+        /// kerning in pixels is the difference of the two rounded advances. The table has each pair's kerning in half thousandths (the value is the middle of the half thousandths that fit every size: 1.6 thousandths wide on average,
+        /// up to 16): 331 of the 349 pairs fit all 53 sizes with one value, 18 have readings that do not (GameKernExceptions). Six characters each, the two letters, a sign and three digits (twice the thousandths), as in "AV-146".
         /// </summary>
-        private const string GameKerning = ",1-086-T-041-V-030-W-019-Y-064.1-08601-08407-0431,-0751.-07510-07511-13512-08413-11014-09515-09516-09517-12318-08419-09521-10427-06831-10437-06841-09547-06851-10457-06861-10467-0757,-0957.-09571-09572-06173-06174-09575-04976-06877-04978-0437:-08481-07587-04391-07594-03697-043AC-054AG-054AO-054AQ-054AT-045AU-054AV-073AW-073AY-073Ac-032Ad-032Ae-032Ag-054Ao-032Aq-032At-032Au-032Av-054Aw-045Ay-060BA-042BV-036BW-036BY-054DY-062F,-066F.-066FA-066Fa-048Fr-035Fu-041K--053KC-053KG-053KO-053Ke-041Ko-041Ky-078LT-069LV-079LW-069LY-108Ly-057OA-048OX-048OY-060P,-104P--032P.-104PA-082PJ-021Pa-050Pe-041Po-041R--036RC-029RG-029RO-029RT-017RU-029RV-047RW-054RY-054Re-017Ro-017Ru-017Ry-017SA-035T,-055T--043T.-055T:-069T;-065TA-043Ta-075Tc-069Te-065Tg-094To-069Tr-065Ts-065Tu-065Tv-065Tw-065Ty-065Um-004Un-004Ur-004V,-069V.-064V:-039V;-039VA-076VG-039VO-039Va-058Ve-051Vg-064Vo-051W,-048W--012W.-048W:-038W;-038WA-063WC-012WG-012WO-012WS-012Wa-043We-038Wg-056Wi-012Wo-038Wr-012Wu-012X--051XC-051XO-051XQ-051Xe-051Xo-041Xu-035Xy-069Y,-082Y--066Y.-082Y:-082Y;-082YA-073YC-052YG-052YO-052YS-022Ya-082Ye-082Yg-102Yo-082Yp-047Yu-052Yv-022Zv-050Zy-057bv-032by-032ev-026ew-026ey-032fa-027hy-033k--045ke-033kg-045ko-033nT-066nv-037ny-037oT-066ot-015ov-034ow-015ox-027oy-034pt-011py-030r,-043r.-043v,-051v.-051va-032vc-023ve-023vg-032vo-023vs-012w,-045w.-045wa-025wg-025";
+        private const string GameKerning = ",1-169-A-022-T-083-V-049-W-038-Y-131.1-16901-15504-00807-0911,-1441.-14410-15311-27012-17013-21814-18315-19016-18317-25518-15819-19521-20527-13331-20534-01537-13341-19047-13951-20254-01157-13361-20567-1537,-1957.-19571-18672-11573-11574-18375-10276-13977-09778-0917:-15581-15387-08391-14894-07097-083A--029AC-098AG-102AO-102AQ-099AT-094AU-108AV-157AW-151AY-151Aa-015Ac-059Ad-056Ae-056Ag-102Ao-056Aq-059At-070Au-056Av-112Aw-084Ay-119BA-081BO-012BV-076BW-069BY-106CH-020CK-020CO-034DA-105DJ-013DT-033DV-066DW-060DX-093DY-120F,-133F--011F.-133FA-137FO-038Fa-099Fe-054Fi-006Fj-002Fo-054Fr-072Fu-076GA-005GT-060GV-067GW-067GY-060JA-020K--101KC-101KG-110KO-110KT-017Ke-074Ko-065Ku-049Ky-158LC-029LG-038LO-035LT-150LU-040LV-160LW-141LY-202Lu-014Ly-111NA-022NC-010NG-014NO-014Na-027Ne-014No-014Nu-014OA-103OT-023OV-072OW-066OX-091OY-115P,-208P--064P.-208PA-161PJ-038Pa-099Pe-079Po-079R--077RC-058RG-062RO-062RT-029RU-062RV-097RW-101RY-101Re-049Ro-045Ru-020Ry-025SA-070ST-011SV-019SW-019SY-011St-030T,-109T--092T.-108T:-135T;-133TA-094TC-056TG-066TO-066TS-005Ta-144Tc-137Te-133Tg-174To-135Tr-126Ts-126Tu-132Tv-130Tw-126Ty-130Um-007Un-007Ur-007V,-136V--051V.-132V:-093V;-089VA-150VC-056VG-061VO-061VS-030Va-118Ve-106Vg-132Vi-012Vo-106Vr-051Vu-051Vy-004W,-093W--019W.-089W:-073W;-073WA-127WC-036WG-042WO-040WS-019Wa-086We-071Wg-111Wi-019Wo-073Wr-040Wu-038X--094XC-095XO-100XQ-100Xa-014Xe-100Xo-091Xu-070Xy-138Y,-154Y--135Y.-154Y:-160Y;-154YA-141YC-102YG-107YO-104YS-048Ya-170Ye-156Yg-197Yi-019Yo-160Yp-096Yu-104Yv-052Zv-104Zy-104aj-007av-080aw-050ay-080bv-062bw-035by-066et-034ev-062ew-042ex-004ey-064fa-044fe-020fo-025ga-046ge-051hy-068ij-002k--082ka-013ke-063kg-102ko-063ku-019mp-007mv-067mw-041my-071nT-130np-001nv-061nw-036ny-064oT-135ot-028ov-065ow-041ox-052oy-072pt-021py-064qc-010r,-082r--066r.-082ra-046rc-036rd-024re-024rg-024rh-005rk-005rl-005ro-024rq-036st-020te-020th-002to-020v,-101v--001v.-101v:-009v;-006va-057vc-046ve-042vg-054vo-043vs-022w,-083w.-083w:-007wa-047wc-036we-031wg-049wo-031ws-020xa-002xc-055xe-052xo-054xq-055y,-089y.-089y:-012y;-008ya-051yc-040ye-035yg-051yl-001yo-037ys-025";
 
-        /// <summary>The two pairs that are a pixel wider in every size from 16 to 51 pixels, kept in pixels (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
+        /// <summary>
+        /// The readings the value above does not give (37 of the 18,497 pair-size readings up to 64 pixels): the pair, the size in pixels (two digits), a sign and the kerning in whole pixels the game drew, six characters each, as in "1119-2". They stand for
+        /// that size only; a size between the measured ones takes the pair's thousandths. "11" is the one pair with many (15 of the 53 sizes: the digit 1 beside itself is not the same as beside other digits; no value, rounding or base advance made it one).
+        /// </summary>
+        private const string GameKernExceptions = "0411+01107+01109+01111-11113-11115-11117-11119-21121-21146-71148-71150-71152-81156-81160-91164-97212+07607+0BY38-3FA20-2FA25-2FA30-3KT51-1LY40-5T,60-4Tg40-4Zy20-2Zy25-2Zy40-3Zy60-4ex38-1ij51+0rh52-1rk52-1rl52-1xa40-1yl50-1";
+
+        /// <summary>The two pairs that are a pixel wider in every size from 6 to 66 pixels, kept in pixels (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
         private const string GamePixelKerning = "1l+1l1+1";
 
         /// <summary>How much more than its drawn width a line may hold before the game breaks it, in multiples of the em (seen 12-12 and 12-13): "aaaaa", drawn 2.825 high, fit a frame of 2.805 and one of 2.8, and "aaaaa aaaaa", drawn 5.983, did not fit one of 5.902, so the slack is between 0.025 and 0.081. 0.05 is the middle of that; where it lies within is not seen.</summary>
@@ -91,12 +101,29 @@ namespace Moonwell
         /// <summary>The kerning in pixels of the pairs that have it as a pixel, by the same index.</summary>
         private static readonly float[] kernPixels = Kerning(GamePixelKerning, 4, 1);
 
+        /// <summary>The kerning in pixels of the readings in GameKernExceptions, by pair index times 100 plus the size in pixels.</summary>
+        private static readonly Dictionary<int, float> exceptions = Exceptions(GameKernExceptions);
+
+        private static Dictionary<int, float> Exceptions(string source)
+        {
+            var table = new Dictionary<int, float>();
+            for (var i = 0; i + 6 <= source.Length; i += 6)
+            {
+                var size = (((int)source[i + 2] - 48) * 10) + (int)source[i + 3] - 48;
+                var amount = (int)source[i + 5] - 48;
+                table[(((((int)source[i] - 32) * 95) + (int)source[i + 1] - 32) * 100) + size] = source[i + 4] == '-' ? -amount : amount;
+            }
+
+            return table;
+        }
+
         /// <summary>Forgets the fonts given with Register, as the frames package is installed: register them in a component's OnGameStart, not before.</summary>
         internal static void Reset()
         {
             tables = new Dictionary<string, Dictionary<string, float>>();
             unlisted = new Dictionary<string, float>();
             screenHeight = 1080;
+            ExactWindow = 0.0f;
         }
 
         /// <summary>
@@ -147,17 +174,58 @@ namespace Moonwell
         }
 
         /// <summary>The size in whole pixels the game draws a text height at on a window of a height: the height over a pixel, rounded; at least 1.</summary>
-        internal static int Pixels(float height, int window)
+        internal static int Pixels(float height, float window)
         {
-            var pixels = (int)((height * window / 0.6f) + 0.5f);
+            // The game works it out in single precision, as height / 0.6 * window + 0.5, floored (seen 12-13 at 136 sizes in 14 windows, 7 of them exact halves: a half went down 6 times and up once, and this order of
+            // steps gives all of them; other orders and rounding do not). A text height of a template is the step over 2000, which a float holds as the game's own parse of it does.
+            var steps = Narrow(height * 2000.0f);
+            var whole = (float)Math.Floor(steps + 0.5f);
+            var exact = Narrow(height);
+            if (Math.Abs(steps - whole) < 0.001f)
+            {
+                exact = Narrow(whole / 2000.0f);
+            }
+
+            var x = Narrow(Narrow(exact / Narrow(0.6f)) * Narrow(window));
+            var pixels = (int)Math.Floor(Narrow(x + 0.5f));
             return pixels < 1 ? 1 : pixels;
         }
 
-        /// <summary>A letter's advance in whole pixels at a size: its thousandths of the em times the size in pixels, rounded to a sixty-fourth of a pixel and then up (seen 12-13: no letter of the 3,325 measured differs). Whole numbers all the way but the last division, so the Lua of a map and the .NET one agree.</summary>
-        internal static float Advance(int units, int pixels)
+        /// <summary>Whether a float is single precision here (in .NET and in the game's Lua) and not a double (the Lua of a desktop test): 1 plus a billionth is 1 in a float; worked out from fields, as the compiler would work out constants as a double.</summary>
+        private static float one = 1.0f;
+
+        private static float billionth = 1.0e-9f;
+
+        private static readonly bool isSingle = one + billionth == one;
+
+        /// <summary>The number rounded to single precision where a float is a double, so that a half is the one the game works out; a float is a float already in .NET and in the game's Lua (Veltkamp's split at 24 bits).</summary>
+        private static float Narrow(float x)
         {
-            var sixtyFourths = Math.Floor(((units * pixels * 64.0f) + 500.0f) / 1000.0f);
-            return (float)Math.Ceiling(sixtyFourths / 64.0f);
+            if (isSingle)
+            {
+                return x;
+            }
+
+            var c = (x * 536870912.0f) + x;
+            return c - (c - x);
+        }
+
+        /// <summary>The window height the pixel is worked out from at a view: the view itself, or ExactWindow for ScreenHeight when a test gave one.</summary>
+        private static float WindowOf(int view)
+        {
+            return ExactWindow > 0.0f && view == screenHeight ? ExactWindow : view;
+        }
+
+        /// <summary>A letter's advance in whole pixels at a size: its thousandths of the em times the size in pixels, rounded to a sixty-fourth of a pixel and then up (seen 12-13: no letter of the 3,325 measured differs). Whole numbers all the way but the last division, so the Lua of a map and the .NET one agree.</summary>
+        internal static float Advance(float units, int pixels)
+        {
+            return (float)Math.Ceiling(Drawn(units, pixels));
+        }
+
+        /// <summary>A letter's width in pixels at a size, to a sixty-fourth of a pixel: the width the game draws a letter alone, or the last letter of a text, at (seen 12-13, probe p44-text-units: 760 widths at 8 sizes and 24 more at 720 and 900, every one, exact in sixty-fourths).</summary>
+        internal static float Drawn(float units, int pixels)
+        {
+            return (float)Math.Floor(((units * pixels * 64.0f) + 500.0f) / 1000.0f) / 64.0f;
         }
 
         /// <summary>A piece of a text: a letter, a space, a colour code (|cAARRGGBB or |r, no width) or a line break.</summary>
@@ -236,6 +304,12 @@ namespace Moonwell
             return views;
         }
 
+        /// <summary>The kerning in pixels of the pair of letters with these codes (32 to 126) at a size in pixels, for tests.</summary>
+        internal static float PairKerning(int first, int second, int pixels)
+        {
+            return KernPixels(new Atom { Code = first, Kind = 0 }, new Atom { Code = second, Kind = 0 }, pixels);
+        }
+
         /// <summary>The kerning of a pair in the game's font at a size, in pixels: the difference of the first letter's advance with and without the pair's thousandths, and the pair's own pixels; 0 for most pairs, with no advance worked out for them.</summary>
         private static float KernPixels(Atom before, Atom now, int pixels)
         {
@@ -245,13 +319,18 @@ namespace Moonwell
             }
 
             var at = ((before.Code - 32) * 95) + now.Code - 32;
+            if (exceptions.ContainsKey((at * 100) + pixels))
+            {
+                return exceptions[(at * 100) + pixels];
+            }
+
             if (kerning[at] == 0.0f && kernPixels[at] == 0.0f)
             {
                 return 0.0f;
             }
 
             var units = GameUnits[before.Code - 32];
-            return Advance(units + (int)kerning[at], pixels) - Advance(units, pixels) + kernPixels[at];
+            return Advance(units + (kerning[at] * 0.5f), pixels) - Advance(units, pixels) + kernPixels[at];
         }
 
         /// <summary>Works out every atom's advance, trail and kerning at every view: in the game's font its size in pixels at the window height (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there), in a registered font its width times the height.</summary>
@@ -266,10 +345,11 @@ namespace Moonwell
             var registered = tables.ContainsKey(font.ToLowerInvariant());
             for (var v = 0; v < views.Length; v++)
             {
-                var size = Pixels(height, views[v]);
+                var window = WindowOf(views[v]);
+                var size = Pixels(height, window);
                 var pixels = Math.Min(size, MaxPixels);
-                var unit = 0.6f / views[v] * PixelRatio * size / pixels;
-                pass.Slack[v] = registered ? WrapSlack * height : WrapSlack * size * 0.6f / views[v] * PixelRatio;
+                var unit = 0.6f / window * size / pixels;
+                pass.Slack[v] = registered ? WrapSlack * height : WrapSlack * size * 0.6f / window;
                 for (var i = 0; i < atoms.Count; i++)
                 {
                     var atom = atoms[i];
@@ -289,7 +369,7 @@ namespace Moonwell
                     var advance = Advance(units, pixels);
                     pass.Advances++;
                     pass.Advance[at] = advance * unit;
-                    pass.Trail[at] = (advance - (units * pixels / 1000.0f)) * unit;
+                    pass.Trail[at] = (advance - Drawn(units, pixels)) * unit;
                     if (i > 0 && atoms[i - 1].Kind <= 1)
                     {
                         pass.Kern[at] = KernPixels(atoms[i - 1], atom, pixels) * unit;

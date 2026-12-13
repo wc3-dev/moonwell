@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.43.0; the guide for 0.42.0 is at the
-[`v0.42.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.42.0/docs/guide.md).
+This guide describes Moonwell 0.43.1; the guide for 0.43.0 is at the
+[`v0.43.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.43.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -19,6 +19,7 @@ a member its package does not have (CS0103, CS1061).
     - <a id="turning"></a>[Turning](guide/objects.md#turning)
     - <a id="setup-that-classes-share"></a>[Setup that classes share](guide/objects.md#setup-that-classes-share)
     - <a id="the-default-object-and-the-name"></a>[The default object and the name](guide/objects.md#the-default-object-and-the-name)
+    - <a id="what-the-game-keeps-for-each-graphics-mode"></a>[What the game keeps for each graphics mode](guide/objects.md#what-the-game-keeps-for-each-graphics-mode)
     - <a id="what-a-member-means"></a>[What a member means](guide/objects.md#what-a-member-means)
     - <a id="migrating-from-0420"></a>[Migrating from 0.42.0](guide/objects.md#migrating-from-0420)
 - [Components, units and placed things](guide/components.md)

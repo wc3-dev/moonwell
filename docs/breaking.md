@@ -9,6 +9,36 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.43.1
+
+- **A unit's first `unit.Scale` read in synced code gives the data's value on every machine.** On a machine in Classic
+  graphics it was the classic value the game holds (a footman's 1.0) and stayed in Moonwell's own state, so it differed
+  between machines; it is now the type's value in Moonwell's data (0.8), as `unit.Default.Scale` reads it, so
+  `Scale *= 1.5` there draws 1.2 where it drew 1.5. Reforged machines and any map that sets a scale before reading it are
+  unchanged. A map without `Moonwell.Objects` has no data of a type's scale: its unset scale reads 1 on every machine (a
+  Reforged machine read the footman's 0.8), and the build warns. Inside `Local.For` the read is still the machine's own. In the simulation an unset scale was 1.0 and is now the
+  type's declared one (`world.SetTypeValue(id, "usca", ...)`), 1.0 for a type with none, so a test that read an unset scale
+  of a type with a declared one reads that.
+- **A declared class's constructor runs the same times on .NET and in the game.** It runs once for the class when the
+  map starts and once for each object made, and no read of a default runs it. On .NET a test, the simulation and the
+  build's check used to run it once more for the first `StandardUnit.DefaultOf<T>()` of a class and once more for a
+  simulation's first unit of a class, and in the game once more for the first `Unit.DefaultOf<T>()`, `unit.Default` or
+  `TypeDefault` of a plain `Unit`, `Hero` or `Item`. A map whose constructor counts something (a static, a list it
+  adds to, a print) reads a smaller count: expect `1 + units` for a class where a test asserted `2 + units`, or the
+  game printed one extra line. MW0069 stands: the build's own run still bakes a static into the map.
+- **A simulated melee hit reaches farther.** A swing's hit lands while the target stands within the attack range plus the
+  range buffer plus both collision sizes (a footman's: 402; before, the range plus the buffer, 340), as the game's did.
+  A map's simulation test that moves a melee unit's target 340 to 402 away during the swing, and expects no hit, now gets
+  one.
+- **Text widths are the game's to the sixty-fourth of a pixel, and some are a pixel or two different.** `Label.Measure`,
+  `MeasureWidest`, `Overflow`, `LineCount` and a tooltip's `FitText` now use the game's pixel exactly (0.6 over
+  `TextMetrics.ScreenHeight`, without 0.99974), a text height that lands on an exact half pixel size goes down or up as the game's own
+  single-precision sum does, the last letter of a text takes its width to a sixty-fourth of a pixel, and the kerning of 349 pairs is
+  the game's at 53 sizes from 6 to 66 pixels (0.43.0 had 225 pairs fitted at five). A text keeps its width within 0.03%, or moves by a
+  whole pixel or two (on a tooltip line of 400 pixels at 1080, up to 2) where a kerned pair, a digit 1 or 7 or a size at which a pair did
+  not kern before is in it: a test that pins a `Measure` width to a few thousandths, or a line that sat exactly at a wrap or an `Overflow`
+  edge, can change. Pin with a margin of a pixel, or recompute the pin.
+
 ## 0.43.0
 
 - **Declared values are on `Default`.** A class of `Moonwell.Objects` no longer has its fields as members. Its

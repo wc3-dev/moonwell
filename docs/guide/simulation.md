@@ -275,24 +275,29 @@ public class GuardTests
   on it (not checked in the game: a move or stop in the backswing). The rules were measured in the game on a footman,
   an archer and a rifleman: the footman's hit at 0.50 s in six swings, the archer's at 0.73, 0.99 and 1.16 s on targets 150,
   300 and 450 away, the rifleman's at 0.16 to 0.17 s from 400 to 531 away, and the gaps between swings were exactly the
-  cooldowns, 1.35, 1.50 and 1.40 s. Not measured: other weapon types than normal, instant and missile, a stun while the
-  missile flies, and melee reach between 300 and 500.
+  cooldowns, 1.35, 1.50 and 1.40 s. Not measured: other weapon types than normal, instant and missile.
   - A swing that has not reached its damage point is dropped, nothing dealt, when its attacker is given any order (a
     stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
     a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
-    which the game showed for a stop, a move, a pause and a storm bolt's stun (the stun is not simulated). A hidden
-    attacker's swing lands: the game's did.
+    which the game showed for a stop, a move, a pause and a storm bolt's stun. The simulation has no stun: a stunned
+    unit swings and lands as if it were free, where the game's stun (at 0.25 s and 0.45 s into a footman's swing, at 0.15 s
+    and 0.81 s into an archer's) dropped the swing, with no hit, the cooldown not spent, and the next swing began 0.1 s after
+    the stun's end, 0.18 s after a pause's (seen 12-13, 3.0.1.24371). A hidden attacker's swing lands: the game's did.
   - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
-    when the target is dead, hidden, loaded, invulnerable, or farther than the attack range and the buffer (`AttackRangeBuffer`,
-    the object data's Range Motion Buffer, 250 for a footman: its hit landed on a target put 300 away and not on one put 500
-    away; not checked in the game between those, nor for ranged units except an archer's target put 900 away). The attack
-    order then ends, as it does against a hidden unit, unless the target is only out of reach: the attacker chases.
+    when the target is dead, hidden, loaded, invulnerable, or farther than the attack range plus the buffer
+    (`AttackRangeBuffer`, the object data's Range Motion Buffer, 250 for a footman and 300 for a knight) plus both units'
+    collision sizes (31 each unless a case gives others), centre to centre: 402 for a footman against a footman, 463
+    for a knight. The game's footman hit a target put 400 away and not 425, and its knight one put 450 away and not 475,
+    whether the target was put there 0.1 s or 0.4 s into the swing (seen 12-13, 17 distances from 150 to 550 for each); not
+    checked for ranged units except an archer's target put 900 away. The attack order then ends, as it does against a hidden unit, unless the target is only out of reach: the attacker chases.
   - A missile in the air is not its attacker's any more: it lands whatever the attacker is then given, a stop, a move,
     a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
     killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
     fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 with its damage events. A missile that
     follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
-    not checked in the game: a target put away while the missile flies.
+    not checked in the game: a target put away while the missile flies. A stun or a pause of the archer in the air
+    changes nothing, as in the game: the arrow landed 1.09 and 1.10 s after the swing with the archer as its source
+    (seen 12-13).
 - A hidden unit and a unit loaded into a transport are out of the play's fights (seen 12-12): an idle one acquires
   nothing, no unit acquires it or holds position and swings at it, and an idle pair with one hidden does nothing for as
   long as it stays hidden; shown again, the two acquire each other at the next step, as any idle pair does. An attack
@@ -309,12 +314,19 @@ public class GuardTests
   an idle unit again, and it and its enemy acquire each other and fight on (seen 12-13: the game's zeppelin let the cargo out
   0.05 s after a target order or an `unloadall` at a point, and both acquired within 0.1 s). The simulation has no unload
   orders; the game's `IssueImmediateOrder` of `unloadall` and `unloadallinstant` left the cargo loaded (seen 12-13). Shown again,
-  an attacker that walked away acquires its enemy again within its acquisition range and not beyond it (seen 12-13).
+  an attacker that walked away acquires its enemy again within its acquisition range and not beyond it (seen 12-13:
+  footmen, range 500, resumed at 190 and 541 apart and not at 787; archers, range 800, at 733 and not at 1,122; each of the two
+  acquired 0.06 to 0.48 s after the show).
   Not checked in the game, and played as for a shown unit: hold position and the other orders against a hidden target.
   Not played as the game's: a hidden attacker's next swings come at the cooldown, where the game's came 1.5 s to 1.9 s apart
   for a footman, and it chases at its speed to any distance, where the game's followed to 800 and not to 1200; an
   ordered attacker's give-up on a hidden target (a footman's went on for 12 s, an archer's gave up after 3 s) is the
-  order ending in range; an acquired archer pair did not fight in the game's run at 400 apart where the simulation's does.
+  order ending in range; idle Elven Archers of enemy players did not fight in the game at 250 or 400 apart with the fog off, on, or on with the
+  black mask, where the simulation's do (seen 12-13: neither acquired, attacked or hit in 9 s; the same two footmen types
+  at 400 apart fought, and so did the archers once their players shared vision both ways, or were ordered to attack).
+  The game read each archer as not visible to the other's owner; the simulation has no vision or invisibility, so an idle
+  unit acquires by range alone. The Elven Archer carries Shadow Meld (`Ashm`), which is the likely cause; not separated.
+  A map's test of idle archers (or any unit that can hide) fights in the simulation where the game's may not.
 - The [Damage](spells.md#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss

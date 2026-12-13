@@ -84,6 +84,66 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_that_only_reads_unit_scale_gets_the_scale_of_each_type()
+        {
+            // The Maths fixture's Push with one added line, a read of a unit's Scale: no Default is read and no class is declared.
+            var project = CopyMathsWith("var seen = footman.Scale;");
+
+            var script = Build(project, "Maths", out _);
+
+            var values = script.Substring(script.LastIndexOf("MoonwellTypeValues = {", StringComparison.Ordinal));
+            Assert.Contains($"[{ObjectLua.FourCC("hfoo")}] = {{ [\"usca\"] = 0.8 }}", values);
+            Assert.Contains($"[{ObjectLua.FourCC("Hpal")}] = {{ [\"usca\"] = 0.935 }}", values);
+            Assert.DoesNotContain("uhpm", values);
+        }
+
+        [Fact]
+        public void a_map_that_reads_no_scale_and_no_default_gets_no_type_values()
+        {
+            var project = CopyMathsWith("");
+
+            var script = Build(project, "Maths", out _);
+
+            Assert.DoesNotContain("MoonwellTypeValues = {", script);
+        }
+
+        [Fact]
+        public void a_map_without_objects_is_told_when_it_reads_unit_scale_and_not_otherwise()
+        {
+            var reads = CopyMathsWith("var seen = Unit.Create(ObjectTypes.FourCC(\"hfoo\"), Player.One, 0f, 0f, Game.Instance).Scale;", objects: false);
+            Build(reads, "Maths", out var readsOutput);
+            Assert.Contains("warning  the map reads Unit.Scale without Moonwell.Objects", readsOutput);
+
+            var silent = CopyMathsWith("var seen = Game.Instance;", objects: false);
+            Build(silent, "Maths", out var silentOutput);
+            Assert.DoesNotContain("reads Unit.Scale without Moonwell.Objects", silentOutput);
+        }
+
+        // The Maths fixture with its Push component replaced: a footman made from Moonwell.Objects (or, without it, no unit) and the line given.
+        private string CopyMathsWith(string line, bool objects = true)
+        {
+            var project = folders.TemporaryCopyOf("Maths");
+            var body = objects
+                ? "var footman = Unit.Create<Human.Units.Footman>(Player.One, 0f, 0f, Game.Instance);\n            " + line
+                : line;
+            File.WriteAllText(
+                Path.Combine(project, "Push.cs"),
+                "using Moonwell;\n" + (objects ? "using Moonwell.Objects;\n" : "") + "\nnamespace MathsFixture\n{\n    public sealed class Push : GameComponent\n    {\n        public override void OnGameStart()\n        {\n            " + body + "\n        }\n    }\n}\n");
+            return project;
+        }
+
+        // Builds the project and gives the map's script and what the build said.
+        private static string Build(string project, string name, out string said)
+        {
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+            said = output.ToString() + error;
+            return File.ReadAllText(Path.Combine(project, "build", name, "war3map.lua"));
+        }
+
+        [Fact]
         public void map_with_the_package_builds()
         {
             var project = folders.TemporaryCopyOf("Interactions");

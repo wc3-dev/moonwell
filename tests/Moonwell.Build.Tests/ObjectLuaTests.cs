@@ -127,7 +127,7 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_constructor_runs_for_a_default_only_when_the_core_reads_it()
+        public void a_constructor_runs_for_the_class_and_each_unit_and_no_read_of_a_default_runs_it()
         {
             using var game = compiled.Start();
 
@@ -141,12 +141,12 @@ namespace Moonwell.Build.Tests
             Assert.Equal("250", Query(game, "return tostring(MoonwellDefault(Objects.Veteran):getGoldCost())"));
             Assert.Equal(started.ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
 
-            // The core's read (Unit.DefaultOf<T>(), Default and TypeDefault of a plain Unit) makes the class's default once, with its
-            // constructor on an object that is not kept, and no later read runs it again.
+            // The core's read (Unit.DefaultOf<T>(), Default and TypeDefault of a plain Unit) is made from the object the registration
+            // made, so no read runs the constructor, the first or a later one.
             Query(game, "return tostring(Moonwell.ObjectTypes.DefaultOf(Objects.Veteran):getMaxLife())");
-            Assert.Equal((started + 1).ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
+            Assert.Equal(started.ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
             Query(game, "return tostring(Moonwell.ObjectTypes.DefaultOf(Objects.Veteran):getMaxLife())");
-            Assert.Equal((started + 1).ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
+            Assert.Equal(started.ToString(CultureInfo.InvariantCulture), Query(game, "return tostring(Objects.Veteran.Made)"));
         }
 
         [Fact]

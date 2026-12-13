@@ -62,8 +62,15 @@ public sealed record GameRunOptions
     /// </summary>
     public int? Hd { get; init; }
 
-    /// <summary>Whether the run keeps <c>War3Preferences.txt</c> and puts it back: when it changes it, with <see cref="Hd"/> or <see cref="Hidden"/>.</summary>
-    public bool KeepsPreferences => Hd != null || Hidden;
+    /// <summary>
+    /// The client size to give the game's window (<see cref="WindowSizing"/>), the size <c>BlzGetLocalClientWidth</c> and
+    /// <c>BlzGetLocalClientHeight</c> report; null leaves the window as the game makes it. Set once the window exists and held, set again
+    /// if the game changes it. The game saves its window's size to <c>War3Preferences.txt</c>, which a run with this keeps and puts back.
+    /// </summary>
+    public WindowSize? Window { get; init; }
+
+    /// <summary>Whether the run keeps <c>War3Preferences.txt</c> and puts it back: when it changes it, with <see cref="Hd"/>, <see cref="Hidden"/> or <see cref="Window"/>.</summary>
+    public bool KeepsPreferences => Hd != null || Hidden || Window != null;
 
     /// <summary>How long to wait for the game and its crash dialog to be gone before <c>War3Preferences.txt</c> is put back (60 s by default).</summary>
     public TimeSpan PutBackWithin { get; init; } = TimeSpan.FromSeconds(60);
@@ -165,6 +172,12 @@ public sealed record GameRunResult(
     /// <summary>What became of <c>War3Preferences.txt</c> when the run kept it; null when it did not.</summary>
     public PreferencesReport? Preferences { get; init; }
 
+    /// <summary>What was asked of the game's window, what was set and what was read back at the end (<see cref="GameRunOptions.Window"/>); null when no size was asked for.</summary>
+    public string? WindowNote { get; init; }
+
+    /// <summary>The window's client size asked for and not held at the end (<see cref="GameRunOptions.Window"/>); null when none was asked for or it was held. The run fails: its numbers are for another size.</summary>
+    public string? WindowMissed { get; init; }
+
     /// <summary>What became of each stage asked to be captured (<see cref="GameRunOptions.Capture"/>), in the order given; empty when none was asked.</summary>
     public IReadOnlyList<CaptureResult> Captures { get; init; } = Array.Empty<CaptureResult>();
 
@@ -176,7 +189,7 @@ public sealed record GameRunResult(
     /// the run kept is put back. What a map measures after a resume may be off, and the runner cannot tell whether it is, so such a run
     /// never passes.
     /// </summary>
-    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null && Preferences is not { Ok: false };
+    public bool Passed => Outcome == RunOutcome.Over && Failing.Count == 0 && Missing.Count == 0 && ResumedAt == null && WindowMissed == null && Preferences is not { Ok: false };
 
     /// <summary>The one line a person reads: PASS or FAIL, why, and the game's version.</summary>
     public string Verdict
@@ -205,7 +218,8 @@ public sealed record GameRunResult(
                 ? string.Create(CultureInfo.InvariantCulture, $"; RESUMED: the file had stopped changing, so F10 and Escape were pressed {at.TotalSeconds:0.0} s in, after line {LinesAtResume}, and readings after that may be off: run it again (with a longer {quiet} if the map is quiet that long){LostFocus}")
                 : "";
             var settings = Preferences is { Ok: false } kept ? "; " + kept.Message : "";
-            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}{settings}; game {GameVersion ?? "?"}";
+            var size = WindowMissed != null ? "; WINDOW SIZE NOT REACHED: " + WindowMissed : "";
+            return $"{(Passed ? "PASS" : "FAIL")}: {why}{resumed}{size}{settings}; game {GameVersion ?? "?"}";
         }
     }
 
@@ -383,10 +397,11 @@ public static class GameRunner
         var clock = Stopwatch.StartNew();
         var desktop = options.Hidden ? HiddenDesktop.Create() : null;
         var captures = new List<CaptureResult>();
-        say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}; the run's file is {path}");
+        WindowSizing? sizing = null;
+        say($"starting the game on {map}{(options.Hd is { } mode ? $", with -hd {mode}" : "")}{(desktop != null ? ", on a hidden desktop" : "")}{(options.Window is { } size ? $", the window's client set to {size}" : "")}; the run's file is {path}");
         try
         {
-            Watch(options, map, say, watch, path, started, clock, desktop, preferences, captures);
+            sizing = Watch(options, map, say, watch, path, started, clock, desktop, preferences, captures);
         }
         finally
         {
@@ -409,11 +424,11 @@ public static class GameRunner
                 desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
                 $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
             }.OfType<string>());
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { Captures = FinishCaptures(options, captures) };
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { Captures = FinishCaptures(options, captures), WindowNote = sizing?.Note, WindowMissed = sizing is { Held: false } ? sizing.Note : null };
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.
-    private static void Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop, Preferences? preferences, List<CaptureResult> captures)
+    private static WindowSizing? Watch(GameRunOptions options, string map, Action<string> say, RunWatch watch, string path, DateTime started, Stopwatch clock, HiddenDesktop? desktop, Preferences? preferences, List<CaptureResult> captures)
     {
         using (var game = GameJob.Start(options.Program, LaunchArguments(map, options.Hd), desktop))
         {
@@ -423,6 +438,7 @@ public static class GameRunner
             }
 
             var lastOtherLook = TimeSpan.Zero;
+            var sizing = options.Window is { } wanted ? new WindowSizing(wanted, game.ReadWindow, game.SetWindowOuter, line => say("window: " + line)) : null;
             while (true)
             {
                 if (preferences?.Interrupted == true)
@@ -432,6 +448,7 @@ public static class GameRunner
                 }
 
                 var elapsed = clock.Elapsed;
+                sizing?.Look(elapsed);
 
                 // Read before the file: a focus read after it may be from after the start the file does not show yet.
                 var focus = game.Focus;
@@ -487,6 +504,9 @@ public static class GameRunner
 
                 Thread.Sleep(250);
             }
+
+            sizing?.Finish(clock.Elapsed);
+            return sizing;
         }
     }
 

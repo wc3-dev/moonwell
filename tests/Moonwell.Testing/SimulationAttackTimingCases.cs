@@ -67,6 +67,7 @@ namespace Moonwell.Testing
         private static readonly int Archer = ObjectTypes.FourCC("earc");
         private static readonly int Rifleman = ObjectTypes.FourCC("hrif");
         private static readonly int Quarry = ObjectTypes.FourCC("hpea");
+        private static readonly int Knight = ObjectTypes.FourCC("hkni");
 
         /// <summary>The numbers of the types, as the game read them (SETUP lines of p43-fight-c).</summary>
         private static UnitNumbers NumbersOf(int type)
@@ -74,6 +75,11 @@ namespace Moonwell.Testing
             if (type == Footman)
             {
                 return new UnitNumbers { Life = 420.0f, MoveSpeed = 270.0f, AttackRange = 90.0f, AttackCooldown = 1.35f, Damage = 12, AcquisitionRange = 500.0f, AttackDamagePoint = 0.5f };
+            }
+
+            if (type == Knight)
+            {
+                return new UnitNumbers { Life = 835.0f, MoveSpeed = 270.0f, AttackRange = 100.0f, AttackCooldown = 1.5f, Damage = 30, AcquisitionRange = 500.0f, AttackDamagePoint = 0.66f, AttackRangeBuffer = 300.0f };
             }
 
             if (type == Archer)
@@ -140,6 +146,7 @@ namespace Moonwell.Testing
             rig.Sim = Simulation.Start();
             rig.Sim.SetNumbers(Footman, NumbersOf(Footman));
             rig.Sim.SetNumbers(Archer, NumbersOf(Archer));
+            rig.Sim.SetNumbers(Knight, NumbersOf(Knight));
             rig.Sim.SetNumbers(Rifleman, NumbersOf(Rifleman));
             var quarry = NumbersOf(Quarry);
             quarry.Life = quarryLife;
@@ -216,6 +223,22 @@ namespace Moonwell.Testing
             far.X.PlaceAt(500.0f, 0.0f);
             far.Run(60);
             Expect.Equal(0, far.Hits.Steps.Count, "no hit landed on a target put 500 away");
+        }
+
+        /// <summary>A melee swing lands while the target stands within the attack range plus the buffer plus both collision radii, the 31 each of a footman and its target here (seen 12-13, p44-fight-b: X put away 0.1 s and 0.4 s after the swing began; a footman, range 90 and buffer 250, hit at 400 and not at 425; a knight, range 100 and buffer 300, at 450 and not at 475).</summary>
+        public static void MeleeReachIsRangePlusBufferPlusBothRadii(FakeWorld world)
+        {
+            foreach (var type in new[] { Footman, Knight })
+            {
+                var edge = type == Footman ? 400.0f : 450.0f;
+                var hit = Start(type, 50.0f);
+                hit.X.PlaceAt(edge, 0.0f);
+                Expect.True(HitAfter(hit, 100) > 0, "the swing landed on a target put " + edge + " away");
+                var miss = Start(type, 50.0f);
+                miss.X.PlaceAt(edge + 25.0f, 0.0f);
+                miss.Run(60);
+                Expect.Equal(0, miss.Hits.Steps.Count, "no swing landed on a target put " + (edge + 25.0f) + " away");
+            }
         }
 
         /// <summary>An archer's arrow is not loosed at a target put 900 away before the launch (range 500, buffer 250; seen 12-13: put 900 and 1500 away, no hit from the first shot).</summary>

@@ -384,10 +384,18 @@ public sealed class Forms : GameComponent
   with the game's own events Storm Crow, Stone Form and Robo-Goblin, each reading the new type at its spell's finish; a
   Town Hall to Keep and a Scout Tower to Guard Tower upgrade ran `OnUpgradeFinished` first, then the type reactions, once
   each. The two that only the sweep reaches are Metamorphosis ending (the game changes the type with no event) and a type
-  changed by code (Chaos by an added ability, Berserker by a tech): the game gave no event for either, and the reaction
-  for Metamorphosis ending ran at the sweep. Not seen through the reaction: Chaos and Berserker. Orders for Militia,
-  Call to Arms, Destroyer Form, and Ethereal and Corporeal form changed no type, and an upgrade cancelled, a skin change
-  and a removed unit ran nothing. A Chaos ability added without the tech changed nothing.
+  changed by code (Chaos by an added ability, Berserker by a tech): the game gave no event that already read the new
+  type for either, and the reaction for Metamorphosis ending ran at the sweep. A Headhunter's type changed within 0.01 s
+  of `SetPlayerTechResearched` of the Berserker upgrade, with the spell events of its Berserk ability (read at the old type)
+  around it and no research event, and Moonwell's reaction came 0.23 s later, at the sweep (seen 12-13); a Headhunter
+  of a player without the tech did not change. Militia: a Keep's Call to Arms (`townbellon`, 852082) turned the Peasants
+  300 away into Militia 0.06 to 0.12 s after the order, a Peasant's own `militia` (852072) turned it after it walked to the
+  nearest Keep, 0.4 s to 9 s on, and the Militia went back when its time was up or at `militiaoff` (852073, instantly) or
+  the hall's `townbelloff` (852083, 0.02 s); a Town Hall has no Call to Arms until `Amic` is added, and a target order of
+  `militia` on the hall returned false. Each of these changed the type with no event reading it, so Moonwell's reaction
+  came at the next sweep, 0.08 to 0.25 s after the change. Orders for Destroyer Form, and Ethereal and Corporeal form
+  were not triggered, and an upgrade cancelled, a skin change and a removed unit ran nothing. A Chaos ability added
+  without the tech changed nothing.
 
 ### The 3.0 bag and equipment slots
 
