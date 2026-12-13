@@ -133,6 +133,20 @@ namespace Moonwell.Testing
             Expect.Equal(0, player.Gold, "Gold is apart");
         }
 
+        /// <summary>GivesBounty reads and sets the game's PLAYER_STATE_GIVES_BOUNTY of its own player only, and apart from the other states.</summary>
+        public static void PlayersGivesBounty(FakeWorld world)
+        {
+            var player = Player.One;
+            Expect.True(!player.GivesBounty, "off until set");
+            player.GivesBounty = true;
+            Expect.True(player.GivesBounty, "on");
+            Expect.Equal(1, Runtime.World.StateOf(world.PlayerAt(0), PlayerState.GivesBounty), "the game's state is 1");
+            Expect.True(!Player.Two.GivesBounty, "another player's is apart");
+            Expect.Equal(0, player.Gold, "Gold is apart");
+            player.GivesBounty = false;
+            Expect.Equal(0, Runtime.World.StateOf(world.PlayerAt(0), PlayerState.GivesBounty), "the game's state is 0");
+        }
+
         /// <summary>A player's name is the game's: read and set.</summary>
         public static void PlayersName(FakeWorld world)
         {

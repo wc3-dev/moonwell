@@ -424,6 +424,19 @@ namespace Moonwell
             set { Runtime.World.SetState(Handle, PlayerState.HeroTokens, value); }
         }
 
+        /// <summary>
+        /// Whether a unit of this player gives its killer the gold and lumber of its bounty (PLAYER_STATE_GIVES_BOUNTY), read from the
+        /// game and set. A player slot's units gave 0 gold when killed in the game (their bounty 60; the experience came), where Neutral
+        /// Aggressive's gave it (seen on 0.45.0): setting it true makes a slot's units give theirs; the answer for any other player
+        /// is what the game reads, and a set is not checked in the game.
+        /// </summary>
+        [LocalSafe]
+        public bool GivesBounty
+        {
+            get { return Runtime.World.StateOf(Handle, PlayerState.GivesBounty) != 0; }
+            set { Runtime.World.SetState(Handle, PlayerState.GivesBounty, value ? 1 : 0); }
+        }
+
         /// <summary>The id of the tech that limits a player's heroes, 'HERO', which SetPlayerMaxHeroesAllowed sets.</summary>
         private const int HeroTech = 0x4845524F;
 

@@ -32,5 +32,8 @@ namespace Moonwell.Hosting
 
         /// <summary>The free heroes the player may still take, as a melee start's altar gives one.</summary>
         HeroTokens,
+
+        /// <summary>Whether the player's units give their killer gold and lumber (PLAYER_STATE_GIVES_BOUNTY): 1 or 0.</summary>
+        GivesBounty,
     }
 }
