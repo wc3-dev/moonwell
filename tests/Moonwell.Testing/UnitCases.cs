@@ -1535,6 +1535,58 @@ namespace Moonwell.Testing
         {
         }
 
+        /// <summary>A kind base as Moonwell.Objects writes one: <c>Default</c> hidden by a view of the class's values over this object, so two objects of a class have two views.</summary>
+        private class ViewedUnit : Unit
+        {
+            private ViewedFields? view;
+
+            public new ViewedFields Default => view ??= new ViewedFields(this);
+
+            protected internal override UnitDefault? DeclaredDefault() => Default;
+        }
+
+        private sealed class ViewedFields : UnitDefault
+        {
+            public ViewedFields(Unit owner)
+                : base(owner)
+            {
+            }
+        }
+
+        private sealed class ViewedFootman : ViewedUnit
+        {
+        }
+
+        private sealed class ViewedKnight : ViewedUnit
+        {
+        }
+
+        /// <summary>A class's default is one thing: any two reads of it are equal, also from two objects of the class and from the class, for == and !=, Equals and a key of a dictionary, and the default of another class is not equal to it.</summary>
+        public static void DefaultsOfOneClassAreEqual(FakeWorld world)
+        {
+            var first = new ViewedFootman();
+            var second = new ViewedFootman();
+            Unit core = first;
+            Expect.True(first.Default == first.Default, "one object's default read twice");
+            Expect.True(first.Default == second.Default, "the default of two objects of a class");
+            Expect.True(first.Default == core.Default, "the kind base's default and the core's");
+            Expect.True(first.Default == Unit.DefaultOf<ViewedFootman>(), "an object's default and the class's");
+            Expect.True(Unit.DefaultOf<ViewedFootman>() == Unit.DefaultOf<ViewedFootman>(), "the class's default read twice");
+            Expect.True(first.Default.Equals(second.Default), "Equals of the defaults of two objects");
+            Expect.True(!(first.Default != second.Default), "!= of the defaults of two objects");
+            Expect.True(first.Default.GetHashCode() == second.Default.GetHashCode(), "one hash for a class's default");
+            var counted = new Dictionary<UnitDefault, int> { [first.Default] = 1 };
+            Expect.Equal(1, counted[second.Default], "a default of the class is the dictionary's key");
+            Expect.True(first.Default != new ViewedKnight().Default, "the default of another class");
+            Expect.True(Unit.DefaultOf<ViewedFootman>() != Unit.DefaultOf<ViewedKnight>(), "the defaults of two classes");
+            Expect.True(first.Default != null, "a default is not null");
+
+            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Expect.True(footman.Default == Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!.Default, "a plain type's default read from two units");
+            Expect.True(footman.Default == footman.Default, "a plain type's default read twice");
+            Expect.True(footman.Default != Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni")))!.Default, "the defaults of two plain types");
+        }
+
         /// <summary>An item class that is never registered, whose default is first asked for from an object of it.</summary>
         private sealed class ItemAskedFromObject : Item
         {

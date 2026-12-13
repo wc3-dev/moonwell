@@ -29,6 +29,30 @@ namespace Moonwell
             this.owner = owner;
         }
 
+        /// <summary>Whether two reads give the default of one class: the same object, or defaults made for objects of the same class (each object of a standard class has its own view of the class's values, which are the same). In the game a class's default is one object.</summary>
+        public static bool operator ==(UnitDefault? left, UnitDefault? right)
+        {
+            return object.ReferenceEquals(left, right) || (left is not null && right is not null && left.owner != null && right.owner != null && Names.TypeOf(left.owner) == Names.TypeOf(right.owner));
+        }
+
+        /// <summary>Whether two reads give the defaults of different classes.</summary>
+        public static bool operator !=(UnitDefault? left, UnitDefault? right)
+        {
+            return !(left == right);
+        }
+
+        /// <summary>As ==: the same class's default.</summary>
+        public override bool Equals(object? obj)
+        {
+            return obj is UnitDefault other && this == other;
+        }
+
+        /// <summary>One value for the defaults of one class, so a default is a key of a dictionary as the class's default is.</summary>
+        public override int GetHashCode()
+        {
+            return owner != null ? Names.TypeOf(owner).GetHashCode() : base.GetHashCode();
+        }
+
         /// <summary>The id of the type: the id of the unit a default of a class belongs to, else, while its constructor runs, the id its class is registered with, else 0.</summary>
         public int TypeId => owner != null ? owner.DeclaredTypeId : typeId;
 
@@ -112,6 +136,30 @@ namespace Moonwell
         protected ItemDefault(Item owner)
         {
             this.owner = owner;
+        }
+
+        /// <summary>Whether two reads give the default of one class: the same object, or defaults made for objects of the same class (each object of a standard class has its own view of the class's values, which are the same). In the game a class's default is one object.</summary>
+        public static bool operator ==(ItemDefault? left, ItemDefault? right)
+        {
+            return object.ReferenceEquals(left, right) || (left is not null && right is not null && left.owner != null && right.owner != null && Names.TypeOf(left.owner) == Names.TypeOf(right.owner));
+        }
+
+        /// <summary>Whether two reads give the defaults of different classes.</summary>
+        public static bool operator !=(ItemDefault? left, ItemDefault? right)
+        {
+            return !(left == right);
+        }
+
+        /// <summary>As ==: the same class's default.</summary>
+        public override bool Equals(object? obj)
+        {
+            return obj is ItemDefault other && this == other;
+        }
+
+        /// <summary>One value for the defaults of one class, so a default is a key of a dictionary as the class's default is.</summary>
+        public override int GetHashCode()
+        {
+            return owner != null ? Names.TypeOf(owner).GetHashCode() : base.GetHashCode();
         }
 
         /// <summary>The id of the type: the id of the item a default of a class belongs to, else, while its constructor runs, the id its class is registered with, else 0.</summary>
