@@ -100,6 +100,11 @@ public sealed class ScreenshotCapture
     private readonly Func<bool> gameEnded;
     private readonly TimeSpan poll;
     private readonly bool folderExistedAtStart;
+    private readonly Action<TimeSpan> sleep;
+    private readonly Func<TimeSpan> clock;
+
+    /// <summary>How long a file that cannot be opened (a scanner or the game still holds it) may stay as it is before it is taken all the same.</summary>
+    public static readonly TimeSpan HeldStill = TimeSpan.FromSeconds(1);
 
     /// <summary>Makes the taker of the pictures of one run.</summary>
     /// <param name="documents">The game's documents folder, <c>Documents\Warcraft III</c> (what <c>--docs</c> says).</param>
@@ -107,8 +112,13 @@ public sealed class ScreenshotCapture
     /// <param name="wait">How long to wait for each file to come.</param>
     /// <param name="gameEnded">Whether the game has ended, so that no file will come.</param>
     /// <param name="poll">How often to look at the folder (100 ms by default).</param>
-    public ScreenshotCapture(string documents, Func<bool> postKey, TimeSpan wait, Func<bool>? gameEnded = null, TimeSpan? poll = null)
+    /// <param name="sleep">Waits one poll; a test gives one that moves the folder's state on and the clock with it, so no real time decides (the thread's sleep by default).</param>
+    /// <param name="clock">Reads a clock that only goes forward (a stopwatch by default).</param>
+    public ScreenshotCapture(string documents, Func<bool> postKey, TimeSpan wait, Func<bool>? gameEnded = null, TimeSpan? poll = null, Action<TimeSpan>? sleep = null, Func<TimeSpan>? clock = null)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        this.sleep = sleep ?? Thread.Sleep;
+        this.clock = clock ?? (() => watch.Elapsed);
         folder = Path.Combine(documents, FolderName);
         this.postKey = postKey;
         this.wait = wait;
@@ -225,12 +235,15 @@ public sealed class ScreenshotCapture
         return $"{info.Name}|{info.Length}|{info.LastWriteTimeUtc.Ticks}";
     }
 
-    // The first file that is not in the list and has stopped growing; null when none came in time or the game ended first.
+    // The first file that is not in the list and has stopped growing; null when none came in time or the game ended first. A file that
+    // can be opened and has kept its size for one poll is taken; one that cannot be opened (held by the game, a scanner) is taken
+    // once it has kept its size for HeldStill, and the move or copy then says if it still cannot be had.
     private string? WaitForNew(HashSet<string> before)
     {
-        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var start = clock();
         string? candidate = null;
         long seenSize = -1;
+        var since = start;
         while (true)
         {
             if (Directory.Exists(folder))
@@ -242,42 +255,55 @@ public sealed class ScreenshotCapture
                         continue;
                     }
 
-                    var size = Settled(path);
-                    if (candidate == path && size > 0 && size == seenSize)
+                    var size = SizeOf(path);
+                    var now = clock();
+                    if (path != candidate || size != seenSize)
+                    {
+                        candidate = path;
+                        seenSize = size;
+                        since = now;
+                    }
+                    else if (size > 0 && now - since >= (CanOpen(path) ? poll : HeldStill))
                     {
                         return path;
                     }
 
-                    candidate = path;
-                    seenSize = size;
                     break;
                 }
             }
 
-            if (waited.Elapsed >= wait || gameEnded())
+            if (clock() - start >= wait || gameEnded())
             {
                 return null;
             }
 
-            Thread.Sleep(poll);
+            sleep(poll);
         }
     }
 
-    // The file's size when it can be opened for reading without sharing writes (the game has finished it), else -1.
-    private static long Settled(string path)
+    private static long SizeOf(string path)
+    {
+        try
+        {
+            return new FileInfo(path).Length;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return -1;
+        }
+    }
+
+    // Whether the file can be opened for reading without sharing writes: the game has finished it.
+    private static bool CanOpen(string path)
     {
         try
         {
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return file.Length;
+            return true;
         }
-        catch (IOException)
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
-            return -1;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return -1;
+            return false;
         }
     }
 }
