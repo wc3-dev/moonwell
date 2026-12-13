@@ -33,7 +33,7 @@ namespace Moonwell
         /// <summary>How far in front of the attacker the missile starts, taken off the way it flies; on .NET the object data's Projectile Launch - Y. A way of 90 or less lands with the launch (seen 11-19).</summary>
         public float AttackLaunchY;
 
-        /// <summary>How far past the attack range, centre to centre, a target may stand when the hit would land and still be hit; on .NET the object data's Attack 1 - Range Motion Buffer. Not checked in the game beyond a footman's hit landing at 300 and not at 500.</summary>
+        /// <summary>How far past the attack range, edge to edge (the attack range and both units' collision sizes are added to it, centre to centre), a target may stand when the hit would land and still be hit; on .NET the object data's Attack 1 - Range Motion Buffer (a footman's 250, a knight's 300). Seen 12-13: a footman's hit landed at 400 and not at 425, a knight's at 450 and not at 475.</summary>
         public float AttackRangeBuffer = 250.0f;
 
         /// <summary>How far an idle unit looks for an enemy to attack; 0 looks for none.</summary>

@@ -748,7 +748,7 @@ namespace Moonwell
         /// The hits that land in step k: each swing that reaches its damage point, then each missile in the air. A swing is dropped
         /// when its attacker is paused (the cooldown not spent), dead or removed before the damage point; at the damage point it is
         /// dropped, with nothing dealt and the cooldown not spent, when the target is dead, hidden, loaded, invulnerable or farther than the
-        /// attack range and its buffer (seen 12-13). A missile launched is not the attacker's any more: it lands whatever happens to
+        /// attack range, its buffer and both collision radii (seen 12-13). A missile launched is not the attacker's any more: it lands whatever happens to
         /// the attacker, a dead one's with the attacker as source and killer, a removed one's with none.
         /// </summary>
         private void LandHits(int k)
@@ -806,7 +806,7 @@ namespace Moonwell
 
                     var target = unitPlay.SwingTarget!;
                     var amount = unitPlay.SwingAmount;
-                    var reach = unitPlay.AttackRange + unitPlay.RangeBuffer;
+                    var reach = unitPlay.AttackRange + unitPlay.RangeBuffer + CollisionSizeOf(made) + CollisionSizeOf(target);
                     var dx = XOf(target) - XOf(made);
                     var dy = YOf(target) - YOf(made);
                     var hits = !Gone(target) && !HiddenOrLoaded(target) && !IsInvulnerable(target) && dx * dx + dy * dy <= reach * reach + 1.0f;
