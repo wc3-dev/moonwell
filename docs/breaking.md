@@ -9,15 +9,8 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
-## 0.44.0
+## 0.45.0
 
-- **A map saved by World Editor 3.0 with a custom light switched on in the Light Editor builds with that light.** The
-  light's models go to `SetDayNightModels` in place of the tileset's (the terrain light's first, the unit light's second;
-  a light that is off, or names no model, keeps the tileset's); earlier builds lit such a map with the tileset's stock
-  lights. To keep the stock lights, set the map class's `LightEnvironment` (the build then notes the models it replaces)
-  or switch the custom light off in the editor. A switched-on light whose model file is missing from the map folder now
-  stops the build: save the map in World Editor again.
-- **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`, `AnimatedImage.Index` and `ScrollList<T>.First` keep the number the map set and read it within the bound, where they stored the clamped number: `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 where it read 1, and a bound widened later gives the asked value back where the clamped one stayed. A map that set a value past its bound and relied on it staying at the bound after the bound grew sets the value again.
 - **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`,
   `AnimatedImage.Index` and `ScrollList<T>.First` keep the number the map set and read it within the bound, where they
   stored the clamped number: `new ProgressBar { Value = 50f, Min = 0f, Max = 100f }` reads 50 where it read 1, and a
@@ -33,6 +26,15 @@ the notes of each release and from the guide's "since" remarks.
   line out, which keeps World Editor's value as before; one that read either as nullable (`LightEnvironment?`, `.HasValue`,
   `.Value`) reads the value itself: an unset `SoundEnvironment` reads `Default` and an unset `LightEnvironment` reads
   `LordaeronSummer`, while the build still keeps World Editor's for either.
+
+## 0.44.0
+
+- **A map saved by World Editor 3.0 with a custom light switched on in the Light Editor builds with that light.** The
+  light's models go to `SetDayNightModels` in place of the tileset's (the terrain light's first, the unit light's second;
+  a light that is off, or names no model, keeps the tileset's); earlier builds lit such a map with the tileset's stock
+  lights. To keep the stock lights, set the map class's `LightEnvironment` (the build then notes the models it replaces)
+  or switch the custom light off in the editor. A switched-on light whose model file is missing from the map folder now
+  stops the build: save the map in World Editor again.
 
 ## 0.43.1
 
