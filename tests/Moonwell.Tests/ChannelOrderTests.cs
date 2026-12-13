@@ -4,13 +4,11 @@ using Moonwell.Testing;
 namespace Moonwell.Tests
 {
     /// <summary>
-    /// A map's Channel classes that set no Base Order ID each get an order of their own, and a unit is ordered to cast its own ability by its class:
-    /// two Channel abilities of one unit that shared "channel" reached only one of them from code (seen 12-13).
+    /// A map's Channel classes that set no Base Order ID each get an order of their own, as the simulation's register step gives them (the order by class is
+    /// in the cases of <c>ChannelOrderCases</c>, which run in Lua too): two Channel abilities of one unit that shared "channel" reached only one of them from code (seen 12-13).
     /// </summary>
     public class ChannelOrderTests
     {
-        private static readonly int Footman = ObjectTypes.FourCC("hfoo");
-
         private sealed class EmptyMap : Map
         {
         }
@@ -53,16 +51,6 @@ namespace Moonwell.Tests
         private static readonly int Second = ObjectTypes.FourCC("A0Q2");
         private static readonly int Kept = ObjectTypes.FourCC("A0Q3");
 
-        private static Unit Caster(Simulation sim)
-        {
-            sim.SetNumbers(Footman, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f });
-            var unit = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
-            unit.AddAbility<FirstSpell>();
-            unit.AddAbility<SecondSpell>();
-            unit.AddAbility<KeptSpell>();
-            return unit;
-        }
-
         /// <summary>Each Channel class that sets none has an order of its own, a class that sets one keeps it, and neither is "channel".</summary>
         [Fact]
         public void EachClassHasItsOwnOrder()
@@ -78,39 +66,6 @@ namespace Moonwell.Tests
             Assert.Equal("blizzard", ObjectTypes.OrderFor(Kept));
             Assert.NotEqual("blizzard", first);
             Assert.NotEqual("blizzard", second);
-        }
-
-        /// <summary>Two Channel abilities on one unit are each ordered by class and each casts its own: its cooldown starts, the other's does not.</summary>
-        [Fact]
-        public void TwoSpellsOnOneUnitEachCastTheirOwn()
-        {
-            var sim = Simulation.Start(new EmptyMap());
-            var unit = Caster(sim);
-            Assert.True(unit.OrderAt<FirstSpell>(300.0f, 0.0f));
-            sim.Run(0.5f);
-            Assert.True(unit.AbilityOf<FirstSpell>().CooldownLeft > 0.0f, "the first one went off");
-            Assert.Equal(0.0f, unit.AbilityOf<SecondSpell>().CooldownLeft);
-            Assert.True(unit.OrderAt<SecondSpell>(300.0f, 0.0f));
-            sim.Run(0.5f);
-            Assert.True(unit.AbilityOf<SecondSpell>().CooldownLeft > 0.0f, "the second one went off");
-            Assert.Equal(0.0f, unit.AbilityOf<KeptSpell>().CooldownLeft);
-            Assert.True(unit.OrderAt<KeptSpell>(300.0f, 0.0f));
-            sim.Run(0.5f);
-            Assert.True(unit.AbilityOf<KeptSpell>().CooldownLeft > 0.0f, "the one with its own order went off");
-        }
-
-        /// <summary>An order by class is false on a unit without the ability, with no order given.</summary>
-        [Fact]
-        public void OrderByClassWithoutTheAbilityIsFalse()
-        {
-            var sim = Simulation.Start(new EmptyMap());
-            sim.SetNumbers(Footman, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f });
-            var unit = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
-            var before = sim.OrdersOf(unit);
-            Assert.False(unit.OrderAt<FirstSpell>(300.0f, 0.0f));
-            Assert.False(unit.Order<FirstSpell>());
-            Assert.False(unit.OrderOn<FirstSpell>(unit));
-            Assert.Equal(before, sim.OrdersOf(unit));
         }
     }
 }
