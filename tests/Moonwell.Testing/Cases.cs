@@ -596,6 +596,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "selection.silent-drops", Run = SelectionCases.SilentDrops });
             list.Add(new Case { Name = "selection.read-in-local", Run = SelectionCases.ReadInLocal });
             list.Add(new Case { Name = "selection.select-calls", Run = SelectionCases.SelectCalls });
+            list.Add(new Case { Name = "selection.select-unselectable-keeps-selection", Run = SelectionCases.SelectUnselectableKeepsSelection });
             list.Add(new Case { Name = "selection.only-when-wanted", Run = SelectionCases.OnlyWhenWanted });
             list.Add(new Case { Name = "selection.changed-once", Run = KitHudCases.SelectionChangedOnce });
             list.Add(new Case { Name = "teams.numbered", Run = TeamCases.Numbered });

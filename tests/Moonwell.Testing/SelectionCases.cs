@@ -167,6 +167,21 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.SelectionCalls.Count, "nothing for a unit that is gone");
         }
 
+        /// <summary>Select of a unit the game would not select (hidden, dead) does nothing: the player's selection is not cleared first.</summary>
+        public static void SelectUnselectableKeepsSelection(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            var me = Player.Get(0);
+            var hidden = Footman(world, 0);
+            var dead = Footman(world, 0);
+            world.SetUnitShown(hidden.Handle, false);
+            dead.Kill();
+            world.SelectionCalls.Clear();
+            me.Select(hidden);
+            me.Select(dead);
+            Expect.Equal(0, world.SelectionCalls.Count, "no clear and no select for a hidden or a dead unit");
+        }
+
         /// <summary>With no selection reaction written, the world is not asked to listen; a class with one makes it listen.</summary>
         public static void OnlyWhenWanted(FakeWorld world)
         {
