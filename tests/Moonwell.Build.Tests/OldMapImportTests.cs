@@ -349,6 +349,32 @@ namespace Moonwell.Build.Tests
             }
         }
 
+        [Fact]
+        public void an_archive_with_no_file_list_gives_the_post_processing_file_and_the_doodads_with_their_lights_unchanged()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var project = NewMap.Write("Lit", parent, "1.2.3");
+            var map = Path.Combine(TestFolders.Fixture("Sample"), "map");
+            var lit = TestFolders.Fixture("DoodadLights");
+            var archive = Path.Combine(parent, "lit.w3x");
+            var files = new[] { "war3map.w3i", "war3map.w3e", "war3map.wpm", "war3map.shd", "war3mapMap.blp", "war3map.lua" }.Select(name => MpqFile.New(File.OpenRead(Path.Combine(map, name)), name)).ToList();
+            files.Add(MpqFile.New(File.OpenRead(Path.Combine(lit, "war3map.doo")), "war3map.doo"));
+            files.Add(MpqFile.New(File.OpenRead(Path.Combine(lit, "war3mapPostProcessing.txt")), "war3mapPostProcessing.txt"));
+            using (MpqArchive.Create(archive, files, new MpqArchiveCreateOptions { ListFileCreateMode = MpqFileCreateMode.None, AttributesCreateMode = MpqFileCreateMode.None }))
+            {
+            }
+
+            var log = new StringWriter();
+            OldMapImport.Run(archive, project, log);
+
+            foreach (var name in new[] { "war3map.doo", "war3mapPostProcessing.txt" })
+            {
+                Assert.Equal(File.ReadAllBytes(Path.Combine(lit, name)), File.ReadAllBytes(Path.Combine(project, "map.w3x", name)));
+            }
+
+            Assert.DoesNotContain("have no name", log.ToString());
+        }
+
         [Theory]
         [InlineData(@"..\..\escaped.txt")]
         [InlineData(@"Textures\..\..\..\escaped.txt")]

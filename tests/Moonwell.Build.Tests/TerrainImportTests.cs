@@ -214,6 +214,32 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void doodads_taken_keep_their_lights_whether_the_file_is_copied_or_fitted_and_written_again()
+        {
+            var lit = File.ReadAllBytes(Path.Combine(TestFolders.Fixture("DoodadLights"), "war3map.doo"));
+
+            // Taken as they are: the file is copied.
+            var project = folders.TemporaryCopyOfSample();
+            var other = Other(96, 64);
+            File.WriteAllBytes(Path.Combine(other, "war3map.doo"), lit);
+            var (exitCode, _, error) = Run("import", other, "--terrain", project, "--doodads", "--write");
+            Assert.True(exitCode == 0, error);
+            Assert.Equal(lit, File.ReadAllBytes(Path.Combine(project, "map", "war3map.doo")));
+
+            // Taken with an item table the project does not have: the file is fitted and written by War3Net, and has the lights it read.
+            project = folders.TemporaryCopyOfSample();
+            other = Other(96, 64);
+            var tabled = ReadDoodadBytes(lit);
+            tabled.Doodads[1].MapItemTableId = 0;
+            WriteDoodads(other, tabled);
+            Assert.NotEqual(lit, File.ReadAllBytes(Path.Combine(other, "war3map.doo")));
+            var taken = Run("import", other, "--terrain", project, "--doodads", "--write");
+            Assert.True(taken.ExitCode == 0, taken.Error);
+            Assert.Contains("these drop items from other.w3x's item tables", taken.Output);
+            Assert.Equal(lit, File.ReadAllBytes(Path.Combine(project, "map", "war3map.doo")));
+        }
+
+        [Fact]
         public void what_the_doodads_need_and_the_project_lacks_is_named()
         {
             var project = folders.TemporaryCopyOfSample();
@@ -622,6 +648,12 @@ namespace Moonwell.Build.Tests
         private static MapDoodads ReadDoodads(string map)
         {
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(map, "war3map.doo")));
+            return reader.ReadMapDoodads();
+        }
+
+        private static MapDoodads ReadDoodadBytes(byte[] bytes)
+        {
+            using var reader = new BinaryReader(new MemoryStream(bytes));
             return reader.ReadMapDoodads();
         }
 

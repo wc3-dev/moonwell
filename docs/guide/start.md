@@ -184,6 +184,16 @@ StartHidden = true;                                            // black screen a
   A `LightEnvironment` in the map class replaces both, and the build notes the models it replaces. A custom light whose
   model is not in the map folder stops the build: save the map in World Editor again. A `war3map.w3l` of another version
   than 3 is copied and not applied, with a note.
+- **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's
+  doodad window has a Lights tab: each doodad holds its lights in `war3map.doo` (version 13), and the build copies the file
+  as it is, writes it back with them when `moonwell resize` or `moonwell import --terrain` with `--doodads` changes it, and
+  reads them for build code as `Map.Doodads` (`DoodadLights` of each doodad; [Build-time code](build-time.md)). The window shows
+  the quadratic falloff times 10,000, the linear falloff times 100 and the damping times 1,000,000 of the numbers the file
+  holds; the other numbers are as stored, and a colour is stored as the bytes blue, green, red, alpha. The Post Processing
+  window saves `war3mapPostProcessing.txt` in the map's root, which the build copies unchanged and `moonwell import` takes
+  out of an old map's archive; as seen in one map the editor writes only the values that differ from the game's own
+  `PostProcessingConfig.txt`. The build reads neither for its own use, and how either looks in the game has not been
+  checked. `Moonwell.MapFiles` has `PostProcessingFile` to read and write the text file.
 - **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
   `NewSoundEnvironment`.
 - **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World

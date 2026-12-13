@@ -90,6 +90,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.CellsTests"] = 1,
             ["Moonwell.Build.Tests.CompiledFilesTests"] = 1,
             ["Moonwell.Build.Tests.CooldownSweepTests"] = 1,
+            ["Moonwell.Build.Tests.DoodadLightTests"] = 1,
             ["Moonwell.Build.Tests.DotnetBuildTests"] = 1,
             ["Moonwell.Build.Tests.DummyTypeTests"] = 1,
             ["Moonwell.Build.Tests.ErrorLinesTests"] = 1,

@@ -1,0 +1,8 @@
+[Bloom]
+BaseIntensity=0.800000
+Enabled=1
+
+[Tonemap]
+Enabled=1
+Exposure=1.500000
+
