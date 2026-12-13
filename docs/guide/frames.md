@@ -331,7 +331,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   cells across and as many lines as its frames take, with `Gap`s and `Padding` round them. Each side is taken apart, so
   `Width` set and no `Height` takes only the height, and setting a side back to 0 gives it back to the frames. It follows
   frames added, ended or given a new `Width` or `Height`, and counts a hidden frame, which keeps its place in the layout.
-  A frame of no `Width` or `Height` counts as none, and an empty container has no size.
+  A frame of no `Width` or `Height` counts as none (a frame's template size is only the game's, not read), and an empty container has no size.
+  A container with frames in it that comes to 0 on a side it fits warns once in a development build: give its frames a size, or the container one.
 - `shownTo: player` makes a frame for that player only: it is made on every machine, so the game's handles stay the same
   everywhere, and shown on that player's. A frame added to it is shown to the same player. Seen in single player; with
   two players it is not checked yet.
