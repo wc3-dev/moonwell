@@ -406,6 +406,9 @@ kept for each mode (read in the game's data tables). What a map reads of them it
   `uwal` and `ussc` read the machine's own, a footman's scale 1.0 and 0.8 and its walk speed 210 and 270, and so did the icon
   natives (`BlzGetAbilityIcon` of a unit, item or ability type, `BlzGetItemIconPath`); `Default.Scale` read 0.8 in both.
   Not seen: launch and impact height and the tints (the game has no native for them).
+- Seen in the game (12-13, 3.0.1.24371, Classic and Reforged graphics): an unset `unit.Scale` outside `Local.For` read the
+  data's value in both (a footman 0.8, a Paladin 0.935, where Classic's own were 1.0), inside `Local.For` the machine's own
+  (1.0 in Classic, 0.8 in Reforged), and `Scale *= 1.5f` gave the same number in both; a set value read back as set in both.
 
 `unit.Name` reads the game's name, which is in each player's language, so reading it is error MW0002 outside
 `Local.For`, also in a line printed to one player: read it inside `Local.For(player, ...)`, as the message says; setting it is fine anywhere outside `Local.For`. Reading `Name` on a
