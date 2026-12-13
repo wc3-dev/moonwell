@@ -201,4 +201,26 @@ public class DefaultTests
                         champion.Strength += 2;
             """ + End));
     }
+
+    [Fact]
+    public void a_name_read_from_a_local_holding_a_default_object_is_not_mw0002()
+    {
+        Assert.Empty(MapCode.CheckFile(Classes + """
+                        var unitDefault = Unit.DefaultOf<Guard>();
+                        var standardDefault = StandardUnit.DefaultOf<Guard>();
+                        var itemDefault = Item.DefaultOf<Sentry>();
+                        var standardItem = StandardItem.DefaultOf<Sentry>();
+                        var names = unitDefault.Name + standardDefault.Name + itemDefault.Name + standardItem.Name;
+            """ + End));
+    }
+
+    [Fact]
+    public void a_name_read_from_a_live_unit_is_still_mw0002()
+    {
+        Assert.Equal(new[] { "MW0002: guard.Name" }, MapCode.CheckFile(Classes + """
+                        var live = guard.Name;
+                        var unitDefault = Unit.DefaultOf<Guard>();
+                        var shown = unitDefault.Name;
+            """ + End));
+    }
 }
