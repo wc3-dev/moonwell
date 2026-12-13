@@ -2230,6 +2230,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.game-letters", Run = TextFitCases.GameLetters });
             list.Add(new Case { Name = "frames.text.game-kerning", Run = TextFitCases.GameKerning });
             list.Add(new Case { Name = "frames.text.game-sizes", Run = TextFitCases.GameSizes });
+            list.Add(new Case { Name = "frames.text.game-pixel-advances", Run = TextFitCases.GamePixelAdvances });
+            list.Add(new Case { Name = "frames.text.game-long-run", Run = TextFitCases.GameLongRun });
             list.Add(new Case { Name = "frames.text.game-wrap-counts", Run = TextFitCases.GameWrapCounts });
             list.Add(new Case { Name = "frames.text.wrap-leading-spaces", Run = TextFitCases.WrapLeadingSpaces });
             list.Add(new Case { Name = "frames.text.tooltip-fit-text", Run = TextFitCases.TooltipFitText });
