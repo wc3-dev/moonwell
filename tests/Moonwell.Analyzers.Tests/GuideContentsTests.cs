@@ -9,30 +9,6 @@ namespace Moonwell.Analyzers.Tests;
 /// </summary>
 public class GuideContentsTests
 {
-    // The anchors of every ##, ### and #### heading of the guide when it was one file.
-    private static readonly string[] OldAnchors =
-    {
-        "start-a-map", "the-project", "the-maps-settings", "the-playable-area-lighting-and-sounds",
-        "the-minimaps-picture", "the-loading-screen", "the-command-cards-buttons", "objects", "turning",
-        "setup-that-classes-share", "the-default-object-and-the-name", "what-a-member-means", "migrating-from-0420",
-        "components-and-reactions", "units-heroes-and-items", "weapons", "transports", "placed-things",
-        "stats-and-scores", "a-stat-and-its-formula", "bases", "modifiers-and-stacking", "reading",
-        "knowing-when-a-stat-changes", "stats-from-other-stats", "the-games-stats-and-owning-one", "one-time-steps",
-        "below-0", "saving", "data", "ready-made-stats", "scores", "spells", "casting-real-spells", "summons", "pets",
-        "special-effects", "floating-text", "sound-and-music", "weather-lightning-vision-and-the-minimap", "damage",
-        "heals", "maths", "terrain", "changing-the-ground", "pathing", "grids-and-flow-fields-for-mazing-since-0400",
-        "procedural-terrain", "ai-brains-and-blackboards", "full-control", "building-and-training",
-        "ai-choosing-by-scores", "scoring-a-list", "ai-behaviour-trees", "ai-combat", "squads", "ai-tools",
-        "fast-simulation", "interactions-and-finding", "physics-and-missiles", "spell-templates", "areas",
-        "mouse-keyboard-and-camera", "frames", "quests", "cinematics", "the-ui-kit", "hud-parts", "boards-and-dialogs",
-        "colours-and-text", "random-numbers", "players", "research", "construction-training-and-deliveries",
-        "a-buildings-upgrade", "a-units-type-changing", "the-30-bag-and-equipment-slots", "shops", "multiplayer",
-        "dictionary-order", "files-and-sharing", "game-cache-and-w3mmd", "saves", "json", "data-files",
-        "code-that-runs-while-the-map-builds", "the-games-tables-with-your-maps", "lua-libraries", "old-maps",
-        "only-another-maps-terrain", "another-size-for-the-ground", "c-the-games-lua-cannot-run", "assets",
-        "the-build", "debug-mode", "the-leak-check", "the-analyzers-rules"
-    };
-
     private sealed record Entry(int Depth, string? Id, string Text, string Chapter, string? Anchor);
 
     // The contents' entries: the list lines of docs/guide.md, nested two spaces for each level of heading below the chapter.
@@ -104,13 +80,13 @@ public class GuideContentsTests
 
         Assert.DoesNotContain(null, ids);
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.Empty(OldAnchors.Except(ids!).ToList());
+        Assert.Empty(DocLinksTests.OldAnchors.Except(ids!).ToList());
     }
 
     [Fact]
     public void each_id_in_the_contents_is_an_old_anchor_or_the_anchor_of_a_new_heading()
     {
-        var known = OldAnchors.Concat(Guide.ChapterHeadings().Select(h => h.Anchor)).ToHashSet();
+        var known = DocLinksTests.OldAnchors.Concat(Guide.ChapterHeadings().Select(h => h.Anchor)).ToHashSet();
 
         Assert.Empty(Entries().Where(e => e.Id != null && !known.Contains(e.Id)).Select(e => e.Id).ToList());
     }
