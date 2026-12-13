@@ -18,6 +18,10 @@ the notes of each release and from the guide's "since" remarks.
   `TypeDefault` of a plain `Unit`, `Hero` or `Item`. A map whose constructor counts something (a static, a list it
   adds to, a print) reads a smaller count: expect `1 + units` for a class where a test asserted `2 + units`, or the
   game printed one extra line. MW0069 stands: the build's own run still bakes a static into the map.
+- **A simulated melee hit reaches farther.** A swing's hit lands while the target stands within the attack range plus the
+  range buffer plus both collision sizes (a footman's: 402; before, the range plus the buffer, 340), as the game's did.
+  A map's simulation test that moves a melee unit's target 340 to 402 away during the swing, and expects no hit, now gets
+  one.
 
 ## 0.43.0
 

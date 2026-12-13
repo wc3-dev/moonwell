@@ -366,6 +366,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.attack-timing.instant-weapon-no-flight", Run = SimulationAttackTimingCases.InstantWeaponHasNoFlight });
             list.Add(new Case { Name = "simulation.attack-timing.arrow-follows-a-walking-target", Run = SimulationAttackTimingCases.ArrowFollowsATargetThatWalksAway });
             list.Add(new Case { Name = "simulation.attack-timing.swing-on-a-target-moved-away", Run = SimulationAttackTimingCases.SwingFollowsATargetMovedAwayToAPoint });
+            list.Add(new Case { Name = "simulation.attack-timing.melee-reach-range-buffer-radii", Run = SimulationAttackTimingCases.MeleeReachIsRangePlusBufferPlusBothRadii });
             list.Add(new Case { Name = "simulation.attack-timing.arrow-not-loosed-at-a-far-target", Run = SimulationAttackTimingCases.ArrowNotLoosedAtATargetMovedFarAway });
             list.Add(new Case { Name = "simulation.attack-timing.target-killed-before-the-hit", Run = SimulationAttackTimingCases.TargetKilledBeforeTheHitTakesNone });
             list.Add(new Case { Name = "simulation.attack-timing.target-killed-in-flight", Run = SimulationAttackTimingCases.TargetKilledInFlightTakesNoArrow });
