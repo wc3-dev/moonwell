@@ -153,7 +153,7 @@ namespace Moonwell.Build.Tests
             }
         }
 
-        private static void AssertPinned(string name, string project)
+        internal static void AssertPinned(string name, string project)
         {
             var map = Directory.GetDirectories(Path.Combine(project, "build")).Single(folder => File.Exists(Path.Combine(folder, "war3map.lua")));
             var found = new SortedDictionary<string, string>(StringComparer.Ordinal);

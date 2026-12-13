@@ -126,6 +126,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.RawSetLuaTests"] = 15, // added after the measuring; one compiled fixture, as ObjectLuaTests has
             ["Moonwell.Build.Tests.MapResizeBorderTests"] = 7, // added after the measuring; the same kind of tests as MapResizeTests
             ["Moonwell.Build.Tests.ObjectBytesTests"] = 60, // added after the measuring; a build of the template and the shared builds of five fixtures
+            ["Moonwell.Build.Tests.ObjectMigrationBuildTests"] = 25, // measured: 23 seconds for a migration run and a build of the template
             ["Moonwell.Build.Tests.GameAtBuildTests"] = 150,
             ["Moonwell.Build.Tests.LineMarksLuaTests"] = 100,
             ["Moonwell.Build.Tests.ObjectImportTests"] = 80,

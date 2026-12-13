@@ -26,6 +26,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\GameStandIn.cs" Link="Shared\GameStandIn.cs" />
     <Compile Include="..\..\generator\Moonwell.Generator\Jass.cs" Link="Shared\Jass.cs" />
+    <Compile Include="..\Moonwell.Analyzers.Tests\MigrationSources.cs" Link="Shared\MigrationSources.cs" />
   </ItemGroup>
 
   <ItemGroup>
