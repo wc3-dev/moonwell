@@ -32,12 +32,12 @@ the notes of each release and from the guide's "since" remarks.
   one.
 - **Text widths are the game's to the sixty-fourth of a pixel, and some are a pixel or two different.** `Label.Measure`,
   `MeasureWidest`, `Overflow`, `LineCount` and a tooltip's `FitText` now use the game's pixel exactly (0.6 over
-  `TextMetrics.ScreenHeight`, without 0.99974), a half pixel size rounds down, the last letter of a text takes its width
-  to a sixty-fourth of a pixel, and the kerning of 340 pairs is the game's at every size from 7 to 64 pixels (0.43.0
-  had 225 pairs fitted at five). A text keeps its width within 0.03%, or moves by a whole pixel or two (on a tooltip line of 400 pixels
-  at 1080, up to 2) where a kerned pair, a digit 1 or 7 or a size at which a pair did not kern before is in it: a test that pins a
-  `Measure` width to a few thousandths, or a line that sat exactly at a wrap or an `Overflow` edge, can change. Pin
-  with a margin of a pixel, or recompute the pin.
+  `TextMetrics.ScreenHeight`, without 0.99974), a text height that lands on an exact half pixel size goes down or up as the game's own
+  single-precision sum does, the last letter of a text takes its width to a sixty-fourth of a pixel, and the kerning of 349 pairs is
+  the game's at 53 sizes from 6 to 66 pixels (0.43.0 had 225 pairs fitted at five). A text keeps its width within 0.03%, or moves by a
+  whole pixel or two (on a tooltip line of 400 pixels at 1080, up to 2) where a kerned pair, a digit 1 or 7 or a size at which a pair did
+  not kern before is in it: a test that pins a `Measure` width to a few thousandths, or a line that sat exactly at a wrap or an `Overflow`
+  edge, can change. Pin with a margin of a pixel, or recompute the pin.
 
 ## 0.43.0
 

@@ -2251,6 +2251,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.game-letters-alone", Run = TextHeightCases.GameLettersAlone });
             list.Add(new Case { Name = "frames.text.game-advances-on-windows", Run = TextHeightCases.GameAdvancesOnWindows });
             list.Add(new Case { Name = "frames.text.game-texts-on-windows", Run = TextHeightCases.GameTextsOnWindows });
+            list.Add(new Case { Name = "frames.text.game-pixel-sizes-every-window", Run = TextHeightCases.GamePixelSizesAtEveryWindow });
+            list.Add(new Case { Name = "frames.text.game-kerning-every-size", Run = TextHeightCases.GameKerningAtEverySize });
             list.Add(new Case { Name = "frames.text.screen-height", Run = TextFitCases.ScreenHeightSetting });
             list.Add(new Case { Name = "frames.text.windows", Run = TextFitCases.WidthsOnOtherWindows });
             list.Add(new Case { Name = "frames.text.widest", Run = TextFitCases.WidestMeasure });
