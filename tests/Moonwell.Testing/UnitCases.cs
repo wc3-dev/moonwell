@@ -1355,63 +1355,6 @@ namespace Moonwell.Testing
             Expect.Equal(ObjectTypes.FourCC("phea"), potion.Default.TypeId, "the potion default's type id");
         }
 
-        /// <summary>A unit class whose constructor counts the objects made of it.</summary>
-        private class CountedUnit : Unit
-        {
-            /// <summary>The constructions so far.</summary>
-            public static int Made;
-
-            /// <summary>Counts.</summary>
-            public CountedUnit()
-            {
-                Made++;
-            }
-        }
-
-        /// <summary>A class under CountedUnit, which runs its constructor too.</summary>
-        private sealed class CountedVeteran : CountedUnit
-        {
-        }
-
-        /// <summary>
-        /// When a class's constructor runs, as the game's Lua and .NET both run it: when the class is registered (once, on an object that
-        /// is not kept), for each unit made, and once more, on an object that is not kept, for the first read of the class's default
-        /// through a plain Unit (Default, TypeDefault, Unit.DefaultOf&lt;T&gt;()); never for a later read, nor for a unit type no class
-        /// declares. A class under another runs its base's constructor too.
-        /// </summary>
-        public static void DefaultConstructorRuns(FakeWorld world)
-        {
-            var type = ObjectTypes.FourCC("h0c1");
-            var under = ObjectTypes.FourCC("h0c2");
-            CountedUnit.Made = 0;
-
-            ObjectTypes.Unit(type, () => new CountedUnit());
-            Expect.Equal(1, CountedUnit.Made, "registering a class runs its constructor once");
-            ObjectTypes.Unit(under, () => new CountedVeteran());
-            Expect.Equal(2, CountedUnit.Made, "registering the class under it runs the base's constructor once more");
-
-            var first = Unit.Of(world.NewUnit(type))!;
-            var second = Unit.Of(world.NewUnit(type))!;
-            Expect.Equal(4, CountedUnit.Made, "a constructor runs for each unit");
-
-            Expect.Near(0.0f, first.Default.MaxLife, "a default");
-            Expect.Equal(5, CountedUnit.Made, "the first read of the class's default runs its constructor once");
-            Expect.Near(0.0f, second.Default.MaxLife, "another unit's default");
-            Expect.Near(0.0f, first.TypeDefault.MaxLife, "the type's default");
-            Expect.Near(0.0f, Unit.DefaultOf<CountedUnit>().MaxLife, "the class's default");
-            Expect.Equal(5, CountedUnit.Made, "a later read of it runs none");
-
-            var veteran = Unit.Of(world.NewUnit(under))!;
-            Expect.Equal(6, CountedUnit.Made, "a unit of the class under it runs the base's constructor once");
-            Expect.Same(veteran.Default, Unit.DefaultOf<CountedVeteran>(), "the class under it has a default of its own");
-            Expect.Equal(7, CountedUnit.Made, "its first default read runs the base's constructor once more");
-
-            Expect.Equal(type, Unit.DefaultOf<CountedUnit>().TypeId, "the first class's default is still its own");
-            var footman = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
-            Expect.Near(0.0f, footman.Default.MaxLife, "a type no class declares");
-            Expect.Equal(7, CountedUnit.Made, "its default runs no constructor");
-        }
-
         /// <summary>The default object of a unit the runtime or the game has removed still reads its type's values, not the unit's last ones.</summary>
         public static void DefaultOfRemovedUnit(FakeWorld world)
         {

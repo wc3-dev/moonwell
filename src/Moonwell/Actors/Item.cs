@@ -45,9 +45,9 @@ namespace Moonwell
         [LocalSafe]
         public ItemDefault Default => ObjectTypes.DefaultOf(this, DeclaredTypeId);
 
-        /// <summary>The default of an item type as <c>Item.DefaultOf&lt;Flask&gt;()</c> gives it: the values the class declares, the same as the Default of each of its items. One per class, made on first use by the class's maker. A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
+        /// <summary>The default of an item type as <c>Item.DefaultOf&lt;Flask&gt;()</c> gives it: the values the class declares, the same as the Default of each of its items. One per class, read from the object the class's constructor ran on when the class was registered: a read runs no constructor. A class of Moonwell.Objects has its kind base's <c>DefaultOf</c>, which gives every field of the kind.</summary>
         [LocalSafe]
-        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new (SyncAnalyzer.DefaultMade)")]
+        [InStep("the map's analyzer follows the class's constructor where DefaultOf<T>() is read inside Local.For, as it follows a new, for a class with no [ObjectId] (SyncAnalyzer.DefaultMade)")]
         public static ItemDefault DefaultOf<T>()
             where T : Item, new()
         {

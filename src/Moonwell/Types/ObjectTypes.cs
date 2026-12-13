@@ -73,6 +73,12 @@ namespace Moonwell
         /// <summary>The default of each item type, keyed by its id; made on first use.</summary>
         private static Dictionary<int, ItemDefault>? itemDefaults;
 
+        /// <summary>The object each registered unit type's class made when it was registered, keyed by the type's id: the one object whose constructor ran for the class, which its default is read from. Made at the registration, or at the first read of the default if that comes first; never made twice.</summary>
+        private static Dictionary<int, Unit>? unitHolders;
+
+        /// <summary>The object each registered item type's class made when it was registered, as unitHolders.</summary>
+        private static Dictionary<int, Item>? itemHolders;
+
         /// <summary>The default of each unit or item class that is not registered, keyed by the class (a UnitDefault or an ItemDefault); made on first use.</summary>
         private static Dictionary<Type, object>? classDefaults;
 
@@ -97,7 +103,7 @@ namespace Moonwell
             makers[id] = make;
             Listen(() =>
             {
-                var made = make();
+                var made = HeldUnit(id, typeof(T), make);
                 Events.NeedOf(made, Moonwell.Unit.HooksOf(made));
             });
         }
@@ -121,7 +127,7 @@ namespace Moonwell
 
             ids[typeof(T)] = id;
             itemMakers[id] = make;
-            Listen(() => Events.NeedOf(make(), Moonwell.Item.ItemHooks));
+            Listen(() => Events.NeedOf(HeldItem(id, typeof(T), make), Moonwell.Item.ItemHooks));
         }
 
         /// <summary>Registers a destructable type with its id and the function that makes its object, and listens for the events its class needs.</summary>
@@ -762,7 +768,53 @@ namespace Moonwell
             return key.ToString()!;
         }
 
-        /// <summary>The default of a unit type, made once: the one the class registered for the type gives (the class's constructor runs once, on an object that is not kept), else, when a class registered with the id asks before its maker is registered (a setup of the map's own; Registering registers every maker first), the one that class gives (ClassOfId), else, for a type no class declares, one that reads the type's values by its id (a HeroDefault for a hero type).</summary>
+        /// <summary>The object whose constructor ran for a registered unit class: the one the registration made, else, when a read of the class's default comes first, the one that read made. The class's constructor runs once for it, whichever comes first, and a default is read from it.</summary>
+        private static Unit HeldUnit(int id, Type? kind, Func<Unit> make)
+        {
+            if (unitHolders == null)
+            {
+                unitHolders = new Dictionary<int, Unit>();
+            }
+
+            if (!unitHolders.TryGetValue(id, out var held) || (kind != null && Names.TypeOf(held) != kind))
+            {
+                held = Make(id, make);
+                unitHolders[id] = held;
+            }
+
+            return held;
+        }
+
+        /// <summary>The object whose constructor ran for a registered item class, as HeldUnit's.</summary>
+        private static Item HeldItem(int id, Type? kind, Func<Item> make)
+        {
+            if (itemHolders == null)
+            {
+                itemHolders = new Dictionary<int, Item>();
+            }
+
+            if (!itemHolders.TryGetValue(id, out var held) || (kind != null && Names.TypeOf(held) != kind))
+            {
+                held = Make(id, make);
+                itemHolders[id] = held;
+            }
+
+            return held;
+        }
+
+        /// <summary>The object whose constructor ran for a registered unit type, whatever its class: as HeldUnit, for a read that has only the type's maker.</summary>
+        private static Unit HeldOf(int id, Func<Unit> make)
+        {
+            return unitHolders != null && unitHolders.TryGetValue(id, out var held) ? held : HeldUnit(id, null, make);
+        }
+
+        /// <summary>The object whose constructor ran for a registered item type, whatever its class.</summary>
+        private static Item HeldOfItem(int id, Func<Item> make)
+        {
+            return itemHolders != null && itemHolders.TryGetValue(id, out var held) ? held : HeldItem(id, null, make);
+        }
+
+        /// <summary>The default of a unit type, made once: the one the class registered for the type gives (read from the object its registration made, so no constructor runs for it), else, when a class registered with the id asks before its maker is registered (a setup of the map's own; Registering registers every maker first), the one that class gives (ClassOfId), else, for a type no class declares, one that reads the type's values by its id (a HeroDefault for a hero type).</summary>
         [InStep("the maker it runs is the parameterless constructor of the map's class registered for the type (ObjectTypes.Unit<T>), which the map's check follows wherever the map reads a Default inside Local.For; Moonwell's own part is a cache filled once, with a default of the same class and type id on every machine")]
         private static UnitDefault DefaultUnit(int typeId, bool hero, Type? asked)
         {
@@ -780,11 +832,12 @@ namespace Moonwell
             UnitDefault made;
             if (maker != null)
             {
-                made = ViewOf(Make(typeId, maker), typeId);
+                made = ViewOf(HeldOf(typeId, maker), typeId);
             }
             else if (asked != null)
             {
-                made = ViewOf((Unit)Make(typeId, () => Another(ClassOfId(typeId, asked))), typeId);
+                var kind = ClassOfId(typeId, asked);
+                made = ViewOf(HeldUnit(typeId, kind, () => (Unit)Another(kind)), typeId);
             }
             else
             {
@@ -813,11 +866,12 @@ namespace Moonwell
             ItemDefault made;
             if (maker != null)
             {
-                made = ViewOf(Make(typeId, maker), typeId);
+                made = ViewOf(HeldOfItem(typeId, maker), typeId);
             }
             else if (asked != null)
             {
-                made = ViewOf((Item)Make(typeId, () => Another(ClassOfId(typeId, asked))), typeId);
+                var kind = ClassOfId(typeId, asked);
+                made = ViewOf(HeldItem(typeId, kind, () => (Item)Another(kind)), typeId);
             }
             else
             {
@@ -954,6 +1008,8 @@ namespace Moonwell
             SpellBuffs.Reset();
             unitDefaults = null;
             itemDefaults = null;
+            unitHolders = null;
+            itemHolders = null;
             classDefaults = null;
             making = null;
             waiting = null;
