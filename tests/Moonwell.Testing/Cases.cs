@@ -2064,6 +2064,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "players.gold", Run = PlayerCases.PlayersGold });
             list.Add(new Case { Name = "players.states", Run = PlayerCases.PlayersStates });
+            list.Add(new Case { Name = "players.gives-bounty", Run = PlayerCases.PlayersGivesBounty });
             list.Add(new Case { Name = "players.playing", Run = PlayerCases.PlayersPlaying });
             list.Add(new Case { Name = "players.slot-state", Run = PlayerCases.PlayersSlotState });
             list.Add(new Case { Name = "players.leave-order", Run = PlayerCases.PlayersLeaveOrder });

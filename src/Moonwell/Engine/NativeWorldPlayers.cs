@@ -78,6 +78,8 @@ namespace Moonwell.Engine
                     return Natives.PLAYER_STATE_GOLD_UPKEEP_RATE;
                 case PlayerState.HeroTokens:
                     return Natives.PLAYER_STATE_RESOURCE_HERO_TOKENS;
+                case PlayerState.GivesBounty:
+                    return Natives.PLAYER_STATE_GIVES_BOUNTY;
                 default:
                     return Natives.PLAYER_STATE_LUMBER_UPKEEP_RATE;
             }

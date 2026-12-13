@@ -36,7 +36,10 @@ every machine. `player.ClearMessages()` clears the player's screen. A team has `
 `ClearMessages` too, for each of its players. `Game.Log("wave 2 started")` writes a line to the log file instead (under The build). `Package.Version` is the version of Moonwell the map is built with. `Gold`, `Lumber`, `FoodUsed`, `FoodCap`, `FoodCapCeiling`, `GoldGathered`, `LumberGathered`,
 `GoldUpkeepRate` and `LumberUpkeepRate` are the player's own: `player.Gold += 25`. `HeroTokens` (the free heroes an
 altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player.NoLimit` unless set) are read and set
-too.
+too. `GivesBounty` (since 0.47.0) is whether the player's units give their killer the gold of their bounty: a unit of a
+player slot gave 0 gold when killed in the game while the experience came, and only Neutral Aggressive gave it (seen on
+0.45.0), so `player.GivesBounty = true` is what a map that wants a slot's units to pay sets; that setting it does this has
+not been checked in the game.
 
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
 weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
