@@ -33,9 +33,19 @@ namespace Moonwell.Build.Tests
             return PngWriter.Encode(new WindowPicture(width, height, pixels));
         }
 
-        private ScreenshotCapture Taker(Func<bool> post, double seconds = 5, Func<bool>? ended = null)
+        // A clock of the test's own: each poll's sleep moves it by the poll and runs the step the test gives, so no real time decides.
+        private TimeSpan now;
+        private int sleeps;
+
+        private ScreenshotCapture Taker(Func<bool> post, double seconds = 5, Func<bool>? ended = null, Action<int>? onSleep = null)
         {
-            return new ScreenshotCapture(Docs, post, TimeSpan.FromSeconds(seconds), ended, TimeSpan.FromMilliseconds(10));
+            var poll = TimeSpan.FromMilliseconds(10);
+            return new ScreenshotCapture(Docs, post, TimeSpan.FromSeconds(seconds), ended, poll, _ =>
+            {
+                now += poll;
+                sleeps++;
+                onSleep?.Invoke(sleeps);
+            }, () => now);
         }
 
         [Fact]
@@ -75,7 +85,7 @@ namespace Moonwell.Build.Tests
             var result = taker.Take(CaptureStage.Parse("shot a"), RunFile);
 
             var saved = Path.Combine(Docs, "CustomMapData", "p45", "run.shot_a.png");
-            Assert.Equal(saved, result.Path);
+            Assert.True(result.Path == saved, result.Note);
             Assert.True(File.Exists(saved));
             Assert.Equal(new[] { mine }, Directory.GetFiles(Shots));
             Assert.Equal(new FileInfo(saved).Length, result.Bytes);
@@ -101,33 +111,62 @@ namespace Moonwell.Build.Tests
 
             var result = taker.Take(CaptureStage.Parse("x"), RunFile);
 
-            Assert.EndsWith("run.x" + extension, result.Path);
+            Assert.True(result.Path != null && result.Path.EndsWith("run.x" + extension), result.Note);
             Assert.True(File.Exists(result.Path));
         }
 
         [Fact]
         public void a_file_that_is_still_being_written_is_waited_for()
         {
-            var taker = Taker(() =>
-            {
-                Directory.CreateDirectory(Shots);
-                var path = Path.Combine(Shots, "slow.png");
-                var done = Png(5, 5, 7);
-                Task.Run(() =>
+            var path = Path.Combine(Shots, "slow.png");
+            var done = Png(5, 5, 7);
+            FileStream? writer = null;
+            var taker = Taker(
+                () =>
                 {
-                    using var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-                    file.Write(done, 0, 10);
-                    file.Flush();
-                    Thread.Sleep(300);
-                    file.Write(done, 10, done.Length - 10);
+                    Directory.CreateDirectory(Shots);
+                    writer = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+                    writer.Write(done, 0, 10);
+                    writer.Flush();
+                    return true;
+                },
+                onSleep: count =>
+                {
+                    // The game keeps writing for 40 polls, then finishes and lets go.
+                    if (count == 40)
+                    {
+                        writer!.Write(done, 10, done.Length - 10);
+                        writer.Dispose();
+                    }
                 });
-                return true;
-            });
 
             var result = taker.Take(CaptureStage.Parse("slow"), RunFile);
 
-            Assert.NotNull(result.Path);
-            Assert.Equal(Png(5, 5, 7).Length, new FileInfo(result.Path!).Length);
+            Assert.True(result.Path != null, result.Note);
+            Assert.Equal(done.Length, new FileInfo(result.Path!).Length);
+            Assert.True(sleeps >= 40, "the file was taken before the game had finished it: " + result.Note);
+        }
+
+        [Fact]
+        public void a_file_that_stays_held_and_still_is_taken_after_a_second_and_the_note_says_when_it_cannot_be_had()
+        {
+            var path = Path.Combine(Shots, "held.png");
+            FileStream? holder = null;
+            var taker = Taker(() =>
+            {
+                Directory.CreateDirectory(Shots);
+                File.WriteAllBytes(path, Png(3, 3, 4));
+                holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                return true;
+            });
+
+            var result = taker.Take(CaptureStage.Parse("held"), RunFile);
+            holder!.Dispose();
+
+            Assert.True(sleeps >= 99, "taken before it was still for a second: " + result.Note);
+            Assert.Null(result.Path);
+            Assert.Contains("came but was not taken", result.Note);
+            Assert.True(File.Exists(path), "the game's file must stay when it could not be taken");
         }
 
         [Fact]
@@ -145,7 +184,7 @@ namespace Moonwell.Build.Tests
 
             var result = taker.Take(CaptureStage.Parse("again"), RunFile);
 
-            Assert.Equal((6, 6), (result.Width, result.Height));
+            Assert.True((result.Width, result.Height) == (6, 6), result.Note);
             Assert.Empty(Directory.GetFiles(Shots));
         }
 
@@ -157,7 +196,7 @@ namespace Moonwell.Build.Tests
 
             var result = taker.Take(CaptureStage.Parse("none"), RunFile);
 
-            Assert.Null(result.Path);
+            Assert.True(result.Path == null, result.Note);
             Assert.Contains("no new file came in", result.Note);
             Assert.Contains(Shots, result.Note);
             Assert.Contains("0.3 s", result.Note);
@@ -167,13 +206,12 @@ namespace Moonwell.Build.Tests
         public void a_game_that_has_ended_stops_the_wait_at_once()
         {
             var taker = Taker(() => true, seconds: 30, ended: () => true);
-            var clock = System.Diagnostics.Stopwatch.StartNew();
 
             var result = taker.Take(CaptureStage.Parse("gone"), RunFile);
 
             Assert.Null(result.Path);
             Assert.Contains("the game ended", result.Note);
-            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5));
+            Assert.Equal(0, sleeps);
         }
 
         [Fact]
