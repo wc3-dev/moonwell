@@ -20,3 +20,17 @@ the same map saved again with the dropdown moved off "Both". Both are 102 bytes.
 | `war3map.separate.w3l`| `a8ba8c8a-8e72-46c3-b518-e76aeaa3de38.mdl`      | `56542caa-a3d6-4683-a48a-b7424da79cc5.mdl`      | 1, 1, 0 |
 
 The editor's script for both saves calls `SetDayNightModels( "56542caa-….mdl", "a8ba8c8a-….mdl" )`.
+
+# Light Editor models: MDL text and MDX presets
+
+World Editor 3.0's Light Editor saves a custom day and night light as a model. These are the files, unchanged.
+
+| File | Form | Origin |
+| ---- | ---- | ------ |
+| `56542caa-a3d6-4683-a48a-b7424da79cc5.mdl` | MDL, CRLF line ends | The terrain light's model of a map saved by World Editor 3.0.1.24371's Light Editor on 2026-12-13, with both custom lights on, in the map's folder. |
+| `a8ba8c8a-8e72-46c3-b518-e76aeaa3de38.mdl` | MDL, CRLF line ends | The unit light's model of the same map. Byte for byte the same as the terrain one. |
+| `1067db77-5b50-4a5c-8b62-8008c4529a51.mdl` | MDL, LF line ends | A model from the fixtures of inwc3/wc3libs pull request 102 (commit `a7cc4b4`, Apache-2.0), saved by an earlier build of the same editor. It came through git, so the editor's own line ends are not known from it; it is here as the LF input. With the CRs taken out it differs from the files above in the two comment lines at the top and one key time (15193 here, 15333 there). |
+| `Terrain/lordaeron-copy.mdx` | MDX | The preset World Editor 3.0.1.24371's Light Editor saved as a copy of the Lordaeron terrain light (`Documents\Warcraft III\EnvLights\Terrain`). Byte for byte the game's own `Environment\DNC\DNCLordaeron\DNCLordaeronTerrain\DNCLordaeronTerrain.mdx`. |
+| `Unit/lordaeron-unit-copy.mdx` | MDX | The same for the Lordaeron unit light (`EnvLights\Unit`); byte for byte the game's `DNCLordaeronUnit.mdx`. |
+
+The MDX files are kept as the editor wrote them, as test input.
