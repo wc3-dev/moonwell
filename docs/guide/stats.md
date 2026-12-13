@@ -152,6 +152,9 @@ Stat.AttackPower.From(Stat.Strength, 2);                                     // 
 Stats.Dodge.Formula(read => read(Stat.Agility) / 10 + read(Stats.Luck), Stat.Agility, Stats.Luck);
 ```
 
+A formula may read a stat that a static class of the map makes (`Stats.Luck`) with `new Stat(...)` in a static field
+initializer or static constructor, though a formula runs inside `Local.For` too: the analyzer takes that `new Stat` as safe there.
+
 They are kept current: when a stat changes on a unit, every stat that reads it (through `From`, `Formula` or `CappedBy`)
 is worked out again there and put in the game if it is one. A loop (A from B from A, through any mix of the three) is
 refused and reported when it is declared, and that declaration is ignored. `GetBase` includes what they give.
