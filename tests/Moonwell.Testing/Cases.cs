@@ -2430,7 +2430,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.grid-fits-itself", Run = ContainerSizeCases.GridFitsItself });
             list.Add(new Case { Name = "frames.container-size-by-add-is-kept", Run = ContainerSizeCases.SizeGivenByAddIsKept });
             list.Add(new Case { Name = "frames.container-size-to-is-kept", Run = ContainerSizeCases.SizeToIsKept });
-            list.Add(new Case { Name = "frames.container-no-size-warns", Run = ContainerSizeCases.NoSizeWarns });
+            list.Add(new Case { Name = "frames.container-frames-of-no-size-get-a-tiny-size", Run = ContainerSizeCases.FramesOfNoSizeGetATinySize });
             list.Add(new Case { Name = "frames.containers-nest", Run = ContainerSizeCases.ContainersNest });
             list.Add(new Case { Name = "frames.piece-button-back-when-frame-ends", Run = PieceResetCases.ButtonBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.piece-minimap-back-when-frame-ends", Run = PieceResetCases.MinimapBackWhenTheFrameEnds });

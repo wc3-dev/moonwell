@@ -1725,31 +1725,13 @@ namespace Moonwell
             (Parent as Frame)?.ChildResized(this);
         }
 
-        private bool fitWarned, fitQueued;
+        /// <summary>The size a container with frames in it gives the game on a side its frames bring to 0: the game draws a container's frames at their template sizes only when the container has some size on both sides, and collapses them to nothing when one is 0 (seen 12-13, classic and Reforged: 0.02 by 0, 0 by 0.02, 0 by 0 and never sized collapsed them; 0.0001 by 0.0001 drew them whole).</summary>
+        internal const float TinySize = 0.0001f;
 
-        /// <summary>A container with frames in it that still has no width or height on a side the map did not set, a moment after, warns once: its frames have no size of the map's, and the game gives a template's only to itself.</summary>
-        internal void CheckFitted(int count)
+        /// <summary>A side a container fits: what its frames bring, or TinySize when that is 0 and it has frames in it; 0 for an empty container.</summary>
+        internal float Fitted(float brought, int frames)
         {
-            if (count == 0 || fitWarned || fitQueued || HasEnded || ((widthSet || width != 0.0f) && (heightSet || height != 0.0f)))
-            {
-                return;
-            }
-
-            fitQueued = true;
-            After(0.01f, () =>
-            {
-                fitQueued = false;
-                var noWidth = !widthSet && width == 0.0f;
-                var noHeight = !heightSet && height == 0.0f;
-                if (fitWarned || (!noWidth && !noHeight))
-                {
-                    return;
-                }
-
-                fitWarned = true;
-                var side = noWidth && noHeight ? "width or height" : noWidth ? "width" : "height";
-                Errors.Warn(this, ".Size", new MoonwellException(Names.NameOf(this) + " has frames in it but takes no " + side + " from them, as none has a Width or Height set (a size from a frame's template is only the game's): give its frames a size, or give it one"));
-            });
+            return frames > 0 && brought <= 0.0f ? TinySize : brought;
         }
 
         /// <summary>Runs when the frame is given a size it did not have, or sets one of the map's: a container takes the size of what it lays out on the sides the map did not set. Nothing for most frames.</summary>
