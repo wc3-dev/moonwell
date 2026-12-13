@@ -67,11 +67,13 @@ namespace Moonwell.Build
         }
 
         // shortcut: World Editor writes the ambient sounds from the tileset only, and War3Net's main takes no other, so the lines it
-        // wrote are changed in its text; drop this when the fork's main takes the labels from the map's info.
+        // wrote are changed in its text; drop this when the fork's main takes the labels from the map's info. The same for the models
+        // of a custom light (war3map.w3l), which World Editor's own main gives SetDayNightModels in place of the tileset's.
         protected override void GenerateMain(Map map, IndentedTextWriter writer)
         {
             var (day, night) = MapScenery.AmbientSounds(map);
-            if (day.Length == 0 && night.Length == 0)
+            var light = MapScenery.CustomLightOf(map);
+            if (day.Length == 0 && night.Length == 0 && light.Terrain is null && light.Unit is null)
             {
                 base.GenerateMain(map, writer);
                 return;
@@ -82,12 +84,27 @@ namespace Moonwell.Build
             var text = made.ToString()!;
             text = Replace(text, "SetAmbientDaySound", day);
             text = Replace(text, "SetAmbientNightSound", night);
+            text = ReplaceModels(text, light);
             writer.Write(text);
         }
 
         private static string Replace(string main, string call, string label)
         {
             return label.Length == 0 ? main : Regex.Replace(main, "call " + call + @"\( ""[^""]*"" \)", "call " + call + "( \"" + label + "\" )");
+        }
+
+        private static string ReplaceModels(string main, MapScenery.CustomLight light)
+        {
+            return Regex.Replace(
+                main,
+                @"(call SetDayNightModels\( )""((?:[^""\\]|\\.)*)""( *, *)""((?:[^""\\]|\\.)*)""",
+                match => match.Groups[1].Value + Quoted(light.Terrain, match.Groups[2].Value) + match.Groups[3].Value + Quoted(light.Unit, match.Groups[4].Value));
+        }
+
+        // A JASS string for the path, or the one the builder wrote (already escaped) when there is none.
+        private static string Quoted(string? path, string written)
+        {
+            return "\"" + (path is null ? written : path.Replace("\\", "\\\\").Replace("\"", "\\\"")) + "\"";
         }
 
         protected override bool ShouldGenerateDestructableVariable(DoodadData doodadData)
