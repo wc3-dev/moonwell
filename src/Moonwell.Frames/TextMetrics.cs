@@ -198,12 +198,12 @@ namespace Moonwell
         }
 
         /// <summary>A letter's atom: in the game's font its advance in pixels at the size (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there) with the trail that makes the last letter its unrounded size; in a registered font its width times the height.</summary>
-        private static Atom Letter(List<Atom> atoms, string raw, int code, string font, float height)
+        private static Atom Letter(List<Atom> atoms, string raw, string letter, int code, string font, float height)
         {
-            var atom = new Atom { Raw = raw, Code = code, Kind = raw == " " ? 1 : 0 };
+            var atom = new Atom { Raw = raw, Code = code, Kind = letter == " " ? 1 : 0 };
             if (tables.ContainsKey(font.ToLowerInvariant()))
             {
-                atom.Width = WidthOf(font, raw) * height;
+                atom.Width = WidthOf(font, letter) * height;
                 return atom;
             }
 
@@ -244,9 +244,7 @@ namespace Moonwell
                 }
                 else if (c == "|" && next == "|")
                 {
-                    var bar = Letter(atoms, "|", 124, font, height);
-                    bar.Raw = "||";
-                    atoms.Add(bar);
+                    atoms.Add(Letter(atoms, "||", "|", 124, font, height));
                     i += 2;
                 }
                 else if (c == "\n")
@@ -260,7 +258,7 @@ namespace Moonwell
                 }
                 else
                 {
-                    atoms.Add(Letter(atoms, c, (int)text[i], font, height));
+                    atoms.Add(Letter(atoms, c, c, (int)text[i], font, height));
                     i++;
                 }
             }
