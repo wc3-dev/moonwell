@@ -116,6 +116,11 @@ namespace Moonwell
         /// </summary>
         private void CarryGear(Unit made)
         {
+            if (!HasEquipmentSlots() && BagSizeOrZero() == 0)
+            {
+                return;
+            }
+
             var worn = Equipped;
             var bagged = Bag;
             if (worn.Count == 0 && bagged.Count == 0)
