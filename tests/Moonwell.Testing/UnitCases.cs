@@ -575,8 +575,9 @@ namespace Moonwell.Testing
             unit.Give(potion, 2);
 
             Expect.True(unit.UseItem(potion), "the game takes the use");
-            Expect.Equal(852010, world.CurrentOrderOf(unit.Handle), "the fake reads the third slot's order, 852008 and two");
+            Expect.Equal(0, world.CurrentOrderOf(unit.Handle), "a use with no aim is done inside the call and leaves no order, as the game's");
             Expect.True(unit.UseItemAt(potion, 100.5f, -200f), "at a place");
+            Expect.Equal(852010, world.CurrentOrderOf(unit.Handle), "the fake reads the third slot's order, 852008 and two");
             Expect.True(unit.UseItemOn(potion, target), "on a unit");
             Expect.True(unit.UseItemOn(potion, item), "on an item");
             Expect.True(unit.UseItemOn(potion, tree), "on a destructable");
