@@ -453,9 +453,10 @@ namespace Moonwell
                 // A command button's place is the card's, four to a row from the top left; an item button's the inventory's, two to a row.
                 // The sizes and steps are read from the game's FDFs (UI\FrameDef\UI\CommandBar.fdf: CommandButtonTemplate 0.039, CommandButton_N at
                 // 0.0434 across and 0.044 down; InventoryBar.fdf: InventoryButtonTemplate 0.03125, InventoryButton_N at 0.04 across, rows 0.0382
-                // and 0.0381 down). The two bars are placed by the engine (SetAllPoints), so the first button's corner is measured (see MovablePiece).
-                var x = hiddenByScale ? 0.6180f + (i % 4) * 0.0434f : 0.5170f + (i % 2) * 0.04f;
-                var y = hiddenByScale ? 0.0942f - (i / 4) * 0.044f : 0.0811f - (i / 2) * 0.0382f;
+                // and 0.0381 down). The two bars are placed by the engine (SetAllPoints), so the first button's corner is measured (see MovablePiece): against a difference picture of a reset HUD and the game's own,
+                // 1900x1013 in both graphics modes and 1280x720 (12-14), within a pixel; the command buttons' x is 0.9 px left of the first reading (0.6180), the item buttons' 1 px left and 0.5 px down.
+                var x = hiddenByScale ? 0.61745f + (i % 4) * 0.0434f : 0.5164f + (i % 2) * 0.04f;
+                var y = hiddenByScale ? 0.0942f - (i / 4) * 0.044f : 0.0808f - (i / 2) * 0.0382f;
                 list.Add(Keep(new MovablePiece(player, frames[i], hiddenByScale, false, holders[i], false, 0.0f, 0.0f, x, y, hiddenByScale ? 0.039f : 0.03125f)));
             }
 

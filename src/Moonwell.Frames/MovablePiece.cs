@@ -50,7 +50,7 @@ namespace Moonwell
         [MachineLocal]
         private bool captured;
 
-        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. The side and the steps between buttons are read from the FDFs (see GameUi.Movable); the first button's corner is measured from a picture of the game's own HUD in a window 1900 by 1013 (seen 12-13, the same in classic and Reforged), as the engine places the bars, not the FDF.</summary>
+        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. The side and the steps between buttons are read from the FDFs (see GameUi.Movable); the first button's corner is measured, as the engine places the bars, not the FDF: first from a picture of the game's own HUD in a window 1900 by 1013 (12-13), then against a difference picture of a reset HUD and the game's own at 1900x1013 in classic and Reforged and at 1280x720 (12-14), within a pixel.</summary>
         private readonly float homeX, homeY, homeSide;
 
         internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f, float homeX = 0.0f, float homeY = 0.0f, float homeSide = 0.0f)

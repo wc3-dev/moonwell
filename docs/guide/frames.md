@@ -409,8 +409,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   0.0070 before, measured from a picture). A command button is 0.039 square at 0.0434 across and 0.044 down from the
   next, an item button 0.03125 square at 0.04 across and 0.0382 down, as `CommandBar.fdf` and `InventoryBar.fdf`
   say. The files give no place for the command bar and the inventory bar (the engine places them: `SetAllPoints`),
-  so the first button's corner of each is still measured, from a picture in a
-  window 1900 by 1013, classic and Reforged alike.
+  so the first button's corner of each is measured, against a difference picture of a reset HUD and the game's own, at
+  1900 by 1013 in both graphics modes and at 1280 by 720 (seen 12-14), within a pixel; the minimap is exact (0 pixels
+  differ in all three runs).
   Not checked in a window wider than 16:9 or with another race's HUD (the files hold one set for every race and for
   both graphics modes). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
   does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
