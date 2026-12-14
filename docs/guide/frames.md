@@ -177,10 +177,15 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   letter has a width in thousandths of the em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
   rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
   sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
-  advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 66 pixels: AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths, in steps of half a thousandth, to the first letter's before it rounds; 325 of them
-  fit all 61 sizes measured with one value, and 24 have readings (47 of them) that need a value of their own, the pair
-  `11` most.
+  advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 64 pixels:
+  AV, To, `r.`, the digits 1 and 7 beside others among them) is drawn closer by the font's own value for the pair, in
+  thousandths of the em (the font's kern table, `FRIZQT__.TTF`, read in the game as a file): that value times the size
+  in pixels, in sixty-fourths of a pixel, cut toward zero, is taken off the first letter's advance in sixty-fourths
+  before that is rounded up to a whole pixel. That reproduces the pixel kerning the game drew for each of the 9,025
+  pairs at each of the 59 sizes from 6 to 64 pixels (every size was read, 12-13 and 12-14; 532,475 pair-sizes), to the
+  pixel, except for the pair `11`, which kerns a pixel or two less than the font says and keeps its readings; the
+  font's 66 pairs that loosen a pair (`TV`, `fl`, `rv`) the game draws as no kerning. A pair's value acts alone at
+  every size and the same rule is taken for sizes above 64 (the 64-pixel kerning scaled), which was not read.
   The game drew the same text in Reforged and in classic graphics (the 59 lines of `p44-text-heights` at the 1013 window, none differing). The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
@@ -236,12 +241,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   characters (0 to 31 and 127, the newline and `|n` aside, which end the line) are taken to be the same, as the font
   has no glyph for any of them; they were not measured. What kerning does between letters with an emoji or another
   character of no glyph between them is taken as above and was not seen for an emoji.
-  The kerning was measured at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels
-  only since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning
-  times 65/64). A pair's value is the middle of the half thousandths that fit every size, 1.6 thousandths wide on
-  average.
-  Not measured: the pair `11` (18 sizes have a value of their own and the rest follow its thousandths), `1l` and `l1`
-  (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98 thousandths, taken as
+  The kerning was read at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels only
+  since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning times
+  65/64). Not measured: the pair `11` follows no value (its readings at the 59 sizes are kept), `1l` and `l1` (a pixel
+  wider at every size: the only two pairs that the font's table does not have), `@` (888.98 thousandths, taken as
   889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a
   half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no
   rounding and one reading for every window). The wrap
