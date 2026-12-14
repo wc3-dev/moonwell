@@ -432,21 +432,34 @@ cluster.Follow(player);                         // their minimap in a border, wi
   selected unit on that place and no button of the game's shown there, no item in that slot, or nothing selected, Kit's sweep, `Hotkey` and `Count` are hidden,
   and shown again when it fills. The selection is read 20 times a second and when it changes.
   The game draws its own hotkey letter, charges number and cooldown sweep on its button, so they would show beside
-  Kit's. Since 0.51.0 the player's machine hides them as child frames of the game's button, while Kit shows its own:
-  the game's hotkey letter while `Hotkey` is set (child 0 of a command button, child 1 of an item button), and the
-  game's charges number while Kit's count shows (child 0 of an item button). `KeepGameLabels = true` keeps the game's
-  letter and charges. The game's cooldown sweep (child 1 of a command button) is hidden only with
-  `HideGameSweep = true`, for a button that draws its own sweep; the cooldown's number is no child frame and cannot be
-  hidden. The game shows the children again when it shows the button, 0.3 s after the unit is selected again, so they
-  are hidden again at the next read: a child that reads shown is set, and the sweep, which reads hidden while it
-  draws, at every read while the ability's cooldown runs. Nothing else of the button is touched (child 3 of a command
-  button is a shop's countdown). They show again when the `GameButton` ends or is hidden. Seen 12-14, classic and
-  Reforged, in 3.0.1.24371: a command
-  button has four children (child 0 the hotkey letter, child 1 the cooldown sweep, which reads hidden while it draws,
-  child 3 a shop's countdown and stock) and an item button two (child 0 the charges, child 1 the hotkey letter), and a
-  child the map hides stays hidden while the unit stays selected. Not checked in the game: whether Kit's frames draw
-  over the game's button, which unit's card the game shows with several selected (the first selected unit is used),
-  the cooldown of an item, and the hotkey, which the map gives.
+  Kit's. Since 0.51.0 the player's machine hides them as child frames of the game's button, while Kit shows its own,
+  and finds each by what it is, not by its place. The game makes a command button's children when it needs them, in no
+  fixed order: a fresh one has one child, the hotkey letter (0.015625 square); after a cooldown it has two more with
+  no size, in front of the letter on one button and behind it on another (seen 12-14, classic and Reforged,
+  3.0.1.24371). So the children are looked up again whenever their number differs from the one last seen, which is
+  read at every read of the button. The first child of a command button that has a size is the game's hotkey letter,
+  hidden while `Hotkey` is set. The children with no size are the sweep and what goes with it: only `HideGameSweep =
+  true` hides them (for a button that draws its own sweep), both, at every read, as the game shows them again and the
+  sweep reads hidden while it draws. Which of the two draws the sweep when the letter comes last is not known, nor
+  what else a child with no size could be on a button. An item button has two children, both with a size, from the
+  start: the first is the charges, hidden while Kit's count shows, the second the hotkey letter, hidden while `Hotkey`
+  is set. `KeepGameLabels = true` keeps the letter and the charges. The cooldown's number is no child frame and cannot
+  be hidden. A child that reads shown is set hidden, again at each read, as the game shows the children again when it
+  shows the button, 0.3 s after the unit is selected again. When the button ends or is hidden, each child this hid is
+  given back as it read before (a child with no size that read hidden stays hidden), whether it was found at first or
+  later. Only the first child with a size of a command button is hidden: a shop's button has a countdown for sold-out
+  stock, a child with a size after the letter and the two without (seen once, in a probe), which Kit draws no
+  counterpart of, so it stays; a `GameButton` over a shop's sold item was not seen. An item button followed after its
+  unit was selected, before anything listened for selections (a map listens when its code reads `Selection` or writes
+  a selection reaction, and a `GameButton` listens from its `Follow`), has no unit to read until the selection
+  changes: while the game shows its item button, Kit's `Hotkey` and `Count` show and the game's are hidden, and the
+  slot's item and charges are read from the next change of the selection on (seen 12-14: before this the game's letter
+  and charges showed and Kit's hotkey did not, until the unit was selected again). The count of a button's children is
+  read on every machine and a lookup follows it, as a lookup of a frame gives a handle id, so machines whose button
+  has another number of children look up another number of handles: not checked in a game with two players. Reads of
+  the children's sizes and visibility, and the sets, are the player's machine's alone. Not checked in the game:
+  whether Kit's frames draw over the game's button, which unit's card the game shows with several selected (the first
+  selected unit is used), the cooldown of an item, and the hotkey, which the map gives.
 - A key that presses an action button is the map's, from `Moonwell.Input`:
 
   ```csharp
