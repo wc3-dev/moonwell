@@ -17,6 +17,14 @@ the notes of each release and from the guide's "since" remarks.
   button's charges while Kit's count shows, and they are hidden again each time the game shows them (0.3 s after the
   unit is selected again). A map that wants the game's own beside Kit's sets `KeepGameLabels = true`. The game's
   cooldown sweep is hidden only with the new `HideGameSweep = true`, and the cooldown's number cannot be hidden.
+- **A simulated fight starts where the game's does: edge to edge.** A unit now acquires an enemy whose centre is at
+  most its acquisition range plus its own collision size plus the enemy's away, begins its swing (and ends its chase)
+  at its attack range plus both sizes, melee and ranged alike, and acquires only an enemy its owner sees
+  (`Dummies.Hide`, `Invisible`). The sizes are the object data's on .NET (a peasant 16, a footman 31, a tauren 48) and
+  31 for numbers a test gives. A test that relied on an enemy just outside a range by centre distance now sees the
+  unit acquire or swing, and a chase stops that much farther away: give the units
+  `sim.World.CollisionSizes[unit.Handle] = 0f` to count centre to centre again, or move the positions. Hold position
+  is unchanged.
 
 ## 0.50.0
 

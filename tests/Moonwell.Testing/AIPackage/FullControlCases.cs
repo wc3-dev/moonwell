@@ -410,6 +410,7 @@ namespace Moonwell.Testing
             var guard = Unit.Create(Guard, Player.One, 0.0f, 0.0f, Game.Instance);
             guard.Add(new StepBrain());
             var near = Unit.Create(Foe, Player.Two, 400.0f, 0.0f, Game.Instance);
+            SimulationCases.NoSizes(sim, guard, near);
 
             Steps(sim, 1);
             Expect.Equal("attack", guard.CurrentOrder, "it acquires the enemy");

@@ -102,6 +102,7 @@ namespace Moonwell
                 AttackRange = Convert.ToSingle(Value(declared, "AttackRange")),
                 AttackCooldown = Convert.ToSingle(Value(declared, "AttackCooldown")),
                 AcquisitionRange = Convert.ToSingle(Value(declared, "AcquisitionRange")),
+                CollisionSize = Convert.ToSingle(Value(declared, "CollisionSize") ?? 0.0f),
                 Damage = Convert.ToInt32(Value(declared, "Damage")),
                 DamageDice = Convert.ToInt32(Value(declared, "DamageDice")),
                 DamageSides = Convert.ToInt32(Value(declared, "DamageSides")),

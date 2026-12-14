@@ -83,10 +83,10 @@ namespace Moonwell.Testing
             Expect.True(attacker.OrderOn("attack", hidden), "the order is taken");
             Expect.Equal("attack", attacker.CurrentOrder, "and reads attack at once");
             Steps(sim, 20);
-            Expect.True(attacker.X < 300.0f && attacker.X > 90.0f, "it walks up, at " + attacker.X);
+            Expect.True(attacker.X < 300.0f && attacker.X > 152.0f, "it walks up, at " + attacker.X);
             Expect.Equal("attack", attacker.CurrentOrder, "still on the order on the way");
             Expect.True(sim.RunUntil(() => attacker.CurrentOrder == "", 5.0f), "the order ends");
-            Expect.Near(90.0f, attacker.X, "at its range from the hidden one");
+            Expect.Near(152.0f, attacker.X, "at its range and both collision sizes from the hidden one"); // 90 + 31 + 31
             Steps(sim, 150);
             Expect.Near(420.0f, hidden.Life, "no damage");
             Expect.Near(420.0f, attacker.Life, "none back");

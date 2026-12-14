@@ -510,6 +510,8 @@ namespace Moonwell.Tests
             sim.SetNumbers(type, new UnitNumbers { Life = 100.0f, MoveSpeed = 300.0f, AttackRange = 100.0f, AttackCooldown = 1.0f, Damage = 10 });
             var attacker = Unit.Create(type, Player.One, 0.0f, 0.0f, Game.Instance);
             var target = Unit.Create(type, Player.Two, 400.0f, 0.0f, Game.Instance);
+            sim.World.CollisionSizes[attacker.Handle] = 0.0f;
+            sim.World.CollisionSizes[target.Handle] = 0.0f;
             sim.World.SetAttackRange(attacker.Handle, 300.0f);
             attacker.OrderOn("attack", target);
             sim.Run(2.0f);
