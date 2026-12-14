@@ -479,7 +479,7 @@ public class GuardTests
   native and the reaction it failed in. Keep each raw native inside `#if MOONWELL_LUA`, which the map's build defines,
   with what the simulation should do in `#else`, best in one class of the map's:
 
-  ```csharp
+  ```csharp compile
   public static class Raw // the map's raw natives
   {
       public static int CliffLevel(float x, float y)

@@ -32,7 +32,7 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 A map whose code names `Keyboard` or `IKeyWatch` hears every key of each person playing, with any modifiers, as synced
 events; the registrations (about 6,000 for each person) are made only for such a map, while it loads.
 
-```csharp
+```csharp compile
 public sealed class Dash : PlayerComponent, IKeyWatch // write only the reactions needed
 {
     public void OnKeyPressed(Keyboard keyboard, Key key)
@@ -62,7 +62,7 @@ images, buttons and the other controls on each player's screen. A frame is made 
 when it ends, or to another frame, which ends it with itself. It is added once: adding it again, to the screen or to a
 frame, is refused and reported.
 
-```csharp
+```csharp compile
 public sealed class Hud : GameComponent
 {
     public override void OnGameStart()
@@ -433,7 +433,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   relabelled one shows its label in plain yellow, with no letter marked, though its hotkey still works. Not seen yet:
   whether the game puts a button back in a game with several players, and what a load does to them.
 
-  ```csharp
+  ```csharp compile
   foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
   ```
   `ChatBox` is the game's chat box, the edit box a player types a chat line into, read only: `Text` is what the player

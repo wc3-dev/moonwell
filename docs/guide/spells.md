@@ -148,7 +148,7 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   shows it for a moment as the spell lands. An invisible target is refused, as for any caster.
 - A spell that needs research the player lacks is refused, and a development build says which; a copy without the
   requirement casts:
-  ```csharp
+  ```csharp compile
   [ObjectId("A0P1")]
   public sealed class DummyPolymorph : Human.Abilities.Polymorph
   {
@@ -475,7 +475,7 @@ Moonwell (the template's `.csproj` has the line, commented). The build starts it
 types, and a map that does not carries none of its code. Its reactions come through interfaces, which a unit's class,
 its components and buffs implement, writing only the methods they need as public methods:
 
-```csharp
+```csharp compile
 public sealed class Shield : Buff, IDamageTarget
 {
     public void OnTaken(Hit hit) { hit.Amount *= 0.5f; }

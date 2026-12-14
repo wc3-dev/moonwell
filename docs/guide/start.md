@@ -110,7 +110,7 @@ A team is declared on the map class as a static field, so code finds it by name;
 `SharedVision` and `SharedControl` share more between them. `AlliedVictory` is World Editor's Allied Victory: the
 team's players win together in the game's own victory checks, such as the melee ones.
 
-```csharp
+```csharp compile
 public sealed class Arena : Map
 {
     public static readonly Team West = new("West") { SharedVision = true };

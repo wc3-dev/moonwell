@@ -9,7 +9,7 @@ A reaction is a method on the thing involved: `OnDamaged`, `OnDeath` and `OnKill
 destructable, player or the game: it inherits `UnitComponent`, `ItemComponent`, `DestructableComponent`,
 `PlayerComponent` or `GameComponent`.
 
-```csharp
+```csharp compile
 public sealed class KillCounter : UnitComponent
 {
     private int kills;
@@ -263,7 +263,7 @@ the time passes the hour (Moonwell checks four times a second, on the timers' cl
 is set across it. A time set within the day, or over a whole night (17:00 to 7:00), runs neither, as it is day before
 and after. Running backward, passing dusk is the dawn and passing dawn the dusk.
 
-```csharp
+```csharp compile
 public sealed class Torches : GameComponent
 {
     public override void OnDusk() => Game.Print("Light the torches.");
@@ -372,7 +372,7 @@ given (`SetLevelCount`), else the level the ability has, and a disabled spell is
 `OnOrdered(Order order)` on a unit's class and its components, and `OnUnitOrdered(Order order)` on game and player
 components, hear each order a player or code gives (code's inside the call), before the unit carries it out:
 
-```csharp
+```csharp compile
 public sealed class Border : GameComponent
 {
     public override void OnUnitOrdered(Order order)
@@ -537,7 +537,7 @@ for and load nothing, so Moonwell gives no order and a development build reports
 send it no orders, and a transport under a brain's full control lets the game's own load go on. `Unload(unit)` and
 `UnloadAll(x, y)` are the transport's orders.
 
-```csharp
+```csharp compile
 public sealed class Ferry : Unit
 {
     public override void OnCargoLoaded(Unit loadedUnit)
