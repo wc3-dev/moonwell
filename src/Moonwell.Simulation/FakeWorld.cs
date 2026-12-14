@@ -891,8 +891,24 @@ namespace Moonwell
         /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>
         public List<string> ShownChats = new List<string>();
 
-        /// <summary>This machine's clock, in seconds since 1970; 0 until a case sets it.</summary>
-        public int RealSeconds;
+        private int realSeconds;
+
+        /// <summary>Whether a simulation shared the date for a map that names RealTime: then a change of RealSeconds is the date that arrives.</summary>
+        internal bool SharesDate;
+
+        /// <summary>This machine's clock, in seconds since 1970; 0 until a case sets it. In a simulation of a map that names RealTime it is the shared date too: set again, RealTime.Now reads the new date from then on, and goes on with the game's time.</summary>
+        public int RealSeconds
+        {
+            get => realSeconds;
+            set
+            {
+                realSeconds = value;
+                if (SharesDate)
+                {
+                    RealClock.Arrived(value);
+                }
+            }
+        }
 
         /// <summary>This machine's zone's offset from UTC, in seconds.</summary>
         public int RealOffset;

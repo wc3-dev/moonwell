@@ -60,6 +60,12 @@ the notes of each release and from the guide's "since" remarks.
   numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and
   `Stat.CastRange` scales it. A test that expected 0, or set the range by hand to make `Stat.CastRange` work, can drop
   the setting; one that set it still gets its number.
+- **A simulation of a map that names `RealTime` shares the start date.** On 0.48.0 `RealTime.Now` read 1970-01-01 and
+  reported "the shared date has not arrived" in a simulation, whatever `sim.World.RealSeconds` was, where the game gave
+  the real date. It now reads `RealSeconds` (0 unless `Simulation.Start(map, realSeconds: ...)` or a later assignment
+  gives one), goes on with the game's time, and reports nothing, for a map whose assembly names `RealTime`. A test
+  that expected the report or 1970 from such a map, or that read `RealTime.Now` to see the date as not shared, now
+  sees the date; a map that names no `RealTime` is unchanged.
 
 ## 0.48.0
 

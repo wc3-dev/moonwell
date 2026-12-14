@@ -47,6 +47,7 @@ namespace Moonwell
             var members = new HashSet<string>(StringComparer.Ordinal);
             ReadReferences(assembly, objectTypes, members);
             Listen(members);
+            ShareDate(members);
 
             var used = Used(assembly, objectTypes);
             var replaced = new HashSet<Type>();
@@ -273,6 +274,24 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// The shared start date, when the map's code names RealTime, as the build's loading step has the map's Main share it
+        /// (Runtime.ShareStartDate): the date arrives here, in the register step, before the game's start, which so does not wait.
+        /// It is the fake's RealSeconds (the start's realSeconds), and a later change of RealSeconds moves it.
+        /// </summary>
+        private static void ShareDate(HashSet<string> members)
+        {
+            if (!members.Contains("RealTime") || FakeWorld.Latest == null)
+            {
+                return;
+            }
+
+            var world = FakeWorld.Latest;
+            Runtime.ShareStartDate();
+            world.SharesDate = true;
+            RealClock.Arrived(world.ClockSeconds());
+        }
+
         /// <summary>The map's declared classes and the classes of Moonwell.Objects it names, with their bases up to the kind base, in name order.</summary>
         private static List<Type> Used(Assembly assembly, List<string> objectTypes)
         {
@@ -327,6 +346,13 @@ namespace Moonwell
             var reader = pe.GetMetadataReader();
             foreach (var handle in reader.TypeReferences)
             {
+                // A type of Moonwell the code names, as the build's ReferencesType reads it: by its name alone, which no "Type.member" entry can equal.
+                var reference = reader.GetTypeReference(handle);
+                if (reader.GetString(reference.Namespace) == "Moonwell")
+                {
+                    members.Add(reader.GetString(reference.Name));
+                }
+
                 var name = NameIn(reader, handle);
                 if (name != null)
                 {

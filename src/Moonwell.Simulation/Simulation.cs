@@ -63,10 +63,12 @@ namespace Moonwell
         /// built yet has none, and they read their base fields. A hero's attributes add no damage or armor. Components given
         /// start in place of the map's own starting components, in list order, each hearing OnGameStart, for a test of a part of
         /// the map its start leaves out; the map's slots, classes and player components stay. An empty list starts none.
+        /// On .NET, a map whose assembly names RealTime has the date shared before its start, as a built map's start does, so that RealTime.Now reads
+        /// realSeconds (seconds since 1970; 0 reads 1970-01-01) from the first OnGameStart on, with no report; sim.World.RealSeconds set later gives the date from then on.
         /// </summary>
-        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null)
+        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null, int realSeconds = 0)
         {
-            return Start(() => map, seed, components);
+            return Start(() => map, seed, components, realSeconds);
         }
 
         /// <summary>
@@ -76,7 +78,7 @@ namespace Moonwell
         /// class its constructor makes or first touches, throws here as it does there; a map made before the call
         /// (<c>Start(new Settings())</c>) is made before the fresh game, when an earlier start's classes may still be registered, and passes.
         /// </summary>
-        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null)
+        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null, int realSeconds = 0)
             where TMap : Map, new()
         {
             return Start(
@@ -89,11 +91,12 @@ namespace Moonwell
                     return new TMap();
                 },
                 seed,
-                components);
+                components,
+                realSeconds);
         }
 
         /// <summary>Starts a game, makes the map on it with the function, and registers the map's classes and starts it.</summary>
-        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components)
+        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components, int realSeconds)
         {
             var simulation = Begin(seed);
             var map = make();
@@ -101,6 +104,7 @@ namespace Moonwell
             ObjectNumbers.UseHeroBonus(map);
 #endif
             Seat(simulation.World, map.StartSlots);
+            simulation.World.RealSeconds = realSeconds;
             simulation.InstallFrames();
             Runtime.InstallSaveFolder(FolderOf(map));
 #if MOONWELL_LUA
