@@ -781,7 +781,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
+            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true, true);
             if (found == null)
             {
                 return;
@@ -1232,7 +1232,7 @@ namespace Moonwell
         }
 
         /// <summary>The nearest living enemy of the unit within a range, centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
-        private unit? Nearest(unit made, float range, float margin, bool acquiring)
+        private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
             var y = YOf(made);
@@ -1250,6 +1250,18 @@ namespace Moonwell
 
                 var slot = UnitSlot(other);
                 if (slot == NeutralPassive || !IsEnemyOf(owner, PlayerAt(slot)))
+                {
+                    continue;
+                }
+
+                // An idle unit of a player never acquires a hostile creep, awake or asleep (seen 12-15); one that walks to a point, or holds, does.
+                if (idle && slot == NeutralAggressive && UnitSlot(made) < NeutralAggressive)
+                {
+                    continue;
+                }
+
+                // Only what an enabled weapon may attack is a target: a candidate that is not is skipped, and does not block a farther one (seen 12-15).
+                if (!MayAttack(made, other))
                 {
                     continue;
                 }

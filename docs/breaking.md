@@ -15,6 +15,17 @@ the notes of each release and from the guide's "since" remarks.
   that sets it now gets the Classic model of 30 of the 38 standard destructables that use the tree textures, with the
   Classic texture files put into the map by the build (32 files, 2,539,008 bytes on the 3.0.1.24371 install); they
   were Reforged on 0.52.0. The Barrens, Northrend, Ruins and Icecrown trees (8 kinds) stay Reforged.
+- **A simulated unit acquires only what its weapons may attack.** An idle unit, an attack-move and a held unit now
+  skip an enemy that no enabled weapon of the unit's type allows, as the game's did in a run of 12-15: a footman no
+  longer takes a gryphon rider or a dragonhawk rider in range, a cannon tower no flyer, a siege engine no footman, a
+  flying machine no footman or farm. A skipped enemy does not block a farther one it may attack. A test that had such
+  a pair fight now sees the pair stand, and attack-move pass: give the unit a weapon that allows the kind
+  (`sim.World.SetWeapon`), or use a pair that may fight. A unit with numbers from `SetNumbers` takes every kind, as
+  before.
+- **An idle unit of a player no longer acquires a hostile creep.** A unit of Neutral Aggressive is skipped by an idle
+  unit of a player, as the game's was, awake or asleep; the creep still acquires the player's unit, and an attack-move
+  or a held unit still takes it. A test that waited for an idle unit to start a fight with a creep must order the
+  attack.
 
 ## 0.52.0
 
