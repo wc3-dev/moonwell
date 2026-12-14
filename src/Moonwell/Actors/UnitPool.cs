@@ -5,7 +5,7 @@ namespace Moonwell
     /// <summary>
     /// The units of [Pooled] classes that have ended, kept hidden to be made again: making a unit costs the game about ten
     /// times what hiding, moving and showing one does (measured 11-08). Unit.Create takes a kept one of its type; the end of
-    /// a living unit of a pooled type, not a hero or an illusion, keeps it (decision 220), unless it is in a transport or carries units (decision 219). What a pool does not reset: abilities added to the unit, its weapons' numbers (<c>Weapon(i).BaseDamage</c> and the rest), its stats and anything else code changed on it; the pool records only the type's life and mana.
+    /// a living unit of a pooled type, not a hero, an illusion or a summoned unit, keeps it (decision 220), unless it is in a transport or carries units (decision 219). What a pool does not reset: abilities added to the unit, its weapons' numbers (<c>Weapon(i).BaseDamage</c> and the rest), its stats and anything else code changed on it; the pool records only the type's life and mana.
     /// </summary>
     internal static class UnitPool
     {
@@ -63,10 +63,10 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Keeps an ending unit instead of removing it, when its type is pooled and it is alive, not a hero and not an illusion: its items (the six slots, and the 3.0 equipment slots and bag) are removed, its buffs taken off, and it is hidden and given to Neutral Passive, so it costs no food. False when it is not kept.</summary>
+        /// <summary>Keeps an ending unit instead of removing it, when its type is pooled and it is alive, not a hero, not an illusion and not a summoned unit (the game takes neither off a unit): its items (the six slots, and the 3.0 equipment slots and bag) are removed, its buffs taken off, and it is hidden and given to Neutral Passive, so it costs no food. False when it is not kept.</summary>
         internal static bool Keep(Unit unit)
         {
-            if (kept == null || !types!.TryGetValue(unit.TypeId, out var made) || made.Length == 0 || unit is Hero || unit.IsIllusion)
+            if (kept == null || !types!.TryGetValue(unit.TypeId, out var made) || made.Length == 0 || unit is Hero || unit.IsIllusion || unit.IsSummoned)
             {
                 return false;
             }

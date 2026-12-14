@@ -9,6 +9,13 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.48.0
+
+- **A summoned unit of a `[Pooled]` class is removed when it ends, not kept.** On 0.47.0 a `Summon<T>` (or a unit given
+  `Expire`) that ended went back to the pool, and the next `Unit.Create<T>()` gave it out still reading `IsSummoned`
+  with its old timed life, which killed it. A map that relied on a summon being reused sees it made new instead; nothing
+  else changes.
+
 ## 0.47.0
 
 - **An MDX light's static `Color` and `AmbColor` are read and written blue, green, red.** The file's two static colour
