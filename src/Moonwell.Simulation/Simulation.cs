@@ -123,6 +123,7 @@ namespace Moonwell
             world.StartPlay(seed);
             world.InstallDamage();
             SimulatedInteractionWorld.Install(world);
+            SimulatedPhysicsWorld.Install(world);
             SimulatedAreaWorld.Install(world);
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();

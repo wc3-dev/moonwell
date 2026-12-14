@@ -361,7 +361,7 @@ public class GuardTests
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
   not follow (an artillery shell), and a stun that a spell gives by its own data (a test gives the buff); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
+  evasion; units placed in World Editor; and the Terrain and Input systems, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
@@ -502,6 +502,11 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
+- **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
+  package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
+  `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
+  placed bridges are not read, so no deck is ground; shadows and looping sounds are drawn and heard nowhere; a unit
+  that walks while a push moves it gets both moves, with no pathing round the push.
 - Every missile moves the same way: `Acceleration` (up to `MaxSpeed`), `Gravity` (`Physics.Gravity` is 800), then the
   move. Set `Speed` or `Velocity`, and `Radius` (16), `Mass`, `Bounciness`, `Friction`, `Duration` or `MaxDistance`, in
   the constructor.
