@@ -51,6 +51,17 @@ namespace Moonwell.Objects.Tests
         }
 
         [Fact]
+        public void a_goblin_merchant_sells_the_eleven_items_of_the_game()
+        {
+            // The generated constructor sets the first eight and adds the rest, so reading only the Set line shows eight.
+            var sells = new Moonwell.Objects.Other.Units.GoblinMerchant().Default.Sells;
+
+            var ids = new[] { "bspd", "cnob", "spro", "pinv", "stwp", "dust", "tret", "prvt", "stel", "pnvl", "shea" };
+            Assert.Equal(11, sells.Count);
+            Assert.All(ids, id => Assert.Contains(sells.Entries, entry => entry is Type type && type.GetCustomAttributes(typeof(StandardAttribute), false).Cast<StandardAttribute>().Any(one => one.Id == id)));
+        }
+
+        [Fact]
         public void a_standard_list_entry_after_a_space_is_its_class()
         {
             // The Hydra's abilities are "Aspo, Aspt": with no build the constructor's list, with one the build's text.
