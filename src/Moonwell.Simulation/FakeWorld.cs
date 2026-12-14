@@ -218,9 +218,6 @@ namespace Moonwell
 
         /// <summary>The level of each unit, 1 until set.</summary>
         private readonly Dictionary<unit, int> levels = new Dictionary<unit, int>();
-
-        /// <summary>The scale of each unit, 1 until set.</summary>
-        private readonly Dictionary<unit, float> scales = new Dictionary<unit, float>();
         private readonly Dictionary<int, float> machineScales = new Dictionary<int, float>();
 
         /// <summary>The fly height of each unit, 0 until set.</summary>
@@ -1789,41 +1786,10 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>The scale of a unit as the game's native reads it (<c>UNIT_RF_SCALING_VALUE</c>): what <see cref="ScaleUnit"/> set, else the machine's own scale of the unit's type (<see cref="SetMachineScale"/>), else the type's declared <c>usca</c>, else 1.</summary>
-        public float ScaleOf(unit unit)
-        {
-            NoteGone(unit);
-            if (vanishedUnits.Contains(unit))
-            {
-                return 0.0f;
-            }
-
-            if (scales.TryGetValue(unit, out var scale))
-            {
-                return scale;
-            }
-
-            var typeId = UnitTypeId(unit);
-            if (machineScales.TryGetValue(typeId, out var own))
-            {
-                return own;
-            }
-
-            return TypeValue(typeId, "usca") is float declared && declared > 0.0f ? declared : 1.0f;
-        }
-
         /// <summary>Makes the game's native read another scale for a unit type than its declared one, for units that were not scaled: what a machine in another graphics mode reads, where the game keeps a type's scale for each mode. The data the map's synced code reads is not changed.</summary>
         public void SetMachineScale(int typeId, float scale)
         {
             machineScales[typeId] = scale;
-        }
-
-        /// <summary>Sets the scale of a unit, and counts the call.</summary>
-        public void ScaleUnit(unit unit, float scale)
-        {
-            NoteGone(unit);
-            ScaleCalls++;
-            scales[unit] = scale;
         }
 
         /// <summary>Sets the name the game gives for an object type, as an ability's.</summary>
@@ -1836,56 +1802,6 @@ namespace Moonwell
         public void SetIcon(int typeId, string icon)
         {
             unitIcons[typeId] = icon;
-        }
-
-        /// <summary>Keeps the four values a unit was tinted with.</summary>
-        public void TintUnit(unit unit, int red, int green, int blue, int alpha)
-        {
-            NoteGone(unit);
-            Tints[unit] = new int[] { red, green, blue, alpha };
-        }
-
-        /// <summary>Keeps the player colour a unit was given.</summary>
-        public void SetUnitTeamColor(unit unit, int color)
-        {
-            NoteGone(unit);
-            TeamColors[unit] = color;
-        }
-
-        /// <summary>Records an animation played by name, or queued.</summary>
-        public void AnimateUnit(unit unit, string name, bool queued)
-        {
-            Animated(unit, (queued ? "queue " : "play ") + name);
-        }
-
-        /// <summary>Records an animation played by index.</summary>
-        public void AnimateUnitByIndex(unit unit, int index)
-        {
-            Animated(unit, "index " + index);
-        }
-
-        /// <summary>Records an animation speed.</summary>
-        public void SetUnitAnimationSpeed(unit unit, float speed)
-        {
-            Animated(unit, "speed " + speed.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        /// <summary>Records a tag added or removed.</summary>
-        public void TagUnitAnimation(unit unit, string tag, bool add)
-        {
-            Animated(unit, (add ? "tag " : "untag ") + tag);
-        }
-
-        private void Animated(unit unit, string what)
-        {
-            NoteGone(unit);
-            if (!UnitAnimations.TryGetValue(unit, out var asked))
-            {
-                asked = new List<string>();
-                UnitAnimations[unit] = asked;
-            }
-
-            asked.Add(what);
         }
 
         /// <summary>The units put away for a pool, in order.</summary>
