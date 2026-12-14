@@ -294,6 +294,26 @@ namespace Moonwell.Testing
             Expect.Equal(22, standing.Strength, "the default's strength is the type's, not a bonus");
         }
 
+        /// <summary>A new hero has 1 skill point (a new Paladin has, seen 10-21) and each level it gains gives one (a Paladin read 5 at level 5 and 10 at level 10, seen 11-02): by SetLevel, by experience, and on points set by hand; a unit that is not a hero has none, and a hero that has gained levels can learn a skill.</summary>
+        public static void SkillPointsFromLevels(FakeWorld world)
+        {
+            var hero = NewHero(world, out var handle);
+            Expect.Equal(1, hero.SkillPoints, "a new hero has one point");
+            hero.SetLevel(5);
+            Expect.Equal(5, hero.SkillPoints, "five at level 5");
+            world.AddExperience(handle, 600, false);
+            Expect.Equal(6, hero.Level, "experience took it to level 6");
+            Expect.Equal(6, hero.SkillPoints, "and gave a point");
+            Expect.True(world.LearnSkill(handle, ObjectTypes.FourCC("A0hl")), "a hero that gained levels learns");
+            Expect.Equal(5, hero.SkillPoints, "and spends one");
+            world.SetSkillPoints(handle, 2);
+            world.LevelHero(handle, 8, false);
+            Expect.Equal(4, hero.SkillPoints, "points set by hand keep what the levels add");
+
+            var other = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Expect.Equal(0, world.SkillPointsOf(other.Handle), "a unit that is not a hero has none");
+        }
+
         /// <summary>SkillPoints reads the game's, and setting it adds or takes the difference.</summary>
         public static void SkillPoints(FakeWorld world)
         {
@@ -342,8 +362,8 @@ namespace Moonwell.Testing
             var hero = NewHero(world, out var handle);
             world.SetStats(handle, 22, 13, 17);
             world.SetStatBonuses(handle, 4, 5, 6);
-            world.SetSkillPoints(handle, 2);
             hero.SetLevel(6);
+            world.SetSkillPoints(handle, 2);
             hero.Experience = 2100;
             Expect.Equal(22, hero.Strength, "strength read");
             Expect.Equal(13, hero.Agility, "agility read");
@@ -402,8 +422,8 @@ namespace Moonwell.Testing
             var hero = NewHero(world, out var handle);
             world.SetStats(handle, 22, 13, 17);
             world.SetStatBonuses(handle, 4, 5, 6);
-            world.SetSkillPoints(handle, 2);
             hero.SetLevel(6);
+            world.SetSkillPoints(handle, 2);
             hero.Experience = 2100;
             Expect.Equal(22, hero.Strength, "strength read");
             Expect.Equal(13, hero.Agility, "agility read");
