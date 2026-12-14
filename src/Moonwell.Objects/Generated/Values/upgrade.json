@@ -1,5 +1,5 @@
 {"fields":[
-{"id":"gar1","type":"string","perLevel":true,"pointer":0,"skin":true,"store":"string"},
+{"id":"gar1","type":"string","perLevel":true,"pointer":0,"skin":true,"store":"string","asset":true},
 {"id":"gba1","type":"float","perLevel":false,"pointer":0,"skin":false,"store":"unreal"},
 {"id":"gba2","type":"float","perLevel":false,"pointer":0,"skin":false,"store":"unreal"},
 {"id":"gba3","type":"float","perLevel":false,"pointer":0,"skin":false,"store":"unreal"},

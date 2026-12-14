@@ -311,6 +311,11 @@ namespace Moonwell
             unitPlay.MissileSpeed = numbers.AttackMissileSpeed;
             unitPlay.LaunchY = numbers.AttackLaunchY;
             unitPlay.RangeBuffer = numbers.AttackRangeBuffer;
+            if (numbers.CollisionSize > 0.0f && !CollisionSizes.ContainsKey(made))
+            {
+                CollisionSizes[made] = numbers.CollisionSize;
+            }
+
             played[made] = unitPlay;
         }
 
@@ -776,7 +781,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, unitPlay.AcquisitionRange * unitPlay.AcquisitionRange);
+            var found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
             if (found == null)
             {
                 return;
@@ -803,7 +808,7 @@ namespace Moonwell
             unit? found = null;
             if (CanAcquire(unitPlay) && !HiddenOrLoaded(made))
             {
-                found = Nearest(made, unitPlay.AcquisitionRange * unitPlay.AcquisitionRange);
+                found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
             }
 
             if (found != null)
@@ -824,7 +829,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, unitPlay.AttackRange * unitPlay.AttackRange + 1.0f);
+            var found = Nearest(made, unitPlay.AttackRange, 1.0f, false);
             if (found != null)
             {
                 Swing(made, unitPlay, found, k);
@@ -908,7 +913,8 @@ namespace Moonwell
             var dx = targetX - x;
             var dy = targetY - y;
             var squared = dx * dx + dy * dy;
-            var range = unitPlay.AttackRange;
+            // A swing starts where the centres are as far apart as the attack range and both collision sizes (seen 12-14, melee and ranged alike).
+            var range = unitPlay.AttackRange + CollisionSizeOf(made) + CollisionSizeOf(target);
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
             if (squared <= range * range + 1.0f)
             {
@@ -1157,14 +1163,15 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a squared distance, centre to centre, among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
-        private unit? Nearest(unit made, float reachSquared)
+        /// <summary>The nearest living enemy of the unit within a range, centre to centre (an acquiring unit's range gets both collision sizes added and needs the enemy visible to its owner; a hold position's has neither), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        private unit? Nearest(unit made, float range, float margin, bool acquiring)
         {
             var x = XOf(made);
             var y = YOf(made);
             var owner = PlayerAt(UnitSlot(made));
             unit? nearest = null;
             var nearestSquared = 0.0f;
+            var size = acquiring ? CollisionSizeOf(made) : 0.0f;
             for (var i = 0; i < madeUnits.Count; i++)
             {
                 var other = madeUnits[i];
@@ -1179,10 +1186,17 @@ namespace Moonwell
                     continue;
                 }
 
+                // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14).
+                var reach = acquiring ? range + size + CollisionSizeOf(other) : range;
+                if (acquiring && !Dummies.Sees(owner, other))
+                {
+                    continue;
+                }
+
                 var dx = XOf(other) - x;
                 var dy = YOf(other) - y;
                 var squared = dx * dx + dy * dy;
-                if (squared <= reachSquared && (nearest == null || squared < nearestSquared))
+                if (squared <= reach * reach + margin && (nearest == null || squared < nearestSquared))
                 {
                     nearest = other;
                     nearestSquared = squared;

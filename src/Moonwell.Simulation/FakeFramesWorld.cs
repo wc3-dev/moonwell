@@ -378,6 +378,25 @@ namespace Moonwell
         /// <summary>How many children the game's frames have, by name, for those that have any; their children are made at the first ask, named "name child i".</summary>
         public Dictionary<string, int> GameChildCounts = new Dictionary<string, int> { ["ConsoleUI"] = 6, ["SimpleInfoPanelUnitDetail"] = 14, ["origin 0 0"] = 15, ["origin 0 0 child 12"] = 2, ["origin 0 0 child 12 child 1"] = 4 };
 
+        private int madeGameChildren;
+
+        /// <summary>
+        /// Adds a child to a game frame, by its name, as the game makes them later (seen 12-14: a command button's children come at the
+        /// first cooldown, at the front or at the back): a square of that side, 0 for the zero-size ones, which read hidden unless told.
+        /// </summary>
+        public framehandle AddGameChild(string parent, float side, bool atFront, bool shown)
+        {
+            var under = Game(parent);
+            madeGameChildren++;
+            var child = Game(parent + " made " + madeGameChildren);
+            child.Parent = under;
+            child.Width = side;
+            child.Height = side;
+            child.Shown = shown;
+            under.Children.Insert(atFront ? 0 : under.Children.Count, child);
+            return handles[child];
+        }
+
         /// <summary>Gives a game frame children up to a count, each a game frame of its own.</summary>
         private void GameChildren(FakeFrame fake, int count)
         {

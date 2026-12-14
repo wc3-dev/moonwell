@@ -239,6 +239,27 @@ StartHidden = true;                                            // black screen a
   warmer and the units bluer than under the stock lights, and the post processing override visibly brightened the picture.
   A `LightEnvironment` in the map class overrides both custom lights, these too: `ApplyCustomLight` notes the models and
   returns before it keeps them, so `main` calls `SetDayNightModels` with the tileset's two.
+
+  What pictures showed of custom lights (seen 12-14, hidden pictures of 1900 by 1013 with the time of day fixed). Of
+  the two models a map gives the game, the terrain model moves the ground and the unit model moves buildings and units
+  (in both graphics modes); the unit light does not reach the ground. A model a map supplies is used as it is in both
+  modes, while the game's own tileset path resolves to a different file in Reforged graphics: the HD tier's terrain
+  model has two lights (a key light with intensity keys 0.56 to 1.22 and a rim light, ambient -0.03 and 0) where the
+  classic one has one light (intensity 1.3, ambient 0.2). So a custom pair made from the classic models, as the Light
+  Editor's own presets are, draws the ground about 4 % lighter in Reforged graphics than the game's stock lights, and
+  exactly as the stock ones in classic graphics; a map that wants Reforged's stock look starts from the HD tier's
+  models. Custom lights take effect in classic graphics too (a strong pair: ground blue only, buildings red only).
+
+  What pictures showed of post processing (seen 12-14, Reforged graphics, the same pictures): a
+  `war3mapPostProcessing.txt` at the game's defaults changes nothing. Exposure
+  (`PostProcessingSettings.Tonemap.Enabled` on and `PostProcessingSettings.Tonemap.Exposure` 1.5) brightens the whole
+  picture (the ground's red went from 107 to 155 at dusk); an exposure value without the tonemap enabled changes
+  nothing. Bloom at its defaults (`PostProcessingSettings.Bloom.Enabled` on) brightens only lit doodads, slightly;
+  strong bloom (`PostProcessingSettings.Bloom.BloomIntensity` 2.5 and `PostProcessingSettings.Bloom.BloomThreshold`
+  0.3) also brightens a lit wall by about 12 % and never the ground. Ambient occlusion off
+  (`PostProcessingSettings.Assao.Enabled` off) shows no change in an open scene; strong
+  (`PostProcessingSettings.Assao.ShadowMultiplier` 3 and `PostProcessingSettings.Assao.Radius` 120) darkens the
+  surroundings of objects by 6 to 11 %. In classic graphics the file changes nothing at all.
 - **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's
   doodad window has a Lights tab: each doodad holds its lights in `war3map.doo` (version 13), and the build copies the file
   as it is, writes it back with them when `moonwell resize` or `moonwell import --terrain` with `--doodads` changes it, and
@@ -247,8 +268,9 @@ StartHidden = true;                                            // black screen a
   holds; the other numbers are as stored, and a colour is stored as the bytes blue, green, red, alpha. The Post Processing
   window saves `war3mapPostProcessing.txt` in the map's root, which the build copies unchanged and `moonwell import` takes
   out of an old map's archive; as seen in one map the editor writes only the values that differ from the game's own
-  `PostProcessingConfig.txt`. The build reads neither for its own use, and how either looks in the game has not been
-  checked. `Moonwell.MapFiles` has `PostProcessingFile` to read and write the text file.
+  `PostProcessingConfig.txt`. The build reads neither for its own use; how the doodad lights look in the game has not
+  been checked, and what the post processing file does is told above. `Moonwell.MapFiles` has `PostProcessingFile` to
+  read and write the text file.
 - **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
   `NewSoundEnvironment`.
 - **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
@@ -312,24 +334,40 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
-- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
-  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
-  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
-  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
-  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
-  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
-  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
-  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
-  written. A path the game's Classic storage does not hold (seven in the data: `tomeBlue.mdl` and others) is left out, so the
-  asset check has nothing false to report; with no game install found the build writes every path and says so. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
-  icons (a unit's, ability's or item's button art keeps the file the mode gives it), and the effect lists of abilities
-  (`EfctID`, which hold effect ids, not paths). A path a class sets itself, or a value with a storage in front of it,
-  keeps exactly the path it was given, so a model path wants `war3.w3mod:` written by hand to read the Classic file;
-  whether the game honors the prefix on an icon has not been checked. Whether the game reads
-  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
-  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
-  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
-  looked at.
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build
+  write the Classic model and icon of the game's own objects: every standard unit, hero, ability, buff, item,
+  destructable, doodad and upgrade gets, in the map's object files, each model field (a unit's model, portrait,
+  missile, special and target art; an ability's or buff's caster, target, missile, special, effect and area art; an
+  item's, destructable's or doodad's model) and, since 0.51.0, each icon field (a unit's `Icon`, `IconScoreScreen`
+  and `CasterUpgradeArt`; an ability's `Icon`, `IconTurnOff` and `IconResearch`; a buff's, an item's and an
+  upgrade's `Icon`) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes
+  read the Classic file. A list of paths takes the prefix on each, and an upgrade's icon is written for each of its
+  levels. The same goes for each object of the map based on a standard one, declared or kept from World Editor's
+  files, for each model and icon it does not set; one a class sets, and a value that already has a storage in front
+  of it, stay as they are. Where the Definitive Edition's tables name another file than Classic's (337 units, among
+  them Cenarius, whose Classic model is the Keeper of the Grove's; 5 units, 4 abilities and 2 items with another
+  icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
+  check has nothing false to report; with no game install found the build writes every path and says so. On the
+  3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
+  models, 75 destructable models, 66 unit models, 329 item models and 341 doodad models (for most of the doodads the
+  Classic files are numbered, `Obelisk0.mdx`, and the data's path has no number), and writes 4,045 model paths of
+  the kinds of 0.50.0, 3,905 icons and 430 doodad models. The build log says how many paths it wrote. It needs the
+  map to use `Moonwell.Objects`. Seen in the game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden
+  pictures of each prefixed object beside the stock one and beside the same object in classic graphics): the prefix
+  in front of the stock path gives the Classic art for a unit's icon (the hero bar and the group panel), an
+  ability's icon on the command card, an item's icon in the inventory and a doodad's model (a custom doodad type
+  placed in the map); the icons of a prefixed object differed from the classic picture by 1.6 to 2.8 (mean absolute
+  difference of the icon's pixels), the stock ones by 11 to 20. An asset that is one file for both tiers (the torch
+  doodad `TorchHuman`) looks the same with the prefix. Taken alike and not seen: a buff's and an upgrade's icon, an
+  ability's turn-off and research icon, the score-screen icon, and a doodad that has variations, which the build
+  leaves out when its path has no file of its own. Not seen either: the disabled (`DISBTN`) icon, which the game
+  derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
+  paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
+  a storage in front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written
+  by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension
+  (the units' own), or before each path of a list, and whether a new object keeps its base's value as a map's own is
+  not checked in the game. The prefix is the form a map has used by hand
+  (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
 

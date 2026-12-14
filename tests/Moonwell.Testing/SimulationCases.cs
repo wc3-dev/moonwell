@@ -184,6 +184,15 @@ namespace Moonwell.Testing
             return Unit.Create(typeId, owner, x, y, Game.Instance);
         }
 
+        /// <summary>Gives units collision size 0, so that the ranges of their fights are centre to centre as these cases count them: the play adds both collision sizes to a range (seen 12-14).</summary>
+        public static void NoSizes(Simulation sim, params Unit[] units)
+        {
+            foreach (var unit in units)
+            {
+                sim.World.CollisionSizes[unit.Handle] = 0.0f;
+            }
+        }
+
         /// <summary>A walker: 270 a second, no attack.</summary>
         private static UnitNumbers WalkerNumbers()
         {
@@ -514,6 +523,7 @@ namespace Moonwell.Testing
             var target = Make(Target, Player.Two, 400.0f, 0.0f);
             var killer = attacker.Add(new CreditEars());
             var dying = target.Add(new CreditEars());
+            NoSizes(sim, attacker, target);
             attacker.OrderOn("attack", target); // stamped 1, ready at 9
             // It chases 6 a step (300 / 50) from step 9: 400 - 6 x 45 = 130 away at step 53, then max(128, 124) = 128 at 54.
             Steps(sim, 54);
@@ -628,6 +638,7 @@ namespace Moonwell.Testing
             var far = Make(Target, Player.Two, -600.0f, 0.0f);
             var ally = Make(Target, Player.Three, 0.0f, 100.0f);
             var passive = Make(Target, Player.NeutralPassive, 0.0f, -50.0f);
+            NoSizes(sim, guard, near, far, ally, passive);
             // Step 1: the nearest enemy within 500 is near (400); the ally (100), Neutral Passive (50) and far (600) are not.
             Steps(sim, 1);
             Expect.Equal("attack", guard.CurrentOrder, "it acquires near");
@@ -654,6 +665,7 @@ namespace Moonwell.Testing
             sim.SetNumbers(Target, new UnitNumbers { Life = 120.0f, MoveSpeed = 200.0f });
             var raider = Make(Attacker, Player.One, 0.0f, 0.0f);
             var foe = Make(Target, Player.Two, 610.0f, 0.0f);
+            NoSizes(sim, raider, foe);
             // Ready at 9. A walk of 764 is ceil(764 x 50 / 300) = ceil(127.33) = 128 steps of 5.96875 (exact in floats):
             // 304.41 at step 59 (51 steps), 305.59 from the foe; 310.375 at step 60 (52 steps), 299.625 from it, within 300.
             raider.OrderAt("attack", 764.0f, 0.0f);
@@ -842,6 +854,7 @@ namespace Moonwell.Testing
             var follower = Make(Attacker, Player.One, 0.0f, 1000.0f);
             var friend = Make(Target, Player.One, 0.0f, 1250.0f);
             var walker = Make(Attacker, Player.One, 0.0f, 2000.0f);
+            NoSizes(sim, hunter, enemy);
             hunter.OrderOn("smart", enemy); // each stamped 1, ready at 9
             follower.OrderOn("smart", friend);
             friend.PlaceAt(500.0f, 1250.0f); // the friend leaves; the follower walks to where it stood

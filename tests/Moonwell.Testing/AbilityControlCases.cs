@@ -353,6 +353,7 @@ namespace Moonwell.Testing
             var attacker = Unit.Create(type, Player.One, 0.0f, 0.0f, Game.Instance);
             var target = Unit.Create(dummy, Player.Two, 400.0f, 0.0f, Game.Instance);
             attacker.Modify(Stat.AttackRange, 200.0f, heldBy: attacker);
+            SimulationCases.NoSizes(sim, attacker, target);
             attacker.OrderOn("attack", target);
             sim.Run(2.0f);
             Expect.Near(100.0f, attacker.X, "it stopped 300 from the target");
@@ -360,6 +361,7 @@ namespace Moonwell.Testing
 
             var guard = Unit.Create(type, Player.One, 0.0f, 2000.0f, Game.Instance);
             var near = Unit.Create(dummy, Player.Two, 300.0f, 2000.0f, Game.Instance);
+            SimulationCases.NoSizes(sim, guard, near);
             sim.Run(2.0f);
             Expect.Near(100.0f, near.Life, "an enemy 300 away is past its acquisition range");
             guard.Modify(Stat.AttackRange, 300.0f, heldBy: guard);

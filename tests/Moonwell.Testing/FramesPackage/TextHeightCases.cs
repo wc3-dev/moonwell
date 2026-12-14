@@ -462,5 +462,50 @@ namespace Moonwell.Testing
                 Expect.Near(KernCounts[i + 2], sum, "the kerning of all pairs at " + KernCounts[i] + " pixels");
             }
         }
+
+        /// <summary>
+        /// Readings of the eight sizes kerning was first read at on 12-14 (31, 41, 54, 55, 58, 59, 62 and 65 pixels; the readings here are of 31 to 62; probe p051b, three windows, every reading the same in all): the pair, the size in pixels, the kerning the game drew in whole pixels,
+        /// and the kerning 0.50.0's fitted data gave (a pixel off in each).
+        /// </summary>
+        private static readonly string[] NewSizePairs = { "y,", "ys", "fe", "17", "NG", "Po", "11", "KT", "-Y", "TA", "Zy", "Ta", "Aw", "Wu", "Ye", "ge", "Fj", "V-", "te", "16" };
+
+        private static readonly int[] NewSizeReadings =
+        {
+            31, -2, -1,
+            31, 0, -1,
+            31, -1, 0,
+            41, -6, -5,
+            41, -1, 0,
+            41, -2, -1,
+            54, -8, -7,
+            54, -1, 0,
+            55, -4, -3,
+            55, -2, -3,
+            55, -3, -2,
+            58, -5, -4,
+            58, -3, -2,
+            59, -1, -2,
+            59, -5, -4,
+            59, -2, -1,
+            62, -1, 0,
+            62, -2, -1,
+            62, 0, -1,
+            62, -5, -6,
+        };
+
+        /// <summary>The pairs the game kerned differently at the eight sizes read on 12-14 than the data fitted before: each at its size is now the pixels the game drew (it was a pixel off before).</summary>
+        public static void GameKerningAtNewSizes(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var i = 0; i < NewSizePairs.Length; i++)
+            {
+                var first = (int)NewSizePairs[i][0];
+                var second = (int)NewSizePairs[i][1];
+                var size = NewSizeReadings[(i * 3)];
+                var drew = NewSizeReadings[(i * 3) + 1];
+                var was = NewSizeReadings[(i * 3) + 2];
+                Expect.Near((float)drew, TextMetrics.PairKerning(first, second, size), "the pair " + NewSizePairs[i] + " at " + size + " pixels: the game drew " + drew + ", the old data gave " + was);
+            }
+        }
     }
 }

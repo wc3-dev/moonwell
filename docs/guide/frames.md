@@ -146,6 +146,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
+  A text is laid out at the scaled size, as the game does it (seen 12-14: a frame's `BlzFrameSetScale` at 0.5, 1.5 and
+  2 gave the widths of the text at the scaled pixel size, to 9 digits, and `Label.Measure` of a scaled label agrees
+  with them).
   The game has no outline for text, so `Outline` draws what a map draws by hand: eight copies of the text in the outline's
   colour, each moved 0.001 of the game's units to one side, under the text itself. The copies are children of the label,
   so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
@@ -155,7 +158,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room, and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
+  room and keep a pair's kerning across them (since 0.51.0, seen 12-14: `A|cffff0000V|r` is as wide as `AV`), and
+  `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
   line, and when one passes `maxWidth` the line breaks at the last space on it, so a word only fits with the space after
   it, and the spaces after that break are left off the next line (no new line when nothing is left). A line with no space
   to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
@@ -173,8 +177,16 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   letter has a width in thousandths of the em (the font's own widths, a table of 95 whole numbers but for `@`, 888.98), and advances by that times the size,
   rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
   sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
-  advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 66 pixels: AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths, in steps of half a thousandth, to the first letter's before it rounds; 331 of them fit all 53 sizes measured with one value, and 18 have readings (37 of 18,497) that need a value of their own, the pair `11` most.
+  advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 64 pixels:
+  AV, To, `r.`, the digits 1 and 7 beside others among them) is drawn closer by the font's own value for the pair, in
+  thousandths of the em (the font's kern table, `FRIZQT__.TTF`, read in the game as a file): that value times the size
+  in pixels, in sixty-fourths of a pixel, cut toward zero, is taken off the first letter's advance in sixty-fourths
+  before that is rounded up to a whole pixel. That reproduces the pixel kerning the game drew for each of the 9,025
+  pairs at each of the 59 sizes from 6 to 64 pixels (every size was read, 12-13 and 12-14; 532,475 pair-sizes), to the
+  pixel, except for the pair `11`, which kerns a pixel or two less than the font says and keeps its readings; the
+  font's 66 pairs that loosen a pair (`TV`, `fl`, `rv`) the game draws as no kerning. A pair's value acts alone at
+  every size and the same rule is taken for sizes above 64 (the 64-pixel kerning scaled): at 67, 69 and 70 pixels
+  (window heights 1000, 1040 and 1057, seen 12-14) the game's widths equal it, and above 70 it is taken alike.
   The game drew the same text in Reforged and in classic graphics (the 59 lines of `p44-text-heights` at the 1013 window, none differing). The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
@@ -198,13 +210,52 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   (1057 was seen too, in a window the system clamped; its widths are pinned in the tests.) The ten texts are those the probe
   measured: short, long, with the digits 1 and 7, with kerned pairs, a colour code and spaces.
 
-  Not measured: the kerning at the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels (53 of the sizes from 6 to 66 were: a pair's value is
-  the middle of the half thousandths that fit, 1.6 thousandths wide on average, so at a size not measured 10 to 30 of the 349 pairs can be a
-  pixel off; a pair that kerns at none of the 53 is taken as not kerning), the pair `11` (15 sizes have a value of their own and the
-  rest follow its thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98
-  thousandths, taken as 889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a half),
-  other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
-  reading for every window), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
+  Characters beyond ASCII (since 0.51.0, seen 12-14: 241 characters, each alone at 40 and 64 pixels): the game's font
+  is the Windows-1252 set (`FRIZQT__.TTF`, whose 95 ASCII advances and 120 others are the ones measured). Every
+  character of U+00A0 to U+00FF has a glyph, an accented letter exactly its base letter's width (`å` as `a`, `É` as
+  `E`) and `Æ`, `ß`, `£`, `Ø`, `½` and the others a width of their own. Of U+0100 to U+017F only `ı Ł ł Œ œ Š š Ÿ Ž ž`
+  have one, and of the marks `– — ‘ ’ “ ” „ … • ‹ › ™ † ‡`. The other 121 characters measured (the rest of Latin
+  Extended-A, the euro sign, the primes) have no glyph, nor does any character the font file lacks (Cyrillic, CJK,
+  emoji): the game draws nothing for them, a map that shows such text sees nothing, and `Measure` gives them no width
+  and no advance, so a text takes the room of the characters it has glyphs for. A letter is a character on both sides:
+  UTF-16 on .NET, the UTF-8 bytes of the game's Lua in the game, so a text measures alike in a test and in the game
+  (0.50.0 counted each byte in the game: `å` was 44 pixels at 40 there and 22 in a test, where the game draws 22),
+  wraps and is cut between characters, and `TextMetrics.Register` takes the characters of its `letters` the same way.
+  Kerning of the pairs with an accented letter is the font's own, pair by pair, not a rule of the accent: the game
+  kerns `ÒT`, `ÓV`, `ÕY`, `ÖT`, `ÚM`, `ÜM`, `ÅV`, `ÀV`, `ÄW` as `OT`, `OV` and the rest but not `ÔW`, `ÙN`, `ÛR`,
+  `ÝA`, `ŠT`, `ŽY`, `ÇO` or `ÑA`; `àv`, `áy`, `év`, `öy` and `åv` kern and `ôv`, `ýo`, `ÿo`, `ñy` and `ãw` do not;
+  `gå`, `rö`, `wá`, `TÓ` and `VÄ` keep the kerning of their base pairs, and `Tö`, `Té`, `Yé`, `Aÿ` and `AÝ` lose it.
+  Moonwell takes the pairs from the font's kern table, which the game's ASCII kerning below agrees with (all 349 pairs
+  are in the table, and the 66 pairs it loosens the game draws none of), 532 pairs with a letter beyond ASCII, 507 of
+  them with a measured one, checked against the 70 lines the first rule got wrong (all of them now agree with the game
+  at 40 and 64 pixels, and `Smörgåsbord` too). A pair's value is the font's own, in thousandths of the em, whole, and
+  it acts alone at every size: the game's per-size readings that the ASCII pairs have (below) are not known for these.
+  Of the 532 pairs with a letter beyond ASCII, about 75 are seen (40 more were drawn at 40 and 64 pixels, 12-14, with
+  the accented letter first, second or both, and 10 accented pairs the font has no entry for are drawn as the plain
+  sum, all as taken); the rest are taken from the same table. The font's pairs `Up`, `qu` and `w;`, under a pixel,
+  show no kerning at 40 and 64, and thirteen candidates for a loosened pair (`TV`, `fl`, `rv`, `VT`, `ff`, `fi`, `rn`,
+  `vr`, `TT`, `AA`, `ll`, `ii` and `rr`) are never drawn wider than the plain sum. The 37 glyphs of the font file that
+  none of the 241 characters was (U+0192, U+02C6, U+02C7, U+02C9, U+02D8 to U+02DD, U+0394, U+03A9, U+03BC,
+  U+03C0, U+2010, U+201A, U+2030, U+2044, U+2126, U+2202, U+2206, U+220F, U+2211, U+2212, U+2219, U+221A, U+221E,
+  U+222B, U+2248, U+2260, U+2264, U+2265, U+22F2, U+25CA and U+F000 to U+F002) were measured alone and between two
+  letters at 40 and 64 pixels (12-14), and each is the font file's advance (the largest difference is 0.03 pixel), as
+  all 215 measured advances are. Not measured: those per-size readings of accented pairs, at sizes other than 40 and
+  64; which pairs the font loosens beyond the thirteen tried.
+  A character
+  with no glyph is skipped as if it were not there when a letter looks for the letter it kerns with, as a colour code
+  is (`A` and `V` around U+0085 are as wide as `AV`, seen for U+0080, U+0085 and U+009F), and a tab is one: it has no
+  width and does not break a pair (`a` tab `b` is as wide as `ab`, `A` tab `V` as `AV`, seen 12-14). U+0001, U+0007,
+  U+000B, U+001F, U+007F and a carriage return are the same (seen 12-14: width 0, the kerning of the letters around
+  them kept), and so is an emoji between two kerning letters. The other control characters (0 to 31 and 127, the
+  newline and `|n` aside, which end the line) are taken alike, as the font has no glyph for any of them; they were
+  not measured.
+  The kerning was read at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels only
+  since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning times
+  65/64). Not measured: the pair `11` follows no value (its readings at the 59 sizes are kept), `1l` and `l1` (a pixel
+  wider at every size: the only two pairs that the font's table does not have), `@` (888.98 thousandths, taken as
+  889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a
+  half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no
+  rounding and one reading for every window), sizes above 70 pixels. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.
