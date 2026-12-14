@@ -32,7 +32,7 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 A map whose code names `Keyboard` or `IKeyWatch` hears every key of each person playing, with any modifiers, as synced
 events; the registrations (about 6,000 for each person) are made only for such a map, while it loads.
 
-```csharp
+```csharp compile
 public sealed class Dash : PlayerComponent, IKeyWatch // write only the reactions needed
 {
     public void OnKeyPressed(Keyboard keyboard, Key key)
@@ -62,7 +62,7 @@ images, buttons and the other controls on each player's screen. A frame is made 
 when it ends, or to another frame, which ends it with itself. It is added once: adding it again, to the screen or to a
 frame, is refused and reported.
 
-```csharp
+```csharp compile
 public sealed class Hud : GameComponent
 {
     public override void OnGameStart()
@@ -131,8 +131,12 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   edge lies on it. `Inset` (since 0.38.0) is the border's width for the panel's `Template`: 0.024 for the window,
   0 for an empty template, 0.01 for the slim look; a map's own template reads 0.024 unless it sets `Inset`. Place
   children from it: `Offset = new Vector2(panel.Inset, -panel.Inset)` from the top left. `Slim = true` (since 0.38.0,
-  or `Template = Panel.SlimTemplate`) gives a thin border from the same art as the window, made smaller. The game makes a
-  frame from its template (seen 12-11); how it looks and whether 0.01 clears it are not checked in the game. `Label` shows `Text` in the game's font, set where its
+  or `Template = Panel.SlimTemplate`) gives a thin border from the same art as the window, made smaller. The game
+  makes a frame from its template (seen 12-11); seen in the game 12-14 (both graphics modes, 1900 by 1013): the window
+  look's border is 22 to 24 px from the outer edge to the inside of the gold line (about 0.013 to 0.015) and a text at
+  its `Inset` of 0.024 starts about 14 px clear of it; the slim border is 6 to 8 px (5 to 7 in Reforged), three to
+  four times thinner, unbroken at all four corners, and a text at its `Inset` of 0.01 (16.9 px) starts about 10 to 12
+  px clear of the border's inner edge, so 0.01 clears it. `Label` shows `Text` in the game's font, set where its
   `Alignment` says (a `FramePoint`: `Left` for the middle of the left edge; `TopLeft` unless set). `Size` sets the
   text's height in the units `Screen.DesignHeight` sets (12 is the game's own at 768), `Font` a `.ttf` in the map's
   assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow and `Outline` a colour
@@ -405,8 +409,15 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
   places it again, as nothing can ask the game for a frame's points. The game does not place a minimap moved with `Fill`
   by itself (seen 12-13: a black box with a stray dot), so the minimap is given points of its own, its bottom left at
-  0.0097 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
-  (not checked in other windows). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
+  0.009375 across and 0.006875 up in the 4:3 area, as the game's `MiniMapFrame.fdf` says (since 0.50.0; 0.0097 and
+  0.0070 before, measured from a picture). A command button is 0.039 square at 0.0434 across and 0.044 down from the
+  next, an item button 0.03125 square at 0.04 across and 0.0382 down, as `CommandBar.fdf` and `InventoryBar.fdf`
+  say. The files give no place for the command bar and the inventory bar (the engine places them: `SetAllPoints`),
+  so the first button's corner of each is measured, against a difference picture of a reset HUD and the game's own, at
+  1900 by 1013 in both graphics modes and at 1280 by 720 (seen 12-14), within a pixel; the minimap is exact (0 pixels
+  differ in all three runs).
+  Not checked in a window wider than 16:9 or with another race's HUD (the files hold one set for every race and for
+  both graphics modes). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
   does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
   That the game places a piece it is let place again, and when, is not checked in the game.
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
@@ -433,7 +444,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   relabelled one shows its label in plain yellow, with no letter marked, though its hotkey still works. Not seen yet:
   whether the game puts a button back in a game with several players, and what a load does to them.
 
-  ```csharp
+  ```csharp compile
   foreach (var player in Player.Users) { player.GameUi().Menu.SaveGame.Enabled = false; }   // the map saves in its own way
   ```
   `ChatBox` is the game's chat box, the edit box a player types a chat line into, read only: `Text` is what the player

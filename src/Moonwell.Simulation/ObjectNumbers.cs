@@ -110,6 +110,8 @@ namespace Moonwell
                 SecondDamageSides = Convert.ToInt32(Value(declared, "Attack2DamageSides")),
                 SecondAttackCooldown = Convert.ToSingle(Value(declared, "Attack2Cooldown")),
                 SecondAttackRange = Convert.ToSingle(Value(declared, "Attack2Range")),
+                CastPoint = Convert.ToSingle(Value(declared, "AnimationCastPoint")),
+                CastBackswing = Convert.ToSingle(Value(declared, "AnimationCastBackswing")),
                 Mana = Convert.ToSingle(Value(declared, "Mana")),
                 MaxMana = Convert.ToSingle(Value(declared, "MaxMana")),
                 Food = Convert.ToInt32(Value(declared, "Food")),
@@ -123,6 +125,8 @@ namespace Moonwell
                 },
                 TargetedAs = TargetsOf(Value(declared, "TargetedAs")),
                 Flies = Value(declared, "Type") is { } move && move.GetType().IsEnum && move.ToString() == "Fly",
+                HeroSpells = HeroSpellsOf(declared),
+                Amphibious = Value(declared, "Type") is { } amphibian && amphibian.GetType().IsEnum && amphibian.ToString() == "Amphibious",
                 FlyHeight = Convert.ToSingle(Value(declared, "FlyHeight") ?? 0.0f),
                 AttacksEnabled = Convert.ToInt32(Value(declared, "AttacksEnabled") ?? 0),
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },
@@ -130,6 +134,34 @@ namespace Moonwell
             };
             ReadAttackTiming(declared, numbers);
             return numbers;
+        }
+
+        /// <summary>A hero type's hero spells, each as { ability id, levels, required hero level, level skip } read from the spell's object data; null for a type with no hero abilities list (no hero) and when a spell's data is not found.</summary>
+        private static int[][]? HeroSpellsOf(object declared)
+        {
+            var list = Value(declared, "HeroAbilities");
+            if (list == null)
+            {
+                return null;
+            }
+
+            var ids = IdsOf(list);
+            var spells = new int[ids.Length][];
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var spell = AbilityObject(ids[i]);
+                if (spell == null)
+                {
+                    return null;
+                }
+
+                spells[i] = new[]
+                {
+                    ids[i], Math.Max(1, Convert.ToInt32(Value(spell, "LevelCount"))), Convert.ToInt32(Value(spell, "RequiredLevel")), Convert.ToInt32(Value(spell, "LevelSkipRequirement")),
+                };
+            }
+
+            return spells;
         }
 
         /// <summary>The first attack's damage point, missile and range buffer, read in this one place. A normal weapon (a melee hit) and an instant one have no flight, whatever speed the data reads for them (the footman's missile speed reads 1500 in the game, the rifleman's hit came at its damage point, seen 12-13).</summary>
@@ -312,6 +344,13 @@ namespace Moonwell
             var declared = DeclaredItem(typeId);
             var charges = declared == null ? null : Value(declared, "Charges");
             return charges == null ? null : Convert.ToInt32(charges);
+        }
+
+        /// <summary>The ids of the abilities an item type gives, in the order its object data lists them, read as ChargesOf reads; none for a type with no object data.</summary>
+        internal static int[] AbilitiesOfItem(int typeId)
+        {
+            var declared = DeclaredItem(typeId);
+            return declared == null ? Array.Empty<int>() : IdsOf(Value(declared, "Abilities"));
         }
 
         /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>

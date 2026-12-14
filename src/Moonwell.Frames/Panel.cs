@@ -21,13 +21,13 @@ namespace Moonwell
             Template = "EscMenuBackdrop";
         }
 
-        /// <summary>The template of the slim look, a thin border from the Kit's Human window art, written into every map that uses the frames package: <c>new Panel { Template = Panel.SlimTemplate }</c>, or Slim (since 0.38.0). Not checked in the game.</summary>
+        /// <summary>The template of the slim look, a thin border from the Kit's Human window art, written into every map that uses the frames package: <c>new Panel { Template = Panel.SlimTemplate }</c>, or Slim (since 0.38.0). Seen in the game 12-14 (both graphics modes, 1900 by 1013): the border is 6 to 8 px (5 to 7 in Reforged), three to four times thinner than the window's 22 to 24 px, and unbroken at all four corners.</summary>
         public const string SlimTemplate = "MoonwellSlimBackdrop";
 
         /// <summary>The border width of EscMenuBackdrop, 0.024 (0.008 from the edge is covered, 0.024 clear, seen 10-14).</summary>
         public const float WindowInset = 0.024f;
 
-        /// <summary>The border width of SlimTemplate, about 0.01 (not checked in the game).</summary>
+        /// <summary>The border width of SlimTemplate, about 0.01 (seen in the game 12-14: a text at this inset starts about 10 to 12 px clear of the border's inner edge, so it clears it).</summary>
         public const float SlimInset = 0.01f;
 
         internal float? inset;

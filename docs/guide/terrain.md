@@ -573,7 +573,7 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
     them). Several roads between two places are several lanes; read each one's own.
   - A unit is sent along a route a point at a time, the next order when it is near the point it was sent to:
 
-    ```csharp
+    ```csharp compile
     public sealed class FollowRoute : UnitComponent   // creep.Add(new FollowRoute(top.Toward(east)))
     {
         private readonly Route route;

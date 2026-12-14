@@ -73,6 +73,11 @@ hero.AbilityOf<Execute>().ResetCooldown();
   names, those of its object files and every standard ability, so one a unit has only through `LiveAbilities` answers
   too. The standard ones cost about 9 to 13 KB of the map's script, before the map's compression. Another ability
   answers false, and a development build reports it.
+- A spell whose class sets no `TargetsAllowed` gets the game's default list, and that list refuses an invulnerable
+  unit: an order on one answers false and fires no event, while an enemy, a friendly unit and the caster itself are
+  taken (seen 12-14, a Channel class with no `TargetsAllowed`, and Storm Bolt). Include `Targets.Invulnerable` in
+  `TargetsAllowed` and the unit is taken. A Channel of `ChannelType.UnitOrPointTarget` ordered on an invulnerable
+  unit takes the order and casts at the unit's point, with no target unit in its events (seen 12-14).
 - `unit.LiveAbilities` is the abilities the unit has in the game now, not the ones its type starts with, as the same objects `AbilityOf` gives, in the game's
   order. It is a new list each read, so a loop may add or remove abilities. Moonwell's own helper abilities are not in
   it: the three bonus abilities the stats use, a buff's carrier and its game buff, and the game buffs a buff class of
@@ -148,7 +153,7 @@ Player.NeutralAggressive.CastAt<Human.Abilities.FlameStrike>(x, y, Game.Instance
   shows it for a moment as the spell lands. An invisible target is refused, as for any caster.
 - A spell that needs research the player lacks is refused, and a development build says which; a copy without the
   requirement casts:
-  ```csharp
+  ```csharp compile
   [ObjectId("A0P1")]
   public sealed class DummyPolymorph : Human.Abilities.Polymorph
   {
@@ -475,7 +480,7 @@ Moonwell (the template's `.csproj` has the line, commented). The build starts it
 types, and a map that does not carries none of its code. Its reactions come through interfaces, which a unit's class,
 its components and buffs implement, writing only the methods they need as public methods:
 
-```csharp
+```csharp compile
 public sealed class Shield : Buff, IDamageTarget
 {
     public void OnTaken(Hit hit) { hit.Amount *= 0.5f; }

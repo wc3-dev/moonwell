@@ -10,7 +10,7 @@ name, or stops the build. None of it reaches the game.
 
 A step is a class that inherits `BuildStep`. Every step runs once a build, in the order of their names.
 
-```csharp
+```csharp compile
 // buildtime/CreepPath.cs
 using System.Collections.Generic;
 using System.Linq;

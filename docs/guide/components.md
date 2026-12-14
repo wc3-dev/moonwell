@@ -9,7 +9,7 @@ A reaction is a method on the thing involved: `OnDamaged`, `OnDeath` and `OnKill
 destructable, player or the game: it inherits `UnitComponent`, `ItemComponent`, `DestructableComponent`,
 `PlayerComponent` or `GameComponent`.
 
-```csharp
+```csharp compile
 public sealed class KillCounter : UnitComponent
 {
     private int kills;
@@ -72,7 +72,11 @@ public sealed class KillCounter : UnitComponent
   `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
   it, both from the game's attacked event, which comes at the start of the attack, before the damage; the map's
   `OnUnitAttacked(attacker, target)` runs after both. `OnItemUsed(Item item)` when it uses an item, and the map's
-  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. `OnCasting(Cast cast)` when it starts
+  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. A perishable item whose last charge
+  the use takes is removed by the game after the use event's handlers, so in `OnItemUsed` it is still there with
+  `Charges` 0 (seen 12-14), and it reads gone right after the use (since 0.50.0): after the `UseItem` call for a use
+  with no target, a tick after the event for one that comes with the cast. Its `OnLeave` runs then, not up to 0.25 s
+  later with the sweep. `OnCasting(Cast cast)` when it starts
   to cast, for every ability with or without a class, after the ability's own `OnCasting`; a cast that `OnCasting`
   refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnCastEnded(Cast cast)` when a cast ends
   (the game's end-of-cast event: stopped, finished, or cut short by a stun or a death), for every ability with or
@@ -260,7 +264,7 @@ the time passes the hour (Moonwell checks four times a second, on the timers' cl
 is set across it. A time set within the day, or over a whole night (17:00 to 7:00), runs neither, as it is day before
 and after. Running backward, passing dusk is the dawn and passing dawn the dusk.
 
-```csharp
+```csharp compile
 public sealed class Torches : GameComponent
 {
     public override void OnDusk() => Game.Print("Light the torches.");
@@ -339,8 +343,8 @@ members here read only fields every unit, hero and building has.
 | `Order<T>()`, `OrderAt<T>(x, y)`, `OrderOn<T>(target)` | orders the unit to cast its own ability class `T` by the order registered for it ([Ordering a spell from code](spells.md#spells)); false when the unit lacks the ability or no order is known |
 | `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
 | `ClearOrders(queuedOnly = false)` | clears the unit's orders (`BlzUnitClearOrders`), with no order event: `ClearOrders(true)` those waiting only, the order it carries out going on; `ClearOrders()` that one too. Nothing once the unit is gone |
-| `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit. `Research<T>()` (since 0.47.0, `T` an upgrade class) orders a building to research an upgrade by its id, as `Train` does a unit; the answer for too little gold or an upgrade the building lacks has not been checked in the game |
-| `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone |
+| `Build<T>(x, y)`, `Train<T>()`, each also by type id | order a worker to build and a building to train, giving the game's answer: no for a place where the building can't stand, a type it can't build or train, and, for a training, too little gold or a queue of seven. A build with too little gold is answered yes, but the worker doesn't go: its `CurrentOrder` reads "" just after. Each `Train` is one more unit. `Research<T>()` (since 0.47.0, `T` an upgrade class) orders a building to research an upgrade by its id, as `Train` does a unit; the answer for too little gold or an upgrade the building lacks has not been checked in the game. `Cancel()` (since 0.50.0) orders a building to cancel what it is doing, the game's order 851976 (the string "cancel" is no order, so `Order("cancel")` answers false): seen answering true for an upgrade of the building's own (75 % of the cost back), a research in progress (all back), a unit in training (all back) and a construction (75 % back, the building gone); with several units queued each cancel takes the last entry of the queue (a Footman, a Rifleman and a Knight queued in that order: 245 back, then 205) and the first-queued unit is the one trained; an idle building answers true and nothing happens, and a unit that is no building (a walking Footman) answers false and keeps walking (all seen 12-14); what it cancels when a building does several kinds of these at once was not seen |
+| `UseItem(item)`, `UseItemAt(item, x, y)`, `UseItemOn(item, target)` | use an item the unit carries, as a click on it does, giving the game's answer; false once the unit, the item or the target is gone. The game's answer for `UseItemAt` can be false although the use follows (seen once, wards at a place, 12-14) |
 | `CurrentOrder`, `LastOrder`, `Reissue()` | the name of what the game says the unit does now, "" when idle, a building's id (`"hhou"`) while a worker goes to lay it down; the last order worth giving again (below); gives it again |
 | `InventorySize`, `ItemIn(slot)`, `Give(item)`, `Give(item, slot)`, `Drop(item)` | the inventory, slots from 0; `Give` and `Drop` run the pick-up and drop reactions inside the call; `Give` answers false, with no reaction, for a full inventory; giving an item the unit holds runs a drop and then a pick-up, but giving it into a slot only moves it, swapping with the item there |
 | `AddAbility<T>()`, `RemoveAbility<T>()`, `HasAbility<T>()` | give an ability at level 1, kept through a morph (`AddAbility<T>(permanent: false)` leaves it unkept, and a morph takes it away), and return its object; take one, its type's own too; whether the unit has it, a carried item's included. Each takes an id too |
@@ -369,7 +373,7 @@ given (`SetLevelCount`), else the level the ability has, and a disabled spell is
 `OnOrdered(Order order)` on a unit's class and its components, and `OnUnitOrdered(Order order)` on game and player
 components, hear each order a player or code gives (code's inside the call), before the unit carries it out:
 
-```csharp
+```csharp compile
 public sealed class Border : GameComponent
 {
     public override void OnUnitOrdered(Order order)
@@ -391,7 +395,7 @@ public sealed class Border : GameComponent
   neither the unit's. The game's own orders run nothing: the stunned order, and the order a stun's end gives back.
   Undefend (`order.Name` is `"undefend"`, id 852056) is heard when the unit stays, alive, not paused and not in a
   transport, as when a player ends its Defend. The game gives it too just before a death, when a unit is removed, when a
-  pause begins and when a unit is loaded; those run nothing. The end of a pause made through `Unit.Paused` is not heard
+  pause begins and when a unit is loaded; those run nothing. The end of a pause made through `Unit.IsPaused` is not heard
   either: the game gives that undefend about 0.01 s later (seen 12-09), when the unit reads as it does for a player's,
   so Moonwell drops an undefend within 0.05 s of its own un-pause (a player's undefend that close to one is lost too). A
   raw `PauseUnit` in map code, bypassing Moonwell, can't be tracked, and its undefend is heard. A unit given to another player also gets it, after
@@ -534,7 +538,7 @@ for and load nothing, so Moonwell gives no order and a development build reports
 send it no orders, and a transport under a brain's full control lets the game's own load go on. `Unload(unit)` and
 `UnloadAll(x, y)` are the transport's orders.
 
-```csharp
+```csharp compile
 public sealed class Ferry : Unit
 {
     public override void OnCargoLoaded(Unit loadedUnit)

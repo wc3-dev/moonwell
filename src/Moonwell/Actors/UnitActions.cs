@@ -51,6 +51,23 @@ namespace Moonwell
             return Train(ObjectTypes.IdOf<T>());
         }
 
+        /// <summary>Has the unit, a building, cancel what it is doing, as the game's cancel button does (the order 851976, since 0.50.0), and returns the game's answer; the string "cancel" is no order of the game's, so <c>Order("cancel")</c> answers false. The game took it, with the building's <c>CurrentOrder</c> unchanged, for an upgrade of the building's own (75 % of the cost back), a research in progress (all of its cost back), the unit in training (all of it back) and a construction under way (75 % back, the building gone); with several units queued each cancel takes the last entry of the queue (a Footman, a Rifleman and a Knight queued in that order: 245 back, then 205) and the first-queued unit is the one trained; a building doing nothing answers true and nothing happens; a unit that is no building (a walking Footman) answers false and keeps walking (all seen 12-14). What it cancels when a building does several kinds of these at once was not seen. False, with no call to the game, once the unit is gone. The simulation takes the order and answers as it answers any order, and cancels nothing: the fake does not know what a building is doing, so cancel it as the game's events do with <c>CancelTraining</c>, <c>CancelUpgrade</c>, <c>CancelResearch</c> or <c>CancelConstruction</c>.</summary>
+        public bool Cancel()
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderById(Handle, CancelOrderId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>The game's order id that cancels what a building is doing.</summary>
+        private const int CancelOrderId = 851976;
+
         /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
         public bool Train(int typeId)
         {
@@ -76,6 +93,10 @@ namespace Moonwell
             Inbound.CodeOrders++;
             var taken = Runtime.World.UseItem(Handle, item.Handle);
             Inbound.CodeOrders--;
+
+            // The game removes a perishable item whose last charge the use took after the use event's handlers, still inside this call: its
+            // type id reads 0 now (seen 12-14), so it is ended here and not 0.25 s later by the sweep.
+            item.EndIfUsedUp();
             return taken;
         }
 

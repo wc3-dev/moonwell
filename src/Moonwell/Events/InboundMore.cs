@@ -184,6 +184,11 @@ namespace Moonwell
             }
 
             var slot = user.Owner.Slot;
+
+            // The game removes a perishable item whose last charge a use took after the event's handlers have run, so in them the item is
+            // still there, its type id set and its charges 0 (seen 12-14). That reading of 0 is the only sign here; whether the item goes
+            // is told by its type id once it reads 0, after the reactions (see below).
+            var emptied = !used.IsGone && Runtime.World.ChargesOf(itemHandle) == 0;
             if (user is Hero rising && Events.Wants2(Hook2.OnRevive) && IsReincarnation(used))
             {
                 WatchReincarnation(rising);
@@ -226,6 +231,14 @@ namespace Moonwell
             if (player != null)
             {
                 MapItemUsed(player, user, used);
+            }
+
+            if (emptied)
+            {
+                // The game takes the item after this event returns, still inside the use: a no-target use's call ends it as it returns
+                // (Unit.UseItem), and for a use that comes later in the game's time (a cast) this timer, at the next tick, finds the type id 0.
+                // An item the game keeps (not perishable, or with no charges at all) reads its type id still, and stays.
+                Game.Instance.After(0.0f, used.EndIfUsedUp);
             }
         }
 

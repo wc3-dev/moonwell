@@ -176,7 +176,7 @@ The game gives a file back through an ability Moonwell adds to the map, with the
 true or false, a text), and optionally written to a file. A map uses it for its own values, or through `W3Mmd` to hand a
 match's result to the replay.
 
-```csharp
+```csharp compile
 var cache = GameCache.Open("mymap.w3v");           // every call makes a new cache; a game holds at most 255
 cache.StoreInteger("wave", "best", 12);            // StoreReal, StoreBoolean, StoreString too
 var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value never stored
@@ -222,7 +222,7 @@ A save keeps a player's progress for a later game: a class deriving from `SaveGa
 keep. Each field has a number of its own, so renaming and reordering fields is safe. A field an old save lacks keeps the
 value the class gives it, and a field the class no longer has is skipped. Never give a removed field's number to another.
 
-```csharp
+```csharp compile
 public sealed class RpgSave : SaveGame
 {
     [Saved(1)] public int HeroType;
@@ -324,8 +324,11 @@ check of 8 bytes from HMAC-SHA256. Without the key a save cannot be read, change
 another player, and a changed key fails every save made before. Single player names player 1 "Local Player", so a save
 made offline does not load online. A simulation names the person's slot "Player 1", so player one's code from a
 simulation is not the one a single-player game makes for player one; player two's is the same in both (seen 12-14). A
-file that fails its check loads as null and writes a line to the log, so "no file" and "changed" can be told apart. A
-save made before 0.23, with its older and weaker check, still loads; saving again writes it the new way.
+test that loads a code saved in a single-player game starts the simulation with the slot named "Local Player"
+(`Simulation.Start(map, names: new Dictionary<int, string> { [0] = "Local Player" })`, since 0.50.0): with the same
+name the codes were seen equal character for character (12-14). A file that fails its check loads as null and writes a
+line to the log, so "no file" and "changed" can be told apart. A save made before 0.23, with its older and weaker
+check, still loads; saving again writes it the new way.
 
 What the seal cannot stop: the key is in the map's script, which anyone with the map can read, and the game has no
 server and gives a map nothing secret, so whoever reads the key there can make any save. Nor can it stop a player

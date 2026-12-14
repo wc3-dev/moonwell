@@ -210,6 +210,12 @@ namespace Moonwell
         /// <summary>The units whose type flies (UNIT_TYPE_FLYING).</summary>
         private readonly HashSet<unit> flyers = new HashSet<unit>();
 
+        /// <summary>The hero spells of each unit made from a type whose object data gave them, as { ability id, levels, required hero level, level skip } in the order the data lists them; a unit with no entry has no cap on its skill points (FakeWorldHeroes).</summary>
+        private readonly Dictionary<unit, int[][]> heroSpells = new Dictionary<unit, int[][]>();
+
+        /// <summary>The units made amphibious (MakeAmphibious).</summary>
+        private readonly HashSet<unit> amphibians = new HashSet<unit>();
+
         /// <summary>The units that can show a fly height: those whose type flies and those that had Amrf added and removed.</summary>
         private readonly HashSet<unit> floaters = new HashSet<unit>();
 
@@ -584,6 +590,12 @@ namespace Moonwell
                 defaultFlyHeights[u] = defaultHeight;
                 flyHeights[u] = defaultHeight;
             }
+        }
+
+        /// <summary>Makes a unit one whose type is amphibious: IsGround reads false for it, as the game's does (neither ground nor flying, seen 12-14), while it still walks and is targeted as ground, so ground-only attacks and spells land on it.</summary>
+        public void MakeAmphibious(unit u)
+        {
+            amphibians.Add(u);
         }
 
         /// <summary>Whether the unit would be seen above the ground: its type flies, or Amrf was added and removed (seen 10-21: a ground unit's fly height reads back but shows only then), and a height is set.</summary>

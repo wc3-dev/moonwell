@@ -5,6 +5,9 @@ namespace Moonwell
     /// <summary>The fake world's orders, as IWorldOrders declares them.</summary>
     public sealed partial class FakeWorld
     {
+        /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
+        private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
+
         /// <summary>Records an order and gives the answer set in OrderAnswer, or a spell's (<see cref="FakeDummies"/>), or the play's for a cast (PlayId); when the runtime listens for orders, delivers the order event inside the call, as the game does (seen 11-03), then a spell's effect; a stop ends a channel.</summary>
         public bool OrderUnit(unit unit, string order)
         {
@@ -13,7 +16,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
-            var answer = spell ?? (OrderAnswer && id >= 0);
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
@@ -52,7 +55,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
-            var answer = spell ?? (OrderAnswer && id >= 0 && !(order == "move" && Dummies.Channels(unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && !(order == "move" && Dummies.Channels(unit)));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
@@ -76,7 +79,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
-            var answer = spell ?? (OrderAnswer && id >= 0 && (boardsOn == null || HasRoomFor(boardsOn, unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
@@ -131,6 +134,14 @@ namespace Moonwell
             OrderUnits.Add(unit);
             if (id < FirstTypeId)
             {
+                // The cancel order (851976) leaves the building on the order it had, as the game's reads 0 on a hall whose upgrade it cancelled
+                // (seen 12-14). shortcut: nothing is cancelled, as the fake does not know what a building is doing; a case calls CancelTraining,
+                // CancelUpgrade, CancelResearch or CancelConstruction for the reaction. Revisit when the fake tracks a building's work.
+                if (id == 851976)
+                {
+                    return OrderAnswer && TrainOrdered(unit, id);
+                }
+
                 if (OrderAnswer)
                 {
                     DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
@@ -184,18 +195,18 @@ namespace Moonwell
         {
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            return UsedItem(unit, item, "useitem point");
+            return UsedItem(unit, item, "useitem point", x, y, null);
         }
 
         /// <summary>Records an item use on a widget as "useitem target", the widget in OrderTargets, and gives the answer set in OrderAnswer; see UsedItem.</summary>
         public bool UseItemOn(unit unit, item item, widget target)
         {
             OrderTargets.Add(target);
-            return UsedItem(unit, item, "useitem target");
+            return UsedItem(unit, item, "useitem target", 0.0f, 0.0f, target);
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call, after the use event (seen 12-14). A use at a place or on a target spends none, as the cast it waits for is not simulated.</summary>
-        private bool UsedItem(unit unit, item item, string call)
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30); an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call after the use event's reactions have run: inside them its type still reads and its charges read 0, after them its type reads 0 (seen 12-14). A use at a place or on a target by a unit the play plays is a cast at its times (see BeginItemUse): the unit walks into the item ability's range, the ability's channel, effect and finish events come, then the charge is taken and the use event comes, and the order ends. By a unit the play does not play it keeps the order until the unit's own SetCurrentOrder and spends no charge, as nothing walks the unit to cast it.</summary>
+        private bool UsedItem(unit unit, item item, string call, float x = 0.0f, float y = 0.0f, widget? target = null)
         {
             NoteGone(unit);
             Orders.Add(call);
@@ -208,32 +219,13 @@ namespace Moonwell
                     if (OrderAnswer)
                     {
                         currentOrders[unit] = 852008 + i;
-                        var spentLast = false;
-                        if (call == "useitem" && chargedFromType.Contains(item) && itemCharges.TryGetValue(item, out var charges) && charges > 0)
+                        if (call != "useitem" && played.TryGetValue(unit, out var unitPlay))
                         {
-                            // The use takes a charge before its event: a wand of 3 reads 2 in it, a potion of 1 reads 0 (seen 12-09).
-                            itemCharges[item] = charges - 1;
-                            spentLast = charges == 1;
+                            BeginItemUse(unit, unitPlay, item, i, x, y, target);
                         }
-
-                        if (Listening.Contains(GameEvent.ItemUse))
+                        else
                         {
-                            Inbound.ItemUsed(unit, item);
-                        }
-
-                        // A perishable item whose last charge a use took is gone inside the same call: its type reads 0 at once (seen 12-14).
-                        // Whether its drop event comes, and whether before or after the use event, is not seen: it comes as a carried item's removal's does.
-                        if (spentLast && perishables.Contains(item))
-                        {
-                            TakeFromHolder(item);
-                            TakeFromGear(item);
-                            VanishItem(item);
-                        }
-
-                        // A use with no aim is done inside the call and leaves no order to read (seen 11-30), unless the event gave the unit another.
-                        if (call == "useitem" && currentOrders.TryGetValue(unit, out var now) && now == 852008 + i)
-                        {
-                            currentOrders[unit] = 0;
+                            FinishItemUse(unit, item, i, call == "useitem");
                         }
                     }
 
@@ -242,6 +234,38 @@ namespace Moonwell
             }
 
             return false;
+        }
+
+        /// <summary>A use of an item is done: with takesCharge, one charge comes off an item that started with its type's charges before the use event (a wand of 3 reads 2 in it, a potion of 1 reads 0, seen 12-09), a perishable item whose last charge it took is removed as the use takes it (seen 12-14), the use event comes, and the unit is idle again unless a reaction gave it another order (seen 11-30).</summary>
+        private void FinishItemUse(unit unit, item item, int slot, bool takesCharge)
+        {
+            var spentLast = false;
+            if (takesCharge && chargedFromType.Contains(item) && itemCharges.TryGetValue(item, out var charges) && charges > 0)
+            {
+                itemCharges[item] = charges - 1;
+                spentLast = charges == 1;
+            }
+
+            // A perishable item whose last charge a use took is removed after the use event's handlers have run: inside them its type still reads
+            // and its charges read 0, and after them its type reads 0 (seen 12-14). Whether its drop event comes is not seen: it comes after, as a
+            // carried item's removal's does.
+            var usedUp = spentLast && perishables.Contains(item);
+            if (Listening.Contains(GameEvent.ItemUse))
+            {
+                Inbound.ItemUsed(unit, item);
+            }
+
+            if (usedUp)
+            {
+                VanishItem(item);
+                TakeFromHolder(item);
+                TakeFromGear(item);
+            }
+
+            if (takesCharge && currentOrders.TryGetValue(unit, out var now) && now == 852008 + slot)
+            {
+                currentOrders[unit] = 0;
+            }
         }
 
         /// <summary>The game's id of an order string, in any case; 0 for one the game has no id for (see GameOrders).</summary>

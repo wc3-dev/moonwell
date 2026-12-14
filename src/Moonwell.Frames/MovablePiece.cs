@@ -50,7 +50,7 @@ namespace Moonwell
         [MachineLocal]
         private bool captured;
 
-        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. Measured from a picture of the game's own HUD in a window 1900 by 1013 (seen 12-13, the same in classic and Reforged), not in other windows.</summary>
+        /// <summary>A button's own place, its holder's bottom left from the bottom left of the 4:3 area and its side, in the game's units; the side is 0 for a piece with none. The side and the steps between buttons are read from the FDFs (see GameUi.Movable); the first button's corner is measured, as the engine places the bars, not the FDF: first from a picture of the game's own HUD in a window 1900 by 1013 (12-13), then against a difference picture of a reset HUD and the game's own at 1900x1013 in classic and Reforged and at 1280x720 (12-14), within a pixel.</summary>
         private readonly float homeX, homeY, homeSide;
 
         internal MovablePiece(Player player, framehandle frame, bool hiddenByScale, bool minimap, framehandle? holder = null, bool atNoSize = false, float drawnWidth = 0.0f, float drawnHeight = 0.0f, float homeX = 0.0f, float homeY = 0.0f, float homeSide = 0.0f)
@@ -183,8 +183,8 @@ namespace Moonwell
             FramesSystem.GameUiOf(player).Held();
         }
 
-        /// <summary>The minimap's own place, its bottom left corner from the bottom left of the 4:3 area, in the game's units: measured from a picture of the game's own minimap in a window 1900 by 1013 (left 290 px of the area's 274.65 px start, bottom 11.8 px up, at 1688.3 px to the unit), the same in classic and Reforged graphics; not checked in other windows.</summary>
-        internal const float MinimapLeft = 0.0097f, MinimapBottom = 0.0070f;
+        /// <summary>The minimap's own place, its bottom left corner from the bottom left of the 4:3 area, in the game's units: read from UI\FrameDef\UI\MiniMapFrame.fdf, frame "MiniMapFrame" (SetPoint BOTTOMLEFT to "ConsoleBottomBar" BOTTOMLEFT, 0.009375, 0.006875; ConsoleBottomBar is 0.8 wide and sits at the bottom of the 4:3 area, ConsoleUI.fdf). It is within a pixel of what was measured from a picture in a window 1900 by 1013 (0.0097, 0.0070); the file has one entry for classic and Reforged graphics and every race. Not checked in a window wider than 16:9.</summary>
+        internal const float MinimapLeft = 0.009375f, MinimapBottom = 0.006875f;
 
         /// <summary>Whether the piece is tied to a map frame, with Fill or Attach.</summary>
         internal override bool Tied => ties != null;

@@ -9,6 +9,56 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.50.0
+
+- **A perishable item whose last charge a use takes reads gone right after the use, not up to 0.25 s later.** On
+  0.49.0 the item read `IsGone` false and a stale `Charges` until the sweep found it, up to 0.25 s after the game had
+  removed it. The game removes it after the use event's handlers have run, still inside the use: in `OnItemUsed` (a
+  unit's, a component's, the map's) the item is still there, its `Charges` 0 and its type id set (seen 12-14), and so
+  it reads now, `IsGone` false. It reads gone right after the use: after the `unit.UseItem(item)` call for a use with
+  no target, and a tick after the use event for one on a target or at a place, which comes when the unit casts. Its
+  `OnLeave` and its components' end run then, where they ran with the sweep before. A map that told a last use by
+  `Charges == 0` in `OnItemUsed` reads the same there, and one that tested `IsGone` there reads false there still; a
+  non-perishable item with its last charge used stays, with 0 charges. A simulation test sees the same, and the item
+  gets no `OnDropped`.
+- **A played unit's use of an item on a target or at a place is a cast over time, and a played spell's effect waits
+  for the cast point.** On 0.49.0 `unit.UseItemOn` and `UseItemAt` kept the order and nothing came of it: no charge
+  was taken, no ability event fired, no use event came. A unit the simulation plays now walks into the item ability's
+  range (what `SetItemAbilityData` gave, else the object data's) and casts no sooner than 0.12 s after the order: the
+  ability's channel, effect and finish events, then `OnItemUsed` with the charge taken (a wand of 3 reads 3 in the
+  ability's events and 2 in the use event), a perishable item's last charge ending it a tick after, and the order
+  idle. A test that asserted the charge or `OnItemUsed` right after the call now finds them a few steps on
+  (`sim.Run(0.2f)` reads 2), and one that cleared the kept order by hand sees it clear itself. With `PlaySpellEvents`
+  set a unit's cast now takes its effect the unit type's cast point after the channel event (an Archmage's 0.30 s,
+  read from the object data on .NET), spends the mana and starts the cooldown with the effect, and finishes a
+  backswing after it, where all of it came in one step: a test that read the mana at the channel event now reads the
+  unspent mana, and one that expects the effect in the cast's first step sets `SetCastPoint(unit, 0)` and
+  `SetCastBackswing(unit, 0)`. Without `PlaySpellEvents` nothing changed.
+- **An amphibious type reads `IsGround` false in a simulation.** On 0.49.0 a `Unit.Create<T>()` of a type with
+  movement type Amphibious (an Ancient Hydra, a Dragon Turtle) read `IsGround` true, where the game reads it neither
+  ground nor flying (seen 12-14). It now reads false, with `IsFlying` false as before. A test or map that read
+  `IsGround` to tell such a unit from a flying one now sees it in neither group. Attacks and spells that take ground
+  units still take it (a Footman's attack and Entangling Roots landed on both in the game, seen 12-14), and it still
+  walks as a ground unit.
+- **A simulated order by the name "cancel" answers false.** On 0.49.0 `unit.Order("cancel")` (also at a place or on a
+  target) answered true in a simulation and made the unit's order 851976, where the game's `OrderId("cancel")` is 0
+  and the order is refused (seen 12-14). It now answers false and issues nothing. A test that ordered "cancel" by name
+  to cancel a building's work calls `Cancel()` (the order by its id, 851976, as before) instead.
+- **A simulated hero's skill points stop at what its spells can be learned to, and a lower level unlearns.** On 0.49.0
+  every level gave a point with no end (a level-12 Paladin read 12) and a lower level took one point per level, with
+  the learned spells left as they were. A hero made from a type's object data (a standard hero, or a map's class) is
+  now granted `min(level, the levels its hero spells have in all)`: a Paladin reads 10 from level 10 to 15, a hero
+  with no hero spells 0 (a new one too), and the points held are that less the levels learned. `SetLevel` to a lower
+  level cuts each learned spell to what the new level allows, then takes levels from the first spell, so
+  `AbilityLevel` of a spell drops, and the points read the new level less the learned levels, not below 0 (ten
+  readings in the game, seen 12-14). A test that raised a hero past its spells and learned from the extra points now
+  finds none; one that set the points by hand and then stripped levels now reads the rule's points, not the hand-set
+  ones less a point a level. A hero in a plain `FakeWorld` or of a type with no data is as before.
+- **A shop whose sold things and abilities outnumber the places of its command card gets a build warning.** On 0.49.0
+  the check named such a shop only for a clash of places. It now warns that the game draws nothing for what finds no
+  place (a Goblin Merchant given one ability, or a twelfth item), and when an ability or a placed sold thing is drawn
+  elsewhere because a sold thing holds its place. `[AllowClash]` on the unit keeps it quiet.
+
 ## 0.49.0
 
 - **A unit whose type has Spell Immunity is spell immune in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type
@@ -60,8 +110,8 @@ the notes of each release and from the guide's "since" remarks.
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
   hero's level and expected the points to stay, sets the points to what it wants after the level change. A level taken
-  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule is not known: it gave a
-  level-12 Paladin 10 points, where the simulation gives 12.
+  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule was not known on 0.49.0
+  (see 0.50.0).
 - **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
   until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
   numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and

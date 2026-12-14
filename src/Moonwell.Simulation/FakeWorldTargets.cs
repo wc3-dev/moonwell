@@ -96,8 +96,8 @@ namespace Moonwell
         /// <summary>Makes a unit invulnerable or not, as MakeInvulnerable does.</summary>
         public void SetInvulnerable(unit unit, bool invulnerable) => MakeInvulnerable(unit, invulnerable);
 
-        /// <summary>Whether a unit is a ground unit: one whose type neither flies nor is a structure (the game reads a barracks and a town hall as not ground, 3.0.1.24371).</summary>
-        public bool IsGround(unit unit) => !CanFly(unit) && !IsStructure(unit);
+        /// <summary>Whether a unit reads as a ground unit: one whose type neither flies, is amphibious nor is a structure (the game reads a barracks and a town hall as not ground, 3.0.1.24371, and an amphibious type neither ground nor flying, seen 12-14). Only this reading says so: what a ground-only attack or spell takes (TargetedAsOf), where a unit walks (CanFly in Paths) and its movement type still take an amphibious unit as ground.</summary>
+        public bool IsGround(unit unit) => !CanFly(unit) && !IsStructure(unit) && !amphibians.Contains(unit);
 
         /// <summary>The units SetPathing turned pathing off for.</summary>
         public HashSet<unit> NoPathing = new HashSet<unit>();

@@ -429,6 +429,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.orders.second-try", Run = BrainOrderCases.SecondTry });
             list.Add(new Case { Name = "ai.orders.held-while-boarding", Run = BrainOrderCases.HeldWhileBoarding });
             list.Add(new Case { Name = "ai.build.unit-calls", Run = BuilderCases.UnitCalls });
+            list.Add(new Case { Name = "ai.build.cancel-call", Run = BuilderCases.CancelCall });
             list.Add(new Case { Name = "ai.build.brain-build", Run = BuilderCases.BrainBuild });
             list.Add(new Case { Name = "ai.build.refused-keeps-site", Run = BuilderCases.RefusedKeepsSite });
             list.Add(new Case { Name = "ai.build.sent-back", Run = BuilderCases.SentBack });
@@ -3270,6 +3271,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "damage.destructable", Run = DamageCases.DealToDestructable });
             list.Add(new Case { Name = "damage.destructable-gone", Run = DamageCases.DealToDestructableGone });
             list.Add(new Case { Name = "items.charges", Run = ItemCases.Charges });
+            list.Add(new Case { Name = "items.last-use-of-a-perishable-item", Run = ItemCases.LastUseOfAPerishableItem });
             list.Add(new Case { Name = "items.player", Run = ItemCases.PlayerOf });
             list.Add(new Case { Name = "items.owner-follows-the-pick-up", Run = ItemCases.OwnerFollowsThePickUp });
             list.Add(new Case { Name = "items.owner-follows-an-unseen-pick-up", Run = ItemCases.OwnerFollowsAnUnseenPickUp });

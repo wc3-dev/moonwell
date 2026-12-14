@@ -63,6 +63,12 @@ namespace Moonwell
         /// <summary>How far the second weapon's attack reaches.</summary>
         public float SecondAttackRange;
 
+        /// <summary>The seconds from the start of a cast to its effect, a unit's cast point (Animation - Cast Point, ucpt); on .NET the object data's. 0 gives the effect with the cast's start.</summary>
+        public float CastPoint;
+
+        /// <summary>The seconds from a cast's effect to its finish when the ability has no casting time, a unit's cast backswing (Animation - Cast Backswing, ubsp); on .NET the object data's.</summary>
+        public float CastBackswing;
+
         /// <summary>The mana a unit starts with, at most its most mana.</summary>
         public float Mana;
 
@@ -86,6 +92,12 @@ namespace Moonwell
 
         /// <summary>Whether a unit of the type flies, from its object data's movement type Fly on .NET (a hover or amphibious type walks); false for numbers a test gives, which a test makes fly with MakeFlying.</summary>
         internal bool Flies;
+
+        /// <summary>Whether a unit of the type is amphibious, from its object data's movement type Amphibious on .NET: the game reads it neither ground nor flying, though ground-only attacks and spells land on it (seen 12-14); false for numbers a test gives, which a test makes so with MakeAmphibious.</summary>
+        internal bool Amphibious;
+
+        /// <summary>A hero type's hero spells in the order its data lists them (at most 5), each as { ability id, levels, required hero level, level skip }; on .NET its object data's, empty for a hero with none. Null for a unit that is no hero, a spell whose data is not found, and numbers a test gives: the simulation then does not cap a hero's skill points.</summary>
+        internal int[][]? HeroSpells;
 
         /// <summary>The height a flying unit of the type starts at and keeps as its default, its object data's Height (umvh) on .NET.</summary>
         internal float FlyHeight;

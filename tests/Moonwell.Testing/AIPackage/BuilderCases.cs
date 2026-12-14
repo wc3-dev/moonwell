@@ -87,6 +87,34 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.Orders.Count, "no call to the game");
         }
 
+        /// <summary>The unit's Cancel orders 851976 by id, gives the game's answer, runs the order reactions inside the call, leaves the building on the order it had, and makes no call for a unit that is gone.</summary>
+        public static void CancelCall(FakeWorld world)
+        {
+            var hall = Unit.Of(world.NewUnit(Hall, slot: 0))!;
+            var ear = hall.Add(new OrderEar());
+            world.Orders.Clear();
+
+            Expect.True(hall.Cancel(), "taken");
+            Expect.Equal("id cancel", Given(world), "the game's cancel order, by its id");
+            Expect.Equal("cancel", string.Join(", ", ear.Heard.ToArray()), "heard");
+            Expect.Equal("", hall.CurrentOrder, "the building reads the order it had, as the game's reads 0");
+
+            ear.Heard.Clear();
+            Expect.True(!hall.Order("cancel"), "the string \"cancel\" is no order of the game's");
+            Expect.True(!hall.OrderAt("cancel", 1f, 2f) && !hall.OrderOn("cancel", hall), "at a place or a target too");
+            Expect.Equal(0, ear.Heard.Count, "nothing is issued");
+            Expect.Equal("", hall.CurrentOrder, "and the building keeps its order");
+
+            world.OrderAnswer = false;
+            Expect.True(!hall.Cancel(), "the game's no");
+            world.OrderAnswer = true;
+            world.Orders.Clear();
+            hall.Remove();
+            world.Orders.Clear();
+            Expect.True(!hall.Cancel(), "a gone building");
+            Expect.Equal(0, world.Orders.Count, "no call to the game");
+        }
+
         /// <summary>The brain's Build drops a repeat while the unit goes there and once its building is laid down, finished or not; sends it with nothing laid down, after a refusal, after the building died, at another place, and after a change of owner.</summary>
         public static void BrainBuild(FakeWorld world)
         {

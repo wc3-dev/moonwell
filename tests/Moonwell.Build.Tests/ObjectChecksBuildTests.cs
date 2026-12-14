@@ -195,7 +195,8 @@ namespace Moonwell.Build.Tests
                 }
                 """);
 
-            Assert.Contains("warning: Sample.Camp: Sample.WolfA, Sample.WolfB, Sample.ClawA and Sample.ClawB are all at button (0, 0) of its command card, so the game moves all but the first to other places ([AllowClash] keeps it quiet)", log);
+            Assert.Contains("warning: Sample.Camp: Sample.WolfA and Sample.WolfB are both at button (0, 0) of its command card, so the game moves all but the first to other places ([AllowClash] keeps it quiet)", log);
+            Assert.Contains("warning: Sample.Camp: Sample.WolfA is at button (0, 0), where the item Sample.ClawA it sells is drawn and Sample.WolfB is at button (0, 0), where the item Sample.ClawA it sells is drawn, so the game draws Sample.WolfA and Sample.WolfB in other free places of its command card ([AllowClash] keeps it quiet)", log);
             Assert.Contains("warning: Sample.Camp: Sample.WolfA and Sample.WolfB both have the hotkey G ([AllowClash] keeps it quiet)", log);
             Assert.Contains("warning: Sample.Camp: Sample.PlateA and Sample.PlateB are both at button", log);
             Assert.Contains("warning: Sample.Camp: Sample.ClawA and Sample.ClawB both have the hotkey K", log);
@@ -248,10 +249,106 @@ namespace Moonwell.Build.Tests
                 }
                 """);
 
+            // The untouched merchant's 11 items and Select Hero fill the card, so its stock alone is nothing to warn of.
             Assert.DoesNotContain("Sample.Stall:", log);
-            // The merchant's own items sell at (0, 0) as well, so they are named with the two.
-            Assert.Matches(@"warning: Sample\.Counter: Moonwell\.Objects\.Other\.Abilities\.SelectHero, Sample\.Smash(, \w+)* and \w+ are all at button \(0, 0\) of its command card", log);
+            Assert.Contains("warning: Sample.Counter: it sells 11 things and has 1 other button, but its command card has 11 places for them (Select Hero is drawn at (3, 2)), so the game draws nothing for Sample.Smash and gives no message ([AllowClash] keeps it quiet)", log);
             Assert.DoesNotContain("SellItems and", log);
+        }
+
+        [Fact]
+        public void a_shop_whose_card_is_full_is_warned_of_what_the_game_leaves_out_without_a_message()
+        {
+            var log = Build(Shop(
+                sells: "Default.Sells.Add<Claw>();",
+                smash: "Default.ButtonPositionNormalX = 3; Default.ButtonPositionNormalY = 1;"));
+
+            // The merchant's 11 items fill the 11 places beside Select Hero, so the twelfth item and the ability are not drawn.
+            Assert.Contains("warning: Sample.Bazaar: it sells 12 things and has 1 other button, but its command card has 11 places for them (Select Hero is drawn at (3, 2)), so the game draws nothing for Sample.Claw and Sample.Smash and gives no message ([AllowClash] keeps it quiet)", log);
+        }
+
+        [Fact]
+        public void a_shop_with_free_places_is_warned_that_an_ability_at_a_sold_items_place_is_drawn_elsewhere()
+        {
+            var log = Build(Shop(
+                sells: "Default.Sells.Set<Claw, Plate>();",
+                smash: "Default.ButtonPositionNormalX = 0; Default.ButtonPositionNormalY = 0;"));
+
+            Assert.Contains("warning: Sample.Bazaar: Sample.Smash is at button (0, 0), where the item Sample.Claw it sells is drawn, so the game draws Sample.Smash in another free place of its command card ([AllowClash] keeps it quiet)", log);
+            Assert.DoesNotContain("draws nothing for", log);
+        }
+
+        [Fact]
+        public void a_shop_that_sells_a_placed_item_at_the_place_an_earlier_one_takes_is_warned_that_it_is_drawn_elsewhere()
+        {
+            var log = Build(Shop(
+                sells: "Default.Sells.Set<Claw, Plate, Fang>();",
+                smash: "Default.ButtonPositionNormalX = 3; Default.ButtonPositionNormalY = 1;"));
+
+            // Claw and Plate have no place, so they take (0, 0) and (1, 0), and Fang's own (1, 0) is gone.
+            Assert.Contains("warning: Sample.Bazaar: Sample.Fang is at button (1, 0), where the item Sample.Plate it sells, ahead of it, is drawn, so the game draws Sample.Fang in another free place of its command card ([AllowClash] keeps it quiet)", log);
+            Assert.DoesNotContain("draws nothing for", log);
+            Assert.DoesNotContain("Sample.Smash is at", log);
+        }
+
+        [Fact]
+        public void a_shop_whose_things_all_have_places_and_whose_abilities_find_theirs_free_is_not_warned_of_them()
+        {
+            var log = Build(Shop(
+                sells: "Default.Sells.Set<Claw, Fang>();",
+                smash: "Default.ButtonPositionNormalX = 1; Default.ButtonPositionNormalY = 1;"));
+
+            // Only the places are in question: the hotkeys of the standard stock are no part of it.
+            Assert.DoesNotMatch(@"Sample\.Bazaar: .*(draws nothing|where the (item|unit)|another free place)", log);
+        }
+
+        // A merchant (Select Hero, and a place for 11 more) given one ability, with items Claw and Plate (no place) and Fang (at (1, 0)).
+        private static string Shop(string sells, string smash)
+        {
+            return $$"""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    public sealed class Smash : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Smash()
+                        {
+                            {{smash}}
+                        }
+                    }
+
+                    [ObjectId("I001")]
+                    public sealed class Claw : Moonwell.Objects.Items.ClawsOfAttack3
+                    {
+                    }
+
+                    [ObjectId("I002")]
+                    public sealed class Plate : Moonwell.Objects.Items.ClawsOfAttack3
+                    {
+                    }
+
+                    [ObjectId("I003")]
+                    public sealed class Fang : Moonwell.Objects.Items.ClawsOfAttack3
+                    {
+                        public Fang()
+                        {
+                            Default.ButtonPositionX = 1;
+                            Default.ButtonPositionY = 0;
+                        }
+                    }
+
+                    [ObjectId("n003")]
+                    public sealed class Bazaar : Moonwell.Objects.Other.Units.GoblinMerchant
+                    {
+                        public Bazaar()
+                        {
+                            Default.Abilities.Add<Smash>();
+                            {{sells}}
+                        }
+                    }
+                }
+                """;
         }
 
         [Fact]

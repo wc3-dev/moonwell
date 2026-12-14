@@ -189,6 +189,20 @@ namespace Moonwell
             return Runtime.World.ItemTypeId(Handle) == 0;
         }
 
+        /// <summary>Ends the item as the game has removed it after a use took its last charge, if it has: its type id reads 0 now, which is never so inside the use event (the game removes a perishable item after the event's handlers, seen 12-14). Marks it gone with the 0 charges the use left, as the sweep would later, and ends it. Does nothing while the type id still reads, so an item the game keeps (one that is not perishable, or has no charges to use up) is never ended by it.</summary>
+        internal void EndIfUsedUp()
+        {
+            if (Handle == null || IsGone || HasEnded || ending || !RemovedByGame())
+            {
+                return;
+            }
+
+            lastCharges = 0;
+            Keep(Kept.Charges);
+            IsGone = true;
+            End();
+        }
+
         /// <summary>Whether the item is still in the game for a setter or an action: neither gone nor removed by the game, before the sweep finds it.</summary>
         internal bool InGame()
         {
