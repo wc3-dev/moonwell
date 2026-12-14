@@ -821,7 +821,7 @@ namespace Moonwell
             Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
         }
 
-        /// <summary>Hold position: never moves, and swings at the nearest enemy in range when its cooldown is over.</summary>
+        /// <summary>Hold position: never moves, and starts a swing at the nearest enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
         private void Hold(unit made, PlayedUnit unitPlay, int k)
         {
             if (unitPlay.Damage + unitPlay.DamageDice <= 0 || k < unitPlay.NextSwing)
@@ -1163,7 +1163,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a range, centre to centre (an acquiring unit's range gets both collision sizes added and needs the enemy visible to its owner; a hold position's has neither), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>The nearest living enemy of the unit within a range, centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring)
         {
             var x = XOf(made);
@@ -1171,7 +1171,7 @@ namespace Moonwell
             var owner = PlayerAt(UnitSlot(made));
             unit? nearest = null;
             var nearestSquared = 0.0f;
-            var size = acquiring ? CollisionSizeOf(made) : 0.0f;
+            var size = CollisionSizeOf(made);
             for (var i = 0; i < madeUnits.Count; i++)
             {
                 var other = madeUnits[i];
@@ -1186,8 +1186,8 @@ namespace Moonwell
                     continue;
                 }
 
-                // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14).
-                var reach = acquiring ? range + size + CollisionSizeOf(other) : range;
+                // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14). A held unit's swing starts by the same sum (seen 12-14).
+                var reach = range + size + CollisionSizeOf(other);
                 if (acquiring && !Dummies.Sees(owner, other))
                 {
                     continue;
