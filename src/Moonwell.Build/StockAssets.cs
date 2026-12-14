@@ -5,9 +5,10 @@ using Moonwell.MapFiles;
 namespace Moonwell.Build
 {
     /// <summary>
-    /// The map class's <c>StockAssets</c> of <c>Classic</c>: the Classic path of every model field of the game's own objects,
-    /// written into the map's object files with a <c>war3.w3mod:</c> before it, so the Reforged and Definitive Edition modes
-    /// read the Classic file (the game's base storage holds it). Not checked in the game.
+    /// The map class's <c>StockAssets</c> of <c>Classic</c>: the Classic path of every model and icon field of the game's own
+    /// objects, written into the map's object files with a <c>war3.w3mod:</c> before it, so the Reforged and Definitive Edition
+    /// modes read the Classic file (the game's base storage holds it). Seen in the game (12-14) for a unit's, an ability's and an
+    /// item's icon and a doodad's model; the other kinds of field are taken alike.
     /// </summary>
     public sealed record StockAssets(string? Set)
     {
@@ -18,8 +19,8 @@ namespace Moonwell.Build
         /// </summary>
         public Func<string, bool>? Holds { get; init; }
 
-        // The kinds of object files whose standard objects get their model paths written; the others have none or are not drawn.
-        private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable" };
+        // The kinds of object files whose standard objects get their model and icon paths written; the others have none.
+        private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable", "doodad", "upgrade" };
 
         /// <summary>What the game's Classic storage holds, for <see cref="Holds"/>: a path as the game reads it there, under the extension it is stored with.</summary>
         /// <param name="game">The game's files.</param>
@@ -46,9 +47,10 @@ namespace Moonwell.Build
         }
 
         /// <summary>
-        /// Writes the Classic path of each model field of the standard objects of a kind into the object files: an entry for the
-        /// standard object in the table of changed standard objects, and a value in the entries of the new objects (the map's own,
-        /// declared or kept from the source map) for each field an entry does not set, from the object they are based on.
+        /// Writes the Classic path of each model and icon field of the standard objects of a kind into the object files: an entry
+        /// for the standard object in the table of changed standard objects, and a value in the entries of the new objects (the
+        /// map's own, declared or kept from the source map) for each field an entry does not set, from the object they are based
+        /// on. A field that has a value for each level (an upgrade's icon) gets one for each level the object has.
         /// A value that is empty, or has a storage prefix already, stays; so does a field an entry has a value for.
         /// </summary>
         /// <param name="fileKind">The kind of the two files.</param>
@@ -84,19 +86,22 @@ namespace Moonwell.Build
                 {
                     var table = field.Skin ? skin : main;
                     var entries = field.Skin ? skinEntries : mainEntries;
-                    var text = Prefixed(standard.ClassicValue(id, field.Id, Set), Holds);
-                    if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, 0) != null))
+                    foreach (var level in LevelsOf(field, standard.Value(id, "glvl", 0, Set)))
                     {
-                        continue;
-                    }
+                        var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), Holds);
+                        if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, level) != null))
+                        {
+                            continue;
+                        }
 
-                    if (!entries.TryGetValue(id, out existing))
-                    {
-                        entries[id] = existing = table.File.AddOriginal(id);
-                    }
+                        if (!entries.TryGetValue(id, out existing))
+                        {
+                            entries[id] = existing = table.File.AddOriginal(id);
+                        }
 
-                    existing.Set(field.Id, 0, 0, new FieldValue.Text(text));
-                    written++;
+                        existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
+                        written++;
+                    }
                 }
             }
 
@@ -104,13 +109,17 @@ namespace Moonwell.Build
             {
                 foreach (var entry in table.File.Custom)
                 {
+                    var own = entry.Find("glvl", 0)?.Value is FieldValue.Int count ? count.Value.ToString(CultureInfo.InvariantCulture) : null;
                     foreach (var field in fields.Where(field => (field.Skin ? skin : main) == table))
                     {
-                        var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set), Holds);
-                        if (text != null && entry.Find(field.Id, 0) == null)
+                        foreach (var level in LevelsOf(field, own ?? standard.Value(entry.BaseId, "glvl", 0, Set)))
                         {
-                            entry.Set(field.Id, 0, 0, new FieldValue.Text(text));
-                            written++;
+                            var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), Holds);
+                            if (text != null && entry.Find(field.Id, level) == null)
+                            {
+                                entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
+                                written++;
+                            }
                         }
                     }
                 }
@@ -119,12 +128,23 @@ namespace Moonwell.Build
             return written;
         }
 
+        // The levels a field is written for: 0 alone for a field with one value, else 1 to the object's number of levels (glvl, 1 when it has none).
+        private static IEnumerable<int> LevelsOf(StandardData.ObjectField field, string? levels)
+        {
+            if (!field.PerLevel)
+            {
+                return new[] { 0 };
+            }
+
+            return Enumerable.Range(1, int.TryParse(levels, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1);
+        }
+
         /// <summary>The line of the build log that says how many values the setting wrote.</summary>
         /// <param name="count">The number of values written over every kind.</param>
         /// <returns>The note.</returns>
         public static string Note(int count)
         {
-            return $"note: StockAssets.Classic wrote {count.ToString(CultureInfo.InvariantCulture)} model paths with the {Fields.AssetPrefix} prefix";
+            return $"note: StockAssets.Classic wrote {count.ToString(CultureInfo.InvariantCulture)} model and icon paths with the {Fields.AssetPrefix} prefix";
         }
 
         // The standard objects the file changes already, by id: a declared class that replaces one, or World Editor's change to it.

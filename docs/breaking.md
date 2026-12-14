@@ -11,6 +11,12 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.51.0
 
+- **`StockAssets.Classic` also writes the Classic icons and the doodad models.** On 0.50.0 it wrote the model fields of
+  units, abilities, buffs, items and destructables. It now writes `war3.w3mod:` in front of the icons too (a unit's,
+  ability's, buff's, item's and upgrade's, and the score-screen icon) and in front of the models of doodads, so a map
+  that set `StockAssets = Moonwell.StockAssets.Classic` for models gets Classic icons and doodads in Reforged graphics
+  as well, with 3,905 more paths in its object files (`war3map.w3d` and `war3map.w3q` appear). There is no setting for
+  the models alone; an icon or a doodad's model a class sets itself stays as the class gives it.
 - **A `GameButton` hides the game's own hotkey letter and charges number while Kit shows its own.** On 0.50.0 the
   game's letter and charges drew beside Kit's `Hotkey` and count (the game's "Z" next to Kit's "Q", two charge
   numbers). On the player's machine the game's hotkey letter is now hidden while `Hotkey` is set, and an item

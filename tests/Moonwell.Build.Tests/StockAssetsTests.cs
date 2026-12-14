@@ -43,7 +43,7 @@ namespace Moonwell.Build.Tests
             Assert.Empty(units.Custom);
             Assert.Equal(@"war3.w3mod:units\human\Footman\Footman", TextOf(units, "hfoo", "umdl"));
             Assert.StartsWith("note: StockAssets.Classic wrote ", log.ToString());
-            Assert.Contains("model paths with the war3.w3mod: prefix", log.ToString());
+            Assert.Contains("model and icon paths with the war3.w3mod: prefix", log.ToString());
         }
 
         [Fact]
@@ -114,6 +114,80 @@ namespace Moonwell.Build.Tests
                 TextOf(Read(staged, Kind.Ability, "war3mapSkin.w3a"), "ACfs", "asat"));
         }
 
+        [Fact]
+        public void Classic_writes_the_icons_of_units_abilities_items_and_buffs()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            var units = Read(staged, Kind.Unit, "war3mapSkin.w3u");
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNHeroPaladin.blp", TextOf(units, "Hpal", "uico"));
+            Assert.Equal(@"war3.w3mod:UI\Glues\ScoreScreen\scorescreen-hero-paladin.blp", TextOf(units, "Hpal", "ussi"));
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNStormBolt.blp", TextOf(Read(staged, Kind.Ability, "war3mapSkin.w3a"), "AHtb", "aart"));
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNStormBolt.blp", TextOf(Read(staged, Kind.Ability, "war3mapSkin.w3a"), "AHtb", "arar"));
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNCheese.blp", TextOf(Read(staged, Kind.Item, "war3mapSkin.w3t"), "ches", "iico"));
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNBerserkForTrolls.blp", TextOf(Read(staged, Kind.Buff, "war3mapSkin.w3h"), "Bbsk", "fart"));
+        }
+
+        [Fact]
+        public void Classic_writes_the_classic_reading_of_an_icon_the_graphics_modes_read_differently()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            var classic = built.Standard.ClassicValue("hmpr", "uico", null);
+            Assert.NotEqual(built.Standard.Value("hmpr", "uico", 0, null), classic);
+            Assert.Equal(@"war3.w3mod:" + classic, TextOf(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hmpr", "uico"));
+        }
+
+        [Fact]
+        public void Classic_writes_the_icon_of_each_level_of_an_upgrade()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            var entry = Read(staged, Kind.Upgrade, "war3mapSkin.w3q").Original.Single(one => one.BaseId == "Rhme");
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNSteelMelee.blp", ((FieldValue.Text)entry.Find("gar1", 1)!.Value).Value);
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNThoriumMelee.blp", ((FieldValue.Text)entry.Find("gar1", 2)!.Value).Value);
+            Assert.Equal(@"war3.w3mod:ReplaceableTextures\CommandButtons\BTNArcaniteMelee.blp", ((FieldValue.Text)entry.Find("gar1", 3)!.Value).Value);
+            Assert.Null(entry.Find("gar1", 4));
+            Assert.Null(entry.Find("gar1", 0));
+        }
+
+        [Fact]
+        public void Classic_writes_the_model_of_each_stock_doodad()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            var doodads = Read(staged, Kind.Doodad, "war3map.w3d");
+            Assert.True(doodads.Original.Count(entry => entry.Find("dfil", 0) != null) > 500);
+            Assert.Equal(@"war3.w3mod:Doodads\LordaeronSummer\Props\ArcheryRange\ArcheryRange", TextOf(doodads, "LOar", "dfil"));
+            Assert.Equal(@"war3.w3mod:" + built.Standard.ClassicValue("ACt0", "dfil", null), TextOf(doodads, "ACt0", "dfil"));
+            Assert.EndsWith("VillageBuilding1.mdl", TextOf(doodads, "ACt0", "dfil"));
+        }
+
+        [Fact]
+        public void Classic_keeps_an_icon_and_a_doodad_model_the_class_sets_and_prefixes_the_ones_it_inherits()
+        {
+            var unit = Declared("Objects.Footman", "hfoo", true, new SortedDictionary<string, object?> { ["uico"] = "ReplaceableTextures\\CommandButtons\\BTNMine.blp" });
+            var doodad = new DeclaredObject("Objects.Range", "doodad", "LOar", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
+            var ids = new Dictionary<string, string> { ["Objects.Footman"] = "hfoo", ["Objects.Range"] = "D000" };
+
+            var staged = Write(new[] { unit, doodad }, new StockAssets(null), ids);
+
+            Assert.Equal(@"ReplaceableTextures\CommandButtons\BTNMine.blp", TextOf(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hfoo", "uico"));
+            var custom = Assert.Single(Read(staged, Kind.Doodad, "war3map.w3d").Custom, entry => entry.Id == "D000");
+            Assert.Equal(@"war3.w3mod:Doodads\LordaeronSummer\Props\ArcheryRange\ArcheryRange", ((FieldValue.Text)custom.Find("dfil", 0)!.Value).Value);
+        }
+
+        [Fact]
+        public void Classic_does_not_write_an_icon_the_classic_storage_lacks()
+        {
+            var lacking = built.Standard.ClassicValue("Hpal", "uico", null)!;
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = path => !string.Equals(path, lacking, StringComparison.OrdinalIgnoreCase) });
+
+            var units = Read(staged, Kind.Unit, "war3mapSkin.w3u");
+            Assert.Null(units.Original.Single(entry => entry.BaseId == "Hpal").Find("uico", 0));
+            Assert.NotNull(units.Original.Single(entry => entry.BaseId == "Hpal").Find("umdl", 0));
+        }
+
         [InstallFact]
         public void Classic_holds_what_the_games_classic_storage_has()
         {
@@ -122,6 +196,58 @@ namespace Moonwell.Build.Tests
 
             Assert.True(holds(@"units\human\Footman\Footman"));
             Assert.False(holds(built.Standard.ClassicValue("ctoi", "ifil", null)!));
+        }
+
+        [InstallFact]
+        public void Classic_counts_the_paths_it_writes_and_the_ones_the_classic_storage_lacks_for_each_kind()
+        {
+            using var game = GameFiles.Open(GameInstall.Require(null));
+
+            var everything = CountByKind(Write(Array.Empty<DeclaredObject>(), new StockAssets(null)));
+            var held = CountByKind(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = StockAssets.ClassicHolds(game) }));
+
+            var report = string.Join("; ", everything.Keys.OrderBy(key => key, StringComparer.Ordinal).Select(key => $"{key}: {held.GetValueOrDefault(key)} written, {everything[key] - held.GetValueOrDefault(key)} left out"));
+            // Before icons and doodads: the models alone, 4,045 paths (ability 761, buff 277, destructable 342, item 319, unit 2,346). The
+            // item models left out are the ones only the Definitive Edition's tier holds, and most of the doodads are ones the game loads
+            // by a number after the name (Obelisk0), which the path in the data lacks.
+            Assert.Equal(
+                "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
+                + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
+                + "destructable models: 342 written, 75 left out; doodad models: 430 written, 341 left out; "
+                + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
+                + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
+                + "upgrade icons: 140 written, 0 left out",
+                report);
+        }
+
+        // The paths with the storage prefix in the files a write left, for each kind and for icons and models apart (a list counts each path).
+        private static Dictionary<string, int> CountByKind(string staged)
+        {
+            var icons = new HashSet<string> { "uico", "ussi", "ucua", "aart", "auar", "arar", "fart", "iico", "gar1" };
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var kind in Moonwell.MapFiles.Kinds.All)
+            {
+                foreach (var name in new[] { Moonwell.MapFiles.Kinds.MainName(kind), Moonwell.MapFiles.Kinds.SkinName(kind) })
+                {
+                    var path = Path.Combine(staged, name);
+                    if (!File.Exists(path))
+                    {
+                        continue;
+                    }
+
+                    foreach (var entry in ObjectFile.ReadLenient(kind, File.ReadAllBytes(path), name).Original)
+                    {
+                        foreach (var mod in entry.Mods.Where(mod => mod.Value is FieldValue.Text))
+                        {
+                            var number = ((FieldValue.Text)mod.Value).Value.Split(',').Count(part => part.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase));
+                            var key = Moonwell.MapFiles.Kinds.Key(kind) + (icons.Contains(mod.Field) ? " icons" : " models");
+                            counts[key] = counts.GetValueOrDefault(key) + number;
+                        }
+                    }
+                }
+            }
+
+            return counts;
         }
 
         [Fact]
