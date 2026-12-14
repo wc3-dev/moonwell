@@ -556,5 +556,31 @@ namespace Moonwell.Tests
             Assert.Contains("Moonwell.Physics", error.Message);
             Assert.Contains("Simulation", error.Message);
         }
+
+        /// <summary>A unit of a type whose object data carries Spell Immunity (a Dryad) starts spell immune, so a magic hit of 150 does nothing to it and does to a footman; the ability added to a footman makes it immune and taken away makes it not, and a hand-added SpellImmune entry still holds. Without it the Dryad read not immune and lost 150.</summary>
+        [Fact]
+        public void ATypeWithSpellImmunityStartsImmune()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var dryad = Unit.Create<NightElf.Units.Dryad>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.Two, 100.0f, 0.0f, Game.Instance);
+            Expect.True(dryad.IsSpellImmune, "the dryad is immune from the start");
+            Expect.True(!footman.IsSpellImmune, "the footman is not");
+            var life = dryad.Life;
+            footman.Damage(dryad, 150.0f);
+            Expect.Near(life, dryad.Life, "the magic hit did nothing to the dryad");
+            dryad.Damage(footman, 150.0f);
+            Expect.True(footman.Life < 420.0f, "and hurt the footman");
+
+            var spellImmunity = ObjectTypes.FourCC("Amim");
+            footman.AddAbility(spellImmunity);
+            Expect.True(footman.IsSpellImmune, "the ability added makes the footman immune");
+            footman.RemoveAbility(spellImmunity);
+            Expect.True(!footman.IsSpellImmune, "and taken away it does not");
+            dryad.RemoveAbility(spellImmunity);
+            Expect.True(!dryad.IsSpellImmune, "a dryad that lost it is not immune either");
+            sim.World.SpellImmune.Add(footman.Handle);
+            Expect.True(footman.IsSpellImmune, "a hand-added entry still makes a unit immune");
+        }
     }
 }

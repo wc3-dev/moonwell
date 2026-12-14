@@ -64,7 +64,7 @@ namespace Moonwell
                 }
 
                 // Spell immunity: the damaging event came, and neither the armor nor the damaged event nor the life loss do (seen 10-31).
-                if (SpellImmune.Contains(target) && (current.AttackType == 4 || IsMagicDamage(current.DamageType)))
+                if (IsMagicImmune(target) && (current.AttackType == 4 || IsMagicDamage(current.DamageType)))
                 {
                     return;
                 }
@@ -147,7 +147,7 @@ namespace Moonwell
 
         bool IDamageWorld.IsDead(unit target) => Gone(target);
 
-        bool IDamageWorld.IsMagicImmune(unit target) => SpellImmune.Contains(target);
+        bool IDamageWorld.IsMagicImmune(unit target) => IsMagicImmune(target);
 
         bool IDamageWorld.IsMelee(unit target) => played.TryGetValue(target, out var unitPlay) && unitPlay.AttackRange <= MeleeRange;
 
@@ -204,7 +204,7 @@ namespace Moonwell
             }
 
             // With the damage package the hit is played in full, and spell immunity stops it after its before-armor event.
-            if (!damageInstalled && SpellImmune.Contains(target) && (attackType == 4 || IsMagicDamage(damageType)))
+            if (!damageInstalled && IsMagicImmune(target) && (attackType == 4 || IsMagicDamage(damageType)))
             {
                 return true;
             }
