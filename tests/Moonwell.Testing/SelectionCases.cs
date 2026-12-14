@@ -46,6 +46,15 @@ namespace Moonwell.Testing
             Expect.Near(0.5f, unit.AnimationSpeed, "the speed reads what was set");
         }
 
+        /// <summary>The slam tag reaches the game as "slam", added and removed.</summary>
+        public static void AnimationSlamTag(FakeWorld world)
+        {
+            var unit = Footman(world, 0);
+            unit.AddAnimationTag(AnimationTag.Slam);
+            unit.RemoveAnimationTag(AnimationTag.Slam);
+            Expect.Equal("tag slam, untag slam", string.Join(", ", world.UnitAnimations[unit.Handle].ToArray()), "what the game was asked");
+        }
+
         /// <summary>The speed reads 1 until set; once the unit is gone nothing reaches the game and the speed keeps its last value.</summary>
         public static void AnimationGone(FakeWorld world)
         {
