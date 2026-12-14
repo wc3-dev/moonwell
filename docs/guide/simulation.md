@@ -90,14 +90,20 @@ public class GuardTests
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
-- A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
-  spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
-  `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
-  in the map's `Generated/ObjectRegistry.g.cs`, and gives the spell an effect:
-  `ObjectTypes.DummyType(ObjectTypes.FourCC("hMWd"))`, `ObjectTypes.CastOrder(abilityId, "thunderbolt", false)` and
-  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`. In a development
-  build a cast made without them stops the next `sim.Run` with a message that says so; a release build returns false
-  from the cast as before.
+- A start gets what the map's last `moonwell build` worked out, from `build/generated/SimulatedStart.g.cs`, which the
+  test project compiles with the map: the casting dummy's type and each spell's order, requirements and targets
+  (`ObjectTypes.DummyType`, `CastOrder`, `Requires`, `StandardTargets`, `TargetsAllowed`), the Channel abilities and
+  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
+  day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
+  spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
+  a hero levels past 10 when the map's constants allow it, and dawn and dusk are the map's. The file is written after
+  the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
+  tests again, whenever the object data, the spells or the constants change. A map never built, or built before
+  0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
+  message that says to build and compile again, and a release build returns false from the cast as before. It still
+  gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
+  the build installs from the map's files: its ground, regions, bridges, cameras and pathing tables, the save codec,
+  the shared start date of `RealTime` and the round icons.
 - Using an item with `unit.UseItem(item)`, with no place and no target, leaves the unit with no order, as the game's
   does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a place
   or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
