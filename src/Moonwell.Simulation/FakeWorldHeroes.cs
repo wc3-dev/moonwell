@@ -79,8 +79,9 @@ namespace Moonwell
         /// when the runtime listens for it. Each level gained gives one skill point, before the event, which reads the final points
         /// (seen 11-02): a Paladin that read 1 at level 1 read 5 at level 5, and 10 at level 10 with its points unspent (game-facts, the
         /// hero levels and the talents probes). The count per level rests on those two readings of SetHeroLevel and on the game's
-        /// rule that a level gives a point; it is not measured for experience gained in play (AddHeroXP and SetHeroXP take this
-        /// path too), which owes a probe.
+        /// rule that a level gives a point; experience gained in play gives them the same way (a hero at level 5 by AddHeroXP alone read 5, seen 12-14, and
+        /// AddHeroXP and SetHeroXP take this path). Past level 10 the rule is not known: the game gave a level-12 Paladin 10 points
+        /// (seen 12-14), where this gives 12; it may cap at level 10 or at what the hero can still learn.
         /// </summary>
         private void RaiseLevel(unit hero, int level)
         {
@@ -117,13 +118,20 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). What it does to the skill points is not modelled.</summary>
+        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). Each level lost takes one skill point, down to 0: from level 5 with all five unspent, taking 2 left 3 (seen 12-14). With points already spent the game's count is not seen: the simulation takes the same one per level and stops at 0.</summary>
         public void StripLevels(unit hero, int count)
         {
             NoteGone(hero);
             HeroCalls.Add("strip " + count);
             var now = LevelOf(hero) - count;
             var level = now < 1 ? 1 : now;
+            var lost = LevelOf(hero) - level;
+            if (lost > 0)
+            {
+                var left = PointsOf(hero) - lost;
+                skillPoints[hero] = left < 0 ? 0 : left;
+            }
+
             levels[hero] = level;
             var table = HeroTable.Experience;
             experiences[hero] = table[(level < table.Length ? level : table.Length) - 1];
