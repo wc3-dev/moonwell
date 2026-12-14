@@ -36,6 +36,9 @@ namespace Moonwell
         /// <summary>How far past the attack range, edge to edge (the attack range and both units' collision sizes are added to it, centre to centre), a target may stand when the hit would land and still be hit; on .NET the object data's Attack 1 - Range Motion Buffer (a footman's 250, a knight's 300). Seen 12-13: a footman's hit landed at 400 and not at 425, a knight's at 450 and not at 475.</summary>
         public float AttackRangeBuffer = 250.0f;
 
+        /// <summary>The unit's collision size, which the play adds to the ranges of its fights (seen 12-14); on .NET the object data's Collision Size (a peasant's 16, a footman's 31, a tauren's 48). 0, which numbers a test gives, leaves the size a case gave the unit, else 31.</summary>
+        public float CollisionSize;
+
         /// <summary>How far an idle unit looks for an enemy to attack; 0 looks for none.</summary>
         public float AcquisitionRange;
 

@@ -360,9 +360,12 @@ public class GuardTests
 - Every order holds the unit 0.16 s (8 steps) before it starts, a repeat of the same order too, as the game holds a
   unit up at each order. Then a move walks straight at the move speed and ends on the point; a speed set on the way is
   the speed of the steps after it (the walk is planned again from where the unit stands). An attack on a unit chases
-  to its range and swings at each cooldown, until the target is dead or gone. `smart` attacks an enemy and walks to
-  anything else. An attack to a point fights the nearest enemy within acquisition range on the way, then walks on. Hold
-  position never moves and swings at an enemy within range, its `CurrentOrder` reading "" as in the game. `stop` leaves
+  until the centres are as far apart as its attack range and both collision sizes, and swings at each cooldown, until
+  the target is dead or gone. `smart` attacks an enemy and walks to
+  anything else. An attack to a point fights the nearest enemy it acquires (below) on the way, then walks on. Hold
+  position never moves and swings at an enemy within its attack range, centre to centre, its `CurrentOrder` reading ""
+  as in the game.
+  `stop` leaves
   the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
 - The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
   string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
@@ -420,7 +423,21 @@ public class GuardTests
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
   unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
-  within that range, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. A unit under
+  it acquires, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. It acquires an
+  enemy whose centre is at most its acquisition range plus its own collision size plus the enemy's away (edge to edge
+  within the range), and only one its owner sees (below). Of several it takes the one with the nearest centre, the one
+  made first among equals, whatever their sizes. A swing starts, and a chase ends, where the centres are at most the
+  attack range plus both collision sizes apart, a ranged unit's as a melee one's: it does not stand still first, it
+  walks until it is that near and swings there. The sizes are the object data's Collision Size on .NET (a peasant 16,
+  a footman 31, a knight, a rifleman and a huntress 32, a tauren 48, a dragonhawk rider 8, a farm 72);
+  `sim.World.CollisionSizes[unit.Handle]` gives a unit another, and a unit with numbers from `SetNumbers` has 31
+  unless it is given one. Seen 12-14 (3.0.1.24371, hidden runs, scans 3 apart in both directions): a footman of range
+  500 acquired a peasant up to 547.00 and not at
+  550.01, a footman up to 562.01 and a tauren up to 579.01, a tauren (48) 564, 579 and 596, a rifleman (32) 648, 663
+  and 680, a dragonhawk rider (8) 624, 639 and 656, with no exception in 216 cases; a footman of attack range 90 began
+  its swing at 137, 152, 169 and 193 against a peasant, a footman, a tauren and a farm, a rifleman of 400 at 448, 463,
+  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Not measured: a building as the acquirer, hold
+  position's range (it stays centre to centre, with no size and no sight), and the exact edge at night. A unit under
   a brain's full control is put on hold position at that moment instead, as in the game.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
@@ -451,7 +468,8 @@ public class GuardTests
   - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
     when the target is dead, hidden, loaded, invulnerable, or farther than the attack range plus the buffer
     (`AttackRangeBuffer`, the object data's Range Motion Buffer, 250 for a footman and 300 for a knight) plus both units'
-    collision sizes (31 each unless a case gives others), centre to centre: 402 for a footman against a footman, 463
+    collision sizes (the object data's, 31 each for numbers a test gives), centre to centre:
+    402 for a footman against a footman, 463
     for a knight. The game's footman hit a target put 400 away and not 425, and its knight one put 450 away and not 475,
     whether the target was put there 0.1 s or 0.4 s into the swing (seen 12-13, 17 distances from 150 to 550 for each); not
     checked for ranged units except an archer's target put 900 away. The attack order then ends, as it does against a hidden unit, unless the target is only out of reach: the attacker chases.
@@ -489,9 +507,15 @@ public class GuardTests
   order ending in range; idle Elven Archers of enemy players did not fight in the game at 250 or 400 apart with the fog off, on, or on with the
   black mask, where the simulation's do (seen 12-13: neither acquired, attacked or hit in 9 s; the same two footmen types
   at 400 apart fought, and so did the archers once their players shared vision both ways, or were ordered to attack).
-  The game read each archer as not visible to the other's owner; the simulation has no vision or invisibility, so an idle
-  unit acquires by range alone. The Elven Archer carries Shadow Meld (`Ashm`), which is the likely cause; not separated.
-  A map's test of idle archers (or any unit that can hide) fights in the simulation where the game's may not.
+  The game read each archer as not visible to the other's owner; the simulation has no vision or invisibility of its
+  own, only what a test sets (`sim.World.Dummies.Hide(player.Handle, unit.Handle)`, `Invisible`, and the vision
+  patches `player.Sees` reads), so an idle unit acquires every enemy its owner is not told to miss. The Elven Archer
+  carries
+  Shadow Meld (`Ashm`), which is the likely cause; not separated. A map's test of idle archers (or any unit that can
+  hide) fights in the simulation where the game's may not. Acquiring needs the enemy visible to the acquirer's owner
+  as the game does (since 0.51.0, seen 12-14: a footman of acquisition range 1200 acquired at every distance by day
+  and at night only where the enemy read visible to its owner, to 875 and not at 900), so an enemy a test hid from the
+  owner (`Dummies.Hide`) or made invisible is not acquired, while an ordered attack still goes at it.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
@@ -505,6 +529,12 @@ public class GuardTests
   point or when its missile arrives (since 0.43.0). A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
   reaction to damage plays as it did before, apart from damage from code: a hit of damage type normal now loses armor,
   where magic, the default, never did.
+- Where a simulation still differs from the game in a fight, since 0.51.0: no day or night and no sight range, so a
+  unit acquires every enemy within its acquisition range whose owner is not told to miss it (the game's night and fog
+  take away those it cannot see); hold position swings by the attack range centre to centre, which was not measured; a
+  building as the acquirer was not measured; an enemy at the edge is chosen by the nearest centre, as the game's
+  choice among several was not measured; an item's use walks to the item's range from the aim's centre, with no
+  collision sizes.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
