@@ -107,12 +107,17 @@ public class GuardTests
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
   makes for the same values, for the same player start name: a person's slot is `Player 1` in a simulation and `Local
-  Player` in a single-player game, so player one's code from a simulation is not the one a single-player game makes
-  for player one, while player two (`Player 2` in both) makes the same code and loads the other's (seen 12-14). A
-  saved member of a type the build refuses stops `Simulation.Start` with the build's message. A test that registers a
-  class by hand with `SaveGame.Register` after the start replaces the one made here, and needs none. The classes are
-  found from the assembly of the map's class, as the build finds them, so a save class that lives only in the test
-  project is not found.
+  Player` in a single-player game, so player one's code from a default start is not the one a single-player game
+  makes, while player two (`Player 2` in both) makes the same code and loads the other's. To load a code saved in a
+  single-player game, or to make the code it would, start the simulation with the slot named: `Simulation.Start(map,
+  names: new Dictionary<int, string> { [0] = "Local Player" })` (since 0.50.0; the key is the slot, 0 for player one).
+  The name is there from the first `OnGameStart` on, and is the one the seal takes: `sim.World.Rename` after the start
+  changes what `Player.Name` reads and not the start name. With the same name the game's code and the simulation's
+  were seen equal character for character, in a run of 12-14 (a game code is not pinned by a test here, as no class of
+  the repository's made it). A saved member of a type the build refuses stops `Simulation.Start` with the build's
+  message. A test that registers a class by hand with `SaveGame.Register` after the start replaces the one made here,
+  and needs none. The classes are found from the assembly of the map's class, as the build finds them, so a save class
+  that lives only in the test project is not found.
 - A map whose assembly names `RealTime` has the date shared before its start (since 0.49.0), as the built map's start
   has it, so `RealTime.Now` reads in the first `OnGameStart` and the start does not wait. The date is `0` (1970-01-01)
   unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there from

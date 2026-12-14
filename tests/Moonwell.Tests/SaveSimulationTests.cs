@@ -79,6 +79,59 @@ namespace Moonwell.Tests
             Assert.NotEqual(string.Empty, save.Code);
         }
 
+        /// <summary>Keeps the names of the first two slots as the start's OnGameStart sees them.</summary>
+        private sealed class NameWatch : GameComponent
+        {
+            private readonly List<string> seen;
+
+            public NameWatch(List<string> seen)
+            {
+                this.seen = seen;
+            }
+
+            public override void OnGameStart()
+            {
+                seen.Add(Player.One.Name);
+                seen.Add(Player.Two.Name);
+            }
+        }
+
+        /// <summary>A save made for the same values in a start whose slot one is named "Local Player", as a single-player game names the person's slot, is not the default start's: it loads in its own start and not the other, a rename after the start leaves it as it was, and player two's code is the same in both.</summary>
+        [Fact]
+        public void ASlotNamedAtTheStartMakesTheCodeOfThatName()
+        {
+            var single = new Dictionary<int, string> { [0] = "Local Player" };
+            var defaults = new List<string>();
+            Simulation.Start(new SaveMap(), components: new List<GameComponent> { new NameWatch(defaults) });
+            Assert.Equal(new[] { "Player 1", "Player 2" }, defaults);
+            var plain = SaveCases.Filled();
+            SaveGame.Save(Player.One, plain);
+            var plainTwo = SaveCases.Filled();
+            SaveGame.Save(Player.Two, plainTwo);
+
+            var named = new List<string>();
+            var sim = Simulation.Start(new SaveMap(), components: new List<GameComponent> { new NameWatch(named) }, names: single);
+            Assert.Equal(new[] { "Local Player", "Player 2" }, named);
+            var made = SaveCases.Filled();
+            SaveGame.Save(Player.One, made);
+            var madeTwo = SaveCases.Filled();
+            SaveGame.Save(Player.Two, madeTwo);
+
+            Assert.NotEqual(plain.Code, made.Code);
+            Assert.Equal(plainTwo.Code, madeTwo.Code);
+            SaveCases.ExpectSame(made, SaveGame.FromCode<CaseSave>(Player.One, made.Code));
+            Assert.Null(SaveGame.FromCode<CaseSave>(Player.One, plain.Code));
+
+            sim.World.Rename(Player.One.Handle, "Renamed");
+            var after = SaveCases.Filled();
+            SaveGame.Save(Player.One, after);
+            Assert.Equal(made.Code, after.Code);
+
+            Simulation.Start(new SaveMap());
+            Assert.Null(SaveGame.FromCode<CaseSave>(Player.One, made.Code));
+            Assert.NotNull(SaveGame.FromCode<CaseSave>(Player.One, plain.Code));
+        }
+
         /// <summary>A saved member the build refuses stops the start with the build's message, not a save that writes something else.</summary>
         [Fact]
         public void UnsupportedMemberStopsTheStart()
