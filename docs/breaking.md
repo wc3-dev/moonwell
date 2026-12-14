@@ -45,6 +45,11 @@ the notes of each release and from the guide's "since" remarks.
   on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real load
   instead. A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the
   build's message, where it saved nothing before.
+- **A simulated item starts with the charges its type declares, and a use takes one off.** On 0.48.0 every item made in
+  a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a stock
+  item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off before
+  `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the charges as
+  they were, stops expecting it; a type with no object data still reads 1.
 
 ## 0.48.0
 

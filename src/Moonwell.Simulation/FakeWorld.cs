@@ -376,11 +376,12 @@ namespace Moonwell
             return created;
         }
 
-        /// <summary>Makes an item with a type id, not placed in the world.</summary>
+        /// <summary>Makes an item with a type id, not placed in the world, with the charges its type declares (see SeedCharges).</summary>
         public item NewItem(int typeId)
         {
             var created = new item();
             itemTypes[created] = typeId;
+            SeedCharges(created, typeId);
             return created;
         }
 
