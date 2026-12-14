@@ -15,6 +15,12 @@ namespace Moonwell.Build
 
         /// <summary>The method that makes the registrations that name only ids and strings, which the game's registry makes among the others.</summary>
         internal const string Register = "Register";
+
+        /// <summary>The method that gives the pathing package's unit types' table (<c>Paths.UnitTypes</c>'s argument), written only when the build writes that call; a string, as the generated class names nothing outside Moonwell's core assembly.</summary>
+        internal const string PathingUnitTypes = "PathingUnitTypes";
+
+        /// <summary>The method that gives the pathing package's building types' table (<c>Paths.Buildings</c>'s argument), written only when the build writes that call.</summary>
+        internal const string PathingBuildings = "PathingBuildings";
     }
 }
 #endif

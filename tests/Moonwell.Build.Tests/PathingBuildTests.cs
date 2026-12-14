@@ -114,6 +114,31 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_start_for_a_simulation_holds_the_pathing_tables_as_strings_and_names_nothing_of_the_package()
+        {
+            var generated = Path.Combine(fixtures.Of("Pathing").Folder, "build", "generated");
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            var start = File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs"));
+
+            // A stale copy compiles whether or not the map still has the package: strings behind members of Moonwell's core.
+            Assert.Contains("public static string PathingUnitTypes()", start);
+            Assert.Contains("public static string PathingBuildings()", start);
+            Assert.DoesNotContain("Moonwell.Paths", start);
+            Assert.DoesNotContain("Moonwell.Pathing", start);
+
+            // The strings are the map's Main's own, not a second derivation.
+            foreach (var call in new[] { "global::Moonwell.Paths.UnitTypes(\"", "global::Moonwell.Paths.Buildings(\"" })
+            {
+                var table = main.Substring(main.IndexOf(call, StringComparison.Ordinal) + call.Length).Split('"')[0];
+                Assert.NotEqual(string.Empty, table);
+                Assert.Contains("return \"" + table + "\";", start);
+            }
+
+            Assert.Contains("hhou4x4,2,0,-", start);
+            Assert.Contains("hfoog31", start);
+        }
+
+        [Fact]
         public void the_buildings_table_reads_the_map_file_the_declared_classes_and_the_maps_own_textures()
         {
             var fixture = fixtures.Of("Pathing").Folder;

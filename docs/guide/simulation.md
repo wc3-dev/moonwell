@@ -102,8 +102,7 @@ public class GuardTests
   0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
-  the build installs from the map's files: its ground, regions, bridges, cameras and pathing tables, the save codec
-  and the round icons.
+  the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game makes
@@ -160,8 +159,18 @@ public class GuardTests
   over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
   `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
   `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
-  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)` (the simulation does not read the map's object files, so
-  `Paths.CollisionOf` and `FindPathFor` know only the types given). Units stand in the way as the package sees them in
+  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started with a map whose last `moonwell build`
+  wrote the pathing tables (its code asks a unit type's size or where a building fits) has those types already, since
+  0.49.0: `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
+  `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
+  gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
+  build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
+  building calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells
+  across and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have
+  (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
+  `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
+  within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
+  Units stand in the way as the package sees them in
   the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
   square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
   buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are

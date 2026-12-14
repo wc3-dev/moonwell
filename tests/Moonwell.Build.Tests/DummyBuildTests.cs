@@ -67,6 +67,8 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("WatchedBuff", start);
             Assert.DoesNotContain("ListsBuff", start);
             Assert.DoesNotContain("BuffIcon", start);
+            Assert.DoesNotContain("PathingBuildings", start);
+            Assert.DoesNotContain("PathingUnitTypes", start);
 
             Assert.Contains("global::Moonwell.Runtime.InstallHeroExperience(new int[] { 0, 100, 300, 495 });", start);
             Assert.Contains("global::Moonwell.Runtime.InstallDay(5f, 20.5f, 24f);", start);
