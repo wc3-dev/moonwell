@@ -3540,6 +3540,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.forms.resized-bound-set", Run = FormCases.ResizedBoundSet });
             list.Add(new Case { Name = "compiler.forms.resized-bound-dictionary", Run = FormCases.ResizedBoundDictionary });
             list.Add(new Case { Name = "compiler.forms.many-members", Run = FormCases.ManyMembers });
+            list.Add(new Case { Name = "compiler.forms.tuple-arities", Run = FormCases.TupleArities });
             list.Add(new Case { Name = "compiler.forms.strings", Run = FormCases.Strings });
             list.Add(new Case { Name = "compiler.forms.boxed-text", Run = FormCases.BoxedText });
             list.Add(new Case { Name = "compiler.forms.catches", Run = FormCases.Catches });
