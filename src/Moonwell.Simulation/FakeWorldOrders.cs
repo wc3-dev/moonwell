@@ -194,7 +194,7 @@ namespace Moonwell
             return UsedItem(unit, item, "useitem target");
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order.</summary>
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one is not removed at 0 (when the game removes it is not recorded). A use at a place or on a target spends none, as the cast it waits for is not simulated.</summary>
         private bool UsedItem(unit unit, item item, string call)
         {
             NoteGone(unit);
@@ -208,6 +208,12 @@ namespace Moonwell
                     if (OrderAnswer)
                     {
                         currentOrders[unit] = 852008 + i;
+                        if (call == "useitem" && chargedFromType.Contains(item) && itemCharges.TryGetValue(item, out var charges) && charges > 0)
+                        {
+                            // The use takes a charge before its event: a wand of 3 reads 2 in it, a potion of 1 reads 0 (seen 12-09).
+                            itemCharges[item] = charges - 1;
+                        }
+
                         if (Listening.Contains(GameEvent.ItemUse))
                         {
                             Inbound.ItemUsed(unit, item);

@@ -23,6 +23,9 @@ namespace Moonwell
         /// <summary>The standard ability classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? abilityStandards;
 
+        /// <summary>The standard item classes of Moonwell.Objects by id, read once.</summary>
+        private static Dictionary<int, Type>? itemStandards;
+
         /// <summary>
         /// Gives Moonwell.Objects the hero bonus the map's build wrote into its assembly (HeroBonus.g.cs), so a hero's MaxLife,
         /// MaxMana and Mana read their totals as in the build; with no map, or a map built before the file, it has none and they
@@ -301,6 +304,36 @@ namespace Moonwell
             }
 
             return ids.ToArray();
+        }
+
+        /// <summary>The charges an item of the type starts with, read from its object data as a unit type's numbers are (the default object of the map's class registered for the type, else a new object of the Moonwell.Objects standard class of its id); null when it has none.</summary>
+        internal static int? ChargesOf(int typeId)
+        {
+            var standardItem = Type.GetType("Moonwell.Objects.StandardItem, Moonwell.Objects");
+            if (standardItem == null)
+            {
+                return null;
+            }
+
+            object? declared = null;
+            if (ObjectTypes.ItemMaker(typeId) != null)
+            {
+                declared = ObjectTypes.DefaultOf((Item)null!, typeId);
+            }
+
+            if (declared == null || !IsFieldsOf(declared, standardItem))
+            {
+                itemStandards ??= StandardsOf(standardItem, standardItem);
+                if (!itemStandards.TryGetValue(typeId, out var standard))
+                {
+                    return null;
+                }
+
+                declared = Activator.CreateInstance(standard, true)!;
+            }
+
+            var charges = Value(declared, "Charges");
+            return charges == null ? null : Convert.ToInt32(charges);
         }
 
         /// <summary>An ability type's order string, and its cooldown and mana cost at each level, read from its object data as a unit type's numbers are; null when it has none.</summary>
