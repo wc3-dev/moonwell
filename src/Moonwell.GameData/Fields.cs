@@ -103,8 +103,8 @@ public sealed record FieldRules(
 /// <c>Arpl</c>); empty for none. Never null.
 /// </param>
 /// <param name="Asset">
-/// True when the metadata's <c>type</c> is <c>model</c> or <c>modelList</c>: the value is the path of a model, or a list of
-/// them, which a <c>war3.w3mod:</c> prefix points at the Classic file (<see cref="Fields.AssetPrefix"/>).
+/// True when the metadata's <c>type</c> is <c>model</c>, <c>modelList</c> or <c>icon</c>: the value is the path of a model, or a
+/// list of them, or of an icon, which a <c>war3.w3mod:</c> prefix points at the Classic file (<see cref="Fields.AssetPrefix"/>).
 /// </param>
 public sealed record Field(
     Kind Kind,
@@ -583,10 +583,10 @@ public static class Fields
         return false;
     }
 
-    // The metadata types whose value is a model path or a list of them.
+    // The metadata types whose value is a model path, a list of them, or an icon's path.
     private static bool IsAsset(string type)
     {
-        return type is "model" or "modelList";
+        return type is "model" or "modelList" or "icon";
     }
 
     private static (FieldType, string?) TypeOf(string type)

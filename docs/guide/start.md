@@ -312,24 +312,40 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
-- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build write the Classic
-  model of the game's own objects: every standard unit, hero, ability, buff, item and destructable gets, in the map's
-  object files, each model field (a unit's model, portrait, missile, special and target art; an ability's or buff's
-  caster, target, missile, special, effect and area art; an item's or destructable's model) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes read the
-  Classic file. A list of paths takes the prefix on each. The same goes for each object of the map based on a standard
-  one, declared or kept from World Editor's files, for each model it does not set; a model a class sets, and a value that
-  already has a storage in front of it, stay as they are. Where the Definitive Edition's tables name another file than
-  Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
-  written. A path the game's Classic storage does not hold (seven in the data: `tomeBlue.mdl` and others) is left out, so the
-  asset check has nothing false to report; with no game install found the build writes every path and says so. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
-  icons (a unit's, ability's or item's button art keeps the file the mode gives it), and the effect lists of abilities
-  (`EfctID`, which hold effect ids, not paths). A path a class sets itself, or a value with a storage in front of it,
-  keeps exactly the path it was given, so a model path wants `war3.w3mod:` written by hand to read the Classic file;
-  whether the game honors the prefix on an icon has not been checked. Whether the game reads
-  `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
-  new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
-  hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not
-  looked at.
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build
+  write the Classic model and icon of the game's own objects: every standard unit, hero, ability, buff, item,
+  destructable, doodad and upgrade gets, in the map's object files, each model field (a unit's model, portrait,
+  missile, special and target art; an ability's or buff's caster, target, missile, special, effect and area art; an
+  item's, destructable's or doodad's model) and, since 0.51.0, each icon field (a unit's `Icon`, `IconScoreScreen`
+  and `CasterUpgradeArt`; an ability's `Icon`, `IconTurnOff` and `IconResearch`; a buff's, an item's and an
+  upgrade's `Icon`) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes
+  read the Classic file. A list of paths takes the prefix on each, and an upgrade's icon is written for each of its
+  levels. The same goes for each object of the map based on a standard one, declared or kept from World Editor's
+  files, for each model and icon it does not set; one a class sets, and a value that already has a storage in front
+  of it, stay as they are. Where the Definitive Edition's tables name another file than Classic's (337 units, among
+  them Cenarius, whose Classic model is the Keeper of the Grove's; 5 units, 4 abilities and 2 items with another
+  icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
+  check has nothing false to report; with no game install found the build writes every path and says so. On the
+  3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
+  models, 75 destructable models, 66 unit models, 329 item models and 341 doodad models (for most of the doodads the
+  Classic files are numbered, `Obelisk0.mdx`, and the data's path has no number), and writes 4,045 model paths of
+  the kinds of 0.50.0, 3,905 icons and 430 doodad models. The build log says how many paths it wrote. It needs the
+  map to use `Moonwell.Objects`. Seen in the game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden
+  pictures of each prefixed object beside the stock one and beside the same object in classic graphics): the prefix
+  in front of the stock path gives the Classic art for a unit's icon (the hero bar and the group panel), an
+  ability's icon on the command card, an item's icon in the inventory and a doodad's model (a custom doodad type
+  placed in the map); the icons of a prefixed object differed from the classic picture by 1.6 to 2.8 (mean absolute
+  difference of the icon's pixels), the stock ones by 11 to 20. An asset that is one file for both tiers (the torch
+  doodad `TorchHuman`) looks the same with the prefix. Taken alike and not seen: a buff's and an upgrade's icon, an
+  ability's turn-off and research icon, the score-screen icon, and a doodad that has variations, which the build
+  leaves out when its path has no file of its own. Not seen either: the disabled (`DISBTN`) icon, which the game
+  derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
+  paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
+  a storage in front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written
+  by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension
+  (the units' own), or before each path of a list, and whether a new object keeps its base's value as a map's own is
+  not checked in the game. The prefix is the form a map has used by hand
+  (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
 

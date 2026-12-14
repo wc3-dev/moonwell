@@ -76,7 +76,7 @@ namespace Moonwell.Build
         /// <param name="Skin">Whether the field goes in the skin file.</param>
         /// <param name="Store">How the object file stores the value: <c>int</c>, <c>real</c>, <c>unreal</c> or <c>string</c>.</param>
         /// <param name="Choice">For a field of type <c>choice</c>, the enum of <c>Moonwell.Objects</c> it holds; null for the others.</param>
-        /// <param name="Asset">Whether the value is a model path or a list of them (the metadata's <c>model</c> or <c>modelList</c>).</param>
+        /// <param name="Asset">Whether the value is a model path, a list of them, or an icon's path (the metadata's <c>model</c>, <c>modelList</c> or <c>icon</c>).</param>
         public sealed record ObjectField(string Id, string Type, bool PerLevel, int Pointer, bool Skin, string Store, Choice? Choice = null, bool Asset = false);
 
         /// <summary>A data slot of a custom ability that the game reads by other fields than its base's.</summary>
@@ -171,21 +171,23 @@ namespace Moonwell.Build
                 level);
         }
 
-        /// <summary>The Classic graphics' reading of a model field of a standard object: the path the game's tables hold for Classic, else <see cref="Value"/>.</summary>
+        /// <summary>The Classic graphics' reading of a model or icon field of a standard object: the path the game's tables hold for Classic, else <see cref="Value"/>.</summary>
         /// <remarks>A path differs by mode for 337 standard units (Cenarius's model in the Definitive Edition is another file than in Classic); a set that sets the field itself keeps its value.</remarks>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="field">The id of a field whose <see cref="ObjectField.Asset"/> is true.</param>
         /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <param name="level">The level of a per-level field (an upgrade's icon), counted from 1; 0 for the others.</param>
         /// <returns>The path, or the list of paths as the game's text; null when the object has none, or does not exist.</returns>
-        public string? ClassicValue(string standardId, string field, string? set)
+        public string? ClassicValue(string standardId, string field, string? set, int level = 0)
         {
             if (!objects.TryGetValue(standardId, out var standard))
             {
                 return null;
             }
 
-            var own = set != null && standard.Sets.TryGetValue(set, out var changed) && changed.TryGetValue(field, out var inSet) && inSet.Length > 0;
-            return !own && standard.Classic.TryGetValue(field, out var classic) ? classic : Value(standardId, field, 0, set);
+            var key = level > 0 ? field + ":" + level.ToString(CultureInfo.InvariantCulture) : field;
+            var own = set != null && standard.Sets.TryGetValue(set, out var changed) && changed.TryGetValue(key, out var inSet) && inSet.Length > 0;
+            return !own && standard.Classic.TryGetValue(key, out var classic) ? classic : Value(standardId, field, level, set);
         }
 
         /// <summary>Whether a field's value in the base tables or in a set's differs between the graphics modes (an icon that is another file in Classic).</summary>

@@ -1,5 +1,5 @@
 {"fields":[
-{"id":"fart","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string"},
+{"id":"fart","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string","asset":true},
 {"id":"feat","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string","asset":true},
 {"id":"feff","type":"bool","perLevel":false,"pointer":0,"skin":false,"store":"int"},
 {"id":"fefl","type":"string","perLevel":false,"pointer":0,"skin":true,"store":"string"},
