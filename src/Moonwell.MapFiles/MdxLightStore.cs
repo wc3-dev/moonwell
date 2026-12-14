@@ -142,6 +142,15 @@ internal sealed class MdxLightStore : LightStore
         ["Damping"] = 64,
     };
 
+    /// <summary>
+    /// The one place where the order of a static colour is turned between the API and the file. The API holds a colour blue,
+    /// green, red (as MDL text and every track do); the two static colour fields of an MDX light, <c>Color</c> and
+    /// <c>AmbColor</c>, hold red, green, blue (seen in the game 12-14). Reading and writing both go through this, and it is
+    /// its own inverse; any other value is returned as it is.
+    /// </summary>
+    internal static float[] StaticFileOrder(string name, float[] values) =>
+        name is "Color" or "AmbColor" && values.Length == 3 ? [values[2], values[1], values[0]] : values;
+
     private static readonly Dictionary<string, string> LightTags = new()
     {
         ["AttenuationStart"] = "KLAS",
@@ -291,7 +300,7 @@ internal sealed class MdxLightStore : LightStore
         }
 
         return StaticAt.TryGetValue(name, out var at)
-            ? LightValueData.Of(MdxTrack.ReadFloats(fixedBytes, at, LightValueNames.Components(name)))
+            ? LightValueData.Of(StaticFileOrder(name, MdxTrack.ReadFloats(fixedBytes, at, LightValueNames.Components(name))))
             : null;
     }
 
@@ -303,12 +312,13 @@ internal sealed class MdxLightStore : LightStore
         }
 
         var old = MdxTrack.ReadFloats(fixedBytes, at, values.Length);
-        for (var i = 0; i < values.Length; i++)
+        var ordered = StaticFileOrder(name, values);
+        for (var i = 0; i < ordered.Length; i++)
         {
             // Only a changed number is written, so a value kept bit for bit stays what it was (a -0 stays a -0).
-            if (old[i] != values[i])
+            if (old[i] != ordered[i])
             {
-                MdxTrack.WriteFloats(fixedBytes, at + (i * 4), [values[i]]);
+                MdxTrack.WriteFloats(fixedBytes, at + (i * 4), [ordered[i]]);
             }
         }
 

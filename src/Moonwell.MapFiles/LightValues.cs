@@ -49,8 +49,8 @@ public sealed class LightKey
     }
 
     /// <summary>
-    /// A key of a colour track from red, green and blue, stored in the order the file has (blue, green, red; see
-    /// <see cref="ModelLight.Color"/>). The tangents, when given, are red, green, blue too and are stored in the same order.
+    /// A key of a colour track from red, green and blue, stored blue, green, red as every track holds it, in MDL and in MDX
+    /// (seen in the game 12-14; see <see cref="ModelLight.Color"/>). The tangents, when given, are red, green, blue too and are stored in the same order.
     /// </summary>
     public static LightKey FromRgb(int time, float red, float green, float blue, float[]? inTan = null, float[]? outTan = null)
     {
@@ -127,7 +127,10 @@ public sealed class LightValueData
         return new LightValueData(values, null);
     }
 
-    /// <summary>A static colour from red, green and blue, stored in the order the file has (blue, green, red; see <see cref="ModelLight.Color"/>).</summary>
+    /// <summary>
+    /// A static colour from red, green and blue, held blue, green, red as the API does. It is right for an MDL model and for
+    /// an MDX model, whose static field the store reverses (seen in the game 12-14; see <see cref="ModelLight.Color"/>).
+    /// </summary>
     public static LightValueData OfRgb(float red, float green, float blue) => Of(blue, green, red);
 
     /// <summary>A key track.</summary>
@@ -183,7 +186,7 @@ public sealed class LightValue
     public LightTrack? Track => Data?.Track;
 
     /// <summary>
-    /// Sets a static value. A value already static changes only the numbers that differ. An MDX model's translation,
+    /// Sets a static value; a colour is blue, green, red whatever the form. A value already static changes only the numbers that differ. An MDX model's translation,
     /// rotation, scaling and visibility have no static form (an <see cref="InvalidOperationException"/>).
     /// </summary>
     public void SetStatic(params float[] values)
@@ -205,10 +208,10 @@ public sealed class LightValue
     }
 
     /// <summary>
-    /// Sets a static colour from red, green and blue, stored in the order the file has (blue, green, red; see
-    /// <see cref="ModelLight.Color"/>). Only <c>Color</c> and <c>AmbColor</c> are colours: another value throws an
-    /// <see cref="InvalidOperationException"/>. For <c>AmbColor</c> this assumes the same order as <c>Color</c>, which
-    /// was not checked in the game.
+    /// Sets a static colour from red, green and blue, held blue, green, red as the API does; it is right for an MDL and an
+    /// MDX model (see <see cref="ModelLight.Color"/>). Only <c>Color</c> and <c>AmbColor</c> are colours: another value
+    /// throws an <see cref="InvalidOperationException"/>. Seen in the game 12-14 for both colours (Reforged graphics; classic
+    /// graphics were not looked at).
     /// </summary>
     public void SetStaticRgb(float red, float green, float blue)
     {

@@ -11,6 +11,13 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.47.0
 
+- **An MDX light's static `Color` and `AmbColor` are read and written blue, green, red.** The file's two static colour
+  fields hold red, green, blue (seen in the game 12-14), and on 0.46.0 `Static` of an MDX model's `Color` or `AmbColor`
+  returned those numbers as the file has them, red first, while MDL and every key track are blue first. It now returns
+  them blue first, as in MDL. A map tool that read one on 0.46.0 reverses what it took; one that wrote one with
+  `SetStatic` or `Create` into an MDX model reverses what it passes (or uses `OfRgb` or `SetStaticRgb`, which are right
+  for both forms). `ConvertTo` between the forms now keeps the colour. The bytes of a file that is read and written
+  without a change are the same, and tracks are untouched.
 - **A simulated unit holding the game buff `BPSE` or `BSTN` is stunned.** It makes no swing, does not walk or acquire, and
   a swing under way is dropped with no hit; its next swing comes 0.1 s after the buff is gone. A test that gave one of
   these buffs to an attacker (`GameBuffs.Give` or `Hit`) and expected it to go on fighting stops expecting it.

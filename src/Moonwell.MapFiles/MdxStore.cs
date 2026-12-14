@@ -16,7 +16,8 @@ internal sealed class MdxChunk(string tag, byte[] data)
 /// is (the LITE chunk) and rewritten only when one of its lights was changed, so everything else, and every chunk this
 /// code has no part for, is written back as it was. Reads and writes the chunk layout of version 1800 models, which the
 /// game's own models are (the layout of MdxFile in Moonwell.Build is where the chunk framing is the same; it is copied
-/// here, not shared, because Moonwell.MapFiles cannot reference Moonwell.Build).
+/// here, not shared, because Moonwell.MapFiles cannot reference Moonwell.Build). The static <c>Color</c> and <c>AmbColor</c>
+/// of a light are red, green, blue in the bytes and blue, green, red through this store (see <c>MdxLightStore.StaticFileOrder</c>).
 /// </summary>
 internal sealed class MdxModelStore : ModelStore
 {

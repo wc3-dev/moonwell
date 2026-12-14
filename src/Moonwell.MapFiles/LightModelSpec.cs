@@ -308,7 +308,7 @@ internal static class MdxBuilder
                 value = given;
             }
 
-            fixedBytes.AddRange(Floats(value));
+            fixedBytes.AddRange(Floats(MdxLightStore.StaticFileOrder(name, value)));
         }
 
         var node = new List<byte>(new byte[4]);
