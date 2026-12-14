@@ -185,7 +185,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   pairs at each of the 59 sizes from 6 to 64 pixels (every size was read, 12-13 and 12-14; 532,475 pair-sizes), to the
   pixel, except for the pair `11`, which kerns a pixel or two less than the font says and keeps its readings; the
   font's 66 pairs that loosen a pair (`TV`, `fl`, `rv`) the game draws as no kerning. A pair's value acts alone at
-  every size and the same rule is taken for sizes above 64 (the 64-pixel kerning scaled), which was not read.
+  every size and the same rule is taken for sizes above 64 (the 64-pixel kerning scaled): at 67, 69 and 70 pixels
+  (window heights 1000, 1040 and 1057, seen 12-14) the game's widths equal it, and above 70 it is taken alike.
   The game drew the same text in Reforged and in classic graphics (the 59 lines of `p44-text-heights` at the 1013 window, none differing). The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
@@ -229,25 +230,32 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   them with a measured one, checked against the 70 lines the first rule got wrong (all of them now agree with the game
   at 40 and 64 pixels, and `Smörgåsbord` too). A pair's value is the font's own, in thousandths of the em, whole, and
   it acts alone at every size: the game's per-size readings that the ASCII pairs have (below) are not known for these.
-  Not measured: those readings; a pair of the font that no reading of the game covers; the 37 glyphs of the font file
-  that none of the 241 characters was (U+0192, U+02C6, U+02C7, U+02C9, U+02D8 to U+02DD, U+0394, U+03A9, U+03BC,
+  Of the 532 pairs with a letter beyond ASCII, about 75 are seen (40 more were drawn at 40 and 64 pixels, 12-14, with
+  the accented letter first, second or both, and 10 accented pairs the font has no entry for are drawn as the plain
+  sum, all as taken); the rest are taken from the same table. The font's pairs `Up`, `qu` and `w;`, under a pixel,
+  show no kerning at 40 and 64, and thirteen candidates for a loosened pair (`TV`, `fl`, `rv`, `VT`, `ff`, `fi`, `rn`,
+  `vr`, `TT`, `AA`, `ll`, `ii` and `rr`) are never drawn wider than the plain sum. The 37 glyphs of the font file that
+  none of the 241 characters was (U+0192, U+02C6, U+02C7, U+02C9, U+02D8 to U+02DD, U+0394, U+03A9, U+03BC,
   U+03C0, U+2010, U+201A, U+2030, U+2044, U+2126, U+2202, U+2206, U+220F, U+2211, U+2212, U+2219, U+221A, U+221E,
-  U+222B, U+2248, U+2260, U+2264, U+2265, U+22F2, U+25CA and U+F000 to U+F002), whose advances and pairs are taken
-  from the font file alike (all 215 measured advances equal the font file's).
+  U+222B, U+2248, U+2260, U+2264, U+2265, U+22F2, U+25CA and U+F000 to U+F002) were measured alone and between two
+  letters at 40 and 64 pixels (12-14), and each is the font file's advance (the largest difference is 0.03 pixel), as
+  all 215 measured advances are. Not measured: those per-size readings of accented pairs, at sizes other than 40 and
+  64; which pairs the font loosens beyond the thirteen tried.
   A character
   with no glyph is skipped as if it were not there when a letter looks for the letter it kerns with, as a colour code
   is (`A` and `V` around U+0085 are as wide as `AV`, seen for U+0080, U+0085 and U+009F), and a tab is one: it has no
-  width and does not break a pair (`a` tab `b` is as wide as `ab`, `A` tab `V` as `AV`, seen 12-14). The other control
-  characters (0 to 31 and 127, the newline and `|n` aside, which end the line) are taken to be the same, as the font
-  has no glyph for any of them; they were not measured. What kerning does between letters with an emoji or another
-  character of no glyph between them is taken as above and was not seen for an emoji.
+  width and does not break a pair (`a` tab `b` is as wide as `ab`, `A` tab `V` as `AV`, seen 12-14). U+0001, U+0007,
+  U+000B, U+001F, U+007F and a carriage return are the same (seen 12-14: width 0, the kerning of the letters around
+  them kept), and so is an emoji between two kerning letters. The other control characters (0 to 31 and 127, the
+  newline and `|n` aside, which end the line) are taken alike, as the font has no glyph for any of them; they were
+  not measured.
   The kerning was read at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels only
   since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning times
   65/64). Not measured: the pair `11` follows no value (its readings at the 59 sizes are kept), `1l` and `l1` (a pixel
   wider at every size: the only two pairs that the font's table does not have), `@` (888.98 thousandths, taken as
   889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a
   half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no
-  rounding and one reading for every window). The wrap
+  rounding and one reading for every window), sizes above 70 pixels. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.
