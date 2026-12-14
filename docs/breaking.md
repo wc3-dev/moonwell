@@ -23,6 +23,12 @@ the notes of each release and from the guide's "since" remarks.
   as the game's did in a run of 12-14, where it took its acquisition range alone and so, with that above its attack
   range, took a target it could not hit. A test that gave a tower an acquisition range above its attack range
   (`AcquireRange`) and expected it to acquire farther now sees it acquire at the attack range.
+- **An idle unit answers an attack's hit.** In a simulation an idle unit with no order that an attack's hit lands on
+  from an attacker it was not fighting (one outside its acquisition range, as a Glaive Thrower's or a Mortar Team's)
+  now takes that attacker as its target, walks to it and attacks it, as the game's footman, knight and tauren did in a
+  run of 12-14; a worker (`UnitKind.Worker`, a peasant or a peon) moves 285 directly away and stops. It stood where
+  it was before. A test whose unit stood idle under such fire and expected it to stay or to die where it stood now
+  sees it move: give it hold position (`Order("holdposition")`, which is left standing) to keep it.
 
 ## 0.51.0
 

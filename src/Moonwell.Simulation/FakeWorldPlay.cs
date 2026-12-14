@@ -1064,6 +1064,11 @@ namespace Moonwell
                 i--;
                 var removed = vanishedUnits.Contains(flight.Source) || pendingRemovals.Contains(flight.Source);
                 Hurt(removed ? null : flight.Source, flight.Target, IsInvulnerable(flight.Target) ? 0.0f : flight.Amount, true, SwingAttackType, NormalDamageType, 0);
+                if (!removed)
+                {
+                    AnswerHit(flight.Source, flight.Target);
+                }
+
                 RunDamageZero();
             }
 
@@ -1105,6 +1110,62 @@ namespace Moonwell
             }
         }
 
+        /// <summary>How far a worker moves away from the attacker that hit it while idle, and stops (seen 12-14: a peasant hit from 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away).</summary>
+        private const float WorkerFleeDistance = 285.0f;
+
+        /// <summary>
+        /// What an idle played unit does when an attack's hit lands on it (seen 12-14, a Glaive Thrower and a Mortar Team hitting idle
+        /// units from 700 to 1100 away, outside their acquisition range): nothing before the hit; at the hit a footman, a knight and a
+        /// tauren turned, walked straight to the attacker at their own speed and attacked it, with no leash seen to 1100, and a peasant
+        /// fled, moving directly away 285 and stopping, never attacking back. The play does the same, silently as an acquire does: a
+        /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
+        /// and attack takes the attacker as its target, as an acquired attack. Only a unit with no order answers, so a unit already
+        /// fighting, walking, casting or on hold position (not measured) goes on; a structure never does, and spell damage is not an
+        /// attack (not measured).
+        /// </summary>
+        private void AnswerHit(unit attacker, unit victim)
+        {
+            if (!played.TryGetValue(victim, out var unitPlay) || structures.Contains(victim) || Gone(victim) || Gone(attacker) || HiddenOrLoaded(victim) || HiddenOrLoaded(attacker))
+            {
+                return;
+            }
+
+            if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
+            {
+                return;
+            }
+
+            if (kinds.TryGetValue(victim, out var held) && held.Contains(UnitKind.Worker))
+            {
+                var dx = XOf(victim) - XOf(attacker);
+                var dy = YOf(victim) - YOf(attacker);
+                var distance = Maths.Sqrt(dx * dx + dy * dy);
+                var awayX = distance > 0.0f ? dx / distance : 1.0f;
+                var awayY = distance > 0.0f ? dy / distance : 0.0f;
+                currentOrders[victim] = 851986;
+                unitPlay.Target = null;
+                unitPlay.TargetIsEnemy = false;
+                unitPlay.Acquired = false;
+                unitPlay.HasPoint = true;
+                unitPlay.PointX = XOf(victim) + awayX * WorkerFleeDistance;
+                unitPlay.PointY = YOf(victim) + awayY * WorkerFleeDistance;
+                unitPlay.Walking = false;
+                return;
+            }
+
+            if (unitPlay.Damage + unitPlay.DamageDice <= 0 || !(SpeedOf(victim) > 0.0f))
+            {
+                return;
+            }
+
+            currentOrders[victim] = 851983;
+            unitPlay.Target = attacker;
+            unitPlay.TargetIsEnemy = true;
+            unitPlay.Acquired = true;
+            unitPlay.HasPoint = false;
+            unitPlay.Walking = false;
+        }
+
         /// <summary>A swing's hit: a hit with no missile, or one whose way (the distance less the launch Y) is short, lands now; else the missile leaves, from the launch Y in front of the attacker, and turns after its target all the way (seen 11-19).</summary>
         private void Release(unit made, PlayedUnit unitPlay, unit target, float amount)
         {
@@ -1114,6 +1175,7 @@ namespace Moonwell
             if (!(unitPlay.MissileSpeed > 0.0f) || distance - unitPlay.LaunchY <= LandsAtLaunch)
             {
                 Hurt(made, target, amount, true, SwingAttackType, NormalDamageType, 0);
+                AnswerHit(made, target);
                 return;
             }
 
