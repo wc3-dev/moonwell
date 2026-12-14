@@ -2290,6 +2290,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.game-kerning-every-size", Run = TextHeightCases.GameKerningAtEverySize });
             list.Add(new Case { Name = "frames.text.game-kerning-new-sizes", Run = TextHeightCases.GameKerningAtNewSizes });
             list.Add(new Case { Name = "frames.text.kerning-across-colour-code", Run = TextFitCases.KerningAcrossColourCode });
+            list.Add(new Case { Name = "frames.text.latin1-widths", Run = TextBeyondAsciiCases.Latin1Widths });
+            list.Add(new Case { Name = "frames.text.no-glyph-no-width", Run = TextBeyondAsciiCases.NoGlyphNoWidth });
+            list.Add(new Case { Name = "frames.text.latin1-kerning", Run = TextBeyondAsciiCases.Latin1Kerning });
+            list.Add(new Case { Name = "frames.text.beyond-ascii-wraps", Run = TextBeyondAsciiCases.BeyondAsciiWraps });
+            list.Add(new Case { Name = "frames.text.beyond-ascii-register", Run = TextBeyondAsciiCases.BeyondAsciiRegister });
             list.Add(new Case { Name = "frames.text.screen-height", Run = TextFitCases.ScreenHeightSetting });
             list.Add(new Case { Name = "frames.text.windows", Run = TextFitCases.WidthsOnOtherWindows });
             list.Add(new Case { Name = "frames.text.widest", Run = TextFitCases.WidestMeasure });

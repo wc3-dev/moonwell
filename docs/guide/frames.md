@@ -198,6 +198,22 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   (1057 was seen too, in a window the system clamped; its widths are pinned in the tests.) The ten texts are those the probe
   measured: short, long, with the digits 1 and 7, with kerned pairs, a colour code and spaces.
 
+  Characters beyond ASCII (since 0.51.0, seen 12-14: 241 characters, each alone at 40 and 64 pixels): the game's font
+  is the Windows-1252 set. Every character of U+00A0 to U+00FF has a glyph, an accented letter exactly its base
+  letter's width (`å` as `a`, `É` as `E`) and `Æ`, `ß`, `£`, `Ø`, `½` and the others a width of their own. Of U+0100
+  to U+017F only `ı Ł ł Œ œ Š š Ÿ Ž ž` have one, and of the marks `– — ‘ ’ “ ” „ … • ‹ › ™ † ‡`. The other 121
+  characters measured, and every character never measured (Cyrillic, CJK, the euro sign, emoji), have no glyph: the
+  game draws nothing for them, a map that shows such text sees nothing, and `Measure` gives them no width and no
+  advance, so a text takes the room of the characters it has glyphs for. A letter is a character on both sides: UTF-16
+  on .NET, the UTF-8 bytes of the game's Lua in the game, so a text measures alike in a test and in the game (0.50.0
+  counted each byte in the game: `å` was 44 pixels at 40 there and 22 in a test, where the game draws 22), wraps and
+  is cut between characters, and `TextMetrics.Register` takes the characters of its `letters` the same way. Kerning:
+  an accent on the first letter of a pair keeps the base pair's kerning (`ÅV`, `ÀV` and `ÁV` are as wide as `AV`, `ÄW`
+  as `AW`), and the other accented capitals are taken alike; an accent on the second letter loses it (`Tö` is the
+  plain sum, wider than `To`). Not measured: the other accented capitals' kerning, a lower-case accented first letter,
+  and a pair with both letters accented (none of these kern); a character beyond the 241 (taken as having no glyph, as
+  every one measured outside Windows-1252 had none); the control characters 0 to 31 and 127, which keep the width of
+  0.55 em they had.
   The kerning was measured at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels only since 0.51.0, with
   the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning times 65/64). A pair's value is the middle of
   the half thousandths that fit every size, 1.6 thousandths wide on average.
@@ -205,7 +221,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   rest follow its thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98
   thousandths, taken as 889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a half),
   other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
-  reading for every window), characters outside ASCII 32 to 126, and `Scale` other than 1. The wrap
+  reading for every window), and `Scale` other than 1. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.

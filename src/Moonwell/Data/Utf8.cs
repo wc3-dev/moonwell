@@ -15,6 +15,63 @@ namespace Moonwell
             return BytesAlready ? (c & 0xC0) == 0x80 : c >= 0xDC00 && c <= 0xDFFF;
         }
 
+        /// <summary>
+        /// How many chars the letter that starts at a place of the text takes (at least 1): its UTF-8 bytes in the game (1 for a byte that starts no letter, or a letter cut short), a surrogate pair or one
+        /// char on .NET. The same letters, whichever way the runtime holds them.
+        /// </summary>
+        internal static int LetterLength(string text, int at)
+        {
+            int c = text[at];
+            if (!BytesAlready)
+            {
+                return c >= 0xD800 && c <= 0xDBFF && at + 1 < text.Length && text[at + 1] >= 0xDC00 && text[at + 1] <= 0xDFFF ? 2 : 1;
+            }
+
+            if (c < 0xC2 || c > 0xF4)
+            {
+                return 1;
+            }
+
+            var length = c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+            if (at + length > text.Length)
+            {
+                return 1;
+            }
+
+            for (var k = 1; k < length; k++)
+            {
+                if ((text[at + k] & 0xC0) != 0x80)
+                {
+                    return 1;
+                }
+            }
+
+            return length;
+        }
+
+        /// <summary>The code point of the letter of <paramref name="length"/> chars (from LetterLength) that starts at a place of the text; U+FFFD for a byte that is no letter in the game, a lone surrogate's own value on .NET.</summary>
+        internal static int LetterCode(string text, int at, int length)
+        {
+            int c = text[at];
+            if (length == 1)
+            {
+                return BytesAlready && c >= 0x80 ? 0xFFFD : c;
+            }
+
+            if (!BytesAlready)
+            {
+                return 0x10000 + ((c - 0xD800) << 10) + (text[at + 1] - 0xDC00);
+            }
+
+            var code = length == 2 ? c & 0x1F : length == 3 ? c & 0x0F : c & 0x07;
+            for (var k = 1; k < length; k++)
+            {
+                code = (code << 6) | (text[at + k] & 0x3F);
+            }
+
+            return code;
+        }
+
         /// <summary>The text in pieces of at most <paramref name="length"/>, none ending inside a letter unless no letter starts in a whole piece; the empty text is one empty piece.</summary>
         internal static List<string> Pieces(string text, int length)
         {
