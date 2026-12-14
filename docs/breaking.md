@@ -25,6 +25,10 @@ the notes of each release and from the guide's "since" remarks.
   and walked as a ground unit in a `Paths` simulation, unless the test called `sim.World.MakeFlying`. It now flies at
   its data's fly height from the start; a test that called `MakeFlying` for it is unchanged, and one that counted on
   the unit being on the ground now sees it in the air.
+- **A simulation of a map that reads `Unit.IsUnderConstruction` listens for constructions from its start.** On 0.48.0
+  the build had the map's start listen for them, and a simulation did not: the first read began the listen, so a
+  building whose construction began before it read false. A test of such a map that relied on that, or that called
+  `Runtime.ListenForConstruction()` by hand, now sees the building true while it is built, and needs no call.
 
 ## 0.48.0
 
