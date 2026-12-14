@@ -34,6 +34,31 @@ namespace Moonwell.Testing
             Expect.Equal(false, third.Handle == handle, "none kept: a new unit made");
         }
 
+        /// <summary>A kept unit comes out with its type's maximum life, maximum mana and scale, and its life and mana as made, also when the last life lowered the maximums below them.</summary>
+        public static void LimitsAndScaleReset(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            var life = first.Life;
+            var mana = first.Mana;
+            var maxLife = first.MaxLife;
+            var maxMana = first.MaxMana;
+            var scale = world.ScaleOf(handle);
+            first.MaxLife = 100.0f;
+            first.MaxMana = 5.0f;
+            first.Scale = 1.6f;
+            first.Remove();
+
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Near(maxLife, second.MaxLife, "maximum life as made");
+            Expect.Near(maxMana, second.MaxMana, "maximum mana as made");
+            Expect.Near(life, second.Life, "life as made, not cut by the old maximum");
+            Expect.Near(mana, second.Mana, "mana as made, not cut by the old maximum");
+            Expect.Near(scale, world.ScaleOf(handle), "scale as made");
+        }
+
         /// <summary>A kept unit has its 3.0 equipped and bag items removed, and none is on the unit given out again.</summary>
         public static void GearRemoved(FakeWorld world)
         {
