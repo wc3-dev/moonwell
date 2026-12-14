@@ -243,6 +243,11 @@ public class GuardTests
   hidden and Locust units and corpses). Whether a loaded unit is listed is not checked in the game; the simulation
   lists it. A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
   needed.
+- A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
+  0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
+  the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
+  height)` still makes any other unit fly. A hover or amphibious type walks in the simulation, as a foot unit does:
+  the game's `IsUnitType` flying and ground answers for them are not checked.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`

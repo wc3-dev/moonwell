@@ -119,6 +119,8 @@ namespace Moonwell
                     Convert.ToInt32(Value(declared, "LumberBountyAwardedBase") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedNumberOfDice") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedSidesPerDie") ?? 0),
                 },
                 TargetedAs = TargetsOf(Value(declared, "TargetedAs")),
+                Flies = Value(declared, "Type") is { } move && move.GetType().IsEnum && move.ToString() == "Fly",
+                FlyHeight = Convert.ToSingle(Value(declared, "FlyHeight") ?? 0.0f),
                 AttacksEnabled = Convert.ToInt32(Value(declared, "AttacksEnabled") ?? 0),
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },
                 MagicAttacks = new[] { IsMagic(Value(declared, "AttackType")), IsMagic(Value(declared, "Attack2Type")) },

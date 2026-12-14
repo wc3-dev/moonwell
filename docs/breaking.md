@@ -20,6 +20,11 @@ the notes of each release and from the guide's "since" remarks.
   tools, `TakeInEveryUnit`) saw none of them in a simulation, where the game sees all. A simulation test that added a
   created unit to `sim.World.PlacedUnits` by hand still works (it is listed once); one that relied on the created
   units being missing, say a `GrowingWorld` that grew no chunk round a created hero, now sees them.
+- **A unit whose type flies is flying in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type with movement type
+  Fly (a Gryphon Rider, a Gargoyle) read `IsFlying` false and `IsGround` true, took a hit meant for ground units only,
+  and walked as a ground unit in a `Paths` simulation, unless the test called `sim.World.MakeFlying`. It now flies at
+  its data's fly height from the start; a test that called `MakeFlying` for it is unchanged, and one that counted on
+  the unit being on the ground now sees it in the air.
 
 ## 0.48.0
 
