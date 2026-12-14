@@ -5,7 +5,7 @@ namespace Moonwell.Build.Tests
     /// numbers are the summed durations of a class's tests from a <c>--logger trx</c> run of the slices on one machine
     /// (<c>MOONWELL_SHARD=k/6 dotnet test tests/Moonwell.Build.Tests -- RunConfiguration.MaxCpuCount=1 xUnit.MaxParallelThreads=2</c>,
     /// no game install, so the tests that need one count as skipped, as on GitHub); they need to be about right, not exact. A class
-    /// left out counts <see cref="DefaultWeight"/> until it has an entry, and <c>BuildShardsTests</c> fails and names it.
+    /// left out counts <see cref="DefaultWeight"/> until it has an entry, and <c>BuildShardsTests</c> passes and names it in its output.
     /// </summary>
     internal static class ShardWeights
     {

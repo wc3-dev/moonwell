@@ -62,9 +62,10 @@ process such as its default cultures; `BuildCollectionsTests` fails for a class 
 `MOONWELL_SHARD=2/6` makes the project run only the second of six slices of its test classes, as the six Build jobs on
 GitHub do (`BuildShards.cs`): the classes are dealt out longest first, each to the slice with the least so far, by the
 seconds in `ShardWeights.cs` (summed test durations of a `--logger trx` run of the slices), so the slices are about as
-long as each other. A new class counts 20 seconds until it has a weight, and `BuildShardsTests` names it. Without the variable the whole project runs.
-`BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one split, or when a test case would run
-in no slice or in two.
+long as each other. A new class counts 20 seconds until it has a weight: `BuildShardsTests` passes and writes the
+names of the classes without one to its test output, and fails only for a weight whose class is gone. Without the
+variable the whole project runs. `BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one
+split, or when a test case would run in no slice or in two.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
