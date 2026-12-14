@@ -248,6 +248,55 @@ namespace Moonwell.Testing
             Expect.Equal(0, item.Charges, "the charges used up");
         }
 
+        /// <summary>A perishable flask that logs when it leaves.</summary>
+        private sealed class UsedUpFlask : Item
+        {
+            protected override void OnLeave() => TestLog.Lines.Add("flask left");
+        }
+
+        /// <summary>A unit that logs what the item it used reads inside OnItemUsed.</summary>
+        private sealed class FlaskUser : Unit
+        {
+            public override void OnItemUsed(Item item) => TestLog.Lines.Add("used " + (item.IsGone ? "gone" : "here") + " charges " + item.Charges);
+        }
+
+        /// <summary>A perishable item whose last charge a use takes is gone with 0 charges inside OnItemUsed and right after the call, as the game's type id reads 0 from the use event on (seen 12-14); its OnLeave runs after the unit's reaction, in the same call; one that is not perishable stays.</summary>
+        public static void LastUseOfAPerishableItem(FakeWorld world)
+        {
+            var itemType = ObjectTypes.FourCC("I0lu");
+            var keptType = ObjectTypes.FourCC("I0lk");
+            var unitType = ObjectTypes.FourCC("h0lu");
+            ObjectTypes.Item(itemType, () => new UsedUpFlask());
+            ObjectTypes.Unit(unitType, () => new FlaskUser());
+            world.SetTypeValue(itemType, "iuse", 2);
+            world.SetTypeValue(itemType, "iper", true);
+            world.SetTypeValue(keptType, "iuse", 1);
+            world.SetTypeValue(keptType, "iper", false);
+            var user = Unit.Of(world.NewUnit(unitType, slot: 0))!;
+            var flask = Item.Of(world.NewItem(itemType))!;
+            var kept = Item.Of(world.NewItem(keptType))!;
+            world.GiveItem(user.Handle, flask.Handle);
+            world.GiveItem(user.Handle, kept.Handle);
+            TestLog.Lines.Clear();
+
+            Expect.True(user.UseItem(flask), "the first use");
+            ExpectLog(new string[] { "used here charges 1" }, "the first use");
+            Expect.True(!flask.IsGone, "a charge is left");
+            Expect.Equal(1, flask.Charges, "one charge left");
+
+            TestLog.Lines.Clear();
+            Expect.True(user.UseItem(flask), "the last use");
+            ExpectLog(new string[] { "used gone charges 0", "flask left" }, "the last use");
+            Expect.Equal(0, world.ItemTypeId(flask.Handle), "the game's type id");
+            Expect.True(flask.IsGone, "gone after the call");
+            Expect.Equal(0, flask.Charges, "no charges after the call");
+
+            TestLog.Lines.Clear();
+            Expect.True(user.UseItem(kept), "a use of one that is not perishable");
+            ExpectLog(new string[] { "used here charges 0" }, "the item that stays");
+            Expect.True(!kept.IsGone, "it is not gone");
+        }
+
         /// <summary>An item's player is the game's: read and set, and the item's colour is left alone.</summary>
         public static void PlayerOf(FakeWorld world)
         {

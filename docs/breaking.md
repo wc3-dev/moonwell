@@ -9,6 +9,17 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.50.0
+
+- **A perishable item whose last charge a use takes is gone inside `OnItemUsed`.** On 0.49.0 the item's `IsGone` read
+  false and its `Charges` a stale 1 there and right after the use call, and `IsGone` turned true up to 0.25 s later
+  with the sweep, though the game had already removed it (its type id read 0 in the use event, seen 12-14). It now
+  reads gone with 0 charges from `OnItemUsed` on, and its `OnLeave` and its components' end run once the use's
+  reactions have run, in the same call, where they ran with the sweep before. A map that read `Charges` or `IsGone`
+  in `OnItemUsed` to tell a last use from another now reads 0 and true; one that used `Item.Carrier`, `Owner` or
+  `X` of the item there reads what a gone item reads. A simulation test sees the same: the item's type reads 0 in
+  the use event, and the item gets no `OnDropped`.
+
 ## 0.49.0
 
 - **A unit whose type has Spell Immunity is spell immune in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type
