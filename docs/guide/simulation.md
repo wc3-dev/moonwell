@@ -112,8 +112,8 @@ public class GuardTests
   only in the test project is not found.
 - A map whose assembly names `RealTime` has the date shared before its start (since 0.49.0), as the built map's start
   has it, so `RealTime.Now` reads in the first `OnGameStart` and the start does not wait. The date is `0` (1970-01-01)
-  unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there
-  from the first `OnGameStart` on, with no report. `sim.World.RealSeconds = ...` after the start sets the date from then
+  unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there from
+  the first `OnGameStart` on, with no report. `sim.World.RealSeconds = ...` after the start sets the date from then
   on; it goes on with the game's time (`sim.Run(10)` adds ten seconds). The map's own assembly is read, not its
   libraries': a map that names `RealTime` only in a library of its own reads 1970 with the report, as before. A map
   that names none shares nothing, and `RealTime.Now` still reports and reads 1970. `RealTime.LocalNow` reads
