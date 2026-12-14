@@ -251,7 +251,12 @@ be meant:
   Only things with an icon count, but for Sell Items and Sell Units, which have an icon and draw no button (so a shop
   given Sell Items for `AddStock` is not warned of Select Hero's place), and for orders only castable abilities, with
   a hotkey. Buttons the game itself gave the standard unit are left alone among themselves (a Headhunter and its
-  Berserker share a place). `[AllowClash]` on the unit keeps it quiet.
+  Berserker share a place). What a shop sells (its items and units sold) is counted at the sold thing's own
+  `ButtonPositionX` and `ButtonPositionY`, a standard item or unit's from the game's tables (a stock item with none
+  there at (0, 0)). The game draws a sold item at its own place and moves an ability that sits there (seen on a
+  Goblin Merchant, 12-14; an ability at a place no sold item has stays), so that clash is worded as such, naming
+  "the item X it sells" and the buttons moved. Units sold are assumed to be placed the same way, and where an
+  ability moves to is not known. `[AllowClash]` on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
   Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that

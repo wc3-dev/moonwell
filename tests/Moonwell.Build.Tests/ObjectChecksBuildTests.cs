@@ -195,7 +195,7 @@ namespace Moonwell.Build.Tests
                 }
                 """);
 
-            Assert.Contains("warning: Sample.Camp: Sample.WolfA, Sample.WolfB, Sample.ClawA and Sample.ClawB are all at button (0, 0) of its command card, so the game moves all but the first to other places ([AllowClash] keeps it quiet)", log);
+            Assert.Contains("warning: Sample.Camp: the items Sample.ClawA and Sample.ClawB it sells are at button (0, 0) of its command card with Sample.WolfA and Sample.WolfB, so the game draws the sold items there and moves Sample.WolfA and Sample.WolfB ([AllowClash] keeps it quiet)", log);
             Assert.Contains("warning: Sample.Camp: Sample.WolfA and Sample.WolfB both have the hotkey G ([AllowClash] keeps it quiet)", log);
             Assert.Contains("warning: Sample.Camp: Sample.PlateA and Sample.PlateB are both at button", log);
             Assert.Contains("warning: Sample.Camp: Sample.ClawA and Sample.ClawB both have the hotkey K", log);
@@ -249,9 +249,96 @@ namespace Moonwell.Build.Tests
                 """);
 
             Assert.DoesNotContain("Sample.Stall:", log);
-            // The merchant's own items sell at (0, 0) as well, so they are named with the two.
-            Assert.Matches(@"warning: Sample\.Counter: Moonwell\.Objects\.Other\.Abilities\.SelectHero, Sample\.Smash(, \w+)* and \w+ are all at button \(0, 0\) of its command card", log);
+            // The merchant's bspd, cnob, spro and pinv have no place in the data, so they take (0, 0) and are named as sold.
+            Assert.Contains("warning: Sample.Counter: the items bspd, cnob, spro and pinv it sells are at button (0, 0) of its command card with Moonwell.Objects.Other.Abilities.SelectHero and Sample.Smash, so the game draws the sold items there and moves Moonwell.Objects.Other.Abilities.SelectHero and Sample.Smash ([AllowClash] keeps it quiet)", log);
             Assert.DoesNotContain("SellItems and", log);
+        }
+
+        [Fact]
+        public void a_shop_that_sells_an_item_at_a_real_abilitys_place_is_warned_that_the_game_draws_the_item_and_moves_the_ability()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    public sealed class Smash : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Smash()
+                        {
+                            Default.ButtonPositionNormalX = 1;
+                            Default.ButtonPositionNormalY = 1;
+                        }
+                    }
+
+                    [ObjectId("I001")]
+                    public sealed class Charm : Moonwell.Objects.Items.ClawsOfAttack3
+                    {
+                        public Charm()
+                        {
+                            Default.ButtonPositionX = 1;
+                            Default.ButtonPositionY = 1;
+                        }
+                    }
+
+                    [ObjectId("n003")]
+                    public sealed class Bazaar : Moonwell.Objects.Other.Units.GoblinMerchant
+                    {
+                        public Bazaar()
+                        {
+                            Default.Abilities.Add<Smash>();
+                            Default.Sells.Add<Charm>();
+                        }
+                    }
+                }
+                """);
+
+            Assert.Contains("warning: Sample.Bazaar: the item Sample.Charm it sells is at button (1, 1) of its command card with Sample.Smash, so the game draws the sold item there and moves Sample.Smash ([AllowClash] keeps it quiet)", log);
+        }
+
+        [Fact]
+        public void a_shop_whose_sold_item_and_abilities_share_no_place_is_not_warned_of_them()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("A001")]
+                    public sealed class Smash : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Smash()
+                        {
+                            Default.ButtonPositionNormalX = 1;
+                            Default.ButtonPositionNormalY = 1;
+                        }
+                    }
+
+                    [ObjectId("I001")]
+                    public sealed class Charm : Moonwell.Objects.Items.ClawsOfAttack3
+                    {
+                        public Charm()
+                        {
+                            Default.ButtonPositionX = 2;
+                            Default.ButtonPositionY = 0;
+                        }
+                    }
+
+                    [ObjectId("n003")]
+                    public sealed class Bazaar : Moonwell.Objects.Other.Units.GoblinMerchant
+                    {
+                        public Bazaar()
+                        {
+                            Default.Abilities.Add<Smash>();
+                            Default.Sells.Add<Charm>();
+                        }
+                    }
+                }
+                """);
+
+            // Only the places are in question: the hotkeys of the standard stock are no part of it.
+            Assert.DoesNotMatch(@"Sample\.Bazaar: .*(at button|it sells)", log);
         }
 
         [Fact]
