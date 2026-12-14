@@ -14,7 +14,8 @@ the notes of each release and from the guide's "since" remarks.
 - **A unit whose type has Spell Immunity is spell immune in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type
   with `Amim` in its abilities was not in `sim.World.SpellImmune`, so `IsSpellImmune` read false and a magic hit
   landed, where the game blocks it. A simulation test that expected such a hit to land now sees it do nothing; one
-  that added the unit to `SpellImmune` by hand is unchanged.
+  that added the unit to `SpellImmune` by hand is unchanged. The game does the same for `AddAbility` and
+  `RemoveAbility` of `Amim` in play (seen 12-14).
 - **`UnitsInWorld()` lists the units a map created, not only the placed ones.** On 0.48.0 a unit made by
   `Unit.Create<T>()` was not in the list, so what asks for every unit (`GrowingWorld` looking for heroes, the debug
   tools, `TakeInEveryUnit`) saw none of them in a simulation, where the game sees all. A simulation test that added a
@@ -24,7 +25,8 @@ the notes of each release and from the guide's "since" remarks.
   Fly (a Gryphon Rider, a Gargoyle) read `IsFlying` false and `IsGround` true, took a hit meant for ground units only,
   and walked as a ground unit in a `Paths` simulation, unless the test called `sim.World.MakeFlying`. It now flies at
   its data's fly height from the start; a test that called `MakeFlying` for it is unchanged, and one that counted on
-  the unit being on the ground now sees it in the air.
+  the unit being on the ground now sees it in the air. A hover type is ground, as the game reads it; an amphibious
+  type is read as ground, where the game reads it neither ground nor flying (seen 12-14).
 - **A simulation of a map that reads `Unit.IsUnderConstruction` listens for constructions from its start.** On 0.48.0
   the build had the map's start listen for them, and a simulation did not: the first read began the listen, so a
   building whose construction began before it read false. A test of such a map that relied on that, or that called
@@ -39,18 +41,21 @@ the notes of each release and from the guide's "since" remarks.
   whose constants differ, sees the map's. The file is written after the build's compile, so a simulation is one build
   behind: build the map, then compile the tests again. The message of a cast with no dummy type or order registered now
   says to do that, not to call `ObjectTypes.DummyType` by hand.
-- **A simulation registers the map's `SaveGame` classes itself.** On 0.48.0 `SaveGame.Save` in a simulation gave an empty
-  `Code` and no `Lines` and said nothing, until a test called the hidden `SaveGame.Register<T>(...)` by hand. A test
-  that does so still works (its registration replaces the one made at the start), and can drop it. A test that relied
-  on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real load
-  instead. A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the
-  build's message, where it saved nothing before.
+- **A simulation registers the map's `SaveGame` classes itself.** On 0.48.0 `SaveGame.Save` in a simulation gave an
+  empty `Code` and no `Lines` and said nothing, until a test called the hidden `SaveGame.Register<T>(...)` by hand. A
+  test that does so still works (its registration replaces the one made at the start), and can drop it. A test that
+  relied on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real
+  load instead. The code is the game's for the same player start name: a person's slot is `Player 1` in a simulation
+  and `Local Player` in a single-player game, so player one's code differs, and player two's is the same (seen 12-14).
+  A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the build's
+  message, where it saved nothing before.
 - **A simulated item starts with the charges its type declares, and a use takes one off.** On 0.48.0 every item made
   in a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a
   stock item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off
   before `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the
   charges as they were, stops expecting it; a type with no object data still reads 1. A perishable item whose last
-  charge a use takes is removed in the same call (seen 12-14); a test that kept using it afterwards stops doing so.
+  charge a use takes is removed in the same call (seen 12-14); a test that kept using it afterwards stops doing so. A
+  use on a target or at a place still takes no charge, where the game takes one when the cast happens (seen 12-14).
 - **A simulated hero starts with 1 skill point and gains one for each level.** On 0.48.0 a new hero had 0 and
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the

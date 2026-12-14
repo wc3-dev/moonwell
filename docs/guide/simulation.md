@@ -105,11 +105,14 @@ public class GuardTests
   the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
-  as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game makes
-  for the same values. A saved member of a type the build refuses stops `Simulation.Start` with the build's message. A
-  test that registers a class by hand with `SaveGame.Register` after the start replaces the one made here, and needs
-  none. The classes are found from the assembly of the map's class, as the build finds them, so a save class that lives
-  only in the test project is not found.
+  as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
+  makes for the same values, for the same player start name: a person's slot is `Player 1` in a simulation and `Local
+  Player` in a single-player game, so player one's code from a simulation is not the one a single-player game makes
+  for player one, while player two (`Player 2` in both) makes the same code and loads the other's (seen 12-14). A
+  saved member of a type the build refuses stops `Simulation.Start` with the build's message. A test that registers a
+  class by hand with `SaveGame.Register` after the start replaces the one made here, and needs none. The classes are
+  found from the assembly of the map's class, as the build finds them, so a save class that lives only in the test
+  project is not found.
 - A map whose assembly names `RealTime` has the date shared before its start (since 0.49.0), as the built map's start
   has it, so `RealTime.Now` reads in the first `OnGameStart` and the start does not wait. The date is `0` (1970-01-01)
   unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there from
@@ -135,9 +138,9 @@ public class GuardTests
   declares, as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion
   of Healing 1 and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target
   takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
-  takes none, as the cast it waits for is not simulated. A perishable item whose last charge a use takes is removed
-  inside the same call, its type reading 0 at once, as the game does (seen 12-14); whether its drop event comes is not
-  seen.
+  takes none, where the game takes one when the cast happens (0.12 s after the order when near, 0.96 s after a walk of
+  900, seen 12-14). A perishable item whose last charge a use takes is removed inside the same call, its type reading
+  0 at once, as the game does (seen 12-14); whether its drop event comes is not seen.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -299,19 +302,22 @@ public class GuardTests
 - A unit whose type has Spell Immunity (`Amim`, `NightElf.Abilities.SpellImmunity`: a Dryad, or a map's class that
   lists it) starts spell immune (since 0.49.0): `IsSpellImmune` reads true and a magic hit does nothing to it, as the
   game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit
-  immune and `RemoveAbility` ends it; that the game does the same for an ability added or taken away in play is not
-  seen. A unit in `sim.World.SpellImmune` stays immune whatever abilities it has.
+  immune and `RemoveAbility` ends it, as the game does for an ability added or taken away in play (a 50 magic hit did
+  0 after the add and 50 after the remove, seen 12-14). A unit in `sim.World.SpellImmune` stays immune whatever
+  abilities it has.
 - `World.UnitsInWorld()`, which `GrowingWorld` and the debug tools ask, lists every unit in the world (since 0.49.0):
   those in `PlacedUnits` first, then each one `Unit.Create` or `SpawnUnit` made, in the order made, dead, hidden and
   Locust ones too, and none that was removed, as the game's enumeration over every player slot does (seen 10-17 for
-  hidden and Locust units and corpses). Whether a loaded unit is listed is not checked in the game; the simulation
-  lists it. A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
+  hidden and Locust units and corpses). A unit loaded in a transport is listed too, as the simulation lists it (seen
+  12-14). A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
   needed.
 - A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
   0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
   the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
-  height)` still makes any other unit fly. A hover or amphibious type walks in the simulation, as a foot unit does:
-  the game's `IsUnitType` flying and ground answers for them are not checked.
+  height)` still makes any other unit fly. A hover type (a Death Revenant, a Banshee) walks as a foot unit does, and
+  the game's `IsUnitType` agrees: ground true, flying false (seen 12-14). An amphibious type (an Ancient Hydra, a
+  Dragon Turtle) is read as ground in a simulation, where the game reads it neither ground nor flying: that difference
+  remains.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
