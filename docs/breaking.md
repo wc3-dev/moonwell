@@ -12,12 +12,13 @@ the notes of each release and from the guide's "since" remarks.
 ## 0.52.0
 
 - **`StockAssets.Classic` also writes the Classic models of doodads with variations.** A map that sets it gets 133
-  more doodad models in its object files, those whose Classic files are numbered by variation (`Obelisk0.mdx`).
+  more doodad models (563 in all), those whose Classic files are numbered by variation (`Obelisk0.mdx`).
 - **`StockAssets.Classic` also writes the Classic models of destructables with variations, and leaves the standard
-  trees as Reforged.** A map that sets it gets 50 more destructable models (walls, crates, rocks). The 37 standard
-  destructables with a tree texture (trees, tree bridges) get no model: the game ignores a changed texture on a
-  standard entry, so a Classic tree mesh drew garbled. The tree bridges, written on 0.47.0 to 0.51.0, are Reforged
-  again. A map's own class that inherits a tree gets the Classic model and texture.
+  trees as Reforged.** A map that sets it gets 50 more destructable models (355 in all: walls, crates, rocks). The 37
+  standard destructables with a tree texture (trees, tree bridges, the underground mushroom tree) get no model: the
+  game ignores a changed texture on a standard entry, so a Classic tree mesh drew garbled. The tree bridges,
+  written on 0.47.0 to 0.51.0, are Reforged again. A map's own class that inherits a tree gets the Classic
+  model and texture.
 - **A held unit starts its swings from as far as an attacking one does.** Hold position now starts a swing at an
   enemy whose centre is at most the attack range plus both collision sizes away (a held footman against a footman at
   152, where 90 reached before), as the game's did in a run of 12-14, and still never moves. A test that put an
