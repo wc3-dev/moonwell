@@ -164,7 +164,8 @@ public sealed class LightModel
 
     /// <summary>
     /// The values of the model: what <see cref="Create"/> takes. Unknown blocks and chunks, comments, the number's text, and
-    /// what an MDX light has that MDL does not (the unknown number, a static value under a track) are not in it.
+    /// what an MDX light has that MDL does not (the unknown number, a static value under a track) are not in it. Colours are
+    /// in the API's order (blue, green, red), so <see cref="ConvertTo"/> keeps the picture.
     /// </summary>
     public LightModelSpec ToSpec()
     {
@@ -368,10 +369,13 @@ public sealed class ModelLight
     public LightValue Intensity => Value("Intensity");
 
     /// <summary>
-    /// <c>Color</c>, a Hermite track over the day in the editor's lights. The three numbers are stored in the order blue,
-    /// green, red: in the game (seen on 0.46.0) a directional unit light with the key <c>{ 0, 0, 1 }</c> lit units red and
-    /// <c>{ 1, 0, 0 }</c> lit them blue. To write a colour as red, green, blue use <see cref="LightValue.SetStaticRgb"/>,
-    /// <see cref="LightValueData.OfRgb"/> or <see cref="LightKey.FromRgb"/>; a number read here is blue first.
+    /// <c>Color</c>, a Hermite track over the day in the editor's lights. The API holds the three numbers blue, green, red,
+    /// whatever the form. On disk an MDL model and every key track (MDX too) hold them blue, green, red, and an MDX model's
+    /// static colour field holds red, green, blue; the MDX store reverses that field when it reads and writes it. Seen in
+    /// the game 12-14: a directional unit light with <c>{ 0, 0, 1 }</c> lit units red and the terrain light with
+    /// <c>{ 1, 0, 0 }</c> lit terrain blue, as a static MDL value, as an MDL track and as an MDX track; a static MDX
+    /// colour made the same way through this API drew the same picture. To give a colour as red, green, blue use
+    /// <see cref="LightValue.SetStaticRgb"/>, <see cref="LightValueData.OfRgb"/> or <see cref="LightKey.FromRgb"/>.
     /// </summary>
     public LightValue Color => Value("Color");
 
@@ -379,8 +383,12 @@ public sealed class ModelLight
     public LightValue AmbIntensity => Value("AmbIntensity");
 
     /// <summary>
-    /// <c>AmbColor</c>, three numbers. Only the directional <see cref="Color"/>'s order (blue, green, red) was seen in the
-    /// game; the ambient colour's order was not checked, and the red, green, blue helpers assume it is the same.
+    /// <c>AmbColor</c>, three numbers, in the same order as <see cref="Color"/>: blue, green, red in the API, in an MDL
+    /// model and in a key track; red, green, blue in an MDX model's static field, which the store reverses. Seen in the game
+    /// 12-14 for a static value in MDL (<c>{ 1, 0, 0 }</c> drew units blue, <c>{ 0, 0, 1 }</c> drew terrain red) and for
+    /// the MDX static field (the same picture as the reversed numbers in MDL), and for a flat Linear track (<c>KLBC</c>) in MDL and
+    /// in MDX alike (<c>{ 1, 0, 0 }</c> drew units blue, <c>{ 0, 0, 1 }</c> drew terrain red, as the static MDL run did). All of
+    /// it with Reforged graphics; classic graphics were not looked at.
     /// </summary>
     public LightValue AmbColor => Value("AmbColor");
 

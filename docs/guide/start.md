@@ -188,9 +188,11 @@ StartHidden = true;                                            // black screen a
   and the two files into the map folder (`map.w3x/`), and the next build carries them over as above. The terrain and the
   unit light are two models of their own; `LightFile` names them and switches each on (`TerrainCustomLightValue` and
   `UnitCustomLightValue`, 1 for on), and `PostProcessingFile` holds only the values you set. Colours are given as red,
-  green, blue: the file stores them blue first (seen in the game on 0.46.0 for a directional light's `Color`), and
-  `OfRgb`, `FromRgb` and `SetStaticRgb` write that order. The ambient colour's order was not checked in the game; the
-  helpers assume it is the same.
+  green, blue with `OfRgb`, `FromRgb` and `SetStaticRgb`. The numbers the API holds are blue, green, red, as MDL text
+  and every key track do; an MDX model's two static colour fields are red, green, blue in the file, and Moonwell
+  reverses them on reading and writing, so a colour means the same in both forms. Seen in the game 12-14 (MDL and
+  MDX, static and track) for the directional and the ambient colour, with Reforged graphics; classic graphics were not looked at.
+  So every colour in MDL and every colour track in MDX is blue, green, red, and only MDX's two static fields are red, green, blue.
 
   ```csharp
   using Moonwell.MapFiles;
@@ -233,8 +235,8 @@ StartHidden = true;                                            // black screen a
   The build applies a light only when its flag is on and its path is set, and stops when the model is not in the folder
   (`MapScenery.ApplyCustomLight`); it checks only that the file is there, and the example does not list the models in `war3map.imp`, as the editor's own saves do. `LightModel.Read`
   reads a model back, and `ConvertTo(LightModelFormat.Mdx)` makes the binary form the editor's presets use. The build
-  copies `war3mapPostProcessing.txt` unread, and how the lights and the post processing look in the game has not been
-  checked for this example.
+  copies `war3mapPostProcessing.txt` unread. The example ran in the game 12-14 as written: at noon the terrain was
+  warmer and the units bluer than under the stock lights, and the post processing override visibly brightened the picture.
   A `LightEnvironment` in the map class overrides both custom lights, these too: `ApplyCustomLight` notes the models and
   returns before it keeps them, so `main` calls `SetDayNightModels` with the tileset's two.
 - **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's

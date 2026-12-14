@@ -693,6 +693,91 @@ public sealed class LightModelTests(ITestOutputHelper output)
         Assert.Equal(expected, back);
     }
 
+    [Fact]
+    public void An_MDX_static_colour_is_red_green_blue_in_the_bytes_and_blue_green_red_in_the_API()
+    {
+        var spec = LightModelSpec.Directional(LightValueData.Of(0.25f, 0.5f, 0.75f), LightValueData.Of(0.125f, 0.375f, 0.625f));
+
+        var bytes = LightModel.Create(spec, LightModelFormat.Mdx).Write();
+
+        // The static block holds Color, then Intensity (4 bytes), then AmbColor: red, green, blue.
+        var color = Bytes(0.75f, 0.5f, 0.25f);
+        var at = bytes.AsSpan().IndexOf(color);
+        Assert.True(at >= 0, "the reversed Color numbers are in the file");
+        Assert.Equal(-1, bytes.AsSpan().IndexOf(Bytes(0.25f, 0.5f, 0.75f)));
+        Assert.True(bytes.AsSpan(at + 16).StartsWith(Bytes(0.625f, 0.375f, 0.125f)), "AmbColor is 16 bytes after Color, reversed");
+
+        var light = LightModel.Read(bytes).Lights[0];
+        Floats([0.25f, 0.5f, 0.75f], light.Color.Static);
+        Floats([0.125f, 0.375f, 0.625f], light.AmbColor.Static);
+    }
+
+    [Fact]
+    public void An_MDX_model_with_static_colours_is_written_back_byte_for_byte()
+    {
+        var spec = LightModelSpec.Directional(LightValueData.Of(0.25f, 0.5f, 0.75f), LightValueData.Of(0.125f, 0.375f, 0.625f));
+        var bytes = LightModel.Create(spec, LightModelFormat.Mdx).Write();
+
+        var model = LightModel.Read(bytes);
+        Assert.Equal(bytes, model.Write());
+
+        // Setting what is already there changes nothing, and a changed number is the only one written.
+        model.Lights[0].Color.Set(LightValueData.Of(model.Lights[0].Color.Static!));
+        model.Lights[0].AmbColor.SetStatic(model.Lights[0].AmbColor.Static!);
+        Assert.Equal(bytes, model.Write());
+
+        model.Lights[0].Color.SetStatic(0.25f, 0.5f, 0.875f);
+        var changed = LightModel.Read(model.Write()).Lights[0];
+        Floats([0.25f, 0.5f, 0.875f], changed.Color.Static);
+        Floats([0.125f, 0.375f, 0.625f], changed.AmbColor.Static);
+    }
+
+    [Theory]
+    [InlineData(TerrainMdx)]
+    [InlineData(UnitMdx)]
+    public void An_MDX_fixture_read_and_written_is_byte_for_byte_the_same(string file)
+    {
+        var bytes = Fixtures.Bytes(file);
+
+        Assert.Equal(bytes, LightModel.Read(bytes).Write());
+    }
+
+    [Fact]
+    public void Converting_static_colours_between_the_forms_keeps_the_API_values()
+    {
+        var spec = LightModelSpec.Directional(LightValueData.Of(0.25f, 0.5f, 0.75f), LightValueData.Of(0.125f, 0.375f, 0.625f));
+        var mdl = LightModel.Create(spec, LightModelFormat.Mdl);
+
+        var toMdx = mdl.ConvertTo(LightModelFormat.Mdx);
+        Floats([0.25f, 0.5f, 0.75f], toMdx.Lights[0].Color.Static);
+        Floats([0.125f, 0.375f, 0.625f], toMdx.Lights[0].AmbColor.Static);
+
+        var back = LightModel.Read(toMdx.Write()).ConvertTo(LightModelFormat.Mdl);
+        Floats([0.25f, 0.5f, 0.75f], back.Lights[0].Color.Static);
+        Floats([0.125f, 0.375f, 0.625f], back.Lights[0].AmbColor.Static);
+    }
+
+    [Fact]
+    public void The_red_green_blue_helpers_mean_the_same_colour_in_both_forms()
+    {
+        foreach (var format in new[] { LightModelFormat.Mdl, LightModelFormat.Mdx })
+        {
+            var model = LightModel.Create(LightModelSpec.Directional(LightValueData.OfRgb(1, 0.5f, 0.25f), LightValueData.OfRgb(0.125f, 0.25f, 0.5f)), format);
+            Floats([0.25f, 0.5f, 1f], model.Lights[0].Color.Static);
+
+            model.Lights[0].Color.SetStaticRgb(0.5f, 0.25f, 0.125f);
+            var light = LightModel.Read(model.Write()).Lights[0];
+            Floats([0.125f, 0.25f, 0.5f], light.Color.Static);
+            Floats([0.5f, 0.25f, 0.125f], light.AmbColor.Static);
+        }
+
+        // The file of an MDX model holds a static colour red first, so the same call writes the reverse of the API's numbers.
+        var mdx = LightModel.Create(LightModelSpec.Directional(LightValueData.OfRgb(1, 0.5f, 0.25f)), LightModelFormat.Mdx).Write();
+        Assert.True(mdx.AsSpan().IndexOf(Bytes(1f, 0.5f, 0.25f)) >= 0);
+    }
+
+    private static byte[] Bytes(params float[] values) => [.. values.SelectMany(value => BitConverter.GetBytes(value))];
+
     private void ReportDifferences(string expected, string actual)
     {
         var a = expected.Split("\r\n");
