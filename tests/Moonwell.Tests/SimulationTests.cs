@@ -545,6 +545,29 @@ namespace Moonwell.Tests
             Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(7), "hi"));
         }
 
+        /// <summary>A map whose code reads IsUnderConstruction, which the build answers with a listen for constructions from the start.</summary>
+        private sealed class ConstructionMap : Map
+        {
+            public bool Building(Unit unit)
+            {
+                return unit.IsUnderConstruction;
+            }
+        }
+
+        /// <summary>A simulated map that reads IsUnderConstruction listens for constructions from its start, as its build has it do, so its first building reads true while it is built.</summary>
+        [Fact]
+        public void AMapThatReadsConstructionListensForItFromItsStart()
+        {
+            var sim = Simulation.Start(new ConstructionMap());
+            Expect.True(sim.World.Listening.Contains(GameEvent.Construction), "listening before any read");
+
+            var first = sim.World.NewUnit(ObjectTypes.FourCC("hhou"));
+            sim.World.StartConstruction(first);
+            Expect.True(new ConstructionMap().Building(Unit.Of(first)!), "the first building is being built");
+            sim.World.FinishConstruction(first);
+            Expect.True(!new ConstructionMap().Building(Unit.Of(first)!), "built");
+        }
+
         /// <summary>A Moonwell.Physics call with no simulation behind it has no world: it throws an InvalidOperationException naming the package, not a BadImageFormatException from a native.</summary>
         [Fact]
         public void PhysicsCallWithNoSimulationNamesThePackage()

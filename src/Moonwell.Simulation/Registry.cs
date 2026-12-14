@@ -215,27 +215,46 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The listens a built map's Main makes when its code reads what only they fill: last orders, selections, transports and summons.</summary>
+        /// <summary>
+        /// The listens a built map's Main makes when its code reads what only they fill: one for each row of the build's table
+        /// (<see cref="Moonwell.Build.ListenRules"/>) that the map reads a member of. A row whose method is not handled here
+        /// throws, so a new row fails the simulation's tests until it is.
+        /// </summary>
         private static void Listen(HashSet<string> members)
         {
-            if (members.Contains("Unit.get_LastOrder") || members.Contains("Unit.Reissue"))
+            foreach (var rule in Moonwell.Build.ListenRules.Rows)
             {
-                Runtime.ListenForOrders();
-            }
+                var read = false;
+                foreach (var name in rule.Members)
+                {
+                    read |= members.Contains(rule.Type + "." + name);
+                }
 
-            if (members.Contains("Player.get_Selection"))
-            {
-                Runtime.ListenForSelection();
-            }
+                if (!read)
+                {
+                    continue;
+                }
 
-            if (members.Contains("Unit.get_Transport") || members.Contains("Unit.get_Cargo"))
-            {
-                Runtime.ListenForTransports();
-            }
-
-            if (members.Contains("Unit.get_Summoner") || members.Contains("Unit.get_Summons"))
-            {
-                Runtime.ListenForSummons();
+                switch (rule.Method)
+                {
+                    case "ListenForOrders":
+                        Runtime.ListenForOrders();
+                        break;
+                    case "ListenForSelection":
+                        Runtime.ListenForSelection();
+                        break;
+                    case "ListenForTransports":
+                        Runtime.ListenForTransports();
+                        break;
+                    case "ListenForConstruction":
+                        Runtime.ListenForConstruction();
+                        break;
+                    case "ListenForSummons":
+                        Runtime.ListenForSummons();
+                        break;
+                    default:
+                        throw new InvalidOperationException("The listen rule for " + rule.Type + "." + string.Join("/", rule.Members) + " calls Runtime." + rule.Method + ", which the simulation's Registry.Listen does not know: add a case for it.");
+                }
             }
         }
 
