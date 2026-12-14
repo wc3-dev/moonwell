@@ -110,6 +110,8 @@ namespace Moonwell
                 SecondDamageSides = Convert.ToInt32(Value(declared, "Attack2DamageSides")),
                 SecondAttackCooldown = Convert.ToSingle(Value(declared, "Attack2Cooldown")),
                 SecondAttackRange = Convert.ToSingle(Value(declared, "Attack2Range")),
+                CastPoint = Convert.ToSingle(Value(declared, "AnimationCastPoint")),
+                CastBackswing = Convert.ToSingle(Value(declared, "AnimationCastBackswing")),
                 Mana = Convert.ToSingle(Value(declared, "Mana")),
                 MaxMana = Convert.ToSingle(Value(declared, "MaxMana")),
                 Food = Convert.ToInt32(Value(declared, "Food")),
@@ -342,6 +344,13 @@ namespace Moonwell
             var declared = DeclaredItem(typeId);
             var charges = declared == null ? null : Value(declared, "Charges");
             return charges == null ? null : Convert.ToInt32(charges);
+        }
+
+        /// <summary>The ids of the abilities an item type gives, in the order its object data lists them, read as ChargesOf reads; none for a type with no object data.</summary>
+        internal static int[] AbilitiesOfItem(int typeId)
+        {
+            var declared = DeclaredItem(typeId);
+            return declared == null ? Array.Empty<int>() : IdsOf(Value(declared, "Abilities"));
         }
 
         /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>

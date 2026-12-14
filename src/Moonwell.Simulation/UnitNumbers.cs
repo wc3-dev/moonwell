@@ -63,6 +63,12 @@ namespace Moonwell
         /// <summary>How far the second weapon's attack reaches.</summary>
         public float SecondAttackRange;
 
+        /// <summary>The seconds from the start of a cast to its effect, a unit's cast point (Animation - Cast Point, ucpt); on .NET the object data's. 0 gives the effect with the cast's start.</summary>
+        public float CastPoint;
+
+        /// <summary>The seconds from a cast's effect to its finish when the ability has no casting time, a unit's cast backswing (Animation - Cast Backswing, ubsp); on .NET the object data's.</summary>
+        public float CastBackswing;
+
         /// <summary>The mana a unit starts with, at most its most mana.</summary>
         public float Mana;
 
