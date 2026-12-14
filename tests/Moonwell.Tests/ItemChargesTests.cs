@@ -50,6 +50,19 @@ namespace Moonwell.Tests
             Assert.Equal(4, flask.Charges);
         }
 
+        /// <summary>A perishable flask whose last charge a use takes is removed inside the same call, its type reading 0 (seen 12-14); with a charge left it stays.</summary>
+        [Fact]
+        public void AUseOfTheLastChargeRemovesAPerishableItem()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var flask = Item.Create<ThreeFlasks>(paladin, Game.Instance);
+            flask.Charges = 1;
+
+            Assert.True(paladin.UseItem(flask));
+            Assert.Equal(0, sim.World.ItemTypeId(flask.Handle));
+        }
+
         /// <summary>A stock item with no charges is not used below 0, and a type with no object data reads the 1 it always did.</summary>
         [Fact]
         public void NothingIsTakenBelowZeroAndATypeWithNoDataKeepsOne()

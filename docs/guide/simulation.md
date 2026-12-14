@@ -135,8 +135,9 @@ public class GuardTests
   declares, as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion
   of Healing 1 and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target
   takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
-  takes none, as the cast it waits for is not simulated. A perishable item that reaches 0 stays: when the game removes
-  it is not recorded.
+  takes none, as the cast it waits for is not simulated. A perishable item whose last charge a use takes is removed
+  inside the same call, its type reading 0 at once, as the game does (seen 12-14); whether its drop event comes is not
+  seen.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
