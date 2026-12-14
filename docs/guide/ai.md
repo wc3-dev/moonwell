@@ -119,7 +119,7 @@ protected override void OnAdded()
 A unit brain gives build and train orders by class or type id. They count as from code, so a worker or a hall under
 full control isn't put on hold for them:
 
-```csharp
+```csharp compile
 public sealed class Mason : UnitBrain
 {
     public float SiteX, SiteY;                                    // from Paths.BuildSpots
@@ -522,7 +522,7 @@ the best of them scores 1 and none scores 0:
 
 A map's own brain makes a `Fighter` and builds a tree of its own from the same nodes:
 
-```csharp
+```csharp compile
 using Moonwell.AI;
 using Moonwell.AI.Combat;
 using static Moonwell.AI.Nodes;

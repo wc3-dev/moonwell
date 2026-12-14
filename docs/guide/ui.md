@@ -472,7 +472,7 @@ cluster.Follow(player);                         // their minimap in a border, wi
   the game gives no buff's icon while it runs. A buff with neither is left out, and so are the game's own buffs that
   have no Moonwell class. Eight to a line unless `Columns` says otherwise.
 
-  ```csharp
+  ```csharp compile
   public sealed class Burning : Buff
   {
       public Burning()

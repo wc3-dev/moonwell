@@ -176,7 +176,7 @@ The game gives a file back through an ability Moonwell adds to the map, with the
 true or false, a text), and optionally written to a file. A map uses it for its own values, or through `W3Mmd` to hand a
 match's result to the replay.
 
-```csharp
+```csharp compile
 var cache = GameCache.Open("mymap.w3v");           // every call makes a new cache; a game holds at most 255
 cache.StoreInteger("wave", "best", 12);            // StoreReal, StoreBoolean, StoreString too
 var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value never stored
@@ -222,7 +222,7 @@ A save keeps a player's progress for a later game: a class deriving from `SaveGa
 keep. Each field has a number of its own, so renaming and reordering fields is safe. A field an old save lacks keeps the
 value the class gives it, and a field the class no longer has is skipped. Never give a removed field's number to another.
 
-```csharp
+```csharp compile
 public sealed class RpgSave : SaveGame
 {
     [Saved(1)] public int HeroType;

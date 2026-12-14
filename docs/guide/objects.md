@@ -287,7 +287,7 @@ Four fields of a unit's class set how it turns. Measured in the game (3.0.1, cla
 Classes with different bases cannot share a base class. What their constructors have in common goes in a method that
 takes the fields of the kind, a setup helper, and each constructor calls it with its `Default`:
 
-```csharp
+```csharp compile
 public static class Clan
 {
     public static void Look(StandardUnit.Fields unit, string name, string model, int x, int y)
@@ -451,7 +451,7 @@ Not checked in the game.
 A member of a unit, hero, item or destructable is always the live value of that object, and `Default` is always what its
 class declares (since 0.43.0). Where the code is written no longer changes which one a name is.
 
-```csharp
+```csharp compile
 public sealed class Champion : Human.Units.Paladin
 {
     public Champion()

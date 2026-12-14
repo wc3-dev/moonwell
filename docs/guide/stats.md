@@ -440,7 +440,7 @@ check left it at. `StatsSystem.ShowTexts = false` turns all of them off at once;
 That one switch is all there is: a map that wants other words, places or colours turns the texts off and draws its own
 from a game component that reads the hit:
 
-```csharp
+```csharp compile
 public sealed class Texts : GameComponent, IDamageWatch
 {
     public void OnUnitTaking(Hit hit)                    // before armor: Missed is set by now

@@ -241,7 +241,7 @@ public sealed class Tavern : UnitComponent
 
 An upgrade class can run code for each level a player gains, and a building hears its own research:
 
-```csharp
+```csharp compile
 [ObjectId("R000")]
 public sealed class SharpBlades : Human.Upgrades.IronForgedSwords
 {
@@ -269,7 +269,7 @@ public sealed class Smithy : Human.Units.Blacksmith
 A building hears its own construction, the units it trains and the gold and lumber workers bring to it, and the map's
 components hear every construction and delivery:
 
-```csharp
+```csharp compile
 [ObjectId("h000")]
 public sealed class Mill : Human.Units.LumberMill
 {
@@ -313,7 +313,7 @@ public sealed class Tally : GameComponent
 A building's own upgrade (a Town Hall to a Keep, a Keep to a Castle) runs three reactions on the building, its
 components and the map's components, the same way a construction does:
 
-```csharp
+```csharp compile
 [ObjectId("h000")]
 public sealed class Hall : Human.Units.TownHall
 {
@@ -354,7 +354,7 @@ public sealed class Tiers : GameComponent
 A unit whose type the game changes (Bear Form and back, Metamorphosis, Burrow, Stone Form, Robo-Goblin, a tech that
 swaps a type such as the Berserker, a building's upgrade) runs a reaction on the same unit (since 0.43.0):
 
-```csharp
+```csharp compile
 public sealed class Druid : Unit
 {
     public override void OnTypeChanged(int previousTypeId) { }
