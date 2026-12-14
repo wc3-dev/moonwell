@@ -442,6 +442,25 @@ namespace Moonwell.Testing
             StatsSystem.ShowTexts = true;
         }
 
+        /// <summary>Each tick of a stagger is dealt as chaos, which the game does not cut on a hero as it cuts the spells attack type, whatever type the staggered hit had.</summary>
+        public static void StaggerTickAttackType(FakeWorld world)
+        {
+            Arena(world, out var source, out var target);
+            target.SetBase(Stat.Stagger, 50.0f);
+            target.SetBase(Stat.StaggerTime, 1.0f);
+            var seen = target.Add(new AttackTypeLog()).Seen;
+            Spell(source, target, 200.0f);
+            Expect.Equal(1, seen.Count, "the hit itself, before any tick");
+            Expect.Equal((int)AttackType.Spells, (int)seen[0], "the hit keeps its own attack type");
+            world.Advance(0.5f);
+            fake.RunZero();
+            world.Advance(0.5f);
+            fake.RunZero();
+            Expect.Equal(3, seen.Count, "the hit and two ticks");
+            Expect.Equal((int)AttackType.Chaos, (int)seen[1], "tick one");
+            Expect.Equal((int)AttackType.Chaos, (int)seen[2], "tick two");
+        }
+
         /// <summary>Ticks of a staggered hit add up to the amount staggered whatever the time: three ticks for 1.3 s, the last taking the rest, and a unit that dies is dealt no more.</summary>
         public static void StaggerTicks(FakeWorld world)
         {
@@ -733,6 +752,19 @@ namespace Moonwell.Testing
         {
             Count++;
             Done += heal.Done;
+        }
+    }
+
+    /// <summary>A unit component that records the attack type of each hit its unit takes, after armor.</summary>
+    public sealed class AttackTypeLog : UnitComponent, IDamageTarget
+    {
+        /// <summary>The attack types, in the order the hits came.</summary>
+        public List<AttackType> Seen = new List<AttackType>();
+
+        /// <summary>Records the hit's attack type.</summary>
+        public void OnTaken(Hit hit)
+        {
+            Seen.Add(hit.AttackType);
         }
     }
 }

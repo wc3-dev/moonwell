@@ -21,6 +21,11 @@ the notes of each release and from the guide's "since" remarks.
   mana. A map that set one of these on a pooled unit to carry it into the next one must set it again after
   `Unit.Create`; one that undid it in `OnLeave` is unchanged. Abilities, weapon numbers, stats and colour are still
   not reset.
+- **A staggered hit's ticks are of attack type chaos, not spells.** The game cuts spell damage on a hero by 30 %, so a
+  tick of a stagger on a hero landed 70 % of what was put off (seen in the game: 200 chaos, half staggered, 100 at
+  once and about 68 to 70 over the next second, where a simulation gave 200). The ticks, still `DamageKind.Universal`
+  and tagged `StatsSystem.Own`, now read `hit.AttackType` chaos and `hit.IsSpell` false in a map's reaction; a
+  reaction that counted them as spells by either stops doing so, and one that matched on the tag is unchanged.
 
 ## 0.47.0
 

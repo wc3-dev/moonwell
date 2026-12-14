@@ -3156,6 +3156,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.barrier-order", Run = StatEffectCases.BarrierOrder });
             list.Add(new Case { Name = "stats-package.stagger", Run = StatEffectCases.Stagger });
             list.Add(new Case { Name = "stats-package.stagger-ticks", Run = StatEffectCases.StaggerTicks });
+            list.Add(new Case { Name = "stats-package.stagger-tick-attack-type", Run = StatEffectCases.StaggerTickAttackType });
             list.Add(new Case { Name = "stats-package.order-after-armor", Run = StatEffectCases.OrderAfterArmor });
             list.Add(new Case { Name = "stats-package.order-before-armor", Run = StatEffectCases.OrderBeforeArmor });
             list.Add(new Case { Name = "stats-package.steal-and-leech", Run = StatEffectCases.StealAndLeech });
