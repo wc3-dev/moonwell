@@ -208,6 +208,53 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_shop_given_sell_items_is_not_warned_of_select_hero_but_two_real_buttons_at_one_place_are()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    // Sell Items and Sell Units draw no button, so Select Hero keeps the (0, 0) it shows at.
+                    [ObjectId("n001")]
+                    public sealed class Stall : Moonwell.Objects.Other.Units.GoblinMerchant
+                    {
+                        public Stall()
+                        {
+                            Default.Abilities.Add<Moonwell.Objects.Other.Abilities.SellItems>();
+                            Default.Abilities.Add<Moonwell.Objects.Other.Abilities.SellUnits>();
+                        }
+                    }
+
+                    [ObjectId("A001")]
+                    public sealed class Smash : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Smash()
+                        {
+                            Default.ButtonPositionNormalX = 0;
+                            Default.ButtonPositionNormalY = 0;
+                        }
+                    }
+
+                    [ObjectId("n002")]
+                    public sealed class Counter : Moonwell.Objects.Other.Units.GoblinMerchant
+                    {
+                        public Counter()
+                        {
+                            Default.Abilities.Add<Moonwell.Objects.Other.Abilities.SellItems>();
+                            Default.Abilities.Add<Smash>();
+                        }
+                    }
+                }
+                """);
+
+            Assert.DoesNotContain("Sample.Stall:", log);
+            // The merchant's own items sell at (0, 0) as well, so they are named with the two.
+            Assert.Matches(@"warning: Sample\.Counter: Moonwell\.Objects\.Other\.Abilities\.SelectHero, Sample\.Smash(, \w+)* and \w+ are all at button \(0, 0\) of its command card", log);
+            Assert.DoesNotContain("SellItems and", log);
+        }
+
+        [Fact]
         public void a_placeholder_key_in_the_wrong_case_or_with_no_column_is_a_warning()
         {
             var log = Build("""

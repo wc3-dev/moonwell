@@ -610,6 +610,14 @@ public sealed class Firebolt : Bolt
   (0, 2), the bottom row's left: two on one unit need a Button Position of their own.
 - What a template sends out (a missile, a jump, the next link of a chain) belongs to the ability, so it goes on after
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
+- `PulseChannel` locks its caster's other abilities while it channels. It is a Channel ability, and the game's Channel
+  has `DisableOtherAbilities` on, so for the cast point and the Follow Through Time (5 s unless set) the game refuses
+  the unit's orders to cast any other ability, and `unit.CanCast<T>()` still answers true, as it asks only about
+  learning, cooldown and mana. Seen in the game on 0.46.0, in both graphics modes: a `PulseChannel` with a Follow Through
+  Time of 1.6 s on a Paladin-based hero refused `Order<OtherChannel>()` at 1.0 s and 1.8 s and took it at 2.6 s. Only
+  that case was seen. A pulse that need not lock sets `Default.DisableOtherAbilities = Levels(false, false, false)` in
+  its constructor; otherwise a map waits out the cast point and the follow through before ordering another spell. The
+  other templates have a Follow Through Time of 0, and whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
 - A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,

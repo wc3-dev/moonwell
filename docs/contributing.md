@@ -1,7 +1,7 @@
 # Working on Moonwell
 
-How to build Moonwell, run its tests and regenerate what it generates from the game. The map maker's side is in the
-[guide](guide.md).
+How to build Moonwell, where its code is, how to run its tests and regenerate what it generates from the game. The map
+maker's side is in the [guide](guide.md).
 
 ## Build
 
@@ -22,6 +22,106 @@ fails when a package that ships its source, or a project `tests/Moonwell.Testing
 
 On the machine this page was written on, the build took 50 s with some of the projects built before; a build from
 nothing was not timed.
+
+## How the code is laid out
+
+A behaviour of Moonwell that needs the game has two sides behind one interface. The world interface says what the code
+asks of the game. The game's side, a `Native...World` class, answers with Warcraft III's natives. The fake's side
+answers with plain C# in .NET. The runtime and the packages call only the interface, so the same code runs on both.
+
+The cases of `tests/Moonwell.Testing` run on the fake only, on .NET and compiled to Lua. Green tests therefore do not
+cover the code that runs in the game: the game's side is checked by the compiler, by `NativeWorldNamesTests`, and by the
+game probes and the launch tests (`MOONWELL_LAUNCH=1`).
+
+`IWorld` is split by subject into partial files, `src/Moonwell/Hosting/IWorld*.cs`; its game side is
+`src/Moonwell/Engine/NativeWorld*.cs`, in the same subjects. The fake's side is `src/Moonwell.Simulation/FakeWorld*.cs`:
+a member declared in `IWorld<Subject>.cs` is in `FakeWorld<Subject>.cs`, and `FakeWorld.cs` holds the members of
+`IWorld.cs` itself. The other `FakeWorld*.cs` files hold what the fake adds of its own. A package that needs the game
+has a world of its own: an interface in its `Hosting` folder, a native in its `Engine` folder, and a scripted fake for
+the cases in `tests/Moonwell.Testing` (named `Fake...World`). Some also have a simulated world in
+`src/Moonwell.Simulation`, which `Simulation.Begin` installs (areas, damage, interactions and physics) or a call asks
+for (`InstallPathing`; `InstallFrames` is made in every simulation). A world interface is `internal`.
+
+| World | Interface | Native (the game) | Test fake | Simulated side |
+|---|---|---|---|---|
+| `IWorld` | `src/Moonwell/Hosting/IWorld*.cs` | `NativeWorld*.cs` in `src/Moonwell/Engine` | `FakeWorld` | `FakeWorld`, the same class, in `src/Moonwell.Simulation/FakeWorld*.cs` |
+| `IAreaWorld` | `Moonwell.Areas/Hosting/IAreaWorld.cs` | `NativeAreaWorld` | `FakeAreaWorld` | `SimulatedAreaWorld` |
+| `IDamageWorld` | `Moonwell.Damage/Hosting/IDamageWorld.cs` | `NativeDamageWorld` | `FakeDamageWorld` | `FakeWorld` (`FakeWorldDamage.cs`) |
+| `IFramesWorld` | `Moonwell.Frames/Hosting/IFramesWorld.cs` | `NativeFramesWorld` | `FakeFramesWorld`, which lives in the simulation and has no other fake | `FakeFramesWorld` |
+| `IInputWorld` | `Moonwell.Input/Hosting/IInputWorld.cs` | `NativeInputWorld` | `FakeInputWorld` | none |
+| `IKeyWorld` | `Moonwell.Input/Hosting/IKeyWorld.cs` | `NativeKeyWorld` | `FakeKeyWorld` | none |
+| `IInteractionWorld` | `Moonwell.Interactions/Hosting/IInteractionWorld.cs` | `NativeInteractionWorld` | `FakeInteractionWorld` | `SimulatedInteractionWorld` |
+| `IPathingWorld` | `Moonwell.Pathing/Hosting/IPathingWorld.cs` | `NativePathingWorld` | `FakePathingWorld` | `SimulatedGround`, which also is the terrain's |
+| `IPhysicsWorld` | `Moonwell.Physics/Hosting/IPhysicsWorld.cs` | `NativePhysicsWorld` | `FakePhysicsWorld` | `SimulatedPhysicsWorld` |
+| `ITerrainWorld` | `Moonwell.Terrain/Hosting/ITerrainWorld.cs` | `NativeTerrainWorld` | `FakeTerrainWorld` | `SimulatedGround` |
+| `IDebugWorld` | `Moonwell/Hosting/IDebugWorld.cs`, in a development build only | `NativeDebugWorld` | `FakeDebugWorld` | none |
+
+The interfaces sit under `src`, the natives in the package's own `Engine` folder, the fakes under
+`tests/Moonwell.Testing` (`AreasPackage`, `DamagePackage`, `DebugMode`, `InputPackage`, `InteractionsPackage`,
+`PathingPackage`, `PhysicsPackage`, `TerrainPackage`) and the simulated worlds in `src/Moonwell.Simulation`.
+`TwinTests.Every_world_is_recorded` fails for a world interface that is not in `GameChanging.AllWorlds`, and
+`TwinTests.Every_world_has_a_simulated_side_or_a_reason` fails for one with no simulated class that is not on its list
+of worlds without one. Check this table when either changes.
+
+### A member that needs the game
+
+1. The member in the world interface, in the file of its subject (`IWorld*.cs`, or the package's `I...World.cs`).
+2. Its game side in the native of the same subject (`NativeWorld*.cs`, or the package's `Native...World.cs`).
+3. Its fake side: in the `FakeWorld` file of the same subject (`FakeWorld<Subject>.cs`, or the package's simulated
+   world) for the simulation, and in the package's `Fake...World` for the cases of the package.
+4. A case that uses it (below), and its place in the guide.
+
+The build stops at a missing part: a class that does not implement its interface does not compile.
+
+### A reaction
+
+Take `OnTransport` as the one to read. A reaction passes through these places:
+
+1. A bit in `src/Moonwell/Reactions/Hook.cs` (`Hook`, or `Hook2` for the second set of bits).
+2. The names of the reaction and its bit in the `HookTable` of `Unit.cs`, `UnitComponent.cs` and `MapComponent.cs`.
+3. `Events.Need` in `src/Moonwell/Reactions/Events.cs` turns the bit into a `Listen(GameEvent...)`. A new `GameEvent`
+   goes in `src/Moonwell/Hosting/GameEvent.cs`, and `Events.EventCount` there is raised to the number of its members.
+4. `NativeWorldEvents.Listen` registers the game's event and gives it an action that calls the `Inbound` method inside a
+   `try` that reports an error. The `Inbound` methods are in `src/Moonwell/Events/Inbound*.cs`.
+5. The fake delivers the same call: `FakeWorld` calls the `Inbound` method when `Listening` holds the event (`Load`).
+6. For state that only a listen fills, such as `Unit.Transport`, the map must listen from its start:
+   `Runtime.ListenFor...` in `Runtime.cs`; `MapBuild.Installs` emits that call when the map's code reads the member
+   (`ReadsTransports`); and `Registry.Listen` in the simulation does the same for a map that is run there.
+
+### A case
+
+1. The method, `public static void Name(FakeWorld world)`, in a file named for its subject, not for a release.
+2. Its line in `tests/Moonwell.Testing/Cases.cs`:
+   `list.Add(new Case { Name = "subject.what", Run = SubjectCases.Name });`. A case with no line never runs. Put it in a
+   group method that adds fewer than 100 cases, or start a new group and call it in `Cases.All`. Lua allows 200 locals
+   in one function and each `list.Add` becomes one, so `CaseListSizeTests` fails a method that adds more than 100.
+3. Its package's install first, as the other cases of that package do: a frames case starts with
+   `FrameCases.Installed()`, an areas case with `AreaCases`'s `Fresh()`.
+
+### A new package
+
+Follow one package that has a world, such as `Moonwell.Areas`, through these places. What a test catches is said where
+it was read from the test.
+
+- The project under `src`, and its line in `Moonwell.slnx`.
+- `MoonwellLuaProjects` in `Directory.Build.props`. `LuaProjectsTests` and `PackageTests` fail when it is left off.
+- `InternalsVisibleTo` for it in `src/Moonwell/Properties/AssemblyInfo.cs`, and in
+  `src/Moonwell.Natives/Properties/AssemblyInfo.cs` if it uses what Natives keeps internal. A package without it does
+  not compile.
+- A name constant and an `Install` line in `src/Moonwell.Build/MapBuild.cs`, where the package's `Install` is written
+  into the map's `Main`.
+- The template's `template/MoonwellMap/MoonwellMap.csproj`, as a commented `PackageReference`, and its note on the
+  namespace. `LuaProjectsTests` fails for an offered package that is off the list.
+- `tests/Moonwell.Testing/Moonwell.Testing.csproj` takes a project reference, and
+  `src/Moonwell.Simulation/Moonwell.Simulation.csproj` one too if it has a simulated world. `LuaProjectsTests` fails for
+  a listed project that nothing reaches.
+- Lists kept by hand, which no test fails for when the package is left out: `tests/Moonwell.Tests/Packages.cs`,
+  the packages of `ClassMethodsShadowingNativesTests`, `BuiltMoonwell.Projects` and the text and path property of
+  `PackedMoonwell` in `tests/Moonwell.Build.Tests`, and `tests/Moonwell.Analyzers.Tests`' project references.
+- Its chapter of the guide. `GuideContentsTests` keeps the chapters and the contents in step, but none asks for a
+  chapter for a package.
+
+`.github/workflows/release.yml` counts the packable projects of `Moonwell.slnx`, so a new package needs no edit there.
 
 ## Tests
 
@@ -62,9 +162,10 @@ process such as its default cultures; `BuildCollectionsTests` fails for a class 
 `MOONWELL_SHARD=2/6` makes the project run only the second of six slices of its test classes, as the six Build jobs on
 GitHub do (`BuildShards.cs`): the classes are dealt out longest first, each to the slice with the least so far, by the
 seconds in `ShardWeights.cs` (summed test durations of a `--logger trx` run of the slices), so the slices are about as
-long as each other. A new class counts 20 seconds until it has a weight, and `BuildShardsTests` names it. Without the variable the whole project runs.
-`BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one split, or when a test case would run
-in no slice or in two.
+long as each other. A new class counts 20 seconds until it has a weight: `BuildShardsTests` passes and writes the
+names of the classes without one to its test output, and fails only for a weight whose class is gone. Without the
+variable the whole project runs. `BuildShardsTests` fails when the jobs in `tests.yml` are not all the slices of one
+split, or when a test case would run in no slice or in two.
 
 The game is found in `C:\Program Files (x86)\Warcraft III`, or in the folder the `MOONWELL_WAR3` environment variable
 names. The build's copy of `common.j` and `Blizzard.j` is under `%LOCALAPPDATA%\Moonwell\scripts`, or in the folder the
@@ -126,7 +227,7 @@ Which to run:
 | A change to | Run |
 |---|---|
 | An analyzer rule (`src/Moonwell.Analyzers`) | `Moonwell.Analyzers.Tests`; a new or renamed rule also needs its row in the guide's [list of rules](guide/rules.md#the-analyzers-rules), which `GuideRulesTests` checks |
-| The runtime or a package that runs in the map | a case in `tests/Moonwell.Testing`, then `Moonwell.Tests` and `Moonwell.Lua.Tests`, which run every case on .NET and in Lua |
+| The runtime or a package that runs in the map | a case in `tests/Moonwell.Testing` with its line in `Cases.cs` (a case with no line never runs), then `Moonwell.Tests` and `Moonwell.Lua.Tests`, which run every case on .NET and in Lua |
 | The standard objects or the generator | `Moonwell.Objects.Tests` and `Moonwell.Generator.Tests` |
 | `Moonwell.MapFiles` | `Moonwell.MapFiles.Tests` |
 | The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |

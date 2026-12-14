@@ -34,6 +34,47 @@ namespace Moonwell.Testing
             Expect.Equal(false, third.Handle == handle, "none kept: a new unit made");
         }
 
+        /// <summary>A kept unit comes out with its type's maximum life and maximum mana, and its life and mana as made, also when the last life lowered the maximums below them; a scale code set is put back to what an unset one reads.</summary>
+        public static void LimitsAndScaleReset(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            var life = first.Life;
+            var mana = first.Mana;
+            var maxLife = first.MaxLife;
+            var maxMana = first.MaxMana;
+            first.MaxLife = 100.0f;
+            first.MaxMana = 5.0f;
+            first.Scale = 1.6f;
+            first.Remove();
+
+            var calls = world.ScaleCalls;
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(calls + 1, world.ScaleCalls, "the scale put back once");
+            Expect.Near(maxLife, second.MaxLife, "maximum life as made");
+            Expect.Near(maxMana, second.MaxMana, "maximum mana as made");
+            Expect.Near(life, second.Life, "life as made, not cut by the old maximum");
+            Expect.Near(mana, second.Mana, "mana as made, not cut by the old maximum");
+            Expect.Near(second.Scale, world.ScaleOf(handle), "scale as an unset one reads");
+        }
+
+        /// <summary>A kept unit whose scale code only read, never set, is given out with no scale call: the game's own scale is left as the unit had it. (The fake makes a unit with no data, so a unit given out reads life 0 and is dead there; one reuse is all a case can check.)</summary>
+        public static void UntouchedScaleNotCalled(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            Expect.Equal(true, first.Scale > 0.0f, "the scale read");
+            first.Remove();
+
+            var calls = world.ScaleCalls;
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(calls, world.ScaleCalls, "no scale call for a unit whose scale was only read");
+        }
+
         /// <summary>A kept unit has its 3.0 equipped and bag items removed, and none is on the unit given out again.</summary>
         public static void GearRemoved(FakeWorld world)
         {
@@ -70,6 +111,26 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.PutAwayUnits.Count, "nothing put away");
             Expect.Equal(true, world.RemovedUnits.Contains(dead.Handle), "the dead one removed");
             Expect.Equal(true, world.RemovedUnits.Contains(other.Handle), "the other type removed");
+        }
+
+        /// <summary>A summoned unit of a pooled type, and one given a timed life, are removed when they end, not kept: the game cannot take "summoned" or the timed life off a unit, so a kept one would be given out as a summon that dies.</summary>
+        public static void SummonedNotKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var plain = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var summoner = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni"), slot: 0))!;
+            var summoned = summoner.Summon(Footman, 0.0f, 0.0f, 30.0f, Game.Instance);
+            var timed = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            timed.Expire(30.0f);
+            summoned.End();
+            timed.End();
+
+            Expect.Equal(0, world.PutAwayUnits.Count, "nothing put away");
+            Expect.Equal(true, world.RemovedUnits.Contains(summoned.Handle), "the summon removed");
+            Expect.Equal(true, world.RemovedUnits.Contains(timed.Handle), "the unit with a timed life removed");
+
+            plain.End();
+            Expect.Same(plain.Handle, world.PutAwayUnits[0], "a plain unit of the type is still kept");
         }
 
         /// <summary>A unit of a pooled type that has morphed into a type not pooled is removed, not kept: given out again it would not be of the pooled type (decision 274).</summary>

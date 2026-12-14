@@ -9,6 +9,27 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.48.0
+
+- **A summoned unit of a `[Pooled]` class is removed when it ends, not kept.** On 0.47.0 a `Summon<T>` (or a unit given
+  `Expire`) that ended went back to the pool, and the next `Unit.Create<T>()` gave it out still reading `IsSummoned`
+  with its old timed life, which killed it. A map that relied on a summon being reused sees it made new instead; nothing
+  else changes.
+- **A kept unit of a `[Pooled]` class comes out with its type's maximum life and maximum mana, and its scale when code
+  set it.** On 0.47.0 a `MaxLife`, `MaxMana` or `Scale` set on a unit stayed on it when it went back to the pool, so
+  the next `Unit.Create<T>()` had the old maximum (with its life cut to it) or the old size. The maximums are put back
+  with the life and mana, and a unit whose `Scale` code set gets the scale an unset `Scale` reads (the data's value).
+  In Reforged graphics the reused unit is then drawn exactly as an untouched one; in classic graphics about 4 %
+  smaller, because classic draws an untouched unit slightly larger than its data's scale (the difference `unit.Scale`
+  already has between the modes) (seen 12-14). A map that set one of these on a pooled unit to carry it into the next
+  one must set it again after `Unit.Create`; one that undid it in `OnLeave` is unchanged. Abilities, weapon numbers,
+  stats, colour and a scale changed by a native are still not reset.
+- **A staggered hit's ticks are of attack type chaos, not spells.** The game cuts spell damage on a hero by 30 %, so a
+  tick of a stagger on a hero landed 70 % of what was put off (seen in the game: 200 chaos, half staggered, 100 at
+  once and about 68 to 70 over the next second, where a simulation gave 200). The ticks, still `DamageKind.Universal`
+  and tagged `StatsSystem.Own`, now read `hit.AttackType` chaos and `hit.IsSpell` false in a map's reaction; a
+  reaction that counted them as spells by either stops doing so, and one that matched on the tag is unchanged.
+
 ## 0.47.0
 
 - **An MDX light's static `Color` and `AmbColor` are read and written blue, green, red.** The file's two static colour

@@ -153,6 +153,41 @@ public class TwinTests
         Assert.All(GameChanging.AllWorlds, world => Assert.NotNull(GameChanging.NativeOf(world)));
     }
 
+    /// <summary>
+    /// The reviewed list of world interfaces that have no class in Moonwell.Simulation, each with why. Their cases run on the
+    /// scripted fake of tests/Moonwell.Testing only.
+    /// </summary>
+    private static readonly Dictionary<string, string> WithoutSimulatedSide = new()
+    {
+        ["IInputWorld"] = "not simulated: its cases use FakeInputWorld in tests/Moonwell.Testing",
+        ["IKeyWorld"] = "not simulated: its cases use FakeKeyWorld in tests/Moonwell.Testing",
+#if DEBUG
+        ["IDebugWorld"] = "not simulated: it is in a development build only, and its cases use FakeDebugWorld in tests/Moonwell.Testing",
+#endif
+    };
+
+    [Fact]
+    public void Every_world_has_a_simulated_side_or_a_reason()
+    {
+        var worlds = typeof(TwinTests).Assembly.GetReferencedAssemblies()
+            .Concat(typeof(Cases).Assembly.GetReferencedAssemblies())
+            .Where(name => name.Name!.StartsWith("Moonwell", StringComparison.Ordinal))
+            .Select(System.Reflection.Assembly.Load)
+            .Distinct()
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsInterface && type.Namespace == "Moonwell.Hosting" && type.Name.StartsWith('I') && type.Name.EndsWith("World", StringComparison.Ordinal))
+            .ToList();
+        var simulation = typeof(FakeWorld).Assembly.GetTypes().Where(type => type.IsClass && !type.IsAbstract).ToList();
+        bool Simulated(Type world) => simulation.Any(type => world.IsAssignableFrom(type));
+
+        Assert.Empty(worlds
+            .Where(world => !Simulated(world) && !WithoutSimulatedSide.ContainsKey(world.Name))
+            .Select(world => world.Name + ": no class in Moonwell.Simulation implements it; add a simulated world there (see SimulatedAreaWorld), or add it to TwinTests.WithoutSimulatedSide with the reason it has none"));
+        Assert.Empty(WithoutSimulatedSide.Keys
+            .Where(name => worlds.All(world => world.Name != name) || worlds.Where(world => world.Name == name).Any(Simulated))
+            .Select(name => name + ": on TwinTests.WithoutSimulatedSide, but it is no world interface or has a simulated class now; take it off the list"));
+    }
+
     /// <summary>Where the two machines' calls part, with the calls around it; null when they are the same.</summary>
     private static string? Difference(Case testCase)
     {

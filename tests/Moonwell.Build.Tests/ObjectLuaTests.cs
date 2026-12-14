@@ -500,6 +500,17 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_generic_over_a_class_left_out_is_made_after_the_classes_in_lua()
+        {
+            // Mage is left out (a stub marked Ignore for CSharp.lua). Report.Squad makes a List<Mage>, a Mage[] and a Dictionary<string, List<Mage>>;
+            // CSharp.lua 2.0.4-moonwell.43 wrote each as a chunk-level local (System.List(Objects.Mage)) before the class existed, and the
+            // script stopped as it loaded (Start loads it).
+            using var game = compiled.Start();
+
+            Assert.Equal("1 2 1", Query(game, "return Objects.Report.Squad()"));
+        }
+
+        [Fact]
         public void one_value_for_every_level_runs_in_lua()
         {
             using var game = compiled.Start();

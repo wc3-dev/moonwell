@@ -256,5 +256,12 @@ namespace Moonwell
 
             weapons[made] = held;
         }
+
+        /// <summary>Whether the unit's type flies.</summary>
+        public bool CanFly(unit unit)
+        {
+            NoteGone(unit);
+            return flyers.Contains(unit);
+        }
     }
 }

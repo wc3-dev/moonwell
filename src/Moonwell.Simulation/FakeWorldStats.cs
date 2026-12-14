@@ -416,5 +416,85 @@ namespace Moonwell
                 armorBonuses.Add(abilityId);
             }
         }
+
+        /// <summary>Whether a unit was made as a hero.</summary>
+        public bool IsHero(unit unit)
+        {
+            Refuse();
+            return heroes.TryGetValue(unit, out var hero) && hero;
+        }
+
+        /// <summary>Whether a unit was made an illusion with MakeIllusion.</summary>
+        public bool IsIllusion(unit unit)
+        {
+            Refuse();
+            return illusions.Contains(unit);
+        }
+
+        /// <summary>The life of a unit; 0 until set.</summary>
+        public float LifeOf(unit unit)
+        {
+            return Kept(lives, unit);
+        }
+
+        /// <summary>Sets the life of a unit; above the most life, once one is set, it is clamped to it (seen 10-21); 0.405 or less kills it as KillUnit does (seen 10-20).</summary>
+        public void SetLife(unit unit, float life)
+        {
+            NoteGone(unit);
+            if (life <= 0.405f)
+            {
+                Die(unit, null);
+                return;
+            }
+
+            lives[unit] = maxLives.TryGetValue(unit, out var most) && life > most ? most : life;
+        }
+
+        /// <summary>The most life of a unit; 0 until set.</summary>
+        public float MaxLifeOf(unit unit)
+        {
+            return Kept(maxLives, unit);
+        }
+
+        /// <summary>Sets the most life of a unit, as given.</summary>
+        public void SetMaxLife(unit unit, float life)
+        {
+            NoteGone(unit);
+            maxLives[unit] = (int)life;
+            if (lives.TryGetValue(unit, out var kept) && kept > (int)life)
+            {
+                lives[unit] = (int)life;
+            }
+        }
+
+        /// <summary>The mana of a unit; 0 until set.</summary>
+        public float ManaOf(unit unit)
+        {
+            return Kept(manas, unit);
+        }
+
+        /// <summary>Sets the mana of a unit; above the most mana, once one is set, it is clamped to it (seen 10-21).</summary>
+        public void SetMana(unit unit, float mana)
+        {
+            NoteGone(unit);
+            manas[unit] = maxManas.TryGetValue(unit, out var most) && mana > most ? most : mana;
+        }
+
+        /// <summary>The most mana of a unit; 0 until set.</summary>
+        public float MaxManaOf(unit unit)
+        {
+            return Kept(maxManas, unit);
+        }
+
+        /// <summary>Sets the most mana of a unit, as given.</summary>
+        public void SetMaxMana(unit unit, float mana)
+        {
+            NoteGone(unit);
+            maxManas[unit] = (int)mana;
+            if (manas.TryGetValue(unit, out var kept) && kept > (int)mana)
+            {
+                manas[unit] = (int)mana;
+            }
+        }
     }
 }

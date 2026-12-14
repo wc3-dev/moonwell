@@ -603,6 +603,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "animation.calls", Run = SelectionCases.AnimationCalls });
             list.Add(new Case { Name = "animation.gone", Run = SelectionCases.AnimationGone });
+            list.Add(new Case { Name = "animation.slam-tag", Run = SelectionCases.AnimationSlamTag });
             list.Add(new Case { Name = "selection.reactions-order", Run = SelectionCases.ReactionsOrder });
             list.Add(new Case { Name = "selection.follows-events", Run = SelectionCases.FollowsEvents });
             list.Add(new Case { Name = "selection.silent-drops", Run = SelectionCases.SilentDrops });
@@ -644,8 +645,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "transports.pool-skips-transports", Run = TransportCases.PoolSkipsTransports });
             list.Add(new Case { Name = "pool.kept-and-given-out", Run = PoolCases.KeptAndGivenOut });
             list.Add(new Case { Name = "pool.gear-removed", Run = PoolCases.GearRemoved });
+            list.Add(new Case { Name = "pool.limits-and-scale-reset", Run = PoolCases.LimitsAndScaleReset });
+            list.Add(new Case { Name = "pool.untouched-scale-not-called", Run = PoolCases.UntouchedScaleNotCalled });
             list.Add(new Case { Name = "pool.not-kept", Run = PoolCases.NotKept });
             list.Add(new Case { Name = "pool.morphed-not-kept", Run = PoolCases.MorphedNotKept });
+            list.Add(new Case { Name = "pool.summoned-not-kept", Run = PoolCases.SummonedNotKept });
             list.Add(new Case { Name = "pool.scope-ends", Run = PoolCases.ScopeEnds });
             list.Add(new Case { Name = "teams.alliance-from-the-game", Run = TeamCases.AllianceFromTheGame });
             list.Add(new Case { Name = "teams.alliance-listened-when-reacted", Run = TeamCases.AllianceListenedWhenReacted });
@@ -3154,6 +3158,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.barrier-order", Run = StatEffectCases.BarrierOrder });
             list.Add(new Case { Name = "stats-package.stagger", Run = StatEffectCases.Stagger });
             list.Add(new Case { Name = "stats-package.stagger-ticks", Run = StatEffectCases.StaggerTicks });
+            list.Add(new Case { Name = "stats-package.stagger-tick-attack-type", Run = StatEffectCases.StaggerTickAttackType });
             list.Add(new Case { Name = "stats-package.order-after-armor", Run = StatEffectCases.OrderAfterArmor });
             list.Add(new Case { Name = "stats-package.order-before-armor", Run = StatEffectCases.OrderBeforeArmor });
             list.Add(new Case { Name = "stats-package.steal-and-leech", Run = StatEffectCases.StealAndLeech });

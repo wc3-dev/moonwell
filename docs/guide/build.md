@@ -248,9 +248,10 @@ be meant:
   the list keeps the place and the others move to free places, each still marked with the grid key of the place it
   was declared at. A card with more buttons than its 12 places is warned of too; the game's own Move, Stop and Attack
   are not counted. A build menu has 11, as Cancel holds (3, 2), and a building declared there is moved as well.
-  Only things with an icon count, and for orders only castable abilities, with a hotkey. Buttons the game itself
-  gave the standard unit are left alone among themselves (a Headhunter and its Berserker share a place). `[AllowClash]`
-  on the unit keeps it quiet.
+  Only things with an icon count, but for Sell Items and Sell Units, which have an icon and draw no button (so a shop
+  given Sell Items for `AddStock` is not warned of Select Hero's place), and for orders only castable abilities, with
+  a hotkey. Buttons the game itself gave the standard unit are left alone among themselves (a Headhunter and its
+  Berserker share a place). `[AllowClash]` on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
   Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that

@@ -53,7 +53,7 @@ public class CaseListSizeTests
         Assert.True(tooBig.Count == 0, "A method that adds more than " + Limit + " cases is near Lua's limit of 200 locals in one function (adding one more breaks every Lua case); split it into methods of fewer cases, calling them in the same order in Cases.All: " + string.Join("; ", tooBig));
     }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "Moonwell.slnx")))

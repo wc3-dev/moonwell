@@ -64,5 +64,104 @@ namespace Moonwell
 
             return values.TryGetValue(unit, out var value) ? value : 0;
         }
+
+        /// <summary>The units in the world within a radius of a place, centre to centre, alive or dead, in the order made; a hidden or loaded unit and one with Locust is not found, as the game's (seen 11-03 for Locust, 11-08 for a loaded unit); a removed unit is not seen, in the instant of its removal too (seen 10-02), and its place is not read.</summary>
+        public List<unit> UnitsInRange(float x, float y, float radius)
+        {
+            var found = new List<unit>();
+            UnitsInRange(x, y, radius, found);
+            return found;
+        }
+
+        /// <summary>The units UnitsInRange gives, into a list, cleared first.</summary>
+        public void UnitsInRange(float x, float y, float radius, List<unit> into)
+        {
+            into.Clear();
+            foreach (var made in madeUnits)
+            {
+                if (unitTypes[made] == 0 || RemovedUnits.Contains(made) || HiddenUnits.Contains(made) || LoadedIn.ContainsKey(made) || AbilityLevel(made, LocustAbility) > 0)
+                {
+                    continue;
+                }
+
+                var dx = UnitX(made) - x;
+                var dy = UnitY(made) - y;
+                if (dx * dx + dy * dy <= radius * radius)
+                {
+                    into.Add(made);
+                }
+            }
+        }
+
+        /// <summary>A copy of the units placed in the world.</summary>
+        public List<unit> UnitsInWorld()
+        {
+            return new List<unit>(PlacedUnits);
+        }
+
+        /// <summary>A copy of the items placed in the world.</summary>
+        public List<item> ItemsInWorld()
+        {
+            return new List<item>(PlacedItems);
+        }
+
+        /// <summary>Clears the list and fills it with the items the fake made or moved, in the order made, that have not vanished and whose place lies in the rect, its edges in.</summary>
+        public void ItemsInRect(float minX, float minY, float maxX, float maxY, List<item> found)
+        {
+            found.Clear();
+            foreach (var entry in itemPlaces)
+            {
+                if (vanishedItems.Contains(entry.Key))
+                {
+                    continue;
+                }
+
+                var place = entry.Value;
+                if (place[0] >= minX && place[0] <= maxX && place[1] >= minY && place[1] <= maxY)
+                {
+                    found.Add(entry.Key);
+                }
+            }
+        }
+
+        /// <summary>A copy of the destructables placed in the world.</summary>
+        public List<destructable> DestructablesInWorld()
+        {
+            return new List<destructable>(PlacedDestructables);
+        }
+
+        /// <summary>Clears the list and fills it with the destructables the fake made, in the order made, that the game has not removed and whose place (100, -50 unless placed) lies in the rect, its edges in; counts the call in RectSearches.</summary>
+        public void DestructablesInRect(float minX, float minY, float maxX, float maxY, List<destructable> found)
+        {
+            RectSearches++;
+            found.Clear();
+            for (var i = 0; i < madeDestructables.Count; i++)
+            {
+                var each = madeDestructables[i];
+                if (destructableTypes[each] == 0)
+                {
+                    continue;
+                }
+
+                var x = 100f;
+                var y = -50f;
+                if (destructablePlaces.TryGetValue(each, out var place))
+                {
+                    x = place[0];
+                    y = place[1];
+                }
+
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY)
+                {
+                    found.Add(each);
+                }
+            }
+        }
+
+        /// <summary>Whether a destructable type is in TreeTypes: no type is a tree unless a test says so, as in a map built without the build's table of them.</summary>
+        public bool IsTreeType(int typeId)
+        {
+            return TreeTypes.Contains(typeId);
+        }
     }
 }
