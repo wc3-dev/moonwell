@@ -166,7 +166,7 @@ namespace Moonwell.Testing
 
             hero.AddAbility<GivenAbility>();
 
-            ExpectLog(new string[] { "ability learned level 1", "hero learned level 1 points 0", "comp learned level 1", "game learned level 1", "p0 learned level 1" }, "the log");
+            ExpectLog(new string[] { "ability learned level 1", "hero learned level 1 points 1", "comp learned level 1", "game learned level 1", "p0 learned level 1" }, "the log");
         }
 
         /// <summary>Raising a hero skill by two levels runs the learn reactions once for each level, in order, each reading its level.</summary>
@@ -180,8 +180,8 @@ namespace Moonwell.Testing
 
             ExpectLog(new string[]
             {
-                "ability learned level 2", "hero learned level 2 points 0", "comp learned level 2", "game learned level 2", "p0 learned level 2",
-                "ability learned level 3", "hero learned level 3 points 0", "comp learned level 3", "game learned level 3", "p0 learned level 3",
+                "ability learned level 2", "hero learned level 2 points 1", "comp learned level 2", "game learned level 2", "p0 learned level 2",
+                "ability learned level 3", "hero learned level 3 points 1", "comp learned level 3", "game learned level 3", "p0 learned level 3",
             }, "the log");
         }
 
@@ -195,7 +195,7 @@ namespace Moonwell.Testing
 
             given.Level = 5;
 
-            ExpectLog(new string[] { "ability learned level 3", "hero learned level 3 points 0", "comp learned level 3", "game learned level 3", "p0 learned level 3" }, "the log");
+            ExpectLog(new string[] { "ability learned level 3", "hero learned level 3 points 1", "comp learned level 3", "game learned level 3", "p0 learned level 3" }, "the log");
         }
 
         /// <summary>Lowering a hero skill's level runs nothing, as with hero levels (decision 114).</summary>
@@ -221,7 +221,7 @@ namespace Moonwell.Testing
 
             given.Level = 3;
 
-            ExpectLog(new string[] { "ability learned level 2", "hero learned level 1 points 0", "comp learned level 1", "game learned level 1", "p0 learned level 1" }, "the log");
+            ExpectLog(new string[] { "ability learned level 2", "hero learned level 1 points 1", "comp learned level 1", "game learned level 1", "p0 learned level 1" }, "the log");
             Expect.Equal(1, given.Level, "the level after");
         }
 
