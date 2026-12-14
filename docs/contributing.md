@@ -137,7 +137,7 @@ one game runs at a time on the machine.
 
 | Project | What it tests | Needs | Time here |
 |---|---|---|---|
-| `Moonwell.Analyzers.Tests` | The analyzer's rules: C# snippets compiled against Moonwell's projects, with every analyzer run on them. Also the guide's contents and its list of rules, and the links of the docs | nothing | 36 s (874 tests) |
+| `Moonwell.Analyzers.Tests` | The analyzer's rules: C# snippets compiled against Moonwell's projects, with every analyzer run on them. Also the guide's contents and its list of rules, the links of the docs, and the `Type.Member` names the guide uses | nothing | 36 s (874 tests) |
 | `Moonwell.Objects.Tests` | The generated standard objects of `Moonwell.Objects` | nothing | 36 s (153) |
 | `Moonwell.MapFiles.Tests` | Reading and writing the map's object files and ids, and the game's tables with the map's own files and objects (`Moonwell.MapFiles`), on files in its `Fixtures` and the Generator tests' `MiniExport` | nothing | 10 s (297) |
 | `Moonwell.Generator.Tests` | The generator's parts, on files in its `Fixtures` | the game for the tests marked `[InstallFact]`, which are skipped without it | 53 s (457) |
@@ -233,7 +233,7 @@ Which to run:
 | The standard objects or the generator | `Moonwell.Objects.Tests` and `Moonwell.Generator.Tests` |
 | `Moonwell.MapFiles` | `Moonwell.MapFiles.Tests` |
 | The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |
-| The guide's chapters, headings or list of rules, or any link in the docs | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`, `DocLinksTests`) |
+| The guide's chapters, headings or list of rules, or any link in the docs | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`, `DocLinksTests`, `GuideNamesTests`) |
 
 ## Tests on GitHub
 
