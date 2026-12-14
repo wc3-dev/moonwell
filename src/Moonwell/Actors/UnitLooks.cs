@@ -10,6 +10,9 @@ namespace Moonwell
         /// <summary>Whether the scale has been read or set, so that lastScale holds it.</summary>
         internal bool scaleKnown;
 
+        /// <summary>Whether code set the scale (the setter), not only read it: a pooled unit is given the data's scale again only then.</summary>
+        internal bool scaleSet;
+
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
         internal float animationSpeed = 1.0f;
 
@@ -62,6 +65,7 @@ namespace Moonwell
                     lastScale = value;
                     Keep(Kept.Scale);
                     scaleKnown = true;
+                    scaleSet = true;
                     Runtime.World.ScaleUnit(Handle, value);
                 }
             }
