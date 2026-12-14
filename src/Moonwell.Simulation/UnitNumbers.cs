@@ -90,6 +90,9 @@ namespace Moonwell
         /// <summary>Whether a unit of the type is amphibious, from its object data's movement type Amphibious on .NET: the game reads it neither ground nor flying, though ground-only attacks and spells land on it (seen 12-14); false for numbers a test gives, which a test makes so with MakeAmphibious.</summary>
         internal bool Amphibious;
 
+        /// <summary>A hero type's hero spells in the order its data lists them (at most 5), each as { ability id, levels, required hero level, level skip }; on .NET its object data's, empty for a hero with none. Null for a unit that is no hero, a spell whose data is not found, and numbers a test gives: the simulation then does not cap a hero's skill points.</summary>
+        internal int[][]? HeroSpells;
+
         /// <summary>The height a flying unit of the type starts at and keeps as its default, its object data's Height (umvh) on .NET.</summary>
         internal float FlyHeight;
 
