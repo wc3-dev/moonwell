@@ -9,6 +9,11 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.52.0
+
+- **`StockAssets.Classic` also writes the Classic models of doodads with variations.** A map that sets it gets 133
+  more doodad models in its object files, those whose Classic files are numbered by variation (`Obelisk0.mdx`).
+
 ## 0.51.0
 
 - **`StockAssets.Classic` also writes the Classic icons and the doodad models.** On 0.50.0 it wrote the model fields

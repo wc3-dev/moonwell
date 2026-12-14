@@ -349,19 +349,25 @@ StartHidden = true;                                            // black screen a
   icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
   check has nothing false to report; with no game install found the build writes every path and says so. On the
   3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
-  models, 75 destructable models, 66 unit models, 329 item models and 341 doodad models (for most of the doodads the
-  Classic files are numbered, `Obelisk0.mdx`, and the data's path has no number), and writes 4,045 model paths of
-  the kinds of 0.50.0, 3,905 icons and 430 doodad models. The build log says how many paths it wrote. It needs the
+  models, 75 destructable models, 66 unit models, 329 item models and 208 doodad models (203 of the doodads have no
+  Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
+  563 doodad models, 133 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has no
+  number). The build log says how many paths it wrote. It needs the
   map to use `Moonwell.Objects`. Seen in the game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden
   pictures of each prefixed object beside the stock one and beside the same object in classic graphics): the prefix
   in front of the stock path gives the Classic art for a unit's icon (the hero bar and the group panel), an
   ability's icon on the command card, an item's icon in the inventory and a doodad's model (a custom doodad type
   placed in the map); the icons of a prefixed object differed from the classic picture by 1.6 to 2.8 (mean absolute
   difference of the icon's pixels), the stock ones by 11 to 20. An asset that is one file for both tiers (the torch
-  doodad `TorchHuman`) looks the same with the prefix. Taken alike and not seen: a buff's and an upgrade's icon, an
-  ability's turn-off and research icon, the score-screen icon, and a doodad that has variations, which the build
-  leaves out when its path has no file of its own. Not seen either: the disabled (`DISBTN`) icon, which the game
-  derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
+  doodad `TorchHuman`) looks the same with the prefix. Seen 12-14 for doodads with variations (Obelisk Glowing,
+  3 variations, Cactus, 10, and Rocks, 10; 69 placed, every variation drew the Classic model): a custom doodad type
+  whose model is `war3.w3mod:` and the path with no number draws the Classic model of each variation, as the game
+  appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
+  file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
+  `ImpaledBody`) is left out, as is a destructable with variations (50 of the 75 left out have numbered files, not
+  seen). Taken alike and not seen: a buff's and an upgrade's icon, an
+  ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
+  the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
   paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
   a storage in front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written
   by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension
