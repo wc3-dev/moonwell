@@ -450,11 +450,27 @@ public class GuardTests
   Scout Tower, with no attack, never acquired. An Orc Burrow with peons inside acted as a Guard Tower. The simulation
   plays a structure as one by the object data's building flag (`UnitKind.Structure`, which `MakeKind` gives a unit of
   numbers a test made) and takes its range as the less of the two; a unit that is no structure keeps its acquisition
-  range whatever its speed. Every unit the play plays is a target, a building too, whatever the attack's targets
-  allowed in the object data say (they are read, `AttackTargetsOf`, and not asked by the play), so an idle footman
-  takes an enemy farm as it takes a footman; not measured in the game. Not measured: a Burrow with no peons, a Cannon
-  Tower with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full
-  control is put on hold position at that moment instead, as in the game.
+  range whatever its speed. An Orc Burrow with no peons neither acquired nor attacked (seen 12-15); the simulation has
+  no cargo and plays it as a Guard Tower, as its object data reads its attack enabled. Not measured: a Cannon Tower
+  with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full control
+  is put on hold position at that moment instead, as in the game.
+- A unit takes only what its attack may attack, since 0.53.0 (seen 12-15, 3.0.1.24371, hidden runs). A unit acquires
+  an enemy only if a weapon that is enabled (the object data's attacks enabled, `AttackEnabledOf`) has the enemy's
+  kind in its allowed targets (`AttackTargetsOf`): ground, air, structure or ward, as the enemy is targeted as
+  (`TargetedAsOf`). A footman and a knight never acquired a gryphon rider or a dragonhawk rider in range, a cannon
+  tower no flyer, a siege engine (structures and debris) ignored a footman 156 away and took a farm and a guard
+  tower, a flying machine (its first weapon, flyers only, is the only one on) ignored a footman and a farm and took a
+  gryphon rider, and a rifleman, an archer, a guard tower and a dragonhawk rider took all four kinds. A candidate it
+  may not attack is skipped and does not block: a footman with a gryphon rider at 200 and a footman at 400 took the
+  footman. Attack-move ignores such an enemy entirely, and arrives when it would on an empty road. Hold position
+  swings only at what the unit may attack. Never acquired by an idle unit: an invulnerable enemy, an ally, a neutral
+  passive unit, and a hostile creep (a unit of Neutral Aggressive) by a unit of a player, awake or asleep; an
+  attack-move or a held unit still takes a creep (not measured). The simulation plays all of it, the creep rule
+  since 0.53.0 (an idle unit took a creep before). A unit with numbers a test made (`SetNumbers`) takes every kind, as
+  before; a test sets what a unit may attack with `sim.World.SetWeapon` (a weapon's allowed targets as the object data
+  writes them), `SetAttackEnabled` and `DisableWeapon`, and what an enemy is with `SetTargetedAs` and `MakeFlying`.
+  Which of several allowed enemies the game picks is being measured (units before workers before buildings, it
+  seems): the simulation keeps the nearest.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
   a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
@@ -561,9 +577,11 @@ public class GuardTests
   night (seen 12-14) happened exactly where `IsUnitVisible(target, owner)` was true, an edge that did not depend on
   the target's size and fell at multiples of 128 (896 for a night sight of 800, 1024 for 900), not at the sight field
   itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
-  an enemy at the edge is chosen by the nearest centre, as the game's choice among several was not measured; an item's
-  use walks to the item's range from the aim's centre, with no collision sizes. Not measured in the game: a Burrow
-  with no peons as an acquirer, a Cannon Tower with an acquisition range above its attack range, a chase beyond 1100,
+  of several enemies a unit may attack the nearest centre is chosen, where the game's pick, by tiers (units before
+  workers before buildings, it seems), is still being measured; a Burrow with no peons, which the game's attack did
+  not use, is played as a Guard Tower, as the simulation has no cargo; an item's
+  use walks to the item's range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon
+  Tower with an acquisition range above its attack range, a chase beyond 1100,
   the edge of the range buffer between 250 and 260 (the first swing's hit landed at +250 and not at +260), hold
   position's answer to a hit, and an attack-move's own range, which was seen to acquire as an idle unit does (the
   largest distance 638 for an edge of 639), as the simulation plays it.

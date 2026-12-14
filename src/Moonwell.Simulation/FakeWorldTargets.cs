@@ -141,6 +141,31 @@ namespace Moonwell
         /// <summary>What a unit's weapon may attack; 0 for one not given.</summary>
         public int AttackTargetsOf(unit unit, int weapon) => weapons.TryGetValue(unit, out var held) && weapon >= 0 && weapon < 2 ? held.Targets[weapon] : 0;
 
+        /// <summary>
+        /// Whether an enabled weapon of a unit may attack a unit by what the target is (seen 12-15): the kind it is targeted as, ground, air,
+        /// a structure or a ward, against the lists of the weapons that are on (a Footman takes no flyer, a Flying Machine only flyers, a Siege
+        /// Engine only buildings). A list with no kind takes ground, air and structures. A unit with no weapon given is not asked: it takes
+        /// every kind, as before. Whose the target is, and whether it is invulnerable, are not asked here. Read with no call counted.
+        /// </summary>
+        private bool MayAttack(unit attacker, unit target)
+        {
+            if (!weapons.TryGetValue(attacker, out var held))
+            {
+                return true;
+            }
+
+            var kinds = (targetedAs.TryGetValue(target, out var set) ? set : structures.Contains(target) ? TargetLists.Structure : flyers.Contains(target) ? TargetLists.Air : TargetLists.Ground) & TargetLists.Kinds;
+            for (var weapon = 0; weapon < 2; weapon++)
+            {
+                if (held.Enabled[weapon] && ((held.Targets[weapon] == 0 ? TargetLists.EmptyKinds : held.Targets[weapon]) & kinds) != 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>A weapon's attack type as the natives number it: 4 (magic) for a magic weapon, else 1 (World Editor's normal).</summary>
         public int AttackTypeOf(unit unit, int weapon) => weapons.TryGetValue(unit, out var held) && weapon >= 0 && weapon < 2 && held.Magic[weapon] ? 4 : 1;
 
