@@ -405,8 +405,14 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   (the minimap its own drawn size) and scale 1, and lets the game's auto position on, as the game starts, so the game
   places it again, as nothing can ask the game for a frame's points. The game does not place a minimap moved with `Fill`
   by itself (seen 12-13: a black box with a stray dot), so the minimap is given points of its own, its bottom left at
-  0.0097 across and 0.0070 up in the 4:3 area, measured from a picture of the game's own minimap in a window 1900 by 1013
-  (not checked in other windows). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
+  0.009375 across and 0.006875 up in the 4:3 area, as the game's `MiniMapFrame.fdf` says (since 0.50.0; 0.0097 and
+  0.0070 before, measured from a picture). A command button is 0.039 square at 0.0434 across and 0.044 down from the
+  next, an item button 0.03125 square at 0.04 across and 0.0382 down, as `CommandBar.fdf` and `InventoryBar.fdf`
+  say. The files give no place for the command bar and the inventory bar (the engine places them: `SetAllPoints`),
+  so the first button's corner of each is still measured, from a picture in a
+  window 1900 by 1013, classic and Reforged alike.
+  Not checked in a window wider than 16:9 or with another race's HUD (the files hold one set for every race and for
+  both graphics modes). When other pieces are still moved they are tied again 0.1 s after. It happens by itself when every frame a piece is tied to with `Attach` or `Fill` ends, so a piece
   does not stay black or leave a white dot where its frame was; one moved again after that moves from its own place.
   That the game places a piece it is let place again, and when, is not checked in the game.
   `OpenMenu()`, `OpenAllies()`, `OpenQuests()` and `OpenLog()` open the game's menu, allies, quest log and message log
