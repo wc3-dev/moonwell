@@ -244,6 +244,11 @@ not private, protected, file-local or generic, as the build's code names them. A
 under its base's number. Error MW0052 says when one doesn't hold, or when a number is used twice. A library of the map's
 own may hold save classes too; they are public.
 
+A simulation registers the map's save classes itself (since 0.49.0), the ones of its libraries too, so a test of a map
+calls `SaveGame.Save`, `FromCode` and `Typed` and loads a save with no setup, and the code it makes is the code the game
+makes for the same values. A saved member of a type that cannot be saved stops `Simulation.Start`, with the message the
+build gives.
+
 A unit's or a player's stats are kept as a `List<float>` by a `StatSet` ([Saving stats](stats.md#saving)).
 
 `SaveGame.Save(player, save)` runs on every machine: it sets `save.Code`, a code the player can type, such as
