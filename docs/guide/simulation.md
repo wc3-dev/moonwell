@@ -153,10 +153,10 @@ public class GuardTests
   takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
   takes it when the cast happens, as the game does (0.12 s after the order when near, 0.96 s after a walk of 900, seen
   12-14), by a played unit and none by one that is not played. A perishable item whose last charge a use takes is
-  removed inside the same call, its type reading 0 from the use event on, as the game does (seen 12-14): inside
-  `OnItemUsed` and after the call its `IsGone` reads true and its `Charges` 0, and its `OnLeave` runs after the use's
-  reactions, in the same call (since 0.50.0). Whether the game fires a drop for it is not seen; the simulation fires
-  none that a reaction hears.
+  removed after the use event's reactions have run, as the game does (seen 12-14): inside `OnItemUsed` its type still
+  reads and its `Charges` read 0, `IsGone` false; after the `UseItem` call (no target) it reads gone, and after a cast
+  a tick later, when its `OnLeave` runs (since 0.50.0). Whether the game fires a drop for it is not seen; the
+  simulation fires none that a reaction hears.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
