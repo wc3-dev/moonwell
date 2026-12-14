@@ -582,5 +582,20 @@ namespace Moonwell.Tests
             sim.World.SpellImmune.Add(footman.Handle);
             Expect.True(footman.IsSpellImmune, "a hand-added entry still makes a unit immune");
         }
+
+        /// <summary>A unit of a flying type (a Gryphon Rider) starts flying at its data's fly height of 240, so it is not on the ground; a footman is, and MakeFlying still makes one fly. Without it the Gryphon Rider read IsFlying false and IsGround true.</summary>
+        [Fact]
+        public void AFlyingTypeStartsFlying()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var gryphon = Unit.Create<Human.Units.GryphonRider>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 100.0f, 0.0f, Game.Instance);
+            Expect.True(gryphon.IsFlying, "the gryphon flies");
+            Expect.True(!gryphon.IsGround, "and is not on the ground");
+            Expect.Near(240.0f, gryphon.FlyHeight, "at its data's fly height");
+            Expect.True(!footman.IsFlying && footman.IsGround, "a footman walks");
+            sim.World.MakeFlying(footman.Handle, 100.0f);
+            Expect.True(footman.IsFlying && !footman.IsGround, "MakeFlying still makes one fly");
+        }
     }
 }

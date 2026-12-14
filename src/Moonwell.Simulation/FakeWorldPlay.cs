@@ -251,6 +251,10 @@ namespace Moonwell
 
             SeedTargets(made, numbers);
             SeedWeapons(made, numbers);
+            if (numbers.Flies)
+            {
+                MakeFlying(made, numbers.FlyHeight);
+            }
 
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
