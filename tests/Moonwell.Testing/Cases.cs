@@ -2548,6 +2548,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.game-button-empty-command-place", Run = GameButtonCases.EmptyCommandPlaceHidesTheParts });
             list.Add(new Case { Name = "kit.game-button-empty-item-slot", Run = GameButtonCases.EmptyItemSlotHidesTheParts });
             list.Add(new Case { Name = "kit.game-button-corners", Run = GameButtonCases.HotkeyAndSelected });
+            list.Add(new Case { Name = "kit.game-button-hides-game-hotkey", Run = GameButtonCases.CommandButtonHidesTheGameHotkey });
+            list.Add(new Case { Name = "kit.game-button-hides-game-sweep", Run = GameButtonCases.CommandButtonHidesTheGameSweepOnRequest });
+            list.Add(new Case { Name = "kit.game-button-hides-game-charges", Run = GameButtonCases.ItemButtonHidesTheGameChargesAndHotkey });
+            list.Add(new Case { Name = "kit.game-button-gives-game-children-back", Run = GameButtonCases.EndingGivesTheGameChildrenBack });
+            list.Add(new Case { Name = "kit.game-button-hides-on-own-machine", Run = GameButtonCases.OnlyThePlayersMachineHidesTheGameChildren });
             list.Add(new Case { Name = "kit.cast-bar-runs", Run = KitHudCases.CastBarRuns });
             list.Add(new Case { Name = "kit.cast-bar-channels-and-stops", Run = KitHudCases.CastBarChannelsAndStops });
             list.Add(new Case { Name = "kit.cast-bar-follows", Run = KitHudCases.CastBarFollows });
