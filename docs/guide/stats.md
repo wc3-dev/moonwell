@@ -421,8 +421,9 @@ before them (the package is a game component, so it comes after the unit's own):
    and the crit's text.
 
 A heal's first stage takes the source's **healing bonus**, then its **crit**. The hits and heals the package makes itself,
-a staggered hit's ticks (damage kind `Universal`, which armor does not cut) and life steal's heals, are tagged and get none
-of the effects, so nothing feeds itself. A hit that started at 0 gets none either.
+a staggered hit's ticks (damage kind `Universal`, which armor does not cut, and attack type chaos, which the game does
+not cut on a hero as it cuts spells; since 0.48.0) and life steal's heals, are tagged and get none of the effects, so
+nothing feeds itself. A hit that started at 0 gets none either.
 
 `unit.AddBarrier(200f, heldBy: this, seconds: 8f)` gives the unit a barrier, a `Barrier` with `Left` and `End()`. It ends
 with the scope that holds it, after its seconds (none, by default), or when nothing is left. A hit's barriers take what is

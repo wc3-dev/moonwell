@@ -344,7 +344,8 @@ namespace Moonwell
             var amount = ticks <= 0 ? left : each;
             left -= amount;
             var from = source.IsGone || source.HasEnded ? target : source;
-            from.Damage(target, amount, DamageKind.Universal, tag: StatsSystem.Own);
+            // Chaos, as the game does not scale it: its spells attack type takes 30 % off a hero, and the amount is already through the hit's own reductions.
+            from.Damage(target, amount, DamageKind.Universal, AttackType.Chaos, tag: StatsSystem.Own);
             if (ticks > 0)
             {
                 Begin();
