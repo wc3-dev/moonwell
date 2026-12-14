@@ -102,8 +102,8 @@ public class GuardTests
   0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
-  the build installs from the map's files: its ground, regions, bridges, cameras and pathing tables, the save codec,
-  the shared start date of `RealTime` and the round icons.
+  the build installs from the map's files: its ground, regions, bridges, cameras and pathing tables, the save codec
+  and the round icons.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game makes
@@ -111,6 +111,14 @@ public class GuardTests
   test that registers a class by hand with `SaveGame.Register` after the start replaces the one made here, and needs
   none. The classes are found from the assembly of the map's class, as the build finds them, so a save class that lives
   only in the test project is not found.
+- A map whose assembly names `RealTime` has the date shared before its start (since 0.49.0), as the built map's start
+  has it, so `RealTime.Now` reads in the first `OnGameStart` and the start does not wait. The date is `0` (1970-01-01)
+  unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there
+  from the first `OnGameStart` on, with no report. `sim.World.RealSeconds = ...` after the start sets the date from then
+  on; it goes on with the game's time (`sim.Run(10)` adds ten seconds). The map's own assembly is read, not its
+  libraries': a map that names `RealTime` only in a library of its own reads 1970 with the report, as before. A map
+  that names none shares nothing, and `RealTime.Now` still reports and reads 1970. `RealTime.LocalNow` reads
+  `RealSeconds` plus `sim.World.RealOffset` inside `Local.For`, as before.
 - A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
   spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
   `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
