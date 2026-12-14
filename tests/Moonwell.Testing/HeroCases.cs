@@ -309,6 +309,11 @@ namespace Moonwell.Testing
             world.SetSkillPoints(handle, 2);
             world.LevelHero(handle, 8, false);
             Expect.Equal(4, hero.SkillPoints, "points set by hand keep what the levels add");
+            world.StripLevels(handle, 2);
+            Expect.Equal(6, hero.Level, "two levels taken");
+            Expect.Equal(2, hero.SkillPoints, "each level lost takes a point");
+            world.StripLevels(handle, 9);
+            Expect.Equal(0, hero.SkillPoints, "and never below 0");
 
             var other = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
             Expect.Equal(0, world.SkillPointsOf(other.Handle), "a unit that is not a hero has none");

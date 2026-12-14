@@ -55,7 +55,8 @@ the notes of each release and from the guide's "since" remarks.
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
   hero's level and expected the points to stay, sets the points to what it wants after the level change. A level taken
-  away still takes no point away.
+  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule is not known: it gave a
+  level-12 Paladin 10 points, where the simulation gives 12.
 - **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
   until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
   numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and

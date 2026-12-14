@@ -263,10 +263,11 @@ public class GuardTests
 - A hero made in a simulation has 1 skill point, as a new Paladin has in the game (seen 10-21), and each level it
   gains by `SetLevel` or experience gives one more, before the level event, which reads the final points. A Paladin
   read 5 points at level 5 and 10 at level 10 with none spent (seen 11-02 and in the talents probe), so
-  `hero.SetLevel(12)` then `hero.Learn<Spell>()` learns, as it does in the game. That each level gives a point rests
-  on those two `SetHeroLevel` readings and on the game's rule; whether experience gained in play gives the same is not
-  measured. Taking levels away (`SetLevel` lower) leaves the points as they were; the game took 2 of 5 for 2 levels
-  (seen 11-02), which the simulation does not do yet. Points set by a test (`SetSkillPoints`, or assigning
+  `hero.SetLevel(12)` then `hero.Learn<Spell>()` learns, as it does in the game. Experience gives them the same way (a
+  hero at level 5 by `AddExperience` alone read 5, seen 12-14). Taking levels away takes one point per level lost, not
+  below 0: 5 became 3 for 2 levels with all points unspent (seen 12-14); with points spent it is not seen. Past level
+  10 the rule is not known: the game gave a level-12 Paladin 10 points where the simulation gives 12 (seen 12-14), and
+  it may cap at level 10 or at what the hero can still learn. Points set by a test (`SetSkillPoints`, or assigning
   `hero.SkillPoints`) are what they are then, and the levels it raises afterwards add to them.
 - `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
   the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
