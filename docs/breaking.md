@@ -49,7 +49,8 @@ the notes of each release and from the guide's "since" remarks.
   in a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a
   stock item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off
   before `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the
-  charges as they were, stops expecting it; a type with no object data still reads 1.
+  charges as they were, stops expecting it; a type with no object data still reads 1. A perishable item whose last
+  charge a use takes is removed in the same call (seen 12-14); a test that kept using it afterwards stops doing so.
 - **A simulated hero starts with 1 skill point and gains one for each level.** On 0.48.0 a new hero had 0 and
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
