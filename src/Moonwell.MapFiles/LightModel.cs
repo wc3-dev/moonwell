@@ -367,13 +367,21 @@ public sealed class ModelLight
     /// <summary><c>Intensity</c>.</summary>
     public LightValue Intensity => Value("Intensity");
 
-    /// <summary><c>Color</c>: red, green, blue. A Hermite track over the day in the editor's lights.</summary>
+    /// <summary>
+    /// <c>Color</c>, a Hermite track over the day in the editor's lights. The three numbers are stored in the order blue,
+    /// green, red: in the game (seen on 0.46.0) a directional unit light with the key <c>{ 0, 0, 1 }</c> lit units red and
+    /// <c>{ 1, 0, 0 }</c> lit them blue. To write a colour as red, green, blue use <see cref="LightValue.SetStaticRgb"/>,
+    /// <see cref="LightValueData.OfRgb"/> or <see cref="LightKey.FromRgb"/>; a number read here is blue first.
+    /// </summary>
     public LightValue Color => Value("Color");
 
     /// <summary><c>AmbIntensity</c>.</summary>
     public LightValue AmbIntensity => Value("AmbIntensity");
 
-    /// <summary><c>AmbColor</c>: red, green, blue.</summary>
+    /// <summary>
+    /// <c>AmbColor</c>, three numbers. Only the directional <see cref="Color"/>'s order (blue, green, red) was seen in the
+    /// game; the ambient colour's order was not checked, and the red, green, blue helpers assume it is the same.
+    /// </summary>
     public LightValue AmbColor => Value("AmbColor");
 
     /// <summary><c>ShadowIntensity</c>. Static only in an MDX model.</summary>
