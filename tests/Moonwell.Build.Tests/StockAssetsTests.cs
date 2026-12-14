@@ -209,29 +209,45 @@ namespace Moonwell.Build.Tests
             return path => paths.Contains(path, StringComparer.OrdinalIgnoreCase);
         }
 
-        [Fact]
-        public void Classic_writes_a_trees_model_and_its_texture_with_the_storage_in_front()
+        [Theory]
+        [InlineData("LTlt", 10)]
+        [InlineData("LTt0", 1)]
+        public void Classic_writes_nothing_for_a_standard_tree_or_tree_bridge(string id, int variations)
         {
-            var texture = built.Standard.ClassicValue("LTlt", "btxf", null)!;
-            var model = built.Standard.Value("LTlt", "bfil", 0, null)!;
-            var stock = new StockAssets(null) { Holds = Holding(Enumerable.Range(0, 10).Select(number => model + number).Append(texture + ".dds").ToArray()) };
+            var texture = built.Standard.ClassicValue(id, "btxf", null)!;
+            var model = built.Standard.Value(id, "bfil", 0, null)!;
+            var held = Enumerable.Range(0, variations).Select(number => model + number).Append(model).Append(texture + ".dds").ToArray();
 
-            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), stock), "LTlt");
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(held) });
 
-            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
-            Assert.Equal("war3.w3mod:" + texture, TextOf(entry, "btxf"));
-            Assert.Null(entry.Find("btxi", 0));
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId == id);
         }
 
         [Fact]
-        public void Classic_leaves_out_a_trees_model_and_texture_when_the_storage_lacks_the_texture()
+        public void Classic_writes_the_model_and_the_texture_of_a_maps_own_class_that_inherits_a_standard_tree()
+        {
+            var texture = built.Standard.ClassicValue("LTlt", "btxf", null)!;
+            var model = built.Standard.Value("LTlt", "bfil", 0, null)!;
+            var tree = new DeclaredObject("Objects.Tree", "destructable", "LTlt", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
+            var held = Enumerable.Range(0, 10).Select(number => model + number).Append(texture + ".dds").ToArray();
+
+            var staged = Write(new[] { tree }, new StockAssets(null) { Holds = Holding(held) }, new Dictionary<string, string> { ["Objects.Tree"] = "B000" });
+
+            var custom = CustomDestructable(staged, "B000");
+            Assert.Equal("war3.w3mod:" + model, TextOf(custom, "bfil"));
+            Assert.Equal("war3.w3mod:" + texture, TextOf(custom, "btxf"));
+            Assert.Null(custom.Find("btxi", 0));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_the_model_of_a_maps_own_tree_class_when_the_storage_lacks_the_texture()
         {
             var model = built.Standard.Value("LTlt", "bfil", 0, null)!;
-            var stock = new StockAssets(null) { Holds = Holding(model) };
+            var tree = new DeclaredObject("Objects.Tree", "destructable", "LTlt", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
 
-            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+            var staged = Write(new[] { tree }, new StockAssets(null) { Holds = Holding(model) }, new Dictionary<string, string> { ["Objects.Tree"] = "B000" });
 
-            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId == "LTlt");
+            Assert.Null(CustomDestructable(staged, "B000").Find("bfil", 0));
         }
 
         [Fact]
@@ -274,6 +290,25 @@ namespace Moonwell.Build.Tests
                 .Where(name => File.Exists(Path.Combine(staged, name)))
                 .SelectMany(name => ObjectFile.ReadLenient(Kind.Destructable, File.ReadAllBytes(Path.Combine(staged, name)), name).Original)
                 .ToList();
+        }
+
+        // A map's own destructable, its fields from both files as one entry.
+        private static ObjectEntry CustomDestructable(string staged, string id)
+        {
+            var found = new[] { "war3map.w3b", "war3mapSkin.w3b" }
+                .Where(name => File.Exists(Path.Combine(staged, name)))
+                .SelectMany(name => ObjectFile.ReadLenient(Kind.Destructable, File.ReadAllBytes(Path.Combine(staged, name)), name).Custom)
+                .Where(entry => entry.Id == id)
+                .ToList();
+            return found.Aggregate((all, one) =>
+            {
+                foreach (var mod in one.Mods)
+                {
+                    all.Set(mod.Field, mod.Level, mod.Pointer, mod.Value);
+                }
+
+                return all;
+            });
         }
 
         // One standard destructable's fields from both files, as one entry.
@@ -338,7 +373,10 @@ namespace Moonwell.Build.Tests
             var everything = CountByKind(Write(Array.Empty<DeclaredObject>(), new StockAssets(null)));
             var held = CountByKind(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = StockAssets.ClassicHolds(game) }));
 
-            var report = string.Join("; ", everything.Keys.OrderBy(key => key, StringComparer.Ordinal).Select(key => $"{key}: {held.GetValueOrDefault(key)} written, {everything[key] - held.GetValueOrDefault(key)} left out"));
+            // The standard destructables whose texture has no extension (trees, tree bridges, the underground mushroom tree) get no model
+            // and no texture: the game ignores a changed texture on a standard entry, so they stay as Reforged draws them (seen 12-14).
+            var reforged = built.Standard.Ids("destructable").Count(id => built.Standard.ClassicValue(id, "btxf", null) is { Length: > 0 } texture && texture != "_" && Path.GetExtension(texture).Length == 0);
+            var report = string.Join("; ", everything.Keys.OrderBy(key => key, StringComparer.Ordinal).Select(key => $"{key}: {held.GetValueOrDefault(key)} written, {everything[key] - held.GetValueOrDefault(key)} left out")) + $"; destructable textures: {held.GetValueOrDefault("destructable textures")} written; standard destructables left as Reforged: {reforged}";
             // Before icons and doodads: the models alone, 4,045 paths (ability 761, buff 277, destructable 342, item 319, unit 2,346). The
             // item models left out are the ones only the Definitive Edition's tier holds. Of the doodads left out, 203 have no Classic file
             // at all (Reforged only); the ones the game loads by a number after the name (Obelisk0) are written when the storage holds
@@ -346,10 +384,10 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 392 written, 25 left out; destructable textures: 37 written, 0 left out; doodad models: 563 written, 208 left out; "
+                + "destructable models: 355 written, 25 left out; doodad models: 563 written, 208 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
-                + "upgrade icons: 140 written, 0 left out",
+                + "upgrade icons: 140 written, 0 left out; destructable textures: 0 written; standard destructables left as Reforged: 37",
                 report);
         }
 
