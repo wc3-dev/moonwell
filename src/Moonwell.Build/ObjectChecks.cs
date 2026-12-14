@@ -160,6 +160,11 @@ namespace Moonwell.Build
         private static readonly string[] CardLists = { "uabi", "uhab", "utra", "ures", "uupt", "useu", "usei", "umki" };
         private static readonly string[] BuildLists = { "ubui" };
 
+        // Abilities that have an icon in the tables but draw no button on the command card, so they take no place. Each is listed on evidence:
+        // Asid (Sell Items) was seen in the game on a Goblin Merchant given it, where Select Hero showed at (3, 2) and no Sell Items button appeared.
+        // Asud (Sell Units) is listed by the same reasoning (the game's own Marketplace has both) and was not seen.
+        private static readonly HashSet<string> NoButton = new(StringComparer.Ordinal) { "Asid", "Asud" };
+
         private static IEnumerable<string> CommandCards(Objects objects, IReadOnlySet<string> allowClash)
         {
             foreach (var unit in objects.Declared.Where(one => one.Kind is "unit" or "hero" && !allowClash.Contains(one.ClassName)))
@@ -177,6 +182,7 @@ namespace Moonwell.Build
             // A clash among the things the game itself gave the standard unit is the game's own (a Headhunter and its Berserker), so one of the map's must be in it.
             var games = lists.SelectMany(list => objects.StandardList(unit, list)).ToHashSet(StringComparer.Ordinal);
             var buttons = lists.SelectMany(list => objects.Listed(unit, list)).Distinct()
+                .Where(id => !NoButton.Contains(id))
                 .Select(id => (Button: objects.Button(id), Maps: !games.Contains(id)))
                 .Where(one => one.Button != null)
                 .Select(one => (Button: one.Button!, Maps: one.Maps || one.Button!.Declared))
