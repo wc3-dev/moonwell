@@ -64,7 +64,7 @@ namespace Moonwell.Tests
             Assert.Equal(2, trains.Count);
             Assert.Equal(ObjectTypes.FourCC("hfoo"), trains[0]);
             Assert.Equal(ObjectTypes.FourCC("hrif"), trains[1]);
-            Assert.Equal(1, ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")).Count);
+            Assert.Single(ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")));
 
             var hero = (Hero)Unit.Create<Moonwell.Objects.Human.Units.Paladin>(Player.One, 0.0f, 0.0f, Game.Instance);
             hero.Experience = 6500;
@@ -79,10 +79,10 @@ namespace Moonwell.Tests
             RunBuiltStart();
             Simulation.Start(new EmptyMap());
             RunBuiltStart();
-            Assert.Equal(1, ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")).Count);
+            Assert.Single(ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")));
 
             Simulation.Start(new EmptyMap());
-            Assert.Equal(0, ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")).Count);
+            Assert.Empty(ObjectTypes.RequirementsOf(ObjectTypes.FourCC("AHtb")));
             Assert.Equal(0, ObjectTypes.DummyTypeId);
             Assert.Throws<InvalidOperationException>(() => ObjectTypes.TrainsOf(ObjectTypes.FourCC("hbar")));
         }
