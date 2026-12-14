@@ -280,6 +280,7 @@ namespace Moonwell.Testing
         {
             Arena();
             var hero = NewHero(world);
+            world.SetSkillPoints(hero.Handle, 0);
             TestLog.Lines.Clear();
 
             Expect.True(!world.LearnSkill(hero.Handle, ObjectTypes.FourCC("A0ln")), "nothing is learned");

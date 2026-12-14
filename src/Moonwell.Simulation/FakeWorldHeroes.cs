@@ -74,9 +74,22 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Raises a hero to a level and fires one level event inside the call, as the game does for a jump of several levels (seen 11-02), when the runtime listens for it.</summary>
+        /// <summary>
+        /// Raises a hero to a level and fires one level event inside the call, as the game does for a jump of several levels (seen 11-02),
+        /// when the runtime listens for it. Each level gained gives one skill point, before the event, which reads the final points
+        /// (seen 11-02): a Paladin that read 1 at level 1 read 5 at level 5, and 10 at level 10 with its points unspent (game-facts, the
+        /// hero levels and the talents probes). The count per level rests on those two readings of SetHeroLevel and on the game's
+        /// rule that a level gives a point; it is not measured for experience gained in play (AddHeroXP and SetHeroXP take this
+        /// path too), which owes a probe.
+        /// </summary>
         private void RaiseLevel(unit hero, int level)
         {
+            var was = levels.TryGetValue(hero, out var kept) ? kept : 1;
+            if (level > was)
+            {
+                skillPoints[hero] = PointsOf(hero) + (level - was);
+            }
+
             levels[hero] = level;
             if (Listening.Contains(GameEvent.HeroLevel))
             {
@@ -184,11 +197,22 @@ namespace Moonwell
             SetStat(hero, 2, "intelligence", intelligence);
         }
 
-        /// <summary>The skill points of a hero; 0 until set.</summary>
+        /// <summary>The skill points of a hero: the ones set or gained, else the 1 a new hero has (a new Paladin has 1, seen 10-21); 0 for a unit that is not a hero.</summary>
         public int SkillPointsOf(unit hero)
         {
             NoteGone(hero);
-            return !vanishedUnits.Contains(hero) && skillPoints.TryGetValue(hero, out var points) ? points : 0;
+            return vanishedUnits.Contains(hero) ? 0 : PointsOf(hero);
+        }
+
+        /// <summary>The skill points a hero holds now, without counting the call: those set or gained, else 1 for a hero and 0 for any other unit.</summary>
+        private int PointsOf(unit hero)
+        {
+            if (skillPoints.TryGetValue(hero, out var points))
+            {
+                return points;
+            }
+
+            return heroes.TryGetValue(hero, out var isHero) && isHero ? 1 : 0;
         }
 
         /// <summary>Adds skill points to a hero and records "skill-points"; true unless the points would go below 0, which leaves them as they were.</summary>

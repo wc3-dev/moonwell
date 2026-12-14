@@ -147,6 +147,7 @@ namespace Moonwell.Testing
         public static void HeroLearn(FakeWorld world)
         {
             var hero = Learner3(world);
+            world.SetSkillPoints(hero.Handle, 0);
             Expect.True(!hero.Learn<Learnable>(), "no skill point");
             Expect.Equal(0, hero.AbilityOf(Skill).Level, "no level");
 

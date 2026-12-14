@@ -50,6 +50,11 @@ the notes of each release and from the guide's "since" remarks.
   item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off before
   `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the charges as
   they were, stops expecting it; a type with no object data still reads 1.
+- **A simulated hero starts with 1 skill point and gains one for each level.** On 0.48.0 a new hero had 0 and
+  `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
+  game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
+  hero's level and expected the points to stay, sets the points to what it wants after the level change. A level taken
+  away still takes no point away.
 - **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
   until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
   numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and `Stat.CastRange`

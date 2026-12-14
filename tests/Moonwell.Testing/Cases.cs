@@ -3096,6 +3096,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "heroes.stat-bonus", Run = HeroCases.StatBonus });
             list.Add(new Case { Name = "heroes.stat-bonus-without-handle", Run = HeroCases.StatBonusWithoutHandle });
             list.Add(new Case { Name = "heroes.skill-points", Run = HeroCases.SkillPoints });
+            list.Add(new Case { Name = "heroes.skill-points-from-levels", Run = HeroCases.SkillPointsFromLevels });
             list.Add(new Case { Name = "heroes.revive", Run = HeroCases.Revive });
             list.Add(new Case { Name = "heroes.gone", Run = HeroCases.Gone });
             list.Add(new Case { Name = "heroes.gone-before-sweep", Run = HeroCases.GoneBeforeSweep });
