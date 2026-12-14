@@ -807,15 +807,6 @@ namespace Moonwell
 #endif
         }
 
-        /// <summary>Records that the runtime asked to hear an event, once.</summary>
-        void IWorld.Listen(GameEvent gameEvent)
-        {
-            if (!Listening.Contains(gameEvent))
-            {
-                Listening.Add(gameEvent);
-            }
-        }
-
         /// <summary>Records the damage; unless refused, delivers it to Inbound as the game does, inside the call, when the runtime listens for damage. The game's event says no attack even for one dealt as an attack. Then the life drops by what the reactions left, before the call returns, and 0.405 or less kills with the source as the killer; a unit whose life was never set keeps its 0. A dead unit gets no event and takes nothing, though the game answers true (seen 10-31).</summary>
         public bool DealDamage(unit source, unit target, float amount, bool attack, bool ranged, int attackType, int damageType, int weaponType)
         {
@@ -904,21 +895,6 @@ namespace Moonwell
             DealtToDestructables.Add((int)amount + " attack:" + attack + " ranged:" + ranged + " " + attackType + " " + damageType + " " + weaponType);
             DealtToDestructableSources.Add(source);
             DealtToDestructableTargets.Add(target);
-        }
-
-        /// <summary>Records that the runtime asked to hear a destructable's death, once.</summary>
-        public void WatchDeath(destructable destructable)
-        {
-            if (!Watched.Contains(destructable))
-            {
-                Watched.Add(destructable);
-            }
-        }
-
-        /// <summary>Stops delivering a destructable's death.</summary>
-        public void UnwatchDeath(destructable destructable)
-        {
-            Watched.Remove(destructable);
         }
 
         /// <summary>Sets a slot's state and who controls it.</summary>
@@ -1833,25 +1809,6 @@ namespace Moonwell
 
         /// <summary>The units whose acquire event the runtime watches, once for each watch.</summary>
         public List<unit> AcquireWatched = new List<unit>();
-
-        /// <summary>Records the watch of a unit's acquire event.</summary>
-        public void WatchAcquire(unit unit)
-        {
-            NoteGone(unit);
-            AcquireWatched.Add(unit);
-        }
-
-        /// <summary>Ends every watch of a unit's acquire event, as destroying its trigger does; the unit itself is not touched.</summary>
-        public void UnwatchAcquire(unit unit)
-        {
-            for (var i = AcquireWatched.Count - 1; i >= 0; i--)
-            {
-                if (AcquireWatched[i] == unit)
-                {
-                    AcquireWatched.RemoveAt(i);
-                }
-            }
-        }
 
         /// <summary>A unit picks a target by itself, as the game's unit AI does with no order and no order event: its acquire event, once for each watch.</summary>
         public void Acquire(unit unit)
