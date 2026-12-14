@@ -1,3 +1,5 @@
+using System;
+
 namespace Moonwell.Testing
 {
     /// <summary>
@@ -83,26 +85,81 @@ namespace Moonwell.Testing
             Expect.Equal(0, TextMetrics.UnitsOf(0x1F600), "a code point beyond the BMP has none");
         }
 
-        /// <summary>An accent on the first letter of a pair keeps the base pair's kerning (A-ring, A-grave and A-acute before V, A-diaeresis before W as AV and AW); an accent on the second letter drops it (T o-diaeresis is the plain sum, 3 pixels wider than To at 40, 4 at 64).</summary>
+        /// <summary>The width of a text in the game, from the p051v probe (12-14, a window 1000 high): at 40 pixels and at 64. Within 0.15 of a pixel, as the long texts are; a pair kerned or not is a whole pixel or more.</summary>
+        private static void Game(string text, float at40, float at64, string what)
+        {
+            Expect.True(Math.Abs(Pixels(text, Px40) - at40) < 0.15f, what + " at 40 pixels: the game drew " + at40 + ", this gives " + Pixels(text, Px40));
+            Expect.True(Math.Abs(Pixels(text, Px64) - at64) < 0.15f, what + " at 64 pixels: the game drew " + at64 + ", this gives " + Pixels(text, Px64));
+        }
+
+        /// <summary>
+        /// The kerning of a pair with an accented letter is the font's own pair by pair, not a rule (12-14, p051v): of the capitals that start a pair O-grave, O-acute, O-tilde, O-diaeresis, U-acute, U-diaeresis, A-ring, A-grave and A-diaeresis kern as their bases
+        /// but O-circumflex, U-grave, U-circumflex, Y-acute, Y-diaeresis, S-caron, Z-caron, C-cedilla and N-tilde do not, and O-slash kerns as O; of the lower-case ones a-grave, a-acute, e-acute, o-diaeresis and a-ring kern and o-circumflex, y-acute,
+        /// y-diaeresis, n-tilde and a-tilde do not; an accented second letter keeps the kerning (g a-ring, r o-diaeresis, T O-acute, V A-diaeresis) or loses it (T o-diaeresis, T e-acute, Y e-acute, A y-diaeresis, A Y-acute).
+        /// </summary>
         public static void Latin1Kerning(FakeWorld world)
         {
             Window();
-            var heights = new[] { Px40, Px64 };
-            var sizes = new[] { 40, 64 };
-            for (var h = 0; h < 2; h++)
-            {
-                Expect.Near(Pixels("AV", heights[h]), Pixels("\u00C5V", heights[h]), "A-ring V is as wide as AV at " + sizes[h] + " pixels");
-                Expect.Near(Pixels("AV", heights[h]), Pixels("\u00C0V", heights[h]), "A-grave V is as wide as AV");
-                Expect.Near(Pixels("AV", heights[h]), Pixels("\u00C1V", heights[h]), "A-acute V is as wide as AV");
-                Expect.Near(Pixels("AW", heights[h]), Pixels("\u00C4W", heights[h]), "A-diaeresis W is as wide as AW");
-                var plain = TextMetrics.Advance(TextMetrics.UnitsOf(84), sizes[h]) + Alone(631, sizes[h]);
-                Expect.Near(plain, Pixels("T\u00F6", heights[h]), "T o-diaeresis is the sum of the letters at " + sizes[h] + " pixels");
-                Expect.Near(Pixels("To", heights[h]) + (h == 0 ? 3.0f : 4.0f), Pixels("T\u00F6", heights[h]), "and wider than To, which kerns");
-                Expect.Near(Pixels("Te", heights[h]) + (h == 0 ? 3.0f : 4.0f), Pixels("T\u00E9", heights[h]), "T e-acute is wider than Te by the kerning");
-                Expect.True(Pixels("\u00C5V", heights[h]) < Pixels("A", heights[h]) + Pixels("V", heights[h]) - 2.0f, "the kerned pair is narrower than the two letters");
-            }
+
+            // An accented capital first: kerned as its base (the same width as OT, AV, AW, OA)
+            Game("\u00D2T", 55.529f, 89.460f, "O-grave T is as wide as OT");
+            Game("\u00D6T", 55.529f, 89.460f, "O-diaeresis T is as wide as OT");
+            Game("\u00C5V", 54.217f, 86.944f, "A-ring V is as wide as AV");
+            Game("\u00D8A", 63.703f, 101.119f, "O-slash A kerns as OA");
+
+            // and not kerned: a pixel or more wider than its base
+            Game("\u00D4W", 75.097f, 119.155f, "O-circumflex W does not kern, 2 pixels wider than OW");
+            Game("\u00DDA", 56.702f, 90.116f, "Y-acute A does not kern, 3 and 4 pixels wider than YA");
+            Game("\u0160T", 45.527f, 72.456f, "S-caron T does not kern");
+            Game("\u00D9n", 54.732f, 86.975f, "U-grave n does not kern");
+            Game("\u00C7O", 61.250f, 97.806f, "C-cedilla O does not kern: a pixel wider than CO at 64 pixels (the kerning of CO is under a pixel at 40)");
+
+            // A lower-case accented first letter
+            Game("\u00E0v", 43.730f, 69.377f, "a-grave v is as wide as av");
+            Game("\u00F6y", 46.449f, 74.925f, "o-diaeresis y kerns as oy");
+            Game("\u00F4v", 48.731f, 77.379f, "o-circumflex v does not kern, 2 pixels wider than ov");
+            Game("\u00FDo", 48.246f, 76.410f, "y-acute o does not kern, a pixel wider than yo");
+            Game("\u00F1y", 46.449f, 73.925f, "n-tilde y does not kern, a pixel wider than ny");
+
+            // An accented second letter
+            Game("g\u00E5", 45.808f, 73.894f, "g a-ring keeps the kerning of ga");
+            Game("T\u00D3", 55.248f, 87.803f, "T O-acute keeps the kerning of TO");
+            Game("V\u00C4", 54.701f, 87.115f, "V A-diaeresis keeps the kerning of VA");
+            Game("T\u00F6", 47.246f, 75.409f, "T o-diaeresis does not kern: 3 pixels wider than To");
+            Game("T\u00E9", 45.293f, 72.268f, "T e-acute does not kern");
+            Game("A\u00FF", 53.451f, 85.928f, "A y-diaeresis does not kern");
+            Game("A\u00DD", 56.530f, 90.851f, "A Y-acute does not kern");
         }
 
+        /// <summary>Smorgasbord with its two accented letters: the g a-ring pair kerns, as the game draws it (256.017 pixels at 40, 406.039 at 64; without that pair it is 0.9 pixel wider).</summary>
+        public static void Smorgasbord(FakeWorld world)
+        {
+            Window();
+            Game("Sm\u00F6rg\u00E5sbord", 256.017f, 406.039f, "Smorgasbord with its umlaut and ring");
+        }
+
+        /// <summary>A tab has no width and does not break a pair's kerning (12-14, p051v): a tab between a and b is as wide as ab, and between A and V as wide as the kerned AV; a tab alone is 0 wide. The other control characters were not measured: they are taken to have no glyph either.</summary>
+        public static void TabHasNoWidth(FakeWorld world)
+        {
+            Window();
+            Game("a\tb", 45.527f, 72.643f, "a tab between a and b");
+            Game("A\tV", 54.217f, 86.944f, "a tab between A and V keeps the kerning");
+            Game("AV\tAV", 106.230f, 169.964f, "two kerned pairs with a tab between them");
+            Game("\t", 0.0f, 0.0f, "a tab alone");
+            Expect.Equal(0, TextMetrics.UnitsOf(9), "a tab has no advance");
+            Expect.Equal(0, TextMetrics.UnitsOf(1), "a control character not measured is taken to have none either");
+            Expect.Equal(0, TextMetrics.UnitsOf(127), "and the delete character");
+        }
+
+        /// <summary>A character with no glyph is skipped as if it were not there when the game looks for the letter a letter kerns with (12-14, p051v: A, U+0085, V is as wide as AV, and the same seen for U+0080 and U+009F).</summary>
+        public static void NoGlyphKeepsKerning(FakeWorld world)
+        {
+            Window();
+            Game("A\u0085V", 54.217f, 86.944f, "a character with no glyph between A and V");
+            Game("A\u0080V", 54.217f, 86.944f, "U+0080 between A and V");
+            Game("A\u009FV", 54.217f, 86.944f, "U+009F between A and V");
+            Game("a\u0085b", 45.527f, 72.643f, "and between a and b, which do not kern");
+        }
         /// <summary>A text with letters beyond ASCII wraps and is cut in whole letters, the same lines as the text with their ASCII twins: no line holds half a letter (in the game's Lua, half of its bytes), and a letter takes its width once, not once for each byte.</summary>
         public static void BeyondAsciiWraps(FakeWorld world)
         {

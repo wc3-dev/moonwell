@@ -205,21 +205,33 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   measured: short, long, with the digits 1 and 7, with kerned pairs, a colour code and spaces.
 
   Characters beyond ASCII (since 0.51.0, seen 12-14: 241 characters, each alone at 40 and 64 pixels): the game's font
-  is the Windows-1252 set. Every character of U+00A0 to U+00FF has a glyph, an accented letter exactly its base
-  letter's width (`å` as `a`, `É` as `E`) and `Æ`, `ß`, `£`, `Ø`, `½` and the others a width of their own. Of U+0100
-  to U+017F only `ı Ł ł Œ œ Š š Ÿ Ž ž` have one, and of the marks `– — ‘ ’ “ ” „ … • ‹ › ™ † ‡`. The other 121
-  characters measured, and every character never measured (Cyrillic, CJK, the euro sign, emoji), have no glyph: the
-  game draws nothing for them, a map that shows such text sees nothing, and `Measure` gives them no width and no
-  advance, so a text takes the room of the characters it has glyphs for. A letter is a character on both sides: UTF-16
-  on .NET, the UTF-8 bytes of the game's Lua in the game, so a text measures alike in a test and in the game (0.50.0
-  counted each byte in the game: `å` was 44 pixels at 40 there and 22 in a test, where the game draws 22), wraps and
-  is cut between characters, and `TextMetrics.Register` takes the characters of its `letters` the same way. Kerning:
-  an accent on the first letter of a pair keeps the base pair's kerning (`ÅV`, `ÀV` and `ÁV` are as wide as `AV`, `ÄW`
-  as `AW`), and the other accented capitals are taken alike; an accent on the second letter loses it (`Tö` is the
-  plain sum, wider than `To`). Not measured: the other accented capitals' kerning, a lower-case accented first letter,
-  and a pair with both letters accented (none of these kern); a character beyond the 241 (taken as having no glyph, as
-  every one measured outside Windows-1252 had none); the control characters 0 to 31 and 127, which keep the width of
-  0.55 em they had.
+  is the Windows-1252 set (`FRIZQT__.TTF`, whose 95 ASCII advances and 120 others are the ones measured). Every
+  character of U+00A0 to U+00FF has a glyph, an accented letter exactly its base letter's width (`å` as `a`, `É` as
+  `E`) and `Æ`, `ß`, `£`, `Ø`, `½` and the others a width of their own. Of U+0100 to U+017F only `ı Ł ł Œ œ Š š Ÿ Ž ž`
+  have one, and of the marks `– — ‘ ’ “ ” „ … • ‹ › ™ † ‡`. The other 121 characters measured, and every character
+  never measured (Cyrillic, CJK, the euro sign, emoji), have no glyph: the game draws nothing for them, a map that
+  shows such text sees nothing, and `Measure` gives them no width and no advance, so a text takes the room of the
+  characters it has glyphs for. A letter is a character on both sides: UTF-16 on .NET, the UTF-8 bytes of the game's
+  Lua in the game, so a text measures alike in a test and in the game (0.50.0 counted each byte in the game: `å` was
+  44 pixels at 40 there and 22 in a test, where the game draws 22), wraps and is cut between characters, and
+  `TextMetrics.Register` takes the characters of its `letters` the same way. Kerning of the pairs with an accented
+  letter is the font's own, pair by pair, not a rule of the accent: the game kerns `ÒT`, `ÓV`, `ÕY`, `ÖT`, `ÚM`, `ÜM`,
+  `ÅV`, `ÀV`, `ÄW` as `OT`, `OV` and the rest but not `ÔW`, `ÙN`, `ÛR`, `ÝA`, `ŠT`, `ŽY`, `ÇO` or `ÑA`; `àv`, `áy`,
+  `év`, `öy` and `åv` kern and `ôv`, `ýo`, `ÿo`, `ñy` and `ãw` do not; `gå`, `rö`, `wá`, `TÓ` and `VÄ` keep the
+  kerning of their base pairs, and `Tö`, `Té`, `Yé`, `Aÿ` and `AÝ` lose it. Moonwell takes the pairs from the font's
+  kern table, which the game's ASCII kerning below agrees with (all 349 pairs are in the table, and the 66 pairs it
+  loosens the game draws none of), 507 pairs with a letter beyond ASCII, checked against the 70 lines the first rule
+  got wrong (all of them now agree with the game at 40 and 64 pixels, and `Smörgåsbord` too). A pair's value is the
+  font's own, in thousandths of the em, whole, and it acts alone at every size: the game's per-size readings that the
+  ASCII pairs have (below) are not known for these. Not measured: those readings; a pair of the font that no reading
+  of the game covers; a character beyond the 241 (taken as having no glyph, as every one measured outside Windows-1252
+  had none; the font has a few more, such as `ƒ`, `ˆ`, `‚` and `‰`, that were never measured). A character with no
+  glyph is skipped as if it were not there when a letter looks for the letter it kerns with, as a colour code is (`A`
+  and `V` around U+0085 are as wide as `AV`, seen for U+0080, U+0085 and U+009F), and a tab is one: it has no width
+  and does not break a pair (`a` tab `b` is as wide as `ab`, `A` tab `V` as `AV`, seen 12-14). The other control
+  characters (0 to 31 and 127, the newline and `|n` aside, which end the line) are taken to be the same, as the font
+  has no glyph for any of them; they were not measured. What kerning does between letters with an emoji or another
+  character of no glyph between them is taken as above and was not seen for an emoji.
   The kerning was measured at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels
   only since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning
   times 65/64). A pair's value is the middle of the half thousandths that fit every size, 1.6 thousandths wide on

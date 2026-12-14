@@ -16,7 +16,7 @@ namespace Moonwell
         /// <summary>How tall a line is, in multiples of the text's height; 1 unless set (seen 12-11: a label of 1, 2 and 3 lines is 1, 2 and 3 times its text height).</summary>
         public static float LineSpacing = 1.0f;
 
-        /// <summary>The width of a letter a registered font's table does not list, and of the game's font's control characters (codes 0 to 31 and 127, not measured); in multiples of the text's height.</summary>
+        /// <summary>The width of a letter a registered font's table does not list, in multiples of the text's height.</summary>
         private const float UnlistedWidth = 0.55f;
 
         private static Dictionary<string, Dictionary<string, float>> tables = new Dictionary<string, Dictionary<string, float>>();
@@ -102,9 +102,15 @@ namespace Moonwell
             494, 845, 239, 239, 413, 413, 413, 640, 640, 695, 770, 240, 240, 820,
         };
 
-        /// <summary>The ASCII capital whose kerning an accented capital U+00C0 to U+00DD takes as the first letter of a pair (seen 12-14 for Å, À, Á and Ä; the rest taken alike): "." for one with no base letter (Æ, Ð, ×, Ø).</summary>
-        private const string KernBases = "AAAAAA.CEEEEIIII.NOOOOO..UUUUY";
-
+        /// <summary>
+        /// The pairs with a letter beyond ASCII that the game's font draws closer than their advances say, from the font's own kern table (FRIZQT__.TTF, which the game's font is: its 95 ASCII advances are GameUnits, and it has a glyph for each of the 120 characters of GameLatin1 and OtherCodes, with their
+        /// advances, and for none of the other 121 measured; seen 12-14, against p051v: of its 418 pairs of ASCII letters 349 are the pairs of GameKerning, 66 loosen a pair and the game draws none of them, and 3 are too small to show at any size,
+        /// so the pairs below zero are the ones kept here): 507 pairs, 182 with only the first letter beyond ASCII, 290 with only the second and 35 with both. Seven characters each: the
+        /// two letters as their numbers in the order ASCII 32 to 126, GameLatin1, OtherCodes (0 to 214), each in two digits of 0 to 9, A to Z and a to z, and the kerning in thousandths of the em (the font's own units) in three. A pair's kerning in pixels is the font's value in sixty-fourths of a pixel at the size, cut toward zero, taken off the first letter's
+        /// advance in sixty-fourths before that is rounded up to a whole pixel: with it the font's own values give the kerning that GameKerning and its readings give (fitted to the game's, 12-13) for 348 of the 349 ASCII
+        /// pairs at all 59 sizes of 6 to 64 pixels, to the pixel, with no reading of its own for any size (all but the pair 11, whose 59 sizes the font's value does not explain). These have no per-size readings of the game's own: the value acts alone, at every size.
+        /// </summary>
+        private const string OtherKerning = "0C3I0260C3K0260D240110D270110D280110D290390E3I0260E3K0260X1i0360X2A0490X2P0510X2S0540X2T0540X2U0540X2V0540X2g0290X3I0790X3K0780X3Q0360Y240410Y250410Y260410Y270410Y280410Y290370Y2L0070Y2M0070Y2N0070Y2P0070Y2R0050Y380070Z2M0170Z2P0170a230530a240530a250530a260530a270530a280530c230690c240690c250690c260690c270690c280690c2P0200c2a0500c2d0330c2e0500c2f0520c2i0280c2s0280c2v0280c2x0280c390270d230030d240030d250030d260030d270030d280030g270100g280100h2M0540h2P0540h2f0030h2s0340h2v0340h310250h380520i2A0160i2L0180i2M0180i2N0180i2O0180i2P0180i2V0200i310080i3I1090i3K1090k240120k270120k280120k290010k2A0070k2M0070k2P0070k2a0130k2d0130k2e0130k2f0150k2i0080k2s0080k2v0080k2x0060k310080l240520l270520l280520l290660m240840m270840m280840m291140m2a0500m2d0480m2e0500m2f0560m2i0390m2s0410m2v0410m2x0410m390400o2A0290o2M0310o2P0310o2V0310o2i0250o2s0220o2v0220o2z0100o310100o380290o390230p240360p270360p280360p290280q1i0710q230470q240470q250470q260470q270470q280470q290360q2L0310q2M0310q2N0310q2O0310q2P0310q2R0320q2f0760q2x0660q380280q3Q0710s1i0500s230750s240750s250750s260750s270750s280750s290900s2L0320s2M0320s2N0320s2O0320s2P0320s2R0270s2f0620s2x0500s3Q0500t1i0350t230640t240640t250640t260640t270640t280640t290640t2L0200t2M0200t2N0200t2O0200t2P0200t2R0160t2f0460t2x0340t3Q0350u2P0500v1i0870v230710v240710v250710v260710v270710v280710v290600v2L0530v2M0530v2N0530v2O0530v2P0530v2R0500v2f0880v2x0780v3Q087133I023173I010182a022182d016182e018182f028182i011182s013182v013182x0131839011192d023192e023192f027192i026192s027192v0271A3I0121D2a0071D2d0071D2e0071D2f0121D2i0301D2s0301D2v0301D310101G3I0121H3I0161K2Z0231K2a0231K2b0231K2d0231K2e0231K2f0291K2g0131K2h0151K2i0121K2j0121K2r0141K2s0141K2t0141K2v0141K2x0141K390121L3I0191M2i0081M2s0101M2v0101N3I0011O2Z0291O2a0291O2b0291O2c0291O2d0291O2e0291O2f0321O2h0241O2i0211O2j0211O2r0221O2s0221O2v0221O2x0191P2Z0241P2a0241P2b0241P2c0241P2d0241P2e0241P2f0261P2h0191P2i0151P2j0151P2r0161P2s0161P2v0161P2x0141Q2i0261R2Z0261R2a0261R2b0261R2c0261R2d0261R2e0261R2f0291R2h0221R2i0181R2j0181R2r0191R2s0191R2v0191R2x0171y0X0371y0q0691y0s0531y0t0461y0v0891y240371y270371y280371y29062230Z049230d051230l051230n050230q047230r054230s079230t075230v075240D013240Z049240d051240l051240n050240q047240r054240s079240t075240v07524130082415030241602824170292419051241H029241J030241M035241N029241O056241P043241R059241i036243I079243Q036250Z049250d051250l051250n050250q047250r054250s079250t075250v075260Z049260d051260l051260n050260q047260r054260s079260t075260v075270D013270Z049270d051270l051270n050270q047270r054270s079270t075270v0752713008271503027160282719051271H029271J030271M035271N029271O056271P043271R059271i036273I079273K078273Q036280D013280Z049280d051280l051280n050280q047280r054280s079280t075280v07528130082815030281602828170292819051281H029281J030281M035281N029281O056281P043281R059281i036283I079283K078283Q0362L0q0122L0s0362L0v0592M0X0522M0q0122M0s0362M0t0332M0v0592N0q0122N0s0362N0v0592O0q0122O0s0362O0v0592P0X0522P0q0122P0s0362P0t0332P0u0462P0v0592R0X0502T1F0032T1G0032T1I0012T1K0032V140012V1F0032V1G0032V1I0012V1K0032Z1O0382Z1P0252Z1R0402a1O0382a1P0252a1R0402d1O0382d1P0252d1R0402e1O0382e1P0252e1R0402f1O0322f1P0182f1R0332i1O0322i1P0212i1R0332j1O0322j1P0212j1R0332r1O0342r1P0202r1R0362s1O0342s1P0202s1R0362t1M0142v1M0142v1O0342v1P0202v1Q0262v1R0363H0X0783H240783H270783H280783H291593I0C0383I0E0383I0X0863I160293I1H0323I1K0133I1L0173I1M0113I1O0013I1R0013I240863I270863I280863I291663J0X0783J240783J270783J280783J291593K0X0863K240863K270863K280863K291663L0q0543L0s0733L0t0643L0v0813R0X0373R0q0693R0s0533R0t0473R0v0903R240373R270373R280373R29062";
         /// <summary>
         /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p44-text-kern: every ordered pair of ASCII 32 to 126 but "|", at 53 pixel sizes from 6 to 66 in 13
         /// windows, and 12-14 at the other eight, 31, 41, 54, 55, 58, 59, 62 and 65, in 3 windows; 349 pairs kern at some size, size 65 being the 64-pixel kerning times 65/64), by the first letter's advance: the game adds the kerning, in thousandths of the em, to the first letter's advance before it rounds, so the
@@ -133,6 +139,33 @@ namespace Moonwell
 
         /// <summary>The kerning in pixels of the readings in GameKernExceptions, by pair index times 100 plus the size in pixels.</summary>
         private static readonly Dictionary<int, float> exceptions = Exceptions(GameKernExceptions);
+
+        /// <summary>The kerning in thousandths of the em, as how much closer the pair is drawn, of the pairs in OtherKerning, by first code times 65536 plus second code.</summary>
+        private static readonly Dictionary<int, int> beyondAscii = OtherPairs(OtherKerning);
+
+        private static int Base62(int c)
+        {
+            return c < 58 ? c - 48 : c < 91 ? c - 55 : c - 61;
+        }
+
+        /// <summary>The code point of the letter with a number in the order ASCII 32 to 126, GameLatin1, OtherCodes.</summary>
+        private static int LetterAt(int number)
+        {
+            return number < 95 ? 32 + number : number < 191 ? 0xA0 + number - 95 : OtherCodes[number - 191];
+        }
+
+        private static Dictionary<int, int> OtherPairs(string source)
+        {
+            var table = new Dictionary<int, int>();
+            for (var i = 0; i + 7 <= source.Length; i += 7)
+            {
+                var first = LetterAt((Base62((int)source[i]) * 62) + Base62((int)source[i + 1]));
+                var second = LetterAt((Base62((int)source[i + 2]) * 62) + Base62((int)source[i + 3]));
+                table[(first * 65536) + second] = (((int)source[i + 4] - 48) * 100) + (((int)source[i + 5] - 48) * 10) + (int)source[i + 6] - 48;
+            }
+
+            return table;
+        }
 
         private static Dictionary<int, float> Exceptions(string source)
         {
@@ -269,7 +302,7 @@ namespace Moonwell
             /// <summary>The letter as the font's table has it ("|" for a drawn bar).</summary>
             internal string Letter = "";
 
-            /// <summary>The letter's code point (an ASCII 32 to 126 is the key of its kerning), or -1 for a colour code and a line break.</summary>
+            /// <summary>The letter's code point (the key of its kerning), or -1 for a colour code and a line break.</summary>
             internal int Code = -1;
 
             /// <summary>0 for a letter, 1 a space, 2 a colour code, 3 a line break.</summary>
@@ -293,6 +326,9 @@ namespace Moonwell
             internal float[] Trail = new float[0];
 
             internal float[] Kern = new float[0];
+
+            /// <summary>The atom each one is kerned with, or -1: the letter or space before it, looking back past colour codes and characters with no glyph; its kerning counts only when that atom is on the same line.</summary>
+            internal int[] Partner = new int[0];
 
             /// <summary>How much more than its drawn width a line may hold at each view, before the game breaks it.</summary>
             internal float[] Slack = new float[0];
@@ -337,25 +373,13 @@ namespace Moonwell
             return views;
         }
 
-        /// <summary>The kerning in pixels of the pair of letters with these codes (32 to 126) at a size in pixels, for tests.</summary>
+        /// <summary>The kerning in pixels of the pair of letters with these codes (ASCII 32 to 126 or beyond) at a size in pixels, for tests.</summary>
         internal static float PairKerning(int first, int second, int pixels)
         {
             return KernPixels(new Atom { Code = first, Kind = 0 }, new Atom { Code = second, Kind = 0 }, pixels);
         }
 
-        /// <summary>The letter a first letter kerns as: itself, or for an accented capital its ASCII base letter (seen 12-14: Å, À and Á kern before V as A does, Ä before W; an accent on the second letter of a pair loses the kerning, and lower-case accented letters were not measured, so they have none); -1 for one with none.</summary>
-        private static int KernCode(int code)
-        {
-            if (code >= 0xC0 && code <= 0xDD)
-            {
-                var letter = KernBases[code - 0xC0];
-                return letter == '.' ? -1 : (int)letter;
-            }
-
-            return code == 0x160 ? 83 : code == 0x178 ? 89 : code == 0x17D ? 90 : code;
-        }
-
-        /// <summary>The advance of a letter in thousandths of the em: ASCII 32 to 126, U+00A0 to U+00FF and the other characters measured by their tables, 0 for a character with no glyph or never measured, the unlisted width of a control character.</summary>
+        /// <summary>The advance of a letter in thousandths of the em: ASCII 32 to 126, U+00A0 to U+00FF and the other characters measured by their tables, 0 for a character with no glyph (the control characters, the tab seen 12-14 among them, and every character never measured).</summary>
         internal static int UnitsOf(int code)
         {
             if (code >= 32 && code <= 126)
@@ -370,7 +394,7 @@ namespace Moonwell
 
             if (code < 128)
             {
-                return (int)(UnlistedWidth * 1000.0f);
+                return 0;
             }
 
             for (var i = 0; i < OtherCodes.Length; i++)
@@ -387,10 +411,23 @@ namespace Moonwell
         /// <summary>The kerning of a pair in the game's font at a size, in pixels: the difference of the first letter's advance with and without the pair's thousandths, and the pair's own pixels; 0 for most pairs, with no advance worked out for them.</summary>
         private static float KernPixels(Atom before, Atom now, int pixels)
         {
-            var first = KernCode(before.Code);
-            if (first < 32 || now.Code < 32 || first > 126 || now.Code > 126)
+            var first = before.Code;
+            if (first < 32 || now.Code < 32)
             {
                 return 0.0f;
+            }
+
+            if (first > 126 || now.Code > 126)
+            {
+                int thousandths;
+                if (!beyondAscii.TryGetValue((first * 65536) + now.Code, out thousandths))
+                {
+                    return 0.0f;
+                }
+
+                var letter = UnitsOf(first);
+                var close = (float)Math.Floor((thousandths * pixels * 64.0f) / 1000.0f);
+                return (float)Math.Ceiling(((Drawn(letter, pixels) * 64.0f) - close) / 64.0f) - Advance(letter, pixels);
             }
 
             var at = ((first - 32) * 95) + now.Code - 32;
@@ -419,12 +456,13 @@ namespace Moonwell
             pass.Slack = new float[views.Length];
             var registered = tables.ContainsKey(font.ToLowerInvariant());
 
-            // The atom each one is kerned with: the letter or space before it, looking back past colour codes (seen 12-14: the game keeps a pair's kerning across them), not past a line break.
+            // The atom each one is kerned with: the letter or space before it, looking back past colour codes and characters with no glyph (seen 12-14: the game keeps a pair's kerning across a colour code, a tab and U+0085), not past a line break.
             var partner = new int[atoms.Count];
+            pass.Partner = partner;
             for (var i = 0; i < atoms.Count; i++)
             {
                 var back = i - 1;
-                while (back >= 0 && atoms[back].Kind == 2)
+                while (back >= 0 && (atoms[back].Kind == 2 || (atoms[back].Kind == 0 && UnitsOf(atoms[back].Code) == 0)))
                 {
                     back--;
                 }
@@ -614,7 +652,7 @@ namespace Moonwell
                     skipping = false;
                 }
 
-                while (maxWidth > 0.0f && width[0] > 0.0f && Passes(pass, width, i, i > start, maxWidth))
+                while (maxWidth > 0.0f && width[0] > 0.0f && Passes(pass, width, i, pass.Partner[i] >= start, maxWidth))
                 {
                     if (breakAt >= 0)
                     {
@@ -672,7 +710,7 @@ namespace Moonwell
 
                 for (var v = 0; v < pass.Views; v++)
                 {
-                    width[v] += pass.Advance[(i * pass.Views) + v] + (i > start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
+                    width[v] += pass.Advance[(i * pass.Views) + v] + (pass.Partner[i] >= start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
                 }
             }
 
@@ -715,7 +753,7 @@ namespace Moonwell
             var last = -1;
             for (var i = start; i < end; i++)
             {
-                if (atoms[i].Kind != 2)
+                if (atoms[i].Kind != 2 && !(atoms[i].Kind == 0 && UnitsOf(atoms[i].Code) == 0))
                 {
                     last = i;
                 }
@@ -738,7 +776,7 @@ namespace Moonwell
             {
                 for (var v = 0; v < pass.Views; v++)
                 {
-                    width[v] += pass.Advance[(i * pass.Views) + v] + (i > start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
+                    width[v] += pass.Advance[(i * pass.Views) + v] + (pass.Partner[i] >= start ? pass.Kern[(i * pass.Views) + v] : 0.0f);
                 }
             }
         }
